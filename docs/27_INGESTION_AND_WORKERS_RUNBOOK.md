@@ -522,7 +522,37 @@ Grace period and drop:
   `retire_after` has passed; `--yes` deletes their collections (state `dropped`). The
   active generation and the alias's current target are never dropped; legacy mode refuses.
 - The beat entry `vector-index-drop-retired` (daily 04:35 UTC) does the same only with
-  `VECTOR_INDEX_AUTO_DROP_RETIRED=true` (default `false`).
+  `VECTOR_INDEX_AUTO_DROP_RETIRED=true` (default `false`), with the same checks and the
+  default ratio.
+
+Guarded drop (R10-02). Dropping a retired generation is optional and cannot be undone: once
+its collection is deleted, `rollback` cannot return to it, and the only way back is a
+rebuild (`build`) or a Qdrant snapshot restore
+([runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md),
+[runbooks/DR_VECTOR_INDEX_LOSS.md](./runbooks/DR_VECTOR_INDEX_LOSS.md)). Take a snapshot of the
+retired collection first if you may need it.
+
+1. Dry run (default): `python scripts/vector_index.py drop-retired [--min-ratio 0.98]`. It
+   prints one `decision` line per due generation with every check (`passed`, and counts or
+   times only), then the summary line `{"generations": [...], "mode": "DRY RUN"}` listing the
+   generations that would be dropped.
+2. Drop: the same command with `--yes`. Each due generation is compared with the active one
+   again; a generation that fails a check is refused and logged
+   (`vector_index.generation.drop_refused` with the failed check names) and the others
+   continue. A rerun skips generations already `dropped`.
+3. Exit codes: 0 every due generation passed (or none was due), 1 at least one was refused,
+   2 an error (for example legacy mode).
+
+| Check | Passes when |
+|---|---|
+| `active_verified` | An `active` generation exists without `error_code`, and either its recorded verify counts match (`indexed_points` = `expected_points`) or a live comparison does now: the exact point count of the active index versions equals the embeddable chunk rows. Adopted generations were never verified by `build`, so the live comparison covers them. |
+| `point_ratio` | The active collection's exact point count is at least `--min-ratio` (default 0.98) of the retired generation's count: its current collection count, or its last recorded `indexed_points` when the collection is already gone. |
+| `active_fresh` | The active generation's last write or verification (newest of `activated_at`, `updated_at`, and its documents' `indexed_at`) is at or after the retired generation's retire time (`retire_after` minus `QDRANT_RETIRED_GRACE_HOURS`). If the grace setting changed since the swap, this derived time moves with it. |
+
+A refusal means: do not lower `--min-ratio` to get past it before knowing why. A low ratio
+usually means documents are missing from the active generation (run `build` or check
+`vector_index.dual_write_failed`); an unverified active generation needs its counts to
+match first.
 
 Staging procedure (plan section 8 item 4): adopt the alias, run a model change end to end
 (build, verify, swap) under chat load and confirm no failed queries, roll back once, swap
