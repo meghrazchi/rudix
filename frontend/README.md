@@ -27,6 +27,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - `/changelog`
 - `/login` credential-based sign-in form with auth-provider entry points
 - `/signup` compatibility redirect to `/login` (self-registration is disabled; admins invite users)
+- Account pages (0.9.0) under `src/app/[locale]/(public)/(account)/`, whose layout adds `ACCOUNT_NAMESPACES` to the public messages (marketing pages do not ship them); `noindex`, not listed in `config/static-public-routes.json`, disallowed in `robots.txt`:
+  - `/forgot-password`: request a reset link (same confirmation for every address)
+  - `/reset-password`: reads `#token=` from the fragment, removes it with `history.replaceState`, sets a new password (policy violations listed; invalid or expired link state)
+  - `/verify-email`: submits the fragment token once; invalid or missing links offer a new link
+  - `/accept-invite` (URL unchanged, now translated): sets the password, or reports that an existing account kept its password (`existing_account`)
+  - `/login` links "Forgot password?" to `/forgot-password` unless `NEXT_PUBLIC_AUTH_FORGOT_PASSWORD_URL` overrides it, and offers a new confirmation link on `403 email_not_verified`
+  - client `src/lib/api/auth-account.ts`; Playwright `e2e/account-recovery.spec.ts` (stateful mocked backend in `e2e/fixtures/account-backend.ts`, runs on the route-gate server) and `e2e-integration/account-recovery.spec.ts` (real stack, reads `RUDIX_E2E_EMAIL_CAPTURE_DIR`)
 - `/organization-onboarding` authenticated workspace setup flow (workspace, domain allowlist, access defaults, invites)
 - `/onboarding` compatibility redirect to `/organization-onboarding`
 - `/forbidden` unauthorized route destination

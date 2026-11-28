@@ -531,7 +531,7 @@
     "htmlLang": "ar",
     "htmlDir": "rtl",
     "mainTextSha256": "bfe3b978e0f9044b4076f01fa2e86dafd562a60adfed76acb57fcfcfa52f5f95",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/ar/pricing": {
     "title": "الأسعار وخطط الذكاء الاصطناعي للمستندات | Rudix",
@@ -1818,7 +1818,7 @@
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
     "mainTextSha256": "798c335515715c0e76328037fc756003ef1d00f1516a4c4009cf8f64b2833449",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/de/pricing": {
     "title": "Preise und Pläne für KI-Dokumenten-Q&A | Rudix",
@@ -3144,7 +3144,7 @@
     "htmlLang": "en-US",
     "htmlDir": "ltr",
     "mainTextSha256": "5eb16e7f7ead08f0bdb7e471733696655241288c4d9f6371702b0519e84f0be7",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/en/pricing": {
     "title": "Pricing and Plans for AI Document Q&A | Rudix",
@@ -4467,7 +4467,7 @@
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
     "mainTextSha256": "9538282c6c281c6ff66f7b320bb083550dc5c5eed3d876c4fa04562a868b3d55",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/es/pricing": {
     "title": "Precios y planes de IA para documentos | Rudix",
@@ -5802,7 +5802,7 @@
     "htmlLang": "fa",
     "htmlDir": "rtl",
     "mainTextSha256": "56b75dae8b0c3b2814aae49b6215c0eb93537be440900ac9a511431c0f48148c",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/fa/pricing": {
     "title": "قیمت‌گذاری و طرح‌های هوش مصنوعی اسناد | Rudix",
@@ -7113,7 +7113,7 @@
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
     "mainTextSha256": "955961530d6fa5b0ba9a676e7e62227c321baccda30c0a65eb10ef17f7534ae2",
-    "mainStructureSha256": "611e6c3c75f3224180a71c854717bcff7bb65943c754c1bbf43a66ebc63bb571"
+    "mainStructureSha256": "e30a03860cbd24d8bafe3e1089c523e88d7e8f8ac31e8c87cdf3f7ca48a11bec"
   },
   "/fr/pricing": {
     "title": "Tarifs et offres d’IA documentaire | Rudix",

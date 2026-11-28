@@ -111,4 +111,25 @@ describe("startLoginSession", () => {
         "Unable to sign in right now. Check your connection and try again.",
     } satisfies Partial<LoginFlowError>);
   });
+  it("maps 403 email_not_verified to its own kind", async () => {
+    process.env.NEXT_PUBLIC_AUTH_LOGIN_URL = "http://api.test/login";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: "email_not_verified", message: "Confirm" },
+            detail: { code: "email_not_verified", message: "Confirm" },
+          }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    await expect(
+      startLoginSession({ email: "user@example.com", password: "password123" }),
+    ).rejects.toMatchObject({
+      kind: "email_not_verified",
+    } satisfies Partial<LoginFlowError>);
+  });
 });

@@ -8,7 +8,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { resendVerificationEmail } from "@/lib/api/auth-account";
 import {
+  FORGOT_PASSWORD_PATH,
   discoverSSOForEmail,
   getForgotPasswordHref,
   getLoginProviderLabel,
@@ -22,6 +24,15 @@ import {
 import { getAuthBoundaryMessageKey } from "@/lib/auth-session";
 import { resolveAuthenticatedNavigationTarget } from "@/lib/app-routes";
 import { useAuthSession } from "@/lib/use-auth-session";
+
+function isEmailNotVerified(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "kind" in error &&
+    (error as { kind?: unknown }).kind === "email_not_verified"
+  );
+}
 
 function safeErrorMessage(error: unknown, fallback: string): string {
   if (typeof error === "object" && error !== null && "safeMessage" in error) {
@@ -74,9 +85,11 @@ function LoginPageContent() {
   } = useAuthSession();
 
   const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const [forgotPlaceholderMessage, setForgotPlaceholderMessage] = useState<
-    string | null
-  >(null);
+  // 0.9.0: sign-in answered 403 email_not_verified for this address.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent">(
+    "idle",
+  );
   const [ssoDiscovery, setSsoDiscovery] = useState<SSODiscoveryState>({
     status: "idle",
   });
@@ -122,15 +135,31 @@ function LoginPageContent() {
 
   async function onSubmit(values: LoginFormValues) {
     setSubmissionError(null);
-    setForgotPlaceholderMessage(null);
+    setUnverifiedEmail(null);
+    setResendStatus("idle");
 
     try {
       const session = await startLoginSession(values);
       setAuthenticatedSession(session);
       router.replace(resolveAuthenticatedNavigationTarget(nextPath, session));
     } catch (error) {
+      if (isEmailNotVerified(error)) {
+        setUnverifiedEmail(values.email);
+        return;
+      }
       setSubmissionError(safeErrorMessage(error, t("signInFailed")));
     }
+  }
+
+  async function handleResendVerification() {
+    if (!unverifiedEmail) return;
+    setResendStatus("sending");
+    try {
+      await resendVerificationEmail(unverifiedEmail);
+    } catch {
+      // Same answer either way: the backend never reveals the outcome.
+    }
+    setResendStatus("sent");
   }
 
   function handleStartSso() {
@@ -148,10 +177,6 @@ function LoginPageContent() {
     }
 
     router.push(ssoStartHref);
-  }
-
-  function handleForgotPasswordPlaceholder() {
-    setForgotPlaceholderMessage(t("passwordResetNotConfigured"));
   }
 
   return (
@@ -260,13 +285,12 @@ function LoginPageContent() {
                 {t("forgotPassword")}
               </a>
             ) : (
-              <button
-                type="button"
-                onClick={handleForgotPasswordPlaceholder}
+              <Link
+                href={FORGOT_PASSWORD_PATH}
                 className="text-site-ink-muted decoration-site-ink-subtle cursor-pointer text-sm font-semibold underline"
               >
                 {t("forgotPassword")}
-              </button>
+              </Link>
             )}
             <Link
               href="/"
@@ -281,10 +305,29 @@ function LoginPageContent() {
             {t("noAccountHint")}
           </p>
 
-          {forgotPlaceholderMessage ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-              {forgotPlaceholderMessage}
-            </p>
+          {unverifiedEmail ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <p>{t("login.emailNotVerified")}</p>
+              {resendStatus === "sent" ? (
+                <p className="mt-2 font-semibold" role="status">
+                  {t("login.verificationSent")}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={resendStatus === "sending"}
+                  className="mt-2 cursor-pointer font-semibold underline disabled:opacity-60"
+                >
+                  {resendStatus === "sending"
+                    ? t("login.resendingVerification")
+                    : t("login.resendVerification")}
+                </button>
+              )}
+            </div>
           ) : null}
 
           {submissionError ? (

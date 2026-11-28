@@ -161,7 +161,7 @@ describe("no access token in localStorage (R07-09)", () => {
     nav.params.set("token", "invite-token");
     vi.spyOn(authLogin, "startLoginSession").mockResolvedValueOnce(session);
     const { default: AcceptInvitePage } =
-      await import("@/app/[locale]/(public)/accept-invite/page");
+      await import("@/app/[locale]/(public)/(account)/accept-invite/page");
 
     render(<AcceptInvitePage />);
     await userEvent.type(
