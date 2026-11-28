@@ -282,6 +282,24 @@
         },
         "schema_version": "1",
         "stage_degradations": [],
+        "stage_skips": [
+          {
+            "reason": "profile_off",
+            "stage": "rerank"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "tree_search"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "graph_rag"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "chat_tool_orchestration"
+          }
+        ],
         "tool_orchestration": {
           "authorized_count": 0,
           "denied_count": 0,
@@ -836,6 +854,7 @@
         "llm_model": "gpt-5.4-mini",
         "llm_provider": "openai",
         "not_found": false,
+        "plan_key": "manual",
         "prompt_template": {
           "key": "answer_generation",
           "version_id": "<uuid:4>",
@@ -855,6 +874,38 @@
         "rerank_total_tokens": 0,
         "retrieval_count": 2,
         "selected_count": 2,
+        "stage_costs": {
+          "conflict": {
+            "completion_tokens": 13,
+            "cost_usd": 0.0,
+            "estimated": false,
+            "prompt_tokens": 29
+          },
+          "generate": {
+            "completion_tokens": 17,
+            "cost_usd": 0.0,
+            "estimated": false,
+            "prompt_tokens": 31
+          },
+          "retrieve": {
+            "completion_tokens": 0,
+            "cost_usd": null,
+            "estimated": false,
+            "prompt_tokens": 7
+          },
+          "rewrite": {
+            "completion_tokens": 11,
+            "cost_usd": 0.0,
+            "estimated": false,
+            "prompt_tokens": 23
+          },
+          "verifier": {
+            "completion_tokens": 9,
+            "cost_usd": 0.0,
+            "estimated": false,
+            "prompt_tokens": 13
+          }
+        },
         "token_ledger": [
           {
             "cached_tokens": 0,
