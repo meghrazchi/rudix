@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -41,7 +41,7 @@ class PlanDefinition(BaseModel):
     is_active: bool = True
     sort_order: int = 0
     quota_limits: dict[str, QuotaLimitConfig] = Field(default_factory=dict)
-    stage_limits: dict[str, bool] | None = None
+    stage_limits: dict[str, StrictBool] | None = None
     # {"stripe": {"month": "price_x", "year": "price_y"}}
     provider_prices: dict[str, dict[Interval, str]] = Field(default_factory=dict)
     display_prices: dict[Interval, DisplayPrice] = Field(default_factory=dict)
