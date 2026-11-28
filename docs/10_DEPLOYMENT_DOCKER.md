@@ -523,7 +523,7 @@ The script is idempotent and is not run by the deploy scripts. Then set:
 DATABASE_URL=postgresql+asyncpg://rudix_app:...@db:5432/rudix               # API and workers
 DATABASE_MIGRATION_URL=postgresql+asyncpg://<owner>:...@db:5432/rudix       # Alembic only
 DATABASE_MAINTENANCE_URL=postgresql+asyncpg://rudix_maintenance:...@db:5432/rudix
-RLS_ENFORCEMENT=soft            # unset = soft in staging/production; strict is planned for 0.5.0
+RLS_ENFORCEMENT=soft            # unset = soft in staging/production, strict in development/test; set strict after the soft-denial week
 DB_POOL_SIZE=5
 DB_MAX_OVERFLOW=10
 DB_POOL_TIMEOUT=30              # seconds a request waits for a pooled connection

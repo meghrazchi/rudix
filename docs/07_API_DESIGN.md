@@ -439,7 +439,7 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   reset the same window twice. Quotas with `reset_window: none` are permanent caps and never reset.
 - Known limit: the quota check and the usage increment are separate steps in a request, so a
   burst of concurrent requests can overshoot a hard limit by the number of requests in flight.
-  Closing this gap is planned for a later release.
+  Closing this gap is Planned (not implemented); no version is assigned.
 - When a hard limit would be exceeded, the API returns HTTP `403` with
   `detail.code = "plan_limit_exceeded"` and safe metadata: `quota_type`, `current_value`,
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
@@ -1582,8 +1582,9 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
   unchanged (shadow mode): the answer is still generated. Returning the card needs a
   contract decision first, because `confidence_score` is a required number and the API does
-  not invent one for a verified answer. The planned additive trust fields `answer_source`
-  (`"verified_answer"`) and `verified_answer_id` are therefore **not** in the schema yet.
+  not invent one for a verified answer. The additive trust fields `answer_source`
+  (`"verified_answer"`) and `verified_answer_id` are Planned (not implemented) and are not
+  in the schema.
 - Repeated questions reuse the organisation's cached query embedding; the response and
   `debug` fields are the same as on a cache miss, except that the token ledger in the usage
   event records zero embedding tokens for a cached query.

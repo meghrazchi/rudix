@@ -183,7 +183,7 @@ GRAFANA_ADMIN_PASSWORD=change-me-in-production
 
 ### 4.5 Grafana Dashboard Suite
 
-Provisioned as JSON under `infra/observability/grafana/dashboards/`:
+Provisioned as JSON under `infra/observability/grafana/dashboards/`. Files `01` to `05` are described below; `06-rudix-chat-pipeline.json`, `07-rudix-workers.json`, `08-rudix-slo-targets.json` (0.5.0 to 0.8.0) and `web-vitals.json` (0.7.0) are also provisioned.
 
 1. **`01-rudix-executive-slo.json` (Executive & SLO Overview)**:
    - API availability (99.5% SLO), Chat p95 latency (< 5s SLO), Indexing success rate (> 98% SLO), Failed task rate (< 2% SLO), active alerts, and dependency readiness matrix.
@@ -225,7 +225,7 @@ The observability stack provides zero-config defaults for local development whil
 
 - **`.github/workflows/ci.yml`**:
   - Automatically triggers on changes to `infra/**`.
-  - Runs JSON schema validation on all 5 Grafana dashboards.
+  - Runs JSON validation on every Grafana dashboard under `infra/observability/grafana/dashboards/`.
   - Runs `ci/scripts/validate_env_examples.sh` to ensure `METRICS_ENABLED` is maintained across `.env.example`.
 - **`.github/workflows/release.yml`**:
   - Sets `METRICS_ENABLED=true` and `METRICS_PATH=/metrics` in `.env.ci.integration`.
@@ -235,12 +235,12 @@ The observability stack provides zero-config defaults for local development whil
 
 ### 4.7 Phased Implementation
 
-Phases 1-4 are completed and verified for the development overlay:
+Phases 1-4 are completed and verified for the development overlay; phase 5 is configuration only until staging runs it:
 1. **Phase 1 — Backend Metrics Core & `/metrics` Endpoint** (Completed, development overlay)
 2. **Phase 2 — Domain & Worker Instrumentation** (Completed, development overlay)
 3. **Phase 3 — Compose Stack, Exporters, Dashboards & Alerts** (Completed, development overlay)
 4. **Phase 4 — Verification & CI Validation** (Completed, development overlay)
-5. **Phase 5 — Staging and production rollout** (Planned)
+5. **Phase 5 — Staging and production rollout** (Implemented as configuration in 0.8.0, R08-09: the deploy overlay, bearer-token scrape configuration, alert routes and Helm ServiceMonitors described in the status note above; a synthetic failure paging the on-call receiver and Prometheus Operator scraping stay staging-only operator checks)
 
 ---
 
@@ -301,4 +301,5 @@ burn-rate alerts (`slo-burn-rate.yml`); see docs/12 "SLO rules and burn-rate ale
 
 - `2026-11-08`: Initial architecture and implementation plan created for Prometheus and Grafana observability integration.
 - `2026-11-26`: Aligned status wording: implemented as a development overlay; staging and production rollout planned (R02-14).
+- `2026-11-28`: Status lines updated for 0.8.0: the deploy overlay and Helm ServiceMonitors exist; only staging verification remains (R10-06).
 - `2026-11-28`: 0.8.0 (R08-09): multiprocess worker metrics, authenticated scrapes, deploy overlay, Alertmanager routing, beat heartbeat, SLO and burn-rate rules, dashboard 08, ServiceMonitors.
