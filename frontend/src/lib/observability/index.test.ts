@@ -12,6 +12,7 @@ describe("frontend observability", () => {
   const originalSentryRate = process.env.NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE;
   const originalSentryEnvironment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT;
   const originalSentryRelease = process.env.NEXT_PUBLIC_SENTRY_RELEASE;
+  const originalSentryClient = process.env.NEXT_PUBLIC_SENTRY_CLIENT;
 
   beforeEach(() => {
     resetFrontendBreadcrumbsForTesting();
@@ -23,6 +24,7 @@ describe("frontend observability", () => {
     process.env.NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE = originalSentryRate;
     process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT = originalSentryEnvironment;
     process.env.NEXT_PUBLIC_SENTRY_RELEASE = originalSentryRelease;
+    process.env.NEXT_PUBLIC_SENTRY_CLIENT = originalSentryClient;
     resetFrontendBreadcrumbsForTesting();
     vi.unstubAllGlobals();
   });
@@ -39,7 +41,8 @@ describe("frontend observability", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("captures sanitized payloads with request id when DSN is configured", async () => {
+  it("legacy client: captures sanitized payloads with request id when DSN is configured", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_CLIENT = "legacy";
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://public@sentry.example.com/42";
     process.env.NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE = "1";
     process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT = "test";
