@@ -16,6 +16,7 @@ from app.application.chat.pipeline.events import ActivityStepEmitter, ChatEvent,
 from app.application.chat.pipeline.ledger import TokenLedger
 from app.application.chat.pipeline.sessions import ChatSessionScope
 from app.application.chat.pipeline.snapshots import PromptVersionSnapshot, RagProfileSnapshot
+from app.application.chat.pipeline.stage_gates import StageGate
 from app.application.chat.pipeline.stream_state import StreamState
 from app.auth.models import AuthenticatedPrincipal
 from app.core.safety_guardrails import InjectionCheckResult
@@ -117,6 +118,11 @@ class ConfigState:
     answer_language_used: str | None = None
     query_rewrite_preview_enabled: bool = False
     query_rewrite_result: QueryRewritingResult | None = None
+    # 0.9.0 B2 (R09-09): plan stage limits over org-resolved flags, profile, and policy;
+    # ``None`` until resolve_config ran (``stage_gates.gate_for`` then resolves from env).
+    stage_gate: StageGate | None = None
+    # The organisation's plan key for usage metadata and cost metrics (``plan_lookup``).
+    plan_key: str | None = None
 
     @property
     def blocked(self) -> bool:

@@ -27,7 +27,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import log_evaluation_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.quota.repositories.quota_repository import QuotaRepository
+from app.domains.quota.repositories.quota_repository import KEEP_STAGE_LIMITS, QuotaRepository
 from app.domains.quota.schemas.quota_schemas import (
     CreateQuotaOverrideRequest,
     OrgQuotaDashboardResponse,
@@ -38,6 +38,11 @@ from app.domains.quota.schemas.quota_schemas import (
     QuotaOverrideResponse,
     QuotaType,
     UpdateOrgQuotaPolicyRequest,
+)
+from app.domains.quota.schemas.stage_limits import (
+    OPTIONAL_STAGES,
+    UnknownStageError,
+    validate_stage_limits,
 )
 from app.domains.quota.services.quota_service import (
     delete_policy_with_log,
@@ -104,6 +109,7 @@ def _policy_to_response(policy: OrgQuotaPolicy) -> OrgQuotaPolicyResponse:
     return OrgQuotaPolicyResponse(
         organization_id=str(policy.organization_id),
         limits=dict(policy.limits or {}),
+        stage_limits=dict(policy.stage_limits) if policy.stage_limits is not None else None,
         version=policy.version,
         updated_by_id=str(policy.updated_by_id) if policy.updated_by_id else None,
         updated_at=policy.updated_at,
@@ -153,6 +159,25 @@ def _merge_limits_from_request(
     return merged
 
 
+def _stage_limits_from_request(payload: UpdateOrgQuotaPolicyRequest) -> dict | object | None:
+    """``KEEP_STAGE_LIMITS`` when the field was omitted, else the validated mapping or
+    ``None`` (every stage allowed). Unknown stage names answer 422 ``unknown_stage``."""
+    if "stage_limits" not in payload.model_fields_set:
+        return KEEP_STAGE_LIMITS
+    try:
+        return validate_stage_limits(payload.stage_limits)
+    except UnknownStageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "unknown_stage",
+                "message": "stage_limits names an unknown stage",
+                "unknown_stages": exc.stages,
+                "allowed_stages": list(OPTIONAL_STAGES),
+            },
+        ) from exc
+
+
 # ---------------------------------------------------------------------------
 # Admin: Policy endpoints
 # ---------------------------------------------------------------------------
@@ -192,6 +217,7 @@ async def update_quota_policy(
     user_id = _user_id(principal)
     request_id = _request_id(request)
 
+    stage_limits = _stage_limits_from_request(payload)
     existing = await _repo.get_policy(db_session, organization_id=organization_id)
     current_limits = dict(existing.limits or {}) if existing else {}
     merged = _merge_limits_from_request(current_limits, payload)
@@ -202,6 +228,7 @@ async def update_quota_policy(
         limits=merged,
         updated_by_id=user_id,
         change_note=payload.change_note,
+        stage_limits=stage_limits,
     )
     await db_session.commit()
     await db_session.refresh(policy)
@@ -214,7 +241,11 @@ async def update_quota_policy(
         resource_type="org_quota_policy",
         resource_id=policy.id,
         request_id=request_id,
-        metadata={"version": policy.version, "quota_types_updated": list(merged.keys())},
+        metadata={
+            "version": policy.version,
+            "quota_types_updated": list(merged.keys()),
+            **({"stage_limits_updated": True} if stage_limits is not KEEP_STAGE_LIMITS else {}),
+        },
     )
     await db_session.commit()
 

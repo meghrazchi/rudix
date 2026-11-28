@@ -7,7 +7,7 @@ against the retrieved chunks before it is scored; a rejected selection becomes n
 from decimal import Decimal
 
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
-from app.application.chat.pipeline.controls import _resolve_tree_search_reasoning_enabled
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_llm_results
 from app.application.chat.pipeline.stages._llm import apply_llm_result, start_drafting
 from app.application.chat.pipeline.stages.policies import run_with_budget
@@ -101,10 +101,8 @@ async def run_tree_search(ctx: ChatContext) -> None:
     req = ctx.request
     ret = ctx.retrieval
     planner_result = ctx.config.planner_result
-    async with ctx.sessions.short() as db_session:
-        enabled = await _resolve_tree_search_reasoning_enabled(
-            db_session, organization_id=req.organization_id
-        )
+    # R09-09: the org-resolved flag from the stage gate; off when the plan excludes it.
+    enabled = gate_for(ctx).allowed("tree_search")
     applicable = (
         enabled
         and planner_result is not None

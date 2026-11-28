@@ -2,6 +2,7 @@
 expansion (F300) (R05-01)."""
 
 from app.application.chat.pipeline.context import ChatContext
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_context_injection_flagged
@@ -40,10 +41,11 @@ def apply_context_injection_scan(ctx: ChatContext) -> None:
 def apply_context_packing(ctx: ChatContext) -> None:
     """Priority score, rejection rules, and a global token budget over the reranked chunks.
 
-    Controlled by the RAG profile; ``feature_enable_context_packing`` must also be on.
+    Controlled by the RAG profile; the ``context_packing`` flag (organisation-resolved,
+    R09-08) must also be on.
     """
     ret = ctx.retrieval
-    if not (settings.feature_enable_context_packing and ret.selected_chunks):
+    if not (gate_for(ctx).flag("context_packing") and ret.selected_chunks):
         return
     packer_cfg = ContextPackerConfig(enabled=True)
     rag_profile = ctx.config.rag_profile

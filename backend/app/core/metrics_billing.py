@@ -8,6 +8,8 @@ an organisation, customer, event id, or amount.
 from __future__ import annotations
 
 import logging
+import re
+from collections.abc import Mapping
 from typing import Literal
 
 from prometheus_client import Counter, Histogram
@@ -91,3 +93,62 @@ def record_reconcile_run(result: ReconcileResult) -> None:
         BILLING_RECONCILE_RUNS_TOTAL.labels(result=result).inc()
     except Exception as exc:  # pragma: no cover
         logger.debug("metrics.record_reconcile_run_failed: %s", exc)
+
+
+# ---------------------------------------------------------------------------
+# Plan stage limits and per-stage chat cost (0.9.0, B2, R09-09)
+# ---------------------------------------------------------------------------
+
+# A plan label is a catalogue-shaped key (lower-case slug of at most 32 characters, which
+# includes ``manual``) or ``other``, so a stored value can never blow up the label set.
+_PLAN_LABEL_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+OTHER_PLAN_LABEL = "other"
+
+CHAT_STAGE_BLOCKED_TOTAL = Counter(
+    "rudix_chat_stage_blocked_total",
+    "Optional chat stages that flags, profile, or policy enabled but the plan excluded",
+    ["stage"],
+    registry=registry,
+)
+CHAT_STAGE_COST_USD_TOTAL = Counter(
+    "rudix_chat_stage_cost_usd_total",
+    "Provider cost of completed chat runs by ledger stage and plan, in USD",
+    ["stage", "plan"],
+    registry=registry,
+)
+CHAT_COST_QUESTIONS_TOTAL = Counter(
+    "rudix_chat_cost_questions_total",
+    "Completed chat runs counted for cost per question, by plan",
+    ["plan"],
+    registry=registry,
+)
+
+
+def plan_label(plan_key: str | None) -> str:
+    if plan_key is not None and _PLAN_LABEL_RE.match(plan_key):
+        return plan_key
+    return OTHER_PLAN_LABEL
+
+
+def record_chat_stage_blocked(stage: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        CHAT_STAGE_BLOCKED_TOTAL.labels(stage=stage).inc()
+    except Exception as exc:  # pragma: no cover
+        logger.debug("metrics.record_chat_stage_blocked_failed: %s", exc)
+
+
+def record_chat_stage_costs(costs: Mapping[str, float | None], plan_key: str | None) -> None:
+    """One completed run: each stage's cost (stages without a cost are skipped) and one
+    question for the plan."""
+    if not is_metrics_enabled():
+        return
+    plan = plan_label(plan_key)
+    try:
+        for stage, cost in costs.items():
+            if cost is not None and cost > 0:
+                CHAT_STAGE_COST_USD_TOTAL.labels(stage=stage, plan=plan).inc(cost)
+        CHAT_COST_QUESTIONS_TOTAL.labels(plan=plan).inc()
+    except Exception as exc:  # pragma: no cover
+        logger.debug("metrics.record_chat_stage_costs_failed: %s", exc)

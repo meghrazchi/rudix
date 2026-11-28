@@ -28,6 +28,14 @@ FeatureFlagName = Literal[
     "query_rewrite_preview",
     "tree_search_reasoning",
     "org_memory",
+    # 0.9.0 (R09-08): organisation overrides for the section 4.5 retrieval and trust flags.
+    "hybrid_retrieval",
+    "context_packing",
+    "dynamic_retrieval_routing",
+    "grounded_answer_verification",
+    "conflict_detection",
+    "planner_critic_refiner",
+    "chat_tool_orchestration",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -52,6 +60,13 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "query_rewrite_preview",
     "tree_search_reasoning",
     "org_memory",
+    "hybrid_retrieval",
+    "context_packing",
+    "dynamic_retrieval_routing",
+    "grounded_answer_verification",
+    "conflict_detection",
+    "planner_critic_refiner",
+    "chat_tool_orchestration",
 )
 
 

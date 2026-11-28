@@ -12,13 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.citation_access import filter_chunks_by_cite_access
 from app.application.chat.pipeline.context import ChatContext
-from app.application.chat.pipeline.controls import (
-    _augment_retrieval_with_graph_context,
-    _resolve_graph_rag_enabled,
-)
+from app.application.chat.pipeline.controls import _augment_retrieval_with_graph_context
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.events import ChatEvent, plural
 from app.application.chat.pipeline.request_helpers import _get_qdrant_client
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._embedding import build_query_embedder
 from app.application.chat.pipeline.stages._evidence import (
     apply_freshness,
@@ -80,15 +78,11 @@ class RetrieveStage:
         await ctx.emit_step("searching_documents", "Searching knowledge base", "running")
         retrieve_started = perf_counter()
         try:
-            # R05-02: short sessions, each closed before the next step. The graph flag is
-            # read on its own so no connection is held while the question is embedded;
-            # then the retrieval branches with access filtering; then the trust, table,
-            # and OCR lookups.
-            async with ctx.sessions.short() as db_session:
-                ret.graph_enabled = await _resolve_graph_rag_enabled(
-                    db_session,
-                    organization_id=req.organization_id,
-                )
+            # R05-02: short sessions, each closed before the next step: the retrieval
+            # branches with access filtering, then the trust, table, and OCR lookups.
+            # R09-09: the graph flag comes from the stage gate (org-resolved in stage 2,
+            # off when the plan excludes graph retrieval), so no lookup happens here.
+            ret.graph_enabled = gate_for(ctx).allowed("graph_rag")
             async with ctx.sessions.short() as db_session:
                 await self._retrieve(ctx, db_session)
             async with ctx.sessions.short() as db_session:
@@ -147,7 +141,7 @@ class RetrieveStage:
         document_ids = ctx.scope.document_ids
         route_result = ctx.config.route_result
         route_wants_vector_only = route_result is not None and route_result.method == "vector"
-        effective_hybrid = settings.feature_enable_hybrid_retrieval and not route_wants_vector_only
+        effective_hybrid = gate_for(ctx).flag("hybrid_retrieval") and not route_wants_vector_only
         budget = ParallelRetrievalBudget(
             max_parallel_calls=settings.retrieval_parallel_max_calls,
             timeout_ms=settings.retrieval_parallel_timeout_ms,

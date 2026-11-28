@@ -25,7 +25,7 @@ from test_chat_golden_transcripts import _answer_with_extra_claim, _verifier_par
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.runner import StageRunner
-from app.application.chat.pipeline.stages import policies, retrieve
+from app.application.chat.pipeline.stages import policies
 from app.application.chat.pipeline.stages.policies import (
     OPTIONAL_STAGE_POLICIES,
     REQUIRED_STAGES,
@@ -240,14 +240,12 @@ async def test_exceeded_graph_budget_retrieves_vector_only(
     monkeypatch.setattr(settings, "chat_stage_budget_graph_ms", 30)
     world = await _world(db_session, monkeypatch, {})
 
-    async def graph_on(*_args: Any, **_kwargs: Any) -> bool:
-        return True
-
     async def slow_expand(**_kwargs: Any) -> GraphRetrievalResult:
         await asyncio.sleep(SLOW)
         return GraphRetrievalResult(graph_context_enabled=True)
 
-    monkeypatch.setattr(retrieve, "_resolve_graph_rag_enabled", graph_on)
+    # R09-09: the graph flag is resolved by the stage gate in stage 2.
+    monkeypatch.setattr(settings, "feature_enable_graph_rag", True)
     monkeypatch.setattr(default_deps.graph_retrieval_service, "expand", slow_expand)
 
     ctx = await run_pipeline(db_session, world.principal)

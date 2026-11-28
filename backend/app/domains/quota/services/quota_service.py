@@ -180,6 +180,35 @@ async def get_effective_limits_cached(
     return _merge_limits(limits)
 
 
+_STAGE_LIMITS_ADAPTER: TypeAdapter[dict[str, bool] | None] = TypeAdapter(dict[str, bool] | None)
+
+
+async def get_stage_limits_cached(
+    db_session: AsyncSession, *, organization_id: UUID
+) -> dict[str, bool] | None:
+    """The policy's ``stage_limits`` (0.9.0, R09-09), cached next to the limits.
+
+    Same scope, namespace, and TTL as ``get_effective_limits_cached`` (key ``stage_limits``),
+    so a policy write invalidates both on commit. ``None`` when there is no policy or the
+    policy sets none: every optional stage is allowed.
+    """
+
+    async def load() -> dict[str, bool] | None:
+        policy = await _repo.get_policy(db_session, organization_id=organization_id)
+        if policy is None or policy.stage_limits is None:
+            return None
+        return {str(k): v for k, v in dict(policy.stage_limits).items() if isinstance(v, bool)}
+
+    return await get_or_load(
+        scope=OrgScope(organization_id),
+        namespace=NAMESPACE_QUOTA_POLICY,
+        key_id="stage_limits",
+        ttl=settings.cache_ttl_policies_seconds,
+        adapter=_STAGE_LIMITS_ADAPTER,
+        loader=load,
+    )
+
+
 def _merge_limits(limits: dict[str, Any] | None) -> dict[str, dict]:
     effective: dict[str, dict] = {}
     for qt in QuotaType:

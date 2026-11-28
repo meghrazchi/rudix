@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.domains.billing.repositories.billing import BillingRepository
 from app.domains.quota.schemas.quota_schemas import QuotaLimitConfig, QuotaType
+from app.domains.quota.schemas.stage_limits import UnknownStageError, validate_stage_limits
 
 _repo = BillingRepository()
 
@@ -58,11 +59,11 @@ class PlanDefinition(BaseModel):
     @field_validator("stage_limits")
     @classmethod
     def _stage_names(cls, value: dict[str, bool] | None) -> dict[str, bool] | None:
-        if value is not None:
-            for name in value:
-                if not name or len(name) > 64:
-                    raise ValueError("stage_limits keys must be 1-64 characters")
-        return value
+        # B2 (R09-09): only the optional chat stages that call a model.
+        try:
+            return cast("dict[str, bool] | None", validate_stage_limits(value))
+        except UnknownStageError as exc:
+            raise ValueError(f"stage_limits: {exc}") from exc
 
     def to_row(self) -> dict[str, Any]:
         dumped = self.model_dump(mode="json")

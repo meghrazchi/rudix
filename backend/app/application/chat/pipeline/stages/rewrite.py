@@ -7,9 +7,9 @@ access. The log carries the strategy and counts only, never the rewritten text.
 
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import _resolve_query_rewrite_preview_enabled
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
 from app.application.chat.pipeline.stages.policies import run_with_budget
-from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
@@ -23,8 +23,9 @@ class RewriteStage:
         req = ctx.request
         cfg = ctx.config
         assert cfg.answer_mode_result is not None
+        # R09-09: the org-resolved flag, and never when the plan excludes rewriting.
         if not (
-            settings.feature_enable_query_rewriting
+            gate_for(ctx).system_enabled("query_rewriting", "query_rewriting")
             and not cfg.injection_blocked
             and cfg.answer_mode_result.mode == "grounded"
             and not cfg.scope_inventory_requested

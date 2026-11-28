@@ -3,10 +3,22 @@
 S1 records the query embedding and the answer generation only, so ``totals()`` equals the
 usage event written today. B1 records every auxiliary call and switches the usage event to
 the totals; A1 uses it for cancelled runs.
+
+0.9.0 (R09-09): ``forbidden_stages`` holds the ledger labels of stages the plan excludes
+(set by the stage gate); recording one raises ``StageNotAllowedError``. The gate check comes
+before every provider call, so this only trips on a bug, as defence in depth.
 """
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+
+
+class StageNotAllowedError(RuntimeError):
+    """A provider call was recorded for a stage the organisation's plan excludes."""
+
+    def __init__(self, stage: str) -> None:
+        self.stage = stage
+        super().__init__(f"stage not allowed by the plan: {stage}")
 
 
 @dataclass(frozen=True)
@@ -37,6 +49,7 @@ class LedgerTotals:
 @dataclass
 class TokenLedger:
     entries: list[LedgerEntry] = field(default_factory=list)
+    forbidden_stages: frozenset[str] = frozenset()
 
     def record(
         self,
@@ -49,6 +62,8 @@ class TokenLedger:
         cost_usd: Decimal | None = None,
         estimated: bool = False,
     ) -> LedgerEntry:
+        if stage in self.forbidden_stages:
+            raise StageNotAllowedError(stage)
         entry = LedgerEntry(
             stage=stage,
             provider_key=provider_key,

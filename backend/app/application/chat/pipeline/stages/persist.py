@@ -12,7 +12,8 @@ from fastapi import status
 from app.application.chat.message_citations import persist_answer_citations
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
-from app.application.chat.pipeline.stages._ledger import ledger_metadata
+from app.application.chat.pipeline.stage_gates import gate_for
+from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
 from app.application.chat.pipeline.stages._usage import (
     audit_metadata,
     build_trace_metadata,
@@ -23,6 +24,8 @@ from app.application.chat.quota import record_chat_token_usage, record_chat_usag
 from app.core.langfuse_tracer import trace_chat_query
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_tokens
+from app.core.metrics_billing import record_chat_stage_costs
+from app.domains.chat.schemas.trust_metadata import StageSkipRecord
 from app.domains.chat.services.trust_metadata_builder import _build_trust_metadata
 from app.domains.chat.services.trust_records import _build_retrieval_diagnostics_payload
 from app.models.enums import ChatRole
@@ -187,6 +190,10 @@ class PersistStage:
             orchestration_result=cfg.orchestration_result,
             context_injection=ctx.context_injection,
             stage_degradations=ctx.stage_degradations,
+            stage_skips=[
+                StageSkipRecord(stage=stage, reason=reason)
+                for stage, reason in gate_for(ctx).skips()
+            ],
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")
@@ -269,6 +276,11 @@ class PersistStage:
             record_chat_tokens(entry.stage, "prompt", entry.prompt_tokens)
             record_chat_tokens(entry.stage, "completion", entry.completion_tokens)
             record_chat_tokens(entry.stage, "cached", entry.cached_tokens)
+        # R09-09: per-stage cost and one question, labelled by plan.
+        record_chat_stage_costs(
+            {stage: cost["cost_usd"] for stage, cost in stage_costs(ctx.ledger).items()},
+            ctx.config.plan_key,
+        )
 
     @staticmethod
     def _log_completed(ctx: ChatContext) -> None:
