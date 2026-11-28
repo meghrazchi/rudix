@@ -154,7 +154,7 @@ gates (F302, F149) pass with the flag enabled and the latency budget in section 
 | `tree_search_reasoning`, `experimental_profiles` | Off | unchanged | Not applicable | Unchanged |
 
 No staging accuracy, safety, or latency gate ran for 0.9.0, so no quality-sensitive default
-changed. The full per-setting table, including deprecations (removal not before `1.0.0`), is
+changed. The full per-setting table, including deprecations (kept in `1.0.0`, removal `1.1.0`), is
 in [docs/03 "Feature flag decisions (0.9.0)"](./03_RAG_WORKFLOW.md#feature-flag-decisions-090).
 
 ### 4.6 Performance and scale targets

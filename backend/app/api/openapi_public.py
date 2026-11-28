@@ -100,7 +100,13 @@ ERROR_ENVELOPE_SCHEMA: dict[str, Any] = {
                 "details": {"description": "Structured details, or null."},
             },
         },
-        "detail": {"description": "Legacy alias of the original error detail."},
+        "detail": {
+            "description": (
+                "Legacy alias of the original error detail. Deprecated: kept for all of "
+                "/api/v1, removed only in /api/v2; read error.code and error.details instead."
+            ),
+            "deprecated": True,
+        },
     },
 }
 

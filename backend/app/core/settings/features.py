@@ -75,18 +75,18 @@ class FeaturesSettings(BaseModel):
     # feature_enable_table_aware_retrieval gates the entire feature.
     # table_retrieval_boost_multiplier: score multiplier applied to table chunks on table-like queries.
     # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
-    # removal not before 1.0.0. Nothing is removed in 0.9.0.
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_table_aware_retrieval: bool = True
     table_retrieval_boost_multiplier: float = Field(default=1.25, ge=1.0, le=5.0)
     # OCR quality downranking (F299): penalise retrieval scores for low-confidence OCR chunks.
     # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
-    # removal not before 1.0.0. Nothing is removed in 0.9.0.
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_ocr_quality_downranking: bool = True
     # Parent-context expansion (F300): replace child-chunk text with parent section text in the
     # LLM prompt while keeping citations on the precise child chunk.
     # parent_context_max_tokens_per_chunk: estimated-token cap per expanded parent text.
     # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
-    # removal not before 1.0.0. Nothing is removed in 0.9.0.
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_parent_context_expansion: bool = True
     parent_context_max_tokens_per_chunk: int = Field(default=512, ge=64, le=8192)
     # Strict context packing (F340): priority scoring, rejection rules, and global token budget

@@ -86,10 +86,10 @@ class RagSettings(BaseModel):
     embedding_retry_base_seconds: float = Field(default=0.5, ge=0.1, le=30.0)
     embedding_retry_max_seconds: float = Field(default=8.0, ge=0.1, le=120.0)
     # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
-    # removal not before 1.0.0. Nothing is removed in 0.9.0.
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_embeddings: bool = True
     # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
-    # removal not before 1.0.0. Nothing is removed in 0.9.0.
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_llm: bool = True
     feature_enable_evaluations: bool = True
     # 0.9.0 (R09-08): on by default. The flag gates the chunking-profile admin API only;

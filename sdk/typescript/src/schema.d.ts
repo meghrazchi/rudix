@@ -2974,7 +2974,10 @@ export interface components {
                 /** @description Structured details, or null. */
                 details?: unknown;
             };
-            /** @description Legacy alias of the original error detail. */
+            /**
+             * @deprecated
+             * @description Legacy alias of the original error detail. Deprecated: kept for all of /api/v1, removed only in /api/v2; read error.code and error.details instead.
+             */
             detail?: unknown;
         };
     };

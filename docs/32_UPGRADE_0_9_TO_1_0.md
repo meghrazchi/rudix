@@ -28,6 +28,9 @@ lists everything a deployment made from any earlier commit needs to do.
 ## Configuration changes
 
 <!-- v100-A1 -->
+- Delete `CHAT_WS_ALLOW_QUERY_TOKEN` and `CHAT_PIPELINE_V2` from every env file and secret
+  store. Both were removed in `1.0.0`; a value still set is ignored and logs the startup warning
+  `settings.removed_setting_present` (name only).
 <!-- v100-B1 -->
 <!-- v100-B2 -->
 <!-- v100-D2 -->
@@ -42,6 +45,15 @@ lists everything a deployment made from any earlier commit needs to do.
 ## Removed behaviour
 
 <!-- v100-A1 -->
+- `?token=` on `/chat/ws` is gone. Browsers already use `?ticket=` from `POST /chat/ws-ticket`;
+  non-browser WebSocket clients must send an `Authorization: Bearer <credential>` header. A
+  `?token=` handshake closes with `4401` (`query_token_removed`); watch
+  `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}` after the upgrade.
+- `CHAT_PIPELINE_V2` had no effect since `0.5.0`; nothing to replace.
+- Kept with a removal version (docs/29 "Removed and kept in 1.0.0"): the two `501` scaffolds
+  (`1.1.0`), the `detail` error alias (only in `/api/v2`), `NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`,
+  the seven `FEATURE_ENABLE_*` flags deprecated in `0.9.0`, `SSO_CALLBACK_TOKEN_IN_URL`, and
+  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (all `1.1.0`).
 <!-- v100-A2 -->
 <!-- v100-A3 cumulative -->
 

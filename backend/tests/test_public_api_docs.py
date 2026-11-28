@@ -109,6 +109,15 @@ def test_document_describes_auth_errors_and_examples() -> None:
     assert "Retry-After" in document["components"]["responses"]["RateLimited"]["headers"]
 
 
+def test_error_envelope_detail_alias_is_deprecated_not_removed() -> None:
+    # R10-02: `detail` stays for all of /api/v1 (removal only in /api/v2).
+    envelope = _public_document()["components"]["schemas"]["ErrorEnvelope"]
+    assert envelope["required"] == ["error"]
+    assert envelope["properties"]["detail"]["deprecated"] is True
+    assert "/api/v2" in envelope["properties"]["detail"]["description"]
+    assert "deprecated" not in envelope["properties"]["error"]
+
+
 def test_prune_components_follows_references() -> None:
     schemas = {
         "A": {"properties": {"b": {"$ref": "#/components/schemas/B"}}},
