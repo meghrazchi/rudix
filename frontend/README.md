@@ -34,6 +34,12 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/accept-invite` (URL unchanged, now translated): sets the password, or reports that an existing account kept its password (`existing_account`)
   - `/login` links "Forgot password?" to `/forgot-password` unless `NEXT_PUBLIC_AUTH_FORGOT_PASSWORD_URL` overrides it, and offers a new confirmation link on `403 email_not_verified`
   - client `src/lib/api/auth-account.ts`; Playwright `e2e/account-recovery.spec.ts` (stateful mocked backend in `e2e/fixtures/account-backend.ts`, runs on the route-gate server) and `e2e-integration/account-recovery.spec.ts` (real stack, reads `RUDIX_E2E_EMAIL_CAPTURE_DIR`)
+- Multi-factor authentication (0.9.0, R09-02):
+  - `/login` second step (`src/components/auth/MfaLoginStep.tsx`, loaded on demand; the login layout adds the `authMfa` namespace): 6-digit code (`inputmode="numeric"`, `autocomplete="one-time-code"`) or a recovery code, and the enrolment an `mfa_required` organisation asks for (QR, setup key, recovery codes once)
+  - Settings → Security: `MfaSection` (status, enrol after a password prompt, QR from `qrcode.react` loaded with `React.lazy` only while enrolling, setup key with copy, recovery codes with copy and `.txt` download, regenerate, turn off), MFA grace days in the login policy, real active sessions
+  - step-up: `src/lib/auth/step-up.ts`, `useStepUp()` (`src/lib/auth/use-step-up.tsx`, `StepUpHost` mounted by `ProtectedAppLayout`): on `403 step_up_required` it asks for a code, calls `POST /auth/mfa/step-up`, and retries once with `X-Rudix-Step-Up`; used by API keys, service-account tokens, team role changes, custom roles, the role matrix, SSO, and the login policy
+  - owner-only "Reset MFA" in `/admin/team` (hidden for other roles and on your own row); `MfaEnrolmentBanner` during the grace period
+  - client `src/lib/api/mfa.ts`; Playwright `e2e/mfa.spec.ts` (mocked, route-gate server) and `e2e-integration/mfa.spec.ts`
 - `/organization-onboarding` authenticated workspace setup flow (workspace, domain allowlist, access defaults, invites)
 - `/onboarding` compatibility redirect to `/organization-onboarding`
 - `/forbidden` unauthorized route destination

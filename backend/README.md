@@ -237,6 +237,24 @@ Current endpoint authorization:
 - `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
   (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
   development and test.
+- Multi-factor authentication (0.9.0, A2): TOTP and recovery codes under `/auth/mfa/*`
+  (`app/interfaces/http/auth_mfa.py`, services in `app/domains/auth/services/` `totp.py`,
+  `mfa_service.py`, `mfa_challenge.py`, `mfa_login.py`, `session_issuer.py`). `POST /auth/login`
+  answers a session or `{mfa_required: true, challenge_token, ...}`. Settings
+  `AUTH_MFA_ENABLED`, `AUTH_MFA_ISSUER`, `AUTH_MFA_TOTP_WINDOW_STEPS`,
+  `AUTH_MFA_CHALLENGE_TTL_SECONDS`, `AUTH_MFA_MAX_ATTEMPTS`, `AUTH_MFA_ENCRYPTION_KEY` (or the
+  connector key; one is required in staging and production), `AUTH_MFA_ENCRYPTION_KEY_ID`,
+  `AUTH_MFA_RECOVERY_CODE_COUNT`, `AUTH_STEP_UP_MODE` (`off`, `mfa_enrolled` default,
+  `required`), `AUTH_STEP_UP_TTL_SECONDS`.
+- Organisation MFA policy: `GET/PATCH /security/login-policy` (`mfa_required`,
+  `mfa_grace_period_days`); after the grace period the principal check
+  (`app/auth/mfa_policy_check.py`) blocks members without a factor. Step-up
+  (`app/auth/step_up.py`, header `X-Rudix-Step-Up`) guards API keys, service-account tokens,
+  roles, SSO, the login policy, and MFA changes. `/security/sessions` lists and revokes the
+  caller's real sessions (`app/interfaces/http/security_sessions.py`).
+- Owner MFA reset: `POST /team/members/{member_id}/mfa/reset` (`team_mfa.py`); for a sole owner,
+  `.venv/bin/python scripts/reset_user_mfa.py --email owner@example.com --reason "..." --confirm`
+  (dry run without `--confirm`).
 
 ## DDD layout
 

@@ -1189,6 +1189,16 @@ managed service) with the node or Docker logging driver, and index `request_id`,
   sign-in; SSO and SCIM users count as verified) in `GET /admin/usage-adoption/funnel` and as
   `account_funnel` in `/charts`. The admin page does not chart it yet.
 
+### MFA metrics (0.9.0)
+
+`rudix_auth_mfa_events_total{event,result}` (`app/core/metrics_auth.py`). Events:
+`enrolment_started`, `enrolled`, `challenge_issued`, `verified`, `recovery_code_used`, `failed`,
+`step_up`, `reset_by_owner`, `policy_blocked`; results `success`, `failure`, `blocked`. Labels
+never carry a user, organisation, code, or token. Watch `failed` against `verified` (guessing or
+clock drift), `recovery_code_used` spikes (users losing devices), and `policy_blocked` after an
+organisation turns `mfa_required` on. Structured logs `auth.mfa.*` and `auth.step_up.*` carry
+user and organisation ids only. No baseline exists yet.
+
 ### Metric fixes (0.9.0)
 
 The `0.8.0` open points on metrics (D1):

@@ -171,6 +171,50 @@ No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps red
   SCIM-provisioned user. The OpenAPI `400`/`422` models of these routes describe the served
   envelope (`error` plus the structured body in `detail`).
 
+### Multi-factor authentication (0.9.0)
+
+TOTP (RFC 6238: SHA-1, 6 digits, 30 s, `AUTH_MFA_TOTP_WINDOW_STEPS` steps of drift) with
+single-use recovery codes. Users without a factor, API keys, service accounts, and SSO sessions
+keep today's behaviour; `mfa_required` stays false unless an admin turns it on.
+
+**Login union.** `POST /auth/login` answers `AuthSessionResponse` (unchanged, plus
+`mfa_required: false`, and `mfa_enrolment_due_at` only during an organisation's grace period) or
+`AuthMfaChallengeResponse` `{mfa_required: true, challenge_token, methods, expires_in,
+enrolment_required}` without a cookie. `enrolment_required: true` means the organisation requires
+MFA past its grace period and the user has no factor: the token only opens enrolment.
+
+| Method and path | Auth | Body | Answer |
+|---|---|---|---|
+| `GET /auth/mfa/status` | session | | `enrolled`, `pending_enrolment`, `recovery_codes_remaining`, `organization_mfa_required`, `enrolment_due_at`, `step_up_mode`, `step_up_required` |
+| `POST /auth/mfa/totp/enroll` | session | `{password}` | `{secret, otpauth_uri, expires_in}` (pending factor; replaces an older pending one) |
+| `POST /auth/mfa/totp/confirm` | session | `{code}` | `{recovery_codes}` once; marks the current session MFA-verified and revokes the user's other sessions |
+| `POST /auth/mfa/verify` | challenge token | `{challenge_token, code}` or `{challenge_token, recovery_code}` | `AuthSessionResponse` and the refresh cookie |
+| `POST /auth/mfa/enrolment/start` | enrolment token | `{challenge_token}` | `{secret, otpauth_uri, expires_in}` |
+| `POST /auth/mfa/enrolment/confirm` | enrolment token | `{challenge_token, code}` | `AuthSessionResponse` plus `recovery_codes` and the cookie |
+| `POST /auth/mfa/step-up` | session | `{code}` or `{recovery_code}` | `{step_up_token, expires_in}` |
+| `POST /auth/mfa/recovery-codes/regenerate` | session, step-up | | `{recovery_codes}` |
+| `DELETE /auth/mfa/totp` | session, step-up | | `{disabled}`; 409 `mfa_required_by_policy` while any of the user's organisations requires MFA |
+| `POST /team/members/{member_id}/mfa/reset` | owner, step-up | `{reason}` | `{member_id, user_id, factors_removed, sessions_revoked}`; 404 outside the organisation, 409 for yourself |
+| `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
+| `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
+
+**Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
+that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except
+`/auth/mfa/*`, `/auth/session`, `/auth/logout`, `/auth/logout-all` once the grace period ended,
+also when switching into that organisation with `x-organization-id`), `step_up_required`,
+`step_up_requires_mfa`, `invalid_mfa_code` (400), `invalid_or_expired_token` (400). A challenge
+token allows `AUTH_MFA_MAX_ATTEMPTS` wrong codes; each wrong code also counts towards the account
+lockout (five failures lock it for 15 minutes).
+
+**Step-up.** Send the token from `POST /auth/mfa/step-up` as `X-Rudix-Step-Up`. It is single-use,
+lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
+key create and rotate, service-account token create and rotate, `PATCH /team/members/{id}/role`,
+custom role create/update/delete, role-matrix writes, SSO configuration writes and removal,
+`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset. With
+`AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
+users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
+`step_up: true`.
+
 ## Error format
 
 Every error response (HTTP errors, request validation failures, and unhandled exceptions) uses

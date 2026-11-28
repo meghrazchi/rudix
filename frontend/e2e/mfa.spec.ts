@@ -13,6 +13,17 @@ const HINT_COOKIE = "rudix_session_hint";
 const EMAIL = "mfa.member@example.com";
 const PASSWORD = "member-password-1";
 
+// A client-side redirect still in flight can abort a navigation; retry once.
+async function gotoSettled(page: Page, url: string): Promise<void> {
+  try {
+    await page.goto(url);
+  } catch (error) {
+    if (!String(error).includes("ERR_ABORTED")) throw error;
+    await page.waitForLoadState("load");
+    await page.goto(url);
+  }
+}
+
 async function signIn(page: Page): Promise<void> {
   await page.goto("/en/login?next=%2Fdashboard");
   await page.getByLabel("Email").fill(EMAIL);
@@ -68,7 +79,7 @@ test("mfa_required org: enrol at sign-in, recovery code works once", async ({
 
   // 4. Sign out (the server revokes the session).
   backend.signOut();
-  await page.goto("/dashboard");
+  await gotoSettled(page, "/dashboard");
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
 
   // 5. Sign in with the recovery code.
@@ -92,7 +103,7 @@ test("mfa_required org: enrol at sign-in, recovery code works once", async ({
 
   // 6. The same recovery code is refused the second time.
   backend.signOut();
-  await page.goto("/dashboard");
+  await gotoSettled(page, "/dashboard");
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
   await signIn(page);
   await page

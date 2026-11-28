@@ -155,6 +155,37 @@ WebSocket chat (`/chat/ws`):
 - [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
   `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0)
 
+### Multi-factor authentication (0.9.0)
+
+- TOTP per RFC 6238 (SHA-1, 6 digits, 30 s) with the standard library; `AUTH_MFA_TOTP_WINDOW_STEPS`
+  (default 1) bounds clock drift. A code for the same or an earlier time step than the last
+  accepted one is refused (replay); the conditional update makes two concurrent uses succeed once.
+- Parameters: `AUTH_MFA_ENABLED` (true), `AUTH_MFA_ISSUER`, `AUTH_MFA_CHALLENGE_TTL_SECONDS` (300),
+  `AUTH_MFA_MAX_ATTEMPTS` (5), `AUTH_MFA_RECOVERY_CODE_COUNT` (10), `AUTH_STEP_UP_MODE`
+  (`mfa_enrolled`), `AUTH_STEP_UP_TTL_SECONDS` (300).
+- Secrets are encrypted with `CredentialCipher` under `AUTH_MFA_ENCRYPTION_KEY` (falling back to
+  `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`) and key id `AUTH_MFA_ENCRYPTION_KEY_ID`; staging and
+  production refuse to start with MFA enabled and neither key set. The secret is shown once at
+  enrolment and never logged or returned again.
+- Recovery codes: 10 Crockford base32 characters, shown once, stored only as HMAC-SHA256 under a
+  key derived from the encryption secret, single-use.
+- Challenge, enrolment, and step-up tokens are one-time tokens (SHA-256 stored), bound to the
+  user and the organisation (step-up: the session). Confirming a factor revokes the user's other
+  sessions; refresh needs an MFA-verified session for users with a factor.
+- Organisation policy (`mfa_required`, `mfa_grace_period_days`): after the grace period, members
+  without a factor are blocked at login, refresh, and on every request in that organisation,
+  except the MFA, session, and logout routes. Turning it on needs the admin's own factor.
+- Exempt: SSO sessions (the identity provider owns the second factor), API keys, service accounts,
+  and the Clerk and Supabase JWKS providers.
+- Lockout recovery: recovery codes; an owner resets a member's MFA (`POST
+  /team/members/{id}/mfa/reset`, owner step-up, audit `auth.mfa.reset_by_owner`, sessions revoked,
+  security email); a sole owner is reset by an operator with `backend/scripts/reset_user_mfa.py
+  --email ... --reason ... --confirm` (audit actor `operator-script`).
+- [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
+  re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
+- [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
+  challenged (operator, 0.9.0)
+
 ## Authorization
 
 Every document query must include:

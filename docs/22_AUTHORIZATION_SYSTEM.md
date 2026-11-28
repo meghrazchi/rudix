@@ -338,6 +338,22 @@ PUT /admin/feature-flags/authorization_enforcement
 
 Requires: `admin:access` permission. All changes are audit-logged.
 
+### Multi-factor authentication and step-up
+
+MFA does not change roles or permissions; it adds two checks before them (0.9.0, R09-02):
+
+- **Organisation policy.** With `mfa_required` on and the grace period over, the principal check
+  (`app/auth/mfa_policy_check.py`) refuses members whose session is not MFA-verified with 403
+  `mfa_enrolment_required` in that organisation, including when it is chosen with
+  `x-organization-id`. The policy is cached per organisation (namespace `org_login_policy`), so a
+  warm request adds no query. SSO sessions, API keys, and service accounts are not affected.
+- **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
+  token creation, role changes, custom roles, the role matrix, SSO configuration, the login
+  policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission
+  dependency; a principal that lacks the permission is still refused by that dependency.
+- **Owner reset.** Only owners reset another member's MFA, never their own, and only for members
+  of the active organisation (404 otherwise).
+
 ---
 
 ## 8. Rollout Plan
