@@ -10253,7 +10253,18 @@ export interface components {
             /** Confirm New Password */
             confirm_new_password: string;
         };
-        /** ChatCitationResponse */
+        /**
+         * ChatCitationResponse
+         * @example {
+         *       "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *       "citation_id": "1",
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "filename": "employee-handbook.pdf",
+         *       "page_number": 4,
+         *       "score": 0.91,
+         *       "text_snippet": "Employees receive twenty days of annual leave."
+         *     }
+         */
         ChatCitationResponse: {
             /** Citation Id */
             citation_id?: string | null;
@@ -10875,7 +10886,21 @@ export interface components {
              */
             created_at: string;
         };
-        /** ChatQueryRequest */
+        /**
+         * ChatQueryRequest
+         * @example {
+         *       "question": "How many days of annual leave do employees get?"
+         *     }
+         * @example {
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "document_ids": [
+         *         "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"
+         *       ],
+         *       "question": "Summarise the travel policy.",
+         *       "rerank": true,
+         *       "top_k": 5
+         *     }
+         */
         ChatQueryRequest: {
             /** Question */
             question: string;
@@ -10898,7 +10923,61 @@ export interface components {
             /** Retrieval Strategy Override */
             retrieval_strategy_override?: string | null;
         };
-        /** ChatQueryResponse */
+        /**
+         * ChatQueryResponse
+         * @example {
+         *       "answer": "Employees receive twenty days of annual leave [1].",
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "citations": [
+         *         {
+         *           "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *           "citation_id": "1",
+         *           "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *           "filename": "employee-handbook.pdf",
+         *           "page_number": 4,
+         *           "score": 0.91,
+         *           "text_snippet": "Employees receive twenty days of annual leave."
+         *         }
+         *       ],
+         *       "confidence_category": "high",
+         *       "confidence_explanation": {
+         *         "average_similarity": 0.84,
+         *         "citation_coverage_score": 1,
+         *         "citation_support_score": 0.9,
+         *         "citation_validation_multiplier": 1,
+         *         "citation_validation_score": 1,
+         *         "no_context": false,
+         *         "not_found_penalty_multiplier": 1,
+         *         "not_found_signal": false,
+         *         "raw_score": 0.86,
+         *         "retrieval_agreement_score": 0.8,
+         *         "thresholds": {
+         *           "high": 0.75,
+         *           "medium": 0.5
+         *         },
+         *         "top_rerank_score": 0.88,
+         *         "top_similarity": 0.91,
+         *         "weights": {
+         *           "citations": 0.6,
+         *           "similarity": 0.4
+         *         }
+         *       },
+         *       "confidence_score": 0.86,
+         *       "created_at": "2026-11-28T10:16:00Z",
+         *       "debug": {
+         *         "latencies_ms": {
+         *           "generation": 910,
+         *           "retrieval": 42,
+         *           "total": 1003
+         *         },
+         *         "rerank_applied": true,
+         *         "retrieval_count": 8,
+         *         "selected_count": 3
+         *       },
+         *       "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+         *       "not_found": false
+         *     }
+         */
         ChatQueryResponse: {
             /** Chat Session Id */
             chat_session_id: string;
@@ -13161,7 +13240,13 @@ export interface components {
             /** Archived */
             archived: boolean;
         };
-        /** DeleteDocumentResponse */
+        /**
+         * DeleteDocumentResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "delete_requested"
+         *     }
+         */
         DeleteDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -13752,7 +13837,14 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "uploaded" | "processing" | "indexed" | "failed" | "quarantined" | "blocked" | "delete_requested" | "deleting" | "deleted" | "retained_by_policy" | "pending_scan" | "infected" | "extraction_failed" | "ocr_applied" | "skipped" | "unsupported";
-        /** DocumentStatusResponse */
+        /**
+         * DocumentStatusResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "indexed",
+         *       "updated_at": "2026-11-28T10:15:00Z"
+         *     }
+         */
         DocumentStatusResponse: {
             /** Document Id */
             document_id: string;
@@ -21997,7 +22089,19 @@ export interface components {
             /** Verified Knowledge Card Id */
             verified_knowledge_card_id?: string | null;
         };
-        /** UploadDocumentResponse */
+        /**
+         * UploadDocumentResponse
+         * @example {
+         *       "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+         *       "collection_assigned": false,
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "duplicate_detected": false,
+         *       "filename": "employee-handbook.pdf",
+         *       "message": "Document uploaded and queued for processing.",
+         *       "queue_status": "queued",
+         *       "status": "uploaded"
+         *     }
+         */
         UploadDocumentResponse: {
             /** Document Id */
             document_id: string;

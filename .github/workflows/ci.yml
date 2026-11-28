@@ -321,6 +321,13 @@ jobs:
         working-directory: frontend
         run: npm run api:check
 
+      # R09-07: sdk/typescript types and version match docs/api/openapi.public.json and the
+      # backend version. The public document itself is checked against the app in
+      # openapi-contract.yml (this job has no Python).
+      - name: Check public OpenAPI and SDK
+        working-directory: frontend
+        run: node scripts/generate-sdk-types.mjs --check
+
       - name: Check hand-written API types
         working-directory: frontend
         run: npm run api:check-handwritten

@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { ApiClientError, getApiErrorMessage } from "@/lib/api/errors";
 import {
   changePassword,
   getMe,
@@ -47,6 +47,7 @@ import {
 } from "@/components/user/profile/profileShared";
 import { queryKeys } from "@/lib/api/query";
 
+const OBJECT_STORAGE_UNAVAILABLE_CODE = "object_storage_unavailable";
 export function useUserProfileController() {
   const t = useTranslations("settings.profile");
   const tAuth = useTranslations("auth");
@@ -163,6 +164,14 @@ export function useUserProfileController() {
       showSuccess("Profile photo updated.");
     },
     onError: (err) => {
+      // 0.9.0: object storage missing answers 503 object_storage_unavailable (was 501).
+      if (
+        err instanceof ApiClientError &&
+        err.code === OBJECT_STORAGE_UNAVAILABLE_CODE
+      ) {
+        showSuccess(t("avatarUnavailable"));
+        return;
+      }
       showSuccess(getApiErrorMessage(err) ?? "Failed to upload avatar.");
     },
   });

@@ -109,7 +109,7 @@ async def test_quickstart_flow_with_an_api_key(
     )
     owner_headers = _auth_headers(token=owner_token, organization_id=str(organization.id))
 
-    # 1. Create a key (Settings -> API keys in the UI).
+    # 1. Create a key (Admin -> API keys in the UI).
     raw_key = await _create_key(chat_query_client, owner_headers, ["documents:write", "chat:write"])
     key_headers = {"Authorization": f"Bearer {raw_key}"}
 

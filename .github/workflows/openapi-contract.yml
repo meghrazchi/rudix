@@ -60,3 +60,10 @@ jobs:
       - name: Check generated API types
         working-directory: frontend
         run: npm run api:check
+
+      # R09-07: docs/api/openapi.public.json matches the app's public operations, and the
+      # SDK types in sdk/typescript are generated from it.
+      - name: Check public OpenAPI and SDK
+        run: |
+          (cd backend && .venv/bin/python scripts/export_openapi.py --public --check ../docs/api/openapi.public.json)
+          (cd frontend && node scripts/generate-sdk-types.mjs --check)
