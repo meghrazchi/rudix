@@ -165,10 +165,13 @@ class MfaService:
                 status_code=400,
             )
         step = self._match_totp(pending, code, now=now)
-        if step is None:
+        # The conditional step update also settles two concurrent confirmations: only one
+        # activates the factor and issues recovery codes.
+        if step is None or not await self._repository.advance_step(
+            session, factor_id=pending.id, step=step, used_at=now
+        ):
             record_mfa_event("enrolled", "failure")
             raise MfaError("invalid_mfa_code", "The code is not valid.")
-        await self._repository.advance_step(session, factor_id=pending.id, step=step, used_at=now)
         await self._repository.activate(
             session, factor_id=pending.id, user_id=user.id, confirmed_at=now
         )
