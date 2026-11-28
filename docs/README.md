@@ -35,6 +35,8 @@ This repository keeps `README.md` at the root and all other documentation under 
 29. [28_KUBERNETES_HELM_DEPLOYMENT.md](./28_KUBERNETES_HELM_DEPLOYMENT.md) — Kubernetes Helm chart (`deploy/helm/rudix`): layout and conventions, values ownership, secrets from an existing Secret, rendering and linting; edge and ingress, data stores and backups, stateless replicas and shutdown, metrics and alerting, tracing, workloads and autoscaling, database replica and pooler, and secrets and runtime configuration (`0.8.0`)
 30. [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md) — Public API for integrators: API keys and service accounts, quickstart, pagination, rate limits, error codes, versioning and deprecation (`Deprecation`/`Sunset` headers), the generated public OpenAPI document and TypeScript SDK types (`0.9.0`)
 31. [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) — Supported identity providers for SAML and SCIM: matrix template (every entry not yet verified), what Rudix requires, staging procedure, how to record a result, limitations (`0.9.0`)
+32. [31_SECURITY_REVIEW_1_0_0.md](./31_SECURITY_REVIEW_1_0_0.md) — Internal security review for `1.0.0`: scope and method, severity scale, findings table (no exploitable detail for open findings), per-area sections, external penetration test as an operator step (`1.0.0`)
+33. [32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md) — Upgrade guide to `1.0.0`, cumulative from `0.1.0` (no `0.x` release was deployed): preparation, configuration changes, migrations, removed behaviour, post-upgrade checks (`1.0.0`)
 
 ## Roadmap Specs (planned work)
 
