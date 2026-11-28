@@ -9,13 +9,14 @@ const FRONTEND_PORT = Number.parseInt(
 const FRONTEND_BASE_URL = `http://127.0.0.1:${FRONTEND_PORT}`;
 // NEXT_PUBLIC values are inlined when the app is compiled, so WebSocket chat
 // (NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED=true) needs its own dev server, on its
-// own port and build directory. Only chat-ws-*.spec.ts runs against it.
+// own port and build directory. Only chat-ws-*.spec.ts and the rich-answer
+// streaming spec (R05-12) run against it.
 const WS_FRONTEND_PORT = Number.parseInt(
   process.env.PLAYWRIGHT_WS_FRONTEND_PORT ?? "3102",
   10,
 );
 const WS_FRONTEND_BASE_URL = `http://127.0.0.1:${WS_FRONTEND_PORT}`;
-const WS_SPECS = /chat-ws-.*\.spec\.ts$/;
+const WS_SPECS = /chat-(ws-.*|rich-answers)\.spec\.ts$/;
 // The server-side route gate (R07-09) reads RUDIX_ROUTE_GATE at request time
 // and restores sessions only through the refresh cookie, so it gets a third
 // dev server: gate enforced, refresh URL configured, no dev session fallback.
@@ -122,6 +123,8 @@ export default defineConfig({
     devServer(FRONTEND_PORT, FRONTEND_BASE_URL, {}),
     devServer(WS_FRONTEND_PORT, WS_FRONTEND_BASE_URL, {
       NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED: "true",
+      // Explicit, so the streaming spec does not depend on the default.
+      NEXT_PUBLIC_CHAT_RICH_ANSWERS: "true",
       NEXT_DIST_DIR: ".next-e2e-ws",
     }),
     devServer(GATE_FRONTEND_PORT, GATE_FRONTEND_BASE_URL, {
