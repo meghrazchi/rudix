@@ -17,8 +17,8 @@ other organisations ends. Revoked and expired rows are never read again and stay
 
 Data-safety notes:
 - Additive: one nullable column without a default on ``auth_refresh_sessions`` (a large
-  table): metadata only in PostgreSQL, no rewrite. Every statement runs after
-  ``SET LOCAL lock_timeout = '5s'``.
+  table): metadata only in PostgreSQL, no rewrite. The DDL runs after
+  ``SET LOCAL lock_timeout = '5s'``; the autocommit steps below use ``lock_timeout = '10s'``.
 - The foreign key to ``organizations.id`` (``ON DELETE SET NULL``) is added ``NOT VALID``
   (``foreign-key-validating`` rule): it is enforced on every insert and update and its
   ``ON DELETE`` action applies to every row; validating it inside this transaction would scan
@@ -26,11 +26,16 @@ Data-safety notes:
   copy ``organization_id``, which already references ``organizations`` (``ON DELETE CASCADE``),
   so every existing value is valid; a later migration may validate it in an autocommit block.
 - The data step touches only live SSO session rows (a small subset: sessions expire with the
-  refresh token TTL), by the ``auth_method`` and ``expires_at`` predicates.
+  refresh token TTL), by the ``auth_method`` and ``expires_at`` predicates. It runs in its own
+  autocommit statement after the ``ADD COLUMN`` transaction commits, so the scan never holds
+  the table's ``ACCESS EXCLUSIVE`` lock. A row written between the two (or by a 0.9.0
+  process later in a rolling deploy) that stays NULL is still exempt only in its own
+  organisation: the application falls back to ``organization_id`` for SSO rows without the
+  column (``sso_exempts``), which is the value the data step writes.
 - ``idx_auth_refresh_sessions_sso_org`` backs the foreign key (``ON DELETE SET NULL`` on an
   organisation delete; the FK index guard). It is built with ``CREATE INDEX CONCURRENTLY``
   in an autocommit block (the ``20261128_0003`` pattern), after the column, constraint, and
-  data step commit; those steps are rerun-safe (``ADD COLUMN IF NOT EXISTS``, the
+  data step; those steps are rerun-safe (``ADD COLUMN IF NOT EXISTS``, the
   constraint only when missing, the update only where the column is NULL), and an INVALID
   index left by a failed build is dropped and rebuilt.
 
@@ -72,7 +77,11 @@ _INDEX_VALID_SQL = sa.text(
     "JOIN pg_namespace n ON n.oid = c.relnamespace "
     "WHERE c.relname = :name AND n.nspname = current_schema()"
 )
-_CONSTRAINT_EXISTS_SQL = sa.text("SELECT 1 FROM pg_constraint WHERE conname = :name")
+_CONSTRAINT_EXISTS_SQL = sa.text(
+    "SELECT 1 FROM pg_constraint c "
+    "JOIN pg_namespace n ON n.oid = c.connamespace "
+    "WHERE c.conname = :name AND n.nspname = current_schema()"
+)
 
 
 def upgrade() -> None:
@@ -95,11 +104,13 @@ def upgrade() -> None:
             ondelete="SET NULL",
             postgresql_not_valid=True,
         )
-    op.execute(_BACKFILL_SQL)
     with op.get_context().autocommit_block():
         op.execute("SET statement_timeout = 0")
         op.execute("SET lock_timeout = '10s'")
         try:
+            # After the ADD COLUMN commit: the scan holds row locks only, not the table's
+            # ACCESS EXCLUSIVE lock. Rerun-safe (only rows where the column is still NULL).
+            op.execute(_BACKFILL_SQL)
             if op.get_bind().execute(_INDEX_VALID_SQL, {"name": INDEX}).scalar() is False:
                 op.execute(f'DROP INDEX CONCURRENTLY IF EXISTS "{INDEX}"')
             op.create_index(
