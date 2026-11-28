@@ -4,8 +4,11 @@
 Standard library only. Subcommands:
 
 * ``snapshot URL --out FILE``: save one scrape (Prometheus text format).
-* ``run URL --duration S --out metrics.json``: scrape before, sample the pool gauge every
-  ``--interval`` seconds for ``--duration`` seconds, scrape after, write the summary.
+* ``run URL --duration-seconds S --out metrics.json``: scrape before, sample the pool gauge
+  every ``--interval-seconds`` (default 2) for ``--duration-seconds``, scrape after, write the
+  summary. ``--duration`` and ``--interval`` are the older spellings of the same options.
+  ``--samples-out FILE`` appends one JSON line per sample as it is taken (elapsed seconds,
+  pool gauges, scrape ok), so a 24-hour soak keeps its time series even if it is cut short.
 * ``diff --before B --after A --out metrics.json [--pool-max N]``: summarise two saved
   snapshots offline.
 
@@ -166,6 +169,44 @@ def scrape(url: str, token: str | None = None, timeout: float = 10.0) -> str:
         return str(response.read().decode("utf-8"))
 
 
+def sample_series(
+    fetch: Callable[[], str],
+    *,
+    duration: float,
+    interval: float,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    on_sample: Callable[[dict[str, Any]], None] | None = None,
+) -> list[dict[str, Any]]:
+    """One record per scrape every ``interval`` seconds until ``duration`` elapses.
+
+    A record holds ``elapsed_seconds``, ``ok`` (the scrape answered) and the pool gauges
+    (``None`` when absent or failed). ``on_sample`` sees each record as it is taken.
+    """
+    if interval <= 0:
+        raise ValueError("interval must be greater than 0")
+    records: list[dict[str, Any]] = []
+    started = clock()
+    deadline = started + duration
+    while clock() < deadline:
+        now = clock()
+        try:
+            samples: Samples | None = parse_prometheus_text(fetch())
+        except OSError:
+            samples = None
+        record = {
+            "elapsed_seconds": round(now - started, 3),
+            "ok": samples is not None,
+            "checked_out": None if samples is None else gauge_value(samples, POOL_CHECKED_OUT),
+            "overflow": None if samples is None else gauge_value(samples, POOL_OVERFLOW),
+        }
+        records.append(record)
+        if on_sample is not None:
+            on_sample(record)
+        sleep(interval)
+    return records
+
+
 def sample_pool(
     fetch: Callable[[], str],
     *,
@@ -175,17 +216,27 @@ def sample_pool(
     clock: Callable[[], float] = time.monotonic,
 ) -> list[float]:
     """Poll ``rudix_db_pool_checked_out`` until ``duration`` elapses; skip failed scrapes."""
-    values: list[float] = []
-    deadline = clock() + duration
-    while clock() < deadline:
-        try:
-            value = gauge_value(parse_prometheus_text(fetch()), POOL_CHECKED_OUT)
-        except OSError:
-            value = None
-        if value is not None:
-            values.append(value)
-        sleep(interval)
-    return values
+    records = sample_series(fetch, duration=duration, interval=interval, sleep=sleep, clock=clock)
+    return [r["checked_out"] for r in records if r["checked_out"] is not None]
+
+
+def series_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Counts over a sample series: scrapes, failed scrapes, and the time covered."""
+    return {
+        "samples": len(records),
+        "failed_scrapes": sum(1 for r in records if not r["ok"]),
+        "covered_seconds": records[-1]["elapsed_seconds"] if records else 0,
+    }
+
+
+def jsonl_writer(path: str) -> Callable[[dict[str, Any]], None]:
+    target = Path(path)
+
+    def _write(record: dict[str, Any]) -> None:
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+
+    return _write
 
 
 def _write_json(path: str, payload: dict[str, Any]) -> None:
@@ -206,8 +257,23 @@ def main(argv: list[str] | None = None) -> int:
 
     run = sub.add_parser("run", help="scrape before, sample during, scrape after")
     run.add_argument("url")
-    run.add_argument("--duration", type=float, required=True, help="seconds to sample")
-    run.add_argument("--interval", type=float, default=2.0)
+    run.add_argument(
+        "--duration-seconds",
+        "--duration",
+        dest="duration",
+        type=float,
+        required=True,
+        help="seconds to sample",
+    )
+    run.add_argument(
+        "--interval-seconds",
+        "--interval",
+        dest="interval",
+        type=float,
+        default=2.0,
+        help="seconds between samples (default 2)",
+    )
+    run.add_argument("--samples-out", default=None, help="append one JSON line per sample")
     run.add_argument("--out", default="-")
 
     dif = sub.add_parser("diff", help="summarise two saved snapshots")
@@ -217,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     dif.add_argument("--out", default="-")
 
     args = parser.parse_args(argv)
+    if args.command == "run" and (args.interval <= 0 or args.duration < 0):
+        parser.error("--interval-seconds must be > 0 and --duration-seconds >= 0")
     token = os.environ.get("RUDIX_LOAD_METRICS_TOKEN") or None
 
     if args.command == "snapshot":
@@ -224,11 +292,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "run":
         before = parse_prometheus_text(scrape(args.url, token))
-        pool = sample_pool(
-            lambda: scrape(args.url, token), duration=args.duration, interval=args.interval
+        records = sample_series(
+            lambda: scrape(args.url, token),
+            duration=args.duration,
+            interval=args.interval,
+            on_sample=jsonl_writer(args.samples_out) if args.samples_out else None,
         )
         after = parse_prometheus_text(scrape(args.url, token))
-        _write_json(args.out, build_summary(before, after, pool))
+        pool = [r["checked_out"] for r in records if r["checked_out"] is not None]
+        summary = build_summary(before, after, pool)
+        summary["series"] = {**series_summary(records), "interval_seconds": args.interval}
+        _write_json(args.out, summary)
         return 0
     before = parse_prometheus_text(Path(args.before).read_text(encoding="utf-8"))
     after = parse_prometheus_text(Path(args.after).read_text(encoding="utf-8"))
