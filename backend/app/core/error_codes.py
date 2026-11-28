@@ -24,6 +24,12 @@ REALTIME_UNAVAILABLE_MESSAGE = "Realtime events are temporarily unavailable"
 REALTIME_CONNECTION_LIMIT = "realtime_connection_limit"
 REALTIME_CONNECTION_LIMIT_MESSAGE = "Too many open realtime streams for this user"
 
+# R09-07: avatar upload without object storage (503; answered 501 before 0.9.0).
+OBJECT_STORAGE_UNAVAILABLE = "object_storage_unavailable"
+OBJECT_STORAGE_UNAVAILABLE_MESSAGE = (
+    "Object storage is not configured. Avatar upload is unavailable."
+)
+
 DETAIL_ERROR_CODES: dict[str, str] = {
     "AI response policy not found": "AI_RESPONSE_POLICY_NOT_FOUND",
     "API key not found": "API_KEY_NOT_FOUND",

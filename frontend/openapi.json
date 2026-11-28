@@ -1298,15 +1298,16 @@
         "tags": ["documents"],
         "summary": "Create Upload Url",
         "operationId": "create_upload_url_api_v1_documents_upload_url_post",
+        "deprecated": true,
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUploadUrlRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1330,7 +1331,12 @@
             }
           }
         },
-        "deprecated": true
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
+        }
       }
     },
     "/api/v1/documents": {
@@ -4498,6 +4504,12 @@
               }
             }
           }
+        },
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
         }
       }
     },
@@ -44327,7 +44339,9 @@
           "billing_warning",
           "quota_warning",
           "security_alert",
-          "onboarding_reminder"
+          "onboarding_reminder",
+          "email_verification",
+          "password_reset"
         ],
         "title": "EmailEventType"
       },
