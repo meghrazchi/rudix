@@ -845,14 +845,20 @@ and ingress").
   controller's log format must also leave out the query string (docs/28 gives the ConfigMap).
 - Staging hosts send `X-Robots-Tag: noindex, nofollow` (`EDGE_NOINDEX=true`,
   `ingress.noindex: true`).
+- [x] Only `edge` publishes host ports, and only 80 and 443:
+  `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443` and
+  `deploy/scripts/check_compose_config.sh`.
+- [x] The edge service contract and the forwarded-header settings of the API:
+  `test_compose_parity.py::test_edge_service_contract` and `::test_api_shutdown_and_forwarded_headers`.
+- [x] The production deploy check fails on an unset or unpinned `CADDY_IMAGE`, and on
+  `PGBOUNCER_IMAGE` when the `pooler` profile is used:
+  `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
 - [ ] Host firewall (or cloud security group) allows only 80 and 443 from outside on staging
-  and production (operator, 0.8.0)
+  and production (deferred: operator, 1.0.0 tag)
 - [ ] External TLS scan of the app, API, and Matomo hosts run on staging and production, with
-  the result and date recorded here (operator, 0.8.0)
-- [ ] `CADDY_IMAGE` pinned to an exact tag or digest in the production env file, and
-  `PGBOUNCER_IMAGE` when the `pooler` profile is used (operator, 0.8.0)
+  the result and date recorded here (deferred: operator, 1.0.0 tag)
 - [ ] ACME account email (`EDGE_ACME_EMAIL`) or operator certificate files set, and DNS for
-  every edge host points at the edge (operator, 0.8.0)
+  every edge host points at the edge (deferred: operator, 1.0.0 tag)
 
 ## Security headers
 
@@ -869,6 +875,15 @@ Frontend (`frontend/config/security-headers.mjs`, wired from `next.config.ts` `h
 - Sentry (R07-11): the browser reports errors only when `NEXT_PUBLIC_SENTRY_DSN` is set. The default client (`NEXT_PUBLIC_SENTRY_CLIENT=sdk`, the official `@sentry/browser`, loaded on demand) posts to `NEXT_PUBLIC_SENTRY_TUNNEL` when it is set: a same-origin path (validated at build, for example `/monitoring/sentry`) that the operator's reverse proxy forwards to the Sentry ingest host. With a tunnel, `connect-src` needs only `'self'` and the DSN host is left out; without one, or with `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (which ignores the tunnel), the DSN origin is added to `connect-src` as before. `NEXT_PUBLIC_SENTRY_URL` stays an operator link shown to admins and is not a tunnel. Events and breadcrumbs pass `redaction.ts` (no query strings or fragments, emails, tokens, request bodies, user fields, prompts, chat input, or document text); no Replay or performance tracing is loaded. Configuring the tunnel route on the proxy and uploading source maps (needs a Sentry auth token in CI) are operator steps (operator, 0.9.0).
 
 Backend (`app/core/security_headers.py`): ASGI middleware adds `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, and HSTS in staging/production, without overwriting headers a route already set.
+
+- [x] Backend headers are present, HSTS only when enabled, and an existing header is not
+  overwritten: `backend/tests/test_security_headers.py`.
+- [x] Frontend headers (nosniff, referrer policy, permissions policy, frame options, HSTS only in
+  staging and production, CSP report-only by default and enforced only with
+  `NEXT_PUBLIC_CSP_ENFORCE=true`): `frontend/config/security-headers.test.ts` and
+  `frontend/config/next-config.test.ts`.
+- [ ] `NEXT_PUBLIC_CSP_ENFORCE=true` on production after a clean report-only period with no
+  unexpected violations (deferred: operator, 1.0.0 tag)
 
 ## Supply chain and release integrity
 
@@ -1187,18 +1202,27 @@ documents and database rows, so they get the same protection as production.
 - Deploy gate: `DEPLOY_BACKUP_GATE=ssh` (default) keeps the file-age check over SSH;
   `marker` reads the markers inside the api container. Either mode blocks a production deploy
   when a backup is older than `DEPLOY_BACKUP_MAX_AGE_HOURS` (26).
+- [x] Client-side AES-256-GCM encryption with tamper, reorder, truncation, and wrong-key
+  failures: `backend/tests/test_backup_crypto.py`.
+- [x] A failed run leaves the latest backup restorable, rotation prunes only copies it can
+  name, and removed objects reach the mirror: `backend/tests/test_backup_objects_mirror.py`.
+- [x] The restore drill refuses the live database and the live Qdrant:
+  `backend/tests/test_restore_drill.py`.
+- [x] Backup freshness is checked, fails closed, and the deploy gate defaults to `ssh`:
+  `backend/tests/test_backup_freshness.py`; the Compose backup profile and the chart CronJobs are
+  covered by `backend/tests/test_backup_compose.py` and `backend/tests/test_helm_chart_backup.py`.
 - [ ] Backup bucket created in another account or region, with versioning, retention or object
-  lock, server-side encryption, and access logging enabled (operator, 0.8.0)
+  lock, server-side encryption, and access logging enabled (deferred: operator, 1.0.0 tag)
 - [ ] Backup credentials scoped to the backup bucket (write and read, no delete where the
-  provider allows) and stored only in the secret store (operator, 0.8.0)
+  provider allows) and stored only in the secret store (deferred: operator, 1.0.0 tag)
 - [ ] Backup encryption key generated, stored as a secret, and a copy of every key kept
-  offline with restricted access; rotation recorded in the secret store (operator, 0.8.0)
+  offline with restricted access; rotation recorded in the secret store (deferred: operator, 1.0.0 tag)
 - [ ] Backups enabled (chart `backup.enabled` or the Compose `backup` profile with a host
-  timer), `BACKUP_FRESHNESS_CHECK_ENABLED=true`, and the backup alerts routed (operator, 0.8.0)
-- [ ] `DEPLOY_BACKUP_GATE=marker` set once markers are fresh for every kind (operator, 0.8.0)
+  timer), `BACKUP_FRESHNESS_CHECK_ENABLED=true`, and the backup alerts routed (deferred: operator, 1.0.0 tag)
+- [ ] `DEPLOY_BACKUP_GATE=marker` set once markers are fresh for every kind (deferred: operator, 1.0.0 tag)
 - [ ] First restore drill run on staging and recorded in
-  `docs/runbooks/RESTORE_DRILL_LOG.md`, with the scratch data removed afterwards
-  (operator, 0.8.0)
+  `docs/runbooks/RESTORE_DRILL_LOG.md` (empty today), with the scratch data removed afterwards
+  (deferred: operator, 1.0.0 tag)
 
 ## Data deletion
 
@@ -1254,6 +1278,15 @@ never document text.
   (10 MB x 5) for all services. Limits are starting points until the R03-09 baseline.
 - Trivy (`HIGH,CRITICAL`, `--ignore-unfixed`) scans each built image in CI (R03-08); the local
   results for this change are in the R03-06 report, not here.
+
+- [x] Base images and the uv image are pinned by digest and the runtime user is uid 10001
+  (`backend/Dockerfile`: `FROM ...@sha256:...`, `USER 10001`).
+- [x] Compose files keep the same services, ports, and limits in staging and production:
+  `backend/tests/test_compose_parity.py`.
+- [ ] Two `--no-cache` builds of the release candidate on GitHub runners yield identical installed
+  package sets (deferred: operator, 1.0.0 tag)
+- [ ] Trivy results for the release candidate images (`image-scan.yml`) have no unfixed `HIGH` or
+  `CRITICAL` finding, recorded with the date (deferred: operator, 1.0.0 tag)
 
 ## Production checklist
 
@@ -1372,19 +1405,19 @@ never document text.
 
 ### Observability
 
-- [ ] Structured logs.
-- [ ] Sentry errors.
-- [ ] Latency metrics.
-- [ ] Token/cost metrics.
-- [ ] Evaluation metrics.
-- [ ] Alerts for failed jobs.
-- [ ] Connector health endpoint for provider-specific sync and retry patterns.
-- [ ] Connector rollout stage documented and included in deployment runbooks.
-- [ ] Prometheus `/metrics` endpoints (when enabled) use normalized route templates and low-cardinality labels only (never `user_id`, `document_id`, `chunk_id`, `request_id`, prompts, or secrets).
-- [ ] Prometheus, exporter ports, and `/metrics` are restricted to internal networks or bearer token authentication (`METRICS_REQUIRE_AUTH=true`), and Grafana disables anonymous access (`GF_AUTH_ANONYMOUS_ENABLED=false`).
-- [ ] Worker metrics on port 9808 and the API `/metrics` both run with `METRICS_REQUIRE_AUTH=true` and a `METRICS_BEARER_TOKEN` from the secret store; Prometheus reads the same token from `infra/observability/secrets/metrics_token` (Compose, `prometheus.deploy.yml`) or the chart Secret (ServiceMonitor), and no `metrics.auth_disabled` warning appears in the API or worker startup logs (operator, 0.8.0).
-- [ ] Alertmanager uses `alertmanager.deploy.yml`, whose on-call webhook URLs are read from operator-created files (`oncall_pager_url`, `oncall_ticket_url`, mode 0600, git-ignored `infra/observability/secrets/`); no receiver URL or credential is committed, and a synthetic critical alert reaches the pager (operator, 0.8.0).
-- [ ] Grafana is not public: with `docker-compose.deploy.yml` it listens on `127.0.0.1` only behind an SSH tunnel or an authenticated proxy, `GRAFANA_ADMIN_PASSWORD` is set (no default), anonymous access and sign-up stay off, and Prometheus, Alertmanager, and the exporters publish no host port (operator, 0.8.0).
+- [x] Structured logs with request IDs and masked secrets: `backend/tests/test_logging.py`.
+- [x] Sentry errors, redacted: `backend/tests/test_sentry.py` and `backend/tests/test_sentry_worker.py`.
+- [x] Latency metrics with normalized routes: `backend/tests/test_prometheus_metrics.py::test_http_request_metrics_normalizes_routes`.
+- [x] Token and cost metrics (`rudix_llm_tokens_total`): `backend/tests/test_prometheus_rules.py::test_exported_series_include_known_families`.
+- [x] Evaluation metrics: `backend/tests/test_evaluation_metrics_service.py`.
+- [x] Alerts for failed jobs (`RudixDocumentIndexingFailureRateHigh`, `RudixDeadLetterQueueNotEmpty`; rule expressions checked against exported series by `backend/tests/test_prometheus_rules.py`) and the failed-job dashboard: `backend/tests/test_admin_failed_jobs_api.py`.
+- [x] Connector health endpoint for provider-specific sync and retry patterns: `backend/tests/test_connector_platform_f250.py::test_connector_platform_health_reports_provider_metrics`.
+- [x] Connector rollout stage documented in the connector runbook (`docs/17`, "Rollout Controls"; `CONNECTOR_ROLLOUT_STAGE`): `backend/tests/test_connector_platform_f250.py::test_connector_platform_health_marks_disabled_rollout`.
+- [x] Prometheus `/metrics` endpoints (when enabled; `backend/tests/test_prometheus_metrics.py::test_no_sensitive_or_high_cardinality_labels_in_metrics`) use normalized route templates and low-cardinality labels only (never `user_id`, `document_id`, `chunk_id`, `request_id`, prompts, or secrets).
+- [ ] `/metrics` requires the bearer token when `METRICS_REQUIRE_AUTH=true` (`backend/tests/test_prometheus_metrics.py::test_metrics_require_auth`), and the deploy overlay publishes no Prometheus, Alertmanager, or exporter port and requires a Grafana admin password (`backend/tests/test_observability_deploy_config.py::test_compose_deploy_overlay_hides_ports_and_requires_grafana_password`). Network restriction and `GF_AUTH_ANONYMOUS_ENABLED=false` in the running environment: (deferred: operator, 1.0.0 tag).
+- [ ] Worker metrics on port 9808 and the API `/metrics` both run with `METRICS_REQUIRE_AUTH=true` and a `METRICS_BEARER_TOKEN` from the secret store; Prometheus reads the same token from `infra/observability/secrets/metrics_token` (Compose, `prometheus.deploy.yml`) or the chart Secret (ServiceMonitor), and no `metrics.auth_disabled` warning appears in the API or worker startup logs (deferred: operator, 1.0.0 tag).
+- [ ] Alertmanager uses `alertmanager.deploy.yml`, whose on-call webhook URLs are read from operator-created files (`oncall_pager_url`, `oncall_ticket_url`, mode 0600, git-ignored `infra/observability/secrets/`); no receiver URL or credential is committed, and a synthetic critical alert reaches the pager (deferred: operator, 1.0.0 tag); the routing by severity is covered by `backend/tests/test_observability_deploy_config.py::test_deploy_alertmanager_routes_by_severity_to_file_receivers`.
+- [ ] Grafana is not public: with `docker-compose.deploy.yml` it listens on `127.0.0.1` only behind an SSH tunnel or an authenticated proxy, `GRAFANA_ADMIN_PASSWORD` is set (no default), anonymous access and sign-up stay off, and Prometheus, Alertmanager, and the exporters publish no host port (deferred: operator, 1.0.0 tag).
 
 ### Agent tools
 
@@ -1397,25 +1430,26 @@ never document text.
 
 ### Deployment
 
-- [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH`.
-- [ ] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`.
-- [ ] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled.
-- [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname`.
-- [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy.
-- [ ] Deploy steps pass secrets through `env:` blocks, never inline in `run:` strings; check scripts print key names only.
-- [ ] `STAGING_SSH_KNOWN_HOSTS` / `PRODUCTION_SSH_KNOWN_HOSTS` hold the verified host keys; deploy scripts use `StrictHostKeyChecking=yes` (`deploy/scripts/ssh_common.sh`) and Terraform pins `host_key`.
-- [ ] Terraform state is remote (`TF_STATE_*` secrets), in a versioned, encrypted bucket with access limited to the deploy credentials.
-- [ ] Production deploys only from a `vX.Y.Z` tag on `main` whose `api`/`worker` digests passed staging; `cosign verify` passes for all three images.
-- [ ] `Secret scan`, `Backend dependency audit`, `Frontend dependency audit`, `Filesystem vulnerability scan`, and `Image scan` are required checks on `main`.
-- [ ] Rollback uses `deploy/scripts/rollback.sh <environment> <version>` and never downgrades the database automatically.
-- [ ] Kubernetes: `networkPolicy.ingressControllerNamespaceSelector` names the real ingress controller namespace, the default-deny policy is in place, and in-cluster data stores (if any) are listed in `networkPolicy.dataStores` so only Rudix application pods reach them (operator, 0.8.0).
-- [ ] Kubernetes: `connectionBudget.maxDatabaseConnections` is set from the database's (or pooler's) connection limit, so a scale-out cannot exhaust PostgreSQL connections (operator, 0.8.0).
-- [ ] Kubernetes: the `DATABASE_MIGRATION_URL` key exists in the existing Secret (schema owner) for the migrate hook Job; the application role in `DATABASE_URL` cannot alter the schema (operator, 0.8.0).
-- [ ] Kubernetes: releases are installed by image digest (`image.<name>.digest`), roll back with `helm rollback` (which never runs migrations or downgrades the database), and a deploy under load plus an API replica kill show zero failed requests on staging (operator, 0.8.0).
-- [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (operator, 0.8.0).
+- [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH` (deferred: operator, 1.0.0 tag).
+- [x] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [x] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled. Proven by `backend/tests/test_config.py::test_deployed_env_rejects_loopback_clamav_host` (the backend side); the host-port rule: `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443`.
+- [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname` (deferred: operator, 1.0.0 tag).
+- [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy (deferred: operator, 1.0.0 tag).
+- [ ] Deploy steps pass secrets through `env:` blocks, never inline in `run:` strings; check scripts print key names only (deferred: operator, 1.0.0 tag).
+- [ ] `STAGING_SSH_KNOWN_HOSTS` / `PRODUCTION_SSH_KNOWN_HOSTS` hold the verified host keys; deploy scripts use `StrictHostKeyChecking=yes` (`deploy/scripts/ssh_common.sh`) and Terraform pins `host_key` (deferred: operator, 1.0.0 tag).
+- [ ] Terraform state is remote (`TF_STATE_*` secrets), in a versioned, encrypted bucket with access limited to the deploy credentials (deferred: operator, 1.0.0 tag).
+- [ ] Production deploys only from a `vX.Y.Z` tag on `main` whose `api`/`worker` digests passed staging; `cosign verify` passes for all three images (deferred: operator, 1.0.0 tag).
+- [ ] `Secret scan`, `Backend dependency audit`, `Frontend dependency audit`, `Filesystem vulnerability scan`, and `Image scan` are required checks on `main` (deferred: operator, 1.0.0 tag).
+- [ ] Rollback uses `deploy/scripts/rollback.sh <environment> <version>` and never downgrades the database automatically (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: `networkPolicy.ingressControllerNamespaceSelector` names the real ingress controller namespace, the default-deny policy is in place, and in-cluster data stores (if any) are listed in `networkPolicy.dataStores` so only Rudix application pods reach them. Default deny and the ingress path: `backend/tests/test_helm_chart_networkpolicy.py`; the real namespace name is an operator input (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: `connectionBudget.maxDatabaseConnections` is set from the database's (or pooler's) connection limit, so a scale-out cannot exhaust PostgreSQL connections (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: the `DATABASE_MIGRATION_URL` key exists in the existing Secret (schema owner) for the migrate hook Job; the application role in `DATABASE_URL` cannot alter the schema (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: releases are installed by image digest (`image.<name>.digest`), roll back with `helm rollback` (which never runs migrations or downgrades the database), and a deploy under load plus an API replica kill show zero failed requests on staging (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (deferred: operator, 1.0.0 tag).
 - Kubernetes (D1, 0.9.0): the frontend Deployment reads only its own ConfigMap and, when set, `frontend.existingSecret`; it no longer receives the backend Secret (`secrets.existingSecret`) or the backend ConfigMap. A separate MCP host (`ingress.mcp.host` different from `ingress.api.host`) needs `ingress.mcp.tlsSecretName`; the render fails instead of reusing the API certificate. PgBouncer may reach only `networkPolicy.dataStores` entries with `kind: postgres`.
-- [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (operator, 0.9.0).
-- [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (operator, 0.9.0).
+- [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (deferred: operator, 1.0.0 tag).
+- [ ] Staging and production env files hold `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` while `AUTH_MFA_ENABLED` is true (the default); the API refuses to start otherwise, and `deploy/scripts/check_deploy_env.sh` reports it before the rollout, as an error for production and a warning for staging (`tests/test_check_deploy_env_mfa.py`) (operator, 1.0.0).
+- [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (deferred: operator, 1.0.0 tag).
 
 ## Threat model diagram
 
@@ -1445,3 +1479,23 @@ flowchart TD
     Authz --> Safe
     RateLimit --> Safe
 ```
+
+Each control in the diagram and the test that proves it (1.0.0 pass; the external penetration
+test of the same threats is `(deferred: operator, 1.0.0 tag)`):
+
+- [x] File validation: `backend/tests/test_upload_validation.py` and
+  `backend/tests/test_security_review_c1_uploads.py`.
+- [x] Malware scan (optional, fail-closed policy for connector files too):
+  `backend/tests/test_security_review_c1_uploads.py` and `backend/tests/test_clamav_client.py`.
+- [x] Prompt injection defence: `backend/tests/test_guardrails_f145.py`,
+  `backend/tests/test_context_injection_scan.py`, and
+  `backend/tests/test_security_review_c1_prompt_injection.py`.
+- [x] Citation validation: `backend/tests/test_chat_citation_access.py` and
+  `backend/tests/test_citation_service.py`.
+- [x] Token verification: `backend/tests/test_auth_provider.py`.
+- [x] Organization authorization and tenant isolation: `backend/tests/test_rag_isolation_f144.py`,
+  `backend/tests/test_tenant_isolation_f336.py`, and
+  `backend/tests/test_security_review_c1_isolation.py` (PostgreSQL:
+  `backend/tests/test_security_review_c1_isolation_pg.py`).
+- [x] Redis rate limiting: `backend/tests/test_rate_limit.py` and
+  `backend/tests/test_rate_limit_sliding_window.py`.

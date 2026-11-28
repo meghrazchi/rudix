@@ -5646,7 +5646,7 @@
     "noWorkspace": "No workspace",
     "noWorkspaceDescription": "Your account is not assigned to a workspace yet.",
     "setUpWorkspace": "Set up workspace",
-    "buttonAriaLabel": "Workspace: {organization}. Open workspace menu.",
+    "openMenuHint": "Open workspace menu",
     "unknownWorkspace": "Unknown",
     "accessIssue": "Workspace access issue",
     "menuAriaLabel": "Workspace menu",
@@ -8167,6 +8167,20 @@
       "featureUsage": "Feature usage",
       "roleAdoption": "Adoption by role",
       "empty": "No data yet."
+    },
+    "accountFunnel": {
+      "title": "Account funnel",
+      "description": "How invited people move from invitation to their first sign-in.",
+      "loading": "Loading account funnel…",
+      "errorTitle": "Unable to load the account funnel",
+      "empty": "No invitations in this period yet.",
+      "dropOff": "{percent}% dropped",
+      "steps": {
+        "invited": "Invited",
+        "accepted_invitation": "Accepted the invitation",
+        "verified_email": "Verified email address",
+        "first_login": "Signed in for the first time"
+      }
     },
     "filters": {
       "all": "All",

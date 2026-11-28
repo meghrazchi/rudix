@@ -53,7 +53,11 @@ export function AccountIdentitySection({
                   ? "border-[#3525cd] bg-[#3525cd]/10"
                   : "border-[#eae6f4] bg-[#e2dfff]",
               ].join(" ")}
-              aria-label={t("aria.userAvatar")}
+              aria-label={
+                resolvedAvatarUrl
+                  ? t("aria.userAvatar")
+                  : `${initials}, ${t("aria.userAvatar")}`
+              }
               onDragOver={(e) => {
                 e.preventDefault();
                 setAvatarDragOver(true);

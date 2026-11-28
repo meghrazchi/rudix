@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clients import redis_client as redis_module
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.schemas.public_status import (
@@ -15,6 +16,12 @@ from app.domains.admin.schemas.public_status import (
     PublicStatusComponent,
     PublicStatusIncident,
     PublicStatusSnapshot,
+)
+from app.domains.admin.services.status_probes import (
+    ProbeResult,
+    load_fresh_result,
+    probe_component_state,
+    worse_state,
 )
 from app.models.incident import Incident
 from app.models.organization import Organization
@@ -176,13 +183,17 @@ def _build_components(
     incidents: list[Incident],
     *,
     current_maintenance_active: bool,
+    probes: ProbeResult | None = None,
 ) -> list[PublicStatusComponent]:
     components: list[PublicStatusComponent] = []
     for key, label, keywords in _PUBLIC_COMPONENTS:
-        state = _component_state(
-            incidents=incidents,
-            current_maintenance_active=current_maintenance_active,
-            keywords=keywords,
+        state = worse_state(
+            _component_state(
+                incidents=incidents,
+                current_maintenance_active=current_maintenance_active,
+                keywords=keywords,
+            ),
+            probe_component_state(key, probes),
         )
         summary = _state_copy(state)[1]
         affected_services = sorted(
@@ -226,13 +237,15 @@ async def get_public_status(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PublicStatusSnapshot:
     now = datetime.now(tz=UTC)
+    probes = await load_fresh_result(redis_module.redis_client)
     organization_id = await _resolve_public_organization_id(db_session)
     if organization_id is None:
-        components = _build_components([], current_maintenance_active=False)
-        headline, summary = _state_copy("operational")
+        components = _build_components([], current_maintenance_active=False, probes=probes)
+        overall = _overall_state(components)
+        headline, summary = _state_copy(overall)
         return PublicStatusSnapshot(
             generated_at=now,
-            overall_status="operational",
+            overall_status=overall,
             headline=headline,
             summary=summary,
             components=components,
@@ -289,6 +302,7 @@ async def get_public_status(
     components = _build_components(
         current_incidents + current_maintenance,
         current_maintenance_active=bool(current_maintenance),
+        probes=probes,
     )
     overall_state = _overall_state(components)
     headline, summary = _state_copy(overall_state)

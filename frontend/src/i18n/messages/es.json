@@ -5773,7 +5773,7 @@
     "noWorkspace": "Sin espacio de trabajo",
     "noWorkspaceDescription": "Tu cuenta aún no está asignada a un espacio de trabajo.",
     "setUpWorkspace": "Configurar espacio de trabajo",
-    "buttonAriaLabel": "Espacio de trabajo: {organization}. Abrir menú del espacio de trabajo.",
+    "openMenuHint": "Abrir menú del espacio de trabajo",
     "unknownWorkspace": "Desconocido",
     "accessIssue": "Problema de acceso al espacio de trabajo",
     "menuAriaLabel": "Menú del espacio de trabajo",
@@ -8294,6 +8294,20 @@
       "featureUsage": "Uso de funciones",
       "roleAdoption": "Adopción por rol",
       "empty": "Aún no hay datos."
+    },
+    "accountFunnel": {
+      "title": "Embudo de cuentas",
+      "description": "Cómo avanzan las personas invitadas desde la invitación hasta su primer inicio de sesión.",
+      "loading": "Cargando el embudo de cuentas…",
+      "errorTitle": "No se pudo cargar el embudo de cuentas",
+      "empty": "Aún no hay invitaciones en este período.",
+      "dropOff": "{percent} % abandonó",
+      "steps": {
+        "invited": "Invitada",
+        "accepted_invitation": "Aceptó la invitación",
+        "verified_email": "Correo electrónico verificado",
+        "first_login": "Inició sesión por primera vez"
+      }
     },
     "filters": {
       "all": "Todos",

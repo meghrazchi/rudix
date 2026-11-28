@@ -228,7 +228,7 @@ describe("UserProfilePage", () => {
     renderTab();
 
     const avatar = await screen.findByRole("button", {
-      name: "User initials avatar",
+      name: /User initials avatar$/,
     });
     expect(avatar).toBeInTheDocument();
     expect(avatar.textContent).toContain("AJ");

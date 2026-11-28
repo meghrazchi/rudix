@@ -763,6 +763,24 @@ def record_chat_ws_auth(method: str, outcome: str) -> None:
         logger.debug("metrics.record_chat_ws_auth_failed: %s", exc)
 
 
+STATUS_PROBE_UP = Gauge(
+    "rudix_status_probe_up",
+    "Last status page probe result per dependency (1 = up, 0 = down), R10-05",
+    ["dependency"],
+    registry=registry,
+    multiprocess_mode="mostrecent",
+)
+
+
+def set_status_probe_up(dependency: str, is_up: bool) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        STATUS_PROBE_UP.labels(dependency=dependency).set(1.0 if is_up else 0.0)
+    except Exception as exc:
+        logger.debug("metrics.set_status_probe_up_failed: %s", exc)
+
+
 def set_dependency_readiness(dependency: str, is_ready: bool) -> None:
     if not is_metrics_enabled():
         return

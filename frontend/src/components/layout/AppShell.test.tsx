@@ -148,6 +148,38 @@ describe("AppShell top bar menus", () => {
     vi.restoreAllMocks();
   });
 
+  it("names shell controls from their visible text plus a hidden hint", () => {
+    renderShell({
+      session: {
+        userId: "user-1",
+        email: "admin@example.com",
+        role: "owner",
+        organizationId: "org-1",
+        organizationName: "Org One",
+        accessToken: "token-1",
+      },
+    });
+
+    // Workspace switcher: visible organisation and role, then the hint.
+    const workspace = screen.getByRole("button", {
+      name: /Org One.*Open workspace menu$/,
+    });
+    expect(workspace).not.toHaveAttribute("aria-label");
+    expect(workspace).toHaveTextContent("Org One");
+    // Full search bar: visible placeholder, then the hint.
+    const search = screen.getByTestId("header-search-full");
+    expect(search).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("button", {
+        name: /Search knowledge base\.\.\.\s*Open global search/,
+      }),
+    ).toBe(search);
+    // Profile button: no aria-label override, hint after the visible initials.
+    const profile = screen.getByRole("button", { name: /Profile menu$/ });
+    expect(profile).not.toHaveAttribute("aria-label");
+    expect(profile.textContent).toMatch(/\S+\s*Profile menu$/);
+  });
+
   it("shows profile context and runs logout action from profile menu", async () => {
     const onSignOut = vi.fn();
     renderShell({
@@ -162,7 +194,7 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    const profileButton = screen.getByRole("button", { name: "Profile menu" });
+    const profileButton = screen.getByRole("button", { name: /Profile menu$/ });
     profileButton.focus();
     await userEvent.keyboard("{Enter}");
 
@@ -198,7 +230,9 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Profile menu" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Profile menu$/ }),
+    );
 
     const menu = screen.getByRole("menu", { name: "Profile menu panel" });
     expect(menu).toHaveClass("end-0");

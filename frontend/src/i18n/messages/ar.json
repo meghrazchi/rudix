@@ -5767,7 +5767,7 @@
     "noWorkspace": "لا توجد مساحة عمل",
     "noWorkspaceDescription": "لم يتم تعيين حسابك إلى مساحة عمل بعد.",
     "setUpWorkspace": "إعداد مساحة العمل",
-    "buttonAriaLabel": "مساحة العمل: {organization}. فتح قائمة مساحة العمل.",
+    "openMenuHint": "فتح قائمة مساحة العمل",
     "unknownWorkspace": "غير معروف",
     "accessIssue": "مشكلة في الوصول إلى مساحة العمل",
     "menuAriaLabel": "قائمة مساحة العمل",
@@ -8288,6 +8288,20 @@
       "featureUsage": "استخدام الميزات",
       "roleAdoption": "التبني حسب الدور",
       "empty": "لا توجد بيانات بعد."
+    },
+    "accountFunnel": {
+      "title": "مسار الحسابات",
+      "description": "كيف ينتقل المدعوون من الدعوة إلى أول تسجيل دخول.",
+      "loading": "جارٍ تحميل مسار الحسابات…",
+      "errorTitle": "تعذّر تحميل مسار الحسابات",
+      "empty": "لا توجد دعوات في هذه الفترة بعد.",
+      "dropOff": "انسحب {percent}٪",
+      "steps": {
+        "invited": "تمت دعوته",
+        "accepted_invitation": "قبل الدعوة",
+        "verified_email": "تم التحقق من البريد الإلكتروني",
+        "first_login": "سجّل الدخول لأول مرة"
+      }
     },
     "filters": {
       "all": "الكل",

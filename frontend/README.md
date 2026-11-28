@@ -794,6 +794,16 @@ package is not approved as a dependency.
   unless `e2e/a11y-allowlist.json` lists it as `{rule, page, selector, reason, follow_up}`;
   an entry that no longer matches a violation fails as stale. On failure the full axe result
   is attached to the test report.
+- Since 1.0.0 (D2) the allowlist is empty (`[]`; the loader stays): the 23 former
+  `label-content-name-mismatch` entries are fixed. The workspace switcher, the full search
+  bar, and the profile button take their name from their visible text plus a visually hidden
+  hint (`workspaceSwitcher.openMenuHint`, `appShell.openSearch`, `appShell.profileMenu`); the
+  chat scope selector trigger does the same with its visible summary; the avatar target
+  without a photo is named `<initials>, <label>`. Select these controls by a name pattern
+  (for example `/Profile menu$/`), not by the exact old string.
+- The admin usage-adoption page charts `account_funnel` (invited, accepted, verified,
+  first sign-in) with loading, empty, and error states
+  (`AdminUsageAdoptionAccountFunnel`, messages under `adminUsageAdoption.accountFunnel`).
 - Fixed in 0.9.0: the rerank switch on the profile tab had no name; low-contrast text in the
   onboarding checklist, chat sidebar heading, scope label and composer hint, profile notes,
   dashboard disabled actions, and admin status badges. The public pages had no serious or

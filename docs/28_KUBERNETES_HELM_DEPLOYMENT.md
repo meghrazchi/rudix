@@ -56,6 +56,11 @@ environment variable through `envFrom.secretRef`. `secrets.create` must stay `fa
 chart fails to render otherwise. Placeholder names in the values files (`rudix-staging-app-env`,
 `rudix-production-app-env`) are replaced by the operator.
 
+| Key in `secrets.existingSecret` | Required when |
+|---|---|
+| `DATABASE_URL`, `REDIS_URL`, `RABBITMQ_URL`, `APP_AUTH_SECRET` | always |
+| `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` | `AUTH_MFA_ENABLED` is true (the default); the API refuses to start in staging and production without one (1.0.0) |
+
 **Non-secret configuration.** `config.env` holds non-secret backend environment
 (`ENVIRONMENT`, `API_BASE_URL`, `FRONTEND_BASE_URL`, `LOG_FORMAT=json`, then one block per
 task under a `# v080-<task>` comment). It renders into the `<fullname>-config` ConfigMap.

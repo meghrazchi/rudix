@@ -48,6 +48,7 @@ export const usageAdoptionChartsSchema = z.object({
   questions_per_user: z.array(questionsPerUserBucketSchema),
   feature_usage: z.record(z.string(), z.number().int()),
   funnel: z.array(activationFunnelStepSchema),
+  account_funnel: z.array(activationFunnelStepSchema).default([]),
   role_adoption_comparison: z.array(roleAdoptionRowSchema),
   drop_off_points: z.array(activationFunnelStepSchema),
   generated_at: z.string(),

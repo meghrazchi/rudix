@@ -80,6 +80,32 @@ const CHARTS: UsageAdoptionCharts = {
       drop_off_rate: 0.5,
     },
   ],
+  account_funnel: [
+    {
+      step: "invited",
+      label: "Invited",
+      users_reached: 10,
+      drop_off_rate: null,
+    },
+    {
+      step: "accepted_invitation",
+      label: "Accepted the invitation",
+      users_reached: 8,
+      drop_off_rate: 0.2,
+    },
+    {
+      step: "verified_email",
+      label: "Verified email address",
+      users_reached: 6,
+      drop_off_rate: 0.25,
+    },
+    {
+      step: "first_login",
+      label: "Signed in for the first time",
+      users_reached: 5,
+      drop_off_rate: 0.1667,
+    },
+  ],
   role_adoption_comparison: [
     {
       role: "member",
@@ -184,6 +210,69 @@ describe("AdminUsageAdoptionPage", () => {
     });
     expect(
       screen.getByRole("heading", { name: "Biggest drop-off points" }),
+    ).toBeInTheDocument();
+  });
+
+  it("charts the account funnel with each step and its drop-off", async () => {
+    renderPage();
+    const heading = await screen.findByRole("heading", {
+      name: "Account funnel",
+    });
+    expect(heading).toBeInTheDocument();
+    const invited = await screen.findByTestId("account-funnel-invited");
+    expect(within(invited).getByText("10")).toBeInTheDocument();
+    const accepted = screen.getByTestId("account-funnel-accepted_invitation");
+    expect(within(accepted).getByText("8")).toBeInTheDocument();
+    expect(within(accepted).getByText("20% dropped")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("account-funnel-first_login")).getByText(
+        "Signed in for the first time",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the account funnel loading state while the charts load", async () => {
+    mockApi.getUsageAdoptionCharts.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(
+      await screen.findByText("Loading account funnel…"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an empty account funnel when nobody was invited", async () => {
+    mockApi.getUsageAdoptionCharts.mockResolvedValue({
+      ...CHARTS,
+      account_funnel: CHARTS.account_funnel.map((step) => ({
+        ...step,
+        users_reached: 0,
+        drop_off_rate: null,
+      })),
+    });
+    renderPage();
+    expect(
+      await screen.findByText("No invitations in this period yet."),
+    ).toBeInTheDocument();
+    mockApi.getUsageAdoptionCharts.mockResolvedValue({
+      ...CHARTS,
+      account_funnel: [],
+    });
+  });
+
+  it("shows an error with retry when the account funnel cannot load", async () => {
+    mockApi.getUsageAdoptionCharts.mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    expect(
+      await screen.findByText("Unable to load the account funnel"),
+    ).toBeInTheDocument();
+    const retry = screen.getAllByRole("button", {
+      name: /retry|try again/i,
+    })[0];
+    await userEvent.click(retry);
+    await waitFor(() => {
+      expect(mockApi.getUsageAdoptionCharts).toHaveBeenCalledTimes(2);
+    });
+    expect(
+      await screen.findByTestId("account-funnel-invited"),
     ).toBeInTheDocument();
   });
 

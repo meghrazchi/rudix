@@ -118,3 +118,32 @@ async def check_redis_health() -> bool:
         return bool(response)
     except Exception:
         return False
+
+
+def module_clients() -> tuple[Redis | None, Redis | None]:
+    """The module-level (state, cache) clients, for ``restore_module_clients``."""
+    return redis_client, cache_redis_client
+
+
+async def restore_module_clients(previous: tuple[Redis | None, Redis | None]) -> None:
+    """Put back the clients ``module_clients`` returned and close any opened since.
+
+    The status probe task (R10-05) runs the readiness checks in a worker process, where they
+    connect these clients when unset; other worker code must not start using them.
+    """
+    global redis_client, cache_redis_client
+    state, cache = previous
+    opened: list[Redis] = []
+    if redis_client is not state:
+        if redis_client is not None:
+            opened.append(redis_client)
+        redis_client = state
+    if cache_redis_client is not cache:
+        if cache_redis_client is not None:
+            opened.append(cache_redis_client)
+        cache_redis_client = cache
+    for client in opened:
+        try:
+            await cast(Any, client).aclose()
+        except Exception as exc:
+            logger.debug("redis.restore.close_failed", error=exc.__class__.__name__)

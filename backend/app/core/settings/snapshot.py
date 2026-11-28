@@ -444,5 +444,8 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             ),
             "billing_webhook_event_retention_days": settings.billing_webhook_event_retention_days,
             # anchor: v100-D2
+            "status_page_probes_enabled": settings.status_page_probes_enabled,
+            "status_page_probe_interval_seconds": settings.status_page_probe_interval_seconds,
+            "status_page_probe_stale_seconds": settings.status_page_probe_stale_seconds,
         },
     }

@@ -25,6 +25,8 @@ VERSION_FILES = (
     "backend/app/core/settings/app.py",
     ".env.example",
     "frontend/openapi.json",
+    "docs/api/openapi.public.json",
+    "sdk/typescript/package.json",
     "docs/CHANGELOG.md",
 )
 
@@ -65,7 +67,7 @@ def test_real_tree_versions_agree() -> None:
     assert bv.check(REPO_ROOT, {}) == []
 
 
-def test_bump_rewrites_all_seven_locations_and_preserves_format(tree: Path) -> None:
+def test_bump_rewrites_all_nine_locations_and_preserves_format(tree: Path) -> None:
     old = _current(tree)
     new = _next_minor(old)
     before = {rel: (tree / rel).read_text() for rel in VERSION_FILES}
@@ -77,6 +79,9 @@ def test_bump_rewrites_all_seven_locations_and_preserves_format(tree: Path) -> N
     lock = json.loads((tree / "frontend/package-lock.json").read_text())
     assert lock["version"] == new and lock["packages"][""]["version"] == new
     assert json.loads((tree / "frontend/openapi.json").read_text())["info"]["version"] == new
+    public = json.loads((tree / "docs/api/openapi.public.json").read_text())
+    assert public["info"]["version"] == new
+    assert json.loads((tree / "sdk/typescript/package.json").read_text())["version"] == new
     for rel in VERSION_FILES[:-1]:
         old_lines = before[rel].splitlines()
         new_lines = (tree / rel).read_text().splitlines()
@@ -87,6 +92,30 @@ def test_bump_rewrites_all_seven_locations_and_preserves_format(tree: Path) -> N
         for index in changed:
             assert old_lines[index].replace(old, new) == new_lines[index]
     assert (tree / "docs/CHANGELOG.md").read_text() == before["docs/CHANGELOG.md"]
+
+
+def test_public_document_and_sdk_are_targets_and_the_contract_baseline_is_not() -> None:
+    labels = set(bv.read_versions(REPO_ROOT))
+    assert "docs/api/openapi.public.json info.version" in labels
+    assert "sdk/typescript/package.json version" in labels
+    assert not any("contract" in str(location.path) for location in bv.LOCATIONS)
+    assert len(bv.LOCATIONS) == 9
+
+
+def test_public_document_description_is_left_untouched(tree: Path) -> None:
+    path = tree / "docs/api/openapi.public.json"
+    before = json.loads(path.read_text())
+    bv.bump(tree, "9.0.0", changelog=False, dry_run=False, release_date="2026-11-26")
+    after = json.loads(path.read_text())
+    assert after["info"]["description"] == before["info"]["description"]
+    assert after["paths"] == before["paths"]
+
+
+def test_check_detects_a_stale_public_document(tree: Path) -> None:
+    path = tree / "sdk/typescript/package.json"
+    path.write_text(path.read_text().replace('"version": "', '"version": "9', 1))
+    problems = bv.check(tree, {})
+    assert any("sdk/typescript/package.json version" in line for line in problems)
 
 
 def test_dry_run_writes_nothing(tree: Path) -> None:

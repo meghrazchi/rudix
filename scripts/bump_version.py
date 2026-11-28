@@ -5,7 +5,7 @@ Usage:
     scripts/bump_version.py X.Y.Z [--changelog] [--dry-run] [--date YYYY-MM-DD]
     scripts/bump_version.py --check
 
-The version lives in seven places; every edit is a targeted regex replacement so the
+The version lives in nine places; every edit is a targeted regex replacement so the
 surrounding formatting is preserved:
 
 1. backend/pyproject.toml           [project] version
@@ -15,8 +15,10 @@ surrounding formatting is preserved:
 5. backend/app/core/settings/app.py  api_version Field default
 6. .env.example                     API_VERSION
 7. frontend/openapi.json            info.version
+8. docs/api/openapi.public.json     info.version (the public API document)
+9. sdk/typescript/package.json      "version" (@rudix/api-types)
 
-``--check`` verifies that all seven agree and, when ``GITHUB_REF_TYPE=tag``, that
+``--check`` verifies that all nine agree and, when ``GITHUB_REF_TYPE=tag``, that
 ``GITHUB_REF_NAME`` equals ``v<version>``. ``--changelog`` moves the ``[Unreleased]`` body
 of docs/CHANGELOG.md under ``## [X.Y.Z] - <date>`` and leaves an empty ``[Unreleased]``.
 """
@@ -131,6 +133,18 @@ LOCATIONS: tuple[Location, ...] = (
         Path("frontend/openapi.json"),
         re.compile(r'(?P<pre>"info": \{[^{}]*?"version": ")' + _V + r'(?P<post>")', re.DOTALL),
         _openapi,
+    ),
+    Location(
+        "docs/api/openapi.public.json info.version",
+        Path("docs/api/openapi.public.json"),
+        re.compile(r'(?P<pre>"info": \{[^{}]*?"version": ")' + _V + r'(?P<post>")', re.DOTALL),
+        _openapi,
+    ),
+    Location(
+        "sdk/typescript/package.json version",
+        Path("sdk/typescript/package.json"),
+        re.compile(r'(?P<pre>^  "version": ")' + _V + r'(?P<post>")', re.MULTILINE),
+        _package_json,
     ),
 )
 

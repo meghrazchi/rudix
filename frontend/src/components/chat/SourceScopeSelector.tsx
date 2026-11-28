@@ -348,7 +348,6 @@ export function SourceScopeSelector({
         }}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={labels.triggerAriaLabel}
         className={`flex w-full items-center justify-between rounded-t-2xl border px-4 py-3 text-left transition-colors ${
           isOpen
             ? "border-[#3525cd] bg-white"
@@ -356,7 +355,10 @@ export function SourceScopeSelector({
         }`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span className="material-symbols-outlined text-[#3525cd]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[#3525cd]"
+          >
             list_alt
           </span>
           <div className="min-w-0">
@@ -366,9 +368,11 @@ export function SourceScopeSelector({
             <p className="truncate text-[11px] text-[#68647b]">
               {labels.allDocumentsHint}
             </p>
+            <span className="sr-only">{labels.triggerAriaLabel}</span>
           </div>
         </div>
         <span
+          aria-hidden="true"
           className={`material-symbols-outlined text-[#3525cd] transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
