@@ -140,7 +140,7 @@ async def test_async_client_and_derived_service_hosts() -> None:
         hosts = _client_span_hosts(exporter)
     assert "traceparent" not in seen["api.openai.com"]
     assert "traceparent" in seen["api.rudix.internal"]
-    assert "api.openai.com" in hosts
+    assert {"api.openai.com"} <= set(hosts)
 
 
 def test_celery_style_inject_without_a_marked_request_is_unchanged() -> None:
