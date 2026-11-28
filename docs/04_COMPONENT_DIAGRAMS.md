@@ -27,7 +27,7 @@ flowchart LR
 
     subgraph Data[Data stores]
         PG[(PostgreSQL primary)]
-        Replica[(PostgreSQL replica)]
+        Replica[(PostgreSQL replica - optional)]
         Pooler[PgBouncer - optional]
         Redis[(Redis)]
         Qdrant[(Qdrant)]
@@ -121,8 +121,9 @@ backend. The access token is held in memory only (`no-token-in-local-storage.tes
 
 ## 3. API surface by domain
 
-Routers live in `backend/app/interfaces/http/` and are mounted in
-`app/interfaces/http/__init__.py` under `API_PREFIX`. Each module is a thin adapter: it
+Routers live in `backend/app/interfaces/http/`; `app/api/router.py` collects them (with the
+health routes from `app/api/health.py`) into `api_router`, which `app/main.py` mounts under
+`API_PREFIX`. Each module is a thin adapter: it
 authenticates, authorises, calls an application workflow or a domain service, and returns a
 Pydantic response. The generated list of every route is `docs/api/ROUTE_INDEX.md`.
 
@@ -187,17 +188,15 @@ Notes:
 
 ```mermaid
 flowchart LR
-    subgraph Queues[RabbitMQ queues - names from CELERY_QUEUE_*]
-        Qp[documents.processing]
-        Qe[documents.embedding]
+    subgraph Queues[RabbitMQ queues - default names of CELERY_QUEUE_*]
+        Qp[documents.processing - also embedding tasks]
         Qd[documents.deletion]
         Qr[documents.reindex]
         Qg[documents.graph]
         Qs[connectors.sync]
         Qv[evaluations]
-        Qdef[default]
+        Qdef[default - also agent runs]
         Qm[email]
-        Qa[agents]
         Dl[dead-letter queue]
     end
     subgraph Pools[Worker pools - python -m app.workers.pools NAME]
@@ -208,7 +207,6 @@ flowchart LR
         Default[default]
     end
     Qp --> Ingest
-    Qe --> Ingest
     Qd --> Ingest
     Qr --> Ingest
     Qg --> Graph
@@ -216,7 +214,6 @@ flowchart LR
     Qv --> Eval
     Qdef --> Default
     Qm --> Default
-    Qa --> Default
     Dl --> Default
     Beat[Celery beat] --> Qdef
 ```
@@ -224,7 +221,10 @@ flowchart LR
 Drawn from: `app/workers/queues.py` (`task_queue_names`, classic and quorum declarations,
 dead-letter exchange), `app/workers/pools.py` (`POOL_NAMES`, `default_pool_queues`),
 `app/workers/celery_app.py` (beat schedule), `app/core/settings/workers.py`
-(`CELERY_QUEUE_TYPE`, `classic` by default; `quorum` is optional). The default pool also runs
+(`CELERY_QUEUE_TYPE`, `classic` by default; `quorum` is optional), `app/core/settings/celery.py`
+(queue names). `CELERY_QUEUE_DOCUMENTS_EMBEDDING` defaults to `documents.processing` and
+`CELERY_QUEUE_AGENTS` to `default`; set either to its own name to give it a separate queue
+(the ingest and default pools pick it up). The default pool also runs
 the dead-letter consumer and the queue depth sampler. Pool queues can be overridden with
 `WORKER_POOL_<NAME>_QUEUES`. Beat tasks include `outbox.relay`, `documents.reap_stale`,
 `agents.runs.reap`, `usage.touch.flush`, `maintenance.retention.purge`,
@@ -244,7 +244,7 @@ flowchart TD
     Pooler[PgBouncer, transaction mode - optional] --> Primary
     API -.->|DB_PGBOUNCER_MODE=true| Pooler
     Primary[(Primary: tenant tables with RLS policies)]
-    Replica[(Replica: read-only session)]
+    Replica[(Replica - optional, DATABASE_REPLICA_URL: read-only session)]
     Primary -->|streaming replication| Replica
 ```
 

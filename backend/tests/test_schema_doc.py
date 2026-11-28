@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
+from unittest import mock
 
 import pytest
 
@@ -15,6 +18,14 @@ from app.db.base import Base
 REPO = Path(__file__).resolve().parents[2]
 DOC = REPO / "docs" / "06_DATABASE_SCHEMA.md"
 SCRIPT = REPO / "backend" / "scripts" / "export_schema_doc.py"
+
+
+@pytest.fixture(autouse=True)
+def _restore_environment() -> Iterator[None]:
+    # main() without a loader applies the export environment (ENVIRONMENT=development and
+    # stubs) to os.environ; restore the test session's values so later tests are unaffected.
+    with mock.patch.dict(os.environ):
+        yield
 
 
 def _script() -> ModuleType:

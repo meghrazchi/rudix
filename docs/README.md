@@ -36,10 +36,13 @@ This repository keeps `README.md` at the root and all other documentation under 
 30. [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) — Supported identity providers for SAML and SCIM: matrix template (every entry not yet verified), what Rudix requires, staging procedure, how to record a result, limitations (`0.9.0`)
 31. [31_SECURITY_REVIEW_1_0_0.md](./31_SECURITY_REVIEW_1_0_0.md) — Internal security review for `1.0.0`: scope and method, severity scale, findings table (no exploitable detail for open findings), per-area sections, external penetration test as an operator step (`1.0.0`)
 32. [32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md) — Upgrade guide to `1.0.0`, cumulative from `0.1.0` (no `0.x` release was deployed): preparation, configuration changes, migrations, removed behaviour, post-upgrade checks (`1.0.0`)
-34. [34_CHUNKING_OBSERVABILITY.md](./34_CHUNKING_OBSERVABILITY.md) — Chunking strategies, rollout controls, and runbook (moved from `16_`)
-35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI, language-aware RAG, OCR guidance, and support playbook (moved from `23_`) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist
 
-## Roadmap Specs (planned work)
+Number 33 is not used.
+
+34. [34_CHUNKING_OBSERVABILITY.md](./34_CHUNKING_OBSERVABILITY.md) — Chunking strategies, rollout controls, and runbook (moved from `16_`)
+35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist (moved from `23_`)
+
+## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
 - [roadmap/00_AUDIT_BASELINE.md](./roadmap/00_AUDIT_BASELINE.md) — Feature catalogue and audit findings at `0.1.0`
 - [roadmap/01_EXECUTION_PLAN.md](./roadmap/01_EXECUTION_PLAN.md) — How the roadmap is run: roles, branch and merge process, status, and what blocks each version
