@@ -216,6 +216,10 @@ token allows `AUTH_MFA_MAX_ATTEMPTS` wrong codes; each wrong code also counts to
 lockout (five failures lock it for 15 minutes). A correct password does not clear that count
 while the second factor is still pending (only a completed challenge does), and
 `POST /auth/mfa/step-up` answers `423` `account_locked` while the account is locked.
+1.0.0: when a stored MFA secret cannot be used (encryption key id changed, other key, or no key),
+`/auth/mfa/verify`, `/auth/mfa/step-up`, enrolment (start and confirm, at login and signed in),
+and recovery-code regeneration answer `503` `mfa_unavailable` with a fixed message (no key id or
+error text); the attempt does not count towards the lockout and the challenge stays usable.
 
 **Step-up.** Send the token from `POST /auth/mfa/step-up` as `X-Rudix-Step-Up`. It is single-use,
 lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
@@ -234,7 +238,10 @@ unchanged.
 `GET /auth/sso/{organization_id}/initiate?next=/path` stores the AuthnRequest ID (single-use,
 `SSO_SAML_REQUEST_TTL_SECONDS`, default 600) and redirects to the IdP with the HTTP-Redirect
 binding (the request is now DEFLATE-compressed as the binding requires). `next` is reduced to
-a safe relative path.
+a safe relative path. 1.0.0: it is limited per client IP (before the configuration lookup) and
+per organisation (before the request is stored), `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE`
+(20) and `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300); a refusal answers `429`
+`rate_limit_exceeded` with `Retry-After` and writes nothing.
 
 `POST /auth/sso/{organization_id}/callback` validates the response before any user lookup:
 signature by the organisation's configured IdP certificate (a certificate inside the
@@ -259,6 +266,10 @@ The specific reason (for example `saml_audience_mismatch`, `saml_replay`) is onl
 `auth.sso.callback.failed` audit row and the `rudix_auth_sso_events_total{result,reason}`
 metric; raw XML is never logged or returned. Sessions are opened with `auth_method=sso`
 (never MFA-challenged) and users provisioned or signing in by SSO get `email_verified_at`.
+1.0.0: the session records the SSO configuration's organisation and satisfies MFA only there;
+after switching (`x-organization-id`) to another organisation that requires MFA past its grace
+period, requests answer `403 mfa_enrolment_required`. Just-in-time users get
+`provisioned_by = "sso"`.
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
@@ -279,7 +290,9 @@ SCIM (`/scim/v2`, SCIM bearer token):
   `active`, `displayName`, `name.givenName`, `name.familyName`, `userName`, `externalId`,
   `emails[type eq "work"].value`, and operations without a path; unknown paths answer
   `400 invalidPath`, removing a required attribute `400 mutability`.
-- An address used by another user answers `409 scimType: uniqueness`.
+- An address used by another user answers `409 scimType: uniqueness`, also when two concurrent
+  requests claim the same address (1.0.0: the unique index decides; before, the second answered
+  500).
 - Every error, including `401`, uses `urn:ietf:params:scim:api:messages:2.0:Error` with
   `application/scim+json`; request bodies may be sent as `application/scim+json`.
 - Discovery: `GET /ServiceProviderConfig`, `/ResourceTypes`, `/ResourceTypes/User`,
@@ -519,6 +532,11 @@ subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs
 webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
 no local row and is not discovered). For `checkout.session.completed` the subscription is
 fetched from the provider before any database work, so a duplicate delivery repeats that read.
+1.0.0: a failed reconcile attempt keeps the subscription out of the queue for one interval
+(`reconcile_attempted_at`), so failing subscriptions no longer starve the rest. Event rows in
+`billing_webhook_events` older than `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (default 90, minimum
+7) are deleted daily by `billing.purge_webhook_events`; a replay of a purged event that is older
+than the stored subscription state is still answered `ignored`.
 
 ## Health
 

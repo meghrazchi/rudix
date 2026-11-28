@@ -57,7 +57,7 @@ def validate_billing(settings: Settings) -> None:
     # v090-B1
     _validate_payments(settings)
     # v090-B2
-    # v100-B1
+    # v100-B1: the retention window must outlast the webhook timestamp tolerance.
     retention_seconds = settings.billing_webhook_event_retention_days * 86400
     if retention_seconds <= settings.billing_webhook_tolerance_seconds:
         raise ValueError(

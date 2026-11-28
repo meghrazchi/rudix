@@ -527,6 +527,9 @@ export interface paths {
         /**
          * Sso Initiate
          * @description Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.
+         *
+         *     1.0.0 (B1): limited per client IP before the configuration lookup and per organisation
+         *     before the ``saml_request`` token is written, so a flood answers 429 without writes.
          */
         get: operations["sso_initiate_api_v1_auth_sso__organization_id__initiate_get"];
         put?: never;
@@ -17647,7 +17650,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "mfa_required" | "mfa_enrolment_required" | "step_up_required" | "step_up_requires_mfa" | "invalid_mfa_code" | "invalid_or_expired_token" | "mfa_required_by_policy" | "mfa_already_enrolled" | "mfa_not_enrolled" | "invalid_password" | "password_required" | "enrol_before_requiring";
+            code: "mfa_required" | "mfa_enrolment_required" | "step_up_required" | "step_up_requires_mfa" | "invalid_mfa_code" | "invalid_or_expired_token" | "mfa_required_by_policy" | "mfa_already_enrolled" | "mfa_not_enrolled" | "invalid_password" | "password_required" | "enrol_before_requiring" | "mfa_unavailable";
             /** Message */
             message: string;
             /** Action */
@@ -25584,6 +25587,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
         };
     };
     start_login_enrolment_api_v1_auth_mfa_enrolment_start_post: {
@@ -25644,6 +25656,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
         };
     };
     confirm_login_enrolment_api_v1_auth_mfa_enrolment_confirm_post: {
@@ -25702,6 +25723,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
                 };
             };
         };
@@ -41377,6 +41407,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
         };
     };
     confirm_totp_api_v1_auth_mfa_totp_confirm_post: {
@@ -41435,6 +41474,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
                 };
             };
         };
@@ -41497,6 +41545,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
         };
     };
     regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_regenerate_post: {
@@ -41544,6 +41601,15 @@ export interface operations {
                     "application/json": components["schemas"]["MfaErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
         };
     };
     disable_totp_api_v1_auth_mfa_totp_delete: {
@@ -41584,6 +41650,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
