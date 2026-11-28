@@ -20,10 +20,13 @@ that fills [`docs/roadmap/V0_3_0_LOAD_BASELINE.md`](../../docs/roadmap/V0_3_0_LO
 | `scenarios/upload_ingest.py` | `UploadIngestUser`: upload a generated TXT, poll `/status` until `indexed` (`INGEST upload_to_indexed`). |
 | `scenarios/admin_dashboard.py` | `AdminDashboardUser`: `GET /api/v1/admin/usage/dashboard` and `GET /api/v1/admin/observability`. |
 | `collect_metrics.py` | Standard library. Scrapes `/metrics` before and after a run, samples the pool gauge, writes JSON. |
-| `report.py` | Standard library. Merges Locust `--csv` stats and the metrics JSON into the baseline tables. |
+| `report.py` | Standard library. Merges Locust `--csv` stats and the metrics JSON into the baseline tables, and (`report.py signoff`) into the 1.0.0 sign-off rows. |
+| `failure_injection.py` | Standard library. Plans (and, only with `--execute` and an explicit scope, runs) the six failure-injection actions; writes a JSON log. |
+| `make_ingest_pdf.py` | Standard library. Writes distinct synthetic text PDFs (50 pages by default) for the ingestion target run. |
 
 The unit tests for `collect_metrics.py`, `report.py`, and `common/config.py` are in
-`backend/tests/test_load_harness_tools.py`. The Locust import test there runs only when Locust
+`backend/tests/test_load_harness_tools.py`; the sign-off rendering, `failure_injection.py`, and
+`make_ingest_pdf.py` are tested in `backend/tests/test_load_harness_signoff.py`. The Locust import test there runs only when Locust
 is installed.
 
 ## Prerequisites
@@ -53,6 +56,9 @@ is installed.
 | `RUDIX_LOAD_INGEST_TIMEOUT_SECONDS` | `300` | Upload-to-terminal timeout for `upload_ingest`. |
 | `RUDIX_LOAD_WS_TIMEOUT_SECONDS` | `120` | Timeout for `connection.ready` and for `chat.completed`. |
 | `RUDIX_LOAD_METRICS_TOKEN` | none | Bearer token for `/metrics` when `METRICS_REQUIRE_AUTH=true`. |
+| `RUDIX_LOAD_PROFILE` | `baseline` | `baseline`, `target`, or `soak` (section 4). Sets the default mix; explicit weights still win. |
+| `RUDIX_LOAD_API_REPLICAS` | `1` | API replicas behind the base URL; profile user counts are per replica. |
+| `RUDIX_LOAD_INGEST_FILE` | none | A PDF, or a directory of files (cycled), that `upload_ingest` uploads instead of its generated TXT. |
 
 ## 1. Start the stack
 
@@ -193,10 +199,85 @@ The pool maximum is the highest `rudix_db_pool_checked_out` value seen across th
 (every `--interval` seconds, default 2), so short spikes between samples can be missed. Both
 are per API process: with several Uvicorn workers or replicas, scrape each one.
 
+## 4. Release sign-off scenarios (R10-03)
+
+The 1.0.0 sign-off needs the load suite at target scale, a 24-hour soak, and a failure-injection
+run on the production topology. The results go into
+[`docs/roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md`](../../docs/roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md),
+which holds no result until those runs happen. Nothing here runs by itself.
+
+| Profile | Runs | What it is for |
+|---|---|---|
+| `baseline` | the five runs of section 2 | the `R03-09` baseline |
+| `target` | `chat_streams` (`ChatWsUser`, 200 users per replica, 30 min), `chat_queries` (`ChatHttpUser`, 50, 10 min), `non_llm_reads` (`DocumentsListUser` + `AdminDashboardUser`, 100, 15 min), `ingestion_50_page_pdf` (`UploadIngestUser`, 5, 30 min) | one run per docs/26 section 4.6 target |
+| `soak` | `soak` (all five classes, steady mix, 50 users per replica, 24 h, metrics every 60 s, `--csv-full-history`) | stability over a day, with failure injection alongside |
+
+The user counts are starting load levels, not results; change them in the printed commands
+if your topology needs it. Print the commands of a profile (nothing runs):
+
+```bash
+RUDIX_LOAD_PROFILE=target RUDIX_LOAD_API_REPLICAS=2 python3 ci/load/common/config.py
+RUDIX_LOAD_PROFILE=soak python3 ci/load/common/config.py
+```
+
+Each run starts `collect_metrics.py run ... --duration-seconds D --interval-seconds I
+--samples-out <prefix>_samples.jsonl` next to Locust. The samples file gets one JSON line per
+scrape as it happens (elapsed seconds, pool gauges, whether the scrape answered), and the
+summary JSON gains a `series` block (samples, failed scrapes, seconds covered).
+
+The ingestion run needs real PDFs. Files are uploaded as provided and cycled, so the same bytes
+come back once every file has been used. Duplicate detection flags identical bytes (the
+default `DUPLICATE_DETECTION_ACTION=warn`) or answers `409` to them (`reject`), which Locust
+counts as failures. Give it distinct files, and more of them than the run uploads when the
+environment rejects duplicates:
+
+```bash
+python3 ci/load/make_ingest_pdf.py --pages 50 --count 20 --out-dir ci/load/results/pdfs
+export RUDIX_LOAD_INGEST_FILE=ci/load/results/pdfs
+```
+
+Failure injection during the soak. Without `--execute` it only prints the commands and writes
+the log with every action `planned`; with `--execute` it needs an explicit `--project`
+(Compose) or `--namespace` (Kubernetes) and runs each action at its offset:
+
+```bash
+python3 ci/load/failure_injection.py --target compose --duration-seconds 86400 \
+  --log ci/load/results/soak_failures.json                       # plan only
+python3 ci/load/failure_injection.py --target kubernetes --namespace <ns> \
+  --duration-seconds 86400 --log ci/load/results/soak_failures.json \
+  --command failover_postgres='<your provider failover command>' --execute
+```
+
+Actions: kill one API replica, kill one worker, restart Redis, fail over PostgreSQL (a restart
+on Compose, which has no standby), stop one Qdrant node and start it after
+`--recovery-seconds` (default 300), and pause the broker and resume it. Offsets default to even
+spacing over the run; set any with `--offset ACTION=SECONDS`. On Kubernetes the data services
+are usually managed outside the chart, so those actions are `manual` unless `--command` (and
+`--recover`) give the command.
+
+Fill the sign-off document from the files:
+
+```bash
+python3 ci/load/report.py signoff --run chat_streams --run-id <id> --users 200 \
+  --stats ci/load/results/target_chat_streams_stats.csv \
+  --metrics ci/load/results/target_chat_streams_metrics.json \
+  --update docs/roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md
+python3 ci/load/report.py signoff --injection-log ci/load/results/soak_failures.json \
+  --run-id <id> --update docs/roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md
+```
+
+Runs are `chat_streams`, `chat_queries`, `non_llm_reads`, `ingestion_50_page_pdf`, and `soak`.
+`report.py signoff` changes only the result cells of the rows it knows; availability and
+RPO/RTO come from monitoring and the restore drill, and `Met?` for concurrent streams is a
+reviewer's call (it needs the configured pool maximum).
+
 ## Safety
 
 - Use a disposable stack and a dedicated account. The scenarios upload documents and create
   chat sessions.
-- Do not point the harness at production.
+- Do not point the harness at production. The sign-off runs use the production *topology*
+  (a copy with the same sizes), never production tenants' data.
+- `failure_injection.py --execute` kills and restarts real containers or pods. Run it only
+  against the sign-off environment, with the scope named explicitly.
 - The harness never logs tokens, tickets, passwords, or response bodies; failure messages hold
   status codes or safe error codes only.

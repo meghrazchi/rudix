@@ -23,6 +23,10 @@ lists everything a deployment made from any earlier commit needs to do.
 
 <!-- v100-A3 cumulative -->
 <!-- v100-D1 -->
+- The performance sign-off (`R10-03`) is an operator step on the production topology:
+  [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) lists the
+  runs (`RUDIX_LOAD_PROFILE=target` and `soak`, `ci/load/failure_injection.py`) and holds no
+  result until they happen. The harness changes nothing in a deployment.
 <!-- v100-D2 -->
 
 ## Configuration changes
@@ -40,6 +44,19 @@ lists everything a deployment made from any earlier commit needs to do.
 
 <!-- v100-B1 -->
 <!-- v100-D1 -->
+- Data removal is optional, operator-run, and never part of the upgrade itself: no migration
+  and no scheduled task drops anything. After a backup
+  ([runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md)) you may drop a
+  pre-partition `<table>_legacy_<yyyymm>` table with
+  `scripts/partition_table.py drop-legacy` (docs/06, "Retention and partitioning") and retired
+  Qdrant generations with `scripts/vector_index.py drop-retired` (docs/27, "Reindex and alias
+  swap"). Both are dry runs by default, compare the old data with its replacement first, and
+  cannot be undone once confirmed. No partition conversion has run in any `0.x`, so most
+  deployments have no legacy table.
+- `drop-retired` (and the opt-in beat task behind `VECTOR_INDEX_AUTO_DROP_RETIRED`) now
+  refuses a retired generation unless the active one is verified, holds at least 98% of its
+  points (`--min-ratio`), and was written or activated after the retirement. The CLI exits 1
+  when it refuses a generation; scripts that ran it with `--yes` should check the exit code.
 <!-- v100-A3 cumulative -->
 
 ## Removed behaviour
@@ -74,6 +91,38 @@ lists everything a deployment made from any earlier commit needs to do.
 - Watch `rudix_deprecated_parameter_requests_total{route,parameter}` to find callers that
   still send `filename_query` or `name_query`.
 <!-- v100-C1 -->
+### Security review fixes (C1)
+
+No migration, setting, or API shape changes. Check these after the upgrade:
+
+- **Webhook receivers.** Test deliveries resolve the receiver host and refuse it when any
+  address is not public (private, loopback, link-local and metadata, carrier-grade NAT,
+  unique-local, IPv4-in-IPv6 forms), connect to the checked address, and never follow
+  redirects. A receiver on an internal network, or behind a name that resolves to one, now
+  fails with `Delivery blocked: The URL must point to a public host.` Ports below 1024 other
+  than 80 and 443 are refused on create and update. Expose such receivers through a public
+  endpoint. Refusals are counted in `rudix_egress_guard_blocked_total{target,reason}`.
+- **Teams replies.** The reply goes only to a public `https` `serviceUrl` (checked and
+  pinned the same way); anything else is logged as `delivery_target_blocked`.
+- **Agent and MCP document tools.** They apply the document policy (grants, denies,
+  collections, connector ACLs) for members, as the web app does; an integration that read a
+  document the member cannot see in the UI now gets `authorization_failed`, and grounded
+  answers without `document_ids` leave such documents out. For members,
+  `search_documents.total` counts the visible rows of the page; page on the new
+  `has_more` flag instead of comparing `offset` with `total`.
+- **Graph context.** Graph-expanded chunks pass the citation filter; answers for members no
+  longer draw on documents they cannot cite.
+- **DOCX uploads and connector files.** Archives whose declared expansion exceeds the limits
+  in docs/11 ("DOCX expansion limits") are refused with `400`; watch
+  `rudix_upload_archive_limit_rejections_total{reason}` for false positives. Connector files
+  whose malware scan fails are no longer stored when the scan policy is fail-closed
+  (`MALWARE_SCAN_REQUIRED=true` in production); they are retried on their next change.
+- **Strict RLS.** Invitation acceptance and the browser OAuth callback bind their tenant
+  (`rudix_rls_resolved_tenant_bindings_total{path="invitation_accept"|"connector_oauth_callback"}`);
+  the known gaps before `strict` in docs/22 are closed.
+- **Agent tool budgets.** `AGENT_TOOL_MAX_INPUT_BYTES` now measures the raw tool arguments.
+  Runs that passed very long questions through a tool may now get `budget_exceeded`;
+  raise the setting if that was intended.
 <!-- v100-D2 -->
 <!-- v100-A3 cumulative -->
 

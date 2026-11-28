@@ -601,12 +601,14 @@ queueing traffic behind a long-running query. Re-run them at a quieter time if t
 ### Known gaps before `strict`
 
 - Celery tasks other than the maintenance tasks do not bind a tenant (`R06-01`).
-- Still unbound unauthenticated paths that write strict tables (found in the S3 review, not
-  yet bound): SCIM provisioning (`/scim/v2/*`, `audit_logs` after the bearer-token lookup),
-  invitation acceptance (`POST /team/invitations/accept`, `audit_logs`), and the browser
-  OAuth callback (`GET /connectors/oauth/callback`, `connector_connections` and
-  `connector_credentials`). Each must call `bind_resolved_tenant` with the organisation of
-  the SCIM configuration, invitation, or OAuth state before `strict` is turned on in staging.
+- Closed in 1.0.0 (C1, R10-04): the three unauthenticated paths the S3 review found writing
+  strict tables unbound now call `bind_resolved_tenant`: SCIM provisioning (`scim`, since
+  0.9.0, the SCIM configuration's organisation), invitation acceptance
+  (`invitation_accept`, `POST /team/invitations/accept`, the invitation's organisation), and
+  the browser OAuth callback (`connector_oauth_callback`, `GET /connectors/oauth/callback`,
+  the OAuth state's organisation). `tests/test_security_review_c1_isolation_pg.py` runs the
+  last two as the probe role under `strict`, with a control run that has the binding
+  removed.
 - Closed in 0.5.0: the chat WebSocket and HTTP pipeline (R05-02: every session the pipeline
   opens goes through `bind_pipeline_session`, and the run binds the tenant context variable
   so parallel retrieval branches inherit it; the legacy bodies are gone since S3). Paths that

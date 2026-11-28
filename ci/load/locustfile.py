@@ -5,6 +5,10 @@ Run one scenario by naming its user class, or all of them weighted by
 
     locust -f ci/load/locustfile.py --headless -u 10 -r 2 -t 5m ChatWsUser
 
+``RUDIX_LOAD_PROFILE`` (``baseline``, ``target``, ``soak``; R10-03) picks the scenario mix
+that the weights below start from; ``python3 ci/load/common/config.py`` prints the users,
+spawn rate, duration, and metrics interval of each run of the profile.
+
 See ``ci/load/README.md`` for the stack, the seeded account, and the report workflow.
 """
 
@@ -19,6 +23,8 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 from common.auth import CONFIG  # noqa: E402
+
+PROFILE = CONFIG.profile.name
 from scenarios.admin_dashboard import AdminDashboardUser  # noqa: E402
 from scenarios.chat_http import ChatHttpUser  # noqa: E402
 from scenarios.chat_ws import ChatWsUser  # noqa: E402

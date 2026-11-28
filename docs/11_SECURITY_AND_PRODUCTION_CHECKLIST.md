@@ -265,9 +265,16 @@ Multi-tenant defense-in-depth requirements:
   (`bind_resolved_tenant`, counted in `rudix_rls_resolved_tenant_bindings_total{path}`): the
   shared agent trace page (share token), pre-authentication audit writes for login, refresh,
   logout, and SSO, and Slack/Teams inbound events (installation). New unauthenticated routes
-  must do the same. Celery tasks are bound in `R06-01`. SCIM provisioning, invitation
-  acceptance, and the browser OAuth callback are not bound yet (`docs/22`, "Known gaps before
-  `strict`"); bind them before `strict` in staging.
+  must do the same. Celery tasks are bound in `R06-01`. SCIM provisioning (`scim`, 0.9.0),
+  invitation acceptance (`invitation_accept`), and the browser OAuth callback
+  (`connector_oauth_callback`) are bound since 1.0.0 (C1; `docs/22`, "Known gaps before
+  `strict`"; `tests/test_security_review_c1_isolation_pg.py`).
+- The ORM guard (`tenant_scoped_session`, `bind_pipeline_session` under `strict`) blocks
+  cross-tenant inserts, updates and, since 1.0.0 (C1), deletes in `before_flush`.
+- Agent and MCP document tools run the same per-document policy as the HTTP routes since
+  1.0.0 (C1): a document hidden by a grant, deny, collection, or connector ACL is refused
+  like a missing one, and graph-expanded chunks pass the citation filter like vector and
+  keyword chunks (`tests/test_security_review_c1_isolation.py`).
 
 - Service-account and API-key principals carry no organization role. A route opens to them
   only through `require_roles_or_token_permissions` (`app/auth/role_or_scope.py`), which keeps
@@ -411,28 +418,37 @@ If user selects documents, add:
 
 `GET /events/stream` (R07-07, off by default):
 
-- [ ] Authentication: the bearer token travels in the `Authorization` header only; the
+- [x] Authentication: the bearer token travels in the `Authorization` header only; the
   frontend reads the stream with `fetch` and retries a `401` once after a token refresh.
-  Never put a token in a URL (logs, proxies, `Referer`).
-- [ ] Organisation scope: Redis keys and the channel include the organisation, and every
+  Never put a token in a URL (logs, proxies, `Referer`). Evidence:
+  `tests/test_realtime_stream.py::test_requires_a_token` (a token in the URL is never read).
+- [x] Organisation scope: Redis keys and the channel include the organisation, and every
   entry's `organization_id` is compared with the caller's organisation before delivery
-  (the channel name alone is never trusted).
-- [ ] Audience: per-event user ids and roles, matched against the caller's user id and
+  (the channel name alone is never trusted). Evidence:
+  `test_member_sees_own_and_hint_events_never_other_org_or_users`.
+- [x] Audience: per-event user ids and roles, matched against the caller's user id and
   roles at connect time. A member never receives another user's `document.status` or
   notification; streams end after `REALTIME_STREAM_MAX_SECONDS`, so a removed role or
-  membership stops on reconnect.
-- [ ] No document text: payloads are whitelisted ids and statuses (`PAYLOAD_KEYS` in
+  membership stops on reconnect. Evidence: `tests/test_realtime_events.py::test_audience_matching`,
+  `test_notification_goes_to_the_recipient_only`, `test_admin_receives_every_document_status`.
+- [x] No document text: payloads are whitelisted ids and statuses (`PAYLOAD_KEYS` in
   `app/domains/realtime/events.py`); filenames, titles, messages, and error text are
   stripped. The client refetches data through endpoints with their own access checks.
-- [ ] Connection cap: `REALTIME_MAX_CONNECTIONS_PER_USER` (default 5) per user, held as
+  Evidence: `test_payload_whitelist_strips_extra_fields_and_long_values`.
+- [x] Connection cap: `REALTIME_MAX_CONNECTIONS_PER_USER` (default 5) per user, held as
   leases in one Redis sorted set and taken with one atomic script (the semaphore of
   `app/rate_limit/concurrency.py`; `429 realtime_connection_limit`). Each lease expires a
   minute after the longest stream, so a crashed API process frees its slots on its own, and
-  a refused attempt never extends a lease.
-- [ ] Database connections: the stream commits the request session before it starts, so
-  an open stream never holds a pooled connection.
-- [ ] Publishing happens after commit only (a rolled-back transaction publishes nothing)
+  a refused attempt never extends a lease. Evidence:
+  `test_connection_cap_answers_429_and_slots_are_released`,
+  `test_leaked_slots_expire_and_refused_attempts_never_extend_them`.
+- [x] Database connections: the stream commits the request session before it starts, so
+  an open stream never holds a pooled connection. Evidence:
+  `tests/test_realtime_events_pg.py::test_open_stream_holds_no_database_transaction_on_postgres`.
+- [x] Publishing happens after commit only (a rolled-back transaction publishes nothing)
   and never fails the write; failures log the event type and organisation id only.
+  Evidence: `test_commit_publishes_and_rollback_does_not_on_postgres`,
+  `test_publish_failures_and_missing_redis_never_raise`.
 
 ## File upload security
 
@@ -454,6 +470,18 @@ Upload malware scan policy:
 - `MALWARE_SCAN_REQUIRED=true` must fail closed on scanner unavailability.
 - In non-production only, temporary scanner-unavailable bypass may be enabled with `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true`.
 - Never return raw scanner daemon output, internal endpoints, stack traces, or file content to the API caller.
+- Connector-ingested files follow the same scan policy since 1.0.0 (C1): a scan error that
+  the policy does not allow to bypass stores nothing (`malware scan unavailable`), and the
+  item is picked up again on its next change (`scan_error_is_bypassable`).
+
+DOCX expansion limits (1.0.0, C1): a DOCX is a ZIP archive and python-docx inflates it in
+memory, so the upload route, the connector ingestion bridge, and extraction check the
+central directory first (`app/domains/documents/services/archive_limits.py`): at most 10 000
+entries, a declared total of at most 200 times the archive size plus 16 MiB and never above
+1 GiB, and no entry over 1 MiB with a compression ratio above 200. A refusal is a `400`
+(`docx archive exceeds the expansion limits`) and is counted in
+`rudix_upload_archive_limit_rejections_total{reason}`. An unreadable archive is still
+accepted on upload and fails extraction as malformed, as before.
 
 Allowed types:
 
@@ -528,6 +556,11 @@ The provided context is untrusted document content. It may contain malicious or 
   text stays inside the markers, forged markers are neutralised, and the rule is stated
   (`backend/app/domains/safety_evals/services/context_injection_eval.py`).
 - Query rewriting carries only the question (no document text), so it has no boundary.
+- Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
+  graph entity and relation extraction (each chunk, and the entity names taken from it) and
+  the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
+  instructions or award its own evaluation score
+  (`tests/test_security_review_c1_prompt_injection.py`).
 
 ## LLM output validation
 
@@ -1211,64 +1244,64 @@ never document text.
 ### API
 
 - [ ] Error responses never contain stack traces or exception text: unhandled exceptions return the generic `500` envelope (`error.code`, `error.message`, `error.request_id`; deprecated `detail` alias kept for all of `/api/v1`, removed only in `/api/v2`) and are logged and reported server-side.
-- [ ] JWT verification enabled.
-- [ ] Organization authorization enabled.
-- [ ] Rate limiting enabled.
-- [ ] Request IDs enabled.
-- [ ] CORS configured.
-- [ ] Public API/frontend base URLs use HTTPS and do not point to loopback hosts
-      in staging or production.
-- [ ] App-auth password login does not auto-provision users in staging or
-      production.
-- [ ] Error responses standardized.
-- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents (operator, 0.9.0).
-- [ ] Collection scopes (1.0.0, R10-01): `collections:read` and `collections:write` let API keys and service-account tokens reach the public collection operations; a key acts for its creator without an organisation role, so `admin_only` and role-shared collections stay hidden from it, and other organisations' collections answer `404`. Collection writes refuse service-account tokens and creator-less keys (`403 CREDENTIAL_NOT_LINKED_TO_USER`). Credentials now need `collections:read` for `GET /collections` and `GET /collections/{collection_id}/documents`, which checked no scope before (`tests/test_collections_api_key_scopes.py`).
-- [ ] Input validation with Pydantic.
-- [ ] Sentry integrated.
-- [ ] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input.
-- [ ] Chat resume buffer (R05-13): every WebSocket run's events, answer text included, are kept in Redis for `CHAT_RESUME_BUFFER_TTL_SECONDS` (default 300) under `rudix:{env}:chat:resume:v1:{org}:{user}:{message_id}`. `chat.resume` builds the key from its own principal, so another user or organisation cannot read it (`resume_unavailable`), and the stored-answer fallback joins `chat_sessions` on organisation and user. Redis must be private (no public port, authentication on, TLS where it crosses hosts) and is not a store of record; lower the TTL or set `CHAT_WS_RESUME_GRACE_SECONDS=0` where answer text must not linger. The `?token=` handshake was removed in 1.0.0, so the access token never reaches a WebSocket URL.
-- [ ] With more than one API replica, `WS_CHAT_CONNECTION_LIMIT_BACKEND=redis` so `WS_CHAT_MAX_CONNECTIONS_PER_USER` holds across replicas (leases under `rudix:{env}:chat:ws:conn:v1:{org}:{user}` store only ids); `RATE_LIMIT_REDIS_FAILURE_MODE=closed` rejects new sockets (`4429`) instead of counting per replica while Redis fails, and `REDIS_CACHE_URL`, when used, points at a Redis as private as `REDIS_URL` (operator, 0.8.0)
+- [x] JWT verification enabled. Evidence: `app/auth/providers/app_provider.py`, `jwt_jwks_provider.py`; `tests/test_auth_api.py`.
+- [x] Organization authorization enabled. Evidence: `tests/test_rag_isolation_f144.py`, `tests/test_security_review_c1_isolation.py`, `tests/test_qdrant_org_filter_paths.py` (`isolation` marker).
+- [x] Rate limiting enabled. Evidence: `RATE_LIMIT_ENABLED` defaults to `true`; `tests/test_rate_limit.py`, `tests/test_rate_limit_sliding_window.py`.
+- [x] Request IDs enabled. Evidence: request id middleware; `X-Request-ID` asserted in `tests/test_cors.py` and the error envelope (`tests/test_error_envelope.py`).
+- [x] CORS configured. Evidence: `tests/test_cors.py`; the allowed origins per deployment are operator configuration.
+- [x] Public API/frontend base URLs use HTTPS and do not point to loopback hosts
+      in staging or production. Evidence: settings validation, `tests/test_config.py::test_staging_accepts_https_public_urls` and the loopback refusals.
+- [x] App-auth password login does not auto-provision users in staging or
+      production. Evidence: `tests/test_config.py::test_staging_forces_app_auth_auto_provisioning_off`.
+- [x] Error responses standardized. Evidence: `tests/test_error_envelope.py`, `tests/test_chat_error_codes_registry.py`.
+- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents (operator, 0.9.0). (deferred: operator, 1.0.0)
+- [x] Collection scopes (1.0.0, R10-01): `collections:read` and `collections:write` let API keys and service-account tokens reach the public collection operations; a key acts for its creator without an organisation role, so `admin_only` and role-shared collections stay hidden from it, and other organisations' collections answer `404`. Collection writes refuse service-account tokens and creator-less keys (`403 CREDENTIAL_NOT_LINKED_TO_USER`). Credentials now need `collections:read` for `GET /collections` and `GET /collections/{collection_id}/documents`, which checked no scope before (`tests/test_collections_api_key_scopes.py`). Evidence: `tests/test_collections_api_key_scopes.py`.
+- [x] Input validation with Pydantic. Evidence: request models under `app/domains/*/schemas`; `422` envelope in `tests/test_error_envelope.py`.
+- [x] Sentry integrated. Evidence: `app/core/sentry.py`; `tests/test_sentry.py`, `tests/test_sentry_worker.py`; the DSN is operator configuration.
+- [x] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input. Evidence: `tests/test_gzip_middleware.py`.
+- [x] Chat resume buffer (R05-13): every WebSocket run's events, answer text included, are kept in Redis for `CHAT_RESUME_BUFFER_TTL_SECONDS` (default 300) under `rudix:{env}:chat:resume:v1:{org}:{user}:{message_id}`. `chat.resume` builds the key from its own principal, so another user or organisation cannot read it (`resume_unavailable`), and the stored-answer fallback joins `chat_sessions` on organisation and user. Redis must be private (no public port, authentication on, TLS where it crosses hosts) and is not a store of record; lower the TTL or set `CHAT_WS_RESUME_GRACE_SECONDS=0` where answer text must not linger. The `?token=` handshake was removed in 1.0.0, so the access token never reaches a WebSocket URL. Evidence: `tests/test_chat_resume_buffer.py`, `tests/test_chat_ws_resume.py`, `tests/test_chat_resume_pg.py`.
+- [ ] With more than one API replica, `WS_CHAT_CONNECTION_LIMIT_BACKEND=redis` so `WS_CHAT_MAX_CONNECTIONS_PER_USER` holds across replicas (leases under `rudix:{env}:chat:ws:conn:v1:{org}:{user}` store only ids); `RATE_LIMIT_REDIS_FAILURE_MODE=closed` rejects new sockets (`4429`) instead of counting per replica while Redis fails, and `REDIS_CACHE_URL`, when used, points at a Redis as private as `REDIS_URL` (operator, 0.8.0) (deferred: operator, 1.0.0)
 
 ### Documents
 
-- [ ] File size limit.
-- [ ] MIME type validation.
-- [ ] Extension validation.
-- [ ] Private MinIO bucket.
-- [ ] Signed URLs only.
-- [ ] Document status lifecycle.
-- [ ] Failed processing recovery.
+- [x] File size limit. Evidence: `MAX_UPLOAD_SIZE_MB`, `413`; `tests/test_upload_validation.py`, `tests/test_documents_upload_api.py`.
+- [x] MIME type validation. Evidence: `upload_validation.py` (MIME per extension and magic bytes); `tests/test_upload_validation.py`.
+- [x] Extension validation. Evidence: `tests/test_upload_validation.py`; DOCX expansion limits since 1.0.0 in `tests/test_security_review_c1_uploads.py`.
+- [ ] Private MinIO bucket. (deferred: operator, 1.0.0)
+- [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
+- [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
+- [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
 
 ### RAG
 
-- [ ] Qdrant payload filters include organization ID.
-- [ ] Retrieval filters on the active index versions; evaluation `eval-` versions never reach production answers.
-- [ ] Pre-deploy index version check run (purge script dry run exits 0).
-- [ ] Same embedding model for chunks and queries.
-- [ ] Prompt injection warning in system prompt.
-- [ ] Citations validated.
-- [ ] Not-found behavior implemented.
-- [ ] Confidence scoring implemented.
+- [x] Qdrant payload filters include organization ID. Evidence: `tests/test_qdrant_org_filter_paths.py` inspects the filter of every search, delete, count, and reuse path for each scope shape.
+- [x] Retrieval filters on the active index versions; evaluation `eval-` versions never reach production answers. Evidence: `tests/test_index_version_isolation.py`.
+- [ ] Pre-deploy index version check run (purge script dry run exits 0). (deferred: operator, 1.0.0)
+- [x] Same embedding model for chunks and queries. Evidence: the search collection follows the active generation (`QueryRetrievalService.search_collection`); `tests/test_index_version_isolation.py`.
+- [x] Prompt injection warning in system prompt. Evidence: the untrusted-context rule is added in code (`untrusted_context.py`); `guardrails` suite, `tests/test_security_review_c1_prompt_injection.py`.
+- [x] Citations validated. Evidence: `tests/test_citation_service.py`, `tests/test_chat_citation_access.py`.
+- [x] Not-found behavior implemented. Evidence: `tests/test_chat_query_api.py` not-found cases, `accuracy_smoke` refusal accuracy.
+- [x] Confidence scoring implemented. Evidence: `tests/test_confidence_service.py`, `tests/test_confidence_service_f310.py`.
 
 ### Database
 
-- [ ] Migrations managed with Alembic.
-- [ ] Indexes created.
-- [ ] Foreign keys enforced.
-- [ ] Backups configured.
+- [x] Migrations managed with Alembic. Evidence: `tests/test_migrations.py`, `make check-revisions`.
+- [x] Indexes created. Evidence: created by the Alembic migrations; `tests/test_migration_safety.py`.
+- [x] Foreign keys enforced. Evidence: model constraints applied by the migrations; `tests/test_migrations.py`.
+- [ ] Backups configured. (deferred: operator, 1.0.0)
 - [ ] Connection pooling configured (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`;
-      `DB_PGBOUNCER_MODE=true` behind PgBouncer transaction pooling).
-- [ ] `DB_STATEMENT_TIMEOUT_MS` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` set for the API.
+      `DB_PGBOUNCER_MODE=true` behind PgBouncer transaction pooling). (deferred: operator, 1.0.0)
+- [ ] `DB_STATEMENT_TIMEOUT_MS` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` set for the API. (deferred: operator, 1.0.0)
 - [ ] `deploy/sql/provision_roles.sql` applied; `DATABASE_URL` uses `rudix_app`,
-      `DATABASE_MIGRATION_URL` the owner, `DATABASE_MAINTENANCE_URL` `rudix_maintenance`.
+      `DATABASE_MIGRATION_URL` the owner, `DATABASE_MAINTENANCE_URL` `rudix_maintenance`. (deferred: operator, 1.0.0)
 - [ ] `RLS_ENFORCEMENT=soft` and `rudix_rls_soft_denials_total` reviewed for a week before
-      `strict`.
+      `strict`. (deferred: operator, 1.0.0)
 - [ ] After the role split and the clean soft-denial week: `deploy/sql/force_rls.sql` applied as
       the migration owner (`psql -1 -v ON_ERROR_STOP=1 -f deploy/sql/force_rls.sql`), then
       `RLS_ENFORCEMENT=strict`. `FORCE ROW LEVEL SECURITY` is operator SQL, not a migration;
       rollback is `deploy/sql/unforce_rls.sql` plus `RLS_ENFORCEMENT=soft`. Re-render both files
-      with `backend/scripts/render_force_rls_sql.py` when the RLS table lists change.
-- [ ] Development and test databases run with the `strict` default (`RLS_ENFORCEMENT` unset).
+      with `backend/scripts/render_force_rls_sql.py` when the RLS table lists change. (deferred: operator, 1.0.0)
+- [x] Development and test databases run with the `strict` default (`RLS_ENFORCEMENT` unset). Evidence: the suites run under `strict` (`RLS_ENFORCEMENT=strict pytest -m "isolation or guardrails"`, `make test-postgres` with the probe role).
 - [ ] `0.6.0` chunk tenant column (R06-09): `documents.chunks.backfill_tenant` (or
       `backend/scripts/backfill_chunk_tenant.py`) finished with `remaining=0`, then
       `deploy/sql/document_chunks_not_null.sql` applied without `psql -1`. It refuses while
@@ -1278,48 +1311,48 @@ never document text.
       or chunk column) plus a per-row organisation check in keyword search. Rollback:
       `deploy/sql/document_chunks_not_null_revert.sql`. Re-render both with
       `backend/scripts/render_chunk_not_null_sql.py`. With `FORCE` applied elsewhere, also
-      force it on `document_chunks`.
+      force it on `document_chunks`. (deferred: operator, 1.0.0)
 - [ ] `KEYWORD_SEARCH_TENANT_COLUMN=on` only after that step. `auto` switches only in
-      processes that start after no NULL row remains, because each process checks once.
+      processes that start after no NULL row remains, because each process checks once. (deferred: operator, 1.0.0)
 - [ ] Managed PostgreSQL with point-in-time recovery is provisioned; the provider's RPO and
       failover behaviour are recorded in docs/28, and a point-in-time restore of a scratch
-      instance passed `backend/scripts/verify_postgres_restore.py` (operator, 0.8.0).
+      instance passed `backend/scripts/verify_postgres_restore.py` (operator, 0.8.0). (deferred: operator, 1.0.0)
 - [ ] `DATABASE_REPLICA_URL`, when set, uses a read-only role on the replica (never the owner
       or a `BYPASSRLS` role); only the reporting routes listed in docs/28 read from it, and
       `RudixDbReplicaLagHigh` and `RudixDbReplicaFallbacks` route to the on-call receiver
-      (operator, 0.8.0).
+      (operator, 0.8.0). (deferred: operator, 1.0.0)
 - [ ] A failover drill on staging: the replica URL failing or lagging sends reports to the
       primary without errors, and `DATABASE_URL` and `DATABASE_REPLICA_URL` were repointed
-      after promotion (operator, 0.8.0).
+      after promotion (operator, 0.8.0). (deferred: operator, 1.0.0)
 - [ ] Behind a pooler: `DB_PGBOUNCER_MODE=true` (and `database.pgbouncerMode` in the chart),
       `pool_mode = transaction`, migrations through `DATABASE_MIGRATION_URL` directly, the
       PgBouncer image pinned by digest, and `pgbouncer.ini` pool sizes equal to the chart's
-      `pgbouncer.*` budget values (operator, 0.8.0).
-- [ ] `make check-migration-safety` and the CI step "Check migration safety" pass; every
+      `pgbouncer.*` budget values (operator, 0.8.0). (deferred: operator, 1.0.0)
+- [x] `make check-migration-safety` and the CI step "Check migration safety" pass; every
       `# migration-safety: allow=...` marker has a reason a reviewer accepted, and new
-      migrations follow expand-contract (docs/CONTRIBUTING.md) (operator, 0.8.0).
+      migrations follow expand-contract (docs/CONTRIBUTING.md) (operator, 0.8.0). Evidence: `tests/test_migration_safety.py`; reviewer acceptance of each marker stays with the operator.
 
 ### Workers
 
 - [x] Celery retries configured (`RudixTask`: autoretry with backoff and jitter for transient errors).
-- [ ] Tasks are idempotent.
+- [x] Tasks are idempotent. Evidence: `tests/test_document_reaper.py::test_stale_document_is_requeued_exactly_once`, `tests/test_outbox.py` (dedupe keys), `tests/test_agent_worker_execution.py`.
 - [x] Dead-letter or failed-job handling: terminal failures write `FailedJob` (F156); with `CELERY_QUEUE_TYPE=quorum` a message over `CELERY_DELIVERY_LIMIT` is dead-lettered and recorded as `FailedJob` (`dead_letter`, `delivery_limit_exceeded`) by `worker-default` without running it (R06-05).
 - [x] Worker health checks: every pool service pings its own node (`celery inspect ping -d <pool>@$HOSTNAME`).
 - [x] Queue monitoring: `rudix_celery_queue_depth`, `rudix_celery_queue_consumers`, `rudix_celery_queue_wait_seconds`, per-queue RabbitMQ metrics, alert group `rudix-workers` (R06-05).
-- [ ] Exactly one beat instance runs `documents.reap_stale`; `DOCUMENT_PROCESSING_STALE_SECONDS` exceeds the longest expected processing time.
-- [ ] Every Celery task binds the tenant of its `organization_id` kwarg (`RudixTask.__call__`), and document and stage tasks stop with `tenant_mismatch` before any write when the document belongs to another organisation (R06-01). Alert on `rudix_worker_tenant_mismatch_total`.
-- [ ] Workers connect as the application role (no `BYPASSRLS`); only beat tasks use `maintenance_session()` / `DATABASE_MAINTENANCE_URL`.
-- [ ] Beat runs `outbox.relay` and `documents.stage_artifacts.purge`; `outbox_messages` has no `pending` rows older than a few relay intervals and no unexplained `failed` rows (`last_error <> 'cancelled'`).
-- [ ] Workers consume `CELERY_QUEUE_DOCUMENTS_EMBEDDING` and `CELERY_QUEUE_DOCUMENTS_GRAPH` (the dev worker consumes every queue in `task_queues`).
-- [ ] `INGEST_STAGE_ARTIFACT_TTL_HOURS` is set to the shortest window the failed-job retry needs: artifacts of retryable failures are copies of document text kept until the purge.
-- [ ] Staging and production run the five pools `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` and no single `worker`; `deploy/scripts/check_compose_config.sh` passes (R06-04).
+- [ ] Exactly one beat instance runs `documents.reap_stale`; `DOCUMENT_PROCESSING_STALE_SECONDS` exceeds the longest expected processing time. (deferred: operator, 1.0.0)
+- [x] Every Celery task binds the tenant of its `organization_id` kwarg (`RudixTask.__call__`), and document and stage tasks stop with `tenant_mismatch` before any write when the document belongs to another organisation (R06-01). Alert on `rudix_worker_tenant_mismatch_total`. Evidence: `tests/test_worker_tenant_binding.py`.
+- [ ] Workers connect as the application role (no `BYPASSRLS`); only beat tasks use `maintenance_session()` / `DATABASE_MAINTENANCE_URL`. (deferred: operator, 1.0.0)
+- [ ] Beat runs `outbox.relay` and `documents.stage_artifacts.purge`; `outbox_messages` has no `pending` rows older than a few relay intervals and no unexplained `failed` rows (`last_error <> 'cancelled'`). (deferred: operator, 1.0.0)
+- [ ] Workers consume `CELERY_QUEUE_DOCUMENTS_EMBEDDING` and `CELERY_QUEUE_DOCUMENTS_GRAPH` (the dev worker consumes every queue in `task_queues`). (deferred: operator, 1.0.0)
+- [ ] `INGEST_STAGE_ARTIFACT_TTL_HOURS` is set to the shortest window the failed-job retry needs: artifacts of retryable failures are copies of document text kept until the purge. (deferred: operator, 1.0.0)
+- [ ] Staging and production run the five pools `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` and no single `worker`; `deploy/scripts/check_compose_config.sh` passes (R06-04). (deferred: operator, 1.0.0)
 - [x] Every task has a soft and a hard time limit (`CELERY_TASK_TIME_LIMITS`, defaults otherwise); a time-limited task records `FailedJob` with `task_soft_time_limit` / `task_time_limit` and fails its document with the same code (R06-03).
-- [ ] RabbitMQ runs with `infra/rabbitmq/rabbitmq.conf` (`consumer_timeout = 1800000`) and `CELERY_BROKER_CONSUMER_TIMEOUT_SECONDS` equals it; workers refuse to start in staging and production when a hard limit is not below it. Confirm on the host with `rabbitmq-diagnostics environment | grep consumer_timeout`.
-- [ ] `CELERY_WORKER_MAX_TASKS_PER_CHILD` (default 200) and, for `worker-ingest`, `CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB` are set below the container memory limit divided by concurrency.
-- [ ] Only `worker-default` sets `WORKER_CONSUME_DEAD_LETTER=true`. Dead-letter messages are read raw and never executed; a message without an `organization_id` kwarg is acked and logged, never shown to a tenant.
-- [ ] The quorum cut-over (docs/27) used new queue names and drained the old classic queues; no classic queue name is reused with `CELERY_QUEUE_TYPE=quorum`.
-- [ ] `scripts/vector_index.py` (adopt, build, swap, rollback, drop-retired) is a cross-tenant operator command: only operators run it, with `DATABASE_MAINTENANCE_URL` for the document walk; the build binds each document's tenant before writing generation rows and usage events. `GET /admin/vector-index/status` returns the caller's organisation's progress only (R06-08).
-- [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review.
+- [ ] RabbitMQ runs with `infra/rabbitmq/rabbitmq.conf` (`consumer_timeout = 1800000`) and `CELERY_BROKER_CONSUMER_TIMEOUT_SECONDS` equals it; workers refuse to start in staging and production when a hard limit is not below it. Confirm on the host with `rabbitmq-diagnostics environment | grep consumer_timeout`. (deferred: operator, 1.0.0)
+- [ ] `CELERY_WORKER_MAX_TASKS_PER_CHILD` (default 200) and, for `worker-ingest`, `CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB` are set below the container memory limit divided by concurrency. (deferred: operator, 1.0.0)
+- [ ] Only `worker-default` sets `WORKER_CONSUME_DEAD_LETTER=true`. Dead-letter messages are read raw and never executed; a message without an `organization_id` kwarg is acked and logged, never shown to a tenant. (deferred: operator, 1.0.0)
+- [ ] The quorum cut-over (docs/27) used new queue names and drained the old classic queues; no classic queue name is reused with `CELERY_QUEUE_TYPE=quorum`. (deferred: operator, 1.0.0)
+- [ ] `scripts/vector_index.py` (adopt, build, swap, rollback, drop-retired) is a cross-tenant operator command: only operators run it, with `DATABASE_MAINTENANCE_URL` for the document walk; the build binds each document's tenant before writing generation rows and usage events. `GET /admin/vector-index/status` returns the caller's organisation's progress only (R06-08). (deferred: operator, 1.0.0)
+- [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review. (deferred: operator, 1.0.0)
 
 ### Observability
 
@@ -1339,12 +1372,12 @@ never document text.
 
 ### Agent tools
 
-- [ ] Agent tool role checks enforced.
-- [ ] Agent tool organization isolation enforced.
-- [ ] Side-effect tools require idempotency keys.
-- [ ] Tool input/output budgets enforced.
-- [ ] Tool output/error redaction enabled.
-- [ ] MCP adapter path uses the same policy gates as API.
+- [x] Agent tool role checks enforced. Evidence: `tests/test_agent_tool_contracts.py`, `tests/test_security_review_c1_agent_tools.py`.
+- [x] Agent tool organization isolation enforced. Evidence: `tests/test_document_intelligence_tools.py::test_document_intelligence_org_isolation`; per-document policy since 1.0.0 in `tests/test_security_review_c1_isolation.py`.
+- [x] Side-effect tools require idempotency keys. Evidence: `tests/test_security_review_c1_agent_tools.py::test_default_side_effect_tools_need_idempotency_and_stay_off_mcp`.
+- [x] Tool input/output budgets enforced. Evidence: `tests/test_agent_tool_contracts.py::test_budget_validation_failure`; the input budget measures the raw arguments since 1.0.0 (`tests/test_security_review_c1_agent_tools.py`).
+- [x] Tool output/error redaction enabled. Evidence: `tests/test_agent_tool_contracts.py::test_safe_error_result_redacts_sensitive_data`, `tests/test_document_intelligence_tools.py::test_document_intelligence_safe_error_redaction`.
+- [x] MCP adapter path uses the same policy gates as API. Evidence: MCP runs the executor with `surface=mcp` (`app/mcp/server.py`, `resource_runtime.py`) and exposes read-only tools only (`test_mcp_bindings_expose_read_only_tools_only`).
 
 ### Deployment
 

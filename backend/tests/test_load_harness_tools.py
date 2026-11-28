@@ -401,6 +401,10 @@ def test_locustfile_imports_user_classes(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.syspath_prepend(str(LOAD_DIR))
     locustfile = _load("rudix_load_locustfile", "locustfile.py")
     assert set(locustfile.USER_CLASSES) == set(load_config.SCENARIO_NAMES)
+    assert locustfile.PROFILE == "baseline"
+    assert {cls.__name__ for cls in locustfile.USER_CLASSES.values()} == set(
+        load_config.USER_CLASS_NAMES.values()
+    )
 
     from scenarios.chat_ws import AnswerProgress, start_message
     from scenarios.documents_list import next_offset
@@ -421,3 +425,203 @@ def test_locustfile_imports_user_classes(monkeypatch: pytest.MonkeyPatch) -> Non
     assert next_offset(0) == 0
     assert next_offset(45) in {0, 20, 40}
     assert build_document("abc") != build_document("def")
+    from scenarios import upload_ingest
+
+    assert upload_ingest.INGEST_FILES == ()
+
+
+# --- R10-03: profiles, interval sampling, sign-off template --------------------------------
+
+SIGNOFF_DOC = REPO_ROOT / "docs" / "roadmap" / "V1_0_0_PERFORMANCE_SIGNOFF.md"
+
+
+def test_profiles_select_mix_and_runs(tmp_path: Path) -> None:
+    assert load_config.load_config({}).profile.name == "baseline"
+    target = load_config.load_config({"RUDIX_LOAD_PROFILE": "Target"})
+    assert target.profile.name == "target"
+    runs = {run.name: run for run in target.profile.runs}
+    assert runs["chat_streams"].users == 200 and runs["chat_streams"].scenarios == ("chat_ws",)
+    assert {t for run in runs.values() for t in run.targets} == {
+        "concurrent_streams",
+        "chat_ttft_p95",
+        "chat_full_answer_p95",
+        "db_queries_per_chat",
+        "non_llm_read_p95",
+        "ingestion_50_page_pdf_p95",
+    }
+    assert runs["ingestion_50_page_pdf"].needs_ingest_file
+    assert target.weights == target.profile.weights
+    explicit = load_config.load_config(
+        {"RUDIX_LOAD_PROFILE": "target", "RUDIX_LOAD_SCENARIO_WEIGHTS": "chat_ws=9"}
+    )
+    assert explicit.weights["chat_ws"] == 9 and explicit.weights["documents_list"] == 4
+
+    soak = load_config.load_config({"RUDIX_LOAD_PROFILE": "soak", "RUDIX_LOAD_API_REPLICAS": "3"})
+    [run] = soak.profile.runs
+    assert run.duration_seconds == 24 * 3600 and run.metrics_interval_seconds == 60
+    assert run.scenarios == load_config.SCENARIO_NAMES
+    metrics_cmd, locust_cmd = load_config.run_commands(
+        soak.profile, run, base_url="http://api", replicas=soak.api_replicas
+    )
+    assert "--duration-seconds 86400 --interval-seconds 60" in metrics_cmd
+    assert "--samples-out ci/load/results/soak_soak_samples.jsonl" in metrics_cmd
+    assert "-u 150 -r 5 -t 24h" in locust_cmd and "--csv-full-history" in locust_cmd
+    assert "ChatWsUser ChatHttpUser DocumentsListUser" in locust_cmd
+
+    plan = load_config.render_plan(target)
+    assert "set RUDIX_LOAD_INGEST_FILE" in plan and "-t 1800s" in plan
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    with_file = load_config.load_config(
+        {"RUDIX_LOAD_PROFILE": "target", "RUDIX_LOAD_INGEST_FILE": str(pdf)}
+    )
+    assert "set RUDIX_LOAD_INGEST_FILE" not in load_config.render_plan(with_file)
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"RUDIX_LOAD_PROFILE": "huge"},
+        {"RUDIX_LOAD_API_REPLICAS": "0"},
+        {"RUDIX_LOAD_INGEST_FILE": "/does/not/exist.pdf"},
+    ],
+)
+def test_profile_settings_are_validated(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_config.load_config(env)
+
+
+def test_ingest_files_and_upload_payload(tmp_path: Path) -> None:
+    assert load_config.ingest_files(None) == ()
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ValueError):
+        load_config.ingest_files(str(empty))
+    (empty / "b.PDF").write_bytes(b"%PDF-b")
+    (empty / "a.txt").write_bytes(b"text")
+    files = load_config.ingest_files(str(empty))
+    assert [f.name for f in files] == ["a.txt", "b.PDF"]
+    assert load_config.upload_payload(files, 0, "m1") == ("load-m1.txt", b"text", "text/plain")
+    assert load_config.upload_payload(files, 3, "m2") == (
+        "load-m2.pdf",
+        b"%PDF-b",
+        "application/pdf",
+    )
+    odd = tmp_path / "x.bin"
+    odd.write_bytes(b"x")
+    assert load_config.upload_payload((odd,), 0, "m")[2] == "application/octet-stream"
+
+
+def test_sample_series_records_every_interval_and_streams_lines(tmp_path: Path) -> None:
+    now = [100.0]
+    responses: list[Any] = [AFTER, OSError("down"), BEFORE]
+
+    def fetch() -> str:
+        item = responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return str(item)
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    lines = tmp_path / "samples.jsonl"
+    records = collect_metrics.sample_series(
+        fetch,
+        duration=90.0,
+        interval=30.0,
+        sleep=sleep,
+        clock=lambda: now[0],
+        on_sample=collect_metrics.jsonl_writer(str(lines)),
+    )
+    assert [r["elapsed_seconds"] for r in records] == [0.0, 30.0, 60.0]
+    assert [r["ok"] for r in records] == [True, False, True]
+    assert [r["checked_out"] for r in records] == [3.0, None, 1.0]
+    written = [json.loads(line) for line in lines.read_text(encoding="utf-8").splitlines()]
+    assert written == records
+    assert collect_metrics.series_summary(records) == {
+        "samples": 3,
+        "failed_scrapes": 1,
+        "covered_seconds": 60.0,
+    }
+    assert collect_metrics.series_summary([])["covered_seconds"] == 0
+    with pytest.raises(ValueError):
+        collect_metrics.sample_series(fetch, duration=1, interval=0)
+
+
+def test_run_command_with_interval_and_duration_seconds(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(collect_metrics, "scrape", lambda url, token=None, timeout=10.0: AFTER)
+    clock = [0.0]
+    real_series = collect_metrics.sample_series
+
+    def _fake_clock_series(fetch: Any, **kwargs: Any) -> Any:
+        def _sleep(seconds: float) -> None:
+            clock[0] += seconds
+
+        return real_series(fetch, sleep=_sleep, clock=lambda: clock[0], **kwargs)
+
+    monkeypatch.setattr(collect_metrics, "sample_series", _fake_clock_series)
+    out, samples = tmp_path / "m.json", tmp_path / "s.jsonl"
+    argv = ["run", "http://api/metrics", "--duration-seconds", "120", "--interval-seconds", "60"]
+    assert collect_metrics.main([*argv, "--samples-out", str(samples), "--out", str(out)]) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["series"] == {
+        "samples": 2,
+        "failed_scrapes": 0,
+        "covered_seconds": 60.0,
+        "interval_seconds": 60.0,
+    }
+    assert len(samples.read_text(encoding="utf-8").splitlines()) == 2
+    with pytest.raises(SystemExit):
+        collect_metrics.main(
+            ["run", "http://api/metrics", "--duration-seconds", "1", "--interval-seconds", "0"]
+        )
+
+
+def _table(text: str, header_start: str) -> tuple[list[str], list[list[str]]]:
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(header_start))
+    header = [c.strip() for c in lines[start].strip("|").split("|")]
+    rows = []
+    for line in lines[start + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows.append([c.strip() for c in line.strip("|").split("|")])
+    return header, rows
+
+
+@pytest.mark.parametrize(
+    ("header_start", "columns"),
+    [
+        ("| Target |", ("Measured", "Run id", "Met?")),
+        ("| Measure |", ("Result", "Run id")),
+        ("| Action |", ("Offset", "Status", "Exit codes", "Errors in the recovery window")),
+    ],
+)
+def test_signoff_template_holds_no_result(header_start: str, columns: tuple[str, ...]) -> None:
+    text = SIGNOFF_DOC.read_text(encoding="utf-8")
+    assert "`Status`: not yet measured" in text
+    header, rows = _table(text, header_start)
+    assert rows
+    for column in columns:
+        index = header.index(column)
+        for row in rows:
+            assert not any(ch.isdigit() for ch in row[index]), (column, row)
+            assert row[index] == "", (column, row)
+
+
+def test_signoff_template_has_one_row_per_section_4_6_target() -> None:
+    _, rows = _table(SIGNOFF_DOC.read_text(encoding="utf-8"), "| Target |")
+    keys = [row[0].rsplit("(`", 1)[1].rstrip("`)") for row in rows]
+    assert keys == [
+        "chat_ttft_p95",
+        "chat_full_answer_p95",
+        "non_llm_read_p95",
+        "ingestion_50_page_pdf_p95",
+        "concurrent_streams",
+        "db_queries_per_chat",
+        "api_availability",
+        "rpo_rto",
+    ]

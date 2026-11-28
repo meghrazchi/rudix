@@ -36,11 +36,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.domains.documents.services.archive_limits import (
+    ArchiveLimitError,
+    check_zip_expansion,
+)
 from app.domains.documents.services.duplicate_detection import (
     DuplicateAction,
     check_for_duplicate,
 )
-from app.domains.documents.services.malware_scan import MalwareScanService
+from app.domains.documents.services.malware_scan import (
+    MalwareScanService,
+    scan_error_is_bypassable,
+)
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.quota_service import check_quota, increment_quota_usage
 from app.models.connector_source import SourceDocument, SourceReference
@@ -244,6 +251,21 @@ class ConnectorIngestionBridge:
                     error=f"magic bytes mismatch for extension .{extension}",
                 )
 
+        # C1 (R10-04): the same DOCX expansion limits as the upload route.
+        if extension == "docx":
+            try:
+                check_zip_expansion(content, reject_unreadable=False)
+            except ArchiveLimitError as exc:
+                return IngestionResult(
+                    document_id=None,
+                    source_document_id=None,
+                    status=DocumentStatus.unsupported,
+                    checksum=None,
+                    is_duplicate=False,
+                    duplicate_of_document_id=None,
+                    error=str(exc),
+                )
+
         # Reject encrypted PDFs.
         if extension == "pdf":
             header = content[:_PDF_HEADER_SCAN_BYTES]
@@ -366,6 +388,24 @@ class ConnectorIngestionBridge:
                 is_duplicate=False,
                 duplicate_of_document_id=None,
                 error=f"malware detected: {scan_result.signature}",
+            )
+
+        if scan_result.status == "error" and not scan_error_is_bypassable(scan_result):
+            # C1 (R10-04): the upload route's fail-closed scan policy applies to connector
+            # files too; nothing is stored, and the item is retried on its next change.
+            _logger.warning(
+                "connector.ingestion.scan_unavailable_rejected",
+                external_item_id=str(external_item_id),
+                error_type=scan_result.error_type,
+            )
+            return IngestionResult(
+                document_id=None,
+                source_document_id=None,
+                status=DocumentStatus.failed,
+                checksum=checksum,
+                is_duplicate=False,
+                duplicate_of_document_id=None,
+                error="malware scan unavailable",
             )
 
         # ------------------------------------------------------------------

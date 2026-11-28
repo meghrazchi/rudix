@@ -12,6 +12,8 @@ from docx import Document as DocxDocument
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
+from app.domains.documents.services.archive_limits import check_zip_expansion
+
 # Extractors accept the content in memory or a path to it (R06-02, additive): workers pass
 # the temporary file the stored object was streamed to, so PDF and TXT are never held in
 # memory whole. DOCX (python-docx) still loads the whole file; the upload limit bounds it.
@@ -133,6 +135,9 @@ def _iter_docx_blocks(doc: Any) -> list[Paragraph | Table]:
 
 
 def _extract_docx_sections(content: DocumentSource) -> list[ExtractedSection]:
+    # C1 (R10-04): checked again before python-docx inflates anything (files stored before
+    # 1.0.0 and any path that skipped the upload check); unreadable files fail below.
+    check_zip_expansion(content, reject_unreadable=False)
     try:
         doc = DocxDocument(str(content) if isinstance(content, Path) else BytesIO(content))
     except Exception as exc:

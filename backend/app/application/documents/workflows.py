@@ -25,7 +25,11 @@ from app.domains.documents.schemas.documents import (
     UploadDocumentResponse,
 )
 from app.domains.documents.services.duplicate_detection import check_for_duplicate
-from app.domains.documents.services.malware_scan import MalwareScanResult, MalwareScanService
+from app.domains.documents.services.malware_scan import (
+    MalwareScanResult,
+    MalwareScanService,
+    scan_error_is_bypassable,
+)
 from app.domains.documents.services.upload_validation import validate_upload
 from app.domains.documents.services.version_service import create_document_version
 from app.domains.quota.schemas.quota_schemas import QuotaType
@@ -76,13 +80,7 @@ def _safe_signature_name(signature: str | None) -> str | None:
 
 
 def _should_bypass_scan_error(scan_result: MalwareScanResult) -> bool:
-    if not settings.malware_scan_required:
-        return True
-    if settings.is_production:
-        return False
-    if not settings.malware_scan_bypass_on_unavailable:
-        return False
-    return scan_result.error_type in {"unavailable", "timeout"}
+    return scan_error_is_bypassable(scan_result)
 
 
 async def _assign_collection(
