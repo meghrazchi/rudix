@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Select, and_, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.session_repository import AuthSessionRepository
@@ -43,6 +45,29 @@ def _token_hint(raw_token: str) -> str:
 
 def _normalize_uuid(value: UUID | str) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
+
+
+def _is_email_unique_violation(exc: IntegrityError) -> bool:
+    """The unique index on ``users.email`` (PostgreSQL ``uq_users_email``, SQLite text)."""
+    text = str(exc.orig).lower()
+    return "uq_users_email" in text or "users.email" in text
+
+
+async def _flush_email_change(db: AsyncSession, apply: Callable[[], None]) -> None:
+    """Apply an email change in a savepoint; a concurrent claim answers ``ScimConflict``.
+
+    ``email_taken`` runs before the write, so two concurrent requests for one address can
+    both pass it; the unique index then refuses the second (1.0.0, B1). Pending changes are
+    flushed before the savepoint opens, so only the email write is rolled back.
+    """
+    try:
+        async with db.begin_nested():
+            apply()
+            await db.flush()
+    except IntegrityError as exc:
+        if not _is_email_unique_violation(exc):
+            raise
+        raise ScimConflict("userName is already in use") from None
 
 
 class SCIMService:
@@ -303,8 +328,7 @@ class SCIMService:
             provisioned_by="scim",
             scim_external_id=scim_external_id,
         )
-        db.add(user)
-        await db.flush()
+        await _flush_email_change(db, lambda: db.add(user))
         await self._ensure_membership(db, user=user, organization_id=organization_uuid)
 
         config.provisioned_count = (config.provisioned_count or 0) + 1
@@ -345,6 +369,7 @@ class SCIMService:
         set_display_name: bool = True,
     ) -> User:
         """Update a SCIM-managed user; a new email must be free (``ScimConflict``)."""
+        new_email: str | None = None
         if email is not None:
             clean_email = email.strip().lower()
             if "@" not in clean_email:
@@ -352,7 +377,13 @@ class SCIMService:
             if clean_email != user.email:
                 if await self.email_taken(db, email=clean_email, exclude_user_id=user.id):
                     raise ScimConflict("userName is already in use")
-                user.email = clean_email
+                new_email = clean_email
+        if new_email is not None:
+
+            def _set_email() -> None:
+                user.email = new_email
+
+            await _flush_email_change(db, _set_email)
         if external_id is not None:
             user.scim_external_id = external_id
         if set_display_name:
