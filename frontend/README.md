@@ -53,6 +53,10 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin` (owner/admin roles only)
   - `/admin/security-center` (owner/admin roles only)
   - `/admin/governance` (owner/admin roles only)
+  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration — Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
+  - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
 
 ### Shared Shell and Protection

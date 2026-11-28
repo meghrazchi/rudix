@@ -319,6 +319,29 @@ the transport layer, then forward normalized Activity events into Rudix without
 bypassing Rudix authorization, source scope, citation, audit, or rate-limit
 checks.
 
+## Admin UI (0.9.0)
+
+Owners and admins configure bots at `/admin/bots` (also linked from the admin hub) without
+calling the API by hand:
+
+- **Connect Slack** starts the OAuth install and follows only an `https://slack.com` (or
+  `*.slack.com`) authorize URL; Slack returns to the callback, which creates the
+  installation.
+- **Microsoft Teams** installs a bot from its app ID, optional tenant ID and display name,
+  and a write-only credential that is stored encrypted, cleared from the form after
+  submit, and never shown again.
+- **Channel sources** maps a channel ID to collections (searchable, paginated picker)
+  and/or document IDs, sets the allowed scope modes, and can refuse unmapped channels
+  (`require_channel_mapping`). A mapping only narrows what a channel can search.
+- **People** maps Slack or Teams user IDs to Rudix users (a member picker when the team
+  list is configured, otherwise the Rudix user ID).
+- **Usage** shows questions, distinct people, last activity, and outcomes for 7, 30, or 90
+  days.
+- **Disconnect** disables the installation and deletes its stored credential in one step.
+
+Members see the forbidden state. Rate-limited requests show the retry-after time. The API
+behind these screens is described in `docs/07_API_DESIGN.md` (`## Collaboration bots`).
+
 ## Response Delivery
 
 By default, bot events acknowledge quickly and process the answer after the HTTP

@@ -1895,6 +1895,65 @@ ask event to the same backend service; Rudix authorization, scope resolution,
 retrieval, citation rendering, audit, and rate limiting must remain in the core
 backend.
 
+### Channel scopes, usage, and disconnect (0.9.0, R09-04)
+
+Owner/admin only, organisation-scoped, under `/admin/bots/installations/{id}`:
+
+- `GET /channel-scopes` and `PUT /channel-scopes` read and replace the typed part of
+  `config_json`: `channel_scopes` (at most 500, unique `channel_id`; each with
+  `channel_id`, `collection_ids` (at most 50), `document_ids` (at most 200), optional
+  `label`, and at least one collection or document), `allowed_scope_modes` (a non-empty
+  subset of `all`, `collection`, `documents`, `none`; default all four), and
+  `require_channel_mapping` (default `false`). Free-form config keys are kept. A collection
+  or document outside the installation's organisation answers `422` with code
+  `unknown_collection` or `unknown_document` and the offending ids. The same typed keys
+  sent through `POST`/`PATCH /admin/bots/installations` are validated the same way, and a
+  generic config write that omits them keeps the stored ones. Audit:
+  `bots.channel_scopes.updated`.
+- `GET /usage?days=30` (1 to 90) returns per-day counts by outcome from the `bots.ask.*`
+  audit rows of that installation (`requested`, `completed`, `failed`, `rejected_*`),
+  totals, `total_requests`, `distinct_users` (mapped Rudix users), and `last_activity_at`.
+- `POST /disconnect` disables the installation and clears its stored credential in one
+  call. Audit: `bots.installation.disconnected`.
+
+Scope resolution for an ask: when the event's channel has a mapping, the mapping is the
+scope; a scope the user supplies (`--collection`, `--document`, `source_scope`) must be a
+subset of it (a document is allowed when it is listed or belongs to an allowed
+collection), otherwise the bot answers error code `scope_not_allowed`. Without a mapping
+and with `require_channel_mapping`, the answer is `channel_not_mapped`. Otherwise the
+default scope applies as before. The resulting mode (`collection`, `documents`, or `all`)
+must be in `allowed_scope_modes`, otherwise `scope_mode_not_allowed`. Rejections are
+audited as `bots.ask.rejected_scope` with the code and counted in `rudix_bot_asks_total`
+(outcome label = the action suffix). The mapped Rudix user's own permissions still apply
+in the chat pipeline, so a mapping never widens access. The defaults keep the 0.8.0
+behaviour.
+
+## Email administration
+
+Owner/admin only unless noted; all organisation-scoped. Secret values are never returned.
+
+- `GET /admin/email/status` returns `enabled`, `provider`, `from_address`, `from_name`,
+  `reply_to_set`, `provider_configured` (whether the selected provider has its connection
+  settings), `test_send_restricted_to_self`, and `deliveries_24h` (`sent`, `failed`,
+  `queued`).
+- `GET /admin/email/templates` lists the templates admins may preview or test-send
+  (allowlisted; the `base.html` layout is excluded). `POST /admin/email/preview` and
+  `POST /admin/email/test-send` refuse any other name with `422` `unknown_template`; a
+  render failure answers `422` `template_render_failed` without internal detail.
+- `POST /admin/email/test-send` is rate limited per user (the `admin` scope,
+  `RATE_LIMIT_ADMIN_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`, `429` with `Retry-After`).
+  In production it sends only to the caller's own address (`403`
+  `test_send_recipient_restricted` otherwise); outside production any recipient is
+  allowed, as before.
+- `GET /admin/email/delivery-logs` has a typed response (`items`, `total`, `limit`,
+  `offset`; each item `id`, `event_type`, `recipient_email`, `subject`, `provider`,
+  `status`, `attempt_count`, `provider_message_id`, `created_at`) and filters `status`,
+  `event_type`, `recipient` (exact match, case-insensitive), `from`, `to` (ISO
+  timestamps), `limit` (larger values are clamped to 200) and `offset`.
+- `GET /admin/email/preferences/me` and `PUT /admin/email/preferences/me` stay open to
+  every role. Each item now carries `mandatory`; mandatory types (invitations, security
+  alerts) always read as enabled and cannot be turned off.
+
 ## Search/debug endpoints
 
 ### POST `/retrieval/search`
