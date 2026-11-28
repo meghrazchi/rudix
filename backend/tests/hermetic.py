@@ -75,8 +75,7 @@ PINNED_ENVIRONMENT: dict[str, str] = {
 }
 
 # Provider credentials (env name -> settings attribute). Removed from the environment and
-# set to None on the settings singleton. STRIPE_* have no field before B1 (0.9.0); the
-# attribute is cleared once it exists.
+# set to None on the settings singleton (STRIPE_* since B1, 0.9.0).
 PROVIDER_CREDENTIALS: dict[str, str] = {
     "LOCAL_LLM_API_KEY": "local_llm_api_key",
     "LOCAL_EMBEDDING_API_KEY": "local_embedding_api_key",
@@ -85,6 +84,7 @@ PROVIDER_CREDENTIALS: dict[str, str] = {
     "SMTP_PASSWORD": "smtp_password",
     "STRIPE_SECRET_KEY": "stripe_secret_key",
     "STRIPE_WEBHOOK_SECRET": "stripe_webhook_secret",
+    "STRIPE_WEBHOOK_SECRET_PREVIOUS": "stripe_webhook_secret_previous",
     "LANGFUSE_SECRET_KEY": "langfuse_secret_key",
     "LANGFUSE_PUBLIC_KEY": "langfuse_public_key",
     "BOT_SLACK_SIGNING_SECRET": "bot_slack_signing_secret",

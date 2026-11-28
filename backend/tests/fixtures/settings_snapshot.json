@@ -295,7 +295,16 @@
   "openai_llm_output_cost_per_million_tokens_usd": 0.0,
   "product_completeness": {
     "auth_one_time_token_retention_hours": 24,
-    "billing_provider": "none"
+    "billing_fallback_plan_key_set": false,
+    "billing_grace_period_days": 7,
+    "billing_proration_behavior": "create_prorations",
+    "billing_provider": "none",
+    "billing_reconcile_interval_seconds": 3600,
+    "billing_webhook_tolerance_seconds": 300,
+    "stripe_api_version": "2024-06-20",
+    "stripe_secret_key_set": false,
+    "stripe_webhook_secret_previous_set": false,
+    "stripe_webhook_secret_set": false
   },
   "qdrant_api_key_set": false,
   "qdrant_bootstrap_collection": true,

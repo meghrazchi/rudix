@@ -22,6 +22,8 @@ from app.domains.billing.schemas import (
     Invoice,
 )
 from app.domains.billing.services import BillingService
+from app.domains.billing.services.subscription_service import BillingCommandError
+from app.interfaces.http.billing_subscription import to_http
 
 router = APIRouter(prefix="/billing", tags=["billing"])
 
@@ -87,11 +89,14 @@ async def update_billing_contact(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_permission(_BILLING_MANAGE))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> BillingContact:
-    return await _service.update_billing_contact(
-        db_session,
-        organization_id=_org_id(principal),
-        payload=payload,
-    )
+    try:
+        return await _service.update_billing_contact(
+            db_session,
+            organization_id=_org_id(principal),
+            payload=payload,
+        )
+    except BillingCommandError as exc:  # provider configured (0.9.0)
+        raise to_http(exc) from None
 
 
 @router.post("/portal-session", response_model=BillingPortalSession, status_code=status.HTTP_200_OK)
@@ -99,7 +104,10 @@ async def create_billing_portal_session(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_permission(_BILLING_MANAGE))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> BillingPortalSession:
-    return await _service.create_portal_session(
-        db_session,
-        organization_id=_org_id(principal),
-    )
+    try:
+        return await _service.create_portal_session(
+            db_session,
+            organization_id=_org_id(principal),
+        )
+    except BillingCommandError as exc:  # provider configured (0.9.0)
+        raise to_http(exc) from None

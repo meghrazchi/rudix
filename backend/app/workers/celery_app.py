@@ -66,6 +66,7 @@ INCLUDE: list[str] = [
     "app.workers.account_tasks",
     # anchor: v090-A1
     # anchor: v090-B1
+    "app.workers.billing_tasks",
     # anchor: v090-D1
 ]
 
@@ -123,6 +124,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "auth.tokens.purge_expired": _route(settings.celery_task_default_queue),
     # anchor: v090-A1
     # anchor: v090-B1
+    "billing.reconcile_subscriptions": _route(settings.celery_task_default_queue),
+    "billing.enforce_grace_periods": _route(settings.celery_task_default_queue),
     # anchor: v090-D1
 }
 
@@ -197,6 +200,14 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     },
     # anchor: v090-A1
     # anchor: v090-B1
+    "billing-reconcile-subscriptions": {
+        "task": "billing.reconcile_subscriptions",
+        "schedule": settings.billing_reconcile_interval_seconds,
+    },
+    "billing-enforce-grace-periods": {
+        "task": "billing.enforce_grace_periods",
+        "schedule": crontab(minute=10),
+    },
     # anchor: v090-D1
 }
 

@@ -44,6 +44,8 @@ from app.interfaces.http import (
     analytics,
     auth,
     billing,
+    billing_subscription,
+    billing_webhooks,
     bots,
     chat,
     chat_ws_ticket,
@@ -118,6 +120,7 @@ api_router.include_router(web_vitals.router)
 # anchor: v090-A2
 # anchor: v090-A3
 # anchor: v090-B1
+api_router.include_router(billing_webhooks.router)
 # anchor: v090-B2
 # anchor: v090-C1
 # anchor: v090-C2
@@ -207,6 +210,7 @@ protected_router.include_router(events.router)
 # anchor: v090-A2
 # anchor: v090-A3
 # anchor: v090-B1
+protected_router.include_router(billing_subscription.router)
 # anchor: v090-B2
 # anchor: v090-C1
 # anchor: v090-C2

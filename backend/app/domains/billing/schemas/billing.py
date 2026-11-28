@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -122,3 +123,81 @@ class BillingContactUpdateRequest(BaseModel):
 class BillingPortalSession(BaseModel):
     url: str
     expires_at: datetime | None
+
+
+# -- Payments (0.9.0, R09-03) --------------------------------------------------
+
+
+class BillingInterval(StrEnum):
+    month = "month"
+    year = "year"
+
+
+class BillingPlanPrice(BaseModel):
+    interval: BillingInterval
+    amount_minor: int
+    currency: str
+
+
+class BillingCatalogPlan(BaseModel):
+    plan_key: str
+    display_name: str
+    prices: list[BillingPlanPrice]
+    # Intervals the configured provider can sell (a provider price id exists).
+    purchasable_intervals: list[BillingInterval]
+    quota_limits: dict[str, dict[str, Any]]
+    stage_limits: dict[str, bool] | None
+
+
+class BillingPlansResponse(BaseModel):
+    provider: str
+    payments_enabled: bool
+    plans: list[BillingCatalogPlan]
+
+
+class BillingSubscriptionInfo(BaseModel):
+    plan_key: str
+    plan_name: str
+    status: str
+    interval: BillingInterval | None
+    current_period_start: datetime | None
+    current_period_end: datetime | None
+    cancel_at_period_end: bool
+    grace_until: datetime | None
+
+
+class BillingSubscriptionResponse(BaseModel):
+    provider: str
+    payments_enabled: bool
+    subscription: BillingSubscriptionInfo | None
+
+
+_PLAN_KEY = r"^[a-z0-9][a-z0-9_-]{0,63}$"
+
+
+class CheckoutSessionRequest(BaseModel):
+    plan_key: str = Field(min_length=1, max_length=64, pattern=_PLAN_KEY)
+    interval: BillingInterval = BillingInterval.month
+
+
+class CheckoutSessionResponse(BaseModel):
+    session_id: str
+    url: str
+
+
+class PlanChangeRequest(BaseModel):
+    plan_key: str = Field(min_length=1, max_length=64, pattern=_PLAN_KEY)
+    interval: BillingInterval = BillingInterval.month
+
+
+class PlanChangePreviewResponse(BaseModel):
+    plan_key: str
+    interval: BillingInterval
+    currency: str
+    amount_due_minor: int
+    proration_minor: int
+    next_billing_at: datetime | None
+
+
+class CancelSubscriptionRequest(BaseModel):
+    at_period_end: bool = True
