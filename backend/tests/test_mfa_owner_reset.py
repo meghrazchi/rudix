@@ -203,6 +203,7 @@ async def test_operator_script_resets_a_sole_owner(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     dispatched: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     script = _load_script()
     org = await seed_org(db_session)
@@ -238,13 +239,15 @@ async def test_operator_script_resets_a_sole_owner(
     assert audit.metadata_json["actor"] == "operator-script"
     assert dispatched
 
-    orphan = User(
-        organization_id=None,
-        external_auth_id=f"orphan-{uuid4().hex[:8]}",
-        email=f"orphan-{uuid4().hex[:8]}@example.com",
-    )
-    db_session.add(orphan)
-    await db_session.commit()
+    # A user row without any organisation (not storable on PostgreSQL, where the column is
+    # NOT NULL): the script refuses instead of writing an audit row nowhere.
+    orphan = User(id=uuid4(), organization_id=None, email="orphan@example.com")
+    orphan.memberships = []
+
+    async def _orphan(*_args: Any, **_kwargs: Any) -> User:
+        return orphan
+
+    monkeypatch.setattr(script.AuthRepository, "get_user_by_email", _orphan)
     no_org = script.parse_args(["--email", orphan.email, "--reason", "lost", "--confirm"])
     assert await script.run(no_org, session_factory=factory, out=lines.append) == 1
     assert "no organisation" in lines[-1]
