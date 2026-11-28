@@ -456,6 +456,18 @@ AuditLogService.record(
 ```
 Audit records are immutable and retained per org data-retention policy.
 
+**SSO and SCIM audit events (0.9.0, R09-10).** Every refused SAML callback writes
+`auth.sso.callback.failed` with a `reason` code (for example `saml_signature_invalid`,
+`saml_audience_mismatch`, `saml_replay`, `sso_certificate_missing`, `membership_missing`) and
+never the raw XML; a sign-in writes `auth.sso.login.succeeded` with `sp_initiated`, `signed`,
+and the assertion ID. The same reasons feed `rudix_auth_sso_events_total{result,reason}`.
+SCIM writes `scim.user.provisioned`, `scim.user.updated`, `scim.user.patched`, and
+`scim.user.deprovisioned` in the token's organisation (bound as the tenant after
+authentication, so strict RLS applies) with `sessions_revoked` when a deactivation revoked
+the user's sessions; `rudix_scim_requests_total{operation,result}` counts requests, including
+refused tokens (`operation="auth"`). A refresh refused for a deactivated user writes
+`auth.token.refresh.failed` with `reason = "user_inactive"`.
+
 ---
 
 ## 10. Rollback Procedure

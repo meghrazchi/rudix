@@ -255,6 +255,20 @@ Current endpoint authorization:
 - Owner MFA reset: `POST /team/members/{member_id}/mfa/reset` (`team_mfa.py`); for a sole owner,
   `.venv/bin/python scripts/reset_user_mfa.py --email owner@example.com --reason "..." --confirm`
   (dry run without `--confirm`).
+- SAML and SCIM (0.9.0, A3, R09-10): SSO routes in `app/interfaces/http/auth_sso.py`;
+  validation in `app/domains/sso/services/saml_signature.py` (XML signature),
+  `saml_validation.py` (structure, conditions, audience, recipient), and `saml_state.py`
+  (`InResponseTo` and replay through the one-time token store). Settings
+  `SSO_SAML_REQUIRE_SIGNATURE` (true; false only in development and test),
+  `SSO_SAML_ALLOW_SHA1` (false), `SSO_SAML_ALLOW_IDP_INITIATED` (true; prefer false),
+  `SSO_SAML_CLOCK_SKEW_SECONDS` (120), `SSO_SAML_REQUEST_TTL_SECONDS` (600),
+  `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, removed in 1.0.0). SSO organisations need the IdP
+  signing certificate (re-import the metadata before upgrading; without it the callback
+  answers `503`). SCIM: `scim.py` (Users), `scim_discovery.py` (ServiceProviderConfig,
+  ResourceTypes, Schemas, Groups 404), `scim_common.py` (SCIM error schema, token auth and
+  tenant binding), services `scim_filters.py` and `scim_patch.py`. Test fixtures that sign
+  IdP-shaped responses: `tests/saml_support.py`. Supported IdPs:
+  [docs/30](../docs/30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md).
 
 ## DDD layout
 

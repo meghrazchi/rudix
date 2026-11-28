@@ -189,6 +189,43 @@ WebSocket chat (`/chat/ws`):
 - [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
   challenged (operator, 0.9.0)
 
+### SAML and SCIM verification (0.9.0)
+
+- SAML responses are verified before any user lookup: XML parsed without DTDs or entities;
+  encrypted assertions refused; exactly one assertion and no duplicate ID attributes; the
+  signature must be a direct child of the Response or the Assertion, use exclusive
+  canonicalization, RSA-SHA256/SHA-512 (or ECDSA-SHA256), and one reference to its parent
+  with only the enveloped-signature and exclusive c14n transforms; digest and signature are
+  checked against the configured IdP certificates only, never a certificate inside the
+  response. Identity is read only from the verified element, with full text so comments
+  cannot truncate a value.
+- Conditions: success status, issuer, destination, `NotBefore`/`NotOnOrAfter` with skew,
+  audience equal to the organisation's SP entity ID, bearer recipient equal to its ACS URL
+  (so a response for one organisation fails at another), request correlation through
+  `InResponseTo`, and single use of every assertion ID (atomic, through the one-time token
+  store).
+- Failures answer one generic `400`; the reason goes only to the audit log and the
+  `rudix_auth_sso_events_total` metric. A missing certificate answers `503`.
+- The callback redirect carries no token (`SSO_CALLBACK_TOKEN_IN_URL=false`); `next` is
+  restricted to relative paths on the server and in the page.
+- Settings: `SSO_SAML_REQUIRE_SIGNATURE` (true; false only in development and test, refused
+  at startup otherwise), `SSO_SAML_ALLOW_SHA1` (false), `SSO_SAML_ALLOW_IDP_INITIATED` (true,
+  compatibility), `SSO_SAML_CLOCK_SKEW_SECONDS` (120, 0 to 600),
+  `SSO_SAML_REQUEST_TTL_SECONDS` (600), `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, removed in
+  `1.0.0`).
+- SCIM: lookups by Rudix id scoped to the token's organisation; strict filters; SCIM error
+  schema for every error; the tenant is bound after token authentication, before any write;
+  deactivation revokes all the user's sessions and refresh refuses inactive users.
+- The signature checks are in-house (`lxml`, `cryptography`); replacing them with a
+  maintained SAML library needs a dependency approval (recommended before `1.0.0`).
+- [ ] Re-import the IdP metadata (with its signing certificate) for every SSO organisation
+  before upgrading: without a certificate, SSO sign-in answers `503` (operator, 0.9.0)
+- [ ] Prefer `SSO_SAML_ALLOW_IDP_INITIATED=false` (SP-initiated only) once users sign in from
+  the Rudix login page (operator, 0.9.0)
+- [ ] Run the identity-provider staging procedure in
+  [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) for at
+  least two IdPs and record the results there (operator, 0.9.0)
+
 ## Authorization
 
 Every document query must include:

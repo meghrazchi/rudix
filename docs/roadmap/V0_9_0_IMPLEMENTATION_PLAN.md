@@ -296,3 +296,11 @@ chart render with every values file.
 - 2026-11-28: Initial version, written after checking the `0.9.0` spec against the code at
   `05e5b5c0`, with the owner's instruction to take the recommended option on each open
   decision and the fallback where none is recommended.
+
+## 12. Status
+
+- A3 (`R09-10`): SAML validation, SCIM conformance, and the `docs/30` matrix template are
+  implemented on `feat/v0.9.0-a3`; every identity-provider entry is "not yet verified"
+  (section 8, step 3). Gap: no independent signed SAML vector from another project's published
+  fixtures (for example `python3-saml`, `ruby-saml`) could be obtained offline; all signed
+  fixtures come from `backend/tests/saml_support.py`. Adding one is the first follow-up.

@@ -100,10 +100,19 @@ Returns the active refresh sessions for the authenticated user.
 
 #### SSO callback redirects
 
-When the SAML callback is received as a browser form post, the backend issues the refresh cookie and redirects to the frontend callback route with access-token/session metadata in the query string. API clients can still receive JSON when they do not send a browser-form payload.
+When the SAML callback is received as a browser form post, the backend issues the refresh
+cookie and redirects to `{FRONTEND_BASE_URL}/sso/callback?next=<path>&status=ok`. Since
+`0.9.0` (R09-10) the URL carries no access token or session data: the callback page restores
+the session with `POST /auth/token/refresh` (refresh cookie) through the refresh coordinator.
+`next` comes from the RelayState and is accepted only as a relative path (starts with `/`,
+not `//`, no backslash, scheme, or control character); anything else becomes `/dashboard`.
+The page validates `next` the same way. API clients still receive the session as JSON when
+they do not send a browser-form payload.
 
-The frontend callback route moves the access token into memory and replaces the URL so the
-token leaves the address bar and the history entry (R07-09).
+Legacy: `SSO_CALLBACK_TOKEN_IN_URL=true` (kept for `0.9.0`, removed in `1.0.0`) adds the old
+`access_token`, `user_id`, `email`, `role`, `organization_id`, `organization_name`, and
+`session_id` parameters; the page still parses them, moves the token into memory, and
+replaces the URL so the token leaves the address bar and the history entry (R07-09).
 
 #### Session hint cookie
 
@@ -216,6 +225,68 @@ custom role create/update/delete, role-matrix writes, SSO configuration writes a
 `AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
 users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
 `step_up: true`.
+
+### SAML and SCIM (0.9.0)
+
+R09-10. SSO routes moved to `app/interfaces/http/auth_sso.py`; paths and operations are
+unchanged.
+
+`GET /auth/sso/{organization_id}/initiate?next=/path` stores the AuthnRequest ID (single-use,
+`SSO_SAML_REQUEST_TTL_SECONDS`, default 600) and redirects to the IdP with the HTTP-Redirect
+binding (the request is now DEFLATE-compressed as the binding requires). `next` is reduced to
+a safe relative path.
+
+`POST /auth/sso/{organization_id}/callback` validates the response before any user lookup:
+signature by the organisation's configured IdP certificate (a certificate inside the
+response is never trusted), exactly one unencrypted assertion, no duplicate IDs, success
+status, issuer, destination, time window (`SSO_SAML_CLOCK_SKEW_SECONDS`, default 120),
+audience, bearer recipient, `InResponseTo` (must answer a stored, unused request; without it
+the response is IdP-initiated and allowed only with `SSO_SAML_ALLOW_IDP_INITIATED`), and
+assertion replay. Answers:
+
+| Case | Status | Body |
+|---|---|---|
+| Configuration missing or disabled | `404` | unchanged |
+| Signatures required and no readable IdP certificate | `503` | `detail.code = "sso_certificate_missing"` |
+| Any validation failure (including a missing or unreadable `SAMLResponse`) | `400` | `detail.code = "invalid_saml_response"`, generic message |
+| Unknown user with auto-provisioning off | `403` | unchanged |
+| Deactivated user | `403` | `detail.code = "sso_user_inactive"` |
+| User not a member of the organisation | `403` | unchanged |
+| Success (browser) | `302` | redirect without token (see *SSO callback redirects*) |
+| Success (API client) | `200` | `AuthSessionResponse` |
+
+The specific reason (for example `saml_audience_mismatch`, `saml_replay`) is only in the
+`auth.sso.callback.failed` audit row and the `rudix_auth_sso_events_total{result,reason}`
+metric; raw XML is never logged or returned. Sessions are opened with `auth_method=sso`
+(never MFA-challenged) and users provisioned or signing in by SSO get `email_verified_at`.
+
+`GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
+`invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
+`idp_certificate` with `422 detail.code = "sso_certificate_invalid"` and keeps the stored
+certificate when the request carries none (the certificate is never returned). Metadata
+import keeps every signing certificate.
+
+SCIM (`/scim/v2`, SCIM bearer token):
+
+- `id` is the Rudix user id; `GET/PUT/PATCH/DELETE /Users/{id}` also resolve an `externalId`
+  for older links. Lookups are scoped to users whose home organisation is the token's
+  organisation and who hold a membership there; any other user answers `404`.
+- `GET /Users?filter=` supports `userName eq`, `externalId eq`, `emails.value eq`, and
+  `emails[type eq "work"].value eq` (attribute and operator case-insensitive); anything else
+  answers `400 scimType: invalidFilter` (before, it listed every user). `startIndex` is at
+  least 1, `count` at most 200, `totalResults` counts the filtered set.
+- `PATCH` supports `add`, `replace`, `remove` (any case), string booleans, the paths
+  `active`, `displayName`, `name.givenName`, `name.familyName`, `userName`, `externalId`,
+  `emails[type eq "work"].value`, and operations without a path; unknown paths answer
+  `400 invalidPath`, removing a required attribute `400 mutability`.
+- An address used by another user answers `409 scimType: uniqueness`.
+- Every error, including `401`, uses `urn:ietf:params:scim:api:messages:2.0:Error` with
+  `application/scim+json`; request bodies may be sent as `application/scim+json`.
+- Discovery: `GET /ServiceProviderConfig`, `/ResourceTypes`, `/ResourceTypes/User`,
+  `/Schemas`, `/Schemas/{id}` (User only). `GET /Groups` answers a SCIM `404`.
+- Deactivation (`DELETE`, or `active=false` by PATCH or PUT) revokes every session of the
+  user (`revoked_reason = "scim_deprovisioned"`); `POST /auth/token/refresh` refuses inactive
+  users with `401` and revokes their sessions.
 
 ## Error format
 
