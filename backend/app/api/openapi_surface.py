@@ -37,6 +37,7 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "agent-workflows": "internal",
     "analytics": "internal",
     "auth": "internal",
+    "auth-account": "internal",
     "billing": "internal",
     "bots": "internal",
     "chat": "internal",
