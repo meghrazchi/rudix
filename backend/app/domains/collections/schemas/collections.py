@@ -65,6 +65,9 @@ class CollectionDetailResponse(CollectionListItemResponse):
 class CollectionListResponse(BaseModel):
     items: list[CollectionListItemResponse]
     total: int
+    # 1.0.0 (R10-01): echo of the request, as on the documents and chat session lists.
+    limit: int
+    offset: int
     freshness: DocumentReviewStatus | None = None
 
 
@@ -108,6 +111,9 @@ class CollectionDocumentItem(BaseModel):
 class CollectionDocumentsResponse(BaseModel):
     items: list[CollectionDocumentItem]
     total: int
+    # 1.0.0 (R10-01): echo of the request, as on the documents and chat session lists.
+    limit: int
+    offset: int
 
 
 class AddDocumentToCollectionRequest(BaseModel):

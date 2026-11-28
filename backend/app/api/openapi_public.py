@@ -31,10 +31,16 @@ Admin -> API keys, limited to its scopes) or a
 organisation header is needed. Keys are shown once; store them as secrets.
 
 Scopes: `documents:read` (list and read documents), `documents:write` (also upload and
-delete), `chat:write` (ask questions, list chat sessions and messages).
+delete), `collections:read` (list and read collections and their documents),
+`collections:write` (also create, update, delete, and change membership), `chat:write`
+(ask questions, list chat sessions and messages).
 
-An API key acts for the member who created it. Service-account tokens can read documents and
-their status; upload, delete, and chat need an API key (`403 CREDENTIAL_NOT_LINKED_TO_USER`).
+An API key acts for the member who created it. Service-account tokens can read documents,
+their status, and collections; upload, delete, collection changes, and chat need an API key
+(`403 CREDENTIAL_NOT_LINKED_TO_USER`).
+
+Search: `search` is the search parameter of every list that has one; `filename_query` and
+`name_query` are deprecated aliases (they send `Deprecation` and `Link` headers).
 
 ## Pagination
 
@@ -72,7 +78,8 @@ SECURITY_SCHEMES: dict[str, Any] = {
         "scheme": "bearer",
         "bearerFormat": "svc_...",
         "description": (
-            "Service-account token for a non-human integration (document reads only in 0.9.0)."
+            "Service-account token for a non-human integration (document and collection "
+            "reads only)."
         ),
     },
 }

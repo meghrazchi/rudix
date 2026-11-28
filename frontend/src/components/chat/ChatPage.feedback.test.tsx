@@ -195,7 +195,12 @@ describe("ChatPage feedback", () => {
     });
     mockNavigation.searchParams = new URLSearchParams();
 
-    vi.mocked(listCollections).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(listCollections).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
     vi.mocked(listAvailableConnectorConnections).mockResolvedValue({
       items: [],
       total: 0,

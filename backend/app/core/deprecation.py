@@ -11,20 +11,26 @@
 The headers are stored in the request scope and added by :class:`DeprecationHeadersMiddleware`
 to whatever response leaves the app, so error responses (a deprecated scaffold that answers
 501, a 403, a 422 after the dependency ran) carry them too. The policy is in docs/29.
+
+``deprecated_query_alias(old=..., new=..., since=...)`` (1.0.0, R10-01) does the same for a
+renamed query parameter: see :class:`QueryParameterAlias`.
 """
 
 from __future__ import annotations
 
+import inspect
 from calendar import timegm
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
 from email.utils import formatdate
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
+from fastapi.exceptions import RequestValidationError
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.metrics import record_deprecated_route_request
+from app.core.metrics import record_deprecated_parameter_request, record_deprecated_route_request
 
 SCOPE_STATE_KEY = "rudix_deprecation_headers"
 MIN_SUNSET_NOTICE_DAYS = 90
@@ -125,6 +131,107 @@ SCAFFOLD_ROUTE_DEPRECATION = deprecated(
     sunset=SCAFFOLD_ROUTES_SUNSET,
     link=DEPRECATION_NOTES_LINK,
 )
+
+
+# 1.0.0 (R10-01): ``search`` is the canonical search parameter; old names stay as aliases
+# for all of /api/v1 (no Sunset; removal only in /api/v2). docs/29 "Deprecated parameters".
+DEPRECATED_PARAMETERS_LINK = "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-parameters"
+SEARCH_ALIASES_DEPRECATED_SINCE = date(2026, 11, 28)
+CONFLICTING_PARAMETERS_ERROR = "conflicting_parameters"
+
+
+@dataclass(frozen=True)
+class QueryParameterAlias:
+    """A query parameter ``old`` that is a deprecated alias of ``new``.
+
+    :meth:`dependency` returns a FastAPI dependency that declares both parameters (``old``
+    marked ``deprecated`` in OpenAPI, same ``max_length``) and resolves the value:
+
+    - only ``new`` (or neither): its value, no headers;
+    - ``old``: its value; the response carries ``Deprecation`` and ``Link`` (no ``Sunset``)
+      and ``rudix_deprecated_parameter_requests_total{route,parameter}`` counts it;
+    - both with different values: ``422 VALIDATION_ERROR`` with a ``details`` item of type
+      ``conflicting_parameters`` (the headers are sent too). Equal values are accepted.
+    """
+
+    old: str
+    new: str
+    since: date
+    max_length: int | None = None
+    link: str = DEPRECATED_PARAMETERS_LINK
+
+    def __post_init__(self) -> None:
+        if not self.old.isidentifier() or not self.new.isidentifier() or self.old == self.new:
+            raise ValueError("aliases need two different identifier parameter names")
+        if not self.link.strip():
+            raise ValueError("a deprecated parameter needs a link to its migration notes")
+
+    def headers(self) -> dict[str, str]:
+        return {
+            "Deprecation": deprecation_header_value(self.since),
+            "Link": link_header_value(self.link),
+        }
+
+    def resolve(self, request: Request, new_value: str | None, old_value: str | None) -> str | None:
+        if old_value is None:
+            return new_value
+        request.scope.setdefault("state", {})[SCOPE_STATE_KEY] = self.headers()
+        record_deprecated_parameter_request(route_template(request.scope), self.old)
+        if new_value is not None and new_value != old_value:
+            raise RequestValidationError(
+                [
+                    {
+                        "type": CONFLICTING_PARAMETERS_ERROR,
+                        "loc": ("query", self.old),
+                        "msg": f"'{self.old}' is a deprecated alias of '{self.new}'; "
+                        "send only one of them",
+                        "input": None,
+                    }
+                ]
+            )
+        return old_value
+
+    def dependency(self) -> Callable[..., Awaitable[str | None]]:
+        alias = self
+
+        async def resolve_alias(request: Request, **values: str | None) -> str | None:
+            return alias.resolve(request, values.get(alias.new), values.get(alias.old))
+
+        keyword = inspect.Parameter.KEYWORD_ONLY
+        resolve_alias.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+            [
+                inspect.Parameter("request", keyword, annotation=Request),
+                inspect.Parameter(
+                    self.new,
+                    keyword,
+                    default=None,
+                    annotation=Annotated[str | None, Query(max_length=self.max_length)],
+                ),
+                inspect.Parameter(
+                    self.old,
+                    keyword,
+                    default=None,
+                    annotation=Annotated[
+                        str | None,
+                        Query(
+                            max_length=self.max_length,
+                            deprecated=True,
+                            description=f"Deprecated alias of `{self.new}` (since "
+                            f"{self.since.isoformat()}); removal only in /api/v2.",
+                        ),
+                    ],
+                ),
+            ],
+            return_annotation=str | None,
+        )
+        return resolve_alias
+
+
+def deprecated_query_alias(
+    *, old: str, new: str, since: date, max_length: int | None = None
+) -> QueryParameterAlias:
+    """Describe a deprecated query-parameter alias; see :class:`QueryParameterAlias`."""
+    return QueryParameterAlias(old=old, new=new, since=since, max_length=max_length)
 
 
 class DeprecationHeadersMiddleware:

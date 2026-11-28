@@ -344,7 +344,7 @@ export type ListDocumentsOptions = {
   file_type?: DocumentFileType;
   sort_by?: DocumentSortBy;
   sort_order?: SortOrder;
-  filename_query?: string;
+  search?: string;
   /** Opaque keyset cursor from `next_cursor`; requires `sort_by=created_at`. */
   cursor?: string;
   /** Ask for `total` on a cursor page (the server omits it by default there). */
@@ -410,7 +410,7 @@ export async function listDocuments(
       file_type: options.file_type,
       sort_by: options.sort_by,
       sort_order: options.sort_order,
-      filename_query: options.filename_query || undefined,
+      search: options.search || undefined,
       cursor: options.cursor || undefined,
       include_total: options.include_total,
     },

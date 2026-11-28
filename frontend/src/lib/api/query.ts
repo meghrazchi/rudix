@@ -105,7 +105,7 @@ export const queryKeys = {
     forUpload: ["collections", "for-upload"] as const,
     forAssign: ["collections", "for-assign"] as const,
     picker: (scope: string, nameQuery: string) =>
-      ["collections", scope, { name_query: nameQuery }] as const,
+      ["collections", scope, { search: nameQuery }] as const,
     documentMembership: (documentId: string) =>
       ["collections", "doc", documentId] as const,
     allDocuments: (collectionId: string) =>

@@ -72,7 +72,7 @@ export function useCollectionsPage() {
   >({
     queryKey: queryKeys.collections.list({
       limit: COLLECTIONS_PAGE_SIZE,
-      name_query: debouncedNameSearch || undefined,
+      search: debouncedNameSearch || undefined,
       pagination: "offset",
     }),
     pageSize: COLLECTIONS_PAGE_SIZE,
@@ -83,7 +83,7 @@ export function useCollectionsPage() {
       listCollections({
         limit: COLLECTIONS_PAGE_SIZE,
         offset,
-        name_query: debouncedNameSearch || undefined,
+        search: debouncedNameSearch || undefined,
       }),
   });
   const collectionsQuery = collectionsList.query;

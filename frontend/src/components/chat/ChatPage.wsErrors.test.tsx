@@ -108,10 +108,17 @@ describe("ChatPage WebSocket error messages", () => {
       sort_by: "updated_at",
       sort_order: "desc",
     });
-    vi.mocked(listCollections).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(listCollections).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [],
       total: 0,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listAvailableConnectorConnections).mockResolvedValue({
       items: [],

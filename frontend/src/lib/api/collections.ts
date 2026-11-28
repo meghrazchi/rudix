@@ -83,7 +83,7 @@ export type DocumentCollectionsResponse =
 export type ListCollectionsOptions = {
   limit?: number;
   offset?: number;
-  name_query?: string;
+  search?: string;
   freshness?:
     | "current"
     | "trusted"
@@ -111,7 +111,7 @@ export async function listCollections(
     query: {
       limit: options.limit,
       offset: options.offset,
-      name_query: options.name_query || undefined,
+      search: options.search || undefined,
       freshness: options.freshness,
     },
   });

@@ -259,10 +259,17 @@ describe("ChatPage", () => {
       sort_by: "updated_at",
       sort_order: "desc",
     });
-    vi.mocked(listCollections).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(listCollections).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [],
       total: 0,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listAvailableConnectorConnections).mockResolvedValue({
       items: [],
@@ -1110,10 +1117,14 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [collectionDocument],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(
       createChatQueryResponse({ answer: "Collection answer." }),
@@ -3301,7 +3312,7 @@ describe("ChatPage", () => {
     const listDocumentsMock = vi.mocked(listDocuments);
     listDocumentsMock.mockImplementation(async (params) => {
       const filtered = docs.filter((doc) => {
-        const query = params?.filename_query?.trim().toLowerCase();
+        const query = params?.search?.trim().toLowerCase();
         return !query || doc.filename.toLowerCase().includes(query);
       });
       const limit = params?.limit ?? 200;
@@ -3349,7 +3360,7 @@ describe("ChatPage", () => {
       expect(listDocumentsMock).toHaveBeenCalledWith(
         expect.objectContaining({
           limit: 30,
-          filename_query: "special",
+          search: "special",
         }),
       );
     });
@@ -3400,6 +3411,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
 
     renderPage();
@@ -3774,10 +3787,14 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [],
       total: 0,
+      limit: 20,
+      offset: 0,
     });
 
     renderPage();
@@ -3810,6 +3827,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: Array.from({ length: 159 }, (_, index) => ({
@@ -3825,6 +3844,8 @@ describe("ChatPage", () => {
         updated_at: "2026-05-14T10:05:00Z",
       })),
       total: 159,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(createChatQueryResponse());
 
@@ -3895,6 +3916,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: Array.from({ length: 159 }, (_, index) => ({
@@ -3910,6 +3933,8 @@ describe("ChatPage", () => {
         updated_at: "2026-05-14T10:05:00Z",
       })),
       total: 159,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(createChatQueryResponse());
 

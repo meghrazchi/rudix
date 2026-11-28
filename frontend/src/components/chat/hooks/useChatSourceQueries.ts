@@ -65,7 +65,7 @@ export function useChatSourceQueries({
     queryKey: queryKeys.documents.list({
       status: "indexed",
       limit: SCOPE_DOCUMENT_PICKER_LIMIT,
-      filename_query: documentSearchQuery.trim() || undefined,
+      search: documentSearchQuery.trim() || undefined,
       sort_by: "updated_at",
       sort_order: "desc",
       pagination: "offset",
@@ -77,7 +77,7 @@ export function useChatSourceQueries({
         status: "indexed",
         limit: SCOPE_DOCUMENT_PICKER_LIMIT,
         offset,
-        filename_query: documentSearchQuery.trim() || undefined,
+        search: documentSearchQuery.trim() || undefined,
         sort_by: "updated_at",
         sort_order: "desc",
       }),

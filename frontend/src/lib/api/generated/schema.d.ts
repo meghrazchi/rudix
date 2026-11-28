@@ -12677,6 +12677,10 @@ export interface components {
             items: components["schemas"]["CollectionDocumentItem"][];
             /** Total */
             total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** CollectionListItemResponse */
         CollectionListItemResponse: {
@@ -12730,6 +12734,10 @@ export interface components {
             items: components["schemas"]["CollectionListItemResponse"][];
             /** Total */
             total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
             freshness?: components["schemas"]["DocumentReviewStatus"] | null;
         };
         /** CollectionOverrideListResponse */
@@ -26159,11 +26167,16 @@ export interface operations {
                 quality_state?: components["schemas"]["DocumentQualityState"] | null;
                 sort_by?: "created_at" | "updated_at" | "filename" | "status";
                 sort_order?: "asc" | "desc";
-                filename_query?: string | null;
                 file_type?: string | null;
                 language?: string | null;
                 cursor?: string | null;
                 include_total?: boolean | null;
+                search?: string | null;
+                /**
+                 * @deprecated
+                 * @description Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.
+                 */
+                filename_query?: string | null;
             };
             header?: never;
             path?: never;
@@ -26539,8 +26552,13 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
-                name_query?: string | null;
                 freshness?: components["schemas"]["DocumentReviewStatus"] | null;
+                search?: string | null;
+                /**
+                 * @deprecated
+                 * @description Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.
+                 */
+                name_query?: string | null;
             };
             header?: never;
             path?: never;
