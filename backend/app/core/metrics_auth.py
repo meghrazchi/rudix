@@ -83,3 +83,82 @@ def record_mfa_event(event: MfaEvent, result: MfaEventResult = "success") -> Non
         AUTH_MFA_EVENTS_TOTAL.labels(event=event, result=result).inc()
     except Exception as exc:  # pragma: no cover - metrics must never break a request
         logger.debug("metrics.record_mfa_event_failed: %s", exc)
+
+
+# v090-A3
+# SAML sign-in and SCIM provisioning (R09-10). ``reason`` is a fixed validation code (see
+# ``SSO_REASONS``); any other value is recorded as ``other`` so labels stay bounded.
+SsoResult = Literal["success", "rejected", "misconfigured"]
+SSO_REASONS: frozenset[str] = frozenset(
+    {
+        "ok",
+        "saml_missing",
+        "saml_too_large",
+        "saml_malformed",
+        "saml_not_a_response",
+        "saml_encrypted_unsupported",
+        "saml_assertion_count",
+        "saml_duplicate_id",
+        "saml_status_not_success",
+        "saml_signature_missing",
+        "saml_signature_invalid",
+        "saml_signature_algorithm",
+        "saml_reference_invalid",
+        "saml_transform_invalid",
+        "saml_digest_mismatch",
+        "saml_certificate_invalid",
+        "saml_issuer_mismatch",
+        "saml_destination_mismatch",
+        "saml_not_yet_valid",
+        "saml_expired",
+        "saml_audience_mismatch",
+        "saml_recipient_mismatch",
+        "saml_subject_confirmation_missing",
+        "saml_in_response_to_mismatch",
+        "saml_in_response_to_unknown",
+        "saml_idp_initiated_disabled",
+        "saml_replay",
+        "saml_name_id_missing",
+        "saml_email_missing",
+        "sso_certificate_missing",
+        "user_not_found",
+        "user_inactive",
+        "membership_missing",
+    }
+)
+
+AUTH_SSO_EVENTS_TOTAL = Counter(
+    "rudix_auth_sso_events_total",
+    "SAML sign-in attempts by result and validation reason",
+    ["result", "reason"],
+    registry=registry,
+)
+
+ScimOperation = Literal["list", "get", "create", "replace", "patch", "delete", "auth"]
+ScimResult = Literal["success", "client_error", "conflict", "not_found", "unauthorized"]
+
+SCIM_REQUESTS_TOTAL = Counter(
+    "rudix_scim_requests_total",
+    "SCIM provisioning requests by operation and result",
+    ["operation", "result"],
+    registry=registry,
+)
+
+
+def record_sso_event(result: SsoResult, reason: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        label = reason if reason in SSO_REASONS else "other"
+        AUTH_SSO_EVENTS_TOTAL.labels(result=result, reason=label).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_sso_event_failed: %s", exc)
+
+
+def record_scim_request(operation: ScimOperation, result: ScimResult) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        SCIM_REQUESTS_TOTAL.labels(operation=operation, result=result).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_scim_request_failed: %s", exc)

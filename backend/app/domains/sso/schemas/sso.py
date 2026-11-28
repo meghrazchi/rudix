@@ -22,6 +22,10 @@ class SSOConfigResponse(BaseModel):
     last_test_result: str | None
     created_at: datetime
     updated_at: datetime
+    # 0.9.0 (R09-10): whether the IdP signing certificate can verify responses.
+    certificate_status: Literal["missing", "configured", "invalid"] = "missing"
+    certificate_count: int = 0
+    signature_required: bool = True
 
 
 class UpsertSSOConfigRequest(BaseModel):

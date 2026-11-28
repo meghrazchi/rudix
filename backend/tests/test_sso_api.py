@@ -41,6 +41,7 @@ from app.models.org_sso_config import OrgSSOConfig
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.saml_support import rsa_keys, signed_b64_for_config
 
 _repository = AuthRepository()
 
@@ -324,6 +325,8 @@ async def _seed_enabled_sso_config(
         idp_entity_id="https://idp.example.com",
         sp_entity_id=f"https://localhost/auth/sso/{org.id}/metadata",
         sp_acs_url=f"http://localhost:8000/api/v1/auth/sso/{org.id}/callback",
+        # 0.9.0 (R09-10): responses must be signed by the configured IdP certificate.
+        idp_certificate=rsa_keys().cert_pem,
     )
     db_session.add(config)
     await db_session.commit()
@@ -427,30 +430,19 @@ async def test_sso_callback_provisions_user_and_issues_tokens(
     sso_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     _, org = await _seed_owner(db_session)
-    await _seed_enabled_sso_config(db_session, org, "newuser-corp.com")
+    config = await _seed_enabled_sso_config(db_session, org, "newuser-corp.com")
 
     email = f"newuser-{uuid4().hex[:6]}@newuser-corp.com"
-    saml_xml = (
-        f'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
-        f'<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">'
-        f"<saml:Subject><saml:NameID>{email}</saml:NameID></saml:Subject>"
-        f"<saml:AttributeStatement>"
-        f'<saml:Attribute Name="email">'
-        f"<saml:AttributeValue>{email}</saml:AttributeValue>"
-        f"</saml:Attribute>"
-        f"</saml:AttributeStatement>"
-        f"</saml:Assertion>"
-        f"</samlp:Response>"
-    )
-    saml_b64 = base64.b64encode(saml_xml.encode()).decode()
+    saml_b64 = signed_b64_for_config(config, email)
 
     resp = await sso_client.post(
         f"/api/v1/auth/sso/{org.id}/callback",
         data={"SAMLResponse": saml_b64, "RelayState": ""},
     )
     assert resp.status_code == 302
-    assert "access_token=" in resp.headers["location"]
-    assert "session_id=" in resp.headers["location"]
+    # 0.9.0 (R09-10): no token in the redirect URL; the page refreshes with the cookie.
+    assert "access_token=" not in resp.headers["location"]
+    assert "status=ok" in resp.headers["location"]
     assert resp.cookies.get("rudix_refresh_token")
 
 
@@ -458,23 +450,16 @@ async def test_sso_callback_logs_in_existing_user(
     sso_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     user, org = await _seed_owner(db_session)
-    await _seed_enabled_sso_config(db_session, org, "existing-corp.com")
+    config = await _seed_enabled_sso_config(db_session, org, "existing-corp.com")
 
-    saml_xml = (
-        f'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
-        f'<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">'
-        f"<saml:Subject><saml:NameID>{user.email}</saml:NameID></saml:Subject>"
-        f"</saml:Assertion>"
-        f"</samlp:Response>"
-    )
-    saml_b64 = base64.b64encode(saml_xml.encode()).decode()
+    saml_b64 = signed_b64_for_config(config, user.email)
 
     resp = await sso_client.post(
         f"/api/v1/auth/sso/{org.id}/callback",
         data={"SAMLResponse": saml_b64},
     )
     assert resp.status_code == 302
-    assert "access_token=" in resp.headers["location"]
+    assert "access_token=" not in resp.headers["location"]
     assert resp.cookies.get("rudix_refresh_token")
 
 
@@ -531,16 +516,9 @@ async def test_sso_session_refresh_token_works(
 ) -> None:
     """Tokens issued by SSO callback must be refreshable via /auth/token/refresh."""
     user, org = await _seed_owner(db_session)
-    await _seed_enabled_sso_config(db_session, org, "refresh-corp.com")
+    config = await _seed_enabled_sso_config(db_session, org, "refresh-corp.com")
 
-    saml_xml = (
-        f'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
-        f'<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">'
-        f"<saml:Subject><saml:NameID>{user.email}</saml:NameID></saml:Subject>"
-        f"</saml:Assertion>"
-        f"</samlp:Response>"
-    )
-    saml_b64 = base64.b64encode(saml_xml.encode()).decode()
+    saml_b64 = signed_b64_for_config(config, user.email)
 
     login_resp = await sso_client.post(
         f"/api/v1/auth/sso/{org.id}/callback",

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import os
 from uuid import uuid4
 
@@ -33,6 +32,7 @@ from app.models.org_sso_config import OrgSSOConfig
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.saml_support import seed_sso_config, signed_b64_for_config
 
 _HINT = "rudix_session_hint"
 _REFRESH = "rudix_refresh_token"
@@ -118,30 +118,12 @@ async def _login(client: AsyncClient, user: User) -> Response:
     return response
 
 
-def _saml_b64(email: str) -> str:
-    xml = (
-        '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
-        '<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">'
-        f"<saml:Subject><saml:NameID>{email}</saml:NameID></saml:Subject>"
-        "</saml:Assertion></samlp:Response>"
+async def _seed_sso(db_session: AsyncSession, org: Organization) -> OrgSSOConfig:
+    # 0.9.0 (R09-10): signed responses from the configured test IdP certificate.
+    config: OrgSSOConfig = await seed_sso_config(
+        db_session, org.id, domain=f"hint-{uuid4().hex[:6]}.com"
     )
-    return base64.b64encode(xml.encode()).decode()
-
-
-async def _seed_sso(db_session: AsyncSession, org: Organization) -> None:
-    db_session.add(
-        OrgSSOConfig(
-            organization_id=org.id,
-            sso_type="saml",
-            domain=f"hint-{uuid4().hex[:6]}.com",
-            enabled=True,
-            idp_sso_url="https://idp.example.com/sso",
-            idp_entity_id="https://idp.example.com",
-            sp_entity_id=f"https://localhost/auth/sso/{org.id}/metadata",
-            sp_acs_url=f"http://localhost:8000/api/v1/auth/sso/{org.id}/callback",
-        )
-    )
-    await db_session.commit()
+    return config
 
 
 # ── Disabled (default): headers identical to today ──────────────────────────────
@@ -314,11 +296,11 @@ async def test_enabled_sso_json_and_redirect_set_hint(
 ) -> None:
     _enable_hint(monkeypatch)
     user, org = await _seed_user(db_session)
-    await _seed_sso(db_session, org)
+    config = await _seed_sso(db_session, org)
 
     as_json = await client.post(
         f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64(user.email)},
+        data={"SAMLResponse": signed_b64_for_config(config, user.email)},
         headers={"accept": "application/json"},
     )
     assert as_json.status_code == 200
@@ -326,7 +308,7 @@ async def test_enabled_sso_json_and_redirect_set_hint(
 
     redirect = await client.post(
         f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64(user.email)},
+        data={"SAMLResponse": signed_b64_for_config(config, user.email)},
     )
     assert redirect.status_code == 302
     cookies = _cookies(redirect)

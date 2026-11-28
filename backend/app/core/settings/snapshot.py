@@ -407,6 +407,12 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             "auth_step_up_mode": settings.auth_step_up_mode,
             "auth_step_up_ttl_seconds": settings.auth_step_up_ttl_seconds,
             # anchor: v090-A3
+            "sso_saml_require_signature": settings.sso_saml_require_signature,
+            "sso_saml_allow_sha1": settings.sso_saml_allow_sha1,
+            "sso_saml_allow_idp_initiated": settings.sso_saml_allow_idp_initiated,
+            "sso_saml_clock_skew_seconds": settings.sso_saml_clock_skew_seconds,
+            "sso_saml_request_ttl_seconds": settings.sso_saml_request_ttl_seconds,
+            "sso_callback_token_in_url": settings.sso_callback_token_in_url,
             # anchor: v090-B1
             "stripe_secret_key_set": settings.stripe_secret_key is not None,
             "stripe_webhook_secret_set": settings.stripe_webhook_secret is not None,

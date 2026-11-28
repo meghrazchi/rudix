@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import socket
 import urllib.error
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import patch
 
@@ -11,8 +12,12 @@ import pytest
 
 from app.core.config import settings
 from app.domains.sso.services import saml_io
+from app.domains.sso.services.saml_signature import SamlValidationError
+from app.domains.sso.services.saml_validation import (
+    SamlValidationContext,
+    validate_saml_response,
+)
 from app.domains.sso.services.sso_service import (
-    _extract_name_id_from_saml_response,
     _fetch_metadata_url,
     _parse_saml_metadata,
 )
@@ -50,8 +55,20 @@ def test_parse_metadata_rejects_entity_expansion() -> None:
         _parse_saml_metadata(_BILLION_LAUGHS)
 
 
-def test_saml_response_with_external_entity_is_ignored() -> None:
-    assert _extract_name_id_from_saml_response(_XXE) is None
+def test_saml_response_with_external_entity_is_refused() -> None:
+    ctx = SamlValidationContext(
+        sp_entity_id="sp",
+        sp_acs_url="https://sp/acs",
+        idp_entity_id=None,
+        certificates=[],
+        require_signature=True,
+        allow_sha1=False,
+        clock_skew_seconds=0,
+        now=datetime.now(UTC),
+    )
+    with pytest.raises(SamlValidationError) as excinfo:
+        validate_saml_response(_XXE, ctx)
+    assert excinfo.value.code == "saml_malformed"
 
 
 def test_parse_rejects_malformed_xml() -> None:

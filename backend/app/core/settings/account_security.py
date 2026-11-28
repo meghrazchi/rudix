@@ -60,6 +60,18 @@ class AccountSecuritySettings(BaseModel):
     auth_step_up_ttl_seconds: int = Field(default=300, ge=60, le=900)
 
     # v090-A3
+    # SAML response validation (R09-10). Signatures are required; false is accepted only when
+    # ENVIRONMENT is development or test. SHA-1 signature and digest methods are refused unless
+    # allowed. IdP-initiated responses (no InResponseTo) stay allowed for compatibility; the
+    # docs recommend false.
+    sso_saml_require_signature: bool = True
+    sso_saml_allow_sha1: bool = False
+    sso_saml_allow_idp_initiated: bool = True
+    sso_saml_clock_skew_seconds: int = Field(default=120, ge=0, le=600)
+    sso_saml_request_ttl_seconds: int = Field(default=600, ge=60, le=3600)
+    # Legacy: put the access token in the SSO callback redirect URL. Kept for one release
+    # (0.9.0) and removed in 1.0.0; the callback page now refreshes with the cookie.
+    sso_callback_token_in_url: bool = False
 
 
 def validate_account_security(settings: Settings) -> None:
@@ -94,3 +106,11 @@ def validate_account_security(settings: Settings) -> None:
             "staging and production when AUTH_MFA_ENABLED is true"
         )
     # v090-A3
+    if not settings.sso_saml_require_signature and settings.environment not in {
+        Environment.development,
+        Environment.test,
+    }:
+        raise ValueError(
+            "SSO_SAML_REQUIRE_SIGNATURE=false is only allowed when ENVIRONMENT is development "
+            "or test"
+        )
