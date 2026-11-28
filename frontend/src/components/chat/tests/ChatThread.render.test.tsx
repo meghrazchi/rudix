@@ -67,13 +67,22 @@ function wrap(children: ReactNode) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
+// The rich renderer (R05-12) loads on demand; StreamingMessage preloads it on
+// mount, before the first token. Let that load settle so the counts below
+// measure streaming commits only, as in the browser.
+async function richRendererReady(): Promise<void> {
+  await act(async () => {
+    await import("@/components/chat/rich-answer/RichAnswer");
+  });
+}
+
 beforeEach(() => {
   commits.turns = 0;
   commits.streaming = 0;
 });
 
 describe("ChatThread streaming render (R05-11)", () => {
-  it("commits only the streaming message while 100 deltas stream into 20 turns", () => {
+  it("commits only the streaming message while 100 deltas stream into 20 turns", async () => {
     const frames = manualFrames();
     const store = createStreamingTextStore(frames.scheduler);
     const props = makeThreadProps({
@@ -82,6 +91,7 @@ describe("ChatThread streaming render (R05-11)", () => {
       store,
     });
     render(wrap(<ChatThread {...props} />));
+    await richRendererReady();
     expect(document.querySelectorAll("li[data-chat-turn]")).toHaveLength(20);
     // Mount (plus the commit that hands the scroll element to the virtualiser).
     expect(commits.turns).toBeGreaterThanOrEqual(20);
@@ -103,7 +113,7 @@ describe("ChatThread streaming render (R05-11)", () => {
     expect(answer).toHaveAttribute("data-stream-state", "provisional");
   });
 
-  it("batches deltas that arrive within one frame into one commit", () => {
+  it("batches deltas that arrive within one frame into one commit", async () => {
     const frames = manualFrames();
     const store = createStreamingTextStore(frames.scheduler);
     render(
@@ -117,6 +127,7 @@ describe("ChatThread streaming render (R05-11)", () => {
         />,
       ),
     );
+    await richRendererReady();
     commits.streaming = 0;
     act(() => {
       for (let i = 0; i < 50; i += 1) store.append("x");

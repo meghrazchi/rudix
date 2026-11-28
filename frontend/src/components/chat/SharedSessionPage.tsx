@@ -6,7 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getSharedSession } from "@/lib/api/shares";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { isForbiddenError } from "@/lib/forbidden";
+import { CitationMarkerChip } from "@/components/chat/ChatCitationChips";
 import { CitationPreviewDrawer } from "@/components/chat/DocumentPreviewModal";
+import { AnswerText } from "@/components/chat/rich-answer/AnswerText";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -166,6 +168,19 @@ export function SharedSessionPage({ token }: Props) {
     queryFn: () => getSharedSession(token),
     retry: false,
   });
+
+  const openPreview = (
+    citations: ChatCitationResponse[],
+    citation: ChatCitationResponse,
+  ) => {
+    const siblings = citations.filter(
+      (c) => c.document_id === citation.document_id,
+    );
+    setPreviewCitationSet({
+      citations: siblings.length > 0 ? siblings : [citation],
+      initialIndex: Math.max(0, siblings.indexOf(citation)),
+    });
+  };
 
   const turns = useMemo(
     () => turnsFromMessages(sharedQuery.data?.messages ?? []),
@@ -332,28 +347,33 @@ export function SharedSessionPage({ token }: Props) {
                           {formatDate(turn.created_at)}
                         </span>
                       </div>
-                      <p className="text-sm break-words whitespace-pre-wrap text-[#2f2a46]">
-                        {turn.answer}
-                      </p>
+                      <AnswerText
+                        text={turn.answer}
+                        className="text-sm break-words text-[#2f2a46]"
+                        citationCount={turn.citations.length}
+                        renderCitation={(index) => (
+                          <CitationMarkerChip
+                            number={index + 1}
+                            title={
+                              turn.citations[index].source_title ??
+                              turn.citations[index].filename ??
+                              t("document")
+                            }
+                            onOpen={() =>
+                              openPreview(turn.citations, turn.citations[index])
+                            }
+                          />
+                        )}
+                      />
                       {turn.citations.length > 0 && (
                         <div className="mt-3 grid grid-cols-2 gap-2">
                           {turn.citations.map((citation, ci) => (
                             <CitationCard
                               key={`${citation.document_id}:${citation.chunk_id}:${ci}`}
                               citation={citation}
-                              onClick={() => {
-                                const siblings = turn.citations.filter(
-                                  (c) => c.document_id === citation.document_id,
-                                );
-                                setPreviewCitationSet({
-                                  citations:
-                                    siblings.length > 0 ? siblings : [citation],
-                                  initialIndex: Math.max(
-                                    0,
-                                    siblings.indexOf(citation),
-                                  ),
-                                });
-                              }}
+                              onClick={() =>
+                                openPreview(turn.citations, citation)
+                              }
                             />
                           ))}
                         </div>

@@ -2834,6 +2834,7 @@
       "onboardingAction": "رفتن به اسناد",
       "you": "شما",
       "previewCitation": "پیش‌نمایش {filename}",
+      "citationMarker": "منبع {number}: {title}",
       "explainAnswer": "توضیح این پاسخ",
       "copyAnswer": "کپی پاسخ",
       "shareAnswer": "اشتراک‌گذاری پاسخ",

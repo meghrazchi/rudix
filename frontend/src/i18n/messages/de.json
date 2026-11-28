@@ -2836,6 +2836,7 @@
       "onboardingAction": "Zu Dokumenten",
       "you": "Sie",
       "previewCitation": "{filename} in Vorschau anzeigen",
+      "citationMarker": "Quelle {number}: {title}",
       "explainAnswer": "Diese Antwort erklären",
       "copyAnswer": "Antwort kopieren",
       "shareAnswer": "Antwort teilen",

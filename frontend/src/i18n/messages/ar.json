@@ -2830,6 +2830,7 @@
       "onboardingAction": "الانتقال إلى المستندات",
       "you": "أنت",
       "previewCitation": "معاينة {filename}",
+      "citationMarker": "المصدر {number}: {title}",
       "explainAnswer": "شرح هذه الإجابة",
       "copyAnswer": "نسخ الإجابة",
       "shareAnswer": "مشاركة الإجابة",

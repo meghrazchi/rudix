@@ -13,6 +13,55 @@ import {
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
 
+/**
+ * Inline chip for a citation marker in a rich answer (R05-12): the citation
+ * number, named for screen readers by its source; opens the same preview as
+ * the source chips below the answer.
+ */
+export function CitationMarkerChip({
+  number,
+  title,
+  onOpen,
+}: {
+  /** One-based citation number, as written in the answer. */
+  number: number;
+  title: string;
+  onOpen?: () => void;
+}) {
+  const tc = useTranslations("chat.page");
+  const label = tc("citationMarker", { number, title });
+  return (
+    <button
+      type="button"
+      data-citation-chip={number}
+      onClick={onOpen}
+      disabled={!onOpen}
+      aria-label={label}
+      title={label}
+      className="mx-0.5 inline-flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-md border border-[#c7c4d8] bg-[#fcfbff] px-1 align-baseline text-[11px] leading-none font-bold text-[#3525cd] transition-colors hover:border-[#3525cd] hover:bg-[#f0ecf9] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-default"
+    >
+      {number}
+    </button>
+  );
+}
+
+/** Opens the preview for `citation` with its sibling citations from one document. */
+export function openCitationPreview(
+  turn: ChatTurn,
+  handlers: Pick<ChatTurnHandlers, "previewCitations">,
+  citationIndex: number,
+): void {
+  const citation = turn.response.citations[citationIndex];
+  if (!citation) return;
+  const siblings = turn.response.citations.filter(
+    (c) => c.document_id === citation.document_id,
+  );
+  handlers.previewCitations(turn.response.message_id, {
+    citations: siblings.length > 0 ? siblings : [citation],
+    initialIndex: Math.max(0, siblings.indexOf(citation)),
+  });
+}
+
 export function ChatCitationChips({
   turn,
   handlers,
