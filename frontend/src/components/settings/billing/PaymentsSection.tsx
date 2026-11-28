@@ -10,6 +10,7 @@ import {
   type BillingInterval,
   type BillingSubscriptionResponse,
   createCheckoutSession,
+  createPaymentsPortalSession,
   getBillingPlans,
   getBillingSubscription,
   isLiveSubscription,
@@ -114,6 +115,18 @@ export function PaymentsSection({ canManage }: { canManage: boolean }) {
     onError: (error) =>
       setNotice(`${t("checkoutFailed")} ${getApiErrorMessage(error)}`),
   });
+  const portal = useMutation({
+    mutationFn: createPaymentsPortalSession,
+    onSuccess: (session) => {
+      if (!isSafeRedirectUrl(session.url)) {
+        setNotice(t("portalUnsafe"));
+        return;
+      }
+      redirectToProvider(session.url);
+    },
+    onError: (error) =>
+      setNotice(`${t("portalFailed")} ${getApiErrorMessage(error)}`),
+  });
   const resume = useMutation({
     mutationFn: () => resumeSubscription(newIdempotencyKey()),
     onSuccess: applyResult,
@@ -196,14 +209,29 @@ export function PaymentsSection({ canManage }: { canManage: boolean }) {
         />
       )}
 
-      {canManage && live && !subscription.cancel_at_period_end && (
-        <button
-          type="button"
-          onClick={() => setCanceling(true)}
-          className="text-sm font-semibold text-red-700 hover:underline"
-        >
-          {t("cancel")}
-        </button>
+      {canManage && live && (
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              portal.mutate();
+            }}
+            disabled={portal.isPending}
+            className="text-sm font-semibold text-[#3525cd] hover:underline disabled:opacity-60"
+          >
+            {portal.isPending ? t("portalOpening") : t("managePortal")}
+          </button>
+          {!subscription.cancel_at_period_end && (
+            <button
+              type="button"
+              onClick={() => setCanceling(true)}
+              className="text-sm font-semibold text-red-700 hover:underline"
+            >
+              {t("cancel")}
+            </button>
+          )}
+        </div>
       )}
 
       {changing && (

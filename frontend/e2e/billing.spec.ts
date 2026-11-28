@@ -6,6 +6,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_e2e";
+const PORTAL_URL = "https://billing.stripe.com/p/session/test_e2e";
 
 type Role = "owner" | "admin" | "member";
 
@@ -104,6 +105,13 @@ async function installMocks(page: Page, state: BillingState): Promise<void> {
       body: "<html><body><h1>Hosted checkout</h1></body></html>",
     });
   });
+  await page.route(PORTAL_URL, async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "text/html" },
+      body: "<html><body><h1>Hosted billing portal</h1></body></html>",
+    });
+  });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^\/api\/v1/, "");
@@ -147,6 +155,9 @@ async function installMocks(page: Page, state: BillingState): Promise<void> {
         plan_name: "Business",
       });
       await fulfillJson(route, subscriptionBody(state));
+    } else if (path === "/billing/portal-session") {
+      record();
+      await fulfillJson(route, { url: PORTAL_URL, expires_at: null });
     } else if (path === "/billing/subscription/cancel") {
       record();
       state.subscription = subscription({ cancel_at_period_end: true });
@@ -243,6 +254,12 @@ test.describe("Billing payments", () => {
     const banner = page.getByTestId("billing-past-due-banner");
     await expect(banner).toContainText("Payment overdue");
     await expect(banner).toContainText("2026");
+    await page.getByRole("button", { name: "Manage payment method" }).click();
+    await expect(page).toHaveURL(PORTAL_URL);
+    await expect(
+      page.getByRole("heading", { name: "Hosted billing portal" }),
+    ).toBeVisible();
+    expect(state.calls.map((c) => c.path)).toEqual(["/billing/portal-session"]);
   });
 
   test("members without billing:manage see no billing actions", async ({

@@ -778,7 +778,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 
 Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
 
-- Uses fixed paths, no env var: `GET /billing/subscription`, `GET /billing/plans`, `POST /billing/checkout-session`, `POST /billing/subscription/preview-change`, `/change`, `/cancel`, `/resume` (typed clients in `src/lib/api/billing.ts` from the generated schema).
+- Uses fixed paths, no env var: `GET /billing/subscription`, `GET /billing/plans`, `POST /billing/checkout-session`, `POST /billing/subscription/preview-change`, `/change`, `/cancel`, `/resume`, and `POST /billing/portal-session` for **Manage payment method** (the provider's hosted Customer Portal; shown with a live subscription to `billing:manage` holders, followed only when the returned URL is `https`) (typed clients in `src/lib/api/billing.ts` from the generated schema).
 - Renders nothing while `payments_enabled` is false (backend `BILLING_PROVIDER=none`), or when the subscription request fails, so the tab looks as before.
 - `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoicesTable` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
 - Checkout redirects only to an `https` URL returned by the API. On return with `?checkout=success` the tab polls the subscription every 2 s for up to 30 s, then invalidates the billing queries; `?checkout=cancel` shows a notice.

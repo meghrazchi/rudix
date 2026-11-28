@@ -5451,6 +5451,10 @@
         "noPlans": "Aucune offre n’est encore disponible.",
         "loading": "Chargement des offres…",
         "cancel": "Résilier l’abonnement",
+        "managePortal": "Gérer le moyen de paiement",
+        "portalOpening": "Ouverture du portail de facturation…",
+        "portalFailed": "Le portail de facturation n’a pas pu être ouvert.",
+        "portalUnsafe": "Le lien du portail de facturation n’était pas sécurisé ; il n’a donc pas été ouvert.",
         "manageOnlyHint": "Seuls les propriétaires et les administrateurs de facturation peuvent modifier l’abonnement.",
         "banner": {
           "pastDueTitle": "Paiement en retard",

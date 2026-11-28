@@ -5451,6 +5451,10 @@
         "noPlans": "Todavía no hay planes disponibles.",
         "loading": "Cargando planes…",
         "cancel": "Cancelar suscripción",
+        "managePortal": "Gestionar el método de pago",
+        "portalOpening": "Abriendo el portal de facturación…",
+        "portalFailed": "No se pudo abrir el portal de facturación.",
+        "portalUnsafe": "El enlace del portal de facturación no era seguro, así que no se abrió.",
         "manageOnlyHint": "Solo los propietarios y los administradores de facturación pueden cambiar la suscripción.",
         "banner": {
           "pastDueTitle": "Pago vencido",

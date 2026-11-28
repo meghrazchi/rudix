@@ -524,3 +524,11 @@ export async function resumeSubscription(
     },
   );
 }
+
+/** The provider's hosted Customer Portal (payment method, invoices, cancellation). */
+export async function createPaymentsPortalSession(): Promise<BillingPortalSession> {
+  return apiRequest<BillingPortalSession>("/billing/portal-session", {
+    method: "POST",
+    retry: false,
+  });
+}

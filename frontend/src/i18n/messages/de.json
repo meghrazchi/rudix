@@ -5451,6 +5451,10 @@
         "noPlans": "Noch keine Tarife verfügbar.",
         "loading": "Tarife werden geladen…",
         "cancel": "Abonnement kündigen",
+        "managePortal": "Zahlungsmethode verwalten",
+        "portalOpening": "Abrechnungsportal wird geöffnet…",
+        "portalFailed": "Das Abrechnungsportal konnte nicht geöffnet werden.",
+        "portalUnsafe": "Der Link zum Abrechnungsportal war nicht sicher und wurde daher nicht geöffnet.",
         "manageOnlyHint": "Nur Inhaber und Abrechnungsadministratoren können das Abonnement ändern.",
         "banner": {
           "pastDueTitle": "Zahlung überfällig",

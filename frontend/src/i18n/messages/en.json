@@ -5324,6 +5324,10 @@
         "noPlans": "No plans are available yet.",
         "loading": "Loading plans…",
         "cancel": "Cancel subscription",
+        "managePortal": "Manage payment method",
+        "portalOpening": "Opening the billing portal…",
+        "portalFailed": "The billing portal could not be opened.",
+        "portalUnsafe": "The billing portal link was not secure, so it was not opened.",
         "manageOnlyHint": "Only owners and billing admins can change the subscription.",
         "banner": {
           "pastDueTitle": "Payment overdue",

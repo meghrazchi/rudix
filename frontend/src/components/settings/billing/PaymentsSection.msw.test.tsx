@@ -135,6 +135,13 @@ const server = setupServer(
     );
     return HttpResponse.json(current);
   }),
+  http.post(`${API}/billing/portal-session`, async ({ request }) => {
+    await record(request, "portal");
+    return HttpResponse.json({
+      url: "https://billing.stripe.com/p/session/test_1",
+      expires_at: null,
+    });
+  }),
   http.post(`${API}/billing/subscription/resume`, async ({ request }) => {
     await record(request, "resume");
     current = subscriptionResponse(subscription());
@@ -352,6 +359,9 @@ describe("PaymentsSection", () => {
       screen.queryByRole("button", { name: "Resume subscription" }),
     ).toBeNull();
     expect(
+      screen.queryByRole("button", { name: "Manage payment method" }),
+    ).toBeNull();
+    expect(
       screen.getByText(/Only owners and billing admins/),
     ).toBeInTheDocument();
   });
@@ -419,5 +429,65 @@ describe("PaymentsSection", () => {
     expect(
       await screen.findByText("Checkout was cancelled. Nothing was changed."),
     ).toBeInTheDocument();
+  });
+  it("opens the hosted billing portal to update the payment method", async () => {
+    current = subscriptionResponse(
+      subscription({ status: "past_due", grace_until: "2026-01-08T00:00:00Z" }),
+    );
+    renderSection();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Manage payment method" }),
+    );
+    await waitFor(() =>
+      expect(redirect.calls).toEqual([
+        "https://billing.stripe.com/p/session/test_1",
+      ]),
+    );
+    expect(recorded.map((r) => r.path)).toEqual(["portal"]);
+  });
+
+  it("refuses a portal URL that is not https", async () => {
+    current = subscriptionResponse(subscription());
+    server.use(
+      http.post(`${API}/billing/portal-session`, () =>
+        HttpResponse.json({
+          url: "http://evil.example/portal",
+          expires_at: null,
+        }),
+      ),
+    );
+    renderSection();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Manage payment method" }),
+    );
+    expect(
+      await screen.findByText(/billing portal link was not secure/),
+    ).toBeInTheDocument();
+    expect(redirect.calls).toEqual([]);
+  });
+
+  it("shows a portal error from the API", async () => {
+    current = subscriptionResponse(subscription());
+    server.use(
+      http.post(`${API}/billing/portal-session`, () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "provider_unavailable",
+              message: "The payment provider could not be reached",
+            },
+          },
+          { status: 502 },
+        ),
+      ),
+    );
+    renderSection();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Manage payment method" }),
+    );
+    expect(
+      await screen.findByText(/billing portal could not be opened/),
+    ).toBeInTheDocument();
+    expect(redirect.calls).toEqual([]);
   });
 });
