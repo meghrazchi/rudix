@@ -34,6 +34,10 @@ const PUBLIC_PAGES = [
   "/en/contact",
   "/en/login",
   "/ar",
+  // Added in 0.9.0 (A1).
+  "/en/forgot-password",
+  "/en/reset-password",
+  "/en/verify-email",
 ];
 
 const APP_PAGES = [

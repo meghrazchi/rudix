@@ -776,7 +776,8 @@ package is not approved as a dependency.
 
 - `e2e/a11y.spec.ts` runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`,
   `wcag21aa`) on `/en`, `/en/product`, `/en/pricing`, `/en/security`, `/en/contact`,
-  `/en/login`, `/ar`, and, with a mocked admin session and an API that answers every call
+  `/en/login`, `/ar`, `/en/forgot-password`, `/en/reset-password`, `/en/verify-email`, and,
+  with a mocked admin session and an API that answers every call
   with an empty page, on `/dashboard`, `/documents`, `/chat`, `/settings`, `/admin`,
   `/admin/bots`, `/admin/email`. A violation with impact `serious` or `critical` fails
   unless `e2e/a11y-allowlist.json` lists it as `{rule, page, selector, reason, follow_up}`;
