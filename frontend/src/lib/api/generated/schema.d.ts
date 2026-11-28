@@ -6041,6 +6041,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email provider status and last-24h delivery counts (admin only) */
+        get: operations["get_email_status_api_v1_admin_email_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/email/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the email templates admins may preview or test-send (admin only) */
+        get: operations["list_email_templates_api_v1_admin_email_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/email/preview": {
         parameters: {
             query?: never;
@@ -6067,7 +6101,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test email (non-production only, admin only) */
+        /** Send a test email (admin only; in production only to the caller's own address) */
         post: operations["test_send_email_api_v1_admin_email_test_send_post"];
         delete?: never;
         options?: never;
@@ -6082,7 +6116,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List email delivery logs (admin only) */
+        /** List email delivery logs with filters (admin only) */
         get: operations["list_delivery_logs_api_v1_admin_email_delivery_logs_get"];
         put?: never;
         post?: never;
@@ -7605,6 +7639,58 @@ export interface paths {
         get: operations["stream_events_api_v1_events_stream_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Channel Scopes */
+        get: operations["get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get"];
+        /** Put Bot Channel Scopes */
+        put: operations["put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Usage */
+        get: operations["get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Bot Installation */
+        post: operations["disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9811,6 +9897,23 @@ export interface components {
             /** Tags */
             tags?: string | null;
         };
+        /** BotChannelScope */
+        BotChannelScope: {
+            /** Channel Id */
+            channel_id: string;
+            /** Collection Ids */
+            collection_ids?: string[];
+            /** Document Ids */
+            document_ids?: string[];
+            /** Label */
+            label?: string | null;
+        };
+        /** BotChannelScopesResponse */
+        BotChannelScopesResponse: {
+            /** Installation Id */
+            installation_id: string;
+            config: components["schemas"]["BotInstallationConfig"];
+        };
         /** BotCredentialResponse */
         BotCredentialResponse: {
             /** Configured */
@@ -9837,6 +9940,18 @@ export interface components {
             scopes?: string[];
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** BotInstallationConfig */
+        BotInstallationConfig: {
+            /** Channel Scopes */
+            channel_scopes?: components["schemas"]["BotChannelScope"][];
+            /** Allowed Scope Modes */
+            allowed_scope_modes?: ("all" | "collection" | "documents" | "none")[];
+            /**
+             * Require Channel Mapping
+             * @default false
+             */
+            require_channel_mapping: boolean;
         };
         /** BotInstallationCreateRequest */
         BotInstallationCreateRequest: {
@@ -9951,6 +10066,53 @@ export interface components {
             scopes: string[];
             /** Expires In Seconds */
             expires_in_seconds: number;
+        };
+        /** BotUsageDay */
+        BotUsageDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: number;
+            };
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** BotUsageResponse */
+        BotUsageResponse: {
+            /** Installation Id */
+            installation_id: string;
+            /** Days */
+            days: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            };
+            /**
+             * Total Requests
+             * @default 0
+             */
+            total_requests: number;
+            /**
+             * Distinct Users
+             * @default 0
+             */
+            distinct_users: number;
+            /** Last Activity At */
+            last_activity_at?: string | null;
+            /** Daily */
+            daily?: components["schemas"]["BotUsageDay"][];
         };
         /** BotUserMappingListResponse */
         BotUserMappingListResponse: {
@@ -13977,11 +14139,66 @@ export interface components {
             /** Snapshot Recorded At */
             snapshot_recorded_at?: string | null;
         };
+        /** EmailDeliveryCounts */
+        EmailDeliveryCounts: {
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Queued
+             * @default 0
+             */
+            queued: number;
+        };
+        /** EmailDeliveryLogItem */
+        EmailDeliveryLogItem: {
+            /** Id */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /** Subject */
+            subject: string;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Provider Message Id */
+            provider_message_id?: string | null;
+            /** Created At */
+            created_at?: string | null;
+        };
+        /** EmailDeliveryLogListResponse */
+        EmailDeliveryLogListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailDeliveryLogItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * EmailDeliveryStatus
+         * @enum {string}
+         */
+        EmailDeliveryStatus: "queued" | "sent" | "failed" | "bounced" | "unsubscribed";
         /**
          * EmailEventType
          * @enum {string}
          */
-        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder";
+        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder" | "email_verification" | "password_reset";
         /** EmailPreviewRequest */
         EmailPreviewRequest: {
             /** Template Name */
@@ -13997,6 +14214,37 @@ export interface components {
             html: string;
             /** Template Name */
             template_name: string;
+        };
+        /**
+         * EmailStatusResponse
+         * @description Provider status for admins. Never carries a secret value, only whether one is set.
+         */
+        EmailStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Provider */
+            provider: string;
+            /** From Address */
+            from_address: string;
+            /** From Name */
+            from_name: string;
+            /** Reply To Set */
+            reply_to_set: boolean;
+            /** Provider Configured */
+            provider_configured: boolean;
+            /** Test Send Restricted To Self */
+            test_send_restricted_to_self: boolean;
+            deliveries_24h?: components["schemas"]["EmailDeliveryCounts"];
+        };
+        /** EmailTemplateItem */
+        EmailTemplateItem: {
+            /** Name */
+            name: string;
+        };
+        /** EmailTemplateListResponse */
+        EmailTemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailTemplateItem"][];
         };
         /** EntityAliasItem */
         EntityAliasItem: {
@@ -16721,6 +16969,11 @@ export interface components {
             event_type: string;
             /** Email Enabled */
             email_enabled: boolean;
+            /**
+             * Mandatory
+             * @default false
+             */
+            mandatory: boolean;
         };
         /** NotificationPreferencesResponse */
         NotificationPreferencesResponse: {
@@ -35915,6 +36168,46 @@ export interface operations {
             };
         };
     };
+    get_email_status_api_v1_admin_email_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatusResponse"];
+                };
+            };
+        };
+    };
+    list_email_templates_api_v1_admin_email_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateListResponse"];
+                };
+            };
+        };
+    };
     preview_email_template_api_v1_admin_email_preview_post: {
         parameters: {
             query?: never;
@@ -35986,6 +36279,11 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                status?: components["schemas"]["EmailDeliveryStatus"] | null;
+                event_type?: components["schemas"]["EmailEventType"] | null;
+                recipient?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -35999,9 +36297,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EmailDeliveryLogListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -39298,6 +39594,136 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotInstallationConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotUsageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotInstallationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

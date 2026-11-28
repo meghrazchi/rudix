@@ -36,67 +36,32 @@ type CatalogEntry = {
   brandColor: string;
   initial: string;
   connected: boolean;
-  available: boolean;
 };
 
-const CATALOG: Omit<CatalogEntry, "description">[] = [
-  {
-    key: "confluence",
-    name: "Confluence",
-    brandColor: "#0052CC",
-    initial: "C",
-    connected: false,
-    available: true,
-  },
-  {
-    key: "google_drive",
-    name: "Google Drive",
-    brandColor: "#4285F4",
-    initial: "G",
-    connected: false,
-    available: true,
-  },
-  {
-    key: "microsoft-sharepoint-onedrive",
-    name: "SharePoint / OneDrive",
-    brandColor: "#0078D4",
-    initial: "M",
-    connected: false,
-    available: true,
-  },
-  {
-    key: "notion",
-    name: "Notion",
-    brandColor: "#000000",
-    initial: "N",
-    connected: false,
-    available: true,
-  },
-  {
-    key: "slack",
-    name: "Slack",
-    brandColor: "#4A154B",
-    initial: "S",
-    connected: false,
-    available: false,
-  },
-  {
-    key: "github",
-    name: "GitHub",
-    brandColor: "#24292E",
-    initial: "G",
-    connected: false,
-    available: false,
-  },
-  {
-    key: "gitlab",
-    name: "GitLab",
-    brandColor: "#FC6D26",
-    initial: "GL",
-    connected: false,
-    available: false,
-  },
-];
+type ProviderPresentation = { brandColor: string; initial: string };
+
+// Presentation metadata for registered provider keys only (R09-06). The catalogue itself is
+// the provider list the API returns; an unknown key gets the generic look.
+const PROVIDER_PRESENTATION: Record<string, ProviderPresentation> = {
+  confluence: { brandColor: "#0052CC", initial: "C" },
+  google_drive: { brandColor: "#4285F4", initial: "G" },
+  "microsoft-sharepoint-onedrive": { brandColor: "#0078D4", initial: "M" },
+  notion: { brandColor: "#000000", initial: "N" },
+};
+
+const GENERIC_BRAND_COLOR = "#5d58a8";
+
+export function providerPresentation(
+  key: string,
+  displayName: string,
+): ProviderPresentation {
+  return (
+    PROVIDER_PRESENTATION[key] ?? {
+      brandColor: GENERIC_BRAND_COLOR,
+      initial: (displayName.trim()[0] ?? "?").toUpperCase(),
+    }
+  );
+}
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
@@ -230,49 +195,20 @@ function CatalogCard({
     );
   }
 
-  if (entry.available) {
-    return (
-      <div className="rounded-xl border border-[#c7c4d8] bg-white p-6 shadow-sm transition-all hover:border-[#3525cd]/40 hover:shadow-md">
-        <ProviderIcon brandColor={entry.brandColor} initial={entry.initial} />
-        <h4 className="mt-4 mb-1 text-lg font-semibold text-[#1b1b24]">
-          {entry.name}
-        </h4>
-        <p className="mb-4 text-xs leading-relaxed text-[#464555]">
-          {entry.description}
-        </p>
-        <button
-          onClick={() => onConnect(entry.key)}
-          className="w-full rounded-lg bg-[#3525cd] py-2 text-xs font-bold tracking-wide text-white uppercase transition-opacity hover:opacity-90"
-        >
-          {t("connect")}
-        </button>
-      </div>
-    );
-  }
-
-  // Coming soon
   return (
-    <div className="rounded-xl border border-[#c7c4d8] bg-[#f0ecf9]/50 p-6 opacity-80 grayscale transition-all hover:shadow-md hover:grayscale-0">
-      <div
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-base font-bold text-white/60 opacity-40 shadow-sm"
-        style={{ backgroundColor: entry.brandColor }}
-      >
-        {entry.initial}
-      </div>
-      <div className="mt-4 mb-1 flex items-center justify-between">
-        <h4 className="text-lg font-semibold text-[#464555]">{entry.name}</h4>
-        <span className="rounded bg-[#e4e1ee] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#464555] uppercase">
-          {t("soon")}
-        </span>
-      </div>
+    <div className="rounded-xl border border-[#c7c4d8] bg-white p-6 shadow-sm transition-all hover:border-[#3525cd]/40 hover:shadow-md">
+      <ProviderIcon brandColor={entry.brandColor} initial={entry.initial} />
+      <h4 className="mt-4 mb-1 text-lg font-semibold text-[#1b1b24]">
+        {entry.name}
+      </h4>
       <p className="mb-4 text-xs leading-relaxed text-[#464555]">
         {entry.description}
       </p>
       <button
-        disabled
-        className="w-full cursor-not-allowed rounded-lg bg-[#e4e1ee] py-2 text-xs font-bold tracking-wide text-[#464555] uppercase"
+        onClick={() => onConnect(entry.key)}
+        className="w-full rounded-lg bg-[#3525cd] py-2 text-xs font-bold tracking-wide text-white uppercase transition-opacity hover:opacity-90"
       >
-        {t("notifyMe")}
+        {t("connect")}
       </button>
     </div>
   );
@@ -337,8 +273,9 @@ export function ConnectorsPage() {
   const connectedProviderKeys = new Set(
     allConnections.map((c) => c.provider_key),
   );
-  const providerKeysFromAPI = new Set(
-    (providersQuery.data?.items ?? []).map((provider) => provider.key),
+  const providers = providersQuery.data?.items ?? [];
+  const providerNames = new Map(
+    providers.map((provider) => [provider.key, provider.display_name]),
   );
 
   const catalogDescriptions: Record<string, string> = {
@@ -346,9 +283,6 @@ export function ConnectorsPage() {
     google_drive: t("catalog.googleDriveDesc"),
     "microsoft-sharepoint-onedrive": t("catalog.sharepointDesc"),
     notion: t("catalog.notionDesc"),
-    slack: t("catalog.slackDesc"),
-    github: t("catalog.githubDesc"),
-    gitlab: t("catalog.gitlabDesc"),
   };
 
   const deleteConnectionMutation = useMutation({
@@ -537,9 +471,9 @@ export function ConnectorsPage() {
                       </button>
                       <div className="w-full max-w-sm text-left">
                         <OnboardingCtaBanner
-                          title="Connectors are optional"
-                          description="You can also upload documents directly. Connectors sync from Jira, Confluence, Google Drive, and more automatically."
-                          actionLabel="Upload documents instead"
+                          title={t("table.optionalTitle")}
+                          description={t("table.optionalDescription")}
+                          actionLabel={t("table.optionalAction")}
                           actionHref="/documents"
                         />
                       </div>
@@ -548,8 +482,9 @@ export function ConnectorsPage() {
                 </tr>
               ) : (
                 connectionRows.map((conn) => {
-                  const catalog = CATALOG.find(
-                    (c) => c.key === conn.providerKey,
+                  const catalog = providerPresentation(
+                    conn.providerKey,
+                    providerNames.get(conn.providerKey) ?? conn.providerKey,
                   );
                   return (
                     <tr
@@ -558,13 +493,11 @@ export function ConnectorsPage() {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          {catalog && (
-                            <ProviderIcon
-                              brandColor={catalog.brandColor}
-                              initial={catalog.initial}
-                              size="sm"
-                            />
-                          )}
+                          <ProviderIcon
+                            brandColor={catalog.brandColor}
+                            initial={catalog.initial}
+                            size="sm"
+                          />
                           <div>
                             <div className="text-sm font-semibold text-[#1b1b24]">
                               {conn.name}
@@ -645,21 +578,40 @@ export function ConnectorsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {CATALOG.filter(
-            (entry) => providerKeysFromAPI.has(entry.key) || entry.available,
-          ).map((entry) => (
-            <CatalogCard
-              key={entry.key}
-              entry={{
-                ...entry,
-                description: catalogDescriptions[entry.key] ?? "",
-                connected: connectedProviderKeys.has(entry.key),
-              }}
-              onConnect={handleConnect}
-            />
-          ))}
-        </div>
+        {providersQuery.isLoading ? (
+          <p className="text-sm text-[#464555]">{t("catalog.loading")}</p>
+        ) : providersQuery.isError ? (
+          <div role="alert" className="space-y-2 text-sm text-[#b42318]">
+            <p>{t("catalog.loadError")}</p>
+            <button
+              type="button"
+              onClick={() => void providersQuery.refetch()}
+              className="text-xs font-semibold text-[#3525cd] hover:underline"
+            >
+              {t("catalog.retry")}
+            </button>
+          </div>
+        ) : providers.length === 0 ? (
+          <p className="text-sm text-[#464555]">{t("catalog.empty")}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {providers.map((provider) => (
+              <CatalogCard
+                key={provider.key}
+                entry={{
+                  key: provider.key,
+                  name: provider.display_name,
+                  ...providerPresentation(provider.key, provider.display_name),
+                  description:
+                    catalogDescriptions[provider.key] ??
+                    t("catalog.genericDesc", { name: provider.display_name }),
+                  connected: connectedProviderKeys.has(provider.key),
+                }}
+                onConnect={handleConnect}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

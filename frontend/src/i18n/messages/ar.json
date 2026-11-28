@@ -15,30 +15,37 @@
     "markAllRead": "Mark all read",
     "preferences": "Notification preferences",
     "closePreferences": "Close preferences",
-    "preferencesDescription": "Choose which notification categories you receive. Full preference management will be available in a future release.",
+    "preferencesDescription": "اختر إشعارات البريد التي تتلقاها.",
     "groups": {
-      "documents": "Documents",
-      "evaluations": "Evaluations",
-      "teamSecurity": "Team & Security"
+      "documents": "المستندات",
+      "teamSecurity": "الفريق والأمان",
+      "account": "الحساب",
+      "other": "أخرى"
     },
-    "events": {
-      "upload_indexed": "Upload indexed",
-      "upload_failed": "Upload failed",
-      "evaluation_complete": "Evaluation complete",
-      "evaluation_failed": "Evaluation failed",
-      "invite_received": "Invite received",
-      "security_warning": "Security warning",
-      "quota_warning": "Quota warning",
-      "connector_sync_issue": "Connector sync issue"
-    },
-    "preferencesComingSoon": "Per-category preferences are coming soon.",
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
     "empty": "You're all caught up — no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
-    "paginationRange": "{start}–{end} of {total}"
+    "paginationRange": "{start}–{end} of {total}",
+    "emailEvents": {
+      "upload_indexed": "تمت فهرسة الرفع",
+      "upload_failed": "فشل الرفع",
+      "connector_sync_failed": "فشلت مزامنة الموصل",
+      "invite_received": "الدعوات",
+      "security_alert": "تنبيهات الأمان",
+      "quota_warning": "تحذيرات الحصة",
+      "billing_warning": "تحذيرات الفوترة",
+      "onboarding_reminder": "تذكيرات البدء",
+      "email_verification": "التحقق من البريد",
+      "password_reset": "إعادة تعيين كلمة المرور"
+    },
+    "mandatoryBadge": "مُفعّل دائمًا",
+    "mandatoryHint": "تُرسل الدعوات وتنبيهات الأمان دائمًا حتى لا تفوتك تغييرات الوصول أو الحساب.",
+    "preferencesLoading": "جارٍ تحميل التفضيلات…",
+    "preferencesLoadError": "تعذّر تحميل التفضيلات.",
+    "preferencesSaveError": "تعذّر حفظ التغيير. حاول مرة أخرى."
   },
   "common": {
     "save": "حفظ",
@@ -4292,7 +4299,10 @@
         "titleViewDetails": "عرض التفاصيل",
         "titleSyncNow": "المزامنة الآن",
         "titleSettings": "الإعدادات",
-        "deleteConfirm": "حذف المصدر المتصل \"{name}\"؟ سيؤدي ذلك إلى فصله عن Rudix."
+        "deleteConfirm": "حذف المصدر المتصل \"{name}\"؟ سيؤدي ذلك إلى فصله عن Rudix.",
+        "optionalTitle": "الموصلات اختيارية",
+        "optionalDescription": "يمكنك أيضًا رفع المستندات مباشرة. تُبقي الموصلات محتوى Confluence وGoogle Drive وSharePoint وNotion متزامنًا تلقائيًا.",
+        "optionalAction": "رفع المستندات بدلًا من ذلك"
       },
       "status": {
         "active": "نشط",
@@ -4306,14 +4316,14 @@
         "googleDriveDesc": "افهرس المستندات وجداول البيانات ومجلدات محركات الأقراص المشتركة للشركة.",
         "sharepointDesc": "اربط مواقع Microsoft 365 ومكتبات المستندات وملفات OneDrive.",
         "notionDesc": "يمكنك الوصول إلى قواعد بيانات مساحة العمل ومستندات المشاريع والملاحظات.",
-        "slackDesc": "استرجع سجل المحادثات من القنوات العامة والخاصة.",
-        "githubDesc": "افهرس الشيفرة المصدرية ومناقشات طلبات الدمج ومواقع ويكي المستودعات.",
-        "gitlabDesc": "زامن بيانات المستودعات المستضافة ذاتيًا أو السحابية.",
         "connected": "متصل",
         "addAnother": "إضافة مصدر آخر",
         "connect": "ربط",
-        "soon": "قريبًا",
-        "notifyMe": "إشعاري"
+        "genericDesc": "زامن المحتوى من {name} إلى Rudix.",
+        "loading": "جارٍ تحميل الموصلات…",
+        "loadError": "تعذّر تحميل كتالوج الموصلات.",
+        "retry": "إعادة المحاولة",
+        "empty": "لا تتوفر موصلات في هذه البيئة."
       }
     },
     "detail": {
@@ -5924,7 +5934,9 @@
       "permissionsAccessReport": "تقرير الأذونات والوصول",
       "ssoSaml": "تسجيل الدخول الموحد / SAML",
       "scimProvisioning": "توفير SCIM",
-      "vectorIndex": "الفهرس المتجهي"
+      "vectorIndex": "الفهرس المتجهي",
+      "collaborationBots": "روبوتات Slack وTeams",
+      "emailAdministration": "البريد الإلكتروني"
     }
   },
   "adminUsage": {
@@ -8818,6 +8830,222 @@
       "restrictedDescription": "يمكن للمالكين والمسؤولين فقط عرض حالة الفهرس المتجهي."
     }
   },
-  "adminBots": {},
-  "adminEmail": {}
+  "adminBots": {
+    "header": {
+      "eyebrow": "التعاون",
+      "title": "روبوتات Slack وTeams",
+      "description": "اربط مساحات العمل، واختر المصادر التي يمكن لكل قناة البحث فيها، واربط الأشخاص بحسابات Rudix، وتابع الاستخدام."
+    },
+    "states": {
+      "loading": "جارٍ تحميل تثبيتات الروبوت…",
+      "forbiddenTitle": "للمسؤولين فقط",
+      "forbiddenDescription": "لا يمكن إدارة هذه الإعدادات إلا لمالكي هذه المؤسسة ومسؤوليها.",
+      "rateLimited": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+      "rateLimitedRetryAfter": "طلبات كثيرة جدًا. حاول مرة أخرى بعد {seconds} ثانية.",
+      "errorTitle": "حدث خطأ ما",
+      "retry": "إعادة المحاولة"
+    },
+    "selectedTitle": "إعدادات {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "ربط Slack",
+      "connecting": "جارٍ فتح Slack…",
+      "help": "ستوافق على تطبيق Rudix في Slack ثم تعود إلى هنا.",
+      "unsafeUrl": "رابط تسجيل الدخول إلى Slack غير صالح، لذا لم يُفتح."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "تثبيت روبوت Teams",
+      "workspaceId": "معرّف الروبوت أو التطبيق",
+      "tenantId": "معرّف المستأجر (اختياري)",
+      "displayName": "الاسم المعروض (اختياري)",
+      "credential": "بيانات اعتماد الروبوت",
+      "credentialHelp": "يُخزَّن مشفّرًا ولا يُعرض مرة أخرى.",
+      "required": "مطلوب",
+      "submit": "تثبيت روبوت Teams",
+      "saving": "جارٍ التثبيت…",
+      "saved": "تم تثبيت روبوت Teams."
+    },
+    "installations": {
+      "title": "التثبيتات",
+      "emptyTitle": "لا توجد روبوتات متصلة بعد",
+      "emptyDescription": "اربط Slack أو ثبّت روبوت Teams للبدء.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "مُفعّل",
+        "disabled": "مُعطّل"
+      },
+      "credentialConfigured": "تم تعيين بيانات الاعتماد",
+      "credentialMissing": "لا توجد بيانات اعتماد",
+      "selected": "محدد",
+      "manage": "إدارة {name}"
+    },
+    "channelScopes": {
+      "title": "مصادر القنوات",
+      "description": "حدّد ما يمكن للقناة البحث فيه. الربط يضيّق الوصول فقط: يرى كل شخص ما يسمح به حسابه في Rudix فقط.",
+      "loading": "جارٍ تحميل مصادر القنوات…",
+      "empty": "لا توجد قنوات مربوطة. تستخدم كل القنوات المصادر الافتراضية.",
+      "summary": "{channel} · {collections} مجموعات · {documents} مستندات",
+      "removeChannel": "إزالة القناة {channel}",
+      "remove": "إزالة",
+      "addTitle": "ربط قناة",
+      "channelId": "معرّف القناة",
+      "label": "التسمية (اختياري)",
+      "collections": "المجموعات",
+      "documentIds": "معرّفات المستندات (اختياري)",
+      "documentIdsHelp": "افصل المعرّفات بفواصل أو مسافات.",
+      "add": "إضافة قناة",
+      "save": "حفظ إعدادات القنوات",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ إعدادات القنوات.",
+      "searchCollections": "البحث في المجموعات",
+      "loadingCollections": "جارٍ تحميل المجموعات…",
+      "noCollections": "لم يتم العثور على مجموعات.",
+      "errors": {
+        "channelRequired": "أدخل معرّف القناة.",
+        "duplicateChannel": "هذه القناة مربوطة بالفعل.",
+        "invalidDocumentIds": "معرّف مستند واحد أو أكثر غير صالح.",
+        "targetRequired": "اختر مجموعة أو مستندًا واحدًا على الأقل.",
+        "unknown_collection": "إحدى المجموعات المحددة لا تنتمي إلى هذه المؤسسة.",
+        "unknown_document": "أحد المستندات المدرجة لا ينتمي إلى هذه المؤسسة."
+      }
+    },
+    "allowedScopes": {
+      "title": "النطاقات المسموح بها",
+      "help": "اختر أنواع الأسئلة التي يقبلها الروبوت.",
+      "modes": {
+        "all": "كل المصادر المسموح بها",
+        "collection": "المجموعات",
+        "documents": "مستندات محددة",
+        "none": "بدون نطاق مستندات"
+      },
+      "requireMapping": "الرد في القنوات المربوطة فقط"
+    },
+    "mappings": {
+      "title": "الأشخاص",
+      "description": "اربط كل مستخدم في Slack أو Teams بحساب Rudix الذي تُطبَّق صلاحياته.",
+      "loading": "جارٍ تحميل الأشخاص…",
+      "emptyTitle": "لم يُربط أي شخص بعد",
+      "externalUser": "معرّف مستخدم Slack أو Teams",
+      "rudixUser": "مستخدم Rudix",
+      "status": "الحالة",
+      "statuses": {
+        "active": "نشط",
+        "disabled": "مُعطّل"
+      },
+      "formLabel": "ربط شخص",
+      "chooseMember": "اختر عضوًا",
+      "rudixUserIdPlaceholder": "معرّف مستخدم Rudix",
+      "externalEmail": "البريد الإلكتروني (اختياري)",
+      "save": "حفظ الشخص",
+      "saving": "جارٍ الحفظ…",
+      "invalid": "تحقق من معرّف المستخدم ومستخدم Rudix والبريد الإلكتروني."
+    },
+    "usage": {
+      "title": "الاستخدام",
+      "range": "الفترة",
+      "days": "آخر {days} يومًا",
+      "loading": "جارٍ تحميل الاستخدام…",
+      "emptyTitle": "لا توجد أسئلة بعد",
+      "emptyDescription": "ستظهر هنا الأسئلة المطروحة عبر هذا الروبوت.",
+      "requests": "الأسئلة",
+      "distinctUsers": "الأشخاص",
+      "lastActivity": "آخر نشاط",
+      "never": "أبدًا",
+      "outcomes": {
+        "requested": "مطروحة",
+        "completed": "تمت الإجابة",
+        "failed": "فشلت",
+        "rejected_disabled": "الروبوت معطّل",
+        "rejected_unmapped_user": "الشخص غير مربوط",
+        "rejected_inactive_user": "الحساب غير نشط",
+        "rejected_rate_limited": "تجاوز الحد",
+        "rejected_scope": "النطاق غير مسموح"
+      }
+    },
+    "disconnect": {
+      "open": "قطع الاتصال",
+      "disconnected": "غير متصل",
+      "title": "قطع اتصال {name}؟",
+      "description": "يتوقف الروبوت عن الرد وتُحذف بيانات اعتماده المخزنة. يمكنك ربطه مرة أخرى لاحقًا.",
+      "cancel": "إلغاء",
+      "confirm": "قطع الاتصال",
+      "working": "جارٍ قطع الاتصال…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "المراسلة",
+      "title": "البريد الإلكتروني",
+      "description": "تحقق من حالة التسليم، وأرسل رسالة تجريبية، وراجع عمليات التسليم الأخيرة، واعرض القوالب."
+    },
+    "states": {
+      "loading": "جارٍ تحميل إعدادات البريد…",
+      "forbiddenTitle": "للمسؤولين فقط",
+      "forbiddenDescription": "لا يمكن إدارة البريد إلا لمالكي هذه المؤسسة ومسؤوليها."
+    },
+    "status": {
+      "title": "حالة التسليم",
+      "disabledNotice": "إرسال البريد متوقف في هذه البيئة.",
+      "notConfiguredNotice": "تنقص مزوّد البريد إعدادات الاتصال.",
+      "enabled": "الإرسال مُفعّل",
+      "provider": "المزوّد",
+      "providerConfigured": "المزوّد مُهيّأ",
+      "fromAddress": "عنوان المرسل",
+      "fromName": "اسم المرسل",
+      "replyToSet": "عنوان الرد مُعيّن",
+      "last24h": "آخر 24 ساعة",
+      "sent": "مُرسلة",
+      "failed": "فشلت",
+      "queued": "في الانتظار",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "testSend": {
+      "title": "إرسال بريد تجريبي",
+      "restrictedNotice": "في بيئة الإنتاج لا يمكن إرسال البريد التجريبي إلا إلى عنوانك.",
+      "recipient": "المستلم",
+      "invalidEmail": "أدخل عنوان بريد صالحًا.",
+      "template": "القالب",
+      "subject": "الموضوع",
+      "defaultSubject": "[تجربة] بريد Rudix",
+      "help": "تُنشأ الرسالة من القالب المحدد وتُسجَّل في سجل التسليم.",
+      "send": "إرسال تجربة",
+      "sending": "جارٍ الإرسال…",
+      "sent": "تم إرسال البريد التجريبي عبر {provider}.",
+      "notSent": "لم يقبل {provider} البريد التجريبي.",
+      "restrictedError": "في بيئة الإنتاج يمكنك إرسال بريد تجريبي إلى عنوانك فقط."
+    },
+    "logs": {
+      "title": "سجل التسليم",
+      "filters": "تصفية عمليات التسليم",
+      "status": "الحالة",
+      "any": "الكل",
+      "eventType": "النوع",
+      "recipient": "المستلم",
+      "from": "من",
+      "to": "إلى",
+      "apply": "تطبيق",
+      "reset": "إعادة تعيين",
+      "loading": "جارٍ تحميل عمليات التسليم…",
+      "noMatchesTitle": "لا توجد عمليات تسليم تطابق عوامل التصفية",
+      "emptyTitle": "لم يُرسل أي بريد بعد",
+      "createdAt": "الوقت",
+      "subject": "الموضوع",
+      "attempts": "المحاولات",
+      "range": "{start}–{end} من {total}",
+      "previous": "السابق",
+      "next": "التالي"
+    },
+    "preview": {
+      "title": "معاينة القالب",
+      "template": "القالب",
+      "none": "لا توجد قوالب متاحة.",
+      "loading": "جارٍ إنشاء المعاينة…",
+      "frameTitle": "معاينة {name}"
+    }
+  }
 }
