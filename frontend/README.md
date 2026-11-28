@@ -776,6 +776,14 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_BILLING_CONTACT_UPDATE_URL` | `/billing/contact`        | `PATCH` | Billing contact update (billing_admin/owner) |
 | `NEXT_PUBLIC_BILLING_PORTAL_SESSION_URL` | `/billing/portal-session` | `POST`  | Create billing portal session                |
 
+Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
+
+- Uses fixed paths, no env var: `GET /billing/subscription`, `GET /billing/plans`, `POST /billing/checkout-session`, `POST /billing/subscription/preview-change`, `/change`, `/cancel`, `/resume` (typed clients in `src/lib/api/billing.ts` from the generated schema).
+- Renders nothing while `payments_enabled` is false (backend `BILLING_PROVIDER=none`), or when the subscription request fails, so the tab looks as before.
+- `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoicesTable` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
+- Checkout redirects only to an `https` URL returned by the API. On return with `?checkout=success` the tab polls the subscription every 2 s for up to 30 s, then invalidates the billing queries; `?checkout=cancel` shows a notice.
+- Every action needs `billing:manage` and sends a fresh `Idempotency-Key` (one per dialog, so a retry cannot repeat a plan change); viewing needs `billing:view`. Strings: `settings.billing.payments` in all six locales. Tests: `PaymentsSection.msw.test.tsx`, `e2e/billing.spec.ts` (mocked API, checkout page intercepted).
+
 ### Role and permission matrix
 
 | Capability                                               | owner | admin | member    | viewer    |

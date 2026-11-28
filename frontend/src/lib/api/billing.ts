@@ -1,4 +1,4 @@
-import type { Served } from "@/lib/api/schema-helpers";
+import type { Served, WithRequired } from "@/lib/api/schema-helpers";
 import type { components } from "@/lib/api/generated/schema";
 
 import { apiRequest } from "@/lib/api/request";
@@ -387,4 +387,140 @@ export async function createBillingPortalSession(): Promise<BillingPortalSession
     url: asString(r.url),
     expires_at: asStringOrNull(r.expires_at),
   };
+}
+
+// ── Payments (0.9.0, R09-03) ──────────────────────────────────────────────────
+//
+// Fixed backend paths (no deployment URL needed). With BILLING_PROVIDER=none the commands
+// answer 409 {code: "payments_not_configured"} and `payments_enabled` is false, so the tab
+// keeps its earlier look.
+
+export type BillingInterval = Served<Schemas["BillingInterval"]>;
+export type BillingCatalogPlan = Served<Schemas["BillingCatalogPlan"]>;
+export type BillingPlansResponse = Served<Schemas["BillingPlansResponse"]>;
+export type BillingSubscriptionInfo = Served<
+  Schemas["BillingSubscriptionInfo"]
+>;
+export type BillingSubscriptionResponse = Served<
+  Schemas["BillingSubscriptionResponse"]
+>;
+export type CheckoutSessionResponse = Served<
+  Schemas["CheckoutSessionResponse"]
+>;
+export type PlanChangePreview = Served<Schemas["PlanChangePreviewResponse"]>;
+export type PlanChangeRequest = WithRequired<
+  Schemas["PlanChangeRequest"],
+  "interval"
+>;
+
+const LIVE_SUBSCRIPTION_STATUSES = new Set([
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+]);
+
+export function isLiveSubscription(
+  subscription: BillingSubscriptionInfo | null | undefined,
+): subscription is BillingSubscriptionInfo {
+  return Boolean(
+    subscription && LIVE_SUBSCRIPTION_STATUSES.has(subscription.status),
+  );
+}
+
+/** A fresh key per user action; a retry of the same action reuses it. */
+export function newIdempotencyKey(): string {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+  return `ui-${random}`;
+}
+
+/** Checkout and portal redirects go only to absolute https URLs. */
+export function isSafeRedirectUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export async function getBillingPlans(): Promise<BillingPlansResponse> {
+  return apiRequest<BillingPlansResponse>("/billing/plans", {
+    method: "GET",
+    retry: false,
+  });
+}
+
+export async function getBillingSubscription(): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>("/billing/subscription", {
+    method: "GET",
+    retry: false,
+  });
+}
+
+export async function createCheckoutSession(
+  body: PlanChangeRequest,
+  idempotencyKey: string,
+): Promise<CheckoutSessionResponse> {
+  return apiRequest<CheckoutSessionResponse>("/billing/checkout-session", {
+    method: "POST",
+    json: body,
+    headers: { "Idempotency-Key": idempotencyKey },
+    retry: false,
+  });
+}
+
+export async function previewPlanChange(
+  body: PlanChangeRequest,
+): Promise<PlanChangePreview> {
+  return apiRequest<PlanChangePreview>("/billing/subscription/preview-change", {
+    method: "POST",
+    json: body,
+    retry: false,
+  });
+}
+
+export async function changePlan(
+  body: PlanChangeRequest,
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/change",
+    {
+      method: "POST",
+      json: body,
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
+}
+
+export async function cancelSubscription(
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/cancel",
+    {
+      method: "POST",
+      json: { at_period_end: true },
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
+}
+
+export async function resumeSubscription(
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/resume",
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
 }

@@ -21,7 +21,12 @@ TASKS = ("A1", "A2", "A3", "B1", "B2", "C1", "C2", "D1")
 
 
 def _fresh(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
-    for name in ("BILLING_PROVIDER", "AUTH_ONE_TIME_TOKEN_RETENTION_HOURS"):
+    for name in (
+        "BILLING_PROVIDER",
+        "AUTH_ONE_TIME_TOKEN_RETENTION_HOURS",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+    ):
         monkeypatch.delenv(name, raising=False)
     for key, value in {**SNAPSHOT_ENV, **env}.items():
         monkeypatch.setenv(key, value)
@@ -37,7 +42,17 @@ def test_defaults_keep_todays_behaviour(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _fresh(monkeypatch, BILLING_PROVIDER="stripe").billing_provider == "stripe"
+    # B1: stripe needs its secret key and webhook secret (placeholders here).
+    stripe = _fresh(
+        monkeypatch,
+        BILLING_PROVIDER="stripe",
+        STRIPE_SECRET_KEY="sk_test_placeholder",
+        STRIPE_WEBHOOK_SECRET="whsec_placeholder",
+    )
+    assert stripe.billing_provider == "stripe"
+    monkeypatch.delenv("STRIPE_SECRET_KEY")
+    with pytest.raises(ValidationError, match="STRIPE_SECRET_KEY"):
+        _fresh(monkeypatch, BILLING_PROVIDER="stripe")
     with pytest.raises(ValidationError):
         _fresh(monkeypatch, BILLING_PROVIDER="paypal")
     with pytest.raises(ValidationError):
@@ -46,7 +61,11 @@ def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_snapshot_has_the_product_completeness_section(monkeypatch: pytest.MonkeyPatch) -> None:
     section = _fresh(monkeypatch).sanitized_snapshot()["product_completeness"]
-    assert section == {"billing_provider": "none", "auth_one_time_token_retention_hours": 24}
+    assert section["billing_provider"] == "none"
+    assert section["auth_one_time_token_retention_hours"] == 24
+    # Later tasks add keys after their anchors: booleans and sanitized values only.
+    assert section["stripe_secret_key_set"] is False
+    assert "stripe_secret_key" not in section
     source = (BACKEND_DIR / "app/core/settings/snapshot.py").read_text()
     for task in TASKS:
         assert f"# anchor: v090-{task}" in source

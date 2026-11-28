@@ -1168,6 +1168,40 @@ managed service) with the node or Docker logging driver, and index `request_id`,
 - Redaction keeps allowlisted attributes only (docs/11 "Tracing"); spans never hold prompts,
   document text, answers, SQL, or headers. No baseline span volume exists yet.
 
+### Payments and webhooks (0.9.0)
+
+B1 (R09-03); `app/core/metrics_billing.py`, exported by `GET /metrics`. Labels are fixed sets,
+never organisation, customer, or event ids.
+
+- `rudix_billing_webhook_events_total{provider,event_type,result}`: `event_type` is the
+  normalised type (`subscription_updated`, `invoice_paid`, ..., `ignored`, or `unknown` before
+  parsing); `result` is `processed`, `ignored`, `duplicate`, `rejected`, `failed`,
+  `invalid_signature`, `stale_timestamp`, or `invalid_payload`.
+- `rudix_billing_webhook_lag_seconds{provider}`: receipt time minus the event's creation time.
+- `rudix_billing_payment_failures_total{provider}`: `invoice.payment_failed` events applied.
+- `rudix_billing_reconcile_runs_total{result}`: `success`, `partial`, `failed`, `skipped`
+  (provider `none`).
+- `rudix_rls_resolved_tenant_bindings_total{path="billing_webhook"|"billing_worker"}`: tenant
+  bindings by the webhook route and the billing beat tasks.
+- Logs: `billing.webhook.handled|rejected|failed|org_mismatch` (event id, type, result),
+  `billing.plan.applied`, `billing.plan.fallback_missing`, `billing.checkout.started`,
+  `billing.reconcile.completed|subscription_failed`, `billing.grace.enforced|enforce_failed`.
+
+Suggested alerts (not added to `infra/observability/rules`; D1 owns those files):
+
+- Webhook failures: `sum(rate(rudix_billing_webhook_events_total{result="failed"}[15m])) > 0`
+  for 15 minutes (processing errors the provider keeps retrying).
+- Signature failures: a sustained rate of `result="invalid_signature"` (a wrong or rotated
+  secret, or probing).
+- Lag: `histogram_quantile(0.95, rate(rudix_billing_webhook_lag_seconds_bucket[30m])) > 900`.
+- Reconciliation: no `result="success"` increase within two intervals while the provider is on,
+  or any `result="failed"`.
+- Payment failures: an increase of `rudix_billing_payment_failures_total` above the usual weekly
+  rate (informational; dunning is the provider's).
+
+No baseline exists: no Stripe account is connected, so no production or test-mode figures are
+recorded.
+
 ## Continuous evaluation
 
 Run evaluations:

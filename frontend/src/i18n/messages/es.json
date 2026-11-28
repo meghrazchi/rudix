@@ -5428,6 +5428,59 @@
         "note": "Los detalles de pago se gestionan en el portal de facturación. No se muestran datos de pago sin procesar en Rudix.",
         "unavailable": "Los detalles de contacto de facturación no están disponibles — controlados por el despliegue.",
         "loading": "Cargando contacto de facturación..."
+      },
+      "payments": {
+        "title": "Planes",
+        "subtitle": "Elija el plan que mejor se adapte a su equipo. Los pagos se procesan de forma segura con nuestro proveedor de pagos.",
+        "intervalLabel": "Periodo de facturación",
+        "monthly": "Mensual",
+        "yearly": "Anual",
+        "perMonth": "{price} / mes",
+        "perYear": "{price} / año",
+        "priceUnavailable": "Precio a consultar",
+        "currentPlan": "Plan actual",
+        "subscribe": "Suscribirse",
+        "switchTo": "Cambiar a {plan}",
+        "redirecting": "Abriendo el pago seguro…",
+        "checkoutFailed": "No se pudo iniciar el pago.",
+        "checkoutUnsafe": "El enlace de pago no era seguro y no se abrió.",
+        "checkoutCancelled": "Se canceló el pago. No se cambió nada.",
+        "checkoutPending": "Confirmando su suscripción…",
+        "checkoutConfirmed": "Su suscripción está activa.",
+        "checkoutStillPending": "Su pago se está procesando. Su suscripción aparecerá aquí en breve.",
+        "noPlans": "Todavía no hay planes disponibles.",
+        "loading": "Cargando planes…",
+        "cancel": "Cancelar suscripción",
+        "manageOnlyHint": "Solo los propietarios y los administradores de facturación pueden cambiar la suscripción.",
+        "banner": {
+          "pastDueTitle": "Pago vencido",
+          "pastDueBody": "No pudimos cobrar su último pago. Actualice su método de pago antes del {date} para conservar los límites de su plan.",
+          "pastDueNoDate": "No pudimos cobrar su último pago. Actualice su método de pago para conservar los límites de su plan.",
+          "cancelingTitle": "Su suscripción finaliza el {date}",
+          "cancelingBody": "Su plan sigue activo hasta el final del periodo de facturación.",
+          "resume": "Reanudar suscripción",
+          "resuming": "Reanudando…"
+        },
+        "change": {
+          "title": "Cambiar a {plan}",
+          "previewLoading": "Calculando la diferencia de precio…",
+          "previewFailed": "No se pudo calcular la diferencia de precio.",
+          "prorationLabel": "Ajuste por el resto de este periodo",
+          "dueLabel": "Total de la próxima factura",
+          "nextBilling": "Próxima factura el {date}",
+          "confirm": "Confirmar cambio",
+          "confirming": "Cambiando de plan…",
+          "close": "Cerrar",
+          "failed": "No se pudo cambiar el plan."
+        },
+        "cancelDialog": {
+          "title": "¿Cancelar la suscripción?",
+          "body": "Su plan sigue activo hasta el {date}. Después, su espacio de trabajo pasa a los límites básicos.",
+          "bodyNoDate": "Su plan sigue activo hasta el final del periodo de facturación. Después, su espacio de trabajo pasa a los límites básicos.",
+          "confirm": "Cancelar al final del periodo",
+          "keep": "Mantener suscripción",
+          "failed": "No se pudo cancelar la suscripción."
+        }
       }
     }
   },

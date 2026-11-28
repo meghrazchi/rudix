@@ -5301,6 +5301,59 @@
         "note": "Payment details are managed in the billing portal. No raw payment data is displayed in Rudix.",
         "unavailable": "Billing contact details are not available — deployment-controlled.",
         "loading": "Loading billing contact..."
+      },
+      "payments": {
+        "title": "Plans",
+        "subtitle": "Choose the plan that fits your team. Payments are handled securely by our payment provider.",
+        "intervalLabel": "Billing interval",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "perMonth": "{price} / month",
+        "perYear": "{price} / year",
+        "priceUnavailable": "Contact us for pricing",
+        "currentPlan": "Current plan",
+        "subscribe": "Subscribe",
+        "switchTo": "Switch to {plan}",
+        "redirecting": "Opening secure checkout…",
+        "checkoutFailed": "Checkout could not be started.",
+        "checkoutUnsafe": "The checkout link was not secure, so it was not opened.",
+        "checkoutCancelled": "Checkout was cancelled. Nothing was changed.",
+        "checkoutPending": "Confirming your subscription…",
+        "checkoutConfirmed": "Your subscription is active.",
+        "checkoutStillPending": "Your payment is being processed. Your subscription will appear here shortly.",
+        "noPlans": "No plans are available yet.",
+        "loading": "Loading plans…",
+        "cancel": "Cancel subscription",
+        "manageOnlyHint": "Only owners and billing admins can change the subscription.",
+        "banner": {
+          "pastDueTitle": "Payment overdue",
+          "pastDueBody": "We could not collect your last payment. Update your payment method before {date} to keep your plan limits.",
+          "pastDueNoDate": "We could not collect your last payment. Update your payment method to keep your plan limits.",
+          "cancelingTitle": "Your subscription ends on {date}",
+          "cancelingBody": "Your plan stays active until the end of the billing period.",
+          "resume": "Resume subscription",
+          "resuming": "Resuming…"
+        },
+        "change": {
+          "title": "Switch to {plan}",
+          "previewLoading": "Calculating the price difference…",
+          "previewFailed": "The price difference could not be calculated.",
+          "prorationLabel": "Adjustment for the rest of this period",
+          "dueLabel": "Next invoice total",
+          "nextBilling": "Next invoice on {date}",
+          "confirm": "Confirm change",
+          "confirming": "Changing plan…",
+          "close": "Close",
+          "failed": "The plan could not be changed."
+        },
+        "cancelDialog": {
+          "title": "Cancel subscription?",
+          "body": "Your plan stays active until {date}. After that, your workspace moves to the basic limits.",
+          "bodyNoDate": "Your plan stays active until the end of the billing period. After that, your workspace moves to the basic limits.",
+          "confirm": "Cancel at period end",
+          "keep": "Keep subscription",
+          "failed": "The subscription could not be cancelled."
+        }
       }
     }
   },

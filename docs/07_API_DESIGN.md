@@ -261,6 +261,78 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
   and `action`.
 
+## Billing and payments
+
+0.9.0 (B1, R09-03). One payment provider, Stripe, sits behind a provider-neutral port
+(`app/domains/billing/providers/`). `BILLING_PROVIDER=none` (the default) keeps the earlier
+behaviour exactly: plans are assigned by hand through the quota policy, invoices are derived
+from usage, and `POST /billing/portal-session` returns the app's own settings URL. Rudix never
+handles card data: customers pay on Stripe's hosted Checkout and manage payment methods in the
+hosted Customer Portal.
+
+Pinned Stripe API version: `STRIPE_API_VERSION=2024-06-20` (sent as `Stripe-Version` on every
+call). The proration preview uses `GET /v1/invoices/upcoming` and the subscription's
+`current_period_start`/`current_period_end`, both documented for that version; changing the
+pinned version needs those calls re-checked.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| `GET` | `/billing/plans` | `billing:view` | Active catalogue plans (`billing_plans`), display prices, `purchasable_intervals` for the configured provider; never calls the provider. |
+| `GET` | `/billing/subscription` | `billing:view` | `{provider, payments_enabled, subscription}`; `subscription` is `null` without a provider or a subscription. |
+| `POST` | `/billing/checkout-session` | `billing:manage` | Body `{plan_key, interval: "month"\|"year"}`; `Idempotency-Key` required. Returns `{session_id, url}`; `url` is always `https` (hosted Checkout). |
+| `POST` | `/billing/subscription/preview-change` | `billing:manage` | Body `{plan_key, interval}`; returns `currency`, `amount_due_minor`, `proration_minor`, `next_billing_at` (amounts in the currency's minor unit). |
+| `POST` | `/billing/subscription/change` | `billing:manage` | Body `{plan_key, interval}`; `Idempotency-Key` required; proration by `BILLING_PRORATION_BEHAVIOR`. Returns the subscription. |
+| `POST` | `/billing/subscription/cancel` | `billing:manage` | Optional body `{at_period_end: true}` (default); `false` cancels at once. Optional `Idempotency-Key`. |
+| `POST` | `/billing/subscription/resume` | `billing:manage` | Undo a cancel at period end. Optional `Idempotency-Key`. |
+| `POST` | `/billing/webhooks/{provider}` | none (signature) | Public; see the webhook contract below. |
+
+With a provider configured and a provider customer for the organisation, the existing routes
+change source: `GET /billing/plan` reports the subscription's plan, status, interval, and
+renewal date; `GET /billing/invoices` lists `billing_invoices` (amounts converted from minor
+units, `download_url` is the hosted invoice URL; drafts are hidden); `GET/PATCH /billing/contact`
+read and update the provider customer (name, email, address; `tax_id` and payment fields are
+never sent); `POST /billing/portal-session` returns a Customer Portal URL. Usage and quotas are
+always usage-derived.
+
+**Idempotency-Key.** 8-128 characters from `A-Z a-z 0-9 _ . : -`. Missing on checkout or change:
+`400 {"code": "idempotency_key_required"}`; malformed: `400 {"code": "invalid_idempotency_key"}`.
+The key is namespaced by organisation before it reaches the provider, so a retried request
+never creates a second checkout session or plan change.
+
+**Error codes.** `409 payments_not_configured` (provider `none`; never `501`),
+`409 subscription_exists` (checkout while a live subscription exists),
+`409 no_active_subscription`, `409 plan_unchanged`, `409 subscription_not_canceling`,
+`409 no_billing_customer`, `404 billing_plan_not_found` (unknown or inactive plan),
+`400 plan_interval_unavailable`, `400 provider_rejected`, `502 provider_unavailable`,
+`503 provider_rate_limited`. Provider response bodies are never returned or logged.
+
+**Webhook contract** (`POST /billing/webhooks/stripe`):
+
+- `404 unknown_billing_provider` unless the path names the configured provider.
+- The raw body (at most 1 MiB, else `413 payload_too_large`) is verified before it is parsed:
+  `Stripe-Signature` `t` and every `v1`, HMAC-SHA256 of `"{t}." + body` under
+  `STRIPE_WEBHOOK_SECRET` or `STRIPE_WEBHOOK_SECRET_PREVIOUS`, constant-time compare.
+  Failures answer `400 invalid_signature`; a timestamp more than
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300) away from now answers `400 stale_timestamp`; a signed
+  body that is not a readable event answers `400 invalid_payload`.
+- Every event is recorded once in `billing_webhook_events` (unique `provider, event_id`, payload
+  SHA-256 only). Answer `200 {"received": true, "status": ...}` with status `processed`,
+  `ignored` (unknown type, unresolved organisation, or older than the stored state),
+  `duplicate`, or `rejected` (the event names another organisation than the stored customer
+  mapping: recorded `failed` with `org_mismatch`).
+- `500 webhook_processing_failed` when processing fails; the event is marked `failed` and the
+  provider's retry processes it again.
+- Handled types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`,
+  `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
+
+**Effects.** An `active` or `trialing` subscription writes its plan's `quota_limits` and
+`stage_limits` to the organisation's quota policy with change note `billing:<plan_key>`
+(overrides are untouched; nothing is written when the policy already matches). A failed payment
+sets `past_due` and `grace_until = now + BILLING_GRACE_PERIOD_DAYS`; a paid invoice clears it.
+After the grace period, or when a subscription ends, `BILLING_FALLBACK_PLAN_KEY`'s limits apply
+(unset: limits stay). Beat task `billing.reconcile_subscriptions` re-reads subscriptions not
+synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed webhooks.
+
 ## Health
 
 ### GET `/health`

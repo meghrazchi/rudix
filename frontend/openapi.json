@@ -1254,6 +1254,58 @@
         }
       }
     },
+    "/api/v1/billing/webhooks/{provider}": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Receive a signed payment provider event",
+        "operationId": "receive_billing_webhook_api_v1_billing_webhooks__provider__post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingWebhookAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_signature, stale_timestamp, or invalid_payload."
+          },
+          "404": {
+            "description": "The provider is not the configured one."
+          },
+          "413": {
+            "description": "Body larger than 1 MiB."
+          },
+          "500": {
+            "description": "Processing failed; the event is marked failed for a retry."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload": {
       "post": {
         "tags": ["documents"],
@@ -25303,6 +25355,371 @@
           }
         }
       }
+    },
+    "/api/v1/billing/plans": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "List Billing Plans",
+        "description": "Active catalogue plans; read from the database, never from the provider.",
+        "operationId": "list_billing_plans_api_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "Get Billing Subscription",
+        "operationId": "get_billing_subscription_api_v1_billing_subscription_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/checkout-session": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Create Checkout Session",
+        "description": "Start hosted Checkout; the client redirects to the returned ``https`` URL.",
+        "operationId": "create_checkout_session_api_v1_billing_checkout_session_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/preview-change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Preview Plan Change",
+        "operationId": "preview_plan_change_api_v1_billing_subscription_preview_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChangePreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_billing_subscription_change_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/cancel": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Cancel Subscription",
+        "description": "Cancel at the end of the period (default) or at once (``at_period_end: false``).",
+        "operationId": "cancel_subscription_api_v1_billing_subscription_cancel_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelSubscriptionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/resume": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Resume Subscription",
+        "operationId": "resume_subscription_api_v1_billing_subscription_resume_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -31081,6 +31498,64 @@
         ],
         "title": "BenchmarkSuiteResponse"
       },
+      "BillingCatalogPlan": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/BillingPlanPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "purchasable_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/BillingInterval"
+            },
+            "type": "array",
+            "title": "Purchasable Intervals"
+          },
+          "quota_limits": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Quota Limits"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "display_name",
+          "prices",
+          "purchasable_intervals",
+          "quota_limits",
+          "stage_limits"
+        ],
+        "title": "BillingCatalogPlan"
+      },
       "BillingContact": {
         "properties": {
           "email": {
@@ -31332,6 +31807,11 @@
         "enum": ["7d", "30d", "90d", "billing_period"],
         "title": "BillingDateRange"
       },
+      "BillingInterval": {
+        "type": "string",
+        "enum": ["month", "year"],
+        "title": "BillingInterval"
+      },
       "BillingPlanInfo": {
         "properties": {
           "plan_name": {
@@ -31564,6 +32044,24 @@
         ],
         "title": "BillingPlanInfo"
       },
+      "BillingPlanPrice": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": ["interval", "amount_minor", "currency"],
+        "title": "BillingPlanPrice"
+      },
       "BillingPlanStatus": {
         "type": "string",
         "enum": [
@@ -31576,6 +32074,28 @@
           "unknown"
         ],
         "title": "BillingPlanStatus"
+      },
+      "BillingPlansResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/BillingCatalogPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "plans"],
+        "title": "BillingPlansResponse"
       },
       "BillingPortalSession": {
         "properties": {
@@ -31633,6 +32153,109 @@
         "type": "object",
         "required": ["resource", "label", "used", "limit", "unit"],
         "title": "BillingQuota"
+      },
+      "BillingSubscriptionInfo": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Start"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "grace_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "plan_name",
+          "status",
+          "interval",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "grace_until"
+        ],
+        "title": "BillingSubscriptionInfo"
+      },
+      "BillingSubscriptionResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingSubscriptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "subscription"],
+        "title": "BillingSubscriptionResponse"
       },
       "BillingUsageSummary": {
         "properties": {
@@ -31817,6 +32440,21 @@
           "failed_indexing_jobs"
         ],
         "title": "BillingUsageSummary"
+      },
+      "BillingWebhookAck": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "title": "Received"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": ["received", "status"],
+        "title": "BillingWebhookAck"
       },
       "Body_sso_callback_api_v1_auth_sso__organization_id__callback_post": {
         "properties": {
@@ -32996,6 +33634,17 @@
           "failed_job"
         ],
         "title": "BundleSourceType"
+      },
+      "CancelSubscriptionRequest": {
+        "properties": {
+          "at_period_end": {
+            "type": "boolean",
+            "title": "At Period End",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CancelSubscriptionRequest"
       },
       "CapabilitySummary": {
         "properties": {
@@ -35355,6 +36004,39 @@
         "required": ["ticket", "expires_in"],
         "title": "ChatWsTicketResponse",
         "description": "Single-use handshake ticket for ``/chat/ws?ticket=`` (R02-10)."
+      },
+      "CheckoutSessionRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "CheckoutSessionRequest"
+      },
+      "CheckoutSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": ["session_id", "url"],
+        "title": "CheckoutSessionResponse"
       },
       "ChunkingPreviewChunkMeta": {
         "properties": {
@@ -44327,7 +45009,9 @@
           "billing_warning",
           "quota_warning",
           "security_alert",
-          "onboarding_reminder"
+          "onboarding_reminder",
+          "email_verification",
+          "password_reset"
         ],
         "title": "EmailEventType"
       },
@@ -54792,6 +55476,69 @@
         "type": "object",
         "required": ["steps"],
         "title": "PipelineStepListResponse"
+      },
+      "PlanChangePreviewResponse": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount_due_minor": {
+            "type": "integer",
+            "title": "Amount Due Minor"
+          },
+          "proration_minor": {
+            "type": "integer",
+            "title": "Proration Minor"
+          },
+          "next_billing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Billing At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "interval",
+          "currency",
+          "amount_due_minor",
+          "proration_minor",
+          "next_billing_at"
+        ],
+        "title": "PlanChangePreviewResponse"
+      },
+      "PlanChangeRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanChangeRequest"
       },
       "PlannedToolSelection": {
         "properties": {

@@ -5428,6 +5428,59 @@
         "note": "Les détails de paiement sont gérés dans le portail de facturation. Aucune donnée de paiement brute n'est affichée dans Rudix.",
         "unavailable": "Les coordonnées de facturation ne sont pas disponibles — contrôlées par le déploiement.",
         "loading": "Chargement du contact de facturation..."
+      },
+      "payments": {
+        "title": "Offres",
+        "subtitle": "Choisissez l’offre adaptée à votre équipe. Les paiements sont traités en toute sécurité par notre prestataire de paiement.",
+        "intervalLabel": "Périodicité de facturation",
+        "monthly": "Mensuel",
+        "yearly": "Annuel",
+        "perMonth": "{price} / mois",
+        "perYear": "{price} / an",
+        "priceUnavailable": "Tarif sur demande",
+        "currentPlan": "Offre actuelle",
+        "subscribe": "S’abonner",
+        "switchTo": "Passer à {plan}",
+        "redirecting": "Ouverture du paiement sécurisé…",
+        "checkoutFailed": "Le paiement n’a pas pu être lancé.",
+        "checkoutUnsafe": "Le lien de paiement n’était pas sécurisé et n’a pas été ouvert.",
+        "checkoutCancelled": "Le paiement a été annulé. Rien n’a été modifié.",
+        "checkoutPending": "Confirmation de votre abonnement…",
+        "checkoutConfirmed": "Votre abonnement est actif.",
+        "checkoutStillPending": "Votre paiement est en cours de traitement. Votre abonnement apparaîtra ici sous peu.",
+        "noPlans": "Aucune offre n’est encore disponible.",
+        "loading": "Chargement des offres…",
+        "cancel": "Résilier l’abonnement",
+        "manageOnlyHint": "Seuls les propriétaires et les administrateurs de facturation peuvent modifier l’abonnement.",
+        "banner": {
+          "pastDueTitle": "Paiement en retard",
+          "pastDueBody": "Nous n’avons pas pu encaisser votre dernier paiement. Mettez à jour votre moyen de paiement avant le {date} pour conserver les limites de votre offre.",
+          "pastDueNoDate": "Nous n’avons pas pu encaisser votre dernier paiement. Mettez à jour votre moyen de paiement pour conserver les limites de votre offre.",
+          "cancelingTitle": "Votre abonnement se termine le {date}",
+          "cancelingBody": "Votre offre reste active jusqu’à la fin de la période de facturation.",
+          "resume": "Reprendre l’abonnement",
+          "resuming": "Reprise…"
+        },
+        "change": {
+          "title": "Passer à {plan}",
+          "previewLoading": "Calcul de la différence de prix…",
+          "previewFailed": "La différence de prix n’a pas pu être calculée.",
+          "prorationLabel": "Ajustement pour le reste de la période",
+          "dueLabel": "Total de la prochaine facture",
+          "nextBilling": "Prochaine facture le {date}",
+          "confirm": "Confirmer le changement",
+          "confirming": "Changement d’offre…",
+          "close": "Fermer",
+          "failed": "L’offre n’a pas pu être modifiée."
+        },
+        "cancelDialog": {
+          "title": "Résilier l’abonnement ?",
+          "body": "Votre offre reste active jusqu’au {date}. Ensuite, votre espace de travail passe aux limites de base.",
+          "bodyNoDate": "Votre offre reste active jusqu’à la fin de la période de facturation. Ensuite, votre espace de travail passe aux limites de base.",
+          "confirm": "Résilier en fin de période",
+          "keep": "Conserver l’abonnement",
+          "failed": "L’abonnement n’a pas pu être résilié."
+        }
       }
     }
   },

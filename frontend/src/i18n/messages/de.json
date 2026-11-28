@@ -5428,6 +5428,59 @@
         "note": "Zahlungsdetails werden im Abrechnungsportal verwaltet. In Rudix werden keine Rohdaten angezeigt.",
         "unavailable": "Abrechnungskontaktdaten sind nicht verfügbar — deployment-gesteuert.",
         "loading": "Abrechnungskontakt wird geladen..."
+      },
+      "payments": {
+        "title": "Tarife",
+        "subtitle": "Wählen Sie den passenden Tarif für Ihr Team. Zahlungen werden sicher von unserem Zahlungsanbieter abgewickelt.",
+        "intervalLabel": "Abrechnungszeitraum",
+        "monthly": "Monatlich",
+        "yearly": "Jährlich",
+        "perMonth": "{price} / Monat",
+        "perYear": "{price} / Jahr",
+        "priceUnavailable": "Preis auf Anfrage",
+        "currentPlan": "Aktueller Tarif",
+        "subscribe": "Abonnieren",
+        "switchTo": "Zu {plan} wechseln",
+        "redirecting": "Sichere Kasse wird geöffnet…",
+        "checkoutFailed": "Der Bezahlvorgang konnte nicht gestartet werden.",
+        "checkoutUnsafe": "Der Bezahllink war nicht sicher und wurde nicht geöffnet.",
+        "checkoutCancelled": "Der Bezahlvorgang wurde abgebrochen. Es wurde nichts geändert.",
+        "checkoutPending": "Ihr Abonnement wird bestätigt…",
+        "checkoutConfirmed": "Ihr Abonnement ist aktiv.",
+        "checkoutStillPending": "Ihre Zahlung wird verarbeitet. Ihr Abonnement erscheint in Kürze hier.",
+        "noPlans": "Noch keine Tarife verfügbar.",
+        "loading": "Tarife werden geladen…",
+        "cancel": "Abonnement kündigen",
+        "manageOnlyHint": "Nur Inhaber und Abrechnungsadministratoren können das Abonnement ändern.",
+        "banner": {
+          "pastDueTitle": "Zahlung überfällig",
+          "pastDueBody": "Ihre letzte Zahlung konnte nicht eingezogen werden. Aktualisieren Sie Ihre Zahlungsmethode vor dem {date}, um Ihre Tariflimits zu behalten.",
+          "pastDueNoDate": "Ihre letzte Zahlung konnte nicht eingezogen werden. Aktualisieren Sie Ihre Zahlungsmethode, um Ihre Tariflimits zu behalten.",
+          "cancelingTitle": "Ihr Abonnement endet am {date}",
+          "cancelingBody": "Ihr Tarif bleibt bis zum Ende des Abrechnungszeitraums aktiv.",
+          "resume": "Abonnement fortsetzen",
+          "resuming": "Wird fortgesetzt…"
+        },
+        "change": {
+          "title": "Zu {plan} wechseln",
+          "previewLoading": "Preisunterschied wird berechnet…",
+          "previewFailed": "Der Preisunterschied konnte nicht berechnet werden.",
+          "prorationLabel": "Anpassung für den restlichen Zeitraum",
+          "dueLabel": "Summe der nächsten Rechnung",
+          "nextBilling": "Nächste Rechnung am {date}",
+          "confirm": "Wechsel bestätigen",
+          "confirming": "Tarif wird gewechselt…",
+          "close": "Schließen",
+          "failed": "Der Tarif konnte nicht gewechselt werden."
+        },
+        "cancelDialog": {
+          "title": "Abonnement kündigen?",
+          "body": "Ihr Tarif bleibt bis zum {date} aktiv. Danach gelten für Ihren Arbeitsbereich die Basislimits.",
+          "bodyNoDate": "Ihr Tarif bleibt bis zum Ende des Abrechnungszeitraums aktiv. Danach gelten für Ihren Arbeitsbereich die Basislimits.",
+          "confirm": "Zum Periodenende kündigen",
+          "keep": "Abonnement behalten",
+          "failed": "Das Abonnement konnte nicht gekündigt werden."
+        }
       }
     }
   },

@@ -486,6 +486,42 @@ When language-aware RAG is enabled:
 - Validate the supported language list (`en`, `de`, `es`, `fr`) before adding
   new languages to production.
 
+## Payments
+
+0.9.0 (B1, R09-03). Off by default (`BILLING_PROVIDER=none`).
+
+- No card data: checkout and payment methods live on Stripe's hosted Checkout and Customer
+  Portal. Rudix stores provider ids, plan keys, statuses, invoice amounts, and hosted invoice
+  URLs only; the contact update never sends tax or payment fields. The client follows only
+  `https` checkout, portal, and invoice URLs.
+- Webhooks are unauthenticated and trusted only after the signature check on the raw body
+  (HMAC-SHA256, constant-time, current and previous secret) and a timestamp within
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (30-900, default 300). Bodies over 1 MiB are refused
+  before reading further.
+- Replay and duplicates: events are deduplicated on `(provider, event_id)`; events older than
+  the subscription's `last_event_created_at` are ignored, so a replayed old event cannot roll
+  state back. Organisation resolution prefers the stored customer mapping over event metadata;
+  a mismatch is refused (`org_mismatch`) and changes nothing. The tenant is bound before any
+  tenant-table write (strict RLS covered by a Postgres test).
+- Keys: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_PREVIOUS` are
+  `SecretStr`, never logged, never in API responses, and appear in the settings snapshot only
+  as `*_set` booleans. Startup refuses `BILLING_PROVIDER=stripe` without the secret key and
+  webhook secret, and a non-https `STRIPE_API_BASE` in staging and production. Every POST to
+  the provider carries an organisation-namespaced `Idempotency-Key`; provider errors are mapped
+  to fixed codes without the provider's body.
+- Logs carry the event id, type, and result only, never payloads, amounts, or emails.
+- [ ] Create restricted Stripe keys for the deployment (test mode first) and store them in the
+  secret store, never in `.env` files in the repository (operator, 0.9.0).
+- [ ] Register the webhook endpoint `https://<api>/api/v1/billing/webhooks/stripe` for the
+  handled event types and set `STRIPE_WEBHOOK_SECRET`; rotate by moving the old secret to
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` until the new one is live (operator, 0.9.0).
+- [ ] Import the plan catalogue with `scripts/billing_plans.py import --file plans.json` using
+  the real price ids, and decide `BILLING_FALLBACK_PLAN_KEY` and `BILLING_GRACE_PERIOD_DAYS`
+  (operator, 0.9.0).
+- [ ] Provider test-mode covers subscribe, upgrade, cancel, failed payment, and webhook replay
+  (operator step 1 in `docs/roadmap/V0_9_0_IMPLEMENTATION_PLAN.md` section 8): not done; no
+  Stripe account exists, and the repository covers these flows with fakes only (operator, 0.9.0).
+
 ## Secrets
 
 Never commit:
