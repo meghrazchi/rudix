@@ -204,6 +204,26 @@ def record_sso_session_scope_refusal(surface: SsoSessionScopeSurface) -> None:
         logger.debug("metrics.record_sso_session_scope_refusal_failed: %s", exc)
 
 
+# B2-13: an administrator action on an identity whose home is another organisation, refused.
+TeamForeignIdentityAction = Literal["set_password"]
+
+TEAM_FOREIGN_IDENTITY_REFUSALS_TOTAL = Counter(
+    "rudix_team_foreign_identity_refusals_total",
+    "Administrator actions refused on identities owned by another organisation, by action",
+    ["action"],
+    registry=registry,
+)
+
+
+def record_team_foreign_identity_refusal(action: TeamForeignIdentityAction) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        TEAM_FOREIGN_IDENTITY_REFUSALS_TOTAL.labels(action=action).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_team_foreign_identity_refusal_failed: %s", exc)
+
+
 def record_scim_request(operation: ScimOperation, result: ScimResult) -> None:
     if not is_metrics_enabled():
         return

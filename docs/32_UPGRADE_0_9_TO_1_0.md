@@ -77,6 +77,13 @@ lists everything a deployment made from any earlier commit needs to do.
   that loses the rotation now answers `403 Refresh token reuse detected` and signs the user out
   everywhere, like a refresh with an already rotated token. A client that refreshes once at a
   time is unaffected.
+- New, optional: `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET` (default `true`). Behaviour
+  change (security fix B2-13): `POST /team/members/{member_id}/set-password` now answers
+  `403 foreign_identity` when the member's account belongs to another organisation (its home,
+  `users.organization_id`); the password is global, so only the home organisation's
+  administrators may set it. Refusals are audited (`team.member.password_set.refused`) and
+  counted (`rudix_team_foreign_identity_refusals_total`). `false` restores the 0.9.0 behaviour
+  and is not recommended.
 <!-- v100-D2 -->
 <!-- v100-A3 cumulative -->
 

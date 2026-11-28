@@ -282,7 +282,9 @@ Current endpoint authorization:
   account belongs to another organisation serves only its SSO organisation and cannot change
   MFA or delete the account (`app/auth/sso_session_scope.py`, `app/auth/identity_authority.py`;
   `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true; `403 sso_session_scope`). A refresh
-  that loses a concurrent rotation counts as reuse.
+  that loses a concurrent rotation counts as reuse. `POST /team/members/{id}/set-password`
+  answers `403 foreign_identity` for a member whose account belongs to another organisation
+  (`app/auth/foreign_identity.py`, `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
 
 ## DDD layout
 

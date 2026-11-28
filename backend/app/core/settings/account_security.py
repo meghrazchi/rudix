@@ -84,6 +84,10 @@ class AccountSecuritySettings(BaseModel):
     # identity's home organisation serves only that organisation and cannot change the identity
     # (MFA, recovery codes, account deletion). False keeps the 0.9.0 behaviour.
     sso_restrict_foreign_identity_sessions: bool = True
+    # Security review (1.0.0, B2-13): an administrator may set a member's password only when the
+    # identity's home organisation is the administrator's organisation (the password is global).
+    # False keeps the 0.9.0 behaviour.
+    team_restrict_foreign_identity_password_set: bool = True
 
 
 def validate_account_security(settings: Settings) -> None:

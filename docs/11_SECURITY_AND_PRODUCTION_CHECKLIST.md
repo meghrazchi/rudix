@@ -240,6 +240,10 @@ WebSocket chat (`/chat/ws`):
   only that organisation and cannot change MFA or delete the account (403 `sso_session_scope`;
   `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true):
   `tests/test_sso_foreign_session_scope.py` (1.0.0, B2-01)
+- [x] An administrator sets a member's password only when the member's account belongs to the
+  administrator's organisation (403 `foreign_identity`, audited;
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true):
+  `tests/test_team_foreign_identity_password.py` (1.0.0, B2-13)
 - [x] A refresh that loses a concurrent rotation of the same token counts as reuse (all sessions
   revoked, `403`): `tests/test_refresh_rotation_race_pg.py`,
   `tests/test_refresh_rotation_reuse.py` (1.0.0, B2-02)

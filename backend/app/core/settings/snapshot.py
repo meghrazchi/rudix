@@ -447,6 +447,9 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             "sso_restrict_foreign_identity_sessions": (
                 settings.sso_restrict_foreign_identity_sessions
             ),
+            "team_restrict_foreign_identity_password_set": (
+                settings.team_restrict_foreign_identity_password_set
+            ),
             # anchor: v100-D2
         },
     }

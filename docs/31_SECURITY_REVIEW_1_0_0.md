@@ -64,6 +64,9 @@ B2 findings (a separate table, so the anchor comments above do not split it):
 | B2-10 | Secrets: connector credential key rotation | low | open | backend maintainers | 1.1.0 | — |
 | B2-11 | Secrets: Helm chart secret scope per workload | low | open | deploy maintainers | 1.1.0 | — |
 | B2-12 | SAML: IdP certificate validity dates (pinned-key model, unchanged from 0.9.0) | info | open | backend maintainers | 1.1.0 | — |
+| B2-13 | Team: an administrator of one organisation could set the global password of a member whose account belongs to another organisation, then sign in as that user in the other organisation (found in the B2 review of the package); `set-password` now answers `403 foreign_identity` unless the administrator's organisation is the account's home (`TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`) | critical | fixed | B2 | 1.0.0 | `tests/test_team_foreign_identity_password.py` |
+| B2-14 | Team: adding members whose account belongs to another organisation (consent) | medium | open | backend maintainers | 1.1.0 | — |
+| B2-15 | Team: member deactivation scope (availability across organisations) | medium | open | backend maintainers | 1.1.0 | — |
 
 <!-- v100-C1 findings -->
 
@@ -98,7 +101,7 @@ signature verification (replaced with `signxml` in this package), RelayState, ce
 rotation, the organisation binding of SSO sessions; SCIM token tenant binding and
 deprovisioning.
 
-**Files read.** `app/interfaces/http/{auth,auth_account,auth_cookies,auth_common,auth_mfa,auth_sso,team_mfa,admin_sso,admin_scim,scim,scim_common,profile,security_settings,security_sessions}.py`,
+**Files read.** `app/interfaces/http/{auth,auth_account,auth_cookies,auth_common,auth_mfa,auth_sso,team,team_mfa,admin_sso,admin_scim,scim,scim_common,profile,security_settings,security_sessions}.py`,
 `app/auth/{passwords,session_repository,principal_snapshot,mfa_policy_check,step_up,dependencies}.py`,
 `app/auth/providers/app_provider.py`,
 `app/domains/auth/services/{lockout,totp,mfa_service,mfa_reset,mfa_challenge,one_time_tokens,session_issuer,account_recovery_service}.py`,
@@ -131,9 +134,14 @@ used step is refused (conditional update); recovery codes and step-up tokens are
 verifies with the configured certificates only and identity is read from the verified subtree
 (B2-03); RelayState is reduced to a relative path; several certificates may be configured
 during a rotation. SCIM tokens are stored as SHA-256 hashes, resolve to one organisation, and
-bind it as the tenant before any write; SCIM acts only on users of that organisation. Fixed:
-B2-01 (high), B2-02, B2-03. Open: B2-04, B2-05, B2-06 (medium), B2-07, B2-08, B2-09 (low),
-B2-12 (info).
+bind it as the tenant before any write; SCIM acts only on users of that organisation. Team
+administration: since B2-13, `POST /team/members/{id}/set-password` changes the password only
+when the administrator's organisation is the account's home (`app/auth/foreign_identity.py`;
+`tests/test_team_foreign_identity_password.py` on SQLite and PostgreSQL: the refusal, the
+audit row `team.member.password_set.refused`, the metric
+`rudix_team_foreign_identity_refusals_total`, the home organisation path, and the off switch).
+Fixed: B2-13 (critical), B2-01 (high), B2-02, B2-03. Open: B2-04, B2-05, B2-06, B2-14, B2-15
+(medium), B2-07, B2-08, B2-09 (low), B2-12 (info).
 
 ## Payments webhooks (B2)
 
@@ -351,3 +359,5 @@ its report is not committed here, and only the findings summary (in the format a
   `search_documents.has_more`).
 - 2026-11-28: B2 sections and findings B2-01 to B2-12; SAML signature verification with
   `signxml` 5.3.0 (`1.0.0`, B2, R10-04).
+- 2026-11-28: B2 package review: findings B2-13 (critical, fixed) and B2-14, B2-15 (medium,
+  open) in team administration.
