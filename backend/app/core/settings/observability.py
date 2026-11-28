@@ -22,8 +22,12 @@ if TYPE_CHECKING:
 
 
 class ObservabilitySettings(BaseModel):
+    # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
+    # removal not before 1.0.0. Nothing is removed in 0.9.0.
     feature_enable_product_analytics: bool = True
     analytics_dedupe_window_seconds: int = Field(default=86400, ge=60, le=604800)
+    # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
+    # removal not before 1.0.0. Nothing is removed in 0.9.0.
     feature_enable_query_analytics: bool = True
     query_analytics_redact_query_text: bool = False
     sentry_dsn: AnyUrl | None = None

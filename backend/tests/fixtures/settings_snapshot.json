@@ -147,7 +147,7 @@
     "adaptive_chunking": false,
     "advanced_pdf_extraction": true,
     "agents": true,
-    "chunking_profiles": false,
+    "chunking_profiles": true,
     "collaboration_bots": true,
     "conflict_detection": false,
     "connectors": true,
