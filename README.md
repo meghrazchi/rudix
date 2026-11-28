@@ -422,7 +422,7 @@ LOCAL_LLM_JSON_MODE_ENABLED=false
 FEATURE_ENABLE_LOCAL_LLM_PROFILES=true
 ```
 
-See [`.env.local-llm.example`](.env.local-llm.example) for a ready-to-copy environment file and [`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md) for full setup instructions, security requirements, evaluation gates, and operational runbooks.
+See the local model section of [`.env.example`](.env.example) for the variables and [`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md) for full setup instructions, security requirements, evaluation gates, and operational runbooks.
 
 ---
 

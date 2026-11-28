@@ -19,24 +19,25 @@ This repository keeps `README.md` at the root and all other documentation under 
 13. [13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md](./13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md)
 14. [14_GITHUB_ACTIONS_CI_CD_PIPELINE.md](./14_GITHUB_ACTIONS_CI_CD_PIPELINE.md)
 15. [15_MCP_SERVER_DEPLOYMENT_MODE.md](./15_MCP_SERVER_DEPLOYMENT_MODE.md) — MCP architecture (Mermaid), deployment, tools/resources/prompts
-16. [16_CHUNKING_OBSERVABILITY.md](./16_CHUNKING_OBSERVABILITY.md)
-17. [16_CONNECTOR_PLATFORM.md](./16_CONNECTOR_PLATFORM.md)
-18. [17_CONNECTOR_OPERATIONS_RUNBOOK.md](./17_CONNECTOR_OPERATIONS_RUNBOOK.md)
-19. [18_LANGFUSE_OBSERVABILITY.md](./18_LANGFUSE_OBSERVABILITY.md)
-20. [19_LOCAL_LLM_PROVIDER_INTEGRATION.md](./19_LOCAL_LLM_PROVIDER_INTEGRATION.md)
-21. [20_COLLABORATION_BOT_INTEGRATION.md](./20_COLLABORATION_BOT_INTEGRATION.md)
-22. [21_ENTERPRISE_GRAPH_EXTRACTION.md](./21_ENTERPRISE_GRAPH_EXTRACTION.md) — Entity/relation extraction, GraphRAG, Neo4j schema, configuration, troubleshooting
-23. [22_AUTHORIZATION_SYSTEM.md](./22_AUTHORIZATION_SYSTEM.md) — Authorization model, enforcement paths, and permission boundaries
-24. [23_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./23_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist
-25. [24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md) — Citation preview drawer architecture, API contract, permission behavior, observability, and test fixtures
-26. [25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md](./25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md) — Prometheus and Grafana metrics, dashboards, exporters, and SLO alerts (development overlay implemented; staging and production rollout planned)
-27. [26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md) — Planned release train from `0.1.0` to `1.0.0`, product-area version map, flag graduation, performance targets, and open decisions
-28. [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md) — Staged ingestion chain, queues, resume and reaper, transactional outbox, failed stage retry, worker tenant binding
-29. [28_KUBERNETES_HELM_DEPLOYMENT.md](./28_KUBERNETES_HELM_DEPLOYMENT.md) — Kubernetes Helm chart (`deploy/helm/rudix`): layout and conventions, values ownership, secrets from an existing Secret, rendering and linting; edge and ingress, data stores and backups, stateless replicas and shutdown, metrics and alerting, tracing, workloads and autoscaling, database replica and pooler, and secrets and runtime configuration (`0.8.0`)
-30. [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md) — Public API for integrators: API keys and service accounts, quickstart, pagination, rate limits, error codes, versioning and deprecation (`Deprecation`/`Sunset` headers), the generated public OpenAPI document and TypeScript SDK types (`0.9.0`)
-31. [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) — Supported identity providers for SAML and SCIM: matrix template (every entry not yet verified), what Rudix requires, staging procedure, how to record a result, limitations (`0.9.0`)
-32. [31_SECURITY_REVIEW_1_0_0.md](./31_SECURITY_REVIEW_1_0_0.md) — Internal security review for `1.0.0`: scope and method, severity scale, findings table (no exploitable detail for open findings), per-area sections, external penetration test as an operator step (`1.0.0`)
-33. [32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md) — Upgrade guide to `1.0.0`, cumulative from `0.1.0` (no `0.x` release was deployed): preparation, configuration changes, migrations, removed behaviour, post-upgrade checks (`1.0.0`)
+16. [16_CONNECTOR_PLATFORM.md](./16_CONNECTOR_PLATFORM.md)
+17. [17_CONNECTOR_OPERATIONS_RUNBOOK.md](./17_CONNECTOR_OPERATIONS_RUNBOOK.md)
+18. [18_LANGFUSE_OBSERVABILITY.md](./18_LANGFUSE_OBSERVABILITY.md)
+19. [19_LOCAL_LLM_PROVIDER_INTEGRATION.md](./19_LOCAL_LLM_PROVIDER_INTEGRATION.md)
+20. [20_COLLABORATION_BOT_INTEGRATION.md](./20_COLLABORATION_BOT_INTEGRATION.md)
+21. [21_ENTERPRISE_GRAPH_EXTRACTION.md](./21_ENTERPRISE_GRAPH_EXTRACTION.md) — Entity/relation extraction, GraphRAG, Neo4j schema, configuration, troubleshooting
+22. [22_AUTHORIZATION_SYSTEM.md](./22_AUTHORIZATION_SYSTEM.md) — Authorization model, enforcement paths, and permission boundaries
+23. [23_TRUST_PANEL_OBSERVABILITY.md](./23_TRUST_PANEL_OBSERVABILITY.md) — Trust panel metrics, analytics endpoint, and how to use them to improve answer quality
+24. [24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md) — Citation preview drawer architecture, API contract, permission behavior, observability, and test fixtures
+25. [25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md](./25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md) — Prometheus and Grafana metrics, dashboards, exporters, and SLO alerts (development overlay implemented; staging and production rollout planned)
+26. [26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md) — Planned release train from `0.1.0` to `1.0.0`, product-area version map, flag graduation, performance targets, and open decisions
+27. [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md) — Staged ingestion chain, queues, resume and reaper, transactional outbox, failed stage retry, worker tenant binding
+28. [28_KUBERNETES_HELM_DEPLOYMENT.md](./28_KUBERNETES_HELM_DEPLOYMENT.md) — Kubernetes Helm chart (`deploy/helm/rudix`): layout and conventions, values ownership, secrets from an existing Secret, rendering and linting; edge and ingress, data stores and backups, stateless replicas and shutdown, metrics and alerting, tracing, workloads and autoscaling, database replica and pooler, and secrets and runtime configuration (`0.8.0`)
+29. [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md) — Public API for integrators: API keys and service accounts, quickstart, pagination, rate limits, error codes, versioning and deprecation (`Deprecation`/`Sunset` headers), the generated public OpenAPI document and TypeScript SDK types (`0.9.0`)
+30. [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) — Supported identity providers for SAML and SCIM: matrix template (every entry not yet verified), what Rudix requires, staging procedure, how to record a result, limitations (`0.9.0`)
+31. [31_SECURITY_REVIEW_1_0_0.md](./31_SECURITY_REVIEW_1_0_0.md) — Internal security review for `1.0.0`: scope and method, severity scale, findings table (no exploitable detail for open findings), per-area sections, external penetration test as an operator step (`1.0.0`)
+32. [32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md) — Upgrade guide to `1.0.0`, cumulative from `0.1.0` (no `0.x` release was deployed): preparation, configuration changes, migrations, removed behaviour, post-upgrade checks (`1.0.0`)
+34. [34_CHUNKING_OBSERVABILITY.md](./34_CHUNKING_OBSERVABILITY.md) — Chunking strategies, rollout controls, and runbook (moved from `16_`)
+35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI, language-aware RAG, OCR guidance, and support playbook (moved from `23_`) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist
 
 ## Roadmap Specs (planned work)
 
