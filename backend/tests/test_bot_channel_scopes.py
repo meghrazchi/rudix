@@ -4,11 +4,13 @@ from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.token_codec import create_app_access_token
 from app.clients import qdrant_client as qdrant_module
+from app.core.config import settings
 from app.domains.bots.schemas.bots import BotInstallationConfig
 from app.domains.bots.services.channel_scopes import (
     carry_typed_keys,
@@ -21,6 +23,7 @@ from app.models.organization import Organization
 from app.models.usage import AuditLog
 from app.models.user import User
 from tests.test_bots_api import (
+    FakeAsyncHttpClient,
     FakeQdrantClient,
     FakeQdrantResult,
     _auth_headers,
@@ -578,3 +581,54 @@ async def test_typed_document_ids_keep_the_chat_cap_but_a_mapping_may_exceed_it(
     ]
     requested = [row for row in rows if row.action == "bots.ask.requested"]
     assert [row.metadata_json["document_count"] for row in requested] == [55]
+
+
+@pytest.mark.asyncio
+async def test_slack_reinstall_keeps_channel_scope_settings(
+    bot_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org, admin, installation, seeded = await _mapped_setup(db_session)
+    installation.config_json = {
+        **installation.config_json,
+        "require_channel_mapping": True,
+        "allowed_scope_modes": ["collection"],
+        "greeting": "dropped on reinstall, as before",
+    }
+    await db_session.commit()
+    monkeypatch.setattr(settings, "bot_slack_client_id", "123.abc")
+    monkeypatch.setattr(settings, "bot_slack_client_secret", SecretStr("client-secret"))
+    FakeAsyncHttpClient.posts = []
+    FakeAsyncHttpClient.response_json = {
+        "ok": True,
+        "access_token": "xoxb-reinstall",
+        "scope": "app_mentions:read,chat:write",
+        "team": {"id": "T-BOT", "name": "Bot Workspace"},
+        "enterprise": None,
+        "bot_user_id": "B-1",
+        "app_id": "A-1",
+    }
+    monkeypatch.setattr("app.domains.bots.services.oauth.httpx.AsyncClient", FakeAsyncHttpClient)
+
+    start = await bot_client.post(
+        "/api/v1/admin/bots/slack/oauth/start",
+        headers=_auth_headers(token=_admin_token(admin, org), organization_id=str(org.id)),
+        json={},
+    )
+    assert start.status_code == 200
+    callback = await bot_client.get(
+        "/api/v1/bots/slack/oauth/callback",
+        params={"state": start.json()["state"], "code": "oauth-code"},
+    )
+    assert callback.status_code == 200, callback.text
+
+    await db_session.refresh(installation)
+    config = installation.config_json
+    assert config["oauth"]["installed_via"] == "slack_oauth_v2"
+    assert config["require_channel_mapping"] is True
+    assert config["allowed_scope_modes"] == ["collection"]
+    assert config["channel_scopes"] == [
+        {"channel_id": "C-HR", "collection_ids": [str(seeded["hr"].id)]}  # type: ignore[attr-defined]
+    ]
+    assert "greeting" not in config

@@ -1908,7 +1908,8 @@ Owner/admin only, organisation-scoped, under `/admin/bots/installations/{id}`:
   or document outside the installation's organisation answers `422` with code
   `unknown_collection` or `unknown_document` and the offending ids. The same typed keys
   sent through `POST`/`PATCH /admin/bots/installations` are validated the same way, and a
-  generic config write that omits them keeps the stored ones. Audit:
+  generic config write that omits them keeps the stored ones, and so does a Slack OAuth
+  reinstall of the same workspace (for example after a disconnect). Audit:
   `bots.channel_scopes.updated`.
 - `GET /usage?days=30` (1 to 90) returns per-day counts by outcome from the `bots.ask.*`
   audit rows of that installation (`requested`, `completed`, `failed`, `rejected_*`),

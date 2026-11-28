@@ -338,6 +338,7 @@ calling the API by hand:
 - **Usage** shows questions, distinct people, last activity, and outcomes for 7, 30, or 90
   days.
 - **Disconnect** disables the installation and deletes its stored credential in one step.
+  Connecting the same Slack workspace again keeps its channel sources and scope settings.
 
 Members see the forbidden state. Rate-limited requests show the retry-after time. The API
 behind these screens is described in `docs/07_API_DESIGN.md` (`## Collaboration bots`).
