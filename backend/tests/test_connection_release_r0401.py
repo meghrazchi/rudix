@@ -188,7 +188,13 @@ async def test_webhook_test_delivery_runs_without_open_transaction(
             observed.append(db_session.in_transaction())
             return _FakeResponse()
 
-    with patch("app.interfaces.http.admin_webhooks.httpx.AsyncClient", _FakeAsyncClient):
+    async def _public_resolver(_host: str, _port: int) -> list[str]:
+        return ["93.184.215.14"]
+
+    with (
+        patch("app.interfaces.http.admin_webhooks.httpx.AsyncClient", _FakeAsyncClient),
+        patch("app.core.egress_guard._resolver", _public_resolver),
+    ):
         response = await client.post(
             f"/api/v1/admin/webhooks/{webhook.id}/test", headers=_headers(token, org)
         )

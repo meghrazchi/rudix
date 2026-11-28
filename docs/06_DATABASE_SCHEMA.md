@@ -899,9 +899,9 @@ not set.
    - moves the index and constraint names.
 7. Run `verify <table> --against <table>_legacy_<yyyymm>`. Then re-run
    `deploy/sql/provision_roles.sql`, which is idempotent, and set `RETENTION_ENABLED` back.
-8. Keep the legacy table for one release, then drop it. Rollback before that is a rename in
-   the other direction. Rows written after the swap exist only in the new table and have to
-   be copied back.
+8. Keep the legacy table for one release, then drop it with `drop-legacy` (next section).
+   Rollback before that is a rename in the other direction. Rows written after the swap
+   exist only in the new table and have to be copied back.
 
 `tests/test_partitioning_pg.py` runs this procedure on a scratch table,
 `rudix_partition_probe`, shaped like `usage_events`. It checks:
@@ -913,6 +913,59 @@ not set.
 - that `ensure` creates next month and flips the gauge;
 - that `drop_expired_partitions` removes old months;
 - that `ensure` does nothing on the unpartitioned application tables.
+
+### Dropping the legacy table (`drop-legacy`, R10-02)
+
+No conversion has run anywhere yet, so no `<table>_legacy_<yyyymm>` table exists; this is
+for operators after a conversion. Dropping the legacy table is optional and cannot be
+undone: after the drop the only rollback is a restore from backup. Nothing runs it
+automatically and no migration does it.
+
+1. Take a backup and check that it restores
+   ([runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md)). Keep it until the
+   next release is out.
+2. Dry run (the default; it changes nothing):
+
+   ```bash
+   python scripts/partition_table.py drop-legacy usage_events \
+     --legacy usage_events_legacy_202701 [--min-age-days 30] [--stat-interval-seconds 5]
+   ```
+
+   It prints every check with `ok` or `FAILED` and counts only (never row contents), then
+   the exact SQL it would run. Exit code 0 means every check passed.
+3. Drop: repeat the command with `--confirm usage_events_legacy_202701` (the legacy name,
+   exactly; any other value exits 2 and drops nothing). The tool takes `ACCESS EXCLUSIVE`
+   on the legacy table under `SET LOCAL lock_timeout` (`--lock-timeout`, default `5s`),
+   runs the checks again under that lock, and runs `DROP TABLE ... RESTRICT` in the same
+   transaction. It logs `partition.legacy.dropped` with the two table names.
+
+Exit codes: 0 dropped or a clean dry run, 1 a check failed or the database refused (for
+example `lock_timeout` expired while another session held the legacy table: it prints the
+error class and SQLSTATE, the transaction rolls back, and nothing is dropped), 2 usage.
+
+| Check | Passes when |
+|---|---|
+| `name` | The name is `<table>_legacy_YYYYMM` (truncated to 63 characters like the swap does), the table exists, and it is a plain table, not `<table>`. |
+| `partitioned` | `<table>` exists and is listed in `pg_partitioned_table`. |
+| `age` | The legacy table is at least `--min-age-days` (default 30) old. The swap writes no comment on the legacy table, so the age is counted from the first day of the month after the suffix month (the latest the swap can have run). |
+| `month_counts` | For every month in the legacy table the replacement has at least as many rows. Months that start before the retention cutoff (the shortest configured `RETENTION_<TABLE>_DAYS` or audit override, when `RETENTION_ENABLED=true`) are listed and skipped, because retention may have trimmed them. |
+| `checksums` | Per-month checksums (as `verify` computes them) are equal for every month the replacement has not changed since the swap. A month counts as changed when the replacement holds a row in it with `created_at` or `updated_at` after the legacy table's newest timestamp; those months are listed, not compared. |
+| `freshness` | The replacement's newest `created_at` is newer than the legacy table's, no legacy row (inside the retention window) is missing from the replacement, and no legacy row has a newer `updated_at` than its copy. A row written to or updated in the legacy table after the swap fails here. |
+| `legacy_idle` | The legacy table's `pg_stat_user_tables` insert, update and delete counters are equal across two reads `--stat-interval-seconds` apart (nothing is still writing to it). Statistics can lag by a second; the content checks above do not depend on them. |
+| `dependencies` | No foreign key, view, or column default of another table depends on the legacy table (`pg_constraint`, `pg_depend`). |
+
+A failed check means: find out why before trying again. A short month or a missing row
+usually means the application deleted rows in the replacement after the swap (or retention
+ran with a window the tool does not know); a legacy row newer than its copy means something
+still writes to the old name. The month check and the missing-row check can be slow on a
+large table (they read both tables once); run the dry run outside peak hours.
+
+`tests/test_partition_legacy_pg.py` converts a scratch table with create-shadow, backfill
+and swap, then checks that a dry run drops nothing, that a missing or wrong `--confirm`
+refuses, that a row written to the legacy table after the swap fails `freshness`, that a
+month with fewer rows in the replacement fails `month_counts`, that a view blocks the drop,
+that a session holding the legacy table makes the drop stop at `lock_timeout` (exit 1,
+nothing dropped), and that a confirmed drop removes only the legacy table.
 
 ## Qdrant payload schema
 

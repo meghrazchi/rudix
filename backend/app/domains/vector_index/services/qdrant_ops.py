@@ -130,3 +130,16 @@ def _count_sync(collection_name: str, index_versions: Sequence[str]) -> int:
 async def count_points(collection_name: str, *, index_versions: Sequence[str]) -> int:
     """Exact point count of the active index versions in the collection."""
     return await asyncio.to_thread(_count_sync, collection_name, list(index_versions))
+
+
+def _collection_count_sync(collection_name: str) -> int | None:
+    client = _client()
+    if not client.collection_exists(collection_name):
+        return None
+    result = client.count(collection_name=collection_name, count_filter=None, exact=True)
+    return int(getattr(result, "count", 0))
+
+
+async def collection_point_count(collection_name: str) -> int | None:
+    """Exact point count of the whole collection, or None when it does not exist (R10-02)."""
+    return await asyncio.to_thread(_collection_count_sync, collection_name)

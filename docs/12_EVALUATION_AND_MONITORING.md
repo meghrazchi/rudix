@@ -328,8 +328,8 @@ Create alerts for:
   uses `NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE`; `environment` and `release` come from
   `NEXT_PUBLIC_SENTRY_ENVIRONMENT` and `NEXT_PUBLIC_SENTRY_RELEASE`. Events can go through a
   same-origin tunnel (`NEXT_PUBLIC_SENTRY_TUNNEL`, docs/11 "Security headers"). Set
-  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` to return to the old client for one release; it is removed
-  in `1.0.0`. Event grouping differs between the clients, so expect new issues in Sentry after
+  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` to return to the old client (deprecated `0.9.0`, kept in
+  `1.0.0`, removal `1.1.0`). Event grouping differs between the clients, so expect new issues in Sentry after
   the switch. Source maps are not uploaded by the build; uploading them needs a Sentry auth
   token and is an operator step.
 
@@ -550,7 +550,7 @@ call on the event loop shows up as lag. It needs no labels.
 ### Chat pipeline stages (R05-01)
 
 `POST /api/v1/chat` and the chat WebSocket always run the staged chat pipeline (since 0.5.0 the
-legacy bodies are gone and `CHAT_PIPELINE_V2` has no effect) and record one observation per stage run and per database session:
+legacy bodies are gone; `CHAT_PIPELINE_V2` was removed in 1.0.0) and record one observation per stage run and per database session:
 
 | Metric | Labels | Meaning |
 |---|---|---|
@@ -565,7 +565,7 @@ legacy bodies are gone and `CHAT_PIPELINE_V2` has no effect) and record one obse
   timed-out stage logs `query.stage.degraded` with the stage name and reason only.
 - The stage logs carry ids, counts, flags, and models; no question, prompt, answer, or document
   text.
-- `CHAT_PIPELINE_V2=false` is ignored since 0.5.0 (startup warning `chat.pipeline_v2_ignored`);
+- `CHAT_PIPELINE_V2` was removed in 1.0.0 (a set value logs `settings.removed_setting_present`);
   every chat request records the stage metrics.
 
 ### Chat streaming and time to first token (R05-03)
@@ -1357,6 +1357,18 @@ event id label.
   after 100 batches of 1,000 rows and the next run continues.
 
 No baseline exists: these paths were exercised only by tests and fakes.
+
+### Removed settings (1.0.0)
+
+- Startup logs one `settings.removed_setting_present` warning per removed setting that is still
+  set in the environment or in a dotenv file the settings read (`backend/.env`, `.env`), with
+  `setting` (the name) and `note` (what to do) only, never the value. The names are listed in
+  `backend/app/core/settings/removed.py`: `CHAT_WS_ALLOW_QUERY_TOKEN` and `CHAT_PIPELINE_V2`
+  (R10-02). The warning disappears once the variable is deleted.
+- `?token=` handshakes on `/chat/ws` are rejected (`4401`, failure `query_token_removed`, logged
+  as `chat.ws.auth.rejected`) and remain counted in
+  `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}`, so operators can still
+  find old callers; the token is never validated or logged.
 
 ## Continuous evaluation
 

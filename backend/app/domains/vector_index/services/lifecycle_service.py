@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.vector_index.repositories import generations as repo
 from app.domains.vector_index.services import qdrant_ops
+from app.domains.vector_index.services import retired_drop_checks as drop_checks
 from app.domains.vector_index.services.generation_service import (
     configured_alias,
     generation_collection_name,
@@ -340,11 +341,15 @@ async def rollback(*, dry_run: bool = True) -> SwapPlan:
     return plan
 
 
-async def drop_retired(*, dry_run: bool = True, now: datetime | None = None) -> list[int]:
-    """Delete collections of retired generations whose grace period has passed.
+async def _plan_drop(
+    *, now: datetime | None, min_ratio: float
+) -> list[tuple[VectorIndexGeneration, drop_checks.DropDecision]]:
+    """One decision per due retired generation, with every comparison (changes nothing).
 
-    Never in legacy mode, never the active generation or the alias's current target.
+    Due: state ``retired``, ``retire_after`` passed, and neither the active generation's
+    collection nor the alias's current target. See ``retired_drop_checks`` for the checks.
     """
+    drop_checks.validate_min_ratio(min_ratio)
     alias = require_alias()
     moment = now or now_utc()
     rows = await list_rows(alias)
@@ -360,6 +365,54 @@ async def drop_retired(*, dry_run: bool = True, now: datetime | None = None) -> 
         and retire_after <= moment
         and row.collection_name not in protected
     ]
+    if not due:
+        return []
+    evidence = await drop_checks.load_active_evidence(active, maintenance=_maintenance)
+    planned = []
+    for row in due:
+        retired = await drop_checks.load_retired_evidence(row)
+        planned.append((row, drop_checks.evaluate(evidence, retired, min_ratio=min_ratio)))
+    return planned
+
+
+async def plan_drop_retired(
+    *, now: datetime | None = None, min_ratio: float = drop_checks.DEFAULT_MIN_RATIO
+) -> list[drop_checks.DropDecision]:
+    """The decisions ``drop_retired`` would act on, refused ones included."""
+    return [decision for _, decision in await _plan_drop(now=now, min_ratio=min_ratio)]
+
+
+async def drop_retired(
+    *,
+    dry_run: bool = True,
+    now: datetime | None = None,
+    min_ratio: float = drop_checks.DEFAULT_MIN_RATIO,
+    decisions: list[drop_checks.DropDecision] | None = None,
+) -> list[int]:
+    """Delete collections of retired generations whose grace period has passed.
+
+    Never in legacy mode, never the active generation or the alias's current target, and
+    only generations whose comparisons with the active generation pass; a refused
+    generation is logged and skipped, the others continue. Returns the generations dropped
+    (or, in a dry run, the ones that would be). ``decisions``, when given, receives every
+    decision, refused ones included.
+    """
+    alias = require_alias()
+    planned = await _plan_drop(now=now, min_ratio=min_ratio)
+    if decisions is not None:
+        decisions.extend(decision for _, decision in planned)
+    due = []
+    for row, decision in planned:
+        if decision.allowed:
+            due.append(row)
+            continue
+        logger.warning(
+            "vector_index.generation.drop_refused",
+            alias=alias,
+            generation=decision.generation,
+            failed_checks=decision.failed,
+            dry_run=dry_run,
+        )
     if dry_run:
         return [row.generation for row in due]
     for row in due:

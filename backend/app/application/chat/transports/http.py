@@ -1,7 +1,7 @@
-"""HTTP adapter of the chat pipeline: ``POST /api/v1/chat`` behind ``CHAT_PIPELINE_V2`` (R05-01).
+"""HTTP adapter of the chat pipeline: ``POST /api/v1/chat`` (R05-01).
 
 Runs the pipeline on the request session, collects (and ignores) its events, and builds the
-same ``ChatQueryResponse`` the legacy ``query_chat`` body returns. Pipeline refusals become the
+same ``ChatQueryResponse`` the deleted legacy ``query_chat`` body returned. Pipeline refusals become the
 same safe ``HTTPException`` payloads; the quota ``HTTPException`` passes through unchanged.
 
 R05-02: the request session serves every phase; each phase ends with a commit, so the

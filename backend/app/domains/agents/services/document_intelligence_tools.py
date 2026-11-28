@@ -9,11 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.policy_engine import Action
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.core.document_errors import decode_document_error
 from app.db.session import SessionLocal
 from app.domains.agents.schemas import ToolCall
+from app.domains.agents.services.document_access import (
+    bypasses_document_policy,
+    filter_authorized_documents,
+    filter_chunks_by_document_access,
+    is_document_authorized,
+)
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.ai.profile.schemas import TaskType
 from app.domains.ai.profile.service import resolve_task_profile
@@ -234,6 +241,22 @@ class DocumentIntelligenceToolService:
                 filename_query=query,
             )
 
+            # Paging follows the unfiltered page (as the cursor of ``GET /documents`` does), so
+            # a page whose rows are all hidden does not end the listing.
+            has_more = offset + len(documents) < total
+
+            # C1 (R10-04): the same policy filter as ``GET /documents`` (Action.list); for
+            # members the total counts this page's visible rows, as that route does.
+            if not bypasses_document_policy(principal):
+                documents = await filter_authorized_documents(
+                    session,
+                    principal=principal,
+                    organization_id=organization_id,
+                    documents=documents,
+                    action=Action.list,
+                )
+                total = len(documents)
+
             items: list[dict[str, Any]] = []
             for document in documents:
                 chunk_count = await self._document_repository.count_document_chunks(
@@ -265,6 +288,7 @@ class DocumentIntelligenceToolService:
             "limit": limit,
             "offset": offset,
             "total": total,
+            "has_more": has_more,
             "items": items,
         }
 
@@ -283,6 +307,7 @@ class DocumentIntelligenceToolService:
                 session=session,
                 organization_id=organization_id,
                 document_id=document_id,
+                principal=principal,
             )
             chunk_count = await self._document_repository.count_document_chunks(
                 session,
@@ -329,6 +354,7 @@ class DocumentIntelligenceToolService:
                 session=session,
                 organization_id=organization_id,
                 document_id=document_id,
+                principal=principal,
             )
             chunks = await self._document_repository.list_document_chunks_paginated(
                 session,
@@ -416,6 +442,8 @@ class DocumentIntelligenceToolService:
                 session=session,
                 organization_id=self._organization_uuid(principal),
                 document_id=document_id,
+                principal=principal,
+                action=Action.cite,
             )
         question = (
             "Provide a grounded summary with key points and risks. "
@@ -468,6 +496,7 @@ class DocumentIntelligenceToolService:
                         session=session,
                         organization_id=organization_id,
                         document_id=document_id,
+                        principal=principal,
                     )
                 )
 
@@ -538,6 +567,8 @@ class DocumentIntelligenceToolService:
                     session=session,
                     organization_id=organization_id,
                     document_id=document_id,
+                    principal=principal,
+                    action=Action.cite,
                 )
                 if require_indexed and document.status != DocumentStatus.indexed.value:
                     raise AuthorizationError("Document is not indexed or not accessible")
@@ -550,13 +581,23 @@ class DocumentIntelligenceToolService:
         session: AsyncSession,
         organization_id: UUID,
         document_id: UUID,
+        principal: AuthenticatedPrincipal,
+        action: Action = Action.view,
     ) -> Document:
         document = await self._document_repository.get_document(
             session,
             document_id=document_id,
             organization_id=organization_id,
         )
-        if document is None:
+        # C1 (R10-04): the policy engine as on the HTTP routes; a denied document looks
+        # exactly like a missing one.
+        if document is None or not await is_document_authorized(
+            session,
+            principal=principal,
+            organization_id=organization_id,
+            document=document,
+            action=action,
+        ):
             raise AuthorizationError("Document not found or inaccessible")
         return document
 
@@ -651,6 +692,16 @@ class DocumentIntelligenceToolService:
         retrieved_chunks = [
             _to_retrieved_chunk(candidate) for candidate in retrieval_result.candidates
         ]
+        if not bypasses_document_policy(principal):
+            # C1 review (R10-04): without ``document_ids`` the search spans the organisation;
+            # every chunk passes the ``cite`` policy before it reaches the prompt.
+            async with self._session_factory() as access_session:
+                retrieved_chunks = await filter_chunks_by_document_access(
+                    access_session,
+                    principal=principal,
+                    organization_id=organization_id,
+                    chunks=retrieved_chunks,
+                )
         selected_chunks = await self._rerank_chunks(
             query=question,
             chunks=retrieved_chunks,

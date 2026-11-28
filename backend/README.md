@@ -262,7 +262,8 @@ Current endpoint authorization:
   `SSO_SAML_REQUIRE_SIGNATURE` (true; false only in development and test),
   `SSO_SAML_ALLOW_SHA1` (false), `SSO_SAML_ALLOW_IDP_INITIATED` (true; prefer false),
   `SSO_SAML_CLOCK_SKEW_SECONDS` (120), `SSO_SAML_REQUEST_TTL_SECONDS` (600),
-  `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, removed in 1.0.0). SSO organisations need the IdP
+  `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, deprecated 0.9.0, removal 1.1.0). SSO organisations
+  need the IdP
   signing certificate (re-import the metadata before upgrading; without it the callback
   answers `503`). SCIM: `scim.py` (Users), `scim_discovery.py` (ServiceProviderConfig,
   ResourceTypes, Schemas, Groups 404), `scim_common.py` (SCIM error schema, token auth and
@@ -714,8 +715,9 @@ the stages it lacked (rewriting, packing, grounded verifier, tree search, freshn
 table, and extraction quality, AI policy checks). Slack/Teams bots answer through
 `transports/internal.py` (`run_internal_query`), which binds the installation's tenant first.
 
-`CHAT_PIPELINE_V2` is deprecated: it has no effect, `false` logs one startup warning
-(`chat.pipeline_v2_ignored`), and the setting is removed in 0.6.0. Remove it from your `.env`.
+`CHAT_PIPELINE_V2` was removed in 1.0.0 (deprecated since 0.5.0, no effect). If it is still in
+the environment or a dotenv file, startup logs `settings.removed_setting_present` with the
+name only (`app/core/settings/removed.py`). Remove it from your `.env`.
 
 Chat routes (`app/interfaces/http/`): `chat.py` keeps `router`, `ws_router`, `POST /chat`
 (`query_chat`), `/chat/ws` (`chat_websocket`), and the compatibility names; the other routes are
@@ -825,7 +827,9 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   `tests/test_chat_resume_buffer.py` (cap, coalescing, replay edge cases); the breaker and
   semaphore in `tests/test_llm_breaker.py`, `tests/test_llm_cached_tokens.py`, and
   `tests/test_llm_org_concurrency.py`.
-  `CHAT_WS_ALLOW_QUERY_TOKEN` defaults to `false`; tests of `?token=` set it in their fixture.
+  The `?token=` handshake and `CHAT_WS_ALLOW_QUERY_TOKEN` were removed in 1.0.0;
+  `tests/test_chat_ws_ticket.py` proves a valid access token in `?token=` is rejected
+  (`query_token_removed`) even with the old variable set.
 - `requires_redis` lane: `TEST_REDIS_URL=redis://... make test-postgres` also runs the
   semaphore and resume-buffer Lua scripts against a real Redis and compares them with the
   Python reference implementations in `tests/redis_fakes.py`.

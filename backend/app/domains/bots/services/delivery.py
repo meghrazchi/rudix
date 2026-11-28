@@ -6,6 +6,7 @@ from urllib.parse import quote
 import httpx
 
 from app.core.config import settings
+from app.core.egress_guard import EgressBlockedError, EgressTarget, guarded_post
 from app.core.logging import get_logger
 from app.domains.bots.schemas.bots import BotAskResponse
 from app.domains.bots.services.adapters import BotAskEvent
@@ -146,7 +147,28 @@ class BotDeliveryService:
             headers={"Authorization": f"Bearer {token}"},
             provider="teams",
             target="conversation.reply",
+            egress_target="teams_reply",
         )
+
+    async def _send(
+        self,
+        *,
+        url: str,
+        payload: dict[str, object],
+        headers: dict[str, str],
+        egress_target: EgressTarget | None,
+    ) -> httpx.Response:
+        if egress_target is not None:
+            return await guarded_post(
+                url,
+                target=egress_target,
+                timeout=self._timeout_seconds,
+                headers=headers,
+                json=payload,
+                require_https=True,
+            )
+        async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            return await client.post(url, json=payload, headers=headers)
 
     async def _post_json(
         self,
@@ -156,23 +178,34 @@ class BotDeliveryService:
         headers: dict[str, str],
         provider: str,
         target: str,
+        egress_target: EgressTarget | None = None,
     ) -> BotDeliveryResult:
-        async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
-            try:
-                response = await client.post(url, json=payload, headers=headers)
-            except httpx.RequestError as exc:
-                _logger.warning(
-                    "bot_delivery_unreachable",
-                    provider=provider,
-                    target=target,
-                    error_type=exc.__class__.__name__,
-                )
-                return BotDeliveryResult(
-                    delivered=False,
-                    provider=provider,
-                    target=target,
-                    error_code="delivery_unreachable",
-                )
+        try:
+            response = await self._send(
+                url=url, payload=payload, headers=headers, egress_target=egress_target
+            )
+        except EgressBlockedError:
+            # C1 (R10-04): the Teams serviceUrl comes from the inbound activity; only
+            # public https hosts receive the bot token (checked and pinned).
+            return BotDeliveryResult(
+                delivered=False,
+                provider=provider,
+                target=target,
+                error_code="delivery_target_blocked",
+            )
+        except httpx.RequestError as exc:
+            _logger.warning(
+                "bot_delivery_unreachable",
+                provider=provider,
+                target=target,
+                error_type=exc.__class__.__name__,
+            )
+            return BotDeliveryResult(
+                delivered=False,
+                provider=provider,
+                target=target,
+                error_code="delivery_unreachable",
+            )
         if response.is_error:
             _logger.warning(
                 "bot_delivery_rejected",

@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_auth import record_account_event
 from app.db.session import get_db_session
+from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.auth.services import password_policy
 from app.domains.team.repositories.invitations import InvitationRepository
@@ -327,6 +328,8 @@ async def accept_invitation(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Invitation not found or already used",
         )
+    # C1 (R10-04): bind the invitation's organisation before the strict-table writes.
+    await bind_resolved_tenant(db_session, inv.organization_id, path="invitation_accept")
     if inv.status == "accepted":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

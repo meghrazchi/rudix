@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -163,27 +164,38 @@ async def test_graph_migration_script_paths(monkeypatch: pytest.MonkeyPatch) -> 
     assert script.main() == 0
 
 
-@pytest.mark.parametrize(("pipeline_v2", "expected_warnings"), [(False, 1), (True, 0)])
-def test_chat_pipeline_v2_false_logs_one_startup_warning(
+@pytest.mark.parametrize("present", [True, False])
+def test_removed_settings_log_one_startup_warning_each(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
-    pipeline_v2: bool,
-    expected_warnings: int,
+    tmp_path: Path,
+    present: bool,
 ) -> None:
-    from app.core.config import settings
+    """R10-02: a removed setting still in the environment or a dotenv file warns once."""
+    from app.core import config as config_module
+    from app.core.settings.removed import REMOVED_SETTINGS
     from app.main import app
 
     _patch_everything(monkeypatch)
     monkeypatch.setattr(lifespan_module, "init_redis", AsyncMock())
     monkeypatch.setattr(lifespan_module, "init_rabbitmq", MagicMock())
     monkeypatch.setattr(lifespan_module, "init_qdrant", MagicMock())
-    monkeypatch.setattr(settings, "chat_pipeline_v2", pipeline_v2)
+    env_file = tmp_path / ".env"
+    env_file.write_text("CHAT_PIPELINE_V2=secret-file-value\n" if present else "X=1\n")
+    monkeypatch.setattr(config_module, "ENV_FILES", (str(env_file),))
+    for name in REMOVED_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    if present:
+        monkeypatch.setenv("CHAT_WS_ALLOW_QUERY_TOKEN", "secret-env-value")
 
     with caplog.at_level("WARNING"):
         with TestClient(app):
             pass
 
-    ignored = [r for r in caplog.records if r.message == "chat.pipeline_v2_ignored"]
-    assert len(ignored) == expected_warnings
-    for record in ignored:
-        assert getattr(record, "setting", None) == "CHAT_PIPELINE_V2"
+    warned = [r for r in caplog.records if r.message == "settings.removed_setting_present"]
+    expected = ["CHAT_WS_ALLOW_QUERY_TOKEN", "CHAT_PIPELINE_V2"] if present else []
+    assert [getattr(r, "setting", None) for r in warned] == expected
+    for record in warned:
+        assert record.note == REMOVED_SETTINGS[record.setting]  # type: ignore[attr-defined]
+        assert "secret" not in str(record.__dict__)
+    assert not [r for r in caplog.records if r.message == "chat.pipeline_v2_ignored"]

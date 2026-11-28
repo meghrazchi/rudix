@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
@@ -109,18 +110,19 @@ async def _reconcile_vector_index() -> None:
     await reconcile_on_startup()
 
 
-def warn_deprecated_settings() -> None:
-    """Log one warning per deprecated setting that is set but no longer has an effect.
+def warn_removed_settings() -> None:
+    """Log one warning per removed setting that is still set (R10-02).
 
-    ``CHAT_PIPELINE_V2`` (R05-01): since 0.5.0 both chat transports always run the staged
-    pipeline; ``false`` is ignored and the setting is removed in the next milestone.
+    Reads ``os.environ`` and the dotenv files ``Settings`` reads. Only the name and the
+    note are logged, never the value.
     """
-    from app.core.config import settings
+    from app.core.config import ENV_FILES
+    from app.core.settings.removed import REMOVED_SETTINGS, present_removed_settings
 
-    if not settings.chat_pipeline_v2:
+    for name in present_removed_settings(os.environ, ENV_FILES):
         logger.warning(
-            "chat.pipeline_v2_ignored",
-            extra={"setting": "CHAT_PIPELINE_V2", "value": False, "effect": "none"},
+            "settings.removed_setting_present",
+            extra={"setting": name, "note": REMOVED_SETTINGS[name]},
         )
 
 
@@ -151,7 +153,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     from app.core.config import settings
 
     try:
-        warn_deprecated_settings()
+        warn_removed_settings()
         warn_if_metrics_auth_disabled(settings, runtime="api")
         init_sentry(runtime="api")
         init_tracing("api")

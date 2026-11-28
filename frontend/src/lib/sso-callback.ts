@@ -3,7 +3,7 @@
  *
  * The backend redirects to `/sso/callback?next=...&status=ok` and the page reads
  * the session through the refresh cookie. The legacy redirect (backend setting
- * `SSO_CALLBACK_TOKEN_IN_URL=true`, removed in 1.0.0) still carries the session
+ * `SSO_CALLBACK_TOKEN_IN_URL=true`, deprecated 0.9.0, removal 1.1.0) still carries the session
  * in the query and is parsed by `readLegacySessionParams`.
  */
 

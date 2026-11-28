@@ -182,7 +182,8 @@ Every error uses one envelope:
 `code` is stable: codes are added, never renamed (R04-10). `request_id` is also sent as the
 `X-Request-ID` header; quote it when you report a problem. `details` carries structured
 information (for example the field errors of a `422`), or `null`. `detail` is a legacy alias
-of the original detail and may be removed in `1.0.0`.
+of the original detail. It is deprecated (`deprecated: true` on `ErrorEnvelope.detail`) but kept
+for all of `/api/v1`; it is removed only in `/api/v2`. Read `error` in new code.
 
 Messages never contain stack traces, secrets, provider internals, or document text.
 
@@ -291,7 +292,7 @@ What `/api/v1` guarantees for public operations:
   client must ignore fields it does not know.
 - **No removal or rename without deprecation.** A deprecated field or operation keeps working
   for at least one minor release after the deprecation is announced, and nothing public is
-  removed before `1.0.0`.
+  removed before its `Sunset` date.
 - **Announcement.** Every deprecation is listed in `docs/CHANGELOG.md` and marked in the
   public document (`deprecated: true`, `x-deprecated-since`, `x-sunset`).
 - **Headers.** A deprecated operation answers with:
@@ -310,11 +311,28 @@ are deprecated.
 
 | Route | Deprecated since | Sunset | Replacement |
 |---|---|---|---|
-| `POST /api/v1/documents/upload-url` | 2026-11-28 (`0.9.0`) | 2027-03-01, not before `1.0.0` | `POST /api/v1/documents/upload` |
-| `POST /api/v1/chat/sessions/{session_id}/messages` | 2026-11-28 (`0.9.0`) | 2027-03-01, not before `1.0.0` | `POST /api/v1/chat` with `chat_session_id` |
+| `POST /api/v1/documents/upload-url` | 2026-11-28 (`0.9.0`) | 2027-03-01 (removal `1.1.0`) | `POST /api/v1/documents/upload` |
+| `POST /api/v1/chat/sessions/{session_id}/messages` | 2026-11-28 (`0.9.0`) | 2027-03-01 (removal `1.1.0`) | `POST /api/v1/chat` with `chat_session_id` |
 
 Both are scaffolds that answer `501`; they keep answering `501` until they are removed. No
 other route answers `501` (`backend/tests/test_no_501_outside_deprecated.py`).
+
+### Removed and kept in 1.0.0
+
+A deprecated item is removed only when it was announced in an earlier release, at least one
+release has passed, the frontend, SDK, bots, MCP adapter, and tests no longer use it, and a
+replacement exists. Everything else is kept with a removal version.
+
+| Item | Deprecated since | Decision | Replacement | Removal version | Why |
+|---|---|---|---|---|---|
+| `?token=` on `/chat/ws` (and `CHAT_WS_ALLOW_QUERY_TOKEN`) | `0.2.0` (off by default `0.5.0`) | Removed | `?ticket=` from `POST /chat/ws-ticket`; `Authorization` header | `1.0.0` | All four conditions hold: the frontend is ticket-only since `0.5.0`, no SDK, bot, MCP or load client opens the socket with a token. A `?token=` handshake closes with `4401` (`query_token_removed`) and is still counted in `rudix_chat_ws_auth_total{method="query_token"}`; a set variable logs `settings.removed_setting_present` |
+| `CHAT_PIPELINE_V2` | `0.5.0` | Removed | None needed (the staged pipeline always runs) | `1.0.0` | No effect since `0.5.0`, no organisation override; a set value logs `settings.removed_setting_present` |
+| `POST /api/v1/documents/upload-url`, `POST /api/v1/chat/sessions/{session_id}/messages` (`501` scaffolds) | `0.9.0` | Kept | `POST /api/v1/documents/upload`; `POST /api/v1/chat` with `chat_session_id` | `1.1.0` | `0.9.0` published `Sunset: 2027-03-01`, the earliest removal date; their unused frontend clients were removed in `1.0.0` |
+| `detail` error alias | `0.4.0` (envelope) | Kept, marked `deprecated` | `error.code`, `error.message`, `error.details` | `/api/v2` only | The frontend normaliser falls back to it and many backend tests read it; after the 1.0 freeze its removal is breaking |
+| `NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ` | `0.7.0` | Kept | Refresh cookie session | `1.1.0` | Playwright specs seed `rudix.session.v1`, and no release was deployed, so users have had no transition |
+| `FEATURE_ENABLE_LLM`, `FEATURE_ENABLE_EMBEDDINGS`, `FEATURE_ENABLE_TABLE_AWARE_RETRIEVAL`, `FEATURE_ENABLE_OCR_QUALITY_DOWNRANKING`, `FEATURE_ENABLE_PARENT_CONTEXT_EXPANSION`, `FEATURE_ENABLE_PRODUCT_ANALYTICS`, `FEATURE_ENABLE_QUERY_ANALYTICS` | `0.9.0` | Kept | Always on | `1.1.0` | Not one release old (none has an organisation override) |
+| `SSO_CALLBACK_TOKEN_IN_URL` | `0.9.0` | Kept | Refresh cookie on `/sso/callback` | `1.1.0` | Not one release old |
+| `NEXT_PUBLIC_SENTRY_CLIENT=legacy` | `0.9.0` | Kept | `sdk` (default) | `1.1.0` | Not one release old |
 
 ## The 1.0 contract
 
