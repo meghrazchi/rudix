@@ -90,6 +90,14 @@ async def read_search_context(
 
     total_value = data.get("total")
     total = total_value if isinstance(total_value, int) else len(compact_items)
+    # The tool's flag follows the unfiltered page; for members ``total`` counts only the
+    # visible rows of this page (C1 review, R10-04).
+    has_more_value = data.get("has_more")
+    has_more = (
+        has_more_value
+        if isinstance(has_more_value, bool)
+        else bounded_offset + len(compact_items) < total
+    )
     return {
         "ok": True,
         "resource": "documents.search",
@@ -99,7 +107,7 @@ async def read_search_context(
             "limit": bounded_limit,
             "offset": bounded_offset,
             "total": total,
-            "has_more": bounded_offset + len(compact_items) < total,
+            "has_more": has_more,
             "items": compact_items,
         },
     }

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
-from types import TracebackType
+from types import SimpleNamespace, TracebackType
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
@@ -414,3 +414,156 @@ async def test_tenant_guard_allows_a_delete_in_the_bound_tenant(db_session: Asyn
         await db_session.flush()
     await db_session.commit()
     assert await db_session.get(Document, own_id) is None
+
+
+# --- Grounded tools without document_ids (organisation-wide retrieval) ------------------
+
+
+class _OrgWideRetrieval:
+    """Returns one chunk of each seeded document, as an organisation-wide search would."""
+
+    embedding_model = "text-embedding-3-small"
+
+    def __init__(self, ids: dict[str, UUID]) -> None:
+        self._ids = ids
+        self.calls: list[dict[str, object]] = []
+
+    async def embed_and_retrieve(self, **kwargs: object) -> object:
+        self.calls.append(kwargs)
+        return SimpleNamespace(
+            embedding_prompt_tokens=0,
+            embedding_model=self.embedding_model,
+            candidates=[
+                SimpleNamespace(
+                    document_id=self._ids[key],
+                    chunk_id=uuid4(),
+                    filename=f"{key}.pdf",
+                    page_number=1,
+                    text=text,
+                    similarity_score=0.95,
+                )
+                for key, text in (
+                    ("open", "Employees receive twenty days of annual leave."),
+                    ("denied", "Restricted board minutes about annual leave."),
+                )
+            ],
+        )
+
+
+async def _grounded_run(
+    db_session: AsyncSession, ids: dict[str, UUID], *, role: str
+) -> tuple[object, AsyncMock]:
+    retrieval = _OrgWideRetrieval(ids)
+    service = DocumentIntelligenceToolService(
+        session_factory=_factory(db_session),
+        query_retrieval_service=retrieval,  # type: ignore[arg-type]
+    )
+    generate = AsyncMock(
+        return_value=SimpleNamespace(
+            answer="Employees receive twenty days of annual leave.",
+            not_found=False,
+            citations=[],
+            model_name="test-model",
+            provider_key="openai",
+            prompt_tokens=10,
+            completion_tokens=5,
+            total_tokens=15,
+            approximate_cost_usd=0.0,
+            latency_ms=1,
+            retry_count=0,
+            used_fallback_parser=False,
+        )
+    )
+    service._llm_service.generate_answer = generate  # type: ignore[method-assign]
+    registry = ToolRegistry(specs=build_default_tool_specs())
+    register_document_intelligence_handlers(registry=registry, service=service)
+    executor = AgentToolExecutor(registry=registry, repository=AgentRunRepository())
+    run = await AgentRunRepository().create_agent_run(
+        db_session,
+        organization_id=ids["org"],
+        user_id=ids["member"],
+        status=AgentRunStatus.running.value,
+    )
+    call = ToolCall(
+        run_id=str(run.id),
+        tool_name="answer_from_context",
+        organization_id=str(ids["org"]),
+        user_id=str(ids["member"]),
+        arguments={"question": "How much annual leave?", "top_k": 3, "rerank": False},
+    )
+    result = await executor.execute(session=db_session, call=call, principal=_principal(ids, role))
+    assert retrieval.calls and retrieval.calls[0]["document_ids"] == []
+    return result, generate
+
+
+async def test_answer_from_context_without_document_ids_drops_denied_chunks(
+    db_session: AsyncSession,
+) -> None:
+    """Review of C1-02: an organisation-wide grounded call filters chunks by ``cite``."""
+    ids = await _seed(db_session)
+    result, generate = await _grounded_run(db_session, ids, role="member")
+    assert result.success is True  # type: ignore[attr-defined]
+    output = result.output  # type: ignore[attr-defined]
+    assert output["debug"]["retrieval_count"] == 1
+    assert {citation["document_id"] for citation in output["citations"]} <= {str(ids["open"])}
+    prompt = str(generate.await_args)
+    assert "twenty days" in prompt
+    assert "Restricted board minutes" not in prompt
+
+
+async def test_answer_from_context_without_document_ids_keeps_everything_for_an_admin(
+    db_session: AsyncSession,
+) -> None:
+    ids = await _seed(db_session)
+    result, generate = await _grounded_run(db_session, ids, role="admin")
+    assert result.success is True  # type: ignore[attr-defined]
+    assert result.output["debug"]["retrieval_count"] == 2  # type: ignore[attr-defined]
+    assert "Restricted board minutes" in str(generate.await_args)
+
+
+# --- search_documents pagination for members ---------------------------------------------
+
+
+async def test_search_documents_reports_more_pages_for_a_member(db_session: AsyncSession) -> None:
+    """Review of C1-02: the visible-row total must not end paging after the first page."""
+    ids = await _seed(db_session)
+    first = await _run(
+        db_session,
+        ids,
+        "search_documents",
+        {"query": "Policy", "limit": 1, "sort_by": "filename", "sort_order": "asc"},
+    )
+    output = first.output  # type: ignore[attr-defined]
+    # "Denied Policy.pdf" sorts first and is hidden; the page is empty but more rows follow.
+    assert output["items"] == []
+    assert output["has_more"] is True
+    last = await _run(
+        db_session,
+        ids,
+        "search_documents",
+        {"query": "Policy", "limit": 1, "offset": 1, "sort_by": "filename", "sort_order": "asc"},
+    )
+    output = last.output  # type: ignore[attr-defined]
+    assert [item["document_id"] for item in output["items"]] == [str(ids["open"])]
+    assert output["has_more"] is False
+
+
+async def test_mcp_document_resources_page_on_the_tool_has_more_flag() -> None:
+    from app.mcp.resource_reader_documents import read_documents
+    from app.mcp.resource_reader_query import read_search_context
+
+    async def _executor(_resource: str, _tool: str, _args: dict[str, object]) -> dict[str, object]:
+        return {"ok": True, "data": {"items": [], "total": 0, "has_more": True}}
+
+    listed = await read_documents(execute_resource_tool=_executor, limit=1)
+    searched = await read_search_context(execute_resource_tool=_executor, query="Policy", limit=1)
+    assert listed["data"]["has_more"] is True
+    assert searched["data"]["has_more"] is True
+
+    async def _legacy(_resource: str, _tool: str, _args: dict[str, object]) -> dict[str, object]:
+        return {"ok": True, "data": {"items": [{"document_id": "d"}], "total": 3}}
+
+    listed = await read_documents(execute_resource_tool=_legacy, limit=1)
+    searched = await read_search_context(execute_resource_tool=_legacy, query="Policy", limit=1)
+    assert listed["data"]["has_more"] is True
+    assert searched["data"]["has_more"] is True

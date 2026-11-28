@@ -194,6 +194,14 @@ scoped to the organisation and run; trace share tokens are stored as SHA-256 has
 C1-02 (document policy in the document tools, which the MCP tools and resources call) and
 C1-08 (input budget on raw arguments). Open: C1-15, C1-16 (info).
 
+**Review follow-up (C1-02).** The first fix checked the documents named in `document_ids`
+only. Without `document_ids` (`answer_from_context`, and so the MCP `documents.citations`
+resource without a document) retrieval spans the organisation, and its chunks now pass the
+`cite` policy before the prompt (`filter_chunks_by_document_access`). `search_documents`
+returns `has_more` from the unfiltered page and the MCP list and search resources page on
+it, so a page of hidden rows no longer ends paging for members. Regression tests in
+`tests/test_security_review_c1_isolation.py`.
+
 ## Webhook and connector egress (C1)
 
 **Scope.** Every outbound HTTP client: webhook deliveries, bot replies (Slack, Teams),
@@ -230,3 +238,5 @@ its report is not committed here, and only the findings summary (in the format a
 
 - 2026-11-28: skeleton created (`1.0.0`, S1).
 - 2026-11-28: C1 sections and findings C1-01 to C1-16 (`1.0.0`, C1, R10-04).
+- 2026-11-28: C1 review follow-up on C1-02 (organisation-wide grounded tool calls,
+  `search_documents.has_more`).

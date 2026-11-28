@@ -64,8 +64,10 @@ No migration, setting, or API shape changes. Check these after the upgrade:
   pinned the same way); anything else is logged as `delivery_target_blocked`.
 - **Agent and MCP document tools.** They apply the document policy (grants, denies,
   collections, connector ACLs) for members, as the web app does; an integration that read a
-  document the member cannot see in the UI now gets `authorization_failed`. For members,
-  `search_documents.total` counts the visible rows of the page.
+  document the member cannot see in the UI now gets `authorization_failed`, and grounded
+  answers without `document_ids` leave such documents out. For members,
+  `search_documents.total` counts the visible rows of the page; page on the new
+  `has_more` flag instead of comparing `offset` with `total`.
 - **Graph context.** Graph-expanded chunks pass the citation filter; answers for members no
   longer draw on documents they cannot cite.
 - **DOCX uploads and connector files.** Archives whose declared expansion exceeds the limits

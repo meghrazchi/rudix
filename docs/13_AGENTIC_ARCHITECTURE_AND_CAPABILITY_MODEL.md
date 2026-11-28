@@ -219,8 +219,11 @@ Design constraints:
   policy evaluation as the HTTP routes (`Action.list`, `Action.view`, and `Action.cite` for
   the grounded tools; `app/domains/agents/services/document_access.py`). A document the
   caller may not see fails exactly like a missing one (`authorization_failed`); for members,
-  `search_documents.total` counts the visible rows of the page, as `GET /documents` does.
-  Owners and admins bypass it (policy-engine rule 5).
+  `search_documents.total` counts the visible rows of the page, as `GET /documents` does,
+  and `search_documents.has_more` (from the unfiltered page) tells callers and the MCP
+  resources whether to fetch the next offset. A grounded call without `document_ids` searches
+  the organisation and drops every retrieved chunk the caller may not `cite` before the
+  prompt. Owners and admins bypass it (policy-engine rule 5).
 - no raw secret/token/document content in error/log payloads
 - explicit redaction of sensitive keys and content-bearing fields
 

@@ -12,6 +12,7 @@ they do everywhere else.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,11 +25,18 @@ from app.auth.resource_context_builder import (
     get_subject_accessible_collection_ids,
 )
 from app.core.logging import get_logger
+from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.document import Document
 
 _ADMIN_ROLES = frozenset({"owner", "admin"})
 _authorization_service = AuthorizationService()
+_document_repository = DocumentRepository()
 _logger = get_logger("agents.document_access")
+
+
+class _ChunkWithDocument(Protocol):
+    @property
+    def document_id(self) -> UUID | str: ...
 
 
 def bypasses_document_policy(principal: AuthenticatedPrincipal) -> bool:
@@ -101,3 +109,47 @@ async def is_document_authorized(
         action=action,
     )
     return bool(allowed)
+
+
+def _as_uuid(value: UUID | str) -> UUID | None:
+    if isinstance(value, UUID):
+        return value
+    try:
+        return UUID(str(value))
+    except ValueError:
+        return None
+
+
+async def filter_chunks_by_document_access[ChunkT: _ChunkWithDocument](
+    session: AsyncSession,
+    *,
+    principal: AuthenticatedPrincipal,
+    organization_id: UUID,
+    chunks: Sequence[ChunkT],
+    action: Action = Action.cite,
+) -> list[ChunkT]:
+    """The retrieved chunks whose document ``principal`` may ``action``, in their order.
+
+    For the grounded tools when no ``document_ids`` narrow the search: retrieval then spans
+    the whole organisation, as the chat pipeline's citation filter assumes. Fails closed: a
+    chunk whose document is missing or whose id is malformed is dropped.
+    """
+    if not chunks or bypasses_document_policy(principal):
+        return list(chunks)
+    unique_ids: list[UUID] = []
+    for chunk in chunks:
+        doc_uuid = _as_uuid(chunk.document_id)
+        if doc_uuid is not None and doc_uuid not in unique_ids:
+            unique_ids.append(doc_uuid)
+    documents = await _document_repository.get_documents_by_ids(
+        session, document_ids=unique_ids, organization_id=organization_id
+    )
+    allowed = await filter_authorized_documents(
+        session,
+        principal=principal,
+        organization_id=organization_id,
+        documents=documents,
+        action=action,
+    )
+    allowed_ids = {document.id for document in allowed}
+    return [chunk for chunk in chunks if _as_uuid(chunk.document_id) in allowed_ids]
