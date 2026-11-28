@@ -340,13 +340,76 @@ function toPayload(preferences: SettingsPreferences): Record<string, unknown> {
   };
 }
 
+/**
+ * Shape written to `localStorage`: numbers, booleans and one enum only. The
+ * notification fields are on/off toggles (for example "billing warnings"),
+ * never billing or account data.
+ */
+type StoredSettingsPreferences = {
+  default_top_k: number;
+  confidence_threshold: number;
+  rerank_enabled: boolean;
+  developer_mode: boolean;
+  answer_detail_level: AnswerDetailLevel;
+  show_confidence_score: boolean;
+  expand_citations: boolean;
+  notifications: {
+    product_updates: boolean;
+    security_alerts: boolean;
+    document_processing: boolean;
+    failed_indexing: boolean;
+    evaluation_completion: boolean;
+    billing_warnings: boolean;
+  };
+};
+
+function toStoredNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.trunc(value)
+    : fallback;
+}
+
+/** Builds the stored object field by field; nothing else can reach storage. */
+export function toStoredSettingsPreferences(
+  preferences: SettingsPreferences,
+): StoredSettingsPreferences {
+  const defaults = createDefaultSettingsPreferences();
+  const notifications = preferences.notifications;
+  return {
+    default_top_k: toStoredNumber(
+      preferences.defaultTopK,
+      defaults.defaultTopK,
+    ),
+    confidence_threshold: toStoredNumber(
+      preferences.confidenceThreshold,
+      defaults.confidenceThreshold,
+    ),
+    rerank_enabled: preferences.rerankEnabled === true,
+    developer_mode: preferences.developerMode === true,
+    answer_detail_level: sanitizeAnswerDetailLevel(
+      preferences.answerDetailLevel,
+      defaults.answerDetailLevel,
+    ),
+    show_confidence_score: preferences.showConfidenceScore === true,
+    expand_citations: preferences.expandCitations === true,
+    notifications: {
+      product_updates: notifications.productUpdates === true,
+      security_alerts: notifications.securityAlerts === true,
+      document_processing: notifications.documentProcessing === true,
+      failed_indexing: notifications.failedIndexing === true,
+      evaluation_completion: notifications.evaluationCompletion === true,
+      billing_warnings: notifications.billingWarnings === true,
+    },
+  };
+}
+
 function saveToLocalStorage(preferences: SettingsPreferences): void {
   if (typeof window === "undefined") {
     return;
   }
   window.localStorage.setItem(
     SETTINGS_STORAGE_KEY,
-    JSON.stringify(toPayload(preferences)),
+    JSON.stringify(toStoredSettingsPreferences(preferences)),
   );
 }
 
