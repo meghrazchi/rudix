@@ -393,7 +393,7 @@ async def test_invalid_patches_answer_scim_errors(
     _assert_scim_error(await _patch(client, auth, created["id"], operations), 400, scim_type)
 
 
-def test_patch_interpreter_edge_cases() -> None:
+async def test_patch_interpreter_edge_cases() -> None:
     assert parse_bool(True) is True and parse_bool(" false ") is False
     with pytest.raises(ScimPatchError):
         parse_bool(1)
