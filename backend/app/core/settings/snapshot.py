@@ -432,4 +432,10 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             "tracing_propagate_to_hosts_set": bool(settings.tracing_propagate_to_hosts.strip()),
             "worker_metrics_compact_dead_files": settings.worker_metrics_compact_dead_files,
         },
+        # General availability (1.0.0): booleans (``*_set``) and sanitized values only, never
+        # secrets, keys, or URLs with credentials. Each task adds its keys after its anchor.
+        "general_availability": {
+            # anchor: v100-B1
+            # anchor: v100-D2
+        },
     }

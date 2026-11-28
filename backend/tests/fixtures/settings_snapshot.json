@@ -176,6 +176,7 @@
     "retrieval_parallel_timeout_ms": 8000
   },
   "frontend_base_url": "http://localhost:3000/",
+  "general_availability": {},
   "infrastructure": {
     "api_shutdown_drain_seconds": 0.0,
     "app_auth_secret_previous_set": false,

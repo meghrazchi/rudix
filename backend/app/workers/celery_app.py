@@ -68,6 +68,8 @@ INCLUDE: list[str] = [
     # anchor: v090-B1
     "app.workers.billing_tasks",
     # anchor: v090-D1
+    # anchor: v100-B1
+    # anchor: v100-D2
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -129,6 +131,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "billing.reconcile_subscriptions": _route(settings.celery_task_default_queue),
     "billing.enforce_grace_periods": _route(settings.celery_task_default_queue),
     # anchor: v090-D1
+    # anchor: v100-B1
+    # anchor: v100-D2
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -211,6 +215,8 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "schedule": crontab(minute=10),
     },
     # anchor: v090-D1
+    # anchor: v100-B1
+    # anchor: v100-D2
 }
 
 

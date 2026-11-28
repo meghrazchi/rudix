@@ -45,6 +45,8 @@ class BillingSettings(BaseModel):
 
     # v090-B2
 
+    # v100-B1
+
 
 def validate_billing(settings: Settings) -> None:
     """Cross-field checks for billing; called from ``Settings.validate_consistency``."""

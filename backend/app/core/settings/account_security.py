@@ -73,6 +73,10 @@ class AccountSecuritySettings(BaseModel):
     # (0.9.0) and removed in 1.0.0; the callback page now refreshes with the cookie.
     sso_callback_token_in_url: bool = False
 
+    # v100-B1
+
+    # v100-B2
+
 
 def validate_account_security(settings: Settings) -> None:
     """Cross-field checks for account security; called from ``Settings.validate_consistency``."""
