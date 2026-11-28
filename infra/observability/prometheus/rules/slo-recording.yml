@@ -43,15 +43,15 @@ groups:
 - name: rudix-slo-ingestion-50-page-pdf-p95
   rules:
   - record: slo:rudix_document_indexing_duration_seconds:slow_ratio_le120_rate5m
-    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{le="120.0"}[5m])) / sum(rate(rudix_document_indexing_duration_seconds_count[5m])))
+    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}[5m])) / sum(rate(rudix_document_indexing_duration_seconds_count{stage="total"}[5m])))
   - record: slo:rudix_document_indexing_duration_seconds:slow_ratio_le120_rate30m
-    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{le="120.0"}[30m])) / sum(rate(rudix_document_indexing_duration_seconds_count[30m])))
+    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}[30m])) / sum(rate(rudix_document_indexing_duration_seconds_count{stage="total"}[30m])))
   - record: slo:rudix_document_indexing_duration_seconds:slow_ratio_le120_rate1h
-    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{le="120.0"}[1h])) / sum(rate(rudix_document_indexing_duration_seconds_count[1h])))
+    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}[1h])) / sum(rate(rudix_document_indexing_duration_seconds_count{stage="total"}[1h])))
   - record: slo:rudix_document_indexing_duration_seconds:slow_ratio_le120_rate6h
-    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{le="120.0"}[6h])) / sum(rate(rudix_document_indexing_duration_seconds_count[6h])))
+    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}[6h])) / sum(rate(rudix_document_indexing_duration_seconds_count{stage="total"}[6h])))
   - record: slo:rudix_document_indexing_duration_seconds:slow_ratio_le120_rate3d
-    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{le="120.0"}[3d])) / sum(rate(rudix_document_indexing_duration_seconds_count[3d])))
+    expr: 1 - (sum(rate(rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}[3d])) / sum(rate(rudix_document_indexing_duration_seconds_count{stage="total"}[3d])))
 - name: rudix-slo-chat-streams-per-replica
   rules:
   - record: slo:rudix_chat_ws_connections:max_per_instance
@@ -135,8 +135,8 @@ groups:
 - name: rudix-slo-beat-heartbeat-age
   rules:
   - record: slo:rudix_beat_heartbeat_timestamp_seconds:age_max
-    expr: time() - max(rudix_beat_heartbeat_timestamp_seconds)
+    expr: time() - max(rudix_beat_heartbeat_timestamp_seconds{source="beat"})
 - name: rudix-slo-db-replica-lag
   rules:
   - record: slo:rudix_db_replica_lag_seconds:max
-    expr: max(rudix_db_replica_lag_seconds)
+    expr: max(rudix_db_replica_lag_seconds{replica="reporting"})

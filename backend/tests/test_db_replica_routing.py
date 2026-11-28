@@ -157,7 +157,7 @@ async def test_sampler_caches_within_interval_and_resamples_after(
     sampler = replica.lag_sampler
     first = await sampler.current(object())  # type: ignore[arg-type]
     assert first.lag_seconds == 1.5
-    assert metrics_infra.DB_REPLICA_LAG_SECONDS._value.get() == 1.5
+    assert metrics_infra.DB_REPLICA_LAG_SECONDS.labels(replica="reporting")._value.get() == 1.5
     clock.value += 5
     assert (await sampler.current(object())).lag_seconds == 1.5  # type: ignore[arg-type]
     clock.value += 6
@@ -175,11 +175,11 @@ async def test_sampler_failure_and_unknown_lag_give_failed_samples(
         raise OSError("connection refused")
 
     monkeypatch.setattr(replica, "query_replica_lag", broken)
-    metrics_infra.DB_REPLICA_LAG_SECONDS.set(9.0)
+    metrics_infra.DB_REPLICA_LAG_SECONDS.labels(replica="reporting").set(9.0)
     sample = await replica.lag_sampler.current(object())  # type: ignore[arg-type]
     assert sample.lag_seconds is None
     # A failed sample leaves the gauge at its last good value.
-    assert metrics_infra.DB_REPLICA_LAG_SECONDS._value.get() == 9.0
+    assert metrics_infra.DB_REPLICA_LAG_SECONDS.labels(replica="reporting")._value.get() == 9.0
 
     async def unknown(_engine: Any, _timeout_ms: int) -> float | None:
         return None

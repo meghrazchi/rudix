@@ -1,11 +1,15 @@
 # Read replica alerts (0.8.0, R08-04; owner C2). Reporting routes read from the replica only
 # while the sampled lag is at most DB_REPLICA_MAX_LAG_SECONDS (default 30); otherwise they
 # fall back to the primary. docs/28 "Database: managed Postgres, replica, pooler".
+# 0.9.0 (D1): the lag gauge keeps its last value while no report traffic samples it, so the
+# alert requires a sample younger than 300 s (rudix_db_replica_lag_sample_timestamp_seconds).
 groups:
   - name: rudix-database
     rules:
       - alert: RudixDbReplicaLagHigh
-        expr: max(rudix_db_replica_lag_seconds) > 30
+        expr: >-
+          max(rudix_db_replica_lag_seconds{replica="reporting"}) > 30
+          and on() (time() - max(rudix_db_replica_lag_sample_timestamp_seconds{replica="reporting"}) < 300)
         for: 5m
         labels:
           severity: warning

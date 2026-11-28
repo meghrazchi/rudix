@@ -17,6 +17,7 @@ from app.core.metrics_workers import record_ingest_stage
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.errors import DocumentPipelineTransientError
 from app.workers.ingestion.heartbeat import heartbeat_document
+from app.workers.ingestion.indexing_metrics import observe_stage
 from app.workers.ingestion.recorder import PIPELINE_RUN_KEY
 from app.workers.ingestion.stages.base import ARTIFACT_CONSUMERS, Stage, StageName
 from app.workers.ingestion.store import COMPLETED, StageRecord
@@ -85,6 +86,7 @@ async def run_leased(ctx: StageContext, stage: Stage, leased: StageRecord) -> St
     ctx.metrics[stage.name] = dict(outcome.metrics)
     elapsed = time.monotonic() - started
     record_ingest_stage(stage.name, "completed", elapsed)
+    observe_stage(stage=str(stage.name), file_type=ctx.file_type, seconds=elapsed)
     logger.info(
         "ingestion.stage.completed",
         stage=stage.name,

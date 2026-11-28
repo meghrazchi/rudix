@@ -8,7 +8,7 @@ tests:
 - name: fresh heartbeat raises nothing
   interval: 1m
   input_series:
-  - series: rudix_beat_heartbeat_timestamp_seconds{job="rudix-worker", instance="worker-default:9808"}
+  - series: rudix_beat_heartbeat_timestamp_seconds{job="rudix-worker", instance="worker-default:9808", source="beat"}
     values: 0+60x30
   - series: up{job="rudix-worker", instance="worker-default:9808"}
     values: 1x30
@@ -22,7 +22,7 @@ tests:
 - name: stopped heartbeat is stale after 5 minutes over the limit
   interval: 1m
   input_series:
-  - series: rudix_beat_heartbeat_timestamp_seconds{job="rudix-worker", instance="worker-default:9808"}
+  - series: rudix_beat_heartbeat_timestamp_seconds{job="rudix-worker", instance="worker-default:9808", source="beat"}
     values: '0x30'
   alert_rule_test:
   - eval_time: 8m

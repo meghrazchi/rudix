@@ -631,6 +631,22 @@ def record_document_indexing_job(
         logger.debug("metrics.record_document_indexing_job_failed: %s", exc)
 
 
+def observe_document_indexing_stage(*, stage: str, file_type: str, seconds: float) -> None:
+    """D1 (0.9.0): one completed ingestion stage in ``rudix_document_indexing_duration_seconds``.
+
+    Only the histogram; ``rudix_document_indexing_jobs_total`` counts terminal outcomes
+    (``record_document_indexing_job``), never stages.
+    """
+    if not is_metrics_enabled():
+        return
+    try:
+        DOCUMENT_INDEXING_DURATION_SECONDS.labels(stage=stage, file_type=file_type).observe(
+            max(seconds, 0.0)
+        )
+    except Exception as exc:
+        logger.debug("metrics.observe_document_indexing_stage_failed: %s", exc)
+
+
 def record_document_reaped(outcome: str) -> None:
     if not is_metrics_enabled():
         return
