@@ -3,8 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Eight of nine packages on `develop`; B2 not merged, so `R10-04` is blocked (see
-  section 12)
+- `Status`: Implemented on `develop` (all nine packages merged; see section 12)
 - `Last Updated`: 2026-11-28
 - `Related Docs`: [V1_0_0_GENERAL_AVAILABILITY.md](./V1_0_0_GENERAL_AVAILABILITY.md),
   [V0_9_0_IMPLEMENTATION_PLAN.md](./V0_9_0_IMPLEMENTATION_PLAN.md),
@@ -254,67 +253,82 @@ PostgreSQL and fakes, chart and compose rendering, Playwright with mocked APIs.
 - 2026-11-28: Initial version, written after checking the `1.0.0` spec against the code at
   `e3b6090f`, with the owner's instruction to take the recommended option on each open
   decision.
-- 2026-11-28: Status section after the release integration check on `develop` at `61ac0dc9`.
+- 2026-11-28: Status section after the release integration check on `develop` at `c2659e9c`.
 
 ## 12. Status
 
-Release integration check on `develop` at `61ac0dc9` (R10-00). Only what is stated here was
-run or read.
+Release integration check on `develop` at `c2659e9c` (R10-00), first at `61ac0dc9` and again
+after B2 was merged during the check. Only what is stated here was run or read.
 
-**On `develop`:** S1, A1, A2, A3, C1, D1, D2, and **B1**. B1 was meant to stay unmerged after
-its package review failed (the reviewer's SSO-fallback fix was not committed and the worktree
-was left dirty). B1 still reached `develop`: the merge commit `55a6c5a9` ("Merge branch
-'develop' into feat/v1.0.0-a2") has the B1 line (`7676c073`, "docs: merge develop into B1")
-as its second parent. That line holds B1's five commits and two later ones: `f9def566` (SSO
-rows without an SSO organisation fall back to their own organisation; the same change as the
-reviewer's patch) and `cacb74fe` (backfill outside the `ADD COLUMN` lock, billing beat tasks
-under RLS). No passing package review was recorded for those two commits. The release
-integrator read both: the fallback's premise holds (the 0.9.0 and 1.0.0 SSO callbacks open
-the session in the configuration's organisation, refresh rotation copies
-`sso_organization_id`, and a search of `app/` found no assignment to a session row's
-`organization_id` after creation; the active organisation is chosen per request). B1 is kept, not
-reverted. The owner should confirm this, or revert it explicitly; a revert would also have
-to remove migrations `20261130_0001` and `20261130_0002`.
+**Merged (all nine packages):** S1, A1, A2, A3, B1, B2, C1, D1, D2, each a fast-forward of
+`develop` (its reflog). B1's package review failed: the reviewer's SSO-fallback fix was
+not committed, and the B1 worktree was left dirty. B1 then landed at 22:47 from
+`feat/v1.0.0-b1-fix` (tip `7676c073`). That branch adds `f9def566`, the same change as the
+reviewer's patch (SSO rows without an SSO organisation fall back to their own
+organisation), and `cacb74fe` (backfill outside the `ADD COLUMN` lock, billing beat tasks
+under RLS). The release integrator read both. The fallback's premise holds: the 0.9.0 and
+1.0.0 SSO callbacks open the session in the configuration's organisation, refresh rotation
+copies `sso_organization_id`, and a search of `app/` found no assignment to a session row's
+`organization_id` after creation (the active organisation is chosen per request). B2's
+`sso_session_scope.py` applies the same fallback. B2 landed at 23:44 (`c2659e9c`). Nothing
+is deferred or left unmerged.
 
-**Not merged:** B2 (R10-04 part 1: `signxml`, authentication, MFA, SSO, SCIM, payment
-webhooks, secrets). `feat/v1.0.0-b2` has 7 commits that are not on `develop`. docs/31's three
-B2 sections are "Not yet reviewed", so the `R10-04` exit criterion is **blocked** until B2 is
-reviewed and merged. B2 also adds the `signxml` dependency (plan section 2); without it,
-`develop` keeps the 0.9.0 in-house SAML signature verification.
+**Checks on `develop` plus this branch (all passed):**
 
-**Checks run on `develop` plus this branch (all passed):** `make lint` (ruff, mypy on 1066
-files); `make test` 7994 passed, 550 skipped; `make test-cov` 84.19% (no `.env`, as in CI);
-`make test-postgres` 500 passed, 15 skipped (each needs `TEST_REDIS_URL` or
-`TEST_MIGRATIONS_DATABASE_URL`, or covers an SQLite-only fallback); with `TEST_MIGRATIONS_DATABASE_URL` set,
-`test_migrations_1_0_0_pg.py`, `test_migrations_0_9_0_pg.py` and `test_rls_enforcement_pg.py`
-27 passed. `alembic heads` is `20261130_0002` (one head); `downgrade 20261129_0003` and
-`upgrade head` passed on a scratch PostgreSQL database; `check_migration_safety.py --all` OK
-(108 files). OpenAPI `--check` (full and public), SDK types, route index, and
-`check_api_compat.py` passed. Helm, compose, and observability config checks passed. Frontend:
-`typecheck`, `lint` (0 errors, 2 existing warnings), `format`, `test:coverage` 3132 tests in
-308 files, `build`, all 144 static routes prerendered, all 112 routes within budget,
-`api:check`, Playwright 448 passed, `e2e/a11y-allowlist.json` empty.
+- Backend: `make lint` (ruff; mypy on 1069 files). `make test` 8043 passed, 554 skipped.
+  `make test-cov` 84.22% (no `.env`, as in CI).
+- PostgreSQL: `make test-postgres` 504 passed, 15 skipped. Each skip needs `TEST_REDIS_URL`
+  or `TEST_MIGRATIONS_DATABASE_URL`, or covers an SQLite-only fallback. With
+  `TEST_MIGRATIONS_DATABASE_URL` set, `test_migrations_1_0_0_pg.py`,
+  `test_migrations_0_9_0_pg.py` and `test_rls_enforcement_pg.py` 27 passed.
+- Migrations: `alembic heads` is `20261130_0002` (one head). `downgrade 20261129_0003` and
+  `upgrade head` passed on a scratch PostgreSQL database. `check_migration_safety.py --all`
+  OK (108 files).
+- API contract: OpenAPI `--check` (full and public), SDK types, the route index, and
+  `check_api_compat.py` passed.
+- Deploy: Helm, compose, and observability config checks passed.
+- Frontend: `typecheck`; `lint` (0 errors, 2 existing warnings); `format`; `test:coverage`
+  3132 tests in 308 files; `build`; all 144 static routes prerendered; all 112 routes within
+  budget; `api:check`; Playwright 448 passed; `e2e/a11y-allowlist.json` empty. These ran
+  before B2 landed. B2 changes no file under `frontend/`, `deploy/`, `infra/` or
+  `.github/`; `test:coverage` was run again after the merge.
 
 **`make audit`:** pip-audit reports 13 advisories, all in `virtualenv` 21.14.5 (dev-only,
 through `pre-commit`), so the strict target exits 1. The CI gate
 (`ci/scripts/security_severity_gate.py`) allowlists all 13 with a reason (the fixed release
 needs `packaging>=26.3`, which `langfuse<3` blocks), valid until 2027-02-28, and reports 0
-actionable findings.
+actionable findings. `signxml` 5.3.0 has no finding.
 
-**Integration fixes on this branch:** coverage ratchets raised to the measured values
-(backend `fail_under` 84.1; frontend statements 70.7, functions 64.5, lines 71.6, branches
-62.6 unchanged); the 1.0 contract re-snapshotted with `--write-baseline` (it now equals
-`docs/api/openapi.public.json`, so A2's `search`, `limit` and `offset` are frozen; repeat if
-B2 changes the public document); release-readiness rows for the re-snapshot, the A3 link and
-schema-document checks, and `R10-04` updated; docs/31 Status line updated. No setting or
-metric is defined twice (636 settings fields, unique environment names; 124 metric names).
-The CHANGELOG has one line per merged package and no duplicate lines; docs/README lists every
-document (`16_` and `23_` are moved stubs).
+**Security review:** docs/31 has 31 findings (B2-01 to B2-15, C1-01 to C1-16) and none is an
+open critical or high. The critical B2-13 and the highs B2-01 and C1-01 to C1-03 are fixed.
+The 17 open rows are medium, low, or info, each with an owner and `1.1.0`. In docs/11, 85
+items are checked and 83 unchecked; 72 of the unchecked have an owner or deferral and 11 do
+not (`### API`, `### Database`, `### Workers`; listed in the readiness checklist).
 
-**Still to verify on staging or by the operator:** everything in sections 8 and 9; the
-live-Redis tests (`TEST_REDIS_URL`; no Redis was available here); a rolling deploy from 0.9.0 with live SSO sessions (the
-B1 fallback); migrations `20261130_0001` and `20261130_0002` on a production-sized
-`auth_refresh_sessions` and `billing_webhook_events`; that existing API keys which list
-collections get the `collections:read` scope (A2 now answers 403 without it);
-`SEARCH_ALIASES_DEPRECATED_SINCE` (2026-11-28, the development date) against the real release
-date.
+**Integration fixes on this branch:**
+
+- Coverage ratchets raised to the measured values: backend `fail_under` 84.2; frontend
+  statements 70.7, functions 64.5, lines 71.6, branches 62.6 unchanged.
+- The 1.0 contract re-snapshotted with `--write-baseline`. It equals
+  `docs/api/openapi.public.json` with all nine packages, so A2's `search`, `limit` and
+  `offset` are frozen.
+- Release-readiness rows updated for the re-snapshot, the A3 link and schema-document
+  checks, and `R10-04`.
+- Checked and found nothing to fix: no setting or metric is defined twice (657 settings
+  fields, 126 metric names); the CHANGELOG has one line per package and no duplicate lines;
+  docs/README lists every document (`16_` and `23_` are moved stubs).
+
+**Still to verify on staging or by the operator:**
+
+- Everything in sections 8 and 9.
+- The live-Redis tests (`TEST_REDIS_URL`; no Redis was available here).
+- A rolling deploy from 0.9.0 with live SSO sessions (the B1 fallback).
+- Migrations `20261130_0001` and `20261130_0002` on production-sized
+  `auth_refresh_sessions` and `billing_webhook_events`.
+- `signxml` installing in the built images.
+- That existing API keys which list collections get the `collections:read` scope: A2 now
+  answers 403 without it.
+- That foreign-identity SSO sessions behave as intended: `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`
+  defaults to `true` (B2), and `false` keeps 0.9.0.
+- `SEARCH_ALIASES_DEPRECATED_SINCE` (2026-11-28, the development date) against the real
+  release date.

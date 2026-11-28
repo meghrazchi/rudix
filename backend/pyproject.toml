@@ -136,6 +136,6 @@ source = ["app"]
 branch = false
 
 [tool.coverage.report]
-fail_under = 84.1
+fail_under = 84.2
 precision = 1
 show_missing = false
