@@ -116,6 +116,7 @@ def _build_trust_metadata(
     context_injection: ContextInjectionScanResult | None = None,
     stage_degradations: Sequence[StageDegradationRecord] = (),
     stage_skips: Sequence[StageSkipRecord] = (),
+    hybrid_retrieval_enabled: bool | None = None,
 ) -> AnswerTrustMetadataResponse:
     """Build the versioned trust metadata contract from pipeline state.
 
@@ -243,7 +244,12 @@ def _build_trust_metadata(
         citations=citation_records,
         retrieval=RetrievalDiagnosticsRecord(
             **retrieval_diagnostics_payload,
-            hybrid_retrieval_enabled=settings.feature_enable_hybrid_retrieval,
+            # R09-08: the organisation-resolved flag when the pipeline passes it.
+            hybrid_retrieval_enabled=(
+                settings.feature_enable_hybrid_retrieval
+                if hybrid_retrieval_enabled is None
+                else hybrid_retrieval_enabled
+            ),
             hybrid_vector_hit_count=hybrid_vector_hit_count,
             hybrid_keyword_hit_count=hybrid_keyword_hit_count,
             query_rewriting_applied=query_rewrite_result is not None

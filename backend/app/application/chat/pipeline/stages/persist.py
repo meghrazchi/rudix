@@ -194,6 +194,7 @@ class PersistStage:
                 StageSkipRecord(stage=stage, reason=reason)
                 for stage, reason in gate_for(ctx).skips()
             ],
+            hybrid_retrieval_enabled=gate_for(ctx).flag("hybrid_retrieval"),
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")

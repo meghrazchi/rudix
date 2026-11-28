@@ -32,6 +32,7 @@ from app.models.usage import UsageEvent
 
 MAX_WINDOW_DAYS = 90
 DEFAULT_WINDOW_DAYS = 30
+STREAM_BATCH_SIZE = 1000
 COMPLETED_EVENT = "chat.completion"
 CANCELLED_EVENT = "chat.completion.cancelled"
 UNRECORDED_PLAN = "unrecorded"
@@ -211,16 +212,21 @@ async def get_stage_costs(
     start, end = resolve_window(from_date, to_date, today=today or datetime.now(UTC).date())
     window_start = datetime.combine(start, time.min, tzinfo=UTC)
     window_end = datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC)
-    rows = await db_session.execute(
-        select(UsageEvent.event_type, UsageEvent.cost_usd, UsageEvent.metadata_json).where(
+    statement = (
+        select(UsageEvent.event_type, UsageEvent.cost_usd, UsageEvent.metadata_json)
+        .where(
             UsageEvent.organization_id == organization_id,
             UsageEvent.event_type.in_((COMPLETED_EVENT, CANCELLED_EVENT)),
             UsageEvent.created_at >= window_start,
             UsageEvent.created_at < window_end,
         )
+        # A 90-day window can hold many runs: stream them in batches so memory stays
+        # bounded by the batch, not by the window.
+        .execution_options(yield_per=STREAM_BATCH_SIZE)
     )
     totals = _Totals()
-    for event_type, cost, metadata in rows.all():
+    rows = await db_session.stream(statement)
+    async for event_type, cost, metadata in rows:
         _add_event(
             totals,
             event_type,

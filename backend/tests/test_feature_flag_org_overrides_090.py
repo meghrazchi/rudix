@@ -16,6 +16,7 @@ from chat_aux_support import AUX_QUESTION, AUX_RESPONDERS
 from chat_golden_providers import RecordingChatProvider, install_providers
 from chat_golden_support import GoldenWorld, SeedDoc, ask_http, seed_documents
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_chat_golden_transcripts import TEXT_A, TEXT_B
 from test_chat_query_api import (
@@ -27,7 +28,8 @@ from app.application.chat.pipeline.deps import default_deps
 from app.core.config import settings
 from app.domains.admin.schemas.feature_flags import ALL_FLAG_NAMES
 from app.domains.admin.services.feature_flag_service import FeatureFlagService
-from app.models.enums import OrganizationRole
+from app.models.chat import ChatMessage, ChatSession
+from app.models.enums import ChatRole, OrganizationRole
 
 pytestmark = pytest.mark.asyncio
 
@@ -141,6 +143,18 @@ async def _ask_with_override(
         # The debug block reports the organisation-resolved flag.
         expected = env_value if override is None else override
         assert outcome["response"]["debug"]["query_rewriting_enabled"] is expected
+    if flag == "hybrid_retrieval":
+        # The trust panel reports the organisation-resolved flag, not the env default.
+        trust = (
+            await db_session.execute(
+                select(ChatMessage.trust_metadata_json)
+                .join(ChatSession, ChatSession.id == ChatMessage.chat_session_id)
+                .where(ChatSession.organization_id == organization.id)
+                .where(ChatMessage.role == ChatRole.assistant.value)
+            )
+        ).scalar_one()
+        expected = env_value if override is None else override
+        assert trust["retrieval"]["hybrid_retrieval_enabled"] is expected
     return probe()
 
 
