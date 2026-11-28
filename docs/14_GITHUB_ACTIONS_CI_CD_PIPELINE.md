@@ -378,6 +378,12 @@ OpenAPI contract check (R03-10). Runs on every pull request and on push to `main
 
 When it fails, run `cd frontend && npm run api:update-schema` and commit both files.
 
+Job `API breaking-change check` (`api-compat`, R10-01), same triggers: `make -C backend
+install`, then `cd backend && .venv/bin/python scripts/check_api_compat.py`, which compares
+the live public export with the 1.0 baseline `docs/api/contract/openapi.public.v1.json` and
+fails on any breaking change (rules in docs/29, "The 1.0 contract"). A failure is fixed by
+making the change additive, never by rewriting the baseline.
+
 ## CI Inputs
 
 The workflows rely on the repository's committed defaults and do not require a separate legacy CI variable set.
@@ -612,6 +618,8 @@ manually in the GitHub repository settings, not in the repository:
 - `Frontend Playwright`
 - `Accuracy smoke`
 - `OpenAPI contract`
+- `API breaking-change check` (operator: make it required; job `api-compat` in
+  `openapi-contract.yml` compares the public API with the 1.0 contract, R10-01)
 - `Backend dependency audit`
 - `Frontend dependency audit`
 - `Filesystem vulnerability scan`

@@ -67,3 +67,25 @@ jobs:
         run: |
           (cd backend && .venv/bin/python scripts/export_openapi.py --public --check ../docs/api/openapi.public.json)
           (cd frontend && node scripts/generate-sdk-types.mjs --check)
+
+  # R10-01: the live public export keeps the 1.0 contract in
+  # docs/api/contract/openapi.public.v1.json; only additive changes pass (docs/29).
+  api-compat:
+    name: API breaking-change check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend tooling
+        run: make -C backend install
+
+      - name: Compare the public API with the 1.0 contract
+        run: cd backend && .venv/bin/python scripts/check_api_compat.py

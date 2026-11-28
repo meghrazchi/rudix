@@ -316,6 +316,57 @@ are deprecated.
 Both are scaffolds that answer `501`; they keep answering `501` until they are removed. No
 other route answers `501` (`backend/tests/test_no_501_outside_deprecated.py`).
 
+## The 1.0 contract
+
+Release `1.0.0` freezes the public API (R10-01). The baseline is
+**`docs/api/contract/openapi.public.v1.json`**, a snapshot of the public document. Internal
+and admin routes are not part of it and keep "may change without notice".
+
+`backend/scripts/check_api_compat.py` compares the live public export with the baseline.
+Only additive changes pass. A change is **breaking** (the check fails) when, compared with
+the baseline:
+
+- a path or an operation is removed, or an operation's `operationId` changes (the SDK types
+  key on it);
+- a path, query, or header parameter is removed, becomes required, or a new required one is
+  added; its type or format changes; an enum value is removed, a free value becomes an enum,
+  or a length, range, or pattern limit gets stricter;
+- a request body is added as required or becomes required, or a request media type is no
+  longer accepted;
+- a request property is removed, becomes required, or a new required one is added; its type
+  or format changes in a way that accepts fewer values; an enum value is removed; a limit
+  gets stricter; or it stops accepting `null`;
+- a success (`2xx`) status or a response media type is removed;
+- a response property is removed or is no longer required; its type or format changes; or it
+  can now be `null`;
+- an operation (or the global default) needs a security scheme or scope that a client which
+  worked before does not have.
+
+Reported but never a failure: new paths, operations, optional parameters and properties,
+optional request bodies, new response statuses, new enum values (request and response),
+widened request types, and anything newly marked deprecated. `info`, `servers`, `tags`,
+examples, and descriptions are ignored. `$ref`, `allOf`, nested objects and arrays, and
+`anyOf`/`oneOf` with a `null` branch (nullable) are followed. Every rule has a stable id
+(`path_removed`, `response_became_nullable`, ...) printed with a JSON pointer to the place;
+the full list is `BREAKING_RULES` in `backend/app/api/contract_compat.py`.
+
+Run it from `backend/`:
+
+```bash
+.venv/bin/python scripts/check_api_compat.py                 # exit 0 ok, 1 breaking, 2 usage or I/O error
+.venv/bin/python scripts/check_api_compat.py --format json   # machine-readable findings
+.venv/bin/python scripts/check_api_compat.py --baseline OLD.json --current NEW.json
+```
+
+CI runs it as `API breaking-change check`; `make test` runs it through
+`backend/tests/test_api_contract_snapshot.py`. A breaking finding is never waived: redesign
+the change additively (for example, add the new name and keep the old one as a deprecated
+alias). A change that cannot be made additively needs `/api/v2`.
+
+Only the release integrator refreshes the baseline, once after the last merge of a release,
+with `--write-baseline`. It rewrites the file with the live export and refuses (exit 1) while
+any breaking finding remains, so the baseline only ever grows.
+
 ## SDK
 
 `sdk/typescript/` holds `@rudix/api-types`: TypeScript types generated from
@@ -331,6 +382,9 @@ operator step; the repository has no publish job.
 | Public document | `docs/api/openapi.public.json` |
 | Regenerate it | `cd backend && .venv/bin/python scripts/export_openapi.py --public ../docs/api/openapi.public.json` |
 | Check it (CI) | `cd backend && .venv/bin/python scripts/export_openapi.py --public --check ../docs/api/openapi.public.json` |
+| 1.0 contract baseline | `docs/api/contract/openapi.public.v1.json` |
+| Check for breaking changes (CI) | `cd backend && .venv/bin/python scripts/check_api_compat.py` |
+| Refresh the baseline (release integrator) | `cd backend && .venv/bin/python scripts/check_api_compat.py --write-baseline` |
 | Audience registry | `backend/app/api/openapi_surface.py` |
 | Public document builder | `backend/app/api/openapi_public.py` |
 | Deprecation helper | `backend/app/core/deprecation.py` |
