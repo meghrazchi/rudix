@@ -27,6 +27,12 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.logging import get_logger
+from app.domains.chat.services.untrusted_context import (
+    neutralise_markers,
+    new_context_boundary,
+    with_untrusted_rule,
+    wrap_context,
+)
 from app.domains.graph.services.bounded_batches import gather_in_order
 
 logger = get_logger("graph.entity_extraction")
@@ -183,9 +189,16 @@ Output format:
 """
 
 
-def _build_user_prompt(chunk_pairs: list[tuple[int, str]]) -> str:
-    """Concatenate (chunk_index, text) pairs into a single extraction prompt."""
-    parts = [f"[CHUNK {idx}]\n{text.strip()}" for idx, text in chunk_pairs]
+def _build_user_prompt(chunk_pairs: list[tuple[int, str]], boundary: str) -> str:
+    """Concatenate (chunk_index, text) pairs into a single extraction prompt.
+
+    C1 (R10-04): each chunk text sits inside the untrusted-context markers (``boundary``),
+    and the system message carries the untrusted-context rule.
+    """
+    parts = [
+        f"[CHUNK {idx}]\n{wrap_context(neutralise_markers(text.strip()), boundary)}"
+        for idx, text in chunk_pairs
+    ]
     return "\n\n".join(parts)
 
 
@@ -276,7 +289,8 @@ class EntityExtractionService:
             if not valid_pairs:
                 return partial
 
-            prompt = _build_user_prompt(valid_pairs)
+            boundary = new_context_boundary()
+            prompt = _build_user_prompt(valid_pairs, boundary)
             valid_indices = {idx for idx, _ in valid_pairs}
             raw_response: str | None = None
 
@@ -285,7 +299,7 @@ class EntityExtractionService:
                     response = await asyncio.wait_for(
                         provider.complete(
                             ChatCompletionRequest(
-                                system_message=_SYSTEM_PROMPT,
+                                system_message=with_untrusted_rule(_SYSTEM_PROMPT, boundary),
                                 prompt=prompt,
                                 temperature=0.0,
                                 json_mode=True,

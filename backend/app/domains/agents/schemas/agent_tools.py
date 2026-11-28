@@ -213,8 +213,13 @@ def authorize_tool_call(
 
 
 def validate_tool_call_budget(spec: ToolSpec, call: ToolCall) -> None:
-    input_payload = redact_tool_payload(spec, call.arguments, is_output=False)
-    payload_size = _payload_size_bytes(input_payload)
+    # C1 (R10-04): measure what the handler receives. The redacted copy (what is stored and
+    # logged) replaces content keys such as ``question`` with a placeholder, so measuring it
+    # let an argument of any size through the budget.
+    payload_size = max(
+        _payload_size_bytes(dict(call.arguments)),
+        _payload_size_bytes(redact_tool_payload(spec, call.arguments, is_output=False)),
+    )
     if payload_size > spec.budget.max_input_bytes:
         raise ValueError(
             f"Tool call payload exceeded max_input_bytes budget ({payload_size} > {spec.budget.max_input_bytes})"
