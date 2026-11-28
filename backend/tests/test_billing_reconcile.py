@@ -71,10 +71,11 @@ async def _subscribed(client: AsyncClient, fake: FakeStripe, db_session: AsyncSe
 
 
 async def _age_sync(db_session: AsyncSession, hours: int = 2) -> None:
+    # Time passes for both the last sync and the last attempt (1.0.0: an attempt within the
+    # interval keeps a subscription out of the due queue).
+    aged = datetime.now(UTC) - timedelta(hours=hours)
     await db_session.execute(
-        update(BillingSubscription).values(
-            last_synced_at=datetime.now(UTC) - timedelta(hours=hours)
-        )
+        update(BillingSubscription).values(last_synced_at=aged, reconcile_attempted_at=aged)
     )
     await db_session.commit()
 

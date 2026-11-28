@@ -5,7 +5,9 @@
   synthetic event at the provider's timestamp (response ``Date``), then sync its recent
   invoices. Repairs missed or failed webhooks. Idempotent: the synthetic event id is
   ``reconcile:<subscription>:<unix seconds>``, and applying the same state twice writes
-  nothing new. A no-op when ``BILLING_PROVIDER=none``.
+  nothing new. A no-op when ``BILLING_PROVIDER=none``. 1.0.0 (B1): the batch's
+  ``reconcile_attempted_at`` is written before any provider call, and rows attempted within
+  the interval are not due, so failing subscriptions cannot starve the healthy ones.
 * ``billing.enforce_grace_periods`` (hourly): a ``past_due`` subscription whose
   ``grace_until`` has passed gets the fallback plan's limits, one audit record
   (``billing.grace_expired``), and one ``billing_warning`` email to owners and billing
@@ -65,11 +67,19 @@ _audit = AuditLogService()
 session_factory: Any = SessionLocal
 
 
-async def _due_subscriptions(provider: str, cutoff: datetime) -> list[tuple[UUID, str, str | None]]:
-    """``(organization, subscription id, stored customer id)`` for each due subscription."""
+async def _due_subscriptions(
+    provider: str, cutoff: datetime, now: datetime
+) -> list[tuple[UUID, str, str | None]]:
+    """``(organization, subscription id, stored customer id)`` for each due subscription.
+
+    The attempt time of the whole batch is committed here, before any provider call.
+    """
     async with maintenance_session() as session:
         rows = await _repo.list_due_for_reconcile(
             session, provider=provider, cutoff=cutoff, limit=BATCH_LIMIT
+        )
+        await _repo.mark_reconcile_attempted(
+            session, subscription_ids=[row.id for row in rows], attempted_at=now
         )
         org_ids = {row.organization_id for row in rows}
         customers = (
@@ -82,7 +92,7 @@ async def _due_subscriptions(provider: str, cutoff: datetime) -> list[tuple[UUID
             else None
         )
         customer_by_org = dict(customers.tuples().all()) if customers is not None else {}
-        return [
+        due = [
             (
                 row.organization_id,
                 row.provider_subscription_id,
@@ -90,6 +100,8 @@ async def _due_subscriptions(provider: str, cutoff: datetime) -> list[tuple[UUID
             )
             for row in rows
         ]
+        await session.commit()
+        return due
 
 
 async def _reconcile_one(
@@ -142,7 +154,7 @@ async def reconcile_subscriptions(now: datetime) -> dict[str, Any]:
         record_reconcile_run("skipped")
         return {"skipped": True}
     cutoff = now - timedelta(seconds=settings.billing_reconcile_interval_seconds)
-    due = await _due_subscriptions(provider.name, cutoff)
+    due = await _due_subscriptions(provider.name, cutoff, now)
     results: dict[str, int] = {}
     failed = 0
     for organization_id, subscription_id, customer_id in due:

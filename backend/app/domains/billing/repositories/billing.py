@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -129,20 +129,43 @@ class BillingRepository:
     async def list_due_for_reconcile(
         self, session: AsyncSession, *, provider: str, cutoff: datetime, limit: int
     ) -> list[BillingSubscription]:
+        """Live subscriptions neither synced nor attempted since ``cutoff``, oldest first.
+
+        1.0.0 (B1): a failed attempt does not move ``last_synced_at``, so the attempt time is
+        part of both the filter and the order; failing rows wait one interval instead of
+        filling every batch.
+        """
+        attempted = BillingSubscription.reconcile_attempted_at
+        synced = BillingSubscription.last_synced_at
         stmt = (
             select(BillingSubscription)
             .where(
                 BillingSubscription.provider == provider,
                 BillingSubscription.status.not_in(_TERMINAL_SUBSCRIPTION_STATUSES),
-                or_(
-                    BillingSubscription.last_synced_at.is_(None),
-                    BillingSubscription.last_synced_at < cutoff,
-                ),
+                or_(synced.is_(None), synced < cutoff),
+                or_(attempted.is_(None), attempted < cutoff),
             )
-            .order_by(BillingSubscription.last_synced_at.asc().nulls_first())
+            .order_by(
+                func.coalesce(attempted, synced).asc().nulls_first(),
+                BillingSubscription.id.asc(),
+            )
             .limit(limit)
         )
         return list((await session.execute(stmt)).scalars().all())
+
+    async def mark_reconcile_attempted(
+        self, session: AsyncSession, *, subscription_ids: list[UUID], attempted_at: datetime
+    ) -> int:
+        """Record the attempt before the provider is called (1.0.0, B1)."""
+        if not subscription_ids:
+            return 0
+        result = await session.execute(
+            update(BillingSubscription)
+            .where(BillingSubscription.id.in_(subscription_ids))
+            .values(reconcile_attempted_at=attempted_at)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def list_grace_expired(
         self,
@@ -226,3 +249,31 @@ class BillingRepository:
         except IntegrityError:
             return None
         return row
+
+    async def purge_events_before(
+        self, session: AsyncSession, *, cutoff: datetime, limit: int
+    ) -> int:
+        """Delete up to ``limit`` webhook event rows received before ``cutoff`` (1.0.0, B1).
+
+        Oldest first, by the ``received_at`` index; the caller commits each batch.
+        """
+        ids = (
+            (
+                await session.execute(
+                    select(BillingWebhookEvent.id)
+                    .where(BillingWebhookEvent.received_at < cutoff)
+                    .order_by(BillingWebhookEvent.received_at.asc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not ids:
+            return 0
+        result = await session.execute(
+            delete(BillingWebhookEvent)
+            .where(BillingWebhookEvent.id.in_(list(ids)))
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
