@@ -111,9 +111,11 @@ algorithm vectors on the validator, 9 over HTTP with the generic answer and the 
 entity expansion, NameID comment, and the checks that `signxml` does the verification and that
 identity comes from its verified subtree). `pytest -k "saml or sso or scim or mfa or
 billing_webhook or auth"`: 833 passed, 90 skipped (PostgreSQL-only tests). `pytest -m
-"isolation or guardrails"`: 151 passed, 32 skipped. PostgreSQL (`make test-postgres`): see
-the B2 change note for the totals; it includes `tests/test_refresh_rotation_race_pg.py`, which
-answers `[200, 200]` without the B2-02 fix and `[200, 403]` with it.
+"isolation or guardrails"`: 151 passed, 32 skipped. Full suite with coverage (SQLite):
+7849 passed, 542 skipped, coverage 84.07% (ratchet 83.8%). `make test-postgres`: 492 passed,
+15 skipped, including `tests/test_refresh_rotation_race_pg.py`, which answers `[200, 200]`
+without the B2-02 fix and `[200, 403]` with it. `make audit`: no advisory for `signxml` or its
+dependencies (the only report is the known dev-only `virtualenv`, see the CHANGELOG DEPS note).
 
 **Result.** Passwords use Argon2id (64 MiB, 3 passes, configurable); unknown and password-less
 accounts run a dummy hash before answering the same `401`. Refresh tokens are stored as hashes
