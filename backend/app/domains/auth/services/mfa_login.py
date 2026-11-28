@@ -156,7 +156,10 @@ async def check_refresh(
     organisation whose SSO opened them (1.0.0, B1).
     """
     if not settings.auth_mfa_enabled or sso_exempts(
-        session_record.auth_method, session_record.sso_organization_id, organization_id
+        session_record.auth_method,
+        session_record.sso_organization_id,
+        organization_id,
+        session_organization_id=session_record.organization_id,
     ):
         return
     if session_record.mfa_verified_at is not None:

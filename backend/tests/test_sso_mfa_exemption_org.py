@@ -258,3 +258,75 @@ async def test_issue_session_requires_the_sso_organisation_exactly_for_sso(
                 auth_method=auth_method,  # type: ignore[arg-type]
                 sso_organization_id=sso_org,
             )
+
+
+async def test_sso_row_without_the_sso_organisation_keeps_its_own_organisation_only(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    """A row written by a 0.9.0 process during a rolling deploy has no ``sso_organization_id``.
+
+    The 0.9.0 code still serves SSO callbacks and refreshes after the migration's data step,
+    and its rotation writes the new row without the column. Such a session keeps the
+    exemption in its own organisation (where the SSO callback opened it and which refresh
+    never changes) and nowhere else.
+    """
+    home = await seed_org(db_session)
+    strict = await seed_org(db_session)
+    user = await seed_member(db_session, organization=home, password=None)
+    await add_membership(db_session, user, strict, OrganizationRole.member)
+    access, _ = await seed_session_row(db_session, user, home.id, auth_method="sso")
+    for row in await _rows(db_session, user):
+        row.sso_organization_id = None
+    await db_session.commit()
+    await require_mfa(db_session, home.id)
+    await require_mfa(db_session, strict.id)
+
+    at_home = await mfa_client.get(f"{API}/auth/effective-permissions", headers=bearer(access))
+    assert at_home.status_code == 200, at_home.text
+    switched = await mfa_client.get(
+        f"{API}/auth/effective-permissions",
+        headers=bearer(access, **{"x-organization-id": str(strict.id)}),
+    )
+    assert switched.status_code == 403
+    assert _code(switched) == "mfa_enrolment_required"
+
+
+async def test_refresh_check_falls_back_to_the_session_organisation(
+    db_session: AsyncSession,
+) -> None:
+    home = await seed_org(db_session)
+    strict = await seed_org(db_session)
+    user = await seed_member(db_session, organization=home, password=None)
+    await require_mfa(db_session, home.id)
+    await require_mfa(db_session, strict.id)
+    legacy_row = AuthRefreshSession(
+        organization_id=home.id,
+        user_id=user.id,
+        session_id=uuid4(),
+        refresh_token_hash=uuid4().hex,
+        refresh_token_jti=uuid4().hex,
+        expires_at=datetime.now(UTC),
+        auth_method="sso",
+        sso_organization_id=None,
+    )
+    await mfa_login.check_refresh(
+        db_session, session_record=legacy_row, user=user, organization_id=home.id
+    )
+    with pytest.raises(HTTPException) as refused:
+        await mfa_login.check_refresh(
+            db_session, session_record=legacy_row, user=user, organization_id=strict.id
+        )
+    assert refused.value.detail["code"] == "mfa_enrolment_required"
+
+
+async def test_exemption_fallback_rule() -> None:
+    org_a, org_b = uuid4(), uuid4()
+    assert sso_exempts("sso", None, org_a, session_organization_id=org_a)
+    assert not sso_exempts("sso", None, org_b, session_organization_id=org_a)
+    # A recorded SSO organisation wins over the session organisation.
+    assert not sso_exempts("sso", org_b, org_a, session_organization_id=org_a)
+    assert not sso_exempts("password", None, org_a, session_organization_id=org_a)
+    legacy = SessionSnapshot(present=True, auth_method="sso", organization_id=org_a)
+    assert session_satisfies_mfa(legacy, str(org_a))
+    assert not session_satisfies_mfa(legacy, str(org_b))

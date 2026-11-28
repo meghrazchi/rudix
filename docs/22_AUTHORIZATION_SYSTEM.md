@@ -350,8 +350,9 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
   `x-organization-id`. The policy is cached per organisation (namespace `org_login_policy`), so a
   warm request adds no query. SSO sessions, API keys, and service accounts are not affected.
   Since 1.0.0 an SSO session is exempt only in the organisation whose SSO configuration opened
-  it (`sso_organization_id` on the session row); in any other organisation it is checked like a
-  password session.
+  it (`sso_organization_id` on the session row; a row without it, written by a 0.9.0 process
+  during a rolling deploy, uses the session's own organisation); in any other organisation it is
+  checked like a password session.
 - **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
   token creation, role changes, custom roles, the role matrix, SSO configuration, the login
   policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission

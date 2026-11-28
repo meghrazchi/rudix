@@ -41,6 +41,8 @@ class SessionSnapshot(BaseModel):
     mfa_verified_at: datetime | None = None
     # 1.0.0 (B1): the organisation whose SSO configuration opened the session.
     sso_organization_id: UUID | None = None
+    # The session row's organisation: the SSO exemption's fallback for rows without the above.
+    organization_id: UUID | None = None
 
     def is_expired(self, *, now: datetime | None = None) -> bool:
         if self.expires_at is None:
@@ -92,6 +94,7 @@ def build_snapshot(user: User, session_record: AuthRefreshSession | None) -> Pri
             sso_organization_id=session_record.sso_organization_id
             if session_record is not None
             else None,
+            organization_id=session_record.organization_id if session_record is not None else None,
         ),
     )
 

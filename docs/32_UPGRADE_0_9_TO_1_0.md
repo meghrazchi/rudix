@@ -38,6 +38,9 @@ lists everything a deployment made from any earlier commit needs to do.
 - Behaviour change: an SSO session satisfies an organisation's MFA requirement only in the
   organisation whose SSO signed the user in. Members who switch from an SSO organisation into
   another organisation with `mfa_required` past its grace period now have to enrol MFA there.
+  SSO session rows written without `sso_organization_id` (by 0.9.0 processes that still serve
+  SSO sign-ins and refreshes during a rolling deploy) count the session's own organisation as
+  the SSO organisation, so they keep the exemption there and nowhere else.
 - New MFA error: when a stored MFA secret cannot be decrypted (for example after changing
   `AUTH_MFA_ENCRYPTION_KEY` or its key id), MFA routes answer `503 mfa_unavailable` instead of
   `500`; restore the old key or reset the affected users.
