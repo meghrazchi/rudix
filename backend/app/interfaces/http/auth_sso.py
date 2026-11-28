@@ -261,9 +261,8 @@ async def _resolve_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "sso_user_inactive", "message": "This account is deactivated."},
         )
-    if user.email_verified_at is None:
-        # The IdP vouched for the address (R09-10): count it as verified.
-        user.email_verified_at = now
+    # An existing user's email is marked verified only after the membership check passes
+    # (``sso_callback``), so an IdP cannot verify the address of a user it cannot sign in.
     return user
 
 
@@ -356,6 +355,9 @@ async def sso_callback(
             reason="membership_missing",
         )
         raise
+    if user.email_verified_at is None:
+        # The IdP vouched for the address of a member it signs in (R09-10): count it verified.
+        user.email_verified_at = datetime.now(UTC)
     # 0.9.0 (R09-02): SSO sessions defer MFA to the identity provider (auth_method=sso).
     issued = await issue_session(
         db_session,

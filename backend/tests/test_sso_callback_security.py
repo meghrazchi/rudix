@@ -514,6 +514,9 @@ async def test_inactive_user_and_missing_membership_are_refused(
     assert response.status_code == 403
     audits = await _audits(db_session, org.id, "auth.sso.callback.failed")
     assert audits[-1].metadata_json["reason"] == "membership_missing"
+    # A refused sign-in does not mark the outsider's address verified.
+    await db_session.refresh(outsider)
+    assert outsider.email_verified_at is None
 
 
 async def test_auto_provisioning_off_refuses_unknown_users(
