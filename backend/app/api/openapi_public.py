@@ -33,6 +33,9 @@ organisation header is needed. Keys are shown once; store them as secrets.
 Scopes: `documents:read` (list and read documents), `documents:write` (also upload and
 delete), `chat:write` (ask questions, list chat sessions and messages).
 
+An API key acts for the member who created it. Service-account tokens can read documents and
+their status; upload, delete, and chat need an API key (`403 CREDENTIAL_NOT_LINKED_TO_USER`).
+
 ## Pagination
 
 List endpoints take `limit` and either `offset` or `cursor`. A response with `next_cursor`
@@ -68,7 +71,9 @@ SECURITY_SCHEMES: dict[str, Any] = {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "svc_...",
-        "description": "Service-account token for a non-human integration.",
+        "description": (
+            "Service-account token for a non-human integration (document reads only in 0.9.0)."
+        ),
     },
 }
 

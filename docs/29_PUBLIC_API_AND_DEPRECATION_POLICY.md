@@ -53,7 +53,17 @@ so you never send an organisation header with them.
   Keys can be rotated and revoked there; a revoked or expired key answers `401`.
 - **Service-account tokens** (`svc_...`). For non-human integrations that should not be tied
   to a person: an admin creates a service account under *Admin -> Service accounts* and issues
-  tokens for it (`/admin/service-accounts`) with the same scopes.
+  tokens for it (`/admin/service-accounts`) with the same scopes. In `0.9.0` a service account
+  can **read** documents and their status (`GET /documents`, `GET /documents/{document_id}`,
+  `GET /documents/{document_id}/status`). Upload, delete, and every chat operation record the
+  user who acted, and a service account is not a user, so those answer `403` with the code
+  `CREDENTIAL_NOT_LINKED_TO_USER`; use an API key for them. The same applies to an API key
+  whose creator's account was deleted.
+
+An API key acts for the member who created it: documents it uploads name that member as the
+uploader, and its chat sessions are that member's sessions (they also appear in the member's
+web app, and `GET /chat/sessions` with the key lists the member's other sessions too). Create
+keys from a dedicated integration account when that matters.
 
 Scopes:
 
@@ -244,6 +254,7 @@ Specific codes (`backend/app/core/error_codes.py`):
 | `VERIFIED_ANSWER_NOT_FOUND` | Verified answer not found |
 | `WEBHOOK_NOT_FOUND` | Webhook not found |
 | `WORKFLOW_NOT_FOUND` | Workflow not found |
+| `CREDENTIAL_NOT_LINKED_TO_USER` | `403`, a service-account token (or an API key whose creator is gone) on upload, delete, or chat |
 | `FROM_MUST_BE_LESS_THAN_OR_EQUAL_TO_TO` | A `from` date is after the `to` date |
 | `PROFILE_ID_MUST_BE_A_VALID_UUID` | `profile_id` is not a UUID |
 | `SHARE_LINK_PASSWORD_REQUIRED` | A share link needs its password |

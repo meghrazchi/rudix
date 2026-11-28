@@ -30,7 +30,7 @@ from app.application.documents.workflows import (
     upload_document_workflow,
 )
 from app.auth.authorization_service import AuthorizationService
-from app.auth.credential_scopes import require_roles_or_scopes
+from app.auth.credential_scopes import require_roles_or_scopes, require_user_linked_credential
 from app.auth.dependencies import (
     get_current_principal,
     require_document_policy_access,
@@ -1631,7 +1631,11 @@ async def download_document(
 
 
 @router.delete(
-    "/{document_id}", response_model=DeleteDocumentResponse, status_code=status.HTTP_202_ACCEPTED
+    "/{document_id}",
+    response_model=DeleteDocumentResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    # R09-07: the audit row needs a users.id; service-account tokens answer 403, not 500.
+    dependencies=[Depends(require_user_linked_credential)],
 )
 async def delete_document_endpoint(
     request: Request,

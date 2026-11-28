@@ -46,6 +46,7 @@ def test_pinned_prometheus_client_version() -> None:
     assert version("prometheus-client") == "0.26.0"
 
 
+@pytest.mark.timeout(120)  # four child interpreters import the app; slow on a loaded host
 def test_compaction_keeps_totals_and_bounds_the_file_count(tmp_path: Path) -> None:
     for value in (1.0, 2.0, 5.0):
         _run_child(tmp_path, value)

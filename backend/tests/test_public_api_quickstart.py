@@ -33,7 +33,8 @@ from app.interfaces.http import documents as documents_api
 from app.models.document import Document, DocumentChunk
 from app.models.enums import OrganizationRole
 
-pytestmark = [pytest.mark.asyncio]
+# both_dialects: the PostgreSQL run enforces the users foreign keys the key's writes rely on.
+pytestmark = [pytest.mark.asyncio, pytest.mark.both_dialects]
 
 QUESTION = "How much annual leave is provided?"
 TEXT = "Employees receive twenty days of annual leave."

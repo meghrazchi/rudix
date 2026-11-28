@@ -2961,11 +2961,15 @@ Public operations are exported to `docs/api/openapi.public.json`
 - Deprecated in `0.9.0`: `POST /documents/upload-url` and
   `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
   2027-03-01, not before `1.0.0`).
-- API keys (`rudix_...`) and service-account tokens (`svc_...`) with the matching scope can
-  call `POST /documents/upload` (`documents:write`), `POST /chat` and
-  `POST /chat/query/stream` (`chat:write`), and the chat session routes (`chat:write`);
-  before `0.9.0` those role-checked routes answered `403` to every credential
-  (`app/auth/credential_scopes.py`). User tokens keep the role check.
+- API keys (`rudix_...`) with the matching scope can call `POST /documents/upload`
+  (`documents:write`), `POST /chat` and `POST /chat/query/stream` (`chat:write`), and the
+  chat session routes (`chat:write`), acting for the member who created the key; before
+  `0.9.0` those role-checked routes answered `403` to every credential
+  (`app/auth/credential_scopes.py`). User tokens keep the role check. These routes and
+  `DELETE /documents/{document_id}` record the acting user, so service-account tokens
+  (`svc_...`) and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`
+  (a service-account delete failed with `500` before); service accounts can still read
+  documents and their status.
 
 ## Rate limits
 

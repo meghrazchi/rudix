@@ -79,6 +79,11 @@ DETAIL_ERROR_CODES: dict[str, str] = {
     "Verified answer not found": "VERIFIED_ANSWER_NOT_FOUND",
     "Webhook not found": "WEBHOOK_NOT_FOUND",
     "Workflow not found": "WORKFLOW_NOT_FOUND",
+    # R09-07: a service-account token (or a creator-less API key) on a route that records
+    # the acting user (app/auth/credential_scopes.py).
+    "This credential is not linked to a user; use an API key created by an organisation member": (
+        "CREDENTIAL_NOT_LINKED_TO_USER"
+    ),
     "from must be less than or equal to to": "FROM_MUST_BE_LESS_THAN_OR_EQUAL_TO_TO",
     "profile_id must be a valid UUID": "PROFILE_ID_MUST_BE_A_VALID_UUID",
     # Chat routers (R05-01): session and answer share links.
