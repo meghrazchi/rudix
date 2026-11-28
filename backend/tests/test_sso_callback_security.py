@@ -48,7 +48,6 @@ from tests.saml_support import (
     to_b64,
 )
 
-pytestmark = pytest.mark.asyncio
 API = "/api/v1"
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 
