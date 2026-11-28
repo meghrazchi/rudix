@@ -3,7 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Planned (no package started)
+- `Status`: Implemented on `develop` (all nine packages merged; see section 12)
 - `Last Updated`: 2026-11-28
 - `Related Docs`: [V0_9_0_PRODUCT_COMPLETENESS.md](./V0_9_0_PRODUCT_COMPLETENESS.md),
   [V0_8_0_IMPLEMENTATION_PLAN.md](./V0_8_0_IMPLEMENTATION_PLAN.md),
@@ -296,11 +296,78 @@ chart render with every values file.
 - 2026-11-28: Initial version, written after checking the `0.9.0` spec against the code at
   `05e5b5c0`, with the owner's instruction to take the recommended option on each open
   decision and the fallback where none is recommended.
+- 2026-11-28: Status section after the integration check of all nine packages on `develop`.
 
 ## 12. Status
 
-- A3 (`R09-10`): SAML validation, SCIM conformance, and the `docs/30` matrix template are
-  implemented on `feat/v0.9.0-a3`; every identity-provider entry is "not yet verified"
-  (section 8, step 3). Gap: no independent signed SAML vector from another project's published
-  fixtures (for example `python3-saml`, `ruby-saml`) could be obtained offline; all signed
-  fixtures come from `backend/tests/saml_support.py`. Adding one is the first follow-up.
+Integration check on `develop` at `291c6632` plus the integration changes (branch
+`fix/v0.9.0-integration`), run on 2026-11-28 with placeholder settings as in CI (the test
+suite rebuilds settings without `.env`).
+
+### Merged
+
+All nine packages are on `develop`: S1, A1, A2, A3, B1, B2, C1, C2, D1. No `feat/v0.9.0-*`
+branch is left unmerged (`feat/v0.9.0-b1` is an ancestor of `develop`; the finished B1 work
+came from `feat/v0.9.0-b1-resume`). Migrations are the three from S1; no other package added
+one. Rich answers default on (`NEXT_PUBLIC_CHAT_RICH_ANSWERS=true`, C2 criteria recorded in
+`frontend/README.md`).
+
+### Checked here
+
+- Backend: `make lint` passes (ruff; mypy on 1,054 files); `make test` 7,485 passed, 510
+  skipped; `make test-cov` 7,485 passed, 510 skipped, coverage 83.87% (ratchet raised from
+  83.0 to 83.8); `pytest -m "isolation or guardrails or accuracy_smoke"` 120 passed, 30
+  skipped.
+- `make test-postgres` on a scratch database: 463 passed, 12 skipped (six need
+  `TEST_REDIS_URL`, no Redis here; two are SQLite-only fallbacks; four need
+  `TEST_MIGRATIONS_DATABASE_URL`). With `TEST_MIGRATIONS_DATABASE_URL` set,
+  `tests/test_migrations_0_9_0_pg.py` and `tests/test_rls_enforcement_pg.py` passed 24 of 24.
+- `alembic heads` reports one head, `20261129_0003`; `downgrade 20261128_0003` and
+  `upgrade head` pass on the scratch database. `make check-revisions` and
+  `check_migration_safety.py --all` (106 files) pass.
+- OpenAPI: `export_openapi.py --check ../frontend/openapi.json` and
+  `--public --check ../docs/api/openapi.public.json` pass.
+- `check_helm_chart.sh`, `check_compose_config.sh`, `check_observability_config.sh` pass.
+- `make audit` fails on the dev-only `virtualenv` 21.14.5 (13 advisories, unchanged since
+  `0.7.0`; `langfuse<3` caps `packaging`).
+- Frontend: format, typecheck and lint pass (0 errors, 2 older warnings); Vitest 3,123 passed
+  in 306 files with coverage 70.69% statements, 62.64% branches, 64.48% functions, 71.58%
+  lines (ratchets raised to 70.6, 62.6, 64.4, 71.5); `api:check` and
+  `api:check-handwritten` (76 modules) pass; `npm run build` passes,
+  `check-prerendered-routes.mjs` finds all 144 static routes, `check-bundle-budgets.mjs`
+  reports all 112 routes within budget (`/[locale]/product` 235.8 KB of 240, `/chat` 356.4 of
+  362); Playwright 448 passed (default Chromium projects, including route-gate with the mocked
+  account-recovery and MFA specs, and runtime-config).
+- No setting is defined twice across the `Settings` bases (632 fields), no metric name is
+  declared twice, no message file or OpenAPI document has a duplicate key, and
+  `.env.example` has no duplicate variable. Every package has one `docs/CHANGELOG.md` entry
+  (a stray blank line between B1 and A1 is removed); docs/README.md lists docs/29 and docs/30
+  once each; docs/12 has one section per package plus SSO and SCIM metrics (added here).
+
+### Open after the merge
+
+- Not run here: the `e2e-integration` suite (account recovery, MFA; real stack with the
+  capture mail overlay, CI only), Playwright extra-browser projects, the live Redis tests,
+  `promtool` and `kubeconform` (not installed), the stub-LLM accuracy smoke per candidate flag.
+- Known limitations reported by the packages and not changed here: the admin usage page does
+  not chart `account_funnel`; SSO JIT users are stored as `provisioned_by=manual`;
+  `GET /auth/sso/{org}/initiate` writes a token row per call without a rate limit; a SCIM
+  email change race answers 500 instead of 409; an MFA key mismatch answers 500; the SSO MFA
+  exemption follows the session across organisation switches; billing reconciliation can
+  stall behind more than 200 failing subscriptions and its event rows have no retention; 23
+  `label-content-name-mismatch` entries in `e2e/a11y-allowlist.json`; collections have no
+  API-key scope.
+- Upgrade action: staging and production with `AUTH_MFA_ENABLED=true` (default) refuse to
+  start without `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`; SSO
+  organisations without a stored IdP certificate answer `503 sso_certificate_missing` until it
+  is re-imported (docs/11, CHANGELOG).
+
+### Still to verify on staging
+
+Section 8 steps 1 to 7 and every item of section 9: Stripe test mode (subscribe, upgrade,
+cancel, failed payment, webhook replay), real email delivery with SPF/DKIM/DMARC, at least two
+identity providers for SAML and SCIM (every docs/30 entry is "not yet verified"; no
+independent signed SAML vector exists, all signed fixtures come from
+`backend/tests/saml_support.py`), `mfa_required` on a staging organisation, accuracy, safety
+and load gates per candidate flag before any quality-sensitive default flips, Sentry
+source maps and tunnel, and the invited-user journey end to end.

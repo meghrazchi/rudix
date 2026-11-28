@@ -1246,6 +1246,20 @@ clock drift), `recovery_code_used` spikes (users losing devices), and `policy_bl
 organisation turns `mfa_required` on. Structured logs `auth.mfa.*` and `auth.step_up.*` carry
 user and organisation ids only. No baseline exists yet.
 
+### SSO and SCIM metrics (0.9.0)
+
+`rudix_auth_sso_events_total{result,reason}` (`app/core/metrics_auth.py`): results `success`,
+`rejected`, `misconfigured`; `reason` is one of the fixed validation codes in `SSO_REASONS`
+(for example `saml_signature_invalid`, `saml_audience_mismatch`, `saml_replay`,
+`sso_certificate_missing`), any other value is recorded as `other`.
+`rudix_scim_requests_total{operation,result}`: operations `list`, `get`, `create`, `replace`,
+`patch`, `delete`, `auth` (refused tokens); results `success`, `client_error`, `conflict`,
+`not_found`, `unauthorized`. No user, organisation, or assertion label. Watch
+`misconfigured` (an organisation without a stored IdP certificate after the upgrade, docs/11),
+`saml_replay` and signature reasons (tampering or a rotated IdP key), and SCIM `unauthorized`
+(a revoked or leaked token). Audit events are listed in docs/22 section 9. No baseline exists
+yet.
+
 ### Metric fixes (0.9.0)
 
 The `0.8.0` open points on metrics (D1):

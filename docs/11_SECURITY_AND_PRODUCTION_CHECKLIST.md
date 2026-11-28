@@ -1218,7 +1218,7 @@ never document text.
 - [ ] App-auth password login does not auto-provision users in staging or
       production.
 - [ ] Error responses standardized.
-- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents.
+- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents (operator, 0.9.0).
 - [ ] Input validation with Pydantic.
 - [ ] Sentry integrated.
 - [ ] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input.

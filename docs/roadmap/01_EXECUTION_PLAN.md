@@ -4,7 +4,7 @@
 
 - `Owner`: Rudix maintainers
 - `Status`: Active
-- `Last Updated`: 2026-11-27
+- `Last Updated`: 2026-11-28
 - `Related Docs`: [../26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](../26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md),
   [00_AUDIT_BASELINE.md](./00_AUDIT_BASELINE.md)
 
@@ -27,7 +27,7 @@ The per-version specs say what to build. This document says how the work is run.
 | `0.6.0` | Ingestion and workers | Implemented on `develop` (all nine packages); staging checks pending. See the Status section of [V0_6_0_IMPLEMENTATION_PLAN.md](./V0_6_0_IMPLEMENTATION_PLAN.md). |
 | `0.7.0` | Frontend performance | Implemented on `develop` (all nine packages, no migrations); the `/documents` bundle budget fails and staging checks are pending. See the Status section of [V0_7_0_IMPLEMENTATION_PLAN.md](./V0_7_0_IMPLEMENTATION_PLAN.md). |
 | `0.8.0` | Production infrastructure | Implemented on `develop` (all nine packages, no migrations); provisioning, drills, load tests, and the CI-only config checks are pending. See the Status section of [V0_8_0_IMPLEMENTATION_PLAN.md](./V0_8_0_IMPLEMENTATION_PLAN.md). |
-| `0.9.0` | Product completeness | Planned: nine packages in five chains, three migrations in S1, decisions taken (Stripe behind a provider port and off by default, TOTP MFA, no self-serve signup, connector placeholders removed). See [V0_9_0_IMPLEMENTATION_PLAN.md](./V0_9_0_IMPLEMENTATION_PLAN.md). |
+| `0.9.0` | Product completeness | Implemented on `develop` (all nine packages, three migrations from S1); Stripe test mode, email delivery, identity-provider runs, the `e2e-integration` suite, and the staging gates for flag graduation are pending. See the Status section of [V0_9_0_IMPLEMENTATION_PLAN.md](./V0_9_0_IMPLEMENTATION_PLAN.md). |
 | `1.0.0` | See section 5 | Not started. |
 
 Measured on `develop` after `0.5.0`: backend coverage 79.7%; frontend coverage 64.9% statements,
@@ -36,8 +36,10 @@ frontend 65.1% statements, 58.5% branches, 59.1% functions, 66.0% lines. Measure
 `0.7.0` (backend without `.env`, as in CI): backend 82.46%; frontend 68.66% statements, 60.88%
 branches, 62.19% functions, 69.57% lines (ratchets raised to 82.4, 68.6, 60.8, 62.1, 69.5).
 Measured after `0.8.0` (same conditions): backend 83.01%; frontend 68.76% statements, 60.96%
-branches, 62.34% functions, 69.66% lines (ratchets raised to 83.0, 68.7, 60.9, 62.3, 69.6). CI
-fails when a figure drops.
+branches, 62.34% functions, 69.66% lines (ratchets raised to 83.0, 68.7, 60.9, 62.3, 69.6).
+Measured after `0.9.0` (same conditions): backend 83.87%; frontend 70.69% statements, 62.64%
+branches, 64.48% functions, 71.58% lines (ratchets raised to 83.8, 70.6, 62.6, 64.4, 71.5).
+CI fails when a figure drops.
 
 ## 3. Roles
 
@@ -183,3 +185,4 @@ Operational readiness needs an on-call rota and a completed restore drill.
 - 2026-11-28: `0.7.0` implemented on `develop`; coverage figures updated.
 - 2026-11-28: The `0.8.0` row points at its implementation plan.
 - 2026-11-28: The `0.9.0` row points at its implementation plan.
+- 2026-11-28: `0.9.0` implemented on `develop`; coverage figures updated.
