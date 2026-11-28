@@ -227,6 +227,16 @@ Current endpoint authorization:
 - `bots/slack/events` and `bots/teams/events`: public transport endpoints guarded by Slack signatures or Teams bearer secret when configured.
 - `documents/{document_id}`, `chat` `document_ids`, and `evaluations.document_id` are org-scoped; cross-org lookups return `404`.
 - Retrieval-side qdrant filters must include `organization_id` (see `app/domains/documents/services/qdrant_filters.py`).
+- Account recovery (0.9.0, A1): `POST /auth/forgot-password`, `POST /auth/resend-verification`
+  (always `202 {"accepted": true}`; the `auth.account.*` worker tasks mint the token and send the
+  mail), `POST /auth/reset-password`, `POST /auth/verify-email` (one `400
+  invalid_or_expired_token` for every unusable token). Settings in
+  `app/core/settings/account_security.py`: `AUTH_EMAIL_VERIFICATION_REQUIRED` (default `false`)
+  with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
+  `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
+- `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
+  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  development and test.
 
 ## DDD layout
 
@@ -497,6 +507,13 @@ The script `scripts/export_openapi.py` dumps the FastAPI OpenAPI schema to JSON 
 - The output depends on the installed FastAPI and Pydantic versions. Export from the environment `make install` creates, as CI does.
 
 To refresh the committed schema and types, run `npm run api:update-schema` in `frontend/`.
+
+Public document (R09-07, D1):
+
+- `--public [output]` exports only the operations `app/api/openapi_surface.py` classifies as `public`, with unreferenced components pruned and the integrator guide in `info.description` (authentication, pagination, errors, rate limits), the `ApiKey` (`rudix_...`) and `ServiceAccountToken` (`svc_...`) security schemes, a server template, the error envelope, and common error responses (`app/api/openapi_public.py`).
+- `--public --check PATH` compares the committed `docs/api/openapi.public.json`; CI runs it in the OpenAPI contract workflow. Regenerate with `.venv/bin/python scripts/export_openapi.py --public ../docs/api/openapi.public.json`, then the SDK types with `node scripts/generate-sdk-types.mjs` in `frontend/`.
+- Every route needs an audience (`public`, `internal`, `admin`; everything under `/api/v1/admin` is `admin`). A new route without one fails `tests/test_openapi_surface.py`: add it to `AUDIENCE_BY_ROUTE` (public routes are listed one by one) or rely on its tag in `AUDIENCE_BY_TAG`.
+- Deprecate a route with `**deprecated(since=..., sunset=..., link=...).route_kwargs()` from `app/core/deprecation.py` (headers, OpenAPI flag, metric). Only deprecated routes may answer `501` (`tests/test_no_501_outside_deprecated.py`). Policy: docs/29.
 
 ## Development commands
 
@@ -1358,6 +1375,45 @@ session). Every retention window defaults to keep. Details are in
 `verify`, and `--dry-run` on the subcommands that change data) converts a table to monthly
 partitions. It is an operator tool that is never run automatically. Rehearse every
 conversion on staging volume first.
+
+## Billing and payments (0.9.0, R09-03)
+
+Off by default: `BILLING_PROVIDER=none` keeps manual plans (quota policy) and usage-derived
+invoices exactly as before. `stripe` turns on one adapter behind the provider-neutral port in
+`app/domains/billing/providers/` (HTTPS calls with `httpx`, webhook signatures with
+`hmac`/`hashlib`, no SDK). API contract: docs/07 "Billing and payments"; security: docs/11
+"Payments"; metrics: docs/12 "Payments and webhooks (0.9.0)".
+
+- Layout: `providers/base.py` (port and dataclasses), `none_provider.py`, `stripe/client.py`
+  (Bearer key, pinned `Stripe-Version`, nested form encoding, `Idempotency-Key` on every POST,
+  `tenacity` retries for 429/5xx only, typed `PaymentProviderError`), `stripe/adapter.py`,
+  `stripe/webhook_signature.py` (pure), `factory.py`; services `usage_billing.py` (the earlier
+  behaviour), `plan_catalog.py`, `subscription_service.py` (commands), `billing_events.py`
+  (webhook and synthetic events), `plan_apply.py` (quota policy writes with change note
+  `billing:<plan_key>`), `plan_lookup.py` (`current_plan_key`, cached, `manual` without a
+  subscription); routes `interfaces/http/billing_subscription.py` and the public
+  `billing_webhooks.py`; beat tasks in `app/workers/billing_tasks.py`.
+- Settings (`app/core/settings/billing.py`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` (rotation), `STRIPE_API_BASE` (https in staging and
+  production), `STRIPE_API_VERSION` (`2024-06-20`), `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300,
+  30-900), `BILLING_GRACE_PERIOD_DAYS` (7, 0-60), `BILLING_FALLBACK_PLAN_KEY` (unset keeps
+  limits), `BILLING_RECONCILE_INTERVAL_SECONDS` (3600, 300-86400),
+  `BILLING_CHECKOUT_SUCCESS_PATH` / `_CANCEL_PATH` (paths on `FRONTEND_BASE_URL`),
+  `BILLING_PRORATION_BEHAVIOR` (`create_prorations`, `always_invoice`, `none`),
+  `BILLING_PROVIDER_TIMEOUT_SECONDS` (10). `stripe` refuses to start without the secret key and
+  webhook secret.
+- Plan catalogue: `python scripts/billing_plans.py import --file plans.json` (validates every
+  plan first: quota types, `stage_limits` booleans, price shapes; exit 2 on error, nothing
+  written), `export --file out.json`, `list`. Example: `scripts/billing_plans.example.json`.
+- Beat: `billing.reconcile_subscriptions` every `BILLING_RECONCILE_INTERVAL_SECONDS` (no-op
+  without a provider; synthetic event id `reconcile:<subscription>:<unix seconds>`, also syncs
+  the last 10 invoices) and `billing.enforce_grace_periods` hourly at minute 10 (fallback plan,
+  one `billing.grace_expired` audit record and one `billing_warning` email to owners and
+  billing admins per grace period; expired rows are read in keyset pages, so enforced rows
+  that stay `past_due` never hide newer expiries).
+- Tests run without a Stripe account: `tests/billing_support.py` has `FakeStripe` on
+  `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
+  adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
 
 ## Prometheus & Grafana Observability
 

@@ -141,6 +141,7 @@ dataStores: {}
 
 # owner: C1
 frontend:
+  existingSecret: rudix-ci-frontend-env
   podAnnotations:
     example.invalid/note: placeholder
   nodeSelector:
@@ -191,12 +192,14 @@ networkPolicy:
   allowFrontendToApi: true
   dataStores:
     - name: postgres
+      kind: postgres
       podSelector:
         example.invalid/app: postgres
       ports:
         - port: 5432
           protocol: TCP
     - name: redis
+      kind: redis
       namespace: data
       podSelector:
         example.invalid/app: redis

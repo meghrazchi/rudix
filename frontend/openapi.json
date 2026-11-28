@@ -1254,6 +1254,234 @@
         }
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Forgot Password",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Resend Verification",
+        "operationId": "resend_verification_api_v1_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Reset Password",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPolicyErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Verify Email",
+        "operationId": "verify_email_api_v1_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/webhooks/{provider}": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Receive a signed payment provider event",
+        "operationId": "receive_billing_webhook_api_v1_billing_webhooks__provider__post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingWebhookAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_signature, stale_timestamp, or invalid_payload."
+          },
+          "404": {
+            "description": "The provider is not the configured one."
+          },
+          "413": {
+            "description": "Body larger than 1 MiB."
+          },
+          "500": {
+            "description": "Processing failed; the event is marked failed for a retry."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload": {
       "post": {
         "tags": ["documents"],
@@ -1298,15 +1526,16 @@
         "tags": ["documents"],
         "summary": "Create Upload Url",
         "operationId": "create_upload_url_api_v1_documents_upload_url_post",
+        "deprecated": true,
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUploadUrlRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1330,7 +1559,12 @@
             }
           }
         },
-        "deprecated": true
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
+        }
       }
     },
     "/api/v1/documents": {
@@ -4498,6 +4732,12 @@
               }
             }
           }
+        },
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
         }
       }
     },
@@ -25425,6 +25665,371 @@
         }
       }
     },
+    "/api/v1/billing/plans": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "List Billing Plans",
+        "description": "Active catalogue plans; read from the database, never from the provider.",
+        "operationId": "list_billing_plans_api_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "Get Billing Subscription",
+        "operationId": "get_billing_subscription_api_v1_billing_subscription_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/checkout-session": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Create Checkout Session",
+        "description": "Start hosted Checkout; the client redirects to the returned ``https`` URL.",
+        "operationId": "create_checkout_session_api_v1_billing_checkout_session_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/preview-change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Preview Plan Change",
+        "operationId": "preview_plan_change_api_v1_billing_subscription_preview_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChangePreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_billing_subscription_change_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/cancel": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Cancel Subscription",
+        "description": "Cancel at the end of the period (default) or at once (``at_period_end: false``).",
+        "operationId": "cancel_subscription_api_v1_billing_subscription_cancel_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelSubscriptionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/resume": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Resume Subscription",
+        "operationId": "resume_subscription_api_v1_billing_subscription_resume_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
       "get": {
         "tags": ["bots"],
@@ -25968,7 +26573,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 128,
+                "maxLength": 1024,
                 "minLength": 8
               },
               {
@@ -26006,6 +26611,16 @@
               }
             ],
             "title": "Organization Name"
+          },
+          "existing_account": {
+            "type": "boolean",
+            "title": "Existing Account",
+            "default": false
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set",
+            "default": false
           }
         },
         "type": "object",
@@ -26026,6 +26641,58 @@
         "type": "object",
         "required": ["access_source", "count"],
         "title": "AccessSourceCountRow"
+      },
+      "AccountErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "AccountErrorBody",
+        "description": "The shared error envelope's ``error`` object (``docs/07`` \"Error format\")."
+      },
+      "AccountRequestAcceptedResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AccountRequestAcceptedResponse",
+        "description": "The same body for every email: known, unknown, inactive, or SSO-only."
       },
       "ActivationFunnelStepResponse": {
         "properties": {
@@ -26051,6 +26718,12 @@
               }
             ],
             "title": "Drop Off Rate"
+          },
+          "group": {
+            "type": "string",
+            "enum": ["activation", "account"],
+            "title": "Group",
+            "default": "activation"
           }
         },
         "type": "object",
@@ -31382,6 +32055,64 @@
         ],
         "title": "BenchmarkSuiteResponse"
       },
+      "BillingCatalogPlan": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/BillingPlanPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "purchasable_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/BillingInterval"
+            },
+            "type": "array",
+            "title": "Purchasable Intervals"
+          },
+          "quota_limits": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Quota Limits"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "display_name",
+          "prices",
+          "purchasable_intervals",
+          "quota_limits",
+          "stage_limits"
+        ],
+        "title": "BillingCatalogPlan"
+      },
       "BillingContact": {
         "properties": {
           "email": {
@@ -31633,6 +32364,11 @@
         "enum": ["7d", "30d", "90d", "billing_period"],
         "title": "BillingDateRange"
       },
+      "BillingInterval": {
+        "type": "string",
+        "enum": ["month", "year"],
+        "title": "BillingInterval"
+      },
       "BillingPlanInfo": {
         "properties": {
           "plan_name": {
@@ -31865,6 +32601,24 @@
         ],
         "title": "BillingPlanInfo"
       },
+      "BillingPlanPrice": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": ["interval", "amount_minor", "currency"],
+        "title": "BillingPlanPrice"
+      },
       "BillingPlanStatus": {
         "type": "string",
         "enum": [
@@ -31877,6 +32631,28 @@
           "unknown"
         ],
         "title": "BillingPlanStatus"
+      },
+      "BillingPlansResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/BillingCatalogPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "plans"],
+        "title": "BillingPlansResponse"
       },
       "BillingPortalSession": {
         "properties": {
@@ -31934,6 +32710,109 @@
         "type": "object",
         "required": ["resource", "label", "used", "limit", "unit"],
         "title": "BillingQuota"
+      },
+      "BillingSubscriptionInfo": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Start"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "grace_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "plan_name",
+          "status",
+          "interval",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "grace_until"
+        ],
+        "title": "BillingSubscriptionInfo"
+      },
+      "BillingSubscriptionResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingSubscriptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "subscription"],
+        "title": "BillingSubscriptionResponse"
       },
       "BillingUsageSummary": {
         "properties": {
@@ -32118,6 +32997,21 @@
           "failed_indexing_jobs"
         ],
         "title": "BillingUsageSummary"
+      },
+      "BillingWebhookAck": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "title": "Received"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": ["received", "status"],
+        "title": "BillingWebhookAck"
       },
       "Body_sso_callback_api_v1_auth_sso__organization_id__callback_post": {
         "properties": {
@@ -33466,6 +34360,17 @@
         ],
         "title": "BundleSourceType"
       },
+      "CancelSubscriptionRequest": {
+        "properties": {
+          "at_period_end": {
+            "type": "boolean",
+            "title": "At Period End",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CancelSubscriptionRequest"
+      },
       "CapabilitySummary": {
         "properties": {
           "context_window": {
@@ -34129,7 +35034,18 @@
         },
         "type": "object",
         "required": ["document_id", "chunk_id"],
-        "title": "ChatCitationResponse"
+        "title": "ChatCitationResponse",
+        "examples": [
+          {
+            "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "citation_id": "1",
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "filename": "employee-handbook.pdf",
+            "page_number": 4,
+            "score": 0.91,
+            "text_snippet": "Employees receive twenty days of annual leave."
+          }
+        ]
       },
       "ChatConfidenceExplanationResponse": {
         "properties": {
@@ -35202,7 +36118,19 @@
         },
         "type": "object",
         "required": ["question"],
-        "title": "ChatQueryRequest"
+        "title": "ChatQueryRequest",
+        "examples": [
+          {
+            "question": "How many days of annual leave do employees get?"
+          },
+          {
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "document_ids": ["7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"],
+            "question": "Summarise the travel policy.",
+            "rerank": true,
+            "top_k": 5
+          }
+        ]
       },
       "ChatQueryResponse": {
         "properties": {
@@ -35384,7 +36312,61 @@
           "debug",
           "created_at"
         ],
-        "title": "ChatQueryResponse"
+        "title": "ChatQueryResponse",
+        "examples": [
+          {
+            "answer": "Employees receive twenty days of annual leave [1].",
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "citations": [
+              {
+                "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+                "citation_id": "1",
+                "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+                "filename": "employee-handbook.pdf",
+                "page_number": 4,
+                "score": 0.91,
+                "text_snippet": "Employees receive twenty days of annual leave."
+              }
+            ],
+            "confidence_category": "high",
+            "confidence_explanation": {
+              "average_similarity": 0.84,
+              "citation_coverage_score": 1.0,
+              "citation_support_score": 0.9,
+              "citation_validation_multiplier": 1.0,
+              "citation_validation_score": 1.0,
+              "no_context": false,
+              "not_found_penalty_multiplier": 1.0,
+              "not_found_signal": false,
+              "raw_score": 0.86,
+              "retrieval_agreement_score": 0.8,
+              "thresholds": {
+                "high": 0.75,
+                "medium": 0.5
+              },
+              "top_rerank_score": 0.88,
+              "top_similarity": 0.91,
+              "weights": {
+                "citations": 0.6,
+                "similarity": 0.4
+              }
+            },
+            "confidence_score": 0.86,
+            "created_at": "2026-11-28T10:16:00Z",
+            "debug": {
+              "latencies_ms": {
+                "generation": 910,
+                "retrieval": 42,
+                "total": 1003
+              },
+              "rerank_applied": true,
+              "retrieval_count": 8,
+              "selected_count": 3
+            },
+            "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+            "not_found": false
+          }
+        ]
       },
       "ChatSessionListResponse": {
         "properties": {
@@ -35824,6 +36806,39 @@
         "required": ["ticket", "expires_in"],
         "title": "ChatWsTicketResponse",
         "description": "Single-use handshake ticket for ``/chat/ws?ticket=`` (R02-10)."
+      },
+      "CheckoutSessionRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "CheckoutSessionRequest"
+      },
+      "CheckoutSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": ["session_id", "url"],
+        "title": "CheckoutSessionResponse"
       },
       "ChunkingPreviewChunkMeta": {
         "properties": {
@@ -42006,7 +43021,13 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DeleteDocumentResponse"
+        "title": "DeleteDocumentResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "delete_requested"
+          }
+        ]
       },
       "DeleteResponse": {
         "properties": {
@@ -44180,7 +45201,14 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DocumentStatusResponse"
+        "title": "DocumentStatusResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "indexed",
+            "updated_at": "2026-11-28T10:15:00Z"
+          }
+        ]
       },
       "DocumentTrustStatus": {
         "type": "string",
@@ -48107,6 +49135,19 @@
         "required": ["sync_run_id", "status", "message"],
         "title": "ForceFullResyncResponse"
       },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ForgotPasswordRequest"
+      },
       "FreshnessThresholdsResponse": {
         "properties": {
           "organization_id": {
@@ -50888,6 +51929,38 @@
         "type": "object",
         "required": ["domain"],
         "title": "InitiateDomainVerificationRequest"
+      },
+      "InvalidTokenError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "invalid_or_expired_token",
+            "title": "Code",
+            "default": "invalid_or_expired_token"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "InvalidTokenError",
+        "description": "``400`` body for every unusable token (unknown, expired, consumed, wrong purpose)."
+      },
+      "InvalidTokenErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/InvalidTokenError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "InvalidTokenErrorResponse",
+        "description": "The ``400`` response as served: the envelope, with the structured body in ``detail``."
       },
       "InviteTeamMemberRequest": {
         "properties": {
@@ -54573,6 +55646,57 @@
         ],
         "title": "OrganizationProfile"
       },
+      "PasswordPolicyError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "password_policy_failed",
+            "title": "Code",
+            "default": "password_policy_failed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "violations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "too_short",
+                "too_long",
+                "missing_character_classes",
+                "matches_email",
+                "breached"
+              ]
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": ["message", "violations"],
+        "title": "PasswordPolicyError",
+        "description": "``422`` body when the new password breaks the policy."
+      },
+      "PasswordPolicyErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PasswordPolicyError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "PasswordPolicyErrorResponse",
+        "description": "The ``422`` policy response as served: the envelope, with the body in ``detail``."
+      },
       "PatchFreshnessThresholdsRequest": {
         "properties": {
           "warn_stale_after_days": {
@@ -55458,6 +56582,69 @@
         "type": "object",
         "required": ["steps"],
         "title": "PipelineStepListResponse"
+      },
+      "PlanChangePreviewResponse": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount_due_minor": {
+            "type": "integer",
+            "title": "Amount Due Minor"
+          },
+          "proration_minor": {
+            "type": "integer",
+            "title": "Proration Minor"
+          },
+          "next_billing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Billing At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "interval",
+          "currency",
+          "amount_due_minor",
+          "proration_minor",
+          "next_billing_at"
+        ],
+        "title": "PlanChangePreviewResponse"
+      },
+      "PlanChangeRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanChangeRequest"
       },
       "PlannedToolSelection": {
         "properties": {
@@ -60486,6 +61673,50 @@
         "type": "object",
         "required": ["invitation_id", "resent"],
         "title": "ResendInvitationResponse"
+      },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ResendVerificationRequest"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": ["token", "new_password"],
+        "title": "ResetPasswordRequest"
+      },
+      "ResetPasswordResponse": {
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reset",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ResetPasswordResponse"
       },
       "ResetWindow": {
         "type": "string",
@@ -68466,7 +69697,19 @@
           "checksum",
           "message"
         ],
-        "title": "UploadDocumentResponse"
+        "title": "UploadDocumentResponse",
+        "examples": [
+          {
+            "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "collection_assigned": false,
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "duplicate_detected": false,
+            "filename": "employee-handbook.pdf",
+            "message": "Document uploaded and queued for processing.",
+            "queue_status": "queued",
+            "status": "uploaded"
+          }
+        ]
       },
       "UpsertCollectionPolicyOverrideRequest": {
         "properties": {
@@ -68971,6 +70214,13 @@
             },
             "type": "array",
             "title": "Funnel"
+          },
+          "account_funnel": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationFunnelStepResponse"
+            },
+            "type": "array",
+            "title": "Account Funnel"
           },
           "role_adoption_comparison": {
             "items": {
@@ -70326,6 +71576,31 @@
         "type": "object",
         "required": ["items", "total"],
         "title": "VerifiedAnswerVersionListResponse"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": ["token"],
+        "title": "VerifyEmailRequest"
+      },
+      "VerifyEmailResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "const": true,
+            "title": "Verified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "VerifyEmailResponse"
       },
       "VersionResponse": {
         "properties": {

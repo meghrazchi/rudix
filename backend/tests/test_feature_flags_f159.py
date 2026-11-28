@@ -490,30 +490,35 @@ async def test_require_feature_blocks_request_when_flag_disabled(
     ) -> dict:
         return {"ok": True}
 
+    # Restored afterwards: a leaked route would reach every later test of the app
+    # (openapi_surface classification, the public OpenAPI document).
+    routes_before = list(app.router.routes)
     app.include_router(test_router, prefix="/api/v1")
+    try:
+        monkeypatch.setattr(settings, "feature_enable_evaluations", True)
+        user, org = await _seed_principal(db_session, role=OrganizationRole.owner)
+        token = create_app_access_token(
+            subject=user.external_auth_id,
+            organization_id=str(org.id),
+            expires_in_seconds=600,
+        )
 
-    monkeypatch.setattr(settings, "feature_enable_evaluations", True)
-    user, org = await _seed_principal(db_session, role=OrganizationRole.owner)
-    token = create_app_access_token(
-        subject=user.external_auth_id,
-        organization_id=str(org.id),
-        expires_in_seconds=600,
-    )
+        # Disable via org override
+        await ff_client.put(
+            "/api/v1/admin/feature-flags/evaluations",
+            headers=_auth(token=token, organization_id=str(org.id)),
+            json={"enabled": False},
+        )
 
-    # Disable via org override
-    await ff_client.put(
-        "/api/v1/admin/feature-flags/evaluations",
-        headers=_auth(token=token, organization_id=str(org.id)),
-        json={"enabled": False},
-    )
-
-    # The guarded endpoint should now return 403
-    response = await ff_client.get(
-        "/api/v1/test-require-feature-evaluations",
-        headers=_auth(token=token, organization_id=str(org.id)),
-    )
-    assert response.status_code == 403
-    assert "evaluations" in response.json()["detail"]
+        # The guarded endpoint should now return 403
+        response = await ff_client.get(
+            "/api/v1/test-require-feature-evaluations",
+            headers=_auth(token=token, organization_id=str(org.id)),
+        )
+        assert response.status_code == 403
+        assert "evaluations" in response.json()["detail"]
+    finally:
+        app.router.routes[:] = routes_before
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,15 @@
+{
+  "id": "cs_test_PfakeCheckout",
+  "object": "checkout.session",
+  "cancel_url": "http://localhost:3000/settings?tab=billing&checkout=cancel",
+  "client_reference_id": "{{organization_id}}",
+  "customer": "cus_PfakeCustomer",
+  "livemode": false,
+  "metadata": {"organization_id": "{{organization_id}}", "plan_key": "team"},
+  "mode": "subscription",
+  "payment_status": "paid",
+  "status": "complete",
+  "subscription": "sub_1PfakeSubscription",
+  "success_url": "http://localhost:3000/settings?tab=billing&checkout=success",
+  "url": "https://checkout.stripe.com/c/pay/cs_test_PfakeCheckout"
+}

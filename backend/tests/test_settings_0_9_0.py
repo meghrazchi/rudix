@@ -21,7 +21,16 @@ TASKS = ("A1", "A2", "A3", "B1", "B2", "C1", "C2", "D1")
 
 
 def _fresh(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
-    for name in ("BILLING_PROVIDER", "AUTH_ONE_TIME_TOKEN_RETENTION_HOURS"):
+    for name in (
+        "BILLING_PROVIDER",
+        "AUTH_ONE_TIME_TOKEN_RETENTION_HOURS",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "AUTH_EMAIL_VERIFICATION_REQUIRED",
+        "AUTH_EMAIL_VERIFICATION_ENFORCED_FROM",
+        "EMAIL_PROVIDER",
+        "EMAIL_CAPTURE_DIR",
+    ):
         monkeypatch.delenv(name, raising=False)
     for key, value in {**SNAPSHOT_ENV, **env}.items():
         monkeypatch.setenv(key, value)
@@ -37,7 +46,17 @@ def test_defaults_keep_todays_behaviour(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _fresh(monkeypatch, BILLING_PROVIDER="stripe").billing_provider == "stripe"
+    # B1: stripe needs its secret key and webhook secret (placeholders here).
+    stripe = _fresh(
+        monkeypatch,
+        BILLING_PROVIDER="stripe",
+        STRIPE_SECRET_KEY="sk_test_placeholder",
+        STRIPE_WEBHOOK_SECRET="whsec_placeholder",
+    )
+    assert stripe.billing_provider == "stripe"
+    monkeypatch.delenv("STRIPE_SECRET_KEY")
+    with pytest.raises(ValidationError, match="STRIPE_SECRET_KEY"):
+        _fresh(monkeypatch, BILLING_PROVIDER="stripe")
     with pytest.raises(ValidationError):
         _fresh(monkeypatch, BILLING_PROVIDER="paypal")
     with pytest.raises(ValidationError):
@@ -46,7 +65,19 @@ def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_snapshot_has_the_product_completeness_section(monkeypatch: pytest.MonkeyPatch) -> None:
     section = _fresh(monkeypatch).sanitized_snapshot()["product_completeness"]
-    assert section == {"billing_provider": "none", "auth_one_time_token_retention_hours": 24}
+    assert section["billing_provider"] == "none"
+    assert section["auth_one_time_token_retention_hours"] == 24
+    # Later tasks add keys after their anchors: booleans and sanitized values only.
+    assert section["stripe_secret_key_set"] is False
+    assert "stripe_secret_key" not in section
+    # A1 (R09-01): values and booleans only.
+    assert section["auth_email_verification_required"] is False
+    assert section["auth_email_verification_enforced_from_set"] is False
+    assert section["auth_password_breach_check"] == "off"
+    assert section["auth_password_breach_list_path_set"] is False
+    assert section["email_capture_dir_set"] is False
+    assert section["tracing_propagate_to_hosts_set"] is False
+    assert section["worker_metrics_compact_dead_files"] is True
     source = (BACKEND_DIR / "app/core/settings/snapshot.py").read_text()
     for task in TASKS:
         assert f"# anchor: v090-{task}" in source
@@ -102,3 +133,72 @@ def test_module_anchors_exist() -> None:
     for task in ("S1", "A1", "B1", "D1"):
         assert celery.count(f"# anchor: v090-{task}\n") == 3
     assert "# v090-A1" in (BACKEND_DIR / "app/workers/account_tasks.py").read_text()
+
+
+# ── A1 (R09-01) ─────────────────────────────────────────────────────────────────
+
+
+def test_a1_defaults_keep_todays_behaviour(monkeypatch: pytest.MonkeyPatch) -> None:
+    loaded = _fresh(monkeypatch)
+    assert loaded.auth_email_verification_required is False
+    assert loaded.auth_email_verification_enforced_from is None
+    assert loaded.auth_email_verification_token_ttl_seconds == 86400
+    assert loaded.auth_password_reset_token_ttl_seconds == 1800
+    assert loaded.auth_password_min_length == 8
+    assert loaded.auth_password_max_length == 128
+    assert loaded.auth_password_required_character_classes == 0
+    assert loaded.auth_password_breach_check == "off"
+    assert loaded.auth_password_breach_list_path is None
+    assert loaded.rate_limit_auth_recovery_ip_requests == 10
+    assert loaded.rate_limit_auth_recovery_email_requests == 3
+    assert loaded.rate_limit_auth_recovery_window_seconds == 3600
+    assert loaded.rate_limit_auth_invitation_accept_ip_requests == 20
+
+
+def test_a1_verification_requires_an_enforcement_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValidationError, match="AUTH_EMAIL_VERIFICATION_ENFORCED_FROM"):
+        _fresh(monkeypatch, AUTH_EMAIL_VERIFICATION_REQUIRED="true")
+    loaded = _fresh(
+        monkeypatch,
+        AUTH_EMAIL_VERIFICATION_REQUIRED="true",
+        AUTH_EMAIL_VERIFICATION_ENFORCED_FROM="2026-12-01T00:00:00Z",
+    )
+    assert loaded.auth_email_verification_enforced_from is not None
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("AUTH_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS", "299"),
+        ("AUTH_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS", "604801"),
+        ("AUTH_PASSWORD_RESET_TOKEN_TTL_SECONDS", "86401"),
+        ("AUTH_PASSWORD_MIN_LENGTH", "7"),
+        ("AUTH_PASSWORD_MAX_LENGTH", "15"),
+        ("AUTH_PASSWORD_REQUIRED_CHARACTER_CLASSES", "5"),
+        ("AUTH_PASSWORD_BREACH_CHECK", "online"),
+    ],
+)
+def test_a1_bounds(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
+    with pytest.raises(ValidationError):
+        _fresh(monkeypatch, **{name: value})
+
+
+def test_a1_min_length_must_not_exceed_max(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValidationError, match="AUTH_PASSWORD_MIN_LENGTH"):
+        _fresh(monkeypatch, AUTH_PASSWORD_MIN_LENGTH="64", AUTH_PASSWORD_MAX_LENGTH="32")
+
+
+def test_a1_capture_provider_only_in_development_and_test(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    loaded = _fresh(
+        monkeypatch, ENVIRONMENT="test", EMAIL_PROVIDER="capture", EMAIL_CAPTURE_DIR=str(tmp_path)
+    )
+    assert loaded.email_provider == "capture"
+    with pytest.raises(ValidationError, match="EMAIL_CAPTURE_DIR"):
+        _fresh(monkeypatch, ENVIRONMENT="test", EMAIL_PROVIDER="capture")
+    # Staging and production need https URLs first; check the A1 rule on its own.
+    for environment in ("staging", "production"):
+        loaded.environment = config_module.Environment(environment)
+        with pytest.raises(ValueError, match="EMAIL_PROVIDER=capture"):
+            account_security.validate_account_security(loaded)

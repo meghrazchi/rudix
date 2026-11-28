@@ -4,11 +4,13 @@
 # the default queue; a default-pool worker sets rudix_beat_heartbeat_timestamp_seconds
 # (multiprocess mode `max`) to the time it ran. A stale value means beat stopped scheduling
 # or no worker consumes the default queue. Runbook: docs/17 "Scheduled syncs never start".
+# 0.9.0 (D1): the gauge has the fixed label source="beat" and no sample before the first
+# heartbeat, so RudixBeatHeartbeatMissing (absent) can fire.
 groups:
   - name: rudix-beat
     rules:
       - alert: RudixBeatHeartbeatStale
-        expr: time() - max(rudix_beat_heartbeat_timestamp_seconds) > 300
+        expr: time() - max(rudix_beat_heartbeat_timestamp_seconds{source="beat"}) > 300
         for: 5m
         labels:
           severity: critical
@@ -19,7 +21,7 @@ groups:
           runbook: "docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md#scheduled-syncs-never-start"
 
       - alert: RudixBeatHeartbeatMissing
-        expr: absent(rudix_beat_heartbeat_timestamp_seconds) and on() (count(up{job="rudix-worker"} == 1) > 0)
+        expr: absent(rudix_beat_heartbeat_timestamp_seconds{source="beat"}) and on() (count(up{job="rudix-worker"} == 1) > 0)
         for: 15m
         labels:
           severity: warning

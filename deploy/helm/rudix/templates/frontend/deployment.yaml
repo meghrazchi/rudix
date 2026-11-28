@@ -19,7 +19,6 @@ spec:
       labels:
         {{- include "rudix.labels" $ctx | nindent 8 }}
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/frontend-config: {{ include (print $.Template.BasePath "/frontend-configmap.yaml") . | sha256sum }}
         {{- with $frontend.podAnnotations }}
         {{- toYaml . | nindent 8 }}
@@ -38,10 +37,15 @@ spec:
             - name: http
               containerPort: {{ int $frontend.port }}
               protocol: TCP
+          # D1 (0.9.0): only the frontend ConfigMap and, when set, frontend.existingSecret;
+          # never the backend ConfigMap or secrets.existingSecret.
           envFrom:
-            {{- include "rudix.envFrom" . | nindent 12 }}
             - configMapRef:
                 name: {{ include "rudix.frontendConfigMapName" . }}
+            {{- with $frontend.existingSecret }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
           env:
             # Kubernetes sets HOSTNAME to the pod name; the standalone server must bind to
             # every interface, not the pod hostname.

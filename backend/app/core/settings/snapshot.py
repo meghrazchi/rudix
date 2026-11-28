@@ -368,12 +368,52 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             "billing_provider": settings.billing_provider,
             "auth_one_time_token_retention_hours": settings.auth_one_time_token_retention_hours,
             # anchor: v090-A1
+            "auth_email_verification_required": settings.auth_email_verification_required,
+            "auth_email_verification_enforced_from_set": (
+                settings.auth_email_verification_enforced_from is not None
+            ),
+            "auth_email_verification_token_ttl_seconds": (
+                settings.auth_email_verification_token_ttl_seconds
+            ),
+            "auth_password_reset_token_ttl_seconds": settings.auth_password_reset_token_ttl_seconds,
+            "auth_password_min_length": settings.auth_password_min_length,
+            "auth_password_max_length": settings.auth_password_max_length,
+            "auth_password_required_character_classes": (
+                settings.auth_password_required_character_classes
+            ),
+            "auth_password_breach_check": settings.auth_password_breach_check,
+            "auth_password_breach_list_path_set": settings.auth_password_breach_list_path
+            is not None,
+            "rate_limit_auth_recovery_ip_requests": settings.rate_limit_auth_recovery_ip_requests,
+            "rate_limit_auth_recovery_email_requests": (
+                settings.rate_limit_auth_recovery_email_requests
+            ),
+            "rate_limit_auth_recovery_window_seconds": (
+                settings.rate_limit_auth_recovery_window_seconds
+            ),
+            "rate_limit_auth_invitation_accept_ip_requests": (
+                settings.rate_limit_auth_invitation_accept_ip_requests
+            ),
+            "email_capture_dir_set": settings.email_capture_dir is not None,
             # anchor: v090-A2
             # anchor: v090-A3
             # anchor: v090-B1
+            "stripe_secret_key_set": settings.stripe_secret_key is not None,
+            "stripe_webhook_secret_set": settings.stripe_webhook_secret is not None,
+            "stripe_webhook_secret_previous_set": (
+                settings.stripe_webhook_secret_previous is not None
+            ),
+            "stripe_api_version": settings.stripe_api_version,
+            "billing_webhook_tolerance_seconds": settings.billing_webhook_tolerance_seconds,
+            "billing_grace_period_days": settings.billing_grace_period_days,
+            "billing_fallback_plan_key_set": settings.billing_fallback_plan_key is not None,
+            "billing_reconcile_interval_seconds": settings.billing_reconcile_interval_seconds,
+            "billing_proration_behavior": settings.billing_proration_behavior,
             # anchor: v090-B2
             # anchor: v090-C1
             # anchor: v090-C2
             # anchor: v090-D1
+            "tracing_propagate_to_hosts_set": bool(settings.tracing_propagate_to_hosts.strip()),
+            "worker_metrics_compact_dead_files": settings.worker_metrics_compact_dead_files,
         },
     }

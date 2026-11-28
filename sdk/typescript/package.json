@@ -1,0 +1,13 @@
+{
+  "name": "@rudix/api-types",
+  "version": "0.1.0",
+  "description": "TypeScript types for the Rudix public API, generated from docs/api/openapi.public.json.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "private": true,
+  "types": "src/schema.d.ts",
+  "files": [
+    "src/schema.d.ts",
+    "README.md",
+    "LICENSE.md"
+  ]
+}

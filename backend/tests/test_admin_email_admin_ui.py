@@ -129,7 +129,12 @@ async def test_template_allowlist_excludes_base_and_gates_preview(
     db_session: AsyncSession,
 ) -> None:
     on_disk = sorted(path.name for path in _TEMPLATES_DIR.glob("*.html"))
-    assert sorted(EMAIL_TEMPLATE_ALLOWLIST) == [name for name in on_disk if name != "base.html"]
+    # base.html is the layout; the A1 account-recovery templates carry one-time links and are
+    # sent by the auth flows only, never previewed or test-sent from the admin console.
+    system_only = {"base.html", "password_changed.html", "password_reset.html", "verify_email.html"}
+    assert sorted(EMAIL_TEMPLATE_ALLOWLIST) == [name for name in on_disk if name not in system_only]
+    for name in system_only - {"base.html"}:
+        assert name not in EMAIL_TEMPLATE_ALLOWLIST
     user, org = await _seed_admin(db_session)
 
     listed = await email_client.get("/api/v1/admin/email/templates", headers=_headers(user, org))

@@ -48,6 +48,7 @@ from app.domains.admin.schemas.usage_adoption import (
     UsageAdoptionUserListResponse,
     UsageAdoptionUserRow,
 )
+from app.domains.admin.services.usage_adoption_account_funnel import get_account_funnel
 from app.models.answer_share import AnswerShare
 from app.models.chat import ChatMessage, ChatSession
 from app.models.citation import Citation
@@ -212,6 +213,9 @@ class UsageAdoptionService:
         funnel = await self.get_activation_funnel(
             session, organization_id=organization_id, filters=filters
         )
+        account_funnel = await self.get_account_funnel(
+            session, organization_id=organization_id, filters=filters
+        )
         role_adoption = await self._role_adoption_comparison(
             session, organization_id, from_dt, to_dt
         )
@@ -226,6 +230,7 @@ class UsageAdoptionService:
             questions_per_user=questions_per_user,
             feature_usage=feature_usage,
             funnel=funnel,
+            account_funnel=account_funnel,
             role_adoption_comparison=role_adoption,
             drop_off_points=drop_off_points,
             generated_at=datetime.now(tz=UTC),
@@ -238,12 +243,51 @@ class UsageAdoptionService:
         organization_id: UUID,
         filters: UsageAdoptionFilters,
     ) -> list[ActivationFunnelStepResponse]:
-        role_ids = await self._role_filtered_user_ids(session, organization_id, filters.role)
-        if role_ids is not None and not role_ids:
+        cohort_ids = await self._funnel_cohort_ids(session, organization_id, filters)
+        if cohort_ids is None:
             return [
                 ActivationFunnelStepResponse(step=key, label=label, users_reached=0)
                 for key, label in _FUNNEL_STEPS
             ]
+
+        reached_by_step = await self._step_reached_user_ids(session, organization_id)
+
+        steps: list[ActivationFunnelStepResponse] = []
+        previous_reached: int | None = None
+        for key, label in _FUNNEL_STEPS:
+            reached_ids = reached_by_step.get(key, set()) & cohort_ids
+            reached = len(reached_ids)
+            drop_off = None
+            if previous_reached is not None and previous_reached > 0:
+                drop_off = round((previous_reached - reached) / previous_reached, 4)
+            steps.append(
+                ActivationFunnelStepResponse(
+                    step=key, label=label, users_reached=reached, drop_off_rate=drop_off
+                )
+            )
+            previous_reached = reached
+        return steps
+
+    async def get_account_funnel(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        filters: UsageAdoptionFilters,
+    ) -> list[ActivationFunnelStepResponse]:
+        """Invited -> accepted -> verified -> first sign-in (0.9.0, A1), same cohort."""
+        cohort_ids = await self._funnel_cohort_ids(session, organization_id, filters)
+        return await get_account_funnel(
+            session, organization_id=organization_id, cohort_ids=cohort_ids or set()
+        )
+
+    async def _funnel_cohort_ids(
+        self, session: AsyncSession, organization_id: UUID, filters: UsageAdoptionFilters
+    ) -> set[UUID] | None:
+        """Members who joined in the window (after the role filter); ``None``: no role match."""
+        role_ids = await self._role_filtered_user_ids(session, organization_id, filters.role)
+        if role_ids is not None and not role_ids:
+            return None
 
         # Join through OrganizationMember rather than filtering on User.organization_id:
         # that column is just a user's default/last-active org (see auth.py's
@@ -266,24 +310,7 @@ class UsageAdoptionService:
         cohort_ids = {user_id for user_id, _ in cohort_rows}
         if role_ids is not None:
             cohort_ids &= role_ids
-
-        reached_by_step = await self._step_reached_user_ids(session, organization_id)
-
-        steps: list[ActivationFunnelStepResponse] = []
-        previous_reached: int | None = None
-        for key, label in _FUNNEL_STEPS:
-            reached_ids = reached_by_step.get(key, set()) & cohort_ids
-            reached = len(reached_ids)
-            drop_off = None
-            if previous_reached is not None and previous_reached > 0:
-                drop_off = round((previous_reached - reached) / previous_reached, 4)
-            steps.append(
-                ActivationFunnelStepResponse(
-                    step=key, label=label, users_reached=reached, drop_off_rate=drop_off
-                )
-            )
-            previous_reached = reached
-        return steps
+        return cohort_ids
 
     async def list_users(
         self,

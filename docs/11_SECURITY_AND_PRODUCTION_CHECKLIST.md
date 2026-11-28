@@ -122,6 +122,39 @@ WebSocket chat (`/chat/ws`):
 - Uvicorn loggers mask `token`, `ticket`, and `access_token` query values. Make sure reverse proxies
   also avoid logging query strings for `/api/v1/chat/ws`.
 
+### Account recovery and email verification (0.9.0)
+
+- Enumeration: `forgot-password` and `resend-verification` answer `202 {"accepted": true}` for
+  every address and only enqueue; the worker decides whether to send. Login verifies the
+  submitted password against a dummy Argon2 hash when the address is unknown or has no
+  password, so its timing does not reveal an account. Rate-limit keys hold the SHA-256 of the
+  address, never the address.
+- Tokens: issued by the one-time token service (32 random bytes, only the SHA-256 stored),
+  single-use (conditional consume), short-lived (`AUTH_PASSWORD_RESET_TOKEN_TTL_SECONDS`
+  default 30 minutes, `AUTH_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS` default 24 hours). A new link
+  revokes the older links of the same purpose; a reset revokes every session and every other
+  reset token of the user. Every invalid token gets one `400` body.
+- Links carry the token in the URL fragment (`#token=`): browsers never send it to a server or
+  in `Referer`, and the pages remove it from the address bar with `history.replaceState`. The
+  pages are `noindex` and disallowed in `robots.txt`.
+- Logging: the raw token exists only in the outgoing message, never in task arguments,
+  `FailedJob` rows, logs, email delivery logs, or token metadata. Account logs carry a
+  12-character email hash. The `capture` email provider (writes messages to disk) is refused
+  outside development and test.
+- Rate limits: `RATE_LIMIT_AUTH_RECOVERY_IP_REQUESTS` (10) and
+  `RATE_LIMIT_AUTH_RECOVERY_EMAIL_REQUESTS` (3) per `RATE_LIMIT_AUTH_RECOVERY_WINDOW_SECONDS`
+  (3600), plus the same per-address cap in the worker; invitation acceptance
+  `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` (20) per IP.
+- Password policy (`AUTH_PASSWORD_*`) on reset, invitation acceptance, and change-password;
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` checks the bundled common-password list (no network).
+  Accepting an invitation never replaces an existing password.
+- Verification enforcement (`AUTH_EMAIL_VERIFICATION_REQUIRED`) is off by default; users created
+  before `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` are grandfathered.
+- [ ] Configure SPF, DKIM, and DMARC for the sending domain, and send verification and reset
+  mail to a test mailbox before enabling a real provider (operator, 0.9.0)
+- [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0)
+
 ## Authorization
 
 Every document query must include:
@@ -523,6 +556,49 @@ When language-aware RAG is enabled:
 - Validate the supported language list (`en`, `de`, `es`, `fr`) before adding
   new languages to production.
 
+## Payments
+
+0.9.0 (B1, R09-03). Off by default (`BILLING_PROVIDER=none`).
+
+- No card data: checkout and payment methods live on Stripe's hosted Checkout and Customer
+  Portal. Rudix stores provider ids, plan keys, statuses, invoice amounts, and hosted invoice
+  URLs only; the contact update never sends tax or payment fields. The client follows only
+  `https` checkout, portal, and invoice URLs.
+- Webhooks are unauthenticated and trusted only after the signature check on the raw body
+  (HMAC-SHA256, constant-time, current and previous secret) and a timestamp within
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (30-900, default 300). Bodies over 1 MiB are refused
+  before reading further. A malformed `Stripe-Signature` (including non-ASCII digits or
+  non-hex signatures) is `400 invalid_signature`, never a server error.
+- Replay and duplicates: events are deduplicated on `(provider, event_id)`, and concurrent
+  retries of a failed event are serialised by a row lock; events older than
+  the subscription's `last_event_created_at` are ignored, so a replayed old event cannot roll
+  state back. Organisation resolution prefers the stored customer mapping over event metadata;
+  a mismatch is refused (`org_mismatch`) and changes nothing. The tenant is bound before any
+  tenant-table write (strict RLS covered by a Postgres test). Invoice events never reopen a
+  canceled subscription: a late failed or paid invoice is recorded, the status stays
+  `canceled`, and the paid plan's limits are not restored.
+- No database transaction is open during a provider call (commands, contact, the checkout
+  webhook's subscription fetch, reconciliation), so a slow provider cannot hold pooled
+  connections or the webhook event's unique-index entry.
+- Keys: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_PREVIOUS` are
+  `SecretStr`, never logged, never in API responses, and appear in the settings snapshot only
+  as `*_set` booleans. Startup refuses `BILLING_PROVIDER=stripe` without the secret key and
+  webhook secret, and a non-https `STRIPE_API_BASE` in staging and production. Every POST to
+  the provider carries an organisation-namespaced `Idempotency-Key`; provider errors are mapped
+  to fixed codes without the provider's body.
+- Logs carry the event id, type, and result only, never payloads, amounts, or emails.
+- [ ] Create restricted Stripe keys for the deployment (test mode first) and store them in the
+  secret store, never in `.env` files in the repository (operator, 0.9.0).
+- [ ] Register the webhook endpoint `https://<api>/api/v1/billing/webhooks/stripe` for the
+  handled event types and set `STRIPE_WEBHOOK_SECRET`; rotate by moving the old secret to
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` until the new one is live (operator, 0.9.0).
+- [ ] Import the plan catalogue with `scripts/billing_plans.py import --file plans.json` using
+  the real price ids, and decide `BILLING_FALLBACK_PLAN_KEY` and `BILLING_GRACE_PERIOD_DAYS`
+  (operator, 0.9.0).
+- [ ] Provider test-mode covers subscribe, upgrade, cancel, failed payment, and webhook replay
+  (operator step 1 in `docs/roadmap/V0_9_0_IMPLEMENTATION_PLAN.md` section 8): not done; no
+  Stripe account exists, and the repository covers these flows with fakes only (operator, 0.9.0).
+
 ## Secrets
 
 Never commit:
@@ -831,6 +907,16 @@ Operator checklist:
   as logs (operator, 0.8.0).
 - [ ] Keep `TRACING_SAMPLE_RATIO` low (default `0.05`); raise it only for a bounded
   investigation (operator, 0.8.0).
+- Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
+  `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
+  `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
+  default; an entry starting with `.` matches subdomains). LLM providers, webhook receivers,
+  connectors, and email APIs receive none, and a caller-set `traceparent` is removed for them
+  (`app/core/tracing_propagation.py`, `tests/test_tracing_propagation.py`). Client spans are
+  still recorded for every host. Before `0.9.0` every outbound host received `traceparent`.
+- [ ] Add a host to `TRACING_PROPAGATE_TO_HOSTS` only when it is an internal service whose
+  traces you collect (a sidecar, an internal gateway); never a third-party API
+  (operator, 0.9.0).
 
 ## Logging safety
 
@@ -1061,6 +1147,7 @@ never document text.
 - [ ] App-auth password login does not auto-provision users in staging or
       production.
 - [ ] Error responses standardized.
+- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents.
 - [ ] Input validation with Pydantic.
 - [ ] Sentry integrated.
 - [ ] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input.
@@ -1202,6 +1289,9 @@ never document text.
 - [ ] Kubernetes: the `DATABASE_MIGRATION_URL` key exists in the existing Secret (schema owner) for the migrate hook Job; the application role in `DATABASE_URL` cannot alter the schema (operator, 0.8.0).
 - [ ] Kubernetes: releases are installed by image digest (`image.<name>.digest`), roll back with `helm rollback` (which never runs migrations or downgrades the database), and a deploy under load plus an API replica kill show zero failed requests on staging (operator, 0.8.0).
 - [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (operator, 0.8.0).
+- Kubernetes (D1, 0.9.0): the frontend Deployment reads only its own ConfigMap and, when set, `frontend.existingSecret`; it no longer receives the backend Secret (`secrets.existingSecret`) or the backend ConfigMap. A separate MCP host (`ingress.mcp.host` different from `ingress.api.host`) needs `ingress.mcp.tlsSecretName`; the render fails instead of reusing the API certificate. PgBouncer may reach only `networkPolicy.dataStores` entries with `kind: postgres`.
+- [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (operator, 0.9.0).
+- [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (operator, 0.9.0).
 
 ## Threat model diagram
 

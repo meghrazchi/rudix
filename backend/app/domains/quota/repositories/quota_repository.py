@@ -11,6 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.quotas import OrgQuotaChangeLog, OrgQuotaOverride, OrgQuotaPolicy, OrgQuotaUsage
 
+# Sentinel: an upsert that does not touch ``stage_limits`` (0.9.0).
+KEEP_STAGE_LIMITS: object = object()
+
 
 class QuotaRepository:
     # ------------------------------------------------------------------
@@ -35,10 +38,14 @@ class QuotaRepository:
         limits: dict,
         updated_by_id: UUID | None,
         bump_version: bool = True,
+        stage_limits: dict | object | None = KEEP_STAGE_LIMITS,
     ) -> OrgQuotaPolicy:
+        """``stage_limits`` is left as it is unless a value (``None`` included) is passed."""
         existing = await self.get_policy(db_session, organization_id=organization_id)
         if existing is not None:
             existing.limits = limits
+            if stage_limits is not KEEP_STAGE_LIMITS:
+                existing.stage_limits = stage_limits  # type: ignore[assignment]
             existing.updated_by_id = updated_by_id
             if bump_version:
                 existing.version = (existing.version or 1) + 1
@@ -51,6 +58,8 @@ class QuotaRepository:
             updated_by_id=updated_by_id,
             version=1,
         )
+        if stage_limits is not KEEP_STAGE_LIMITS:
+            policy.stage_limits = stage_limits  # type: ignore[assignment]
         db_session.add(policy)
         await db_session.flush()
         return policy

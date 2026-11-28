@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import OrgScope, get_or_load
 from app.core.config import settings
-from app.domains.quota.repositories.quota_repository import QuotaRepository
+from app.domains.quota.repositories.quota_repository import KEEP_STAGE_LIMITS, QuotaRepository
 from app.domains.quota.schemas.quota_schemas import (
     OrgQuotaDashboardResponse,
     QuotaCheckResult,
@@ -125,7 +125,10 @@ def _reset_window_expired(next_reset_at: datetime | None, now: datetime) -> bool
 
 
 def _policy_snapshot(policy: OrgQuotaPolicy) -> dict:
-    return {"limits": dict(policy.limits or {})}
+    snapshot: dict[str, Any] = {"limits": dict(policy.limits or {})}
+    if policy.stage_limits is not None:
+        snapshot["stage_limits"] = dict(policy.stage_limits)
+    return snapshot
 
 
 async def _current_seat_count(
@@ -233,14 +236,19 @@ async def upsert_policy_with_log(
     limits: dict,
     updated_by_id: UUID | None,
     change_note: str | None,
+    stage_limits: dict | object | None = KEEP_STAGE_LIMITS,
 ) -> OrgQuotaPolicy:
-    """Upsert org quota policy and append a change-log entry."""
+    """Upsert org quota policy and append a change-log entry.
+
+    ``stage_limits`` (0.9.0) is written only when passed; billing plan changes pass it.
+    """
     policy = await _repo.upsert_policy(
         db_session,
         organization_id=organization_id,
         limits=limits,
         updated_by_id=updated_by_id,
         bump_version=True,
+        stage_limits=stage_limits,
     )
     await _repo.create_change_log_entry(
         db_session,

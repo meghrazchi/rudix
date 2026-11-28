@@ -58,6 +58,12 @@ spec:
               value: "true"
             - name: WORKER_METRICS_PORT
               value: {{ int $.Values.metrics.workers.port | quote }}
+            {{- if $.Values.metrics.workers.multiprocess }}
+            # D1 (0.9.0): the multiprocess files live on their own size-limited emptyDir;
+            # the main process compacts dead children's files (WORKER_METRICS_COMPACT_DEAD_FILES).
+            - name: PROMETHEUS_MULTIPROC_DIR
+              value: {{ $.Values.metrics.workers.multiprocDir | quote }}
+            {{- end }}
             {{- end }}
           {{- $ping := printf "celery -A app.workers.celery_app:celery_app inspect ping -d %s@$HOSTNAME --timeout 10 >/dev/null" $name }}
           startupProbe:
@@ -84,7 +90,16 @@ spec:
             {{- include "rudix.containerSecurityContext" $ | nindent 12 }}
           volumeMounts:
             {{- include "rudix.tmpVolumeMount" $ | nindent 12 }}
+            {{- if and $.Values.metrics.enabled $.Values.metrics.workers.multiprocess }}
+            - name: metrics-multiproc
+              mountPath: {{ $.Values.metrics.workers.multiprocDir | quote }}
+            {{- end }}
       volumes:
         {{- include "rudix.tmpVolume" $ | nindent 8 }}
+        {{- if and $.Values.metrics.enabled $.Values.metrics.workers.multiprocess }}
+        - name: metrics-multiproc
+          emptyDir:
+            sizeLimit: {{ required "rudix: metrics.workers.multiprocDirSizeLimit is required" $.Values.metrics.workers.multiprocDirSizeLimit }}
+        {{- end }}
 {{- end }}
 {{- end }}

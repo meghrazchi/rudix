@@ -18,6 +18,9 @@
         "/[locale]/login",
         "/[locale]/contact",
         "/[locale]/accept-invite",
+        "/[locale]/forgot-password",
+        "/[locale]/reset-password",
+        "/[locale]/verify-email",
         "/[locale]/organization-onboarding",
         "/[locale]/sso/callback"
       ],

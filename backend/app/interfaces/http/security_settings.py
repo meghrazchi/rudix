@@ -22,6 +22,7 @@ from app.auth.session_repository import AuthSessionRepository
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.auth.services import password_policy
 from app.models.governance import OrganizationGovernancePolicy
 from app.models.org_sso_config import OrgSSOConfig
 from app.models.usage import AuditLog
@@ -377,15 +378,17 @@ async def change_password(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="New password and confirmation do not match.",
         )
-    if len(body.new_password) < 8:
+    # 0.9.0 (A1): the shared password policy; the length messages are unchanged.
+    violations = password_policy.validate(body.new_password, email=principal.email)
+    if "too_short" in violations:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="New password must be at least 8 characters.",
+            detail=f"New password must be at least {settings.auth_password_min_length} characters.",
         )
-    if len(body.new_password) > 128:
+    if "too_long" in violations:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="New password must not exceed 128 characters.",
+            detail=f"New password must not exceed {settings.auth_password_max_length} characters.",
         )
 
     user_uuid = UUID(principal.user_id)
@@ -393,6 +396,17 @@ async def change_password(
     user = row.scalar_one_or_none()
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    violations = password_policy.validate(body.new_password, email=user.email)
+    if violations:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "password_policy_failed",
+                "message": "New password does not meet the password policy.",
+                "violations": violations,
+                "policy": password_policy.policy_summary(),
+            },
+        )
 
     if not user.hashed_password or user.password_state == "unset":
         raise HTTPException(

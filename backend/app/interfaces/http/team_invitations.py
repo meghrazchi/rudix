@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -12,8 +13,10 @@ from app.auth.models import AuthenticatedPrincipal
 from app.auth.passwords import PasswordHashConfig, build_password_hasher, hash_password
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_auth import record_account_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.auth.services import password_policy
 from app.domains.team.repositories.invitations import InvitationRepository
 from app.domains.team.repositories.team import TeamRepository
 from app.domains.team.schemas.invitations import (
@@ -31,6 +34,7 @@ from app.domains.team.services.invitation_service import (
     invite_expires_at,
     is_token_expired,
 )
+from app.interfaces.http.auth_common import _enforce_auth_rate_limit, _ip_address_from_request
 from app.models.organization import Organization
 from app.models.organization_invitation import OrganizationInvitation
 from app.models.permissions import PermissionType
@@ -308,6 +312,12 @@ async def accept_invitation(
     payload: AcceptInvitationRequest,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AcceptInvitationResponse:
+    await _enforce_auth_rate_limit(
+        action="invitation_accept",
+        key_parts=[_ip_address_from_request(request) or "unknown"],
+        limit=settings.rate_limit_auth_invitation_accept_ip_requests,
+        window_seconds=settings.rate_limit_window_seconds,
+    )
     token_hash = hash_invite_token(payload.token)
     request_id_val = _request_id(request)
 
@@ -350,15 +360,31 @@ async def accept_invitation(
     )
     org_name = org_name_row.scalar_one_or_none()
 
-    if payload.password:
-        from datetime import UTC, datetime
-
+    # 0.9.0 (A1): never overwrite an active password; accept the membership only.
+    existing_account = user.hashed_password is not None
+    password_set = bool(payload.password) and not existing_account
+    if password_set and payload.password:
+        violations = password_policy.validate(payload.password, email=user.email)
+        if violations:
+            record_account_event("invitation_accepted", "failure")
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={
+                    "code": "password_policy_failed",
+                    "message": "The password does not meet the password policy.",
+                    "violations": violations,
+                    "policy": password_policy.policy_summary(),
+                },
+            )
         user.hashed_password = hash_password(payload.password, _password_hasher)
         user.password_state = "active"
         user.password_changed_at = datetime.now(UTC)
         user.failed_login_attempts = 0
         user.account_locked_at = None
         user.account_locked_until = None
+    # The invitation token arrived by email, which proves the mailbox.
+    if user.email_verified_at is None:
+        user.email_verified_at = datetime.now(UTC)
 
     await invitation_repository.mark_accepted(
         db_session,
@@ -374,7 +400,11 @@ async def accept_invitation(
         resource_type="organization_invitation",
         resource_id=inv.id,
         request_id=request_id_val,
-        metadata={"role": inv.role, "password_set": bool(payload.password)},
+        metadata={
+            "role": inv.role,
+            "password_set": password_set,
+            "existing_account": existing_account,
+        },
     )
     await db_session.commit()
 
@@ -382,11 +412,15 @@ async def accept_invitation(
         "team.invitation.accepted",
         organization_id=str(inv.organization_id),
         invitation_id=str(inv.id),
-        password_set=bool(payload.password),
+        password_set=password_set,
+        existing_account=existing_account,
     )
+    record_account_event("invitation_accepted", "success")
     return AcceptInvitationResponse(
         accepted=True,
         email=inv.email,
         role=inv.role,
         organization_name=org_name,
+        existing_account=existing_account,
+        password_set=password_set,
     )

@@ -476,6 +476,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Verification */
+        post: operations["resend_verification_api_v1_auth_resend_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Email */
+        post: operations["verify_email_api_v1_auth_verify_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/webhooks/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive a signed payment provider event */
+        post: operations["receive_billing_webhook_api_v1_billing_webhooks__provider__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/upload": {
         parameters: {
             query?: never;
@@ -7645,6 +7730,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Billing Plans
+         * @description Active catalogue plans; read from the database, never from the provider.
+         */
+        get: operations["list_billing_plans_api_v1_billing_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Subscription */
+        get: operations["get_billing_subscription_api_v1_billing_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/checkout-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Checkout Session
+         * @description Start hosted Checkout; the client redirects to the returned ``https`` URL.
+         */
+        post: operations["create_checkout_session_api_v1_billing_checkout_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/preview-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Plan Change */
+        post: operations["preview_plan_change_api_v1_billing_subscription_preview_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Plan */
+        post: operations["change_plan_api_v1_billing_subscription_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Subscription
+         * @description Cancel at the end of the period (default) or at once (``at_period_end: false``).
+         */
+        post: operations["cancel_subscription_api_v1_billing_subscription_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Subscription */
+        post: operations["resume_subscription_api_v1_billing_subscription_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
         parameters: {
             query?: never;
@@ -7852,6 +8065,16 @@ export interface components {
             role: string;
             /** Organization Name */
             organization_name: string | null;
+            /**
+             * Existing Account
+             * @default false
+             */
+            existing_account: boolean;
+            /**
+             * Password Set
+             * @default false
+             */
+            password_set: boolean;
         };
         /** AccessSourceCountRow */
         AccessSourceCountRow: {
@@ -7859,6 +8082,34 @@ export interface components {
             access_source: string;
             /** Count */
             count: number;
+        };
+        /**
+         * AccountErrorBody
+         * @description The shared error envelope's ``error`` object (``docs/07`` "Error format").
+         */
+        AccountErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AccountRequestAcceptedResponse
+         * @description The same body for every email: known, unknown, inactive, or SSO-only.
+         */
+        AccountRequestAcceptedResponse: {
+            /**
+             * Accepted
+             * @default true
+             * @constant
+             */
+            accepted: true;
         };
         /** ActivationFunnelStepResponse */
         ActivationFunnelStepResponse: {
@@ -7870,6 +8121,12 @@ export interface components {
             users_reached: number;
             /** Drop Off Rate */
             drop_off_rate?: number | null;
+            /**
+             * Group
+             * @default activation
+             * @enum {string}
+             */
+            group: "activation" | "account";
         };
         /** ActiveUsersPoint */
         ActiveUsersPoint: {
@@ -9709,6 +9966,27 @@ export interface components {
             /** Case Count */
             case_count: number;
         };
+        /** BillingCatalogPlan */
+        BillingCatalogPlan: {
+            /** Plan Key */
+            plan_key: string;
+            /** Display Name */
+            display_name: string;
+            /** Prices */
+            prices: components["schemas"]["BillingPlanPrice"][];
+            /** Purchasable Intervals */
+            purchasable_intervals: components["schemas"]["BillingInterval"][];
+            /** Quota Limits */
+            quota_limits: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Stage Limits */
+            stage_limits: {
+                [key: string]: boolean;
+            } | null;
+        };
         /** BillingContact */
         BillingContact: {
             /** Email */
@@ -9765,6 +10043,11 @@ export interface components {
          * @enum {string}
          */
         BillingDateRange: "7d" | "30d" | "90d" | "billing_period";
+        /**
+         * BillingInterval
+         * @enum {string}
+         */
+        BillingInterval: "month" | "year";
         /** BillingPlanInfo */
         BillingPlanInfo: {
             /** Plan Name */
@@ -9808,11 +10091,28 @@ export interface components {
             /** Can Cancel Plan */
             can_cancel_plan: boolean;
         };
+        /** BillingPlanPrice */
+        BillingPlanPrice: {
+            interval: components["schemas"]["BillingInterval"];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+        };
         /**
          * BillingPlanStatus
          * @enum {string}
          */
         BillingPlanStatus: "active" | "trialing" | "past_due" | "cancelled" | "free" | "self_hosted" | "unknown";
+        /** BillingPlansResponse */
+        BillingPlansResponse: {
+            /** Provider */
+            provider: string;
+            /** Payments Enabled */
+            payments_enabled: boolean;
+            /** Plans */
+            plans: components["schemas"]["BillingCatalogPlan"][];
+        };
         /** BillingPortalSession */
         BillingPortalSession: {
             /** Url */
@@ -9832,6 +10132,32 @@ export interface components {
             limit: number | null;
             /** Unit */
             unit: string;
+        };
+        /** BillingSubscriptionInfo */
+        BillingSubscriptionInfo: {
+            /** Plan Key */
+            plan_key: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Status */
+            status: string;
+            interval: components["schemas"]["BillingInterval"] | null;
+            /** Current Period Start */
+            current_period_start: string | null;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Grace Until */
+            grace_until: string | null;
+        };
+        /** BillingSubscriptionResponse */
+        BillingSubscriptionResponse: {
+            /** Provider */
+            provider: string;
+            /** Payments Enabled */
+            payments_enabled: boolean;
+            subscription: components["schemas"]["BillingSubscriptionInfo"] | null;
         };
         /** BillingUsageSummary */
         BillingUsageSummary: {
@@ -9867,6 +10193,13 @@ export interface components {
             connector_sync_jobs: number | null;
             /** Failed Indexing Jobs */
             failed_indexing_jobs: number | null;
+        };
+        /** BillingWebhookAck */
+        BillingWebhookAck: {
+            /** Received */
+            received: boolean;
+            /** Status */
+            status: string;
         };
         /** Body_sso_callback_api_v1_auth_sso__organization_id__callback_post */
         Body_sso_callback_api_v1_auth_sso__organization_id__callback_post: {
@@ -10351,6 +10684,14 @@ export interface components {
          * @enum {string}
          */
         BundleSourceType: "chat_message" | "document" | "connector_sync" | "evaluation_run" | "failed_job";
+        /** CancelSubscriptionRequest */
+        CancelSubscriptionRequest: {
+            /**
+             * At Period End
+             * @default true
+             */
+            at_period_end: boolean;
+        };
         /** CapabilitySummary */
         CapabilitySummary: {
             /** Context Window */
@@ -10415,7 +10756,18 @@ export interface components {
             /** Confirm New Password */
             confirm_new_password: string;
         };
-        /** ChatCitationResponse */
+        /**
+         * ChatCitationResponse
+         * @example {
+         *       "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *       "citation_id": "1",
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "filename": "employee-handbook.pdf",
+         *       "page_number": 4,
+         *       "score": 0.91,
+         *       "text_snippet": "Employees receive twenty days of annual leave."
+         *     }
+         */
         ChatCitationResponse: {
             /** Citation Id */
             citation_id?: string | null;
@@ -11037,7 +11389,21 @@ export interface components {
              */
             created_at: string;
         };
-        /** ChatQueryRequest */
+        /**
+         * ChatQueryRequest
+         * @example {
+         *       "question": "How many days of annual leave do employees get?"
+         *     }
+         * @example {
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "document_ids": [
+         *         "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"
+         *       ],
+         *       "question": "Summarise the travel policy.",
+         *       "rerank": true,
+         *       "top_k": 5
+         *     }
+         */
         ChatQueryRequest: {
             /** Question */
             question: string;
@@ -11060,7 +11426,61 @@ export interface components {
             /** Retrieval Strategy Override */
             retrieval_strategy_override?: string | null;
         };
-        /** ChatQueryResponse */
+        /**
+         * ChatQueryResponse
+         * @example {
+         *       "answer": "Employees receive twenty days of annual leave [1].",
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "citations": [
+         *         {
+         *           "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *           "citation_id": "1",
+         *           "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *           "filename": "employee-handbook.pdf",
+         *           "page_number": 4,
+         *           "score": 0.91,
+         *           "text_snippet": "Employees receive twenty days of annual leave."
+         *         }
+         *       ],
+         *       "confidence_category": "high",
+         *       "confidence_explanation": {
+         *         "average_similarity": 0.84,
+         *         "citation_coverage_score": 1,
+         *         "citation_support_score": 0.9,
+         *         "citation_validation_multiplier": 1,
+         *         "citation_validation_score": 1,
+         *         "no_context": false,
+         *         "not_found_penalty_multiplier": 1,
+         *         "not_found_signal": false,
+         *         "raw_score": 0.86,
+         *         "retrieval_agreement_score": 0.8,
+         *         "thresholds": {
+         *           "high": 0.75,
+         *           "medium": 0.5
+         *         },
+         *         "top_rerank_score": 0.88,
+         *         "top_similarity": 0.91,
+         *         "weights": {
+         *           "citations": 0.6,
+         *           "similarity": 0.4
+         *         }
+         *       },
+         *       "confidence_score": 0.86,
+         *       "created_at": "2026-11-28T10:16:00Z",
+         *       "debug": {
+         *         "latencies_ms": {
+         *           "generation": 910,
+         *           "retrieval": 42,
+         *           "total": 1003
+         *         },
+         *         "rerank_applied": true,
+         *         "retrieval_count": 8,
+         *         "selected_count": 3
+         *       },
+         *       "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+         *       "not_found": false
+         *     }
+         */
         ChatQueryResponse: {
             /** Chat Session Id */
             chat_session_id: string;
@@ -11310,6 +11730,20 @@ export interface components {
             ticket: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** CheckoutSessionRequest */
+        CheckoutSessionRequest: {
+            /** Plan Key */
+            plan_key: string;
+            /** @default month */
+            interval: components["schemas"]["BillingInterval"];
+        };
+        /** CheckoutSessionResponse */
+        CheckoutSessionResponse: {
+            /** Session Id */
+            session_id: string;
+            /** Url */
+            url: string;
         };
         /** ChunkingPreviewChunkMeta */
         ChunkingPreviewChunkMeta: {
@@ -13323,7 +13757,13 @@ export interface components {
             /** Archived */
             archived: boolean;
         };
-        /** DeleteDocumentResponse */
+        /**
+         * DeleteDocumentResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "delete_requested"
+         *     }
+         */
         DeleteDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -13914,7 +14354,14 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "uploaded" | "processing" | "indexed" | "failed" | "quarantined" | "blocked" | "delete_requested" | "deleting" | "deleted" | "retained_by_policy" | "pending_scan" | "infected" | "extraction_failed" | "ocr_applied" | "skipped" | "unsupported";
-        /** DocumentStatusResponse */
+        /**
+         * DocumentStatusResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "indexed",
+         *       "updated_at": "2026-11-28T10:15:00Z"
+         *     }
+         */
         DocumentStatusResponse: {
             /** Document Id */
             document_id: string;
@@ -15216,6 +15663,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Email */
+            email: string;
+        };
         /**
          * FreshnessThresholdsResponse
          * @description Current org freshness policy thresholds (defaults shown when no row exists).
@@ -16153,6 +16605,28 @@ export interface components {
         InitiateDomainVerificationRequest: {
             /** Domain */
             domain: string;
+        };
+        /**
+         * InvalidTokenError
+         * @description ``400`` body for every unusable token (unknown, expired, consumed, wrong purpose).
+         */
+        InvalidTokenError: {
+            /**
+             * Code
+             * @default invalid_or_expired_token
+             * @constant
+             */
+            code: "invalid_or_expired_token";
+            /** Message */
+            message: string;
+        };
+        /**
+         * InvalidTokenErrorResponse
+         * @description The ``400`` response as served: the envelope, with the structured body in ``detail``.
+         */
+        InvalidTokenErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["InvalidTokenError"];
         };
         /** InviteTeamMemberRequest */
         InviteTeamMemberRequest: {
@@ -17354,6 +17828,34 @@ export interface components {
             /** Plan */
             plan: string | null;
         };
+        /**
+         * PasswordPolicyError
+         * @description ``422`` body when the new password breaks the policy.
+         */
+        PasswordPolicyError: {
+            /**
+             * Code
+             * @default password_policy_failed
+             * @constant
+             */
+            code: "password_policy_failed";
+            /** Message */
+            message: string;
+            /** Violations */
+            violations: ("too_short" | "too_long" | "missing_character_classes" | "matches_email" | "breached")[];
+            /** Policy */
+            policy?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PasswordPolicyErrorResponse
+         * @description The ``422`` policy response as served: the envelope, with the body in ``detail``.
+         */
+        PasswordPolicyErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["PasswordPolicyError"];
+        };
         /** PatchFreshnessThresholdsRequest */
         PatchFreshnessThresholdsRequest: {
             /** Warn Stale After Days */
@@ -17637,6 +18139,27 @@ export interface components {
         PipelineStepListResponse: {
             /** Steps */
             steps: string[];
+        };
+        /** PlanChangePreviewResponse */
+        PlanChangePreviewResponse: {
+            /** Plan Key */
+            plan_key: string;
+            interval: components["schemas"]["BillingInterval"];
+            /** Currency */
+            currency: string;
+            /** Amount Due Minor */
+            amount_due_minor: number;
+            /** Proration Minor */
+            proration_minor: number;
+            /** Next Billing At */
+            next_billing_at: string | null;
+        };
+        /** PlanChangeRequest */
+        PlanChangeRequest: {
+            /** Plan Key */
+            plan_key: string;
+            /** @default month */
+            interval: components["schemas"]["BillingInterval"];
         };
         /** PlannedToolSelection */
         PlannedToolSelection: {
@@ -19522,6 +20045,27 @@ export interface components {
             invitation_id: string;
             /** Resent */
             resent: boolean;
+        };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /** Email */
+            email: string;
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** ResetPasswordResponse */
+        ResetPasswordResponse: {
+            /**
+             * Reset
+             * @default true
+             * @constant
+             */
+            reset: true;
         };
         /**
          * ResetWindow
@@ -22250,7 +22794,19 @@ export interface components {
             /** Verified Knowledge Card Id */
             verified_knowledge_card_id?: string | null;
         };
-        /** UploadDocumentResponse */
+        /**
+         * UploadDocumentResponse
+         * @example {
+         *       "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+         *       "collection_assigned": false,
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "duplicate_detected": false,
+         *       "filename": "employee-handbook.pdf",
+         *       "message": "Document uploaded and queued for processing.",
+         *       "queue_status": "queued",
+         *       "status": "uploaded"
+         *     }
+         */
         UploadDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -22422,6 +22978,8 @@ export interface components {
             };
             /** Funnel */
             funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
+            /** Account Funnel */
+            account_funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
             /** Role Adoption Comparison */
             role_adoption_comparison?: components["schemas"]["RoleAdoptionRow"][];
             /** Drop Off Points */
@@ -22972,6 +23530,20 @@ export interface components {
             items: components["schemas"]["VersionResponse"][];
             /** Total */
             total: number;
+        };
+        /** VerifyEmailRequest */
+        VerifyEmailRequest: {
+            /** Token */
+            token: string;
+        };
+        /** VerifyEmailResponse */
+        VerifyEmailResponse: {
+            /**
+             * Verified
+             * @default true
+             * @constant
+             */
+            verified: true;
         };
         /** VersionResponse */
         VersionResponse: {
@@ -24305,6 +24877,215 @@ export interface operations {
             };
             /** @description Per-client rate limit exceeded. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_api_v1_auth_resend_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordPolicyErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_email_api_v1_auth_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_billing_webhook_api_v1_billing_webhooks__provider__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingWebhookAck"];
+                };
+            };
+            /** @description invalid_signature, stale_timestamp, or invalid_payload. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The provider is not the configured one. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Body larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Processing failed; the event is marked failed for a retry. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -39590,6 +40371,355 @@ export interface operations {
             };
             /** @description Redis is not reachable (`realtime_unavailable`); keep polling. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_billing_plans_api_v1_billing_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingPlansResponse"];
+                };
+            };
+        };
+    };
+    get_billing_subscription_api_v1_billing_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+        };
+    };
+    create_checkout_session_api_v1_billing_checkout_session_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_plan_change_api_v1_billing_subscription_preview_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChangePreviewResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_plan_api_v1_billing_subscription_change_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_subscription_api_v1_billing_subscription_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelSubscriptionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resume_subscription_api_v1_billing_subscription_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

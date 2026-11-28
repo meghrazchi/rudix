@@ -10,6 +10,7 @@ introduced by this feature.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,8 @@ class ActivationFunnelStepResponse(BaseModel):
     label: str
     users_reached: int
     drop_off_rate: float | None = None
+    # 0.9.0 (A1), additive: "account" marks invited -> accepted -> verified -> first login.
+    group: Literal["activation", "account"] = "activation"
 
 
 class ActiveUsersPoint(BaseModel):
@@ -66,6 +69,7 @@ class UsageAdoptionChartsResponse(BaseModel):
     questions_per_user: list[QuestionsPerUserBucket] = Field(default_factory=list)
     feature_usage: dict[str, int] = Field(default_factory=dict)
     funnel: list[ActivationFunnelStepResponse] = Field(default_factory=list)
+    account_funnel: list[ActivationFunnelStepResponse] = Field(default_factory=list)
     role_adoption_comparison: list[RoleAdoptionRow] = Field(default_factory=list)
     drop_off_points: list[ActivationFunnelStepResponse] = Field(default_factory=list)
     generated_at: datetime

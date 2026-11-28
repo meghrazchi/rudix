@@ -71,13 +71,14 @@ targets:
     target: Ingestion of a 50-page text PDF to indexed, p95 90 s or less
     kind: latency
     metric: rudix_document_indexing_duration_seconds
-    selector: ""
+    selector: 'stage="total"'
     threshold_seconds: 90
     bucket_le: 120
     bucket_note: No 90 s bucket (60 and 120 exist); 120 s is the next boundary up. The
       histogram has no page-count label, so the rule covers every document type and size.
-      In 0.8.0 no code path calls record_document_indexing_job, so this series has no samples
-      until the staged ingestion pipeline observes it; the rule then needs no change.
+      Since 0.9.0 (D1) staged ingestion observes it; stage="total" is queued (upload, or the
+      reindex claim) to indexed, once per document run. The other stage values are single
+      stages and are not part of this target.
     objective: 0.95
     record_prefix: "slo:rudix_document_indexing_duration_seconds:slow_ratio_le120"
     burn_rate: {alert: RudixSloIngestionLatencyBurnRate, service: worker}
@@ -166,8 +167,9 @@ targets:
     selector: ""
     objective: 0.98
     record_prefix: "slo:rudix_document_indexing_jobs:failure_ratio"
-    note: RudixDocumentIndexingFailureRateHigh (alerts.yml) alerts on the same target. Like
-      the ingestion histogram, this counter has no caller in 0.8.0.
+    note: RudixDocumentIndexingFailureRateHigh (alerts.yml) alerts on the same target. Since
+      0.9.0 (D1) the counter is incremented once per terminal outcome (success when the
+      document moves to indexed, failed when it moves to failed); retries never count twice.
 
   - id: docs12_retrieval_hit_rate
     source: docs/12 Production SLOs

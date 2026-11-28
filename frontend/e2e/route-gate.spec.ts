@@ -182,7 +182,15 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
   });
 
   test("leaves public pages alone", async ({ request }) => {
-    for (const path of ["/en", "/en/pricing", "/en/login"]) {
+    for (const path of [
+      "/en",
+      "/en/pricing",
+      "/en/login",
+      "/en/forgot-password",
+      "/en/reset-password",
+      "/en/verify-email",
+      "/en/accept-invite",
+    ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(200);
     }

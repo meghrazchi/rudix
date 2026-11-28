@@ -122,6 +122,55 @@ With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /aut
 return `403` with `error.code = "csrf_origin_rejected"` when the `Origin` header is missing or
 not in `CORS_ORIGINS`. With `lax` or `strict` nothing changes.
 
+### Account verification and password reset (0.9.0)
+
+No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps redirecting to
+`/login`. Accounts come from invitations, SCIM, and SSO. All four routes are public (router
+`auth_account.py`, tag `auth-account`):
+
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `POST /auth/forgot-password` | `{email}` | `202 {"accepted": true}` | `422` malformed address, `429` rate limit |
+| `POST /auth/resend-verification` | `{email}` | `202 {"accepted": true}` | `422`, `429` |
+| `POST /auth/reset-password` | `{token, new_password}` | `200 {"reset": true}` | `400`, `422 password_policy_failed` |
+| `POST /auth/verify-email` | `{token}` | `200 {"verified": true}` | `400` |
+
+- The two mail routes answer the same `202` body for every address (known, unknown, inactive,
+  SSO-only, capped in the worker); they only rate-limit (per IP and per SHA-256 of the address)
+  and enqueue `auth.account.send_password_reset` / `auth.account.send_verification`. A broker
+  failure is logged and still answers `202`. `429` comes only from the limiter and is keyed the
+  same way for existing and unknown addresses (`error.code = "rate_limit_exceeded"`,
+  `Retry-After`, `details.retry_after_seconds`).
+- The worker sends a reset link only to active users with a password, and a verification link
+  only to active Rudix-provisioned users (`provisioned_by = manual`) whose address is not yet
+  verified; SSO and SCIM users count as verified. Links put the token in the fragment:
+  `{FRONTEND_BASE_URL}/reset-password#token=...` and `/verify-email#token=...`.
+- Every unusable token (unknown, expired, consumed, wrong purpose, deactivated user) answers
+  `400` with `detail = {"code": "invalid_or_expired_token", "message": ...}`.
+- `reset-password` checks the password policy before it consumes the token, so a rejected
+  password keeps the link usable: `422` with `detail = {"code": "password_policy_failed",
+  "violations": [...], "policy": {...}}`; codes `too_short`, `too_long`,
+  `missing_character_classes`, `matches_email`, `breached`. On success it sets the password,
+  clears the lockout counters, revokes every refresh session of the user (old access tokens
+  answer `401` too), revokes the user's other reset tokens, writes the audit event
+  `auth.password.reset.completed`, and queues the "password changed" security email.
+- `verify-email` sets `users.email_verified_at` and writes `auth.email.verified`.
+- Login: with `AUTH_EMAIL_VERIFICATION_REQUIRED=true`, a correct password for a manual user
+  created at or after `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` without a verified address answers
+  `403` with `detail.code = "email_not_verified"` (audit `auth.login.blocked`). Off by default.
+- `POST /team/invitations/accept` is rate-limited per IP
+  (`RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`), applies
+  the password policy (`422 password_policy_failed`), sets `email_verified_at`, and never
+  overwrites an existing password: the response adds `existing_account` and `password_set`.
+- `POST /security/change-password` applies the same policy; its messages for the length checks
+  are unchanged, other violations answer `422 password_policy_failed`.
+- `GET /admin/usage-adoption/funnel` appends the account steps `invited`,
+  `accepted_invitation`, `verified_email`, `first_login` with `group = "account"` (existing
+  steps carry `group = "activation"`); `GET /admin/usage-adoption/charts` adds
+  `account_funnel`. `verified_email` counts users with `email_verified_at` and every SSO- or
+  SCIM-provisioned user. The OpenAPI `400`/`422` models of these routes describe the served
+  envelope (`error` plus the structured body in `detail`).
+
 ## Error format
 
 Every error response (HTTP errors, request validation failures, and unhandled exceptions) uses
@@ -260,6 +309,85 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   `detail.code = "plan_limit_exceeded"` and safe metadata: `quota_type`, `current_value`,
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
   and `action`.
+
+## Billing and payments
+
+0.9.0 (B1, R09-03). One payment provider, Stripe, sits behind a provider-neutral port
+(`app/domains/billing/providers/`). `BILLING_PROVIDER=none` (the default) keeps the earlier
+behaviour exactly: plans are assigned by hand through the quota policy, invoices are derived
+from usage, and `POST /billing/portal-session` returns the app's own settings URL. Rudix never
+handles card data: customers pay on Stripe's hosted Checkout and manage payment methods in the
+hosted Customer Portal.
+
+Pinned Stripe API version: `STRIPE_API_VERSION=2024-06-20` (sent as `Stripe-Version` on every
+call). The proration preview uses `GET /v1/invoices/upcoming` and the subscription's
+`current_period_start`/`current_period_end`, both documented for that version; changing the
+pinned version needs those calls re-checked.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| `GET` | `/billing/plans` | `billing:view` | Active catalogue plans (`billing_plans`), display prices, `purchasable_intervals` for the configured provider; never calls the provider. |
+| `GET` | `/billing/subscription` | `billing:view` | `{provider, payments_enabled, subscription}`; `subscription` is `null` without a provider or a subscription. |
+| `POST` | `/billing/checkout-session` | `billing:manage` | Body `{plan_key, interval: "month"\|"year"}`; `Idempotency-Key` required. Returns `{session_id, url}`; `url` is always `https` (hosted Checkout). |
+| `POST` | `/billing/subscription/preview-change` | `billing:manage` | Body `{plan_key, interval}`; returns `currency`, `amount_due_minor`, `proration_minor`, `next_billing_at` (amounts in the currency's minor unit). |
+| `POST` | `/billing/subscription/change` | `billing:manage` | Body `{plan_key, interval}`; `Idempotency-Key` required; proration by `BILLING_PRORATION_BEHAVIOR`. Returns the subscription. |
+| `POST` | `/billing/subscription/cancel` | `billing:manage` | Optional body `{at_period_end: true}` (default); `false` cancels at once. Optional `Idempotency-Key`. |
+| `POST` | `/billing/subscription/resume` | `billing:manage` | Undo a cancel at period end. Optional `Idempotency-Key`. |
+| `POST` | `/billing/webhooks/{provider}` | none (signature) | Public; see the webhook contract below. |
+
+With a provider configured and a provider customer for the organisation, the existing routes
+change source: `GET /billing/plan` reports the subscription's plan, status, interval, and
+renewal date; `GET /billing/invoices` lists `billing_invoices` (amounts converted from minor
+units, `download_url` is the hosted invoice URL; drafts are hidden); `GET/PATCH /billing/contact`
+read and update the provider customer (name, email, address; `tax_id` and payment fields are
+never sent); `POST /billing/portal-session` returns a Customer Portal URL (the settings tab's
+**Manage payment method** action). Usage and quotas are
+always usage-derived.
+
+**Idempotency-Key.** 8-128 characters from `A-Z a-z 0-9 _ . : -`. Missing on checkout or change:
+`400 {"code": "idempotency_key_required"}`; malformed: `400 {"code": "invalid_idempotency_key"}`.
+The key is namespaced by organisation before it reaches the provider, so a retried request
+never creates a second checkout session or plan change.
+
+**Error codes.** `409 payments_not_configured` (provider `none`; never `501`),
+`409 subscription_exists` (checkout while a live subscription exists),
+`409 no_active_subscription`, `409 plan_unchanged`, `409 subscription_not_canceling`,
+`409 no_billing_customer`, `404 billing_plan_not_found` (unknown or inactive plan),
+`400 plan_interval_unavailable`, `400 provider_rejected`, `502 provider_unavailable`,
+`503 provider_rate_limited`. Provider response bodies are never returned or logged.
+
+**Webhook contract** (`POST /billing/webhooks/stripe`):
+
+- `404 unknown_billing_provider` unless the path names the configured provider.
+- The raw body (at most 1 MiB, else `413 payload_too_large`) is verified before it is parsed:
+  `Stripe-Signature` `t` and every `v1`, HMAC-SHA256 of `"{t}." + body` under
+  `STRIPE_WEBHOOK_SECRET` or `STRIPE_WEBHOOK_SECRET_PREVIOUS`, constant-time compare.
+  Failures answer `400 invalid_signature`; a timestamp more than
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300) away from now answers `400 stale_timestamp`; a signed
+  body that is not a readable event answers `400 invalid_payload`.
+- Every event is recorded once in `billing_webhook_events` (unique `provider, event_id`, payload
+  SHA-256 only). Answer `200 {"received": true, "status": ...}` with status `processed`,
+  `ignored` (unknown type, unresolved organisation, or older than the stored state),
+  `duplicate`, or `rejected` (the event names another organisation than the stored customer
+  mapping: recorded `failed` with `org_mismatch`).
+- `500 webhook_processing_failed` when processing fails; the event is marked `failed` and the
+  provider's retry processes it again. Concurrent retries of a `failed` event serialise on its row
+  (`SELECT ... FOR UPDATE`): one applies it, the other answers `duplicate`. A failure that
+  loses a race to a delivery that already finished the event leaves it `processed`.
+- Handled types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`,
+  `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
+
+**Effects.** An `active` or `trialing` subscription writes its plan's `quota_limits` and
+`stage_limits` to the organisation's quota policy with change note `billing:<plan_key>`
+(overrides are untouched; nothing is written when the policy already matches). A failed payment
+sets `past_due` and `grace_until = now + BILLING_GRACE_PERIOD_DAYS`; a paid invoice clears it.
+After the grace period, or when a subscription ends, `BILLING_FALLBACK_PLAN_KEY`'s limits apply
+(unset: limits stay). Invoice events on a `canceled` subscription only record the invoice; the
+subscription stays `canceled`. Beat task `billing.reconcile_subscriptions` re-reads
+subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed
+webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
+no local row and is not discovered). For `checkout.session.completed` the subscription is
+fetched from the provider before any database work, so a duplicate delivery repeats that read.
 
 ## Health
 
@@ -3020,6 +3148,37 @@ service leaves out stay out. Free-form payloads (`metadata`, event details) are
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.
 
+## Versioning and deprecation
+
+Since `0.9.0` (R09-07) every route has an audience in `backend/app/api/openapi_surface.py`:
+`public`, `internal`, or `admin` (everything under `/api/v1/admin`). An unclassified route
+fails `tests/test_openapi_surface.py`; a package that adds routes classifies them there.
+Public operations are exported to `docs/api/openapi.public.json`
+(`scripts/export_openapi.py --public`) and documented for integrators in
+`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`, with TypeScript types in `sdk/typescript/`.
+
+- `/api/v1` changes additively for public operations. A deprecated field or route keeps
+  working for at least one minor release, is not removed before `1.0.0`, is announced in
+  `docs/CHANGELOG.md`, and its `Sunset` date is at least 90 days after the announcement.
+- A deprecated route uses `app/core/deprecation.py`
+  (`**deprecated(since=..., sunset=..., link=...).route_kwargs()` on the decorator): OpenAPI
+  marks it `deprecated` with `x-deprecated-since` and `x-sunset`, every response (errors
+  included) carries `Deprecation: @<unix seconds>` (RFC 9745), `Sunset: <HTTP date>`
+  (RFC 8594) and `Link: <notes>; rel="deprecation"`, and
+  `rudix_deprecated_route_requests_total{route}` counts its use by route template.
+- Deprecated in `0.9.0`: `POST /documents/upload-url` and
+  `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
+  2027-03-01, not before `1.0.0`).
+- API keys (`rudix_...`) with the matching scope can call `POST /documents/upload`
+  (`documents:write`), `POST /chat` and `POST /chat/query/stream` (`chat:write`), and the
+  chat session routes (`chat:write`), acting for the member who created the key; before
+  `0.9.0` those role-checked routes answered `403` to every credential
+  (`app/auth/credential_scopes.py`). User tokens keep the role check. These routes and
+  `DELETE /documents/{document_id}` record the acting user, so service-account tokens
+  (`svc_...`) and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`
+  (a service-account delete failed with `500` before); service accounts can still read
+  documents and their status.
+
 ## Rate limits
 
 Recommended:
@@ -3097,3 +3256,5 @@ Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 | 415  | Unsupported file type         |
 | 429  | Rate limit exceeded           |
 | 500  | Internal error                |
+| 501  | Only deprecated scaffold routes (`Deprecation` and `Sunset` headers); `tests/test_no_501_outside_deprecated.py` fails on any other |
+| 503  | A dependency is unavailable (for example `object_storage_unavailable` for avatar upload without object storage, `501` before `0.9.0`) |

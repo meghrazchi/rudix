@@ -24,6 +24,7 @@ import { PlanCard } from "@/components/settings/billing/BillingPlanCard";
 import { UsageSummarySection } from "@/components/settings/billing/UsageSummarySection";
 import { QuotaSection } from "@/components/settings/billing/QuotaSection";
 import { InvoiceSection } from "@/components/settings/billing/InvoiceSection";
+import { PaymentsSection } from "@/components/settings/billing/PaymentsSection";
 import {
   BillingContactSection,
   BillingPortalFallback,
@@ -68,6 +69,8 @@ export function BillingSettingsTab() {
 
   return (
     <div className="space-y-6">
+      {/* Payments (0.9.0): renders nothing unless a payment provider is configured. */}
+      <PaymentsSection canManage={canManageBilling} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left column: Plan + Alerts + Contact */}
         <div className="space-y-6 lg:col-span-4">

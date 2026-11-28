@@ -382,6 +382,8 @@ export const queryKeys = {
     quotas: ["billing", "quotas"] as const,
     invoices: ["billing", "invoices"] as const,
     contact: ["billing", "contact"] as const,
+    plans: ["billing", "plans"] as const,
+    subscription: ["billing", "subscription"] as const,
   },
   metadata: {
     all: ["metadata"] as const,

@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UserProfilePage } from "@/components/user/UserProfilePage";
 import type { SessionState } from "@/lib/auth-session";
 import type { SettingsPreferences } from "@/lib/settings-preferences";
+import { ApiClientError } from "@/lib/api/errors";
 import type { ProfileCapabilities } from "@/lib/api/profile";
 
 const mockState = vi.hoisted(() => ({
@@ -413,6 +414,68 @@ describe("UserProfilePage", () => {
 
     expect(
       await screen.findByRole("button", { name: /upload photo/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains a 503 object_storage_unavailable avatar upload", async () => {
+    mockProfileApi.capabilities = {
+      ...mockProfileApi.capabilities,
+      avatarEnabled: true,
+    };
+    mockProfileApi.uploadAvatar.mockRejectedValue(
+      new ApiClientError({
+        status: 503,
+        code: "object_storage_unavailable",
+        message: "Object storage is not configured.",
+        details: null,
+        requestId: "req-1",
+        userMessage: "Service is unavailable.",
+        actionMessage: null,
+        retryable: true,
+      }),
+    );
+    const user = userEvent.setup();
+    renderTab();
+
+    await screen.findByRole("button", { name: /upload photo/i });
+    const png = new File([new Uint8Array([137, 80, 78, 71])], "a.png", {
+      type: "image/png",
+    });
+    await user.upload(screen.getByLabelText(/upload photo/i), png);
+
+    expect(
+      await screen.findByText(/avatar upload is not configured/i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the API message for other avatar upload errors", async () => {
+    mockProfileApi.capabilities = {
+      ...mockProfileApi.capabilities,
+      avatarEnabled: true,
+    };
+    mockProfileApi.uploadAvatar.mockRejectedValue(
+      new ApiClientError({
+        status: 413,
+        code: "content_too_large",
+        message: "too large",
+        details: null,
+        requestId: null,
+        userMessage: "The file is too large.",
+        actionMessage: null,
+        retryable: false,
+      }),
+    );
+    const user = userEvent.setup();
+    renderTab();
+
+    await screen.findByRole("button", { name: /upload photo/i });
+    const png = new File([new Uint8Array([137, 80, 78, 71])], "a.png", {
+      type: "image/png",
+    });
+    await user.upload(screen.getByLabelText(/upload photo/i), png);
+
+    expect(
+      await screen.findByText("The file is too large."),
     ).toBeInTheDocument();
   });
 
