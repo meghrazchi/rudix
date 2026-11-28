@@ -1,6 +1,6 @@
 // Legacy hand-rolled Sentry envelope client. Since 0.9.0 it runs only with
 // NEXT_PUBLIC_SENTRY_CLIENT=legacy (index.ts loads it on demand); the default
-// is the official SDK (sentry-sdk.ts). Removal is planned for 1.0.0. It posts
+// is the official SDK (sentry-sdk.ts). Deprecated 0.9.0, kept in 1.0.0, removal 1.1.0. It posts
 // to the DSN host and ignores NEXT_PUBLIC_SENTRY_TUNNEL.
 import {
   redactObservabilityRecord,

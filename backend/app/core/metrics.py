@@ -296,7 +296,7 @@ CHAT_QUOTA_DENIED_TOTAL = Counter(
     registry=registry,
 )
 
-# R05-01: one observation per chat pipeline stage run (CHAT_PIPELINE_V2); labels are the
+# R05-01: one observation per chat pipeline stage run (both transports); labels are the
 # fixed stage names, never request data.
 CHAT_STAGE_SECONDS = Histogram(
     "rudix_chat_stage_seconds",

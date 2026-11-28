@@ -337,8 +337,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - Compatibility: a session stored by 0.6.x in `localStorage["rudix.session.v1"]` is loaded
   once into memory (`NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`, default on) and removed after the
   first successful refresh or authenticated response, so signed-in users stay signed in across
-  the deploy. Its removal was planned for 0.8.0 and is deferred (V0_8_0 plan, section 10), so
-  the read stays on. Playwright specs still seed that key.
+  the deploy. It is kept in 1.0.0 and removed in 1.1.0 (docs/29 "Removed and kept in 1.0.0"):
+  no release was deployed, so users have had no transition, and Playwright specs still seed
+  that key.
 - The dev-only local fallback (`NEXT_PUBLIC_AUTH_LOCAL_FALLBACK=true` or
   `NEXT_PUBLIC_AUTH_DEFAULT_ACCESS_TOKEN`) has no refresh cookie and keeps a tab-scoped copy
   in `sessionStorage["rudix.session.dev.v1"]`.
@@ -756,7 +757,8 @@ package is not approved as a dependency.
   checks that no Sentry request happens and no SDK loads). With a DSN, the client named by
   `NEXT_PUBLIC_SENTRY_CLIENT` loads on first use: `sdk` (default) is
   `src/lib/observability/sentry-sdk.ts`, which imports `@sentry/browser`; `legacy` is the
-  previous hand-rolled envelope client (`sentry.ts`), kept for one release. Breadcrumbs
+  previous hand-rolled envelope client (`sentry.ts`; deprecated 0.9.0, kept in 1.0.0,
+  removal 1.1.0). Breadcrumbs
   added before the client is ready are queued (at most 50).
 - SDK settings: `dsn`, `environment` (`NEXT_PUBLIC_SENTRY_ENVIRONMENT`, else `NODE_ENV`),
   `release` (`NEXT_PUBLIC_SENTRY_RELEASE`), `sampleRate`

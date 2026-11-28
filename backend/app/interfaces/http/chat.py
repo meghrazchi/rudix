@@ -316,7 +316,8 @@ async def chat_websocket(
     """WebSocket chat endpoint (F277). Feature-flagged via FEATURE_CHAT_WEBSOCKET_ENABLED.
 
     Handshake auth (R02-10): ``?ticket=`` from POST /chat/ws-ticket, then an
-    ``Authorization`` header, then the deprecated ``?token=`` (off by default since 0.5.0).
+    ``Authorization`` header. ``token`` is still read only so a handshake that carries the
+    ``?token=`` removed in 1.0.0 fails with ``query_token_removed`` (close code 4401).
     """
     if not settings.feature_chat_websocket_enabled:
         await websocket.close(code=4503, reason="WebSocket chat is not enabled")

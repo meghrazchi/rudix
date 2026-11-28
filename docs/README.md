@@ -61,6 +61,7 @@ This repository keeps `README.md` at the root and all other documentation under 
 - [roadmap/V0_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V0_9_0_IMPLEMENTATION_PLAN.md) — Decisions taken, nine work packages in five chains, migration chain, shared-file anchors, contracts, operator steps, and staging-only exit criteria for `0.9.0`
 - [roadmap/V1_0_0_GENERAL_AVAILABILITY.md](./roadmap/V1_0_0_GENERAL_AVAILABILITY.md)
 - [roadmap/V1_0_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_0_0_IMPLEMENTATION_PLAN.md) — Decisions taken (removals and what is kept), nine work packages in five chains, two migrations, shared-file anchors, contracts, operator steps, and operator-only exit criteria for `1.0.0`
+- [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) — Performance sign-off results template for `1.0.0`: section 4.6 targets, 24-hour soak, failure injection (not yet measured)
 
 ## Setup and Operations
 

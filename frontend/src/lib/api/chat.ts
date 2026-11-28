@@ -334,19 +334,6 @@ export async function queryChat(
   });
 }
 
-export async function createChatMessage(
-  sessionId: string,
-  payload: ChatMessageRequest,
-): Promise<ChatMessageResponse> {
-  return apiRequest<ChatMessageResponse>(
-    `/chat/sessions/${encodeURIComponent(sessionId)}/messages`,
-    {
-      method: "POST",
-      json: payload,
-    },
-  );
-}
-
 export type ChatWsTicketResponse = Schemas["ChatWsTicketResponse"];
 
 /**

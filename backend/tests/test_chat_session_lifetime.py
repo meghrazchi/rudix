@@ -97,7 +97,6 @@ async def test_http_holds_no_connection_while_the_model_generates(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider(request_session=db_session)
     install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -118,7 +117,6 @@ async def test_websocket_holds_no_connection_while_the_model_generates(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider()
     install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -147,7 +145,6 @@ async def test_http_holds_no_connection_while_the_question_is_embedded(
 ) -> None:
     """The query embedding is a provider call too: the graph flag lookup that precedes it
     runs in its own short session, so no connection is held across it."""
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider()
     embed_provider = install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -166,7 +163,6 @@ async def test_websocket_holds_no_connection_while_the_question_is_embedded(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider()
     embed_provider = install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -216,7 +212,6 @@ async def test_http_generation_failure_leaves_no_chat_rows(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider(fail_kinds=frozenset({"answer"}))
     install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -230,7 +225,6 @@ async def test_websocket_generation_failure_leaves_no_chat_rows(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider(fail_kinds=frozenset({"answer"}))
     install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)
@@ -250,7 +244,6 @@ async def test_websocket_run_passes_under_strict_rls_with_the_orm_guard(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = ProbingChatProvider()
     install_providers(monkeypatch, provider)
     world = await _world(db_session, provider)

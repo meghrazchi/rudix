@@ -23,11 +23,18 @@ lists everything a deployment made from any earlier commit needs to do.
 
 <!-- v100-A3 cumulative -->
 <!-- v100-D1 -->
+- The performance sign-off (`R10-03`) is an operator step on the production topology:
+  [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) lists the
+  runs (`RUDIX_LOAD_PROFILE=target` and `soak`, `ci/load/failure_injection.py`) and holds no
+  result until they happen. The harness changes nothing in a deployment.
 <!-- v100-D2 -->
 
 ## Configuration changes
 
 <!-- v100-A1 -->
+- Delete `CHAT_WS_ALLOW_QUERY_TOKEN` and `CHAT_PIPELINE_V2` from every env file and secret
+  store. Both were removed in `1.0.0`; a value still set is ignored and logs the startup warning
+  `settings.removed_setting_present` (name only).
 <!-- v100-B1 -->
 <!-- v100-B2 -->
 <!-- v100-D2 -->
@@ -37,11 +44,33 @@ lists everything a deployment made from any earlier commit needs to do.
 
 <!-- v100-B1 -->
 <!-- v100-D1 -->
+- Data removal is optional, operator-run, and never part of the upgrade itself: no migration
+  and no scheduled task drops anything. After a backup
+  ([runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md)) you may drop a
+  pre-partition `<table>_legacy_<yyyymm>` table with
+  `scripts/partition_table.py drop-legacy` (docs/06, "Retention and partitioning") and retired
+  Qdrant generations with `scripts/vector_index.py drop-retired` (docs/27, "Reindex and alias
+  swap"). Both are dry runs by default, compare the old data with its replacement first, and
+  cannot be undone once confirmed. No partition conversion has run in any `0.x`, so most
+  deployments have no legacy table.
+- `drop-retired` (and the opt-in beat task behind `VECTOR_INDEX_AUTO_DROP_RETIRED`) now
+  refuses a retired generation unless the active one is verified, holds at least 98% of its
+  points (`--min-ratio`), and was written or activated after the retirement. The CLI exits 1
+  when it refuses a generation; scripts that ran it with `--yes` should check the exit code.
 <!-- v100-A3 cumulative -->
 
 ## Removed behaviour
 
 <!-- v100-A1 -->
+- `?token=` on `/chat/ws` is gone. Browsers already use `?ticket=` from `POST /chat/ws-ticket`;
+  non-browser WebSocket clients must send an `Authorization: Bearer <credential>` header. A
+  `?token=` handshake closes with `4401` (`query_token_removed`); watch
+  `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}` after the upgrade.
+- `CHAT_PIPELINE_V2` had no effect since `0.5.0`; nothing to replace.
+- Kept with a removal version (docs/29 "Removed and kept in 1.0.0"): the two `501` scaffolds
+  (`1.1.0`), the `detail` error alias (only in `/api/v2`), `NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`,
+  the seven `FEATURE_ENABLE_*` flags deprecated in `0.9.0`, `SSO_CALLBACK_TOKEN_IN_URL`, and
+  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (all `1.1.0`).
 <!-- v100-A2 -->
 <!-- v100-A3 cumulative -->
 

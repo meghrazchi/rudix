@@ -109,7 +109,8 @@ not `//`, no backslash, scheme, or control character); anything else becomes `/d
 The page validates `next` the same way. API clients still receive the session as JSON when
 they do not send a browser-form payload.
 
-Legacy: `SSO_CALLBACK_TOKEN_IN_URL=true` (kept for `0.9.0`, removed in `1.0.0`) adds the old
+Legacy: `SSO_CALLBACK_TOKEN_IN_URL=true` (deprecated `0.9.0`, kept in `1.0.0`, removal `1.1.0`)
+adds the old
 `access_token`, `user_id`, `email`, `role`, `organization_id`, `organization_name`, and
 `session_id` parameters; the page still parses them, moves the token into memory, and
 replaces the URL so the token leaves the address bar and the history entry (R07-09).
@@ -318,8 +319,9 @@ one envelope:
 - `error.details` carries structured detail: the validation error list for `422`, the structured
   object for dict details, otherwise `null`.
 - `detail` is a compatibility alias with exactly the value the API returned before the envelope
-  existed (string, validation list, or structured object). It is kept until `1.0.0`; new clients
-  should read `error`.
+  existed (string, validation list, or structured object). It is deprecated (`deprecated: true`
+  in the public document) and kept for all of `/api/v1`; it is removed only in `/api/v2`. New
+  clients should read `error`.
 - Response headers set by the failing handler (`WWW-Authenticate`, `Retry-After`,
   `X-RateLimit-*`) are preserved.
 - Unhandled exceptions return `500` with `INTERNAL_ERROR` and a generic message. Exception text and
@@ -1558,7 +1560,7 @@ Events include `chat.request.received`, `activity.step.update`, `retrieval.start
 Parity with `POST /chat` (shared code in `backend/app/application/chat/`):
 
 - The WebSocket always runs the same pipeline stages as `POST /chat` (since 0.5.0;
-  `CHAT_PIPELINE_V2` is deprecated and ignored): query rewriting, context packing, the grounded verifier (strict-mode refusals
+  `CHAT_PIPELINE_V2` was removed in 1.0.0): query rewriting, context packing, the grounded verifier (strict-mode refusals
   apply), tree search, freshness, OCR, table, and extraction-quality signals, and the AI
   response policy checks. The prompt template is resolved by the same rule (grounded
   questions only). `chat.completed` carries the same `ChatQueryResponse` as `POST /chat`.
@@ -1608,10 +1610,11 @@ The handshake is authenticated in this order (`backend/app/application/chat/ws_a
    HTTP (JWTs, `rudix_` API keys, `svc_` service-account tokens), and `X-Organization-Id` is
    honoured. API-key and service-account principals carry no role, so they still fail the role
    check (`4403`), the same as `POST /chat`.
-3. `?token=<access token>`: deprecated and off by default. Accepted only while
-   `CHAT_WS_ALLOW_QUERY_TOKEN=true` (default `true` in 0.2.0, `false` since 0.5.0, removed in
-   1.0.0). Each use logs `chat.ws.query_token_used` with the user and organisation ids only.
-   With the default, a `?token=` handshake closes with `4401`; clients use a ticket instead.
+
+`?token=<access token>` was removed in 1.0.0 (deprecated in 0.2.0, off by default since 0.5.0;
+`CHAT_WS_ALLOW_QUERY_TOKEN` no longer exists and a set value only logs a startup warning). A
+handshake that carries only `?token=` closes with `4401` and failure `query_token_removed`; the
+token is never validated. Browsers use `?ticket=`, other clients the `Authorization` header.
 
 Close codes: `4401` for any authentication failure (`Unauthorized`, or `Missing auth credentials`
 when nothing was sent), `4403` for a role that may not chat, `4429` for too many connections per
@@ -1791,7 +1794,7 @@ data: {"event":"generation.delta","request_id":"…","conversation_id":"…","me
 
 ### POST `/chat/sessions/{session_id}/messages`
 
-Deprecated (returns 501; removed in 1.0.0)
+Deprecated (returns 501; kept until its Sunset 2027-03-01, removal 1.1.0)
 
 Legacy ask-a-question contract. Use `POST /chat` instead; the shapes below are kept for reference only.
 
@@ -1828,7 +1831,7 @@ Response:
 
 Current behavior:
 
-- Endpoint validates authz and document access, then returns `501`. It is marked `deprecated` in OpenAPI and will be removed in `1.0.0`.
+- Endpoint validates authz and document access, then returns `501`. It is marked `deprecated` in OpenAPI and is removed in the first release after its Sunset (2027-03-01), planned as `1.1.0`.
 
 ## Prompt templates
 
@@ -3350,7 +3353,7 @@ Public operations are exported to `docs/api/openapi.public.json`
 `docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`, with TypeScript types in `sdk/typescript/`.
 
 - `/api/v1` changes additively for public operations. A deprecated field or route keeps
-  working for at least one minor release, is not removed before `1.0.0`, is announced in
+  working for at least one minor release, is not removed before its `Sunset`, is announced in
   `docs/CHANGELOG.md`, and its `Sunset` date is at least 90 days after the announcement.
 - A deprecated route uses `app/core/deprecation.py`
   (`**deprecated(since=..., sunset=..., link=...).route_kwargs()` on the decorator): OpenAPI
@@ -3360,7 +3363,7 @@ Public operations are exported to `docs/api/openapi.public.json`
   `rudix_deprecated_route_requests_total{route}` counts its use by route template.
 - Deprecated in `0.9.0`: `POST /documents/upload-url` and
   `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
-  2027-03-01, not before `1.0.0`).
+  2027-03-01; kept in `1.0.0`, removal `1.1.0`).
 - API keys (`rudix_...`) with the matching scope can call `POST /documents/upload`
   (`documents:write`), `POST /chat` and `POST /chat/query/stream` (`chat:write`), and the
   chat session routes (`chat:write`), acting for the member who created the key; before

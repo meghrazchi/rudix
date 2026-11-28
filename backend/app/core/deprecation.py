@@ -31,7 +31,8 @@ MIN_SUNSET_NOTICE_DAYS = 90
 # Where the notices live (docs/29, section "Deprecated routes"); a relative reference so no
 # deployment host is hard-coded.
 DEPRECATION_NOTES_LINK = "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
-# 0.9.0 announcement; Sunset at least MIN_SUNSET_NOTICE_DAYS later and not before 1.0.0.
+# 0.9.0 announcement; Sunset at least MIN_SUNSET_NOTICE_DAYS later. 1.0.0 keeps both
+# scaffolds until this Sunset; removal in the first release after it (1.1.0, docs/29).
 SCAFFOLD_ROUTES_DEPRECATED_SINCE = date(2026, 11, 28)
 SCAFFOLD_ROUTES_SUNSET = date(2027, 3, 1)
 

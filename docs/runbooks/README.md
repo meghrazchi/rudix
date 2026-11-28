@@ -28,6 +28,14 @@ reaper, the dead-letter queue, the quorum cut-over, and the vector index alias s
 [docs/27](../27_INGESTION_AND_WORKERS_RUNBOOK.md); rollback of a release is in
 [docs/14](../14_GITHUB_ACTIONS_CI_CD_PIPELINE.md).
 
+Optional data removal (R10-02), both dry runs by default and irreversible once confirmed, so
+take a backup first ([BACKUP_AND_RESTORE.md](./BACKUP_AND_RESTORE.md)):
+
+| Command | Removes | Procedure |
+|---|---|---|
+| `python scripts/partition_table.py drop-legacy <table> --legacy <table>_legacy_<yyyymm> [--confirm <legacy name>]` | the pre-partition copy kept by a conversion | [docs/06 "Retention and partitioning"](../06_DATABASE_SCHEMA.md#dropping-the-legacy-table-drop-legacy-r10-02) |
+| `python scripts/vector_index.py drop-retired [--min-ratio 0.98] [--yes]` | retired Qdrant generations past their grace period | [docs/27 "Reindex and alias swap"](../27_INGESTION_AND_WORKERS_RUNBOOK.md#reindex-and-alias-swap) |
+
 ## Format
 
 Every scenario runbook has the same four sections, in this order:
