@@ -124,9 +124,10 @@ from app.interfaces.http import auth_mfa, security_sessions, team_mfa  # noqa: E
 
 api_router.include_router(auth_mfa.public_router)
 # anchor: v090-A3
-from app.interfaces.http import auth_sso  # noqa: E402
+from app.interfaces.http import auth_sso, scim_discovery  # noqa: E402
 
 api_router.include_router(auth_sso.router)
+api_router.include_router(scim_discovery.router)
 # anchor: v090-B1
 api_router.include_router(billing_webhooks.router)
 # anchor: v090-B2
