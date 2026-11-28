@@ -323,6 +323,8 @@ export interface components {
             context_injection?: components["schemas"]["ContextInjectionRecord"];
             /** Stage Degradations */
             stage_degradations?: components["schemas"]["StageDegradationRecord"][];
+            /** Stage Skips */
+            stage_skips?: components["schemas"]["StageSkipRecord"][];
             /**
              * Generated At
              * Format: date-time
@@ -2815,6 +2817,24 @@ export interface components {
             reason: "deadline" | "budget" | "error";
             /** Action */
             action: string;
+        };
+        /**
+         * StageSkipRecord
+         * @description An optional stage the stage gate did not run (0.9.0, R09-09).
+         *
+         *     ``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over
+         *     flags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is
+         *     off), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,
+         *     not whether the stage would have applied to this question. Names and reasons only.
+         */
+        StageSkipRecord: {
+            /** Stage */
+            stage: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "plan_excluded" | "flag_off" | "profile_off";
         };
         /**
          * ToolOrchestrationRecord

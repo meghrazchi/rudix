@@ -26030,6 +26030,72 @@
         }
       }
     },
+    "/api/v1/admin/usage/stage-costs": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Get Usage Stage Costs",
+        "description": "Token and cost totals per ledger stage, and cost per answered question overall and\nper plan key, for chat runs in ``[from, to]`` (UTC days; default the last 30 days).",
+        "operationId": "get_usage_stage_costs_api_v1_admin_usage_stage_costs_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStageCostsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
       "get": {
         "tags": ["bots"],
@@ -30958,6 +31024,13 @@
             },
             "type": "array",
             "title": "Stage Degradations"
+          },
+          "stage_skips": {
+            "items": {
+              "$ref": "#/components/schemas/StageSkipRecord"
+            },
+            "type": "array",
+            "title": "Stage Skips"
           },
           "generated_at": {
             "type": "string",
@@ -55141,6 +55214,20 @@
             "type": "object",
             "title": "Limits"
           },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -56645,6 +56732,50 @@
         "type": "object",
         "required": ["plan_key"],
         "title": "PlanChangeRequest"
+      },
+      "PlanCostRow": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanCostRow",
+        "description": "Cost per answered question of one plan key (``unrecorded`` before 0.9.0)."
       },
       "PlannedToolSelection": {
         "properties": {
@@ -65540,6 +65671,49 @@
         "required": ["status", "count"],
         "title": "SourceStatusCount"
       },
+      "StageCostRow": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens",
+            "default": 0
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "default": false
+          },
+          "run_count": {
+            "type": "integer",
+            "title": "Run Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["stage"],
+        "title": "StageCostRow",
+        "description": "Totals of one token-ledger stage over the window (completed and cancelled runs)."
+      },
       "StageDegradationRecord": {
         "properties": {
           "stage": {
@@ -65560,6 +65734,23 @@
         "required": ["stage", "reason", "action"],
         "title": "StageDegradationRecord",
         "description": "An optional pipeline stage that was skipped or degraded (R05-04).\n\n``reason`` is ``deadline`` (the run's total deadline ran out), ``budget`` (the stage's\nown budget ran out) or ``error``. ``action`` names what the run did instead, for\nexample ``original_question``, ``vector_only``, ``original_order``, ``skipped``,\n``single_generation`` or ``answer_withheld``. Never carries request or document text."
+      },
+      "StageSkipRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["plan_excluded", "flag_off", "profile_off"],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["stage", "reason"],
+        "title": "StageSkipRecord",
+        "description": "An optional stage the stage gate did not run (0.9.0, R09-09).\n\n``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over\nflags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is\noff), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,\nnot whether the stage would have applied to this question. Names and reasons only."
       },
       "StaleByCollection": {
         "properties": {
@@ -68889,6 +69080,21 @@
               }
             ],
             "title": "Change Note"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits",
+            "description": "Optional chat stages the plan allows or excludes; omit to keep, null to allow all."
           }
         },
         "type": "object",
@@ -70673,6 +70879,78 @@
           "api_calls"
         ],
         "title": "UsageDashboardTotalsResponse"
+      },
+      "UsageStageCostsResponse": {
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "unrecorded_breakdown_count": {
+            "type": "integer",
+            "title": "Unrecorded Breakdown Count",
+            "default": 0
+          },
+          "total_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCostRow"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCostRow"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["organization_id", "from_date", "to_date"],
+        "title": "UsageStageCostsResponse"
       },
       "UsageSummaryPointResponse": {
         "properties": {

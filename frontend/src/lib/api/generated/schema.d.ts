@@ -7858,6 +7858,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/usage/stage-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage Stage Costs
+         * @description Token and cost totals per ledger stage, and cost per answered question overall and
+         *     per plan key, for chat runs in ``[from, to]`` (UTC days; default the last 30 days).
+         */
+        get: operations["get_usage_stage_costs_api_v1_admin_usage_stage_costs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
         parameters: {
             query?: never;
@@ -9605,6 +9626,8 @@ export interface components {
             context_injection?: components["schemas"]["ContextInjectionRecord"];
             /** Stage Degradations */
             stage_degradations?: components["schemas"]["StageDegradationRecord"][];
+            /** Stage Skips */
+            stage_skips?: components["schemas"]["StageSkipRecord"][];
             /**
              * Generated At
              * Format: date-time
@@ -17680,6 +17703,10 @@ export interface components {
             limits: {
                 [key: string]: unknown;
             };
+            /** Stage Limits */
+            stage_limits?: {
+                [key: string]: boolean;
+            } | null;
             /** Version */
             version: number;
             /** Updated By Id */
@@ -18160,6 +18187,28 @@ export interface components {
             plan_key: string;
             /** @default month */
             interval: components["schemas"]["BillingInterval"];
+        };
+        /**
+         * PlanCostRow
+         * @description Cost per answered question of one plan key (``unrecorded`` before 0.9.0).
+         */
+        PlanCostRow: {
+            /** Plan Key */
+            plan_key: string;
+            /**
+             * Question Count
+             * @default 0
+             */
+            question_count: number;
+            /**
+             * Cancelled Count
+             * @default 0
+             */
+            cancelled_count: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /** Cost Per Question Usd */
+            cost_per_question_usd?: number | null;
         };
         /** PlannedToolSelection */
         PlannedToolSelection: {
@@ -21584,6 +21633,36 @@ export interface components {
             count: number;
         };
         /**
+         * StageCostRow
+         * @description Totals of one token-ledger stage over the window (completed and cancelled runs).
+         */
+        StageCostRow: {
+            /** Stage */
+            stage: string;
+            /**
+             * Prompt Tokens
+             * @default 0
+             */
+            prompt_tokens: number;
+            /**
+             * Completion Tokens
+             * @default 0
+             */
+            completion_tokens: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /**
+             * Estimated
+             * @default false
+             */
+            estimated: boolean;
+            /**
+             * Run Count
+             * @default 0
+             */
+            run_count: number;
+        };
+        /**
          * StageDegradationRecord
          * @description An optional pipeline stage that was skipped or degraded (R05-04).
          *
@@ -21602,6 +21681,24 @@ export interface components {
             reason: "deadline" | "budget" | "error";
             /** Action */
             action: string;
+        };
+        /**
+         * StageSkipRecord
+         * @description An optional stage the stage gate did not run (0.9.0, R09-09).
+         *
+         *     ``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over
+         *     flags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is
+         *     off), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,
+         *     not whether the stage would have applied to this question. Names and reasons only.
+         */
+        StageSkipRecord: {
+            /** Stage */
+            stage: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "plan_excluded" | "flag_off" | "profile_off";
         };
         /** StaleByCollection */
         StaleByCollection: {
@@ -22628,6 +22725,13 @@ export interface components {
             agent_runs?: components["schemas"]["QuotaLimitConfig"] | null;
             /** Change Note */
             change_note?: string | null;
+            /**
+             * Stage Limits
+             * @description Optional chat stages the plan allows or excludes; omit to keep, null to allow all.
+             */
+            stage_limits?: {
+                [key: string]: boolean;
+            } | null;
         };
         /** UpdatePreferenceRequest */
         UpdatePreferenceRequest: {
@@ -23220,6 +23324,44 @@ export interface components {
             avg_latency_ms?: number | null;
             /** Latency Score */
             latency_score?: number | null;
+        };
+        /** UsageStageCostsResponse */
+        UsageStageCostsResponse: {
+            /** Organization Id */
+            organization_id: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Question Count
+             * @default 0
+             */
+            question_count: number;
+            /**
+             * Cancelled Count
+             * @default 0
+             */
+            cancelled_count: number;
+            /**
+             * Unrecorded Breakdown Count
+             * @default 0
+             */
+            unrecorded_breakdown_count: number;
+            /** Total Cost Usd */
+            total_cost_usd?: number | null;
+            /** Cost Per Question Usd */
+            cost_per_question_usd?: number | null;
+            /** Stages */
+            stages?: components["schemas"]["StageCostRow"][];
+            /** Plans */
+            plans?: components["schemas"]["PlanCostRow"][];
         };
         /** UsageSummaryPointResponse */
         UsageSummaryPointResponse: {
@@ -40724,6 +40866,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_usage_stage_costs_api_v1_admin_usage_stage_costs_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageStageCostsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

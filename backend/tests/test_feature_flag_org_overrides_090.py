@@ -137,6 +137,10 @@ async def _ask_with_override(
     await db_session.commit()
     outcome = await ask_http(client, world)
     assert "response" in outcome, outcome
+    if flag == "query_rewriting":
+        # The debug block reports the organisation-resolved flag.
+        expected = env_value if override is None else override
+        assert outcome["response"]["debug"]["query_rewriting_enabled"] is expected
     return probe()
 
 
