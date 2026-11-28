@@ -176,7 +176,11 @@
     "retrieval_parallel_timeout_ms": 8000
   },
   "frontend_base_url": "http://localhost:3000/",
-  "general_availability": {},
+  "general_availability": {
+    "status_page_probe_interval_seconds": 60,
+    "status_page_probe_stale_seconds": 300,
+    "status_page_probes_enabled": false
+  },
   "infrastructure": {
     "api_shutdown_drain_seconds": 0.0,
     "app_auth_secret_previous_set": false,

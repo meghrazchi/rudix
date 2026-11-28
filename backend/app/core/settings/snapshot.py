@@ -437,5 +437,8 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
         "general_availability": {
             # anchor: v100-B1
             # anchor: v100-D2
+            "status_page_probes_enabled": settings.status_page_probes_enabled,
+            "status_page_probe_interval_seconds": settings.status_page_probe_interval_seconds,
+            "status_page_probe_stale_seconds": settings.status_page_probe_stale_seconds,
         },
     }

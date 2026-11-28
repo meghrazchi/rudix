@@ -70,6 +70,7 @@ INCLUDE: list[str] = [
     # anchor: v090-D1
     # anchor: v100-B1
     # anchor: v100-D2
+    "app.workers.status_probe_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -133,6 +134,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # anchor: v090-D1
     # anchor: v100-B1
     # anchor: v100-D2
+    "ops.status_page.probe": _route(settings.celery_task_default_queue),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -217,6 +219,12 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     # anchor: v090-D1
     # anchor: v100-B1
     # anchor: v100-D2
+    # R10-05: the task is a no-op unless STATUS_PAGE_PROBES_ENABLED.
+    "ops-status-page-probe": {
+        "task": "ops.status_page.probe",
+        "schedule": settings.status_page_probe_interval_seconds,
+        "options": {"expires": settings.status_page_probe_interval_seconds},
+    },
 }
 
 
