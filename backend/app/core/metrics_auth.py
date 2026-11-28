@@ -85,10 +85,32 @@ def record_mfa_event(event: MfaEvent, result: MfaEventResult = "success") -> Non
         logger.debug("metrics.record_mfa_event_failed: %s", exc)
 
 
+# v100-B1
+# A stored MFA secret could not be used (key id mismatch, decryption failure, no key): the
+# request answers 503 ``mfa_unavailable``. ``reason`` is a fixed set (``MFA_SECRET_REASONS``).
+AUTH_MFA_SECRET_ERRORS_TOTAL = Counter(
+    "rudix_auth_mfa_secret_errors_total",
+    "MFA secret errors (key id mismatch, decryption failure, missing key) by operation and reason",
+    ["operation", "reason"],
+    registry=registry,
+)
+MfaSecretOperation = Literal["enrol", "confirm", "verify", "recovery_codes"]
+
+
+def record_mfa_secret_error(operation: MfaSecretOperation, reason: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        AUTH_MFA_SECRET_ERRORS_TOTAL.labels(operation=operation, reason=reason).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_mfa_secret_error_failed: %s", exc)
+
+
 # v090-A3
 # SAML sign-in and SCIM provisioning (R09-10). ``reason`` is a fixed validation code (see
 # ``SSO_REASONS``); any other value is recorded as ``other`` so labels stay bounded.
-SsoResult = Literal["success", "rejected", "misconfigured"]
+# rate_limited (1.0.0, B1): an initiate call refused by the per-IP or per-organisation limit.
+SsoResult = Literal["success", "rejected", "misconfigured", "rate_limited"]
 SSO_REASONS: frozenset[str] = frozenset(
     {
         "ok",
@@ -124,6 +146,8 @@ SSO_REASONS: frozenset[str] = frozenset(
         "user_not_found",
         "user_inactive",
         "membership_missing",
+        "initiate_ip_limit",
+        "initiate_org_limit",
     }
 )
 

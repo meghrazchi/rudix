@@ -8,6 +8,8 @@ type Schemas = components["schemas"];
 export const VALID_SCOPES = [
   "documents:read",
   "documents:write",
+  "collections:read",
+  "collections:write",
   "chat:write",
   "evaluations:run",
   "quality_gates:run",

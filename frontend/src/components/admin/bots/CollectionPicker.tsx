@@ -43,7 +43,7 @@ export function CollectionPicker({
       listCollections({
         limit: PAGE_SIZE,
         offset,
-        name_query: query || undefined,
+        search: query || undefined,
       }),
   });
 

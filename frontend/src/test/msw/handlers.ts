@@ -395,7 +395,10 @@ const MSW_CURSOR_PREFIX = "msw-offset:";
  * Paged list handlers: `/documents` returns keyset cursor pages for
  * `sort_by=created_at` (`total` on the first page or with `include_total`) and
  * offset pages otherwise; `/collections` returns offset pages with `total` and
- * honours `name_query`. Every request is recorded in `requests`.
+ * honours `search`. Both lists also accept the deprecated aliases
+ * `filename_query` and `name_query` (the server keeps them in 1.0.0), and
+ * every request is recorded in `requests`, so a test can tell which name the
+ * client sent.
  */
 export function createPagedListHandlers({
   apiBaseUrl = MSW_FIXTURES_API_BASE_URL,
@@ -414,7 +417,9 @@ export function createPagedListHandlers({
       requests.push(url);
       const { limit } = parsePaginationParams(request.url);
       const sortBy = url.searchParams.get("sort_by") ?? "created_at";
-      const query = url.searchParams.get("filename_query")?.toLowerCase();
+      const query = (
+        url.searchParams.get("search") ?? url.searchParams.get("filename_query")
+      )?.toLowerCase();
       const matching = query
         ? documents.filter((doc) => doc.filename.toLowerCase().includes(query))
         : documents;
@@ -445,7 +450,9 @@ export function createPagedListHandlers({
       const url = new URL(request.url);
       requests.push(url);
       const { limit, offset } = parsePaginationParams(request.url);
-      const query = url.searchParams.get("name_query")?.toLowerCase();
+      const query = (
+        url.searchParams.get("search") ?? url.searchParams.get("name_query")
+      )?.toLowerCase();
       const matching = query
         ? collections.filter((col) => col.name.toLowerCase().includes(query))
         : collections;

@@ -99,7 +99,7 @@ type SourceScopeSelectorProps = {
   onToggleProviderSource: (providerSourceId: string) => void;
   onToggleDocument: (documentId: string) => void;
   onDocumentSearchQueryChange?: (value: string) => void;
-  /** Sends the collection search to the server (`name_query`). */
+  /** Sends the collection search to the server (`search`). */
   onCollectionSearchQueryChange?: (value: string) => void;
   documentsPaging?: ScopeListPaging;
   collectionsPaging?: ScopeListPaging;

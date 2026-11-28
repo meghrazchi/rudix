@@ -28,6 +28,8 @@ const QUERY_API_KEYS = ["admin", "api_keys", "list"] as const;
 const SCOPE_KEYS: Record<string, string> = {
   "documents:read": "documentsRead",
   "documents:write": "documentsWrite",
+  "collections:read": "collectionsRead",
+  "collections:write": "collectionsWrite",
   "chat:write": "chatWrite",
   "evaluations:run": "evaluationsRun",
   "quality_gates:run": "qualityGatesRun",

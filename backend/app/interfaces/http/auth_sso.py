@@ -35,7 +35,11 @@ from app.interfaces.http.auth import (
     _repository,
     _select_active_membership,
 )
-from app.interfaces.http.auth_common import _record_auth_audit
+from app.interfaces.http.auth_common import (
+    _enforce_auth_rate_limit,
+    _ip_address_from_request,
+    _record_auth_audit,
+)
 from app.models.enums import OrganizationRole
 from app.models.org_sso_config import OrgSSOConfig
 from app.models.organization_member import OrganizationMember
@@ -163,6 +167,17 @@ async def sso_discover(
     )
 
 
+async def _limit_initiate(action: str, key: str, limit: int, reason: str) -> None:
+    """One sliding-window check for ``sso_initiate``; a refusal is counted and logged."""
+    try:
+        await _enforce_auth_rate_limit(action=action, key_parts=[key], limit=limit)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+            record_sso_event("rate_limited", reason)
+            _logger.warning("auth.sso.initiate.rate_limited", reason=reason)
+        raise
+
+
 @router.get("/sso/{organization_id}/initiate")
 async def sso_initiate(
     organization_id: str,
@@ -170,7 +185,17 @@ async def sso_initiate(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     next: str = DEFAULT_NEXT_PATH,
 ) -> RedirectResponse:
-    """Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``."""
+    """Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.
+
+    1.0.0 (B1): limited per client IP before the configuration lookup and per organisation
+    before the ``saml_request`` token is written, so a flood answers 429 without writes.
+    """
+    await _limit_initiate(
+        "sso_initiate_ip",
+        _ip_address_from_request(request) or "unknown",
+        settings.sso_initiate_rate_limit_per_ip_per_minute,
+        "initiate_ip_limit",
+    )
     config = await _sso_service.get_config_by_org_id_str(
         db_session, organization_id=organization_id
     )
@@ -180,6 +205,12 @@ async def sso_initiate(
             detail="SSO is not configured or enabled for this organization.",
         )
 
+    await _limit_initiate(
+        "sso_initiate_org",
+        str(config.organization_id),
+        settings.sso_initiate_rate_limit_per_org_per_minute,
+        "initiate_org_limit",
+    )
     relay_state = _encode_relay_state(str(config.organization_id), safe_next_path(next))
     redirect_url = await _sso_service.start_authn(db_session, config, relay_state=relay_state)
     if redirect_url is None:
@@ -231,6 +262,8 @@ async def _resolve_user(
             email=identity.email,
             display_name=identity.display_name or _display_name_from_email(identity.email),
             email_verified_at=now,
+            # 1.0.0 (B1): just-in-time users are marked as provisioned by SSO, not "manual".
+            provisioned_by="sso",
         )
         db_session.add(user)
         await db_session.flush()
@@ -366,6 +399,8 @@ async def sso_callback(
         user=user,
         membership=membership,
         auth_method="sso",
+        # 1.0.0 (B1): the MFA exemption holds only in the organisation of this configuration.
+        sso_organization_id=config.organization_id,
         audit_action="auth.sso.login.succeeded",
         audit_metadata={
             "sso_type": config.sso_type,

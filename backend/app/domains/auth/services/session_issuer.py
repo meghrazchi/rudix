@@ -84,10 +84,17 @@ async def issue_session(
     membership: OrganizationMember,
     auth_method: AuthMethod = "password",
     mfa_verified_at: datetime | None = None,
+    sso_organization_id: UUID | None = None,
     audit_action: str = "auth.login.succeeded",
     audit_metadata: dict[str, object] | None = None,
 ) -> IssuedSession:
-    """Create the token pair and session row, set the cookie, and record the audit row."""
+    """Create the token pair and session row, set the cookie, and record the audit row.
+
+    ``sso_organization_id`` (1.0.0, B1) is the organisation of the SSO configuration that
+    opened an SSO session; it is required when ``auth_method`` is ``sso`` and refused otherwise.
+    """
+    if (auth_method == "sso") != (sso_organization_id is not None):
+        raise ValueError("sso_organization_id is set exactly for SSO sessions")
     session_id = uuid4()
     subject = str(user.id)
     org_id = str(membership.organization_id)
@@ -121,6 +128,7 @@ async def issue_session(
         + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
         auth_method=auth_method,
         mfa_verified_at=mfa_verified_at,
+        sso_organization_id=sso_organization_id,
     )
     metadata: dict[str, object] = {
         "status_code": status.HTTP_200_OK,

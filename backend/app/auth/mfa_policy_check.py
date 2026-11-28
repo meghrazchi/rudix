@@ -1,7 +1,8 @@
 """Principal check for the organisation MFA requirement (0.9.0, R09-02).
 
 Once an organisation's grace period has ended, a member whose session is not MFA-verified
-(and was not opened through SSO, which defers to the identity provider) may only reach the
+(and was not opened through that organisation's SSO, which defers to the identity provider;
+1.0.0: an SSO session of another organisation does not count) may only reach the
 MFA, session, and logout routes, in that organisation; every other request answers 403
 ``mfa_enrolment_required``. API keys and service accounts never reach this check (they do not
 authenticate through the app provider). The policy is read from the per-organisation cache,
@@ -45,8 +46,35 @@ def is_exempt_path(request: Request) -> bool:
     return any(path.startswith(prefix) or path + "/" == prefix for prefix in _EXEMPT_PREFIXES)
 
 
-def session_satisfies_mfa(session: SessionSnapshot) -> bool:
-    return session.mfa_verified_at is not None or session.auth_method == "sso"
+def sso_exempts(
+    auth_method: str | None,
+    sso_organization_id: UUID | None,
+    organization_id: UUID | str,
+    *,
+    session_organization_id: UUID | None = None,
+) -> bool:
+    """An SSO session defers MFA to the IdP only in the SSO organisation (1.0.0, B1).
+
+    A session row without ``sso_organization_id`` (written by a 0.9.0 process during a rolling
+    deploy, after the migration's data step) falls back to the session's own organisation: the
+    SSO callback opens the session in the configuration's organisation and refresh never
+    changes it, so for an SSO row that is the SSO organisation.
+    """
+    if auth_method != "sso":
+        return False
+    sso_org = sso_organization_id if sso_organization_id is not None else session_organization_id
+    return sso_org is not None and str(sso_org) == str(organization_id)
+
+
+def session_satisfies_mfa(session: SessionSnapshot, organization_id: UUID | str) -> bool:
+    if session.mfa_verified_at is not None:
+        return True
+    return sso_exempts(
+        session.auth_method,
+        session.sso_organization_id,
+        organization_id,
+        session_organization_id=session.organization_id,
+    )
 
 
 async def enforce_org_mfa_policy(
@@ -57,7 +85,7 @@ async def enforce_org_mfa_policy(
     organization_id: str,
     user_id: UUID,
 ) -> None:
-    if not settings.auth_mfa_enabled or session_satisfies_mfa(session):
+    if not settings.auth_mfa_enabled or session_satisfies_mfa(session, organization_id):
         return
     if is_exempt_path(request):
         return

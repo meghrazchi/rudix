@@ -12,6 +12,13 @@ The routes behind it record the acting user (``documents.uploaded_by_user_id``,
 acts for the user who created it; a service-account token and an API key whose creator is
 gone act for no user, so they are refused with ``403 CREDENTIAL_NOT_LINKED_TO_USER``
 instead of failing the insert (``require_user_linked_credential``).
+
+1.0.0 (R10-01) opens the public collection routes to credentials with the scopes
+``collections:read`` and ``collections:write``. ``require_permission_or_scopes`` keeps
+``require_permission`` for users (custom roles included) and, for credentials, needs the
+scope and, on writes, a credential that acts for a user. ``require_scopes_for_credentials``
+is for routes that check users only by resource visibility (the collection lists): users pass
+unchanged, credentials need the scope.
 """
 
 from __future__ import annotations
@@ -20,10 +27,12 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_principal, require_roles
+from app.auth.dependencies import get_current_principal, require_permission, require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.db.session import get_db_session
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +77,59 @@ async def require_user_linked_credential(
 ) -> AuthenticatedPrincipal:
     """Refuse credentials that act for no user (see the module docstring)."""
     return _ensure_linked(principal)
+
+
+def _required_permissions(permissions: Sequence[str]) -> frozenset[str]:
+    required = frozenset(p.strip() for p in permissions if p.strip())
+    if not required:
+        raise ValueError("a scope check needs at least one permission")
+    return required
+
+
+def _ensure_scopes(principal: AuthenticatedPrincipal, required: frozenset[str]) -> None:
+    granted = principal.api_key_permissions or frozenset()
+    if not required.issubset(granted):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=CREDENTIAL_SCOPE_DENIED_DETAIL,
+        )
+
+
+def require_scopes_for_credentials(
+    *permissions: str,
+) -> Callable[[AuthenticatedPrincipal], Awaitable[AuthenticatedPrincipal]]:
+    """Admit every user unchanged; credentials need scopes granting all ``permissions``."""
+    required = _required_permissions(permissions)
+
+    async def dependency(
+        principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    ) -> AuthenticatedPrincipal:
+        if principal.api_key_permissions is not None:
+            _ensure_scopes(principal, required)
+        return principal
+
+    return dependency
+
+
+def require_permission_or_scopes(
+    *permissions: str,
+    user_linked: bool = False,
+) -> Callable[[Request, AuthenticatedPrincipal, AsyncSession], Awaitable[AuthenticatedPrincipal]]:
+    """``require_permission`` for users; scopes (and, with ``user_linked``, a user) for keys."""
+    required = _required_permissions(permissions)
+    user_check = require_permission(*required)
+
+    async def dependency(
+        request: Request,
+        principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+        db_session: Annotated[AsyncSession, Depends(get_db_session)],
+    ) -> AuthenticatedPrincipal:
+        if principal.api_key_permissions is None:
+            return await user_check(request, principal, db_session)
+        _ensure_scopes(principal, required)
+        return _ensure_linked(principal) if user_linked else principal
+
+    return dependency
 
 
 def require_roles_or_scopes(

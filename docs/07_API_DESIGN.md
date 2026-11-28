@@ -217,6 +217,10 @@ token allows `AUTH_MFA_MAX_ATTEMPTS` wrong codes; each wrong code also counts to
 lockout (five failures lock it for 15 minutes). A correct password does not clear that count
 while the second factor is still pending (only a completed challenge does), and
 `POST /auth/mfa/step-up` answers `423` `account_locked` while the account is locked.
+1.0.0: when a stored MFA secret cannot be used (encryption key id changed, other key, or no key),
+`/auth/mfa/verify`, `/auth/mfa/step-up`, enrolment (start and confirm, at login and signed in),
+and recovery-code regeneration answer `503` `mfa_unavailable` with a fixed message (no key id or
+error text); the attempt does not count towards the lockout and the challenge stays usable.
 
 **Step-up.** Send the token from `POST /auth/mfa/step-up` as `X-Rudix-Step-Up`. It is single-use,
 lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
@@ -235,7 +239,10 @@ unchanged.
 `GET /auth/sso/{organization_id}/initiate?next=/path` stores the AuthnRequest ID (single-use,
 `SSO_SAML_REQUEST_TTL_SECONDS`, default 600) and redirects to the IdP with the HTTP-Redirect
 binding (the request is now DEFLATE-compressed as the binding requires). `next` is reduced to
-a safe relative path.
+a safe relative path. 1.0.0: it is limited per client IP (before the configuration lookup) and
+per organisation (before the request is stored), `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE`
+(20) and `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300); a refusal answers `429`
+`rate_limit_exceeded` with `Retry-After` and writes nothing.
 
 `POST /auth/sso/{organization_id}/callback` validates the response before any user lookup:
 signature by the organisation's configured IdP certificate (a certificate inside the
@@ -260,6 +267,10 @@ The specific reason (for example `saml_audience_mismatch`, `saml_replay`) is onl
 `auth.sso.callback.failed` audit row and the `rudix_auth_sso_events_total{result,reason}`
 metric; raw XML is never logged or returned. Sessions are opened with `auth_method=sso`
 (never MFA-challenged) and users provisioned or signing in by SSO get `email_verified_at`.
+1.0.0: the session records the SSO configuration's organisation and satisfies MFA only there;
+after switching (`x-organization-id`) to another organisation that requires MFA past its grace
+period, requests answer `403 mfa_enrolment_required`. Just-in-time users get
+`provisioned_by = "sso"`.
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
@@ -280,7 +291,9 @@ SCIM (`/scim/v2`, SCIM bearer token):
   `active`, `displayName`, `name.givenName`, `name.familyName`, `userName`, `externalId`,
   `emails[type eq "work"].value`, and operations without a path; unknown paths answer
   `400 invalidPath`, removing a required attribute `400 mutability`.
-- An address used by another user answers `409 scimType: uniqueness`.
+- An address used by another user answers `409 scimType: uniqueness`, also when two concurrent
+  requests claim the same address (1.0.0: the unique index decides; before, the second answered
+  500).
 - Every error, including `401`, uses `urn:ietf:params:scim:api:messages:2.0:Error` with
   `application/scim+json`; request bodies may be sent as `application/scim+json`.
 - Discovery: `GET /ServiceProviderConfig`, `/ResourceTypes`, `/ResourceTypes/User`,
@@ -397,6 +410,9 @@ Contract:
   moves to the top, so a cursor walk can skip or repeat it.
 - On `GET /documents`, non-admin results are filtered by document policy after the page is
   read, so a page can hold fewer than `limit` items while `next_cursor` is still set.
+- Since `1.0.0` (R10-01) `GET /collections` and `GET /collections/{collection_id}/documents`
+  also echo the request's `limit` and `offset`, as the documents and chat session lists do.
+  They stay offset-only (no cursor).
 
 Errors (HTTP `400`):
 
@@ -521,6 +537,11 @@ subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs
 webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
 no local row and is not discovered). For `checkout.session.completed` the subscription is
 fetched from the provider before any database work, so a duplicate delivery repeats that read.
+1.0.0: a failed reconcile attempt keeps the subscription out of the queue for one interval
+(`reconcile_attempted_at`), so failing subscriptions no longer starve the rest. Event rows in
+`billing_webhook_events` older than `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (default 90, minimum
+7) are deleted daily by `billing.purge_webhook_events`; a replay of a purged event that is older
+than the stored subscription state is still answered `ignored`.
 
 ## Health
 
@@ -1221,6 +1242,42 @@ Notes:
 - Re-index worker uses index-version scoped cleanup before upsert to keep retries idempotent:
   - Deletes prior Qdrant points for `{organization_id, document_id, index_version}`.
   - Rebuilds chunks/vectors for the active `index_version`.
+
+## Collections
+
+Public operations (docs/29): `GET /collections`, `POST /collections`,
+`GET /collections/{collection_id}`, `PATCH /collections/{collection_id}`,
+`DELETE /collections/{collection_id}`, `GET /collections/{collection_id}/documents`,
+`POST /collections/{collection_id}/documents`, and
+`DELETE /collections/{collection_id}/documents/{document_id}`.
+
+- Search: since `1.0.0` (R10-01) `GET /collections?search=<text>` (at most 120 characters)
+  matches collection names, and `GET /documents?search=<text>` (at most 255) matches file
+  names, as `search` does on `GET /chat/sessions`. The old names `name_query` and
+  `filename_query` keep working as deprecated aliases (`deprecated: true` in OpenAPI): a
+  request that uses one answers with `Deprecation: @<unix seconds>` and
+  `Link: <docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-parameters>; rel="deprecation"`
+  (no `Sunset`: removal only in `/api/v2`) and is counted in
+  `rudix_deprecated_parameter_requests_total{route,parameter}`. Sending both names with
+  different values answers `422 VALIDATION_ERROR` with one `error.details` item of type
+  `conflicting_parameters`; equal values are accepted. The helper is
+  `deprecated_query_alias()` in `app/core/deprecation.py`.
+- Lists return `items`, `total`, `limit`, `offset` (and `freshness` on `GET /collections`).
+- Credentials (1.0.0): API keys and service-account tokens with `collections:read` can list
+  and read collections and their documents; `collections:write` adds create, update,
+  delete, and membership changes. Writes record the acting user, so service-account tokens
+  and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`. A
+  credential without the scope answers `403` (`API key does not have the required scopes`).
+  Users keep exactly the earlier checks (`require_permission` on the reads and writes that
+  had it, visibility rules on the lists). A key acts for its creator without an organisation
+  role, so access policies (`admin_only`, `selected_roles`) apply to it as to a member, and
+  another organisation's collection is `404 COLLECTION_NOT_FOUND`
+  (`app/auth/credential_scopes.py`, `tests/test_collections_api_key_scopes.py`).
+- `DELETE /collections/{collection_id}` archives the collection and answers `200` with
+  `{"collection_id", "archived": true}`; removing a document from a collection answers
+  `204` without a body (see the contract review below).
+- `PATCH /collections/{collection_id}` answered `500` (the response read the
+  database-set `updated_at` lazily after the flush) before `1.0.0`; it answers `200` now.
 
 ## Chat
 
@@ -3353,6 +3410,55 @@ service leaves out stay out. Free-form payloads (`metadata`, event details) are
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.
 
+## API contract review (1.0.0)
+
+Before the 1.0 freeze (R10-01) every public operation (`AUDIENCE_BY_ROUTE` entries with
+`public` in `backend/app/api/openapi_surface.py`, 21 operations) was compared with this
+document and docs/29 for parameter and field names, list envelopes, status codes, error
+codes, id formats, and timestamps. A finding is either fixed additively (the old form keeps
+working) or documented here as frozen: after `1.0.0` changing it would break the contract
+check (`backend/scripts/check_api_compat.py`). The operations:
+
+| Operation | Success | Notes |
+|---|---|---|
+| `GET /health`, `GET /ready`, `GET /status` | `200` | `/ready` answers `503` when a dependency check fails |
+| `POST /documents/upload` | `201` | `UploadDocumentResponse` |
+| `GET /documents` | `200` | `search` (alias `filename_query`), offset or cursor |
+| `GET /documents/{document_id}`, `GET /documents/{document_id}/status` | `200` | |
+| `DELETE /documents/{document_id}` | `202` | Deletion runs in the background |
+| `GET /collections` | `200` | `search` (alias `name_query`), offset only |
+| `POST /collections` | `201` | `CollectionDetailResponse` |
+| `GET /collections/{collection_id}`, `PATCH /collections/{collection_id}` | `200` | |
+| `DELETE /collections/{collection_id}` | `200` | Body `{"collection_id", "archived": true}` |
+| `GET /collections/{collection_id}/documents` | `200` | Offset only |
+| `POST /collections/{collection_id}/documents` | `201` | Idempotent for a document already in the collection |
+| `DELETE /collections/{collection_id}/documents/{document_id}` | `204` | No body |
+| `POST /chat` | `200` | `ChatQueryResponse` |
+| `POST /chat/sessions` | `201` | `ChatSessionResponse` |
+| `GET /chat/sessions` | `200` | `search`, offset or cursor |
+| `GET /chat/sessions/{session_id}`, `GET /chat/sessions/{session_id}/messages` | `200` | Messages: offset or cursor, `order` |
+
+| Item | Finding | Decision | Where |
+|---|---|---|---|
+| Search parameter | Three names for one idea: `filename_query` (`GET /documents`), `name_query` (`GET /collections`), `search` (`GET /chat/sessions`) | Fixed with alias: `search` on all three; `filename_query` and `name_query` are deprecated aliases (headers, counter, `422 conflicting_parameters` on two different values), kept for all of `/api/v1` | `app/core/deprecation.py`, `interfaces/http/documents.py`, `interfaces/http/collections.py`; [Collections](#collections) |
+| Collection list envelope | `GET /collections` and `GET /collections/{collection_id}/documents` returned `items` and `total` only; the documents and chat session lists also echo `limit` and `offset` | Fixed additively: both return `limit` and `offset`. No cursor (the lists are short and offset pages stay) | `domains/collections/schemas/collections.py`; [Pagination](#pagination) |
+| Collection access for credentials | No API-key scope granted `collections:*`, so the role-checked collection operations refused every credential, while the two lists checked no scope at all | Fixed: scopes `collections:read` and `collections:write`; the lists now need `collections:read` from a credential (no scope granted collections before, so docs/29 told integrators to use a user token); users unchanged | `auth/credential_scopes.py`, `domains/api_keys/services/api_keys_service.py`; docs/29 scopes |
+| `PATCH /collections/{collection_id}` | Answered `500` (lazy load of the database-set `updated_at` after the flush) | Fixed (bug); the response shape is unchanged | `domains/collections/repositories/collections.py` |
+| DELETE status codes | Three forms: `DELETE /documents/{document_id}` `202` with a body (background deletion), `DELETE /collections/{collection_id}` `200` with a body (archive), `DELETE /collections/{collection_id}/documents/{document_id}` `204` without a body | Documented as frozen: each matches what the operation does, and a status change is breaking (`success_status_removed`) | This table |
+| Create status codes | Creates answer `201`; `POST /chat` answers `200` (it returns an answer and may create a session as a side effect) | Documented as frozen | This table |
+| Error codes | Upper-case codes from `app/core/error_codes.py` (`DOCUMENT_NOT_FOUND`, ...) next to structured lower-case codes (`rate_limit_exceeded`, `plan_limit_exceeded`, and chat codes such as `document_not_found` in `POST /chat`) | Documented as frozen: codes are added, never renamed (R04-10); clients treat an unknown code by its HTTP status | [Error format](#error-format); docs/29 Errors |
+| Operation ids | FastAPI defaults (`list_documents_api_v1_documents_get`, ...), not hand-picked names | Documented as frozen: the SDK types key on them and `operation_id_changed` is breaking | `docs/api/openapi.public.json` |
+| Id fields and formats | Ids are UUID strings named after their resource (`document_id`, `collection_id`, `session_id`, `chat_session_id`, `message_id`); no generic `id` field; schemas declare `type: string` without `format: uuid` | Documented as frozen (adding `format: uuid` to a response is a format change the check reports as breaking) | Public schemas |
+| Malformed ids in paths | A path id that is not a UUID answers `404` with the resource's code (`DOCUMENT_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `CHAT_SESSION_NOT_FOUND`), never `422`; membership removal parses the document id first | Documented as frozen | `interfaces/http/*` |
+| Timestamps | `created_at` and `updated_at` are ISO 8601 `date-time` in UTC on every public schema | Consistent; no change | Public schemas |
+| Filter naming | The review-state filter is `freshness` (query) while the field is `review_status`; `status` filters document processing status | Documented as frozen | `GET /documents`, `GET /collections` |
+| Sorting | Only `GET /documents` takes `sort_by` and `sort_order`; collections list newest first (`created_at`), chat sessions by `updated_at` | Documented as frozen; sorting can be added later as optional parameters | [Pagination](#pagination) |
+
+The route index `docs/api/ROUTE_INDEX.md` (generated by
+`backend/scripts/export_route_index.py`, checked in CI) lists every route with its audience,
+and `backend/tests/test_api_design_doc_coverage.py` fails when a public operation is missing
+from this document or docs/29.
+
 ## Versioning and deprecation
 
 Since `0.9.0` (R09-07) every route has an audience in `backend/app/api/openapi_surface.py`:
@@ -3383,6 +3489,10 @@ Public operations are exported to `docs/api/openapi.public.json`
   (`svc_...`) and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`
   (a service-account delete failed with `500` before); service accounts can still read
   documents and their status.
+- Since `1.0.0` (R10-01) the collection operations accept credentials with
+  `collections:read` or `collections:write` (see [Collections](#collections)), and a renamed
+  query parameter keeps its old name as an alias with `deprecated_query_alias()`
+  (`Deprecation` and `Link`, no `Sunset`, `rudix_deprecated_parameter_requests_total`).
 
 ## Rate limits
 

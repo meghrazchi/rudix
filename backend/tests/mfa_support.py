@@ -151,8 +151,14 @@ async def seed_session_row(
     *,
     auth_method: str = "password",
     mfa_verified_at: datetime | None = None,
+    sso_organization_id: UUID | None = None,
 ) -> tuple[str, str]:
-    """A session opened outside login (legacy or SSO); returns (access, refresh) tokens."""
+    """A session opened outside login (legacy or SSO); returns (access, refresh) tokens.
+
+    An SSO session records its SSO organisation (1.0.0): ``organization_id`` unless given.
+    """
+    if auth_method == "sso" and sso_organization_id is None:
+        sso_organization_id = organization_id
     from app.auth.session_repository import AuthSessionRepository
     from app.auth.token_codec import (
         create_app_access_token,
@@ -182,6 +188,7 @@ async def seed_session_row(
         expires_at=datetime.now(UTC) + timedelta(days=1),
         auth_method=auth_method,
         mfa_verified_at=mfa_verified_at,
+        sso_organization_id=sso_organization_id,
     )
     await db_session.commit()
     return access, refresh

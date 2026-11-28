@@ -24,6 +24,9 @@ pytestmark = pytest.mark.requires_postgres
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 BASE_REVISION = "20261128_0003"
+# The last 0.9.0 revision: later releases add migrations on top, so these tests upgrade to it
+# explicitly instead of to ``head`` (1.0.0 migrations: test_migrations_1_0_0_pg.py).
+HEAD_0_9_0 = "20261129_0003"
 NEW_TABLES = (
     "auth_one_time_tokens",
     "user_mfa_factors",
@@ -62,6 +65,12 @@ def _alembic(url: str, *args: str) -> None:
         text=True,
     )
     assert result.returncode == 0, (result.stderr or result.stdout)[-4000:]
+
+
+def _at_0_9_0(url: str) -> None:
+    """Upgrade to head, then step down to the last 0.9.0 revision (a no-op when there)."""
+    _alembic(url, "upgrade", "head")
+    _alembic(url, "downgrade", HEAD_0_9_0)
 
 
 async def _state(url: str) -> dict[str, object]:
@@ -130,7 +139,7 @@ def _assert_upgraded(state: dict[str, object]) -> None:
     checks = state["checks"]
     assert isinstance(tables, set) and isinstance(columns, set)
     assert isinstance(policies, dict) and isinstance(checks, dict)
-    assert state["head"] == "20261129_0003"
+    assert state["head"] == HEAD_0_9_0
     assert set(NEW_TABLES) <= tables
     assert set(NEW_COLUMNS) <= columns
     for table in rls.RLS_LOOKUP_TABLES_0_9_0:
@@ -158,7 +167,7 @@ def _assert_upgraded(state: dict[str, object]) -> None:
 
 async def test_0_9_0_migrations_round_trip() -> None:
     url = _url()
-    _alembic(url, "upgrade", "head")
+    _at_0_9_0(url)
     _assert_upgraded(await _state(url))
 
     _alembic(url, "downgrade", BASE_REVISION)
@@ -179,26 +188,26 @@ async def test_0_9_0_migrations_round_trip() -> None:
     assert "security_alert" in restored and "password_reset" not in restored
     assert "password_reset" not in checks[PREFERENCE_CHECK][0]
 
-    _alembic(url, "upgrade", "head")
+    _at_0_9_0(url)
     _assert_upgraded(await _state(url))
 
 
 async def test_downgrade_one_step_and_back() -> None:
     url = _url()
-    _alembic(url, "upgrade", "head")
+    _at_0_9_0(url)
     _alembic(url, "downgrade", "-1")
     state = await _state(url)
     tables = state["tables"]
     assert isinstance(tables, set)
     assert state["head"] == "20261129_0002"
     assert "billing_plans" not in tables and "user_mfa_factors" in tables
-    _alembic(url, "upgrade", "head")
+    _at_0_9_0(url)
     _assert_upgraded(await _state(url))
 
 
 async def test_not_valid_checks_still_reject_bad_writes() -> None:
     url = _url()
-    _alembic(url, "upgrade", "head")
+    _at_0_9_0(url)
     engine = create_async_engine(url, poolclass=NullPool)
     org_id, user_id = uuid4(), uuid4()
     try:

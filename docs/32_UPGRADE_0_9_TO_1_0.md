@@ -39,6 +39,23 @@ lists everything a deployment made from any earlier commit needs to do.
   store. Both were removed in `1.0.0`; a value still set is ignored and logs the startup warning
   `settings.removed_setting_present` (name only).
 <!-- v100-B1 -->
+- New, optional: `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE` (20) and
+  `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300) limit `GET /auth/sso/{org}/initiate`
+  (`429 rate_limit_exceeded`); raise them for a large organisation that signs in behind one
+  NAT address. `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (90, minimum 7) sets the age after which
+  the daily `billing.purge_webhook_events` task deletes `billing_webhook_events` rows; the beat
+  schedule gains that task (default queue).
+- Behaviour change: an SSO session satisfies an organisation's MFA requirement only in the
+  organisation whose SSO signed the user in. Members who switch from an SSO organisation into
+  another organisation with `mfa_required` past its grace period now have to enrol MFA there.
+  SSO session rows written without `sso_organization_id` (by 0.9.0 processes that still serve
+  SSO sign-ins and refreshes during a rolling deploy) count the session's own organisation as
+  the SSO organisation, so they keep the exemption there and nowhere else.
+- New MFA error: when a stored MFA secret cannot be decrypted (for example after changing
+  `AUTH_MFA_ENCRYPTION_KEY` or its key id), MFA routes answer `503 mfa_unavailable` instead of
+  `500`; restore the old key or reset the affected users.
+- Just-in-time SSO users are now created with `provisioned_by = "sso"`. Users created by SSO
+  before 1.0.0 keep `manual`: there is no reliable marker to backfill them.
 <!-- v100-B2 -->
 <!-- v100-D2 -->
 - Staging and production refuse to start with `AUTH_MFA_ENABLED` true (the default) and neither
@@ -52,6 +69,18 @@ lists everything a deployment made from any earlier commit needs to do.
 ## Database migrations
 
 <!-- v100-B1 -->
+- Two migrations, both additive: `20261130_0001` (down `20261129_0003`) adds
+  `auth_refresh_sessions.sso_organization_id` with a `NOT VALID` foreign key to
+  `organizations` (`ON DELETE SET NULL`) and an index built concurrently, and copies
+  `organization_id` into it for live SSO sessions (not revoked, not expired), so sessions opened
+  before the upgrade keep the exemption in their own organisation. `20261130_0002` adds
+  `billing_subscriptions.reconcile_attempted_at` and builds
+  `idx_billing_webhook_events_received` concurrently. Both run before new code takes traffic;
+  the concurrent index builds need no maintenance window.
+- Downgrade (`alembic downgrade 20261129_0003`) drops the new columns and indexes. The
+  recorded SSO organisations and reconcile attempts are lost, and the code must go back to
+  0.9.0 with it: SSO sessions are then exempt in every organisation again, and the reconcile
+  queue orders by `last_synced_at` only.
 <!-- v100-D1 -->
 - Data removal is optional, operator-run, and never part of the upgrade itself: no migration
   and no scheduled task drops anything. After a backup
@@ -81,11 +110,24 @@ lists everything a deployment made from any earlier commit needs to do.
   the seven `FEATURE_ENABLE_*` flags deprecated in `0.9.0`, `SSO_CALLBACK_TOKEN_IN_URL`, and
   `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (all `1.1.0`).
 <!-- v100-A2 -->
+- Nothing public is removed by the contract review. `filename_query` (`GET /documents`) and
+  `name_query` (`GET /collections`) keep working as deprecated aliases of `search` for all of
+  `/api/v1`; responses to them carry `Deprecation` and `Link` headers (docs/29 "Deprecated
+  parameters"). Integrators may switch to `search` at any time.
+- API keys and service-account tokens now need `collections:read` to call
+  `GET /collections` and `GET /collections/{collection_id}/documents` (no scope covered
+  collections before).
 <!-- v100-A3 cumulative -->
 
 ## After the upgrade
 
 <!-- v100-A2 -->
+- Integrators that call collection operations with an API key or service-account token add
+  the scope `collections:read` (reads) or `collections:write` (also changes; API keys only,
+  since changes record the acting user) under Admin -> API keys or Admin -> Service accounts.
+  Integrations that used a signed-in user's token keep working unchanged.
+- Watch `rudix_deprecated_parameter_requests_total{route,parameter}` to find callers that
+  still send `filename_query` or `name_query`.
 <!-- v100-C1 -->
 ### Security review fixes (C1)
 
@@ -127,3 +169,4 @@ No migration, setting, or API shape changes. Check these after the upgrade:
 ## Change Notes
 
 - 2026-11-28: skeleton created (`1.0.0`, S1).
+- 2026-11-28: B1 configuration changes and the two migrations.

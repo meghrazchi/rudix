@@ -57,6 +57,15 @@ DEPRECATED_ROUTE_REQUESTS_TOTAL = Counter(
     registry=registry,
 )
 
+# 1.0.0 (R10-01): requests that used a deprecated query-parameter alias, by route template
+# and the deprecated parameter's name (never its value).
+DEPRECATED_PARAMETER_REQUESTS_TOTAL = Counter(
+    "rudix_deprecated_parameter_requests_total",
+    "Requests that used a deprecated query parameter alias by route template and parameter",
+    ["route", "parameter"],
+    registry=registry,
+)
+
 RATE_LIMIT_DECISIONS_TOTAL = Counter(
     "rudix_rate_limit_decisions_total",
     "Rate limiting decisions by scope, decision, and failure mode",
@@ -423,6 +432,15 @@ def record_deprecated_route_request(route: str) -> None:
         DEPRECATED_ROUTE_REQUESTS_TOTAL.labels(route=route).inc()
     except Exception as exc:
         logger.debug("metrics.record_deprecated_route_request_failed: %s", exc)
+
+
+def record_deprecated_parameter_request(route: str, parameter: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        DEPRECATED_PARAMETER_REQUESTS_TOTAL.labels(route=route, parameter=parameter).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_deprecated_parameter_request_failed: %s", exc)
 
 
 def record_rate_limit(scope: str, decision: str, failure_mode: str = "none") -> None:

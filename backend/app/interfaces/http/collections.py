@@ -8,10 +8,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.authorization_service import AuthorizationService
+from app.auth.credential_scopes import (
+    require_permission_or_scopes,
+    require_scopes_for_credentials,
+)
 from app.auth.dependencies import get_current_principal, require_permission, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.auth.resource_context_builder import build_collection_resource_context
+from app.core.deprecation import SEARCH_ALIASES_DEPRECATED_SINCE, deprecated_query_alias
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -52,6 +57,9 @@ from app.models.permissions import PermissionType
 from app.models.user import User
 
 router = APIRouter(prefix="/collections", tags=["collections"])
+COLLECTIONS_SEARCH_ALIAS = deprecated_query_alias(
+    old="name_query", new="search", since=SEARCH_ALIASES_DEPRECATED_SINCE, max_length=120
+)
 
 _collection_repo = CollectionRepository()
 _document_repo = DocumentRepository()
@@ -236,11 +244,15 @@ def _doc_to_item(doc: Document) -> CollectionDocumentItem:
 
 @router.get("", response_model=CollectionListResponse)
 async def list_collections(
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_scopes_for_credentials(PermissionType.collections_view)),
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    # 1.0.0 (R10-01): ``search``, with ``name_query`` as a deprecated alias.
+    name_query: Annotated[str | None, Depends(COLLECTIONS_SEARCH_ALIAS.dependency())],
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-    name_query: Annotated[str | None, Query(max_length=120)] = None,
     freshness_filter: Annotated[DocumentReviewStatus | None, Query(alias="freshness")] = None,
 ) -> CollectionListResponse:
     organization_id = _org_id(principal)
@@ -274,7 +286,9 @@ async def list_collections(
         total=total,
         returned=len(items),
     )
-    return CollectionListResponse(items=items, total=total, freshness=freshness_filter)
+    return CollectionListResponse(
+        items=items, total=total, limit=limit, offset=offset, freshness=freshness_filter
+    )
 
 
 @router.post("", response_model=CollectionDetailResponse, status_code=status.HTTP_201_CREATED)
@@ -283,7 +297,7 @@ async def create_collection(
     payload: CreateCollectionRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_create)),
+        Depends(require_permission_or_scopes(PermissionType.collections_create, user_linked=True)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> CollectionDetailResponse:
@@ -349,7 +363,7 @@ async def get_collection(
     collection_id: str,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_view)),
+        Depends(require_permission_or_scopes(PermissionType.collections_view)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> CollectionDetailResponse:
@@ -391,7 +405,7 @@ async def update_collection(
     payload: UpdateCollectionRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_manage)),
+        Depends(require_permission_or_scopes(PermissionType.collections_manage, user_linked=True)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> CollectionDetailResponse:
@@ -476,7 +490,7 @@ async def delete_collection(
     collection_id: str,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_delete)),
+        Depends(require_permission_or_scopes(PermissionType.collections_delete, user_linked=True)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> DeleteCollectionResponse:
@@ -642,7 +656,10 @@ async def update_collection_access_policy(
 @router.get("/{collection_id}/documents", response_model=CollectionDocumentsResponse)
 async def list_collection_documents(
     collection_id: str,
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(require_scopes_for_credentials(PermissionType.collections_view)),
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -673,6 +690,8 @@ async def list_collection_documents(
     return CollectionDocumentsResponse(
         items=[_doc_to_item(d) for d in docs],
         total=total,
+        limit=limit,
+        offset=offset,
     )
 
 
@@ -687,7 +706,7 @@ async def add_document_to_collection(
     payload: AddDocumentToCollectionRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_manage)),
+        Depends(require_permission_or_scopes(PermissionType.collections_manage, user_linked=True)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AddDocumentToCollectionResponse:
@@ -754,7 +773,7 @@ async def remove_document_from_collection(
     document_id: str,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_permission(PermissionType.collections_manage)),
+        Depends(require_permission_or_scopes(PermissionType.collections_manage, user_linked=True)),
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:

@@ -1301,6 +1301,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1362,6 +1372,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -1439,6 +1459,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1496,7 +1526,7 @@
       "get": {
         "tags": ["auth"],
         "summary": "Sso Initiate",
-        "description": "Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.",
+        "description": "Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.\n\n1.0.0 (B1): limited per client IP before the configuration lookup and per organisation\nbefore the ``saml_request`` token is written, so a flood answers 429 without writes.",
         "operationId": "sso_initiate_api_v1_auth_sso__organization_id__initiate_get",
         "parameters": [
           {
@@ -2091,23 +2121,6 @@
             }
           },
           {
-            "name": "filename_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 255
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Filename Query"
-            }
-          },
-          {
             "name": "file_type",
             "in": "query",
             "required": false,
@@ -2173,6 +2186,44 @@
               ],
               "title": "Include Total"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "filename_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Filename Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -2723,23 +2774,6 @@
             }
           },
           {
-            "name": "name_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Name Query"
-            }
-          },
-          {
             "name": "freshness",
             "in": "query",
             "required": false,
@@ -2754,6 +2788,44 @@
               ],
               "title": "Freshness"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "name_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Name Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -26093,6 +26165,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -26154,6 +26236,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -26231,6 +26323,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -26289,6 +26391,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -26331,6 +26443,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -39726,10 +39848,18 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionDocumentsResponse"
       },
       "CollectionListItemResponse": {
@@ -39893,6 +40023,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
           "freshness": {
             "anyOf": [
               {
@@ -39905,7 +40043,7 @@
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionListResponse"
       },
       "CollectionOverrideListResponse": {
@@ -54856,7 +54994,8 @@
               "mfa_not_enrolled",
               "invalid_password",
               "password_required",
-              "enrol_before_requiring"
+              "enrol_before_requiring",
+              "mfa_unavailable"
             ],
             "title": "Code"
           },

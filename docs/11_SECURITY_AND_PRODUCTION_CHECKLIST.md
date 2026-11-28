@@ -191,6 +191,14 @@ WebSocket chat (`/chat/ws`):
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
 - [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
   challenged (operator, 0.9.0)
+- The SSO exemption is per organisation: a session counts as MFA-satisfied through SSO only in
+  the organisation whose SSO configuration opened it (`auth_refresh_sessions.sso_organization_id`,
+  set by the callback and carried by refresh, never from the request); switching to another
+  organisation that requires MFA is blocked like a password session (1.0.0)
+- A stored secret that cannot be decrypted (key id changed, other key, no key) answers `503`
+  `mfa_unavailable` with a fixed message, logs `auth.mfa.secret_error` with a fixed reason only
+  (no key id, no error text), counts `rudix_auth_mfa_secret_errors_total`, and does not count
+  towards the lockout (1.0.0)
 
 ### SAML and SCIM verification (0.9.0)
 
@@ -228,6 +236,14 @@ WebSocket chat (`/chat/ws`):
 - [ ] Run the identity-provider staging procedure in
   [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) for at
   least two IdPs and record the results there (operator, 0.9.0)
+- SSO initiate is rate limited per client IP (before the configuration lookup) and per
+  organisation (before the `saml_request` token is written); refusals answer `429` and count
+  `rudix_auth_sso_events_total{result="rate_limited"}`. Unused `saml_request` tokens expire after
+  `SSO_SAML_REQUEST_TTL_SECONDS` and are deleted by `auth.tokens.purge_expired` (1.0.0)
+- SCIM email changes and creates that race for one address answer `409 uniqueness` (the unique
+  index on `users.email` decides inside a savepoint), never a `500` (1.0.0)
+- Just-in-time SSO users are created with `provisioned_by = "sso"`; users created by SSO before
+  1.0.0 keep `manual` (no reliable marker to backfill) (1.0.0)
 
 ## Authorization
 
@@ -1288,6 +1304,7 @@ never document text.
       production. Evidence: `tests/test_config.py::test_staging_forces_app_auth_auto_provisioning_off`.
 - [x] Error responses standardized. Evidence: `tests/test_error_envelope.py`, `tests/test_chat_error_codes_registry.py`.
 - [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents (operator, 0.9.0). (deferred: operator, 1.0.0)
+- [x] Collection scopes (1.0.0, R10-01): `collections:read` and `collections:write` let API keys and service-account tokens reach the public collection operations; a key acts for its creator without an organisation role, so `admin_only` and role-shared collections stay hidden from it, and other organisations' collections answer `404`. Collection writes refuse service-account tokens and creator-less keys (`403 CREDENTIAL_NOT_LINKED_TO_USER`). Credentials now need `collections:read` for `GET /collections` and `GET /collections/{collection_id}/documents`, which checked no scope before (`tests/test_collections_api_key_scopes.py`). Evidence: `tests/test_collections_api_key_scopes.py`.
 - [x] Input validation with Pydantic. Evidence: request models under `app/domains/*/schemas`; `422` envelope in `tests/test_error_envelope.py`.
 - [x] Sentry integrated. Evidence: `app/core/sentry.py`; `tests/test_sentry.py`, `tests/test_sentry_worker.py`; the DSN is operator configuration.
 - [x] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input. Evidence: `tests/test_gzip_middleware.py`.

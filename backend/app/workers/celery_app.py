@@ -69,6 +69,7 @@ INCLUDE: list[str] = [
     "app.workers.billing_tasks",
     # anchor: v090-D1
     # anchor: v100-B1
+    "app.workers.billing_retention_tasks",
     # anchor: v100-D2
     "app.workers.status_probe_tasks",
 ]
@@ -133,6 +134,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "billing.enforce_grace_periods": _route(settings.celery_task_default_queue),
     # anchor: v090-D1
     # anchor: v100-B1
+    "billing.purge_webhook_events": _route(settings.celery_task_default_queue),
     # anchor: v100-D2
     "ops.status_page.probe": _route(settings.celery_task_default_queue),
 }
@@ -218,6 +220,10 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     },
     # anchor: v090-D1
     # anchor: v100-B1
+    "billing-purge-webhook-events": {
+        "task": "billing.purge_webhook_events",
+        "schedule": crontab(hour=3, minute=40),
+    },
     # anchor: v100-D2
     # R10-05: the task is a no-op unless STATUS_PAGE_PROBES_ENABLED.
     "ops-status-page-probe": {

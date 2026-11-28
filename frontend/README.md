@@ -520,7 +520,7 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   real `<tr>` rows in document order with `aria-rowcount`/`aria-rowindex` and a sticky
   header. The list keeps its 4 s polling while documents are processing.
 - Collection selectors (upload modal, assign dialog, chat scope menu and context modal,
-  agent workspace) use `useCollectionSearchList` (server `name_query`, pages of 50).
+  agent workspace) use `useCollectionSearchList` (server `search`, pages of 50).
   The collection policy member picker sends `search` to `GET /team/members`. Selections
   outside the loaded rows are kept.
 - Collections page: offset pages of 20 with a count and "Load more"; collection

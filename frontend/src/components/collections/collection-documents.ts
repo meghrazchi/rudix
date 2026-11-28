@@ -31,5 +31,6 @@ export async function fetchAllCollectionDocuments(
       break;
     }
   }
-  return { items, total };
+  // One merged "page" holding every item from the start.
+  return { items, total, limit: items.length, offset: 0 };
 }

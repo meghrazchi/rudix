@@ -49,6 +49,12 @@ BILLING_PAYMENT_FAILURES_TOTAL = Counter(
     ["provider"],
     registry=registry,
 )
+# 1.0.0 (B1): rows removed by ``billing.purge_webhook_events`` (retention).
+BILLING_WEBHOOK_EVENTS_PURGED_TOTAL = Counter(
+    "rudix_billing_webhook_events_purged_total",
+    "Billing webhook event rows deleted by the retention purge",
+    registry=registry,
+)
 BILLING_RECONCILE_RUNS_TOTAL = Counter(
     "rudix_billing_reconcile_runs_total",
     "Subscription reconciliation runs by result",
@@ -152,3 +158,12 @@ def record_chat_stage_costs(costs: Mapping[str, float | None], plan_key: str | N
         CHAT_COST_QUESTIONS_TOTAL.labels(plan=plan).inc()
     except Exception as exc:  # pragma: no cover
         logger.debug("metrics.record_chat_stage_costs_failed: %s", exc)
+
+
+def record_webhook_events_purged(count: int) -> None:
+    if not is_metrics_enabled() or count <= 0:
+        return
+    try:
+        BILLING_WEBHOOK_EVENTS_PURGED_TOTAL.inc(count)
+    except Exception as exc:  # pragma: no cover - metrics must never break a task
+        logger.debug("metrics.record_webhook_events_purged_failed: %s", exc)

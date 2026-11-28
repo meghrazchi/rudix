@@ -106,6 +106,7 @@ class MfaErrorResponse(BaseModel):
         "invalid_password",
         "password_required",
         "enrol_before_requiring",
+        "mfa_unavailable",
     ]
     message: str
     action: str | None = None

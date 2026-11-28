@@ -26,6 +26,16 @@ SCOPE_TO_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.documents_manage,
         }
     ),
+    # 1.0.0 (R10-01): the public collection operations.
+    "collections:read": frozenset({PermissionType.collections_view}),
+    "collections:write": frozenset(
+        {
+            PermissionType.collections_view,
+            PermissionType.collections_create,
+            PermissionType.collections_manage,
+            PermissionType.collections_delete,
+        }
+    ),
     "chat:write": frozenset(
         {
             PermissionType.chat_use,
