@@ -2,7 +2,9 @@
 
 :func:`validate_saml_response` is pure: it parses the response with the hardened parser,
 checks structure, signature, issuer, destination, time conditions, audience, and the bearer
-subject confirmation, and returns the identity read only from the verified element. The
+subject confirmation, and returns the identity read only from the verified subtree that
+signxml returned (1.0.0): the assertion's own signature, or the response signature whose
+verified copy contains that assertion. A ``ds:Signature`` anywhere else is refused. The
 stateful checks (``InResponseTo`` correlation and assertion replay) need the database and run
 in :mod:`app.domains.sso.services.saml_state`.
 
@@ -23,6 +25,7 @@ from app.domains.sso.services.saml_io import parse_untrusted_xml
 from app.domains.sso.services.saml_signature import (
     SamlValidationError,
     direct_signature,
+    ds,
     reject_duplicate_ids,
     verify_enveloped_signature,
 )
@@ -118,24 +121,61 @@ def _check_status(root: Any) -> None:
         raise SamlValidationError("saml_status_not_success")
 
 
-def _verify_signatures(root: Any, assertion: Any, ctx: SamlValidationContext) -> bool:
-    """Verify every signature present; return whether the assertion is covered by one."""
+@dataclass(frozen=True)
+class _VerifiedView:
+    """Where later checks read from: verified copies when signed, the parsed document if not."""
+
+    signed: bool
+    response: Any
+    assertion: Any
+
+
+def _reject_stray_signatures(root: Any, allowed: Sequence[Any]) -> None:
+    """Refuse a ``ds:Signature`` anywhere but directly under the Response or the Assertion."""
+    for signature in root.iter(ds("Signature")):
+        if not any(signature is candidate for candidate in allowed):
+            raise SamlValidationError("saml_signature_unexpected")
+
+
+def _covered_assertion(verified_response: Any, assertion: Any) -> Any:
+    """The assertion inside the verified response subtree; it must be the one in use."""
+    covered = verified_response.findall(saml("Assertion"))
+    if len(covered) != 1 or covered[0].get("ID") != assertion.get("ID"):
+        raise SamlValidationError("saml_assertion_not_signed")
+    return covered[0]
+
+
+def _verify_signatures(root: Any, assertion: Any, ctx: SamlValidationContext) -> _VerifiedView:
+    """Verify every signature present; return the verified views to read from.
+
+    When signed, the assertion used is the one covered by a verified signature: its own, or
+    the response signature whose verified subtree contains it. Nothing later reads identity,
+    conditions or attributes from the original document.
+    """
     response_signature = direct_signature(root)
     assertion_signature = direct_signature(assertion)
-    if response_signature is None and assertion_signature is None:
+    present = [s for s in (response_signature, assertion_signature) if s is not None]
+    _reject_stray_signatures(root, present)
+    unsigned = _VerifiedView(signed=False, response=root, assertion=assertion)
+    if not present:
         if ctx.require_signature:
             raise SamlValidationError("saml_signature_missing")
-        return False
+        return unsigned
     if not ctx.certificates:
         if ctx.require_signature:
             raise SamlValidationError("sso_certificate_missing")
-        return False
-    for signed, signature in ((root, response_signature), (assertion, assertion_signature)):
-        if signature is not None:
-            verify_enveloped_signature(
-                signed, signature, certificates=ctx.certificates, allow_sha1=ctx.allow_sha1
-            )
-    return True
+        return unsigned
+    response_view, assertion_view = root, None
+    if response_signature is not None:
+        response_view = verify_enveloped_signature(
+            root, response_signature, certificates=ctx.certificates, allow_sha1=ctx.allow_sha1
+        )
+        assertion_view = _covered_assertion(response_view, assertion)
+    if assertion_signature is not None:
+        assertion_view = verify_enveloped_signature(
+            assertion, assertion_signature, certificates=ctx.certificates, allow_sha1=ctx.allow_sha1
+        )
+    return _VerifiedView(signed=True, response=response_view, assertion=assertion_view)
 
 
 def _check_issuer(root: Any, assertion: Any, ctx: SamlValidationContext) -> str | None:
@@ -237,12 +277,13 @@ def validate_saml_response(xml_bytes: bytes, ctx: SamlValidationContext) -> Vali
     assertion = _single_assertion(root)
     reject_duplicate_ids(root)
     _check_status(root)
-    signed = _verify_signatures(root, assertion, ctx)
-    issuer = _check_issuer(root, assertion, ctx)
-    _check_destination(root, ctx)
+    view = _verify_signatures(root, assertion, ctx)
+    response, assertion = view.response, view.assertion
+    issuer = _check_issuer(response, assertion, ctx)
+    _check_destination(response, ctx)
     conditions_expiry = _check_conditions(assertion, ctx)
     name_id, confirmation_expiry, in_response_to = _check_subject(
-        assertion, root.get("InResponseTo"), ctx
+        assertion, response.get("InResponseTo"), ctx
     )
     assertion_id = assertion.get("ID")
     if not assertion_id:
@@ -254,7 +295,7 @@ def validate_saml_response(xml_bytes: bytes, ctx: SamlValidationContext) -> Vali
         issuer=issuer,
         in_response_to=in_response_to,
         not_on_or_after=expiry,
-        signed=signed,
+        signed=view.signed,
         attributes=_attributes(assertion),
     )
 

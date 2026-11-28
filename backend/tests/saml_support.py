@@ -4,8 +4,9 @@ Real identity providers are not reachable from the test suite. These builders pr
 responses shaped like the documented payloads of Okta, Microsoft Entra ID, and Google
 Workspace (namespace prefixes, attribute names, timestamp precision, which element is signed)
 and sign them with an RSA (or EC) key and a self-signed certificate created by
-``cryptography``. Signing uses the same canonicalization primitives as the verifier
-(``saml_signature.canonicalize*``), so a mismatch between them would fail every valid case.
+``cryptography``. Signing uses the in-house canonicalization helpers
+(``saml_signature.canonicalize*``) while verification uses signxml (1.0.0), so the valid cases
+also check that two independent implementations agree.
 
 Nothing here is a real IdP vector; see docs/30 for the gap.
 """
@@ -387,6 +388,117 @@ def signed_response(
     return root
 
 
+# ── Attack vectors (R10-04, 1.0.0): signature wrapping and friends ───────────
+#
+# Each builder starts from a correctly signed response and changes it the way a wrapping
+# attack would. ``tests/test_saml_signature_wrapping.py`` checks every one is refused.
+
+DS_PREFIX_MAP = {"ds": DS_NS}
+
+
+@lru_cache(maxsize=2)
+def expired_rsa_keys(common_name: str = "Rudix Expired IdP") -> IdpKeys:
+    """A key whose self-signed certificate expired a year ago (0.9.0 pinned-key behaviour)."""
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)])
+    now = datetime.now(UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=730))
+        .not_valid_after(now - timedelta(days=365))
+        .sign(key, hashes.SHA256())
+    )
+    return IdpKeys(private_key=key, certificate=certificate)
+
+
+def evil_assertion(params: SamlParams, name_id: str = "mallory@corp.example") -> Any:
+    """An unsigned assertion for another user, otherwise valid for the same SP."""
+    evil = SamlParams(**{**params.__dict__, "name_id": name_id, "assertion_id": "_evil"})
+    evil.attributes = {"email": [name_id]}
+    return build_assertion(evil)
+
+
+def wrap_unsigned_assertion(root: Any, params: SamlParams, *, before: bool) -> Any:
+    """Put an unsigned evil assertion before or after the signed one."""
+    signed = assertion_of(root)
+    if before:
+        signed.addprevious(evil_assertion(params))
+    else:
+        signed.addnext(evil_assertion(params))
+    return root
+
+
+def move_signed_assertion(
+    root: Any, params: SamlParams, *, into: Literal["extensions", "object"]
+) -> Any:
+    """Hide the signed assertion in ``samlp:Extensions`` or a ``ds:Object`` and put an evil
+    unsigned one where the verifier reads identity."""
+    signed = assertion_of(root)
+    position = root.index(signed)
+    root.remove(signed)
+    if into == "extensions":
+        container = etree.Element(_q(SAMLP_NS, "Extensions"))
+        root.insert(1, container)
+    else:
+        signature = root.find(_ds("Signature"))
+        if signature is None:
+            signature = etree.SubElement(root, _ds("Signature"), nsmap=DS_PREFIX_MAP)
+        container = etree.SubElement(signature, _ds("Object"))
+    container.append(signed)
+    root.insert(position, evil_assertion(params))
+    return root
+
+
+def duplicate_response_id(root: Any) -> Any:
+    """An extra element carrying the signed Response's ID (an ID-confusion attempt)."""
+    decoy = etree.Element(_q(SAMLP_NS, "Extensions"))
+    decoy.set("ID", root.get("ID"))
+    root.insert(1, decoy)
+    return root
+
+
+def stray_signature(root: Any, keys: IdpKeys) -> Any:
+    """A validly signed element under ``samlp:Extensions``: a signature nobody uses."""
+    extensions = etree.Element(_q(SAMLP_NS, "Extensions"))
+    extensions.set("ID", "_ext" + uuid4().hex)
+    root.insert(1, extensions)
+    sign_element(extensions, keys)
+    return root
+
+
+def comment_in_name_id(params: SamlParams, keys: IdpKeys, *, split_at: int) -> Any:
+    """A response signed for ``params.name_id`` with a comment injected into the NameID.
+
+    Comments are outside the exclusive c14n digest, so the signature still verifies; a
+    verifier that read only the first text node would see a truncated identity.
+    """
+    root = reparse(build_response(params))
+    sign_element(root, keys)
+    name_id = assertion_of(root).find(f"{{{SAML_NS}}}Subject/{{{SAML_NS}}}NameID")
+    head, tail = params.name_id[:split_at], params.name_id[split_at:]
+    name_id.text = head
+    comment = etree.Comment("injected")
+    comment.tail = tail
+    name_id.append(comment)
+    return root
+
+
+ENTITY_EXPANSION = (
+    b'<?xml version="1.0"?>'
+    b'<!DOCTYPE r [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+    b'<samlp:Response xmlns:samlp="' + SAMLP_NS.encode() + b'">&b;</samlp:Response>'
+)
+EXTERNAL_ENTITY = (
+    b'<?xml version="1.0"?>'
+    b'<!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
+    b'<samlp:Response xmlns:samlp="' + SAMLP_NS.encode() + b'">&x;</samlp:Response>'
+)
+
+
 def to_bytes(root: Any) -> bytes:
     data: bytes = etree.tostring(root, xml_declaration=True, encoding="UTF-8")
     return data
@@ -466,13 +578,20 @@ __all__ = [
     "attributes_for",
     "build_assertion",
     "build_response",
+    "comment_in_name_id",
+    "duplicate_response_id",
     "ec_keys",
+    "evil_assertion",
+    "expired_rsa_keys",
+    "move_signed_assertion",
     "params_for_config",
     "rsa_keys",
     "seed_sso_config",
     "sign_element",
     "signed_b64_for_config",
     "signed_response",
+    "stray_signature",
     "to_b64",
     "to_bytes",
+    "wrap_unsigned_assertion",
 ]

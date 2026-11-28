@@ -1,21 +1,22 @@
-"""XML signature checks for SAML responses (R09-10, 0.9.0).
+"""XML signature checks for SAML responses (R09-10, 0.9.0; signxml since R10-04, 1.0.0).
 
-A deliberately narrow XML-DSig verifier built on ``lxml`` (exclusive canonicalization) and
-``cryptography``. It accepts only what SAML identity providers send for an enveloped
-signature and refuses everything else:
+The cryptography is done by ``signxml`` (``XMLVerifier``): reference resolution, the
+enveloped-signature transform, exclusive canonicalization, the digest, and the signature value
+against one configured IdP certificate at a time. Before ``signxml`` runs, a narrow structure
+check refuses everything SAML identity providers do not send for an enveloped signature, so the
+audit log gets a precise reason:
 
-- the ``ds:Signature`` must be a direct child of the element it signs;
+- the ``ds:Signature`` must be the only signature that is a direct child of the element it
+  signs;
 - ``SignedInfo`` uses exclusive canonicalization without comments;
-- the signature method is RSA with SHA-256 or SHA-512 (SHA-1 only when allowed; ECDSA with
-  SHA-256 is accepted too);
+- the signature method is RSA with SHA-256 or SHA-512 (ECDSA with SHA-256 is accepted as in
+  0.9.0; SHA-1 only when ``SSO_SAML_ALLOW_SHA1`` allows it);
 - exactly one ``Reference`` whose URI is ``#`` plus the ``ID`` of the signed element;
 - transforms are exactly enveloped-signature followed by exclusive canonicalization
-  (``InclusiveNamespaces PrefixList`` is honoured);
-- the digest is recomputed over the signed element without its signature and compared in
-  constant time; the signature value is checked against configured certificates only. A
-  certificate inside ``KeyInfo`` is never trusted.
+  (``InclusiveNamespaces PrefixList`` is honoured).
 
-Callers read data only from the element this module verified.
+A certificate inside ``KeyInfo`` is never trusted. :func:`verify_enveloped_signature` returns
+the verified subtree (``VerifyResult.signed_xml``); callers read data only from that copy.
 """
 
 from __future__ import annotations
@@ -24,17 +25,24 @@ import base64
 import binascii
 import copy
 import hashlib
-import hmac
 import re
 from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 from typing import Any
 
+import cryptography.exceptions
 from cryptography import x509
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
-from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from lxml import etree
+from signxml import (
+    DigestAlgorithm,
+    InvalidDigest,
+    SignatureConfiguration,
+    SignatureMethod,
+    XMLVerifier,
+)
+from signxml.exceptions import SignXMLException
+
+from app.domains.sso.services.saml_io import hardened_xml_parser
 
 DS_NS = "http://www.w3.org/2000/09/xmldsig#"
 EXC_C14N = "http://www.w3.org/2001/10/xml-exc-c14n#"
@@ -49,16 +57,21 @@ DIGEST_SHA1 = "http://www.w3.org/2000/09/xmldsig#sha1"
 DIGEST_SHA256 = "http://www.w3.org/2001/04/xmlenc#sha256"
 DIGEST_SHA512 = "http://www.w3.org/2001/04/xmlenc#sha512"
 
-_SIGNATURE_HASHES: dict[str, type[hashes.HashAlgorithm]] = {
-    RSA_SHA1: hashes.SHA1,
-    RSA_SHA256: hashes.SHA256,
-    RSA_SHA512: hashes.SHA512,
-    ECDSA_SHA256: hashes.SHA256,
+_SIGNATURE_METHODS: dict[str, SignatureMethod] = {
+    RSA_SHA1: SignatureMethod.RSA_SHA1,
+    RSA_SHA256: SignatureMethod.RSA_SHA256,
+    RSA_SHA512: SignatureMethod.RSA_SHA512,
+    ECDSA_SHA256: SignatureMethod.ECDSA_SHA256,
 }
 _DIGESTS: dict[str, str] = {
     DIGEST_SHA1: "sha1",
     DIGEST_SHA256: "sha256",
     DIGEST_SHA512: "sha512",
+}
+_DIGEST_ALGORITHMS: dict[str, DigestAlgorithm] = {
+    DIGEST_SHA1: DigestAlgorithm.SHA1,
+    DIGEST_SHA256: DigestAlgorithm.SHA256,
+    DIGEST_SHA512: DigestAlgorithm.SHA512,
 }
 _SHA1_ALGORITHMS = frozenset({RSA_SHA1, DIGEST_SHA1})
 _ID_ATTRIBUTES = ("ID", "Id", "id", "AssertionID")
@@ -241,30 +254,106 @@ def _reference_prefixes(reference: Any) -> list[str] | None:
 
 # ── Verification ──────────────────────────────────────────────────────────────
 
+# Errors signxml (or lxml and cryptography underneath it) raises for a document it refuses.
+_VERIFY_ERRORS: tuple[type[BaseException], ...] = (
+    SignXMLException,
+    cryptography.exceptions.InvalidSignature,
+    etree.LxmlError,
+    ValueError,
+    TypeError,
+    KeyError,
+    IndexError,
+)
 
-def _verify_value(
-    certificate: x509.Certificate, algorithm: str, signature: bytes, data: bytes
-) -> bool:
-    hash_algorithm = _SIGNATURE_HASHES[algorithm]()
-    public_key = certificate.public_key()
+
+def signature_location(signed: Any) -> str:
+    """ElementPath from the document element to ``signed``, as signxml's ``location``.
+
+    Each step names the tag and its position among same-tag siblings, so the path selects
+    exactly ``signed`` and signxml cannot pick up a signature elsewhere in the document.
+    """
+    steps: list[str] = []
+    current = signed
+    parent = current.getparent()
+    while parent is not None:
+        same_tag = [child for child in parent if child.tag == current.tag]
+        steps.append(f"{current.tag}[{same_tag.index(current) + 1}]")
+        current, parent = parent, parent.getparent()
+    steps.reverse()
+    return "./" + "".join(f"{step}/" for step in steps)
+
+
+def verification_time(certificate: x509.Certificate, now: datetime) -> datetime:
+    """``now`` kept inside the certificate's validity period.
+
+    The configured certificate is a pinned key (as in 0.9.0): its validity dates are not a
+    trust decision, so an IdP that keeps signing with an expired self-signed certificate is
+    not cut off by the library swap. Rotation is handled by configuring several certificates.
+    """
+    start, end = certificate.not_valid_before_utc, certificate.not_valid_after_utc
+    return min(max(now, start), end)
+
+
+def signature_configuration(
+    *, algorithm: str, digest_algorithm: str, location: str, certificate: x509.Certificate
+) -> SignatureConfiguration:
+    """What signxml must find: one reference, the pre-checked algorithms, one location."""
+    return SignatureConfiguration(
+        require_x509=True,
+        location=location,
+        expect_references=1,
+        signature_methods=frozenset({_SIGNATURE_METHODS[algorithm]}),
+        digest_algorithms=frozenset({_DIGEST_ALGORITHMS[digest_algorithm]}),
+        ignore_ambiguous_key_info=False,
+        verification_time=verification_time(certificate, datetime.now(UTC)),
+    )
+
+
+def _compact_text(element: Any) -> str:
+    return "".join("".join(element.itertext()).split())
+
+
+def _check_structure(signed: Any, signature: Any, *, allow_sha1: bool) -> tuple[str, str, str]:
+    """Structure and algorithm checks; return ``(signed_id, signature_alg, digest_alg)``."""
+    if signature.getparent() is not signed or len(signed.findall(ds("Signature"))) != 1:
+        raise SamlValidationError("saml_signature_invalid")
+    signed_info = _one(signature, ds("SignedInfo"), "saml_signature_invalid")
+    c14n_method = _one(signed_info, ds("CanonicalizationMethod"), "saml_signature_invalid")
+    if c14n_method.get("Algorithm") != EXC_C14N:
+        raise SamlValidationError("saml_signature_algorithm")
+    method = _one(signed_info, ds("SignatureMethod"), "saml_signature_invalid")
+    algorithm = _check_algorithm(method.get("Algorithm"), _SIGNATURE_METHODS, allow_sha1=allow_sha1)
+    reference = _one(signed_info, ds("Reference"), "saml_reference_invalid")
+    signed_id = element_id(signed)
+    if signed_id is None or reference.get("URI") != f"#{signed_id}":
+        raise SamlValidationError("saml_reference_invalid")
+    _reference_prefixes(reference)
+    digest_method = _one(reference, ds("DigestMethod"), "saml_signature_invalid")
+    digest_algorithm = _check_algorithm(
+        digest_method.get("Algorithm"), _DIGESTS, allow_sha1=allow_sha1
+    )
+    digest_value_el = _one(reference, ds("DigestValue"), "saml_signature_invalid")
+    signature_value_el = _one(signature, ds("SignatureValue"), "saml_signature_invalid")
     try:
-        if algorithm == ECDSA_SHA256:
-            if not isinstance(public_key, ec.EllipticCurvePublicKey):
-                return False
-            half = len(signature) // 2
-            if half == 0 or len(signature) % 2:
-                return False
-            der = encode_dss_signature(
-                int.from_bytes(signature[:half], "big"), int.from_bytes(signature[half:], "big")
-            )
-            public_key.verify(der, data, ec.ECDSA(hash_algorithm))
-            return True
-        if not isinstance(public_key, rsa.RSAPublicKey):
-            return False
-        public_key.verify(signature, data, padding.PKCS1v15(), hash_algorithm)
-        return True
-    except InvalidSignature:
-        return False
+        base64.b64decode(_compact_text(digest_value_el), validate=True)
+        base64.b64decode(_compact_text(signature_value_el), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise SamlValidationError("saml_signature_invalid") from exc
+    return signed_id, algorithm, digest_algorithm
+
+
+def verified_subtree(result: Any, signed: Any, signed_id: str, signature: Any) -> Any:
+    """``VerifyResult.signed_xml`` after checking it is the element and signature expected."""
+    signed_xml = getattr(result, "signed_xml", None)
+    if signed_xml is None or signed_xml.tag != signed.tag or element_id(signed_xml) != signed_id:
+        raise SamlValidationError("saml_reference_invalid")
+    verified_value = result.signature_xml.find(ds("SignatureValue"))
+    expected_value = signature.find(ds("SignatureValue"))
+    if verified_value is None or _compact_text(verified_value) != _compact_text(expected_value):
+        raise SamlValidationError("saml_signature_invalid")
+    if signed_xml.find(ds("Signature")) is not None:
+        raise SamlValidationError("saml_signature_invalid")
+    return signed_xml
 
 
 def verify_enveloped_signature(
@@ -273,50 +362,43 @@ def verify_enveloped_signature(
     *,
     certificates: Sequence[x509.Certificate],
     allow_sha1: bool,
-) -> None:
-    """Check one enveloped signature over ``signed``; raise :class:`SamlValidationError`."""
+) -> Any:
+    """Check one enveloped signature over ``signed`` with signxml; return the verified copy.
+
+    Each configured certificate is tried in turn (rotation keeps several). Raises
+    :class:`SamlValidationError`: ``saml_digest_mismatch`` when a configured key signed the
+    ``SignedInfo`` but the content changed, ``saml_signature_invalid`` otherwise.
+    """
     if not certificates:
         raise SamlValidationError("sso_certificate_missing")
-    if signature.getparent() is not signed:
-        raise SamlValidationError("saml_signature_invalid")
-    signed_info = _one(signature, ds("SignedInfo"), "saml_signature_invalid")
-    c14n_method = _one(signed_info, ds("CanonicalizationMethod"), "saml_signature_invalid")
-    if c14n_method.get("Algorithm") != EXC_C14N:
-        raise SamlValidationError("saml_signature_algorithm")
-    method = _one(signed_info, ds("SignatureMethod"), "saml_signature_invalid")
-    algorithm = _check_algorithm(method.get("Algorithm"), _SIGNATURE_HASHES, allow_sha1=allow_sha1)
-    reference = _one(signed_info, ds("Reference"), "saml_reference_invalid")
-    signed_id = element_id(signed)
-    if signed_id is None or reference.get("URI") != f"#{signed_id}":
-        raise SamlValidationError("saml_reference_invalid")
-    prefixes = _reference_prefixes(reference)
-    digest_method = _one(reference, ds("DigestMethod"), "saml_signature_invalid")
-    digest_algorithm = _check_algorithm(
-        digest_method.get("Algorithm"), _DIGESTS, allow_sha1=allow_sha1
+    signed_id, algorithm, digest_algorithm = _check_structure(
+        signed, signature, allow_sha1=allow_sha1
     )
-    digest_value_el = _one(reference, ds("DigestValue"), "saml_signature_invalid")
-    try:
-        expected_digest = base64.b64decode("".join(digest_value_el.itertext()).strip())
-        signature_value = base64.b64decode(
-            "".join(_one(signature, ds("SignatureValue"), "saml_signature_invalid").itertext())
-            .strip()
-            .replace("\n", "")
+    root = signed.getroottree().getroot()
+    location = signature_location(signed)
+    reason = "saml_signature_invalid"
+    for certificate in certificates:
+        config = signature_configuration(
+            algorithm=algorithm,
+            digest_algorithm=digest_algorithm,
+            location=location,
+            certificate=certificate,
         )
-    except (binascii.Error, ValueError) as exc:
-        raise SamlValidationError("saml_signature_invalid") from exc
-
-    actual_digest = digest(
-        canonicalize_without_signature(signed, signature, prefixes), digest_algorithm
-    )
-    if not hmac.compare_digest(actual_digest, expected_digest):
-        raise SamlValidationError("saml_digest_mismatch")
-
-    signed_info_c14n = canonicalize(signed_info, _prefix_list(c14n_method))
-    if not any(
-        _verify_value(certificate, algorithm, signature_value, signed_info_c14n)
-        for certificate in certificates
-    ):
-        raise SamlValidationError("saml_signature_invalid")
+        try:
+            result = XMLVerifier().verify(
+                root,
+                x509_cert=certificate,
+                parser=hardened_xml_parser(),
+                id_attribute="ID",
+                expect_config=config,
+            )
+        except InvalidDigest:
+            reason = "saml_digest_mismatch"
+            continue
+        except _VERIFY_ERRORS:
+            continue
+        return verified_subtree(result, signed, signed_id, signature)
+    raise SamlValidationError(reason)
 
 
 __all__ = [
@@ -340,5 +422,9 @@ __all__ = [
     "element_id",
     "load_certificates",
     "reject_duplicate_ids",
+    "signature_configuration",
+    "signature_location",
+    "verification_time",
+    "verified_subtree",
     "verify_enveloped_signature",
 ]

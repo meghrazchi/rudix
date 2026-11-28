@@ -128,6 +128,10 @@ SSO_REASONS: frozenset[str] = frozenset(
         "saml_reference_invalid",
         "saml_transform_invalid",
         "saml_digest_mismatch",
+        # 1.0.0 (B2): a signature outside the Response/Assertion, or a response signature
+        # whose verified subtree does not hold the assertion in use.
+        "saml_signature_unexpected",
+        "saml_assertion_not_signed",
         "saml_certificate_invalid",
         "saml_issuer_mismatch",
         "saml_destination_mismatch",
