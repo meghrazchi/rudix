@@ -5771,7 +5771,7 @@
     "noWorkspace": "بدون فضای کاری",
     "noWorkspaceDescription": "حساب شما هنوز به فضای کاری اختصاص داده نشده است.",
     "setUpWorkspace": "راه‌اندازی فضای کاری",
-    "buttonAriaLabel": "فضای کاری: {organization}. باز کردن منوی فضای کاری.",
+    "openMenuHint": "باز کردن منوی فضای کاری",
     "unknownWorkspace": "نامشخص",
     "accessIssue": "مشکل دسترسی به فضای کاری",
     "menuAriaLabel": "منوی فضای کاری",
@@ -8290,6 +8290,20 @@
       "featureUsage": "استفاده از ویژگی‌ها",
       "roleAdoption": "پذیرش بر اساس نقش",
       "empty": "هنوز داده‌ای وجود ندارد."
+    },
+    "accountFunnel": {
+      "title": "قیف حساب‌ها",
+      "description": "مسیر افراد دعوت‌شده از دعوت‌نامه تا نخستین ورود.",
+      "loading": "در حال بارگذاری قیف حساب‌ها…",
+      "errorTitle": "بارگذاری قیف حساب‌ها ممکن نشد",
+      "empty": "هنوز دعوتی در این بازه وجود ندارد.",
+      "dropOff": "{percent}٪ ریزش",
+      "steps": {
+        "invited": "دعوت‌شده",
+        "accepted_invitation": "دعوت را پذیرفت",
+        "verified_email": "نشانی ایمیل تأیید شد",
+        "first_login": "برای نخستین بار وارد شد"
+      }
     },
     "filters": {
       "all": "همه",

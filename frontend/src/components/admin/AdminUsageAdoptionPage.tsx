@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { HorizontalBarChart } from "@/components/admin/AdminBarChartsLazy";
+import { AdminUsageAdoptionAccountFunnel } from "@/components/admin/AdminUsageAdoptionAccountFunnel";
 
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -481,6 +482,15 @@ export function AdminUsageAdoptionPage() {
           />
         </div>
       ) : null}
+
+      <AdminUsageAdoptionAccountFunnel
+        steps={charts?.account_funnel}
+        isLoading={chartsQuery.isLoading}
+        error={chartsQuery.error}
+        onRetry={() => {
+          void chartsQuery.refetch();
+        }}
+      />
 
       <div className="rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
         <div className="flex flex-wrap items-end gap-3 border-b border-[#e4e1f2] px-5 py-4">
