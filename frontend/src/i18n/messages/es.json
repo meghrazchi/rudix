@@ -6927,6 +6927,8 @@
     "scopeLabels": {
       "documentsRead": "Documentos — lectura",
       "documentsWrite": "Documentos — escritura",
+      "collectionsRead": "Colecciones — lectura",
+      "collectionsWrite": "Colecciones — escritura",
       "chatWrite": "Chat — escritura",
       "evaluationsRun": "Evaluaciones — ejecutar",
       "qualityGatesRun": "Puertas de calidad — ejecutar (CI)",

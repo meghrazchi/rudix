@@ -6,6 +6,8 @@ import { type ServiceAccount } from "@/lib/api/service-accounts";
 export const SCOPE_LABELS: Record<string, string> = {
   "documents:read": "Documents — read",
   "documents:write": "Documents — write",
+  "collections:read": "Collections — read",
+  "collections:write": "Collections — write",
   "chat:write": "Chat — write",
   "evaluations:run": "Evaluations — run",
   "quality_gates:run": "Quality gates — run (CI)",

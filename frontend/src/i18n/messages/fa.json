@@ -6925,6 +6925,8 @@
     "scopeLabels": {
       "documentsRead": "اسناد — خواندن",
       "documentsWrite": "اسناد — نوشتن",
+      "collectionsRead": "مجموعه‌ها — خواندن",
+      "collectionsWrite": "مجموعه‌ها — نوشتن",
       "chatWrite": "گفت‌وگو — نوشتن",
       "evaluationsRun": "ارزیابی‌ها — اجرا",
       "qualityGatesRun": "دروازه‌های کیفیت — اجرا (CI)",

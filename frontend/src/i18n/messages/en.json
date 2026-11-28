@@ -6800,6 +6800,8 @@
     "scopeLabels": {
       "documentsRead": "Documents — read",
       "documentsWrite": "Documents — write",
+      "collectionsRead": "Collections — read",
+      "collectionsWrite": "Collections — write",
       "chatWrite": "Chat — write",
       "evaluationsRun": "Evaluations — run",
       "qualityGatesRun": "Quality gates — run (CI)",
