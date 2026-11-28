@@ -8,8 +8,15 @@ docs/28_KUBERNETES_HELM_DEPLOYMENT.md, "Edge and ingress".
 {{- if .Values.ingress.enabled }}
 {{- $ingress := .Values.ingress -}}
 {{- $mcpHost := default $ingress.api.host $ingress.mcp.host -}}
-{{- /* MCP shares the API host and its certificate unless it has its own host. */ -}}
-{{- $mcpSecret := ternary (default $ingress.api.tlsSecretName $ingress.mcp.tlsSecretName) $ingress.api.tlsSecretName (not (empty $ingress.mcp.host)) -}}
+{{- /* MCP shares the API host and its certificate unless it has its own host. D1 (0.9.0): an
+own host needs its own certificate; there is no fallback to the API secret. */ -}}
+{{- $mcpSecret := $ingress.api.tlsSecretName -}}
+{{- if and $ingress.mcp.host (ne $ingress.mcp.host $ingress.api.host) -}}
+{{- if and (.Values.mcp).enabled (not $ingress.mcp.tlsSecretName) -}}
+{{- fail (printf "rudix: ingress.mcp.host %s differs from ingress.api.host; set ingress.mcp.tlsSecretName to a certificate for that host (the API certificate is not used for it)" $ingress.mcp.host) -}}
+{{- end -}}
+{{- $mcpSecret = $ingress.mcp.tlsSecretName -}}
+{{- end -}}
 {{- $sites := list
   (dict "component" "frontend" "host" $ingress.app.host "path" "/" "secret" $ingress.app.tlsSecretName "streams" false)
   (dict "component" "api" "host" $ingress.api.host "path" "/" "secret" $ingress.api.tlsSecretName "streams" true)
