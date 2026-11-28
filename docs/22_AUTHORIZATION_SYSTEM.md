@@ -125,6 +125,8 @@ The `feature_entitlement` rule (rule 10) blocks access when `ResourceContext.fea
 
 > **Important:** `owner` and `admin` bypass the feature entitlement gate (rule 5 fires before rule 10). Feature flags block non-admin users only.
 
+> **Billing (0.9.0, R09-03):** `billing:manage` (owner and `billing_admin`) is required for every payment command: `POST /billing/checkout-session`, `/billing/subscription/preview-change`, `/change`, `/cancel`, `/resume`, plus the existing contact update and portal session. `GET /billing/plans` and `GET /billing/subscription` need `billing:view`. Every route acts on the caller's organisation only; the public webhook route has no principal and resolves the organisation from the stored provider customer mapping (docs/07 "Billing and payments").
+
 **Collaboration bots (0.9.0, R09-04).** Bot administration (`/admin/bots/*`, including
 channel scopes, usage, and disconnect) is owner/admin only. A channel scope mapping only
 narrows what an ask may search; it is never a grant. Every ask runs as the mapped Rudix

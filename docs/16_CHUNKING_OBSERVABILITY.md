@@ -98,7 +98,7 @@ Every document processing run records a `chunk` pipeline node.  The node detail 
 
 | Flag | Default | Purpose |
 |---|---|---|
-| `FEATURE_ENABLE_CHUNKING_PROFILES` | `false` | Enable the admin UI and API for org-scoped chunking profiles |
+| `FEATURE_ENABLE_CHUNKING_PROFILES` | `true` (0.9.0; `false` before) | Enable the admin UI and API for org-scoped chunking profiles |
 | `FEATURE_ENABLE_ADAPTIVE_CHUNKING` | `false` | Enable `adaptive_hybrid` as a selectable strategy in profiles and the system default |
 
 Set in `.env` or environment variables.  Both flags are reflected in the `/configz` endpoint under `features`.

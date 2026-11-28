@@ -24,6 +24,8 @@ def _fresh(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
     for name in (
         "BILLING_PROVIDER",
         "AUTH_ONE_TIME_TOKEN_RETENTION_HOURS",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
         "AUTH_EMAIL_VERIFICATION_REQUIRED",
         "AUTH_EMAIL_VERIFICATION_ENFORCED_FROM",
         "EMAIL_PROVIDER",
@@ -44,7 +46,17 @@ def test_defaults_keep_todays_behaviour(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _fresh(monkeypatch, BILLING_PROVIDER="stripe").billing_provider == "stripe"
+    # B1: stripe needs its secret key and webhook secret (placeholders here).
+    stripe = _fresh(
+        monkeypatch,
+        BILLING_PROVIDER="stripe",
+        STRIPE_SECRET_KEY="sk_test_placeholder",
+        STRIPE_WEBHOOK_SECRET="whsec_placeholder",
+    )
+    assert stripe.billing_provider == "stripe"
+    monkeypatch.delenv("STRIPE_SECRET_KEY")
+    with pytest.raises(ValidationError, match="STRIPE_SECRET_KEY"):
+        _fresh(monkeypatch, BILLING_PROVIDER="stripe")
     with pytest.raises(ValidationError):
         _fresh(monkeypatch, BILLING_PROVIDER="paypal")
     with pytest.raises(ValidationError):
@@ -55,6 +67,9 @@ def test_snapshot_has_the_product_completeness_section(monkeypatch: pytest.Monke
     section = _fresh(monkeypatch).sanitized_snapshot()["product_completeness"]
     assert section["billing_provider"] == "none"
     assert section["auth_one_time_token_retention_hours"] == 24
+    # Later tasks add keys after their anchors: booleans and sanitized values only.
+    assert section["stripe_secret_key_set"] is False
+    assert "stripe_secret_key" not in section
     # A1 (R09-01): values and booleans only.
     assert section["auth_email_verification_required"] is False
     assert section["auth_email_verification_enforced_from_set"] is False

@@ -56,7 +56,9 @@ RLS_SOFT_DENIALS_TOTAL = Counter(
 
 # 0.5.0 (S3): tenants bound by unauthenticated paths from the token, installation, or
 # organisation they resolved (`bind_resolved_tenant`). The label set is fixed.
-ResolvedTenantPath = Literal["agent_trace_share", "auth_audit", "bot_inbound"]
+ResolvedTenantPath = Literal[
+    "agent_trace_share", "auth_audit", "bot_inbound", "billing_webhook", "billing_worker"
+]
 RLS_RESOLVED_TENANT_BINDINGS_TOTAL = Counter(
     "rudix_rls_resolved_tenant_bindings_total",
     "Tenants bound by unauthenticated paths before they touch strict RLS tables",

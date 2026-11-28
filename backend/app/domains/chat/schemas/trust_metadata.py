@@ -419,6 +419,19 @@ class StageDegradationRecord(BaseModel):
     action: str
 
 
+class StageSkipRecord(BaseModel):
+    """An optional stage the stage gate did not run (0.9.0, R09-09).
+
+    ``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over
+    flags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is
+    off), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,
+    not whether the stage would have applied to this question. Names and reasons only.
+    """
+
+    stage: str
+    reason: Literal["plan_excluded", "flag_off", "profile_off"]
+
+
 class AnswerTrustMetadataResponse(BaseModel):
     """Versioned, organization-scoped answer trust metadata contract.
 
@@ -449,6 +462,8 @@ class AnswerTrustMetadataResponse(BaseModel):
     context_injection: ContextInjectionRecord = Field(default_factory=ContextInjectionRecord)
     # Optional stages skipped or degraded by the latency budget (R05-04); empty otherwise.
     stage_degradations: list[StageDegradationRecord] = Field(default_factory=list)
+    # Optional stages the stage gate skipped, with the reason (R09-09); additive.
+    stage_skips: list[StageSkipRecord] = Field(default_factory=list)
     generated_at: datetime
 
 

@@ -155,6 +155,32 @@ describe("AdminFeatureFlagsPage", () => {
     expect(screen.getByText("Query rewrite preview")).toBeInTheDocument();
   });
 
+  it("lists every flag the server returns, with an experimental tag", async () => {
+    mockApi.listAdminFeatureFlags.mockResolvedValue({
+      ...mockFlagsResponse,
+      flags: [
+        ...mockFlagsResponse.flags,
+        makeFlag("query_rewriting", false, false),
+        makeFlag("chat_tool_orchestration", true, false, true),
+        makeFlag("future_flag_without_label", false, false),
+      ],
+    });
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByText("Query rewriting")).toBeInTheDocument(),
+    );
+    const tools = screen.getByText("Chat tool orchestration").closest("tr");
+    expect(tools).not.toBeNull();
+    expect(tools).toHaveTextContent("Experimental");
+    expect(
+      screen.getByText("Query rewriting").closest("tr"),
+    ).not.toHaveTextContent("Experimental");
+    // A flag without a translation falls back to its name.
+    expect(
+      screen.getAllByText("future_flag_without_label").length,
+    ).toBeGreaterThan(0);
+  });
+
   it("shows error state on API failure", async () => {
     mockApi.listAdminFeatureFlags.mockRejectedValue(
       new ApiClientError({

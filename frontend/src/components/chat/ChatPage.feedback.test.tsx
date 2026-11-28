@@ -50,6 +50,7 @@ vi.mock("@/lib/runtime-config", () => ({
       collectionsEnabled: false,
     },
   }),
+  isChatRichAnswersEnabled: () => true,
 }));
 
 vi.mock("@/lib/api/documents", () => ({ listDocuments: vi.fn() }));

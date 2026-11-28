@@ -131,7 +131,7 @@ export function AccountIdentitySection({
                   )}
                 </>
               ) : (
-                <p className="text-[10px] text-[#777587]">
+                <p className="text-[10px] text-[#6a6780]">
                   {t("avatarUnavailable")}
                 </p>
               )}
@@ -226,7 +226,7 @@ export function AccountIdentitySection({
                 {t("changePasswordBtn")}
               </button>
             ) : (
-              <p className="text-[10px] text-[#777587]">
+              <p className="text-[10px] text-[#6a6780]">
                 {t("changePasswordUnavailable")}
               </p>
             )}

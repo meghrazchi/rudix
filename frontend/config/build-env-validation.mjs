@@ -64,6 +64,7 @@ export function validateBuildEnvironment(env) {
   }
 
   errors.push(...validateDeliveryEnvironment(env, isProductionLike));
+  errors.push(...validateClientFeatureEnvironment(env));
 
   if (isProductionLike) {
     for (const key of DEV_ONLY_FLAGS) {
@@ -80,6 +81,51 @@ export function validateBuildEnvironment(env) {
         );
       }
     }
+  }
+  return errors;
+}
+
+const BOOLEAN_FLAG_VALUES = [
+  "1",
+  "0",
+  "true",
+  "false",
+  "yes",
+  "no",
+  "on",
+  "off",
+];
+
+/**
+ * True for a same-origin absolute path such as /monitoring/sentry: one leading
+ * slash, no scheme or host, no query, fragment, backslash or whitespace.
+ * @param {string} value
+ * @returns {boolean}
+ */
+export function isSameOriginPath(value) {
+  return /^\/(?!\/)[A-Za-z0-9._~\-/%]*$/.test(value);
+}
+
+/**
+ * Rich answers and the Sentry client (R05-12, R07-11). Never echoes values.
+ * @param {Record<string, string | undefined>} env
+ * @returns {string[]}
+ */
+function validateClientFeatureEnvironment(env) {
+  const errors = [];
+  const rich = (env.NEXT_PUBLIC_CHAT_RICH_ANSWERS ?? "").trim().toLowerCase();
+  if (rich && !BOOLEAN_FLAG_VALUES.includes(rich)) {
+    errors.push("NEXT_PUBLIC_CHAT_RICH_ANSWERS must be true or false.");
+  }
+  const client = (env.NEXT_PUBLIC_SENTRY_CLIENT ?? "").trim().toLowerCase();
+  if (client && !["sdk", "legacy"].includes(client)) {
+    errors.push("NEXT_PUBLIC_SENTRY_CLIENT must be sdk or legacy.");
+  }
+  const tunnel = (env.NEXT_PUBLIC_SENTRY_TUNNEL ?? "").trim();
+  if (tunnel && !isSameOriginPath(tunnel)) {
+    errors.push(
+      "NEXT_PUBLIC_SENTRY_TUNNEL must be a same-origin path such as /monitoring/sentry (no host, query or fragment).",
+    );
   }
   return errors;
 }

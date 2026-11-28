@@ -147,3 +147,30 @@ export async function listQuotaChangeLog(
     query: { limit: params.limit, offset: params.offset },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Plan stage limits (0.9.0, R09-09)
+// ---------------------------------------------------------------------------
+
+/** Optional chat stages that call a model; mirrors the backend ``OptionalStage``. */
+export const OPTIONAL_STAGES = [
+  "query_rewriting",
+  "rerank",
+  "conflict_detection",
+  "grounded_verification",
+  "planner_critic_refiner",
+  "tree_search",
+  "graph_rag",
+  "chat_tool_orchestration",
+] as const;
+
+export type OptionalStage = (typeof OPTIONAL_STAGES)[number];
+
+/** ``null`` allows every stage; a missing key also means allowed. */
+export type StageLimits = Partial<Record<OptionalStage, boolean>> | null;
+
+export async function updateStageLimits(
+  stageLimits: StageLimits,
+): Promise<OrgQuotaPolicyResponse> {
+  return updateQuotaPolicy({ stage_limits: stageLimits });
+}

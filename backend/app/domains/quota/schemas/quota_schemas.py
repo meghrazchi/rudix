@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 
 class QuotaType(StrEnum):
@@ -60,11 +60,22 @@ class UpdateOrgQuotaPolicyRequest(BaseModel):
     connectors: QuotaLimitConfig | None = None
     agent_runs: QuotaLimitConfig | None = None
     change_note: str | None = Field(default=None, max_length=1000)
+    # 0.9.0 (R09-09): optional chat stages the plan allows (true) or excludes (false).
+    # Omitted: unchanged. ``null``: every stage allowed. A mapping replaces the stored one;
+    # an unknown stage name answers 422 ``unknown_stage``.
+    stage_limits: dict[str, StrictBool] | None = Field(
+        default=None,
+        description=(
+            "Optional chat stages the plan allows or excludes; omit to keep, null to allow all."
+        ),
+    )
 
 
 class OrgQuotaPolicyResponse(BaseModel):
     organization_id: str
     limits: dict
+    # 0.9.0 (R09-09): null when every optional stage is allowed.
+    stage_limits: dict[str, bool] | None = None
     version: int
     updated_by_id: str | None = None
     updated_at: datetime

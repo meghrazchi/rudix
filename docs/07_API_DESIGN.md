@@ -356,6 +356,99 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
   and `action`.
 
+Plan stage limits (0.9.0, R09-09). `PATCH /admin/quotas/policy` takes an additive
+`stage_limits` field (owner or admin): a mapping of optional chat stages that call a model
+(`query_rewriting`, `rerank`, `conflict_detection`, `grounded_verification`,
+`planner_critic_refiner`, `tree_search`, `graph_rag`, `chat_tool_orchestration`) to `true`
+(allowed) or `false` (excluded). Omitting the field keeps the stored value, `null` allows every
+stage (the default and the behaviour before 0.9.0), a missing key means allowed, and a mapping
+replaces the stored one. An unknown stage answers `422` with `error.code = "unknown_stage"`
+and `details.unknown_stages` / `details.allowed_stages`; a non-boolean value answers
+`422 VALIDATION_ERROR`. `GET` and `PATCH` return `stage_limits` (`null` when unset) and the
+change log snapshots it. Billing plan changes write the plan's `stage_limits` the same way. An
+excluded stage never runs and never incurs its cost, whatever feature flags, RAG profiles, or
+AI response policies say (an AI policy that forces grounded verification included); the
+answer lists it in `trust_metadata.stage_skips` with reason `plan_excluded`.
+
+## Billing and payments
+
+0.9.0 (B1, R09-03). One payment provider, Stripe, sits behind a provider-neutral port
+(`app/domains/billing/providers/`). `BILLING_PROVIDER=none` (the default) keeps the earlier
+behaviour exactly: plans are assigned by hand through the quota policy, invoices are derived
+from usage, and `POST /billing/portal-session` returns the app's own settings URL. Rudix never
+handles card data: customers pay on Stripe's hosted Checkout and manage payment methods in the
+hosted Customer Portal.
+
+Pinned Stripe API version: `STRIPE_API_VERSION=2024-06-20` (sent as `Stripe-Version` on every
+call). The proration preview uses `GET /v1/invoices/upcoming` and the subscription's
+`current_period_start`/`current_period_end`, both documented for that version; changing the
+pinned version needs those calls re-checked.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| `GET` | `/billing/plans` | `billing:view` | Active catalogue plans (`billing_plans`), display prices, `purchasable_intervals` for the configured provider; never calls the provider. |
+| `GET` | `/billing/subscription` | `billing:view` | `{provider, payments_enabled, subscription}`; `subscription` is `null` without a provider or a subscription. |
+| `POST` | `/billing/checkout-session` | `billing:manage` | Body `{plan_key, interval: "month"\|"year"}`; `Idempotency-Key` required. Returns `{session_id, url}`; `url` is always `https` (hosted Checkout). |
+| `POST` | `/billing/subscription/preview-change` | `billing:manage` | Body `{plan_key, interval}`; returns `currency`, `amount_due_minor`, `proration_minor`, `next_billing_at` (amounts in the currency's minor unit). |
+| `POST` | `/billing/subscription/change` | `billing:manage` | Body `{plan_key, interval}`; `Idempotency-Key` required; proration by `BILLING_PRORATION_BEHAVIOR`. Returns the subscription. |
+| `POST` | `/billing/subscription/cancel` | `billing:manage` | Optional body `{at_period_end: true}` (default); `false` cancels at once. Optional `Idempotency-Key`. |
+| `POST` | `/billing/subscription/resume` | `billing:manage` | Undo a cancel at period end. Optional `Idempotency-Key`. |
+| `POST` | `/billing/webhooks/{provider}` | none (signature) | Public; see the webhook contract below. |
+
+With a provider configured and a provider customer for the organisation, the existing routes
+change source: `GET /billing/plan` reports the subscription's plan, status, interval, and
+renewal date; `GET /billing/invoices` lists `billing_invoices` (amounts converted from minor
+units, `download_url` is the hosted invoice URL; drafts are hidden); `GET/PATCH /billing/contact`
+read and update the provider customer (name, email, address; `tax_id` and payment fields are
+never sent); `POST /billing/portal-session` returns a Customer Portal URL (the settings tab's
+**Manage payment method** action). Usage and quotas are
+always usage-derived.
+
+**Idempotency-Key.** 8-128 characters from `A-Z a-z 0-9 _ . : -`. Missing on checkout or change:
+`400 {"code": "idempotency_key_required"}`; malformed: `400 {"code": "invalid_idempotency_key"}`.
+The key is namespaced by organisation before it reaches the provider, so a retried request
+never creates a second checkout session or plan change.
+
+**Error codes.** `409 payments_not_configured` (provider `none`; never `501`),
+`409 subscription_exists` (checkout while a live subscription exists),
+`409 no_active_subscription`, `409 plan_unchanged`, `409 subscription_not_canceling`,
+`409 no_billing_customer`, `404 billing_plan_not_found` (unknown or inactive plan),
+`400 plan_interval_unavailable`, `400 provider_rejected`, `502 provider_unavailable`,
+`503 provider_rate_limited`. Provider response bodies are never returned or logged.
+
+**Webhook contract** (`POST /billing/webhooks/stripe`):
+
+- `404 unknown_billing_provider` unless the path names the configured provider.
+- The raw body (at most 1 MiB, else `413 payload_too_large`) is verified before it is parsed:
+  `Stripe-Signature` `t` and every `v1`, HMAC-SHA256 of `"{t}." + body` under
+  `STRIPE_WEBHOOK_SECRET` or `STRIPE_WEBHOOK_SECRET_PREVIOUS`, constant-time compare.
+  Failures answer `400 invalid_signature`; a timestamp more than
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300) away from now answers `400 stale_timestamp`; a signed
+  body that is not a readable event answers `400 invalid_payload`.
+- Every event is recorded once in `billing_webhook_events` (unique `provider, event_id`, payload
+  SHA-256 only). Answer `200 {"received": true, "status": ...}` with status `processed`,
+  `ignored` (unknown type, unresolved organisation, or older than the stored state),
+  `duplicate`, or `rejected` (the event names another organisation than the stored customer
+  mapping: recorded `failed` with `org_mismatch`).
+- `500 webhook_processing_failed` when processing fails; the event is marked `failed` and the
+  provider's retry processes it again. Concurrent retries of a `failed` event serialise on its row
+  (`SELECT ... FOR UPDATE`): one applies it, the other answers `duplicate`. A failure that
+  loses a race to a delivery that already finished the event leaves it `processed`.
+- Handled types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`,
+  `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
+
+**Effects.** An `active` or `trialing` subscription writes its plan's `quota_limits` and
+`stage_limits` to the organisation's quota policy with change note `billing:<plan_key>`
+(overrides are untouched; nothing is written when the policy already matches). A failed payment
+sets `past_due` and `grace_until = now + BILLING_GRACE_PERIOD_DAYS`; a paid invoice clears it.
+After the grace period, or when a subscription ends, `BILLING_FALLBACK_PLAN_KEY`'s limits apply
+(unset: limits stay). Invoice events on a `canceled` subscription only record the invoice; the
+subscription stays `canceled`. Beat task `billing.reconcile_subscriptions` re-reads
+subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed
+webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
+no local row and is not discovered). For `checkout.session.completed` the subscription is
+fetched from the provider before any database work, so a duplicate delivery repeats that read.
+
 ## Health
 
 ### GET `/health`
@@ -1346,6 +1439,14 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
+- `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one
+  `{"stage", "reason"}` entry per optional stage the stage gate did not run, `reason` one of
+  `plan_excluded` (the organisation's plan excludes it), `flag_off` (the
+  organisation-resolved feature flag is off), or `profile_off` (the RAG profile turns it off).
+  It records the gate decision, not whether the stage would have applied to the question.
+  The usage event of the run also gains `metadata.stage_costs` (per ledger stage:
+  `prompt_tokens`, `completion_tokens`, `cost_usd`, `estimated`) and `metadata.plan_key`;
+  cancelled runs add `cost_usd` to each `token_ledger` entry and record `plan_key`.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
@@ -2861,6 +2962,59 @@ Notes:
 - `avg_confidence` is derived from usage-event metadata confidence fields when present.
 - `avg_latency_ms` is derived from usage-event latency metadata fields when present.
 - `latency_score` is computed server-side from average latency (0-100, higher is better).
+
+### GET `/admin/usage/stage-costs`
+
+0.9.0 (B2, R09-09). Per-stage chat cost and cost per question for the caller's organisation.
+Owner and admin only (member, viewer: `403`), admin rate limit, served from the reporting
+session (read replica when it is configured and fresh).
+
+Query: `from`, `to` (UTC dates, `YYYY-MM-DD`, inclusive). Defaults: the last 30 days ending
+today. A reversed window or one longer than 90 days answers `422` with
+`error.code = "invalid_date_range"` (`details.max_days = 90`); a malformed date answers the
+usual `422 VALIDATION_ERROR`.
+
+Response `200`:
+
+```json
+{
+  "organization_id": "<uuid>",
+  "from_date": "2026-10-30",
+  "to_date": "2026-11-28",
+  "question_count": 120,
+  "cancelled_count": 3,
+  "unrecorded_breakdown_count": 0,
+  "total_cost_usd": 1.84,
+  "cost_per_question_usd": 0.0153,
+  "stages": [
+    {"stage": "generate", "prompt_tokens": 98000, "completion_tokens": 21000,
+     "cost_usd": 1.2, "estimated": false, "run_count": 123},
+    {"stage": "verifier", "prompt_tokens": 30000, "completion_tokens": 4000,
+     "cost_usd": 0.4, "estimated": false, "run_count": 118}
+  ],
+  "plans": [
+    {"plan_key": "business", "question_count": 120, "cancelled_count": 3,
+     "cost_usd": 1.84, "cost_per_question_usd": 0.0153}
+  ]
+}
+```
+
+Notes:
+
+- Rows are `usage_events` of type `chat.completion` (questions) and
+  `chat.completion.cancelled` (cancelled runs, counted in `cancelled_count`). Every cost,
+  including `cost_per_question_usd`, includes the spend of cancelled runs; questions are
+  completed runs only.
+- `stages` are token-ledger labels (`rewrite`, `retrieve`, `rerank`, `conflict`, `generate`,
+  `verifier`, `refiner`), most expensive first; a label that is not a short lower-case slug
+  is reported as `other`. `cost_usd` is `null` when no call of the stage reported a cost
+  (local models), `estimated` is true when a provider stream reported no usage.
+- Completed runs carry `metadata.stage_costs` from 0.9.0; older runs are read from the
+  per-call `token_ledger` (0.5.0 and later). Runs older than the ledger are counted in
+  `unrecorded_breakdown_count` without a stage breakdown.
+- `plan_key` is the plan recorded with the run (`manual` without payments); runs before
+  0.9.0 are grouped as `unrecorded`.
+- Organisation-scoped: another organisation's events never count.
 
 ### GET `/admin/audit-logs`
 

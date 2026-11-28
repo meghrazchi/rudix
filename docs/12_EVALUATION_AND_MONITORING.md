@@ -319,6 +319,19 @@ Create alerts for:
 - Route-level rendering errors are captured with safe context, including request/trace IDs when available from backend error responses.
 - Redaction rules remove secrets and high-risk content fields (tokens, passwords, prompt/question/answer/content text) before transport.
 - If DSN is not configured, monitoring calls are no-op and do not affect user flows.
+- Sentry SDK switch (0.9.0, R07-11): the default client is now the official `@sentry/browser`
+  (`NEXT_PUBLIC_SENTRY_CLIENT=sdk`), loaded on demand only when the DSN is set, so no route's
+  first load carries a Sentry client any more (the hand-rolled client moved out of the first
+  load too). It sends errors only: `tracesSampleRate` 0, no Replay, no performance or automatic
+  breadcrumb integrations (inbound filters, function-to-string, linked errors, dedupe, global
+  handlers), no automatic user, cookie, header, body, or query collection. Error sampling still
+  uses `NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE`; `environment` and `release` come from
+  `NEXT_PUBLIC_SENTRY_ENVIRONMENT` and `NEXT_PUBLIC_SENTRY_RELEASE`. Events can go through a
+  same-origin tunnel (`NEXT_PUBLIC_SENTRY_TUNNEL`, docs/11 "Security headers"). Set
+  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` to return to the old client for one release; it is removed
+  in `1.0.0`. Event grouping differs between the clients, so expect new issues in Sentry after
+  the switch. Source maps are not uploaded by the build; uploading them needs a Sentry auth
+  token and is an operator step.
 
 ## Production SLOs
 
@@ -1170,6 +1183,40 @@ managed service) with the node or Docker logging driver, and index `request_id`,
 - Redaction keeps allowlisted attributes only (docs/11 "Tracing"); spans never hold prompts,
   document text, answers, SQL, or headers. No baseline span volume exists yet.
 
+### Payments and webhooks (0.9.0)
+
+B1 (R09-03); `app/core/metrics_billing.py`, exported by `GET /metrics`. Labels are fixed sets,
+never organisation, customer, or event ids.
+
+- `rudix_billing_webhook_events_total{provider,event_type,result}`: `event_type` is the
+  normalised type (`subscription_updated`, `invoice_paid`, ..., `ignored`, or `unknown` before
+  parsing); `result` is `processed`, `ignored`, `duplicate`, `rejected`, `failed`,
+  `invalid_signature`, `stale_timestamp`, or `invalid_payload`.
+- `rudix_billing_webhook_lag_seconds{provider}`: receipt time minus the event's creation time.
+- `rudix_billing_payment_failures_total{provider}`: `invoice.payment_failed` events applied.
+- `rudix_billing_reconcile_runs_total{result}`: `success`, `partial`, `failed`, `skipped`
+  (provider `none`).
+- `rudix_rls_resolved_tenant_bindings_total{path="billing_webhook"|"billing_worker"}`: tenant
+  bindings by the webhook route and the billing beat tasks.
+- Logs: `billing.webhook.handled|rejected|failed|org_mismatch` (event id, type, result),
+  `billing.plan.applied`, `billing.plan.fallback_missing`, `billing.checkout.started`,
+  `billing.reconcile.completed|subscription_failed`, `billing.grace.enforced|enforce_failed`.
+
+Suggested alerts (not added to `infra/observability/rules`; D1 owns those files):
+
+- Webhook failures: `sum(rate(rudix_billing_webhook_events_total{result="failed"}[15m])) > 0`
+  for 15 minutes (processing errors the provider keeps retrying).
+- Signature failures: a sustained rate of `result="invalid_signature"` (a wrong or rotated
+  secret, or probing).
+- Lag: `histogram_quantile(0.95, rate(rudix_billing_webhook_lag_seconds_bucket[30m])) > 900`.
+- Reconciliation: no `result="success"` increase within two intervals while the provider is on,
+  or any `result="failed"`.
+- Payment failures: an increase of `rudix_billing_payment_failures_total` above the usual weekly
+  rate (informational; dunning is the provider's).
+
+No baseline exists: no Stripe account is connected, so no production or test-mode figures are
+recorded.
+
 ### Account recovery metrics (0.9.0)
 
 - `rudix_auth_account_events_total{event,result}` (`app/core/metrics_auth.py`). Events:
@@ -1239,6 +1286,35 @@ The `0.8.0` open points on metrics (D1):
   (file count), `worker.metrics_compaction_failed` (error class).
 - **Deprecated routes.** `rudix_deprecated_route_requests_total{route}` counts requests to
   deprecated routes by route template (docs/29), so their use is visible before a sunset.
+
+### Stage cost and plan limits (0.9.0)
+
+R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage limits").
+
+- **Metrics.** `rudix_chat_stage_cost_usd_total{stage,plan}` adds each committed run's
+  provider cost per token-ledger stage (stages without a reported cost add nothing);
+  `rudix_chat_cost_questions_total{plan}` counts the committed runs, so
+  `sum(rate(rudix_chat_stage_cost_usd_total[1h])) by (plan) /
+  sum(rate(rudix_chat_cost_questions_total[1h])) by (plan)` is the cost per question.
+  `rudix_chat_stage_blocked_total{stage}` counts optional stages that flags, profile, or
+  policy turned on but the plan excluded. Label `plan` is a catalogue-shaped plan key
+  (lower-case slug of at most 32 characters, `manual` without payments) or `other`; `stage`
+  is a fixed set. No organisation or user label.
+- **Usage metadata.** `usage_events.metadata` of `chat.completion` gains `stage_costs`
+  (`{stage: {prompt_tokens, completion_tokens, cost_usd, estimated}}`) and `plan_key`;
+  `chat.completion.cancelled` adds `cost_usd` to each `token_ledger` entry (old keys kept) and
+  `plan_key`. `GET /admin/usage/stage-costs` and the "Cost per stage" section of the admin
+  usage page read them (runs before 0.9.0 from the per-call `token_ledger`).
+- **Logs.** `query.stage_gate.plan_excluded` (organisation, user, request id, the blocked stage
+  names), `query.stage_gate.feature_flag_fallback` (override map unreadable, env defaults used),
+  `query.plan_key.unavailable` (plan lookup failed; label `other`), and
+  `admin.usage.stage_costs.read` (counts only). Never question, answer, or document text.
+- **Guard.** A ledger entry for an excluded stage raises `StageNotAllowedError`; the gate check
+  comes before every provider call, so this only trips on a bug and fails the run instead of
+  charging it.
+- **Evidence limit.** Accuracy, safety, and latency gates were not run against a real model
+  for 0.9.0; the flag decisions in docs/03 that depend on them say "graduate after staging
+  gates".
 
 ## Continuous evaluation
 

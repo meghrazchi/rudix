@@ -6,6 +6,7 @@ config, the prompt version, the effective AI policy, the chat ``ResolvedTaskProf
 set of disabled tools; no ORM object is used after the read session is released.
 """
 
+from dataclasses import replace
 from time import perf_counter
 from uuid import UUID
 
@@ -18,16 +19,15 @@ from app.application.chat.pipeline.config_cache import (
     rag_profile_for_context,
 )
 from app.application.chat.pipeline.context import ChatContext
-from app.application.chat.pipeline.controls import (
-    _build_rerank_settings,
-    _resolve_planner_critic_controls,
-)
+from app.application.chat.pipeline.controls import _build_rerank_settings
+from app.application.chat.pipeline.stage_gates import apply_stage_gate, gate_for, load_stage_gate
 from app.application.chat.pipeline.stages._embedding import start_embedding_prefetch
 from app.application.chat.scope_inventory import _is_scope_inventory_question
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.ai.profile.schemas import TaskType
 from app.domains.ai.profile.service import resolve_task_profile_cached
+from app.domains.billing.services.plan_lookup import current_plan_key
 from app.domains.chat.services.answer_planner_service import STRATEGY_LABELS
 from app.domains.chat.services.language_service import detect_language, resolve_answer_language
 from app.domains.chat.services.retrieval_strategy_router import FeatureAvailability
@@ -43,6 +43,9 @@ class ResolveConfigStage:
         async with ctx.sessions.read() as db_session:
             await self._resolve_policy(ctx, db_session)
             await self._resolve_profiles(ctx, db_session)
+            # R09-09: plan stage limits and org-resolved flags, before anything can start
+            # a provider call (the prefetch below included).
+            await self._resolve_gate(ctx, db_session)
             # R05-04: the original question's embedding overlaps the rest of stage 2 to 4
             # when no later stage can change the retrieval query (stages/_embedding.py).
             start_embedding_prefetch(ctx)
@@ -116,6 +119,25 @@ class ResolveConfigStage:
             task_type=TaskType.chat,
         )
 
+    @staticmethod
+    async def _resolve_gate(ctx: ChatContext, db_session: AsyncSession) -> None:
+        req = ctx.request
+        cfg = ctx.config
+        rerank = cfg.rerank_settings
+        assert rerank is not None
+        gate = await load_stage_gate(
+            db_session,
+            feature_flag_service=ctx.deps.feature_flag_service,
+            organization_id=req.organization_id,
+            rag_config=dict(cfg.rag_profile.config) if cfg.rag_profile is not None else None,
+            effective_policy=cfg.ai_effective_policy,
+            rerank_enabled=rerank.enabled,
+        )
+        apply_stage_gate(ctx, gate)
+        if rerank.enabled and not gate.plan_allows("rerank"):
+            cfg.rerank_settings = replace(rerank, enabled=False)
+        cfg.plan_key = await _plan_key(db_session, req.organization_id)
+
     async def _plan(self, ctx: ChatContext, db_session: AsyncSession) -> None:
         req = ctx.request
         deps = ctx.deps
@@ -123,6 +145,8 @@ class ResolveConfigStage:
         payload = req.payload
         assert cfg.answer_mode_result is not None
         rag_profile = cfg.rag_profile
+        gate = gate_for(ctx)
+        graph_allowed = gate.allowed("graph_rag")
         grounded_question = (
             not cfg.injection_blocked
             and not ctx.generation.not_found
@@ -131,16 +155,13 @@ class ResolveConfigStage:
         )
         # Planner: classify question strategy and flag high-risk answers (F339).
         # Keyword heuristics only; also runs for dynamic routing (F341).
-        cfg.pcr_enabled, cfg.pcr_mode, cfg.pcr_high_risk = _resolve_planner_critic_controls(
-            RagProfileConfig.model_validate(dict(rag_profile.config))
-            if rag_profile is not None
-            else None,
-        )
-        cfg.routing_enabled = settings.feature_enable_dynamic_retrieval_routing
+        # R09-09: resolved by the stage gate (profile over the org-resolved flag, plan last).
+        cfg.pcr_enabled, cfg.pcr_mode, cfg.pcr_high_risk = gate.planner_critic
+        cfg.routing_enabled = gate.flag("dynamic_retrieval_routing")
         if (cfg.pcr_enabled or cfg.routing_enabled) and grounded_question:
             cfg.planner_result = deps.answer_planner.classify(
                 question=payload.question,
-                graph_context_available=settings.feature_enable_graph_rag,
+                graph_context_available=graph_allowed,
                 connector_search_scope=False,
                 high_risk_strategies_override=cfg.pcr_high_risk,
             )
@@ -158,10 +179,10 @@ class ResolveConfigStage:
             cfg.route_result = deps.retrieval_strategy_router.route(
                 planner_strategy=planner_strategy,
                 features=FeatureAvailability(
-                    hybrid_retrieval_enabled=settings.feature_enable_hybrid_retrieval,
-                    graph_rag_enabled=settings.feature_enable_graph_rag,
+                    hybrid_retrieval_enabled=gate.flag("hybrid_retrieval"),
+                    graph_rag_enabled=graph_allowed,
                     parent_context_expansion_enabled=settings.feature_enable_parent_context_expansion,
-                    keyword_retrieval_enabled=settings.feature_enable_hybrid_retrieval,
+                    keyword_retrieval_enabled=gate.flag("hybrid_retrieval"),
                 ),
                 profile_override=(
                     profile_cfg_for_routing.retrieval_strategy_override
@@ -173,10 +194,10 @@ class ResolveConfigStage:
             )
 
         # Adaptive tool orchestration (F342): authorize pipeline tools for this query.
-        if settings.feature_enable_chat_tool_orchestration and grounded_question:
+        if gate.allowed("chat_tool_orchestration") and grounded_question:
             feature_availability: dict[str, bool] = {
                 "feature_enable_connectors": settings.feature_enable_connectors,
-                "feature_enable_graph_rag": settings.feature_enable_graph_rag,
+                "feature_enable_graph_rag": graph_allowed,
             }
             cfg.tool_policy_disabled = await deps.chat_tool_policy_repo.disabled_tool_names_cached(
                 db_session,
@@ -231,7 +252,10 @@ class ResolveConfigStage:
                 "success",
                 detail=cfg.route_result.method_label,
             )
-        if settings.feature_enable_chat_tool_orchestration and cfg.orchestration_result is not None:
+        if (
+            gate_for(ctx).allowed("chat_tool_orchestration")
+            and cfg.orchestration_result is not None
+        ):
             await ctx.emit_step(
                 "tool_orchestration",
                 "Orchestrating available tools",
@@ -242,6 +266,20 @@ class ResolveConfigStage:
                 ),
             )
         await ctx.emit_step("checking_sources", "Checking accessible sources", "running")
+
+
+async def _plan_key(db_session: AsyncSession, organization_id: UUID) -> str | None:
+    """The plan key for usage metadata; ``None`` (label ``other``) when it cannot be read,
+    so cost reporting never fails a question."""
+    try:
+        return await current_plan_key(db_session, organization_id=organization_id)
+    except Exception as exc:
+        log_query_event(
+            event="query.plan_key.unavailable",
+            organization_id=str(organization_id),
+            error=exc.__class__.__name__,
+        )
+        return None
 
 
 def _collection_id_or_none(source_scope: object) -> UUID | None:

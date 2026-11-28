@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { StageLimitsEditor } from "@/components/admin/quotas/StageLimitsEditor";
 import {
   createQuotaOverride,
   deleteQuotaOverride,
@@ -542,6 +543,13 @@ export function AdminQuotasPage() {
           </div>
         </div>
       )}
+
+      {/* Plan stage limits (R09-09) */}
+      <StageLimitsEditor
+        key={JSON.stringify(policy?.stage_limits ?? null)}
+        stageLimits={policy?.stage_limits ?? null}
+        canEdit={isAdminUser}
+      />
 
       {/* Overrides section */}
       <div>

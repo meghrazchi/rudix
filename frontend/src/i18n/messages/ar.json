@@ -3029,6 +3029,7 @@
       "onboardingAction": "الانتقال إلى المستندات",
       "you": "أنت",
       "previewCitation": "معاينة {filename}",
+      "citationMarker": "المصدر {number}: {title}",
       "explainAnswer": "شرح هذه الإجابة",
       "copyAnswer": "نسخ الإجابة",
       "shareAnswer": "مشاركة الإجابة",
@@ -5631,6 +5632,63 @@
         "note": "تُدار تفاصيل الدفع في بوابة الفوترة. لا تُعرض أي بيانات دفع خام في Rudix.",
         "unavailable": "تفاصيل جهة اتصال الفوترة غير متاحة، إذ تتحكم بها بيئة النشر.",
         "loading": "جارٍ تحميل جهة اتصال الفوترة..."
+      },
+      "payments": {
+        "title": "الخطط",
+        "subtitle": "اختر الخطة المناسبة لفريقك. تتم معالجة المدفوعات بأمان عبر مزوّد الدفع لدينا.",
+        "intervalLabel": "فترة الفوترة",
+        "monthly": "شهري",
+        "yearly": "سنوي",
+        "perMonth": "{price} / شهر",
+        "perYear": "{price} / سنة",
+        "priceUnavailable": "السعر عند الطلب",
+        "currentPlan": "الخطة الحالية",
+        "subscribe": "اشترك",
+        "switchTo": "التبديل إلى {plan}",
+        "redirecting": "جارٍ فتح صفحة الدفع الآمنة…",
+        "checkoutFailed": "تعذّر بدء عملية الدفع.",
+        "checkoutUnsafe": "رابط الدفع غير آمن، لذلك لم يتم فتحه.",
+        "checkoutCancelled": "تم إلغاء عملية الدفع. لم يتغيّر شيء.",
+        "checkoutPending": "جارٍ تأكيد اشتراكك…",
+        "checkoutConfirmed": "اشتراكك نشط.",
+        "checkoutStillPending": "تتم معالجة دفعتك. سيظهر اشتراكك هنا قريبًا.",
+        "noPlans": "لا توجد خطط متاحة بعد.",
+        "loading": "جارٍ تحميل الخطط…",
+        "cancel": "إلغاء الاشتراك",
+        "managePortal": "إدارة طريقة الدفع",
+        "portalOpening": "جارٍ فتح بوابة الفوترة…",
+        "portalFailed": "تعذّر فتح بوابة الفوترة.",
+        "portalUnsafe": "رابط بوابة الفوترة لم يكن آمنًا، لذلك لم يُفتح.",
+        "manageOnlyHint": "يمكن للمالكين ومسؤولي الفوترة فقط تغيير الاشتراك.",
+        "banner": {
+          "pastDueTitle": "الدفعة متأخرة",
+          "pastDueBody": "تعذّر تحصيل دفعتك الأخيرة. حدّث طريقة الدفع قبل {date} للاحتفاظ بحدود خطتك.",
+          "pastDueNoDate": "تعذّر تحصيل دفعتك الأخيرة. حدّث طريقة الدفع للاحتفاظ بحدود خطتك.",
+          "cancelingTitle": "ينتهي اشتراكك في {date}",
+          "cancelingBody": "تظل خطتك نشطة حتى نهاية فترة الفوترة.",
+          "resume": "استئناف الاشتراك",
+          "resuming": "جارٍ الاستئناف…"
+        },
+        "change": {
+          "title": "التبديل إلى {plan}",
+          "previewLoading": "جارٍ حساب فرق السعر…",
+          "previewFailed": "تعذّر حساب فرق السعر.",
+          "prorationLabel": "التسوية لبقية هذه الفترة",
+          "dueLabel": "إجمالي الفاتورة التالية",
+          "nextBilling": "الفاتورة التالية في {date}",
+          "confirm": "تأكيد التغيير",
+          "confirming": "جارٍ تغيير الخطة…",
+          "close": "إغلاق",
+          "failed": "تعذّر تغيير الخطة."
+        },
+        "cancelDialog": {
+          "title": "إلغاء الاشتراك؟",
+          "body": "تظل خطتك نشطة حتى {date}. بعد ذلك تنتقل مساحة العمل إلى الحدود الأساسية.",
+          "bodyNoDate": "تظل خطتك نشطة حتى نهاية فترة الفوترة. بعد ذلك تنتقل مساحة العمل إلى الحدود الأساسية.",
+          "confirm": "الإلغاء في نهاية الفترة",
+          "keep": "الاحتفاظ بالاشتراك",
+          "failed": "تعذّر إلغاء الاشتراك."
+        }
       }
     }
   },
@@ -6204,6 +6262,45 @@
       "metric9": "فشل الفهرسة",
       "metric10": "متوسط زمن الاستجابة",
       "metric11": "متوسط الثقة"
+    },
+    "stageCosts": {
+      "title": "التكلفة لكل مرحلة",
+      "description": "الرموز وتكلفة المزوّد لكل مرحلة من مراحل المحادثة، وتكلفة كل سؤال مُجاب حسب الخطة. تُحتسب الإجابات الملغاة ضمن التكلفة.",
+      "loading": "جارٍ تحميل التكلفة لكل مرحلة",
+      "forbiddenTitle": "التكلفة لكل مرحلة غير متاحة",
+      "forbiddenDescription": "يمكن للمالكين والمسؤولين فقط عرض التكلفة لكل مرحلة.",
+      "emptyTitle": "لا يوجد نشاط محادثة في هذه الفترة",
+      "emptyDescription": "تظهر التكاليف عندما يطرح الأعضاء أسئلة.",
+      "totalCost": "إجمالي التكلفة",
+      "costPerQuestion": "التكلفة لكل سؤال",
+      "questions": "الأسئلة",
+      "cancelled": "الملغاة",
+      "noCostReported": "لم يُبلغ أي مزوّد عن تكلفة في هذه الفترة.",
+      "stageTableCaption": "الرموز والتكلفة لكل مرحلة",
+      "planTableCaption": "التكلفة لكل سؤال حسب الخطة",
+      "stage": "المرحلة",
+      "promptTokens": "رموز الإدخال",
+      "completionTokens": "رموز الإخراج",
+      "cost": "التكلفة",
+      "runs": "مرات التشغيل",
+      "plan": "الخطة",
+      "estimated": "تقديري",
+      "unrecordedNote": "{count, plural, one {سؤال واحد أُجيب} other {# من الأسئلة أُجيبت}} قبل التتبع لكل مرحلة وتُحتسب دون تفصيل.",
+      "stages": {
+        "rewrite": "إعادة صياغة الاستعلام",
+        "retrieve": "تضمينات الاستعلام",
+        "rerank": "إعادة الترتيب",
+        "conflict": "كشف التعارض",
+        "generate": "إنشاء الإجابة",
+        "verifier": "التحقق من الإجابة",
+        "refiner": "تحسين الإجابة",
+        "other": "أخرى"
+      },
+      "plans": {
+        "manual": "خطة يدوية",
+        "unrecorded": "قبل تتبع الخطط",
+        "other": "أخرى"
+      }
     }
   },
   "adminObservability": {
@@ -7787,7 +7884,8 @@
       "enabled": "مفعّل",
       "disabled": "معطّل",
       "orgOverride": "تجاوز المؤسسة",
-      "envDefault": "إعداد البيئة"
+      "envDefault": "إعداد البيئة",
+      "experimental": "تجريبي"
     },
     "modal": {
       "enableTitle": "تفعيل «{label}»",
@@ -7844,7 +7942,17 @@
       "provider_fallback": "المزود الاحتياطي",
       "external_mcp_connectors": "موصلات MCP الخارجية",
       "query_rewrite_preview": "معاينة إعادة صياغة الاستعلام",
-      "org_memory": "ذاكرة المؤسسة"
+      "org_memory": "ذاكرة المؤسسة",
+      "authorization_enforcement": "فرض الصلاحيات",
+      "query_rewriting": "إعادة صياغة الاستعلام",
+      "tree_search_reasoning": "البحث الشجري",
+      "hybrid_retrieval": "البحث الهجين",
+      "context_packing": "اختيار السياق",
+      "dynamic_retrieval_routing": "استراتيجية البحث الديناميكية",
+      "grounded_answer_verification": "التحقق من الإجابة بالمصادر",
+      "conflict_detection": "كشف التعارض بين المصادر",
+      "planner_critic_refiner": "المخطط والمراجع والمحسّن",
+      "chat_tool_orchestration": "تنسيق أدوات المحادثة"
     }
   },
   "adminFailedJobs": {
@@ -8410,6 +8518,26 @@
     "history": {
       "title": "سجل التغييرات",
       "noNote": "بلا ملاحظة"
+    },
+    "stageLimits": {
+      "title": "مراحل الخطة",
+      "description": "اختر مراحل الإجابة الاختيارية المضمّنة في خطتك. لا تعمل المرحلة المستبعدة أبدًا، حتى لو فعّلها علم ميزة أو ملف RAG أو سياسة استجابة.",
+      "allowAll": "السماح بكل المراحل",
+      "stagesLegend": "المراحل المضمّنة في الخطة",
+      "save": "حفظ المراحل",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ المراحل.",
+      "readOnly": "يمكن للمالكين والمسؤولين فقط تغيير المراحل.",
+      "stages": {
+        "query_rewriting": "إعادة صياغة الاستعلام",
+        "rerank": "إعادة الترتيب",
+        "conflict_detection": "كشف التعارض بين المصادر",
+        "grounded_verification": "التحقق من الإجابة بالمصادر",
+        "planner_critic_refiner": "المخطط والمراجع والمحسّن",
+        "tree_search": "البحث الشجري",
+        "graph_rag": "البحث في الرسم البياني",
+        "chat_tool_orchestration": "تنسيق الأدوات"
+      }
     }
   },
   "adminPortability": {

@@ -51,14 +51,21 @@ def _resolve_grounded_verification_controls(
     *,
     effective_policy: Any,
     rag_profile: RagProfileConfig | None,
+    system_enabled: bool | None = None,
 ) -> tuple[bool, str, float]:
     """Resolve grounded-verification activation and strictness.
 
     Collection/org policy can elevate verification for sensitive workspaces.
     When no policy override is set, fall back to the RAG profile config.
+    ``system_enabled`` is the organisation-resolved flag (0.9.0 stage gate); ``None``
+    reads the environment setting.
     """
 
-    enabled = settings.feature_enable_grounded_answer_verification
+    enabled = (
+        settings.feature_enable_grounded_answer_verification
+        if system_enabled is None
+        else system_enabled
+    )
     mode: str = "standard"
     threshold = 0.7
 
@@ -80,12 +87,16 @@ def _resolve_grounded_verification_controls(
 
 def _resolve_planner_critic_controls(
     rag_profile: RagProfileConfig | None,
+    system_enabled: bool | None = None,
 ) -> tuple[bool, str, frozenset[str]]:
     """Resolve planner-critic-refiner activation, mode, and high-risk strategy set.
 
-    Returns (enabled, mode, high_risk_strategies).
+    Returns (enabled, mode, high_risk_strategies). ``system_enabled`` is the
+    organisation-resolved flag (0.9.0 stage gate); ``None`` reads the environment setting.
     """
-    enabled: bool = settings.feature_enable_planner_critic_refiner
+    enabled: bool = (
+        settings.feature_enable_planner_critic_refiner if system_enabled is None else system_enabled
+    )
     mode: str = settings.planner_critic_refiner_mode
     high_risk: frozenset[str] = frozenset({"legal_compliance", "policy_lookup", "comparison"})
 
@@ -96,28 +107,6 @@ def _resolve_planner_critic_controls(
             high_risk = frozenset(rag_profile.planner_high_risk_strategies)
 
     return enabled, mode, high_risk
-
-
-async def _resolve_tree_search_reasoning_enabled(
-    db_session: AsyncSession,
-    *,
-    organization_id: UUID,
-) -> bool:
-    try:
-        return await _feature_flag_service.is_enabled(
-            db_session,
-            organization_id=organization_id,
-            flag_name="tree_search_reasoning",
-        )
-    except Exception as exc:
-        log_query_event(
-            event="query.tree_search.feature_flag_fallback",
-            organization_id=str(organization_id),
-            error=exc.__class__.__name__,
-            detail=str(exc),
-            enabled=settings.feature_enable_tree_search_reasoning,
-        )
-        return settings.feature_enable_tree_search_reasoning
 
 
 async def _rerank_chunks(
@@ -289,28 +278,6 @@ def _build_rerank_settings(config: dict | None) -> RerankSettings:
         max_candidate_chars=profile_config.rerank_max_candidate_chars,
         fallback_behavior=profile_config.rerank_fallback_behavior,
     )
-
-
-async def _resolve_graph_rag_enabled(
-    db_session: AsyncSession,
-    *,
-    organization_id: UUID,
-) -> bool:
-    try:
-        return await _feature_flag_service.is_enabled(
-            db_session,
-            organization_id=organization_id,
-            flag_name="graph_rag",
-        )
-    except Exception as exc:
-        log_query_event(
-            event="query.graph.feature_flag_fallback",
-            organization_id=str(organization_id),
-            error=exc.__class__.__name__,
-            detail=str(exc),
-            enabled=settings.feature_enable_graph_rag,
-        )
-        return settings.feature_enable_graph_rag
 
 
 async def _resolve_query_rewrite_preview_enabled(

@@ -408,6 +408,17 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             "auth_step_up_ttl_seconds": settings.auth_step_up_ttl_seconds,
             # anchor: v090-A3
             # anchor: v090-B1
+            "stripe_secret_key_set": settings.stripe_secret_key is not None,
+            "stripe_webhook_secret_set": settings.stripe_webhook_secret is not None,
+            "stripe_webhook_secret_previous_set": (
+                settings.stripe_webhook_secret_previous is not None
+            ),
+            "stripe_api_version": settings.stripe_api_version,
+            "billing_webhook_tolerance_seconds": settings.billing_webhook_tolerance_seconds,
+            "billing_grace_period_days": settings.billing_grace_period_days,
+            "billing_fallback_plan_key_set": settings.billing_fallback_plan_key is not None,
+            "billing_reconcile_interval_seconds": settings.billing_reconcile_interval_seconds,
+            "billing_proration_behavior": settings.billing_proration_behavior,
             # anchor: v090-B2
             # anchor: v090-C1
             # anchor: v090-C2

@@ -43,6 +43,14 @@ _SETTINGS_ATTR: dict[str, str] = {
     "query_rewrite_preview": "feature_enable_query_rewrite_preview",
     "tree_search_reasoning": "feature_enable_tree_search_reasoning",
     "org_memory": "feature_enable_org_memory",
+    # 0.9.0 (R09-08): read by the chat stage gate; no override means the env default.
+    "hybrid_retrieval": "feature_enable_hybrid_retrieval",
+    "context_packing": "feature_enable_context_packing",
+    "dynamic_retrieval_routing": "feature_enable_dynamic_retrieval_routing",
+    "grounded_answer_verification": "feature_enable_grounded_answer_verification",
+    "conflict_detection": "feature_enable_conflict_detection",
+    "planner_critic_refiner": "feature_enable_planner_critic_refiner",
+    "chat_tool_orchestration": "feature_enable_chat_tool_orchestration",
 }
 
 _OVERRIDE_MAP_ADAPTER: TypeAdapter[dict[str, bool]] = TypeAdapter(dict[str, bool])

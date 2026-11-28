@@ -185,6 +185,30 @@ describe("validateBuildEnvironment delivery inputs (R08-11, R08-12)", () => {
     ]);
   });
 
+  it("accepts valid rich-answer and Sentry client settings", () => {
+    expect(
+      validateBuildEnvironment({
+        ...BASE,
+        NEXT_PUBLIC_CHAT_RICH_ANSWERS: "false",
+        NEXT_PUBLIC_SENTRY_CLIENT: "legacy",
+        NEXT_PUBLIC_SENTRY_TUNNEL: "/monitoring/sentry",
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["NEXT_PUBLIC_CHAT_RICH_ANSWERS", "maybe", "must be true or false"],
+    ["NEXT_PUBLIC_SENTRY_CLIENT", "replay", "must be sdk or legacy"],
+    ["NEXT_PUBLIC_SENTRY_TUNNEL", "https://evil.example/t", "same-origin path"],
+    ["NEXT_PUBLIC_SENTRY_TUNNEL", "//evil.example/t", "same-origin path"],
+    ["NEXT_PUBLIC_SENTRY_TUNNEL", "/t?x=1", "same-origin path"],
+  ])("rejects %s=%s without echoing it", (key, value, message) => {
+    const errors = validateBuildEnvironment({ ...BASE, [key]: value });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(message);
+    expect(errors[0]).not.toContain(value);
+  });
+
   it.each([
     ["public, max-age=31536000, immutable", "must not be immutable"],
     ["public; max-age=60", "may hold only Cache-Control directives"],

@@ -10,6 +10,7 @@ from app.application.chat.pipeline.controls import (
     _rerank_chunks,
 )
 from app.application.chat.pipeline.events import ChatEvent, plural
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_aux_usage, record_rerank_usage
 from app.application.chat.pipeline.stages._packing import (
     apply_context_injection_scan,
@@ -25,7 +26,6 @@ from app.domains.chat.services.confidence_calibration import (
 )
 from app.domains.chat.services.rerank_service import RerankResult
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk
-from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
 
 class RerankPackStage:
@@ -158,12 +158,9 @@ class RerankPackStage:
     @staticmethod
     async def _detect_conflicts(ctx: ChatContext) -> None:
         ret = ctx.retrieval
-        enabled = settings.feature_enable_conflict_detection
+        # R09-09: the profile over the org-resolved flag; never when the plan excludes it.
+        enabled = gate_for(ctx).allowed("conflict_detection")
         min_docs = settings.conflict_detection_min_source_docs
-        rag_profile = ctx.config.rag_profile
-        if rag_profile is not None:
-            conflict_cfg = RagProfileConfig.model_validate(dict(rag_profile.config))
-            enabled = conflict_cfg.conflict_detection_enabled
         ret.conflict_detection_enabled = enabled
         if not enabled:
             return

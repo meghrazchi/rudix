@@ -45,6 +45,8 @@ from app.interfaces.http import (
     auth,
     auth_account,
     billing,
+    billing_subscription,
+    billing_webhooks,
     bots,
     chat,
     chat_ws_ticket,
@@ -123,6 +125,7 @@ from app.interfaces.http import auth_mfa, security_sessions, team_mfa  # noqa: E
 api_router.include_router(auth_mfa.public_router)
 # anchor: v090-A3
 # anchor: v090-B1
+api_router.include_router(billing_webhooks.router)
 # anchor: v090-B2
 # anchor: v090-C1
 # anchor: v090-C2
@@ -215,7 +218,11 @@ protected_router.include_router(team_mfa.router)
 protected_router.include_router(security_sessions.router)
 # anchor: v090-A3
 # anchor: v090-B1
+protected_router.include_router(billing_subscription.router)
 # anchor: v090-B2
+from app.interfaces.http import admin_usage_stage_costs  # noqa: E402
+
+protected_router.include_router(admin_usage_stage_costs.router)
 # anchor: v090-C1
 from app.interfaces.http import bots_admin_scopes  # noqa: E402
 

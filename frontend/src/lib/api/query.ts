@@ -220,6 +220,8 @@ export const queryKeys = {
       ["admin", "usage", params ?? {}] as const,
     dashboard: (params?: Record<string, unknown>) =>
       ["admin", "usage-dashboard", params ?? {}] as const,
+    stageCosts: (params?: Record<string, unknown>) =>
+      ["admin", "usage-stage-costs", params ?? {}] as const,
     auditLogs: (params?: Record<string, unknown>) =>
       ["admin", "audit-logs", params ?? {}] as const,
     observability: (params?: Record<string, unknown>) =>
@@ -382,6 +384,8 @@ export const queryKeys = {
     quotas: ["billing", "quotas"] as const,
     invoices: ["billing", "invoices"] as const,
     contact: ["billing", "contact"] as const,
+    plans: ["billing", "plans"] as const,
+    subscription: ["billing", "subscription"] as const,
   },
   metadata: {
     all: ["metadata"] as const,

@@ -3035,6 +3035,7 @@
       "onboardingAction": "Ir a Documentos",
       "you": "Tú",
       "previewCitation": "Vista previa de {filename}",
+      "citationMarker": "Fuente {number}: {title}",
       "explainAnswer": "Explicar esta respuesta",
       "copyAnswer": "Copiar respuesta",
       "shareAnswer": "Compartir respuesta",
@@ -5637,6 +5638,63 @@
         "note": "Los detalles de pago se gestionan en el portal de facturación. No se muestran datos de pago sin procesar en Rudix.",
         "unavailable": "Los detalles de contacto de facturación no están disponibles — controlados por el despliegue.",
         "loading": "Cargando contacto de facturación..."
+      },
+      "payments": {
+        "title": "Planes",
+        "subtitle": "Elija el plan que mejor se adapte a su equipo. Los pagos se procesan de forma segura con nuestro proveedor de pagos.",
+        "intervalLabel": "Periodo de facturación",
+        "monthly": "Mensual",
+        "yearly": "Anual",
+        "perMonth": "{price} / mes",
+        "perYear": "{price} / año",
+        "priceUnavailable": "Precio a consultar",
+        "currentPlan": "Plan actual",
+        "subscribe": "Suscribirse",
+        "switchTo": "Cambiar a {plan}",
+        "redirecting": "Abriendo el pago seguro…",
+        "checkoutFailed": "No se pudo iniciar el pago.",
+        "checkoutUnsafe": "El enlace de pago no era seguro y no se abrió.",
+        "checkoutCancelled": "Se canceló el pago. No se cambió nada.",
+        "checkoutPending": "Confirmando su suscripción…",
+        "checkoutConfirmed": "Su suscripción está activa.",
+        "checkoutStillPending": "Su pago se está procesando. Su suscripción aparecerá aquí en breve.",
+        "noPlans": "Todavía no hay planes disponibles.",
+        "loading": "Cargando planes…",
+        "cancel": "Cancelar suscripción",
+        "managePortal": "Gestionar el método de pago",
+        "portalOpening": "Abriendo el portal de facturación…",
+        "portalFailed": "No se pudo abrir el portal de facturación.",
+        "portalUnsafe": "El enlace del portal de facturación no era seguro, así que no se abrió.",
+        "manageOnlyHint": "Solo los propietarios y los administradores de facturación pueden cambiar la suscripción.",
+        "banner": {
+          "pastDueTitle": "Pago vencido",
+          "pastDueBody": "No pudimos cobrar su último pago. Actualice su método de pago antes del {date} para conservar los límites de su plan.",
+          "pastDueNoDate": "No pudimos cobrar su último pago. Actualice su método de pago para conservar los límites de su plan.",
+          "cancelingTitle": "Su suscripción finaliza el {date}",
+          "cancelingBody": "Su plan sigue activo hasta el final del periodo de facturación.",
+          "resume": "Reanudar suscripción",
+          "resuming": "Reanudando…"
+        },
+        "change": {
+          "title": "Cambiar a {plan}",
+          "previewLoading": "Calculando la diferencia de precio…",
+          "previewFailed": "No se pudo calcular la diferencia de precio.",
+          "prorationLabel": "Ajuste por el resto de este periodo",
+          "dueLabel": "Total de la próxima factura",
+          "nextBilling": "Próxima factura el {date}",
+          "confirm": "Confirmar cambio",
+          "confirming": "Cambiando de plan…",
+          "close": "Cerrar",
+          "failed": "No se pudo cambiar el plan."
+        },
+        "cancelDialog": {
+          "title": "¿Cancelar la suscripción?",
+          "body": "Su plan sigue activo hasta el {date}. Después, su espacio de trabajo pasa a los límites básicos.",
+          "bodyNoDate": "Su plan sigue activo hasta el final del periodo de facturación. Después, su espacio de trabajo pasa a los límites básicos.",
+          "confirm": "Cancelar al final del periodo",
+          "keep": "Mantener suscripción",
+          "failed": "No se pudo cancelar la suscripción."
+        }
       }
     }
   },
@@ -6210,6 +6268,45 @@
       "metric9": "Indexación fallida",
       "metric10": "Latencia media",
       "metric11": "Confianza media"
+    },
+    "stageCosts": {
+      "title": "Coste por etapa",
+      "description": "Tokens y coste del proveedor de cada etapa del chat, y el coste por pregunta respondida según el plan. Las respuestas canceladas cuentan en el coste.",
+      "loading": "Cargando el coste por etapa",
+      "forbiddenTitle": "Coste por etapa no disponible",
+      "forbiddenDescription": "Solo los propietarios y administradores pueden ver el coste por etapa.",
+      "emptyTitle": "No hay actividad de chat en este periodo",
+      "emptyDescription": "Los costes aparecen cuando los miembros hacen preguntas.",
+      "totalCost": "Coste total",
+      "costPerQuestion": "Coste por pregunta",
+      "questions": "Preguntas",
+      "cancelled": "Canceladas",
+      "noCostReported": "Ningún proveedor informó de un coste en este periodo.",
+      "stageTableCaption": "Tokens y coste por etapa",
+      "planTableCaption": "Coste por pregunta según el plan",
+      "stage": "Etapa",
+      "promptTokens": "Tokens de entrada",
+      "completionTokens": "Tokens de salida",
+      "cost": "Coste",
+      "runs": "Ejecuciones",
+      "plan": "Plan",
+      "estimated": "Estimado",
+      "unrecordedNote": "{count, plural, one {# pregunta se respondió} other {# preguntas se respondieron}} antes del seguimiento por etapa y se cuentan sin desglose.",
+      "stages": {
+        "rewrite": "Reformulación de la consulta",
+        "retrieve": "Embeddings de la consulta",
+        "rerank": "Reordenación",
+        "conflict": "Detección de conflictos",
+        "generate": "Generación de la respuesta",
+        "verifier": "Verificación de la respuesta",
+        "refiner": "Refinamiento de la respuesta",
+        "other": "Otros"
+      },
+      "plans": {
+        "manual": "Plan manual",
+        "unrecorded": "Antes del seguimiento de planes",
+        "other": "Otros"
+      }
     }
   },
   "adminObservability": {
@@ -7793,7 +7890,8 @@
       "enabled": "Activado",
       "disabled": "Desactivado",
       "orgOverride": "Anulación de la organización",
-      "envDefault": "Valor del entorno"
+      "envDefault": "Valor del entorno",
+      "experimental": "Experimental"
     },
     "modal": {
       "enableTitle": "Activar \"{label}\"",
@@ -7850,7 +7948,17 @@
       "provider_fallback": "Proveedor alternativo",
       "external_mcp_connectors": "Conectores MCP externos",
       "query_rewrite_preview": "Vista previa de reescritura",
-      "org_memory": "Memoria de la organización"
+      "org_memory": "Memoria de la organización",
+      "authorization_enforcement": "Aplicación de permisos",
+      "query_rewriting": "Reformulación de la consulta",
+      "tree_search_reasoning": "Búsqueda en árbol",
+      "hybrid_retrieval": "Búsqueda híbrida",
+      "context_packing": "Selección de contexto",
+      "dynamic_retrieval_routing": "Estrategia de búsqueda dinámica",
+      "grounded_answer_verification": "Verificación de la respuesta con las fuentes",
+      "conflict_detection": "Detección de conflictos entre fuentes",
+      "planner_critic_refiner": "Planificador, revisor y refinador",
+      "chat_tool_orchestration": "Orquestación de herramientas del chat"
     }
   },
   "adminFailedJobs": {
@@ -8416,6 +8524,26 @@
     "history": {
       "title": "Historial de cambios",
       "noNote": "Sin nota"
+    },
+    "stageLimits": {
+      "title": "Etapas incluidas en el plan",
+      "description": "Elija qué etapas opcionales de respuesta incluye su plan. Una etapa excluida nunca se ejecuta, aunque un indicador, un perfil RAG o una política de respuesta la active.",
+      "allowAll": "Permitir todas las etapas",
+      "stagesLegend": "Etapas incluidas en el plan",
+      "save": "Guardar etapas",
+      "saving": "Guardando…",
+      "saved": "Etapas guardadas.",
+      "readOnly": "Solo los propietarios y administradores pueden cambiar las etapas.",
+      "stages": {
+        "query_rewriting": "Reformulación de la consulta",
+        "rerank": "Reordenación",
+        "conflict_detection": "Detección de conflictos entre fuentes",
+        "grounded_verification": "Verificación de la respuesta con las fuentes",
+        "planner_critic_refiner": "Planificador, revisor y refinador",
+        "tree_search": "Búsqueda en árbol",
+        "graph_rag": "Búsqueda en grafo",
+        "chat_tool_orchestration": "Orquestación de herramientas"
+      }
     }
   },
   "adminPortability": {

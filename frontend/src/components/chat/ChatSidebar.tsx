@@ -71,7 +71,7 @@ export function ChatSidebar({ session }: { session: ChatSessionController }) {
             />
           </div>
         </div>
-        <h2 className="mb-3 text-[10px] font-bold tracking-widest text-[#777587] uppercase">
+        <h2 className="mb-3 text-[10px] font-bold tracking-widest text-[#6a6780] uppercase">
           {tc("sessionsTitle")}
         </h2>
         {sessionsQuery.isLoading ? (

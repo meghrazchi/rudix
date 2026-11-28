@@ -3035,6 +3035,7 @@
       "onboardingAction": "Accéder aux documents",
       "you": "Vous",
       "previewCitation": "Aperçu de {filename}",
+      "citationMarker": "Source {number} : {title}",
       "explainAnswer": "Expliquer cette réponse",
       "copyAnswer": "Copier la réponse",
       "shareAnswer": "Partager la réponse",
@@ -5637,6 +5638,63 @@
         "note": "Les détails de paiement sont gérés dans le portail de facturation. Aucune donnée de paiement brute n'est affichée dans Rudix.",
         "unavailable": "Les coordonnées de facturation ne sont pas disponibles — contrôlées par le déploiement.",
         "loading": "Chargement du contact de facturation..."
+      },
+      "payments": {
+        "title": "Offres",
+        "subtitle": "Choisissez l’offre adaptée à votre équipe. Les paiements sont traités en toute sécurité par notre prestataire de paiement.",
+        "intervalLabel": "Périodicité de facturation",
+        "monthly": "Mensuel",
+        "yearly": "Annuel",
+        "perMonth": "{price} / mois",
+        "perYear": "{price} / an",
+        "priceUnavailable": "Tarif sur demande",
+        "currentPlan": "Offre actuelle",
+        "subscribe": "S’abonner",
+        "switchTo": "Passer à {plan}",
+        "redirecting": "Ouverture du paiement sécurisé…",
+        "checkoutFailed": "Le paiement n’a pas pu être lancé.",
+        "checkoutUnsafe": "Le lien de paiement n’était pas sécurisé et n’a pas été ouvert.",
+        "checkoutCancelled": "Le paiement a été annulé. Rien n’a été modifié.",
+        "checkoutPending": "Confirmation de votre abonnement…",
+        "checkoutConfirmed": "Votre abonnement est actif.",
+        "checkoutStillPending": "Votre paiement est en cours de traitement. Votre abonnement apparaîtra ici sous peu.",
+        "noPlans": "Aucune offre n’est encore disponible.",
+        "loading": "Chargement des offres…",
+        "cancel": "Résilier l’abonnement",
+        "managePortal": "Gérer le moyen de paiement",
+        "portalOpening": "Ouverture du portail de facturation…",
+        "portalFailed": "Le portail de facturation n’a pas pu être ouvert.",
+        "portalUnsafe": "Le lien du portail de facturation n’était pas sécurisé ; il n’a donc pas été ouvert.",
+        "manageOnlyHint": "Seuls les propriétaires et les administrateurs de facturation peuvent modifier l’abonnement.",
+        "banner": {
+          "pastDueTitle": "Paiement en retard",
+          "pastDueBody": "Nous n’avons pas pu encaisser votre dernier paiement. Mettez à jour votre moyen de paiement avant le {date} pour conserver les limites de votre offre.",
+          "pastDueNoDate": "Nous n’avons pas pu encaisser votre dernier paiement. Mettez à jour votre moyen de paiement pour conserver les limites de votre offre.",
+          "cancelingTitle": "Votre abonnement se termine le {date}",
+          "cancelingBody": "Votre offre reste active jusqu’à la fin de la période de facturation.",
+          "resume": "Reprendre l’abonnement",
+          "resuming": "Reprise…"
+        },
+        "change": {
+          "title": "Passer à {plan}",
+          "previewLoading": "Calcul de la différence de prix…",
+          "previewFailed": "La différence de prix n’a pas pu être calculée.",
+          "prorationLabel": "Ajustement pour le reste de la période",
+          "dueLabel": "Total de la prochaine facture",
+          "nextBilling": "Prochaine facture le {date}",
+          "confirm": "Confirmer le changement",
+          "confirming": "Changement d’offre…",
+          "close": "Fermer",
+          "failed": "L’offre n’a pas pu être modifiée."
+        },
+        "cancelDialog": {
+          "title": "Résilier l’abonnement ?",
+          "body": "Votre offre reste active jusqu’au {date}. Ensuite, votre espace de travail passe aux limites de base.",
+          "bodyNoDate": "Votre offre reste active jusqu’à la fin de la période de facturation. Ensuite, votre espace de travail passe aux limites de base.",
+          "confirm": "Résilier en fin de période",
+          "keep": "Conserver l’abonnement",
+          "failed": "L’abonnement n’a pas pu être résilié."
+        }
       }
     }
   },
@@ -6210,6 +6268,45 @@
       "metric9": "Échecs d’indexation",
       "metric10": "Latence moyenne",
       "metric11": "Confiance moyenne"
+    },
+    "stageCosts": {
+      "title": "Coût par étape",
+      "description": "Jetons et coût fournisseur de chaque étape du chat, et coût par question répondue selon l’offre. Les réponses annulées comptent dans le coût.",
+      "loading": "Chargement du coût par étape",
+      "forbiddenTitle": "Coût par étape indisponible",
+      "forbiddenDescription": "Seuls les propriétaires et les administrateurs peuvent voir le coût par étape.",
+      "emptyTitle": "Aucune activité de chat sur cette période",
+      "emptyDescription": "Les coûts apparaissent dès que des membres posent des questions.",
+      "totalCost": "Coût total",
+      "costPerQuestion": "Coût par question",
+      "questions": "Questions",
+      "cancelled": "Annulées",
+      "noCostReported": "Aucun fournisseur n’a indiqué de coût sur cette période.",
+      "stageTableCaption": "Jetons et coût par étape",
+      "planTableCaption": "Coût par question selon l’offre",
+      "stage": "Étape",
+      "promptTokens": "Jetons d’entrée",
+      "completionTokens": "Jetons de sortie",
+      "cost": "Coût",
+      "runs": "Exécutions",
+      "plan": "Offre",
+      "estimated": "Estimé",
+      "unrecordedNote": "{count, plural, one {# question a reçu} other {# questions ont reçu}} une réponse avant le suivi par étape et {count, plural, one {est comptée} other {sont comptées}} sans détail.",
+      "stages": {
+        "rewrite": "Reformulation de la requête",
+        "retrieve": "Embeddings de la requête",
+        "rerank": "Reclassement",
+        "conflict": "Détection des conflits",
+        "generate": "Génération de la réponse",
+        "verifier": "Vérification de la réponse",
+        "refiner": "Affinage de la réponse",
+        "other": "Autre"
+      },
+      "plans": {
+        "manual": "Offre manuelle",
+        "unrecorded": "Avant le suivi des offres",
+        "other": "Autre"
+      }
     }
   },
   "adminObservability": {
@@ -7793,7 +7890,8 @@
       "enabled": "Activé",
       "disabled": "Désactivé",
       "orgOverride": "Dérogation de l’organisation",
-      "envDefault": "Valeur de l’environnement"
+      "envDefault": "Valeur de l’environnement",
+      "experimental": "Expérimental"
     },
     "modal": {
       "enableTitle": "Activer « {label} »",
@@ -7850,7 +7948,17 @@
       "provider_fallback": "Repli de fournisseur",
       "external_mcp_connectors": "Connecteurs MCP externes",
       "query_rewrite_preview": "Aperçu de la reformulation",
-      "org_memory": "Mémoire de l’organisation"
+      "org_memory": "Mémoire de l’organisation",
+      "authorization_enforcement": "Application des autorisations",
+      "query_rewriting": "Reformulation de la requête",
+      "tree_search_reasoning": "Recherche arborescente",
+      "hybrid_retrieval": "Recherche hybride",
+      "context_packing": "Sélection du contexte",
+      "dynamic_retrieval_routing": "Stratégie de recherche dynamique",
+      "grounded_answer_verification": "Vérification de la réponse par les sources",
+      "conflict_detection": "Détection des conflits entre sources",
+      "planner_critic_refiner": "Planificateur, relecteur et affineur",
+      "chat_tool_orchestration": "Orchestration des outils du chat"
     }
   },
   "adminFailedJobs": {
@@ -8416,6 +8524,26 @@
     "history": {
       "title": "Historique des modifications",
       "noNote": "Aucune note"
+    },
+    "stageLimits": {
+      "title": "Étapes incluses dans l’offre",
+      "description": "Choisissez les étapes facultatives de réponse incluses dans votre offre. Une étape exclue ne s’exécute jamais, même si un indicateur, un profil RAG ou une politique de réponse l’active.",
+      "allowAll": "Autoriser toutes les étapes",
+      "stagesLegend": "Étapes incluses dans l’offre",
+      "save": "Enregistrer les étapes",
+      "saving": "Enregistrement…",
+      "saved": "Étapes enregistrées.",
+      "readOnly": "Seuls les propriétaires et les administrateurs peuvent modifier les étapes.",
+      "stages": {
+        "query_rewriting": "Reformulation de la requête",
+        "rerank": "Reclassement",
+        "conflict_detection": "Détection des conflits entre sources",
+        "grounded_verification": "Vérification de la réponse par les sources",
+        "planner_critic_refiner": "Planificateur, relecteur et affineur",
+        "tree_search": "Recherche arborescente",
+        "graph_rag": "Recherche dans le graphe",
+        "chat_tool_orchestration": "Orchestration des outils"
+      }
     }
   },
   "adminPortability": {

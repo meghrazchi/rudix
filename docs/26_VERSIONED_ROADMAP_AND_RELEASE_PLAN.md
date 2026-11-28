@@ -142,16 +142,20 @@ complete, or change the area.
 25 of 44 `FEATURE_*` flags default to off. A flag graduates to on only when the accuracy
 gates (F302, F149) pass with the flag enabled and the latency budget in section 4.6 holds.
 
-| Flag group | Target default | Version | Gate |
-|---|---|---|---|
-| `hybrid_retrieval`, `context_packing` | On | `0.6.0` | Multilingual FTS and index isolation done |
-| `query_rewriting`, `dynamic_retrieval_routing` | On | `0.9.0` | Latency budget met with streaming |
-| `grounded_answer_verification` | On (standard mode) | `0.9.0` | Streaming correction event shipped in `0.5.0` |
-| `conflict_detection`, `planner_critic_refiner` | Per-profile opt-in | `0.9.0` | Cost accounting covers all stages |
-| `chunking_profiles`, `adaptive_chunking` | On | `0.9.0` | Staged ingestion done |
-| `graph_rag` and extraction flags | Opt-in (needs Neo4j) | unchanged | Not applicable |
-| `mcp`, `org_memory`, `chat_tool_orchestration` | Decide at `0.9.0` | `0.9.0` | Product decision |
-| `tree_search_reasoning`, `experimental_profiles` | Off | unchanged | Not applicable |
+| Flag group | Target default | Version | Gate | Decision (0.9.0) |
+|---|---|---|---|---|
+| `hybrid_retrieval`, `context_packing` | On | `0.6.0` | Multilingual FTS and index isolation done | Graduate after staging gates; default off; per-organisation override added |
+| `query_rewriting`, `dynamic_retrieval_routing` | On | `0.9.0` | Latency budget met with streaming | Graduate after staging gates; default off; overrides now honoured (`query_rewriting` overrides that existed take effect) |
+| `grounded_answer_verification` | On (standard mode) | `0.9.0` | Streaming correction event shipped in `0.5.0` | Graduate after staging gates; default off; override added |
+| `conflict_detection`, `planner_critic_refiner` | Per-profile opt-in | `0.9.0` | Cost accounting covers all stages | Graduate after staging gates; per-stage cost accounting shipped (R09-09); overrides added |
+| `chunking_profiles`, `adaptive_chunking` | On | `0.9.0` | Staged ingestion done | `chunking_profiles` graduated (on; ingestion equivalence test); `adaptive_chunking` graduate after staging gates |
+| `graph_rag` and extraction flags | Opt-in (needs Neo4j) | unchanged | Not applicable | Keep opt-in |
+| `mcp`, `org_memory`, `chat_tool_orchestration` | Decide at `0.9.0` | `0.9.0` | Product decision | `mcp`, `org_memory` keep opt-in; `chat_tool_orchestration` experimental (override added) |
+| `tree_search_reasoning`, `experimental_profiles` | Off | unchanged | Not applicable | Unchanged |
+
+No staging accuracy, safety, or latency gate ran for 0.9.0, so no quality-sensitive default
+changed. The full per-setting table, including deprecations (removal not before `1.0.0`), is
+in [docs/03 "Feature flag decisions (0.9.0)"](./03_RAG_WORKFLOW.md#feature-flag-decisions-090).
 
 ### 4.6 Performance and scale targets
 

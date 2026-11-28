@@ -63,6 +63,20 @@ def ledger_metadata(ledger: TokenLedger) -> list[dict[str, Any]]:
     return [_entry_metadata(entry) for entry in ledger.entries]
 
 
+def stage_costs(ledger: TokenLedger) -> dict[str, dict[str, Any]]:
+    """Per-stage totals for ``usage_events.metadata_json.stage_costs`` (R09-09): tokens,
+    the cost in USD (``None`` when no entry of the stage carries one), and ``estimated``."""
+    return {
+        stage: {
+            "prompt_tokens": totals.prompt_tokens,
+            "completion_tokens": totals.completion_tokens,
+            "cost_usd": float(totals.cost_usd) if totals.cost_usd is not None else None,
+            "estimated": totals.estimated,
+        }
+        for stage, totals in ledger.by_stage().items()
+    }
+
+
 def _entry_metadata(entry: LedgerEntry) -> dict[str, Any]:
     return {
         "stage": entry.stage,

@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { StageCostSection } from "@/components/admin/usage/StageCostSection";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -742,6 +743,9 @@ export function AdminUsagePage() {
         <p className="mt-1 text-sm text-[#68647b]">{t("sorted")}</p>
         <TopModelsTable models={dash?.top_models ?? []} loading={loading} />
       </section>
+
+      {/* Per-stage cost (R09-09) */}
+      <StageCostSection from={usageRange.from} to={usageRange.to} />
 
       {/* Export */}
       <ExportSection

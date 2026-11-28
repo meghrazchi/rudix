@@ -350,7 +350,7 @@ export function OnboardingChecklist({
 
               <div className="min-w-0 flex-1">
                 <p
-                  className={`text-sm font-semibold ${done ? "text-[#7a7693] line-through" : "text-[#2a2640]"}`}
+                  className={`text-sm font-semibold ${done ? "text-[#6a6780] line-through" : "text-[#2a2640]"}`}
                 >
                   {t(`steps.${step.id}.title`)}
                   {done ? (
@@ -386,7 +386,7 @@ export function OnboardingChecklist({
                       <button
                         type="button"
                         onClick={() => markManualDone(step.id)}
-                        className="text-xs text-[#7a7693] hover:text-[#3525cd] hover:underline"
+                        className="text-xs text-[#6a6780] hover:text-[#3525cd] hover:underline"
                       >
                         {t("markDone")}
                       </button>

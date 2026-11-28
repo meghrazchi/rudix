@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import OrgScope, get_or_load
 from app.core.config import settings
-from app.domains.quota.repositories.quota_repository import QuotaRepository
+from app.domains.quota.repositories.quota_repository import KEEP_STAGE_LIMITS, QuotaRepository
 from app.domains.quota.schemas.quota_schemas import (
     OrgQuotaDashboardResponse,
     QuotaCheckResult,
@@ -125,7 +125,10 @@ def _reset_window_expired(next_reset_at: datetime | None, now: datetime) -> bool
 
 
 def _policy_snapshot(policy: OrgQuotaPolicy) -> dict:
-    return {"limits": dict(policy.limits or {})}
+    snapshot: dict[str, Any] = {"limits": dict(policy.limits or {})}
+    if policy.stage_limits is not None:
+        snapshot["stage_limits"] = dict(policy.stage_limits)
+    return snapshot
 
 
 async def _current_seat_count(
@@ -175,6 +178,35 @@ async def get_effective_limits_cached(
         loader=load,
     )
     return _merge_limits(limits)
+
+
+_STAGE_LIMITS_ADAPTER: TypeAdapter[dict[str, bool] | None] = TypeAdapter(dict[str, bool] | None)
+
+
+async def get_stage_limits_cached(
+    db_session: AsyncSession, *, organization_id: UUID
+) -> dict[str, bool] | None:
+    """The policy's ``stage_limits`` (0.9.0, R09-09), cached next to the limits.
+
+    Same scope, namespace, and TTL as ``get_effective_limits_cached`` (key ``stage_limits``),
+    so a policy write invalidates both on commit. ``None`` when there is no policy or the
+    policy sets none: every optional stage is allowed.
+    """
+
+    async def load() -> dict[str, bool] | None:
+        policy = await _repo.get_policy(db_session, organization_id=organization_id)
+        if policy is None or policy.stage_limits is None:
+            return None
+        return {str(k): v for k, v in dict(policy.stage_limits).items() if isinstance(v, bool)}
+
+    return await get_or_load(
+        scope=OrgScope(organization_id),
+        namespace=NAMESPACE_QUOTA_POLICY,
+        key_id="stage_limits",
+        ttl=settings.cache_ttl_policies_seconds,
+        adapter=_STAGE_LIMITS_ADAPTER,
+        loader=load,
+    )
 
 
 def _merge_limits(limits: dict[str, Any] | None) -> dict[str, dict]:
@@ -233,14 +265,19 @@ async def upsert_policy_with_log(
     limits: dict,
     updated_by_id: UUID | None,
     change_note: str | None,
+    stage_limits: dict | object | None = KEEP_STAGE_LIMITS,
 ) -> OrgQuotaPolicy:
-    """Upsert org quota policy and append a change-log entry."""
+    """Upsert org quota policy and append a change-log entry.
+
+    ``stage_limits`` (0.9.0) is written only when passed; billing plan changes pass it.
+    """
     policy = await _repo.upsert_policy(
         db_session,
         organization_id=organization_id,
         limits=limits,
         updated_by_id=updated_by_id,
         bump_version=True,
+        stage_limits=stage_limits,
     )
     await _repo.create_change_log_entry(
         db_session,

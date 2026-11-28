@@ -831,6 +831,20 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   the read-phase connection is checked out.
 - A warm-cache grounded question sends 30 SQL statements (`tests/test_chat_query_count.py`);
   the 12-statement target is not met yet.
+- Plan stage limits (0.9.0, R09-09): `org_quota_policy.stage_limits` (`null` = all allowed)
+  is resolved with the organisation's feature-flag overrides into a stage gate in stage 2
+  (`app/application/chat/pipeline/stage_gates.py`); an excluded stage never runs, whatever
+  flags, RAG profile, or AI policy say. The token ledger refuses entries for excluded stages
+  (`StageNotAllowedError`). Trust metadata lists `stage_skips`; usage metadata records
+  `stage_costs` and `plan_key`; `GET /admin/usage/stage-costs` reports cost per stage and per
+  question. Metrics: `rudix_chat_stage_cost_usd_total{stage,plan}`,
+  `rudix_chat_cost_questions_total{plan}`, `rudix_chat_stage_blocked_total{stage}`.
+- Flag overrides (0.9.0, R09-08): organisation overrides of `query_rewriting` (existing ones
+  now take effect), `hybrid_retrieval`, `context_packing`, `dynamic_retrieval_routing`,
+  `grounded_answer_verification`, `conflict_detection`, `planner_critic_refiner`, and
+  `chat_tool_orchestration` are read by the chat pipeline; env defaults are unchanged.
+  `FEATURE_ENABLE_CHUNKING_PROFILES` now defaults to `true`. Decisions and deprecations: docs/03
+  "Feature flag decisions (0.9.0)".
 
 ## Ingestion pipeline
 
@@ -1393,6 +1407,45 @@ session). Every retention window defaults to keep. Details are in
 `verify`, and `--dry-run` on the subcommands that change data) converts a table to monthly
 partitions. It is an operator tool that is never run automatically. Rehearse every
 conversion on staging volume first.
+
+## Billing and payments (0.9.0, R09-03)
+
+Off by default: `BILLING_PROVIDER=none` keeps manual plans (quota policy) and usage-derived
+invoices exactly as before. `stripe` turns on one adapter behind the provider-neutral port in
+`app/domains/billing/providers/` (HTTPS calls with `httpx`, webhook signatures with
+`hmac`/`hashlib`, no SDK). API contract: docs/07 "Billing and payments"; security: docs/11
+"Payments"; metrics: docs/12 "Payments and webhooks (0.9.0)".
+
+- Layout: `providers/base.py` (port and dataclasses), `none_provider.py`, `stripe/client.py`
+  (Bearer key, pinned `Stripe-Version`, nested form encoding, `Idempotency-Key` on every POST,
+  `tenacity` retries for 429/5xx only, typed `PaymentProviderError`), `stripe/adapter.py`,
+  `stripe/webhook_signature.py` (pure), `factory.py`; services `usage_billing.py` (the earlier
+  behaviour), `plan_catalog.py`, `subscription_service.py` (commands), `billing_events.py`
+  (webhook and synthetic events), `plan_apply.py` (quota policy writes with change note
+  `billing:<plan_key>`), `plan_lookup.py` (`current_plan_key`, cached, `manual` without a
+  subscription); routes `interfaces/http/billing_subscription.py` and the public
+  `billing_webhooks.py`; beat tasks in `app/workers/billing_tasks.py`.
+- Settings (`app/core/settings/billing.py`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` (rotation), `STRIPE_API_BASE` (https in staging and
+  production), `STRIPE_API_VERSION` (`2024-06-20`), `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300,
+  30-900), `BILLING_GRACE_PERIOD_DAYS` (7, 0-60), `BILLING_FALLBACK_PLAN_KEY` (unset keeps
+  limits), `BILLING_RECONCILE_INTERVAL_SECONDS` (3600, 300-86400),
+  `BILLING_CHECKOUT_SUCCESS_PATH` / `_CANCEL_PATH` (paths on `FRONTEND_BASE_URL`),
+  `BILLING_PRORATION_BEHAVIOR` (`create_prorations`, `always_invoice`, `none`),
+  `BILLING_PROVIDER_TIMEOUT_SECONDS` (10). `stripe` refuses to start without the secret key and
+  webhook secret.
+- Plan catalogue: `python scripts/billing_plans.py import --file plans.json` (validates every
+  plan first: quota types, `stage_limits` booleans, price shapes; exit 2 on error, nothing
+  written), `export --file out.json`, `list`. Example: `scripts/billing_plans.example.json`.
+- Beat: `billing.reconcile_subscriptions` every `BILLING_RECONCILE_INTERVAL_SECONDS` (no-op
+  without a provider; synthetic event id `reconcile:<subscription>:<unix seconds>`, also syncs
+  the last 10 invoices) and `billing.enforce_grace_periods` hourly at minute 10 (fallback plan,
+  one `billing.grace_expired` audit record and one `billing_warning` email to owners and
+  billing admins per grace period; expired rows are read in keyset pages, so enforced rows
+  that stay `past_due` never hide newer expiries).
+- Tests run without a Stripe account: `tests/billing_support.py` has `FakeStripe` on
+  `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
+  adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
 
 ## Prometheus & Grafana Observability
 

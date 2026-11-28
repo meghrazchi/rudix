@@ -63,14 +63,20 @@ def _metadata(ctx: ChatContext) -> dict[str, Any]:
         "stream_mode": ctx.stream.mode,
         "streamed_chars": len(ctx.stream.streamed_text),
         "generation_attempts": len(ctx.stream.progress.attempts),
+        # R09-09: the same keys as before plus ``cost_usd`` (``None`` when the stage's
+        # entries carry no cost), and the organisation's plan.
         "token_ledger": {
             stage: {
                 "prompt_tokens": stage_totals.prompt_tokens,
                 "completion_tokens": stage_totals.completion_tokens,
                 "estimated": stage_totals.estimated,
+                "cost_usd": (
+                    float(stage_totals.cost_usd) if stage_totals.cost_usd is not None else None
+                ),
             }
             for stage, stage_totals in ctx.ledger.by_stage().items()
         },
+        "plan_key": ctx.config.plan_key,
     }
 
 

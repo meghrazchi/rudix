@@ -8,8 +8,8 @@ from typing import Literal, cast
 from fastapi import status
 
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
-from app.application.chat.pipeline.controls import _resolve_grounded_verification_controls
 from app.application.chat.pipeline.events import ChatEvent, plural
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._confidence import (
     build_answer_citations,
     enrich_citations_and_score,
@@ -22,7 +22,6 @@ from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import _build_evidence_quality_inputs
 from app.domains.chat.services.grounded_answer_verifier import VerifierChunk
 from app.domains.chat.services.trust_records import _build_verifier_citations
-from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
 
 class VerifyStage:
@@ -79,12 +78,8 @@ class VerifyStage:
         ver = ctx.verification
         citation_result = gen.citation_result
         assert citation_result is not None
-        gv_enabled, gv_mode, gv_threshold = _resolve_grounded_verification_controls(
-            effective_policy=cfg.ai_effective_policy,
-            rag_profile=RagProfileConfig.model_validate(dict(cfg.rag_profile.config))
-            if cfg.rag_profile is not None
-            else None,
-        )
+        # R09-09: resolved by the stage gate; a plan exclusion wins over a forcing policy.
+        gv_enabled, gv_mode, gv_threshold = gate_for(ctx).verification
         ver.grounded_verification_enabled = gv_enabled
         ver.grounded_verification_mode = gv_mode
         ver.grounded_verification_threshold = gv_threshold

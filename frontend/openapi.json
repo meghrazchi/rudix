@@ -1645,6 +1645,58 @@
         }
       }
     },
+    "/api/v1/billing/webhooks/{provider}": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Receive a signed payment provider event",
+        "operationId": "receive_billing_webhook_api_v1_billing_webhooks__provider__post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingWebhookAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_signature, stale_timestamp, or invalid_payload."
+          },
+          "404": {
+            "description": "The provider is not the configured one."
+          },
+          "413": {
+            "description": "Body larger than 1 MiB."
+          },
+          "500": {
+            "description": "Processing failed; the event is marked failed for a retry."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload": {
       "post": {
         "tags": ["documents"],
@@ -26204,6 +26256,437 @@
         }
       }
     },
+    "/api/v1/billing/plans": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "List Billing Plans",
+        "description": "Active catalogue plans; read from the database, never from the provider.",
+        "operationId": "list_billing_plans_api_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "Get Billing Subscription",
+        "operationId": "get_billing_subscription_api_v1_billing_subscription_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/checkout-session": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Create Checkout Session",
+        "description": "Start hosted Checkout; the client redirects to the returned ``https`` URL.",
+        "operationId": "create_checkout_session_api_v1_billing_checkout_session_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/preview-change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Preview Plan Change",
+        "operationId": "preview_plan_change_api_v1_billing_subscription_preview_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChangePreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_billing_subscription_change_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/cancel": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Cancel Subscription",
+        "description": "Cancel at the end of the period (default) or at once (``at_period_end: false``).",
+        "operationId": "cancel_subscription_api_v1_billing_subscription_cancel_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelSubscriptionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/resume": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Resume Subscription",
+        "operationId": "resume_subscription_api_v1_billing_subscription_resume_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/usage/stage-costs": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Get Usage Stage Costs",
+        "description": "Token and cost totals per ledger stage, and cost per answered question overall and\nper plan key, for chat runs in ``[from, to]`` (UTC days; default the last 30 days).",
+        "operationId": "get_usage_stage_costs_api_v1_admin_usage_stage_costs_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStageCostsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
       "get": {
         "tags": ["bots"],
@@ -31133,6 +31616,13 @@
             "type": "array",
             "title": "Stage Degradations"
           },
+          "stage_skips": {
+            "items": {
+              "$ref": "#/components/schemas/StageSkipRecord"
+            },
+            "type": "array",
+            "title": "Stage Skips"
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -32282,6 +32772,64 @@
         ],
         "title": "BenchmarkSuiteResponse"
       },
+      "BillingCatalogPlan": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/BillingPlanPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "purchasable_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/BillingInterval"
+            },
+            "type": "array",
+            "title": "Purchasable Intervals"
+          },
+          "quota_limits": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Quota Limits"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "display_name",
+          "prices",
+          "purchasable_intervals",
+          "quota_limits",
+          "stage_limits"
+        ],
+        "title": "BillingCatalogPlan"
+      },
       "BillingContact": {
         "properties": {
           "email": {
@@ -32533,6 +33081,11 @@
         "enum": ["7d", "30d", "90d", "billing_period"],
         "title": "BillingDateRange"
       },
+      "BillingInterval": {
+        "type": "string",
+        "enum": ["month", "year"],
+        "title": "BillingInterval"
+      },
       "BillingPlanInfo": {
         "properties": {
           "plan_name": {
@@ -32765,6 +33318,24 @@
         ],
         "title": "BillingPlanInfo"
       },
+      "BillingPlanPrice": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": ["interval", "amount_minor", "currency"],
+        "title": "BillingPlanPrice"
+      },
       "BillingPlanStatus": {
         "type": "string",
         "enum": [
@@ -32777,6 +33348,28 @@
           "unknown"
         ],
         "title": "BillingPlanStatus"
+      },
+      "BillingPlansResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/BillingCatalogPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "plans"],
+        "title": "BillingPlansResponse"
       },
       "BillingPortalSession": {
         "properties": {
@@ -32834,6 +33427,109 @@
         "type": "object",
         "required": ["resource", "label", "used", "limit", "unit"],
         "title": "BillingQuota"
+      },
+      "BillingSubscriptionInfo": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Start"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "grace_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "plan_name",
+          "status",
+          "interval",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "grace_until"
+        ],
+        "title": "BillingSubscriptionInfo"
+      },
+      "BillingSubscriptionResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingSubscriptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "subscription"],
+        "title": "BillingSubscriptionResponse"
       },
       "BillingUsageSummary": {
         "properties": {
@@ -33018,6 +33714,21 @@
           "failed_indexing_jobs"
         ],
         "title": "BillingUsageSummary"
+      },
+      "BillingWebhookAck": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "title": "Received"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": ["received", "status"],
+        "title": "BillingWebhookAck"
       },
       "Body_sso_callback_api_v1_auth_sso__organization_id__callback_post": {
         "properties": {
@@ -34365,6 +35076,17 @@
           "failed_job"
         ],
         "title": "BundleSourceType"
+      },
+      "CancelSubscriptionRequest": {
+        "properties": {
+          "at_period_end": {
+            "type": "boolean",
+            "title": "At Period End",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CancelSubscriptionRequest"
       },
       "CapabilitySummary": {
         "properties": {
@@ -36801,6 +37523,39 @@
         "required": ["ticket", "expires_in"],
         "title": "ChatWsTicketResponse",
         "description": "Single-use handshake ticket for ``/chat/ws?ticket=`` (R02-10)."
+      },
+      "CheckoutSessionRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "CheckoutSessionRequest"
+      },
+      "CheckoutSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": ["session_id", "url"],
+        "title": "CheckoutSessionResponse"
       },
       "ChunkingPreviewChunkMeta": {
         "properties": {
@@ -55546,6 +56301,20 @@
             "type": "object",
             "title": "Limits"
           },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -56987,6 +57756,113 @@
         "type": "object",
         "required": ["steps"],
         "title": "PipelineStepListResponse"
+      },
+      "PlanChangePreviewResponse": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount_due_minor": {
+            "type": "integer",
+            "title": "Amount Due Minor"
+          },
+          "proration_minor": {
+            "type": "integer",
+            "title": "Proration Minor"
+          },
+          "next_billing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Billing At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "interval",
+          "currency",
+          "amount_due_minor",
+          "proration_minor",
+          "next_billing_at"
+        ],
+        "title": "PlanChangePreviewResponse"
+      },
+      "PlanChangeRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanChangeRequest"
+      },
+      "PlanCostRow": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanCostRow",
+        "description": "Cost per answered question of one plan key (``unrecorded`` before 0.9.0)."
       },
       "PlannedToolSelection": {
         "properties": {
@@ -65882,6 +66758,49 @@
         "required": ["status", "count"],
         "title": "SourceStatusCount"
       },
+      "StageCostRow": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens",
+            "default": 0
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "default": false
+          },
+          "run_count": {
+            "type": "integer",
+            "title": "Run Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["stage"],
+        "title": "StageCostRow",
+        "description": "Totals of one token-ledger stage over the window (completed and cancelled runs)."
+      },
       "StageDegradationRecord": {
         "properties": {
           "stage": {
@@ -65902,6 +66821,23 @@
         "required": ["stage", "reason", "action"],
         "title": "StageDegradationRecord",
         "description": "An optional pipeline stage that was skipped or degraded (R05-04).\n\n``reason`` is ``deadline`` (the run's total deadline ran out), ``budget`` (the stage's\nown budget ran out) or ``error``. ``action`` names what the run did instead, for\nexample ``original_question``, ``vector_only``, ``original_order``, ``skipped``,\n``single_generation`` or ``answer_withheld``. Never carries request or document text."
+      },
+      "StageSkipRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["plan_excluded", "flag_off", "profile_off"],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["stage", "reason"],
+        "title": "StageSkipRecord",
+        "description": "An optional stage the stage gate did not run (0.9.0, R09-09).\n\n``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over\nflags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is\noff), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,\nnot whether the stage would have applied to this question. Names and reasons only."
       },
       "StaleByCollection": {
         "properties": {
@@ -69272,6 +70208,21 @@
               }
             ],
             "title": "Change Note"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits",
+            "description": "Optional chat stages the plan allows or excludes; omit to keep, null to allow all."
           }
         },
         "type": "object",
@@ -71056,6 +72007,78 @@
           "api_calls"
         ],
         "title": "UsageDashboardTotalsResponse"
+      },
+      "UsageStageCostsResponse": {
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "unrecorded_breakdown_count": {
+            "type": "integer",
+            "title": "Unrecorded Breakdown Count",
+            "default": 0
+          },
+          "total_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCostRow"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCostRow"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["organization_id", "from_date", "to_date"],
+        "title": "UsageStageCostsResponse"
       },
       "UsageSummaryPointResponse": {
         "properties": {

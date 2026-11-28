@@ -7,7 +7,9 @@ import { getSharedAnswer } from "@/lib/api/answer-shares";
 import type { SharedAnswerCitationResponse } from "@/lib/api/answer-shares";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { isForbiddenError } from "@/lib/forbidden";
+import { CitationMarkerChip } from "@/components/chat/ChatCitationChips";
 import { CitationPreviewDrawer } from "@/components/chat/DocumentPreviewModal";
+import { AnswerText } from "@/components/chat/rich-answer/AnswerText";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -278,6 +280,16 @@ export function SharedAnswerPage({ token }: Props) {
   const data = sharedQuery.data;
   if (!data) return null;
 
+  const openPreview = (citation: SharedAnswerCitationResponse) => {
+    const siblings = data.citations.filter(
+      (item) => item.document_id === citation.document_id,
+    );
+    setPreviewCitationSet({
+      citations: siblings.length > 0 ? siblings : [citation],
+      initialIndex: Math.max(0, siblings.indexOf(citation)),
+    });
+  };
+
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6">
       <header className="rounded-2xl border border-[#d7d4e8] bg-white px-4 py-4 shadow-sm lg:px-5">
@@ -367,9 +379,29 @@ export function SharedAnswerPage({ token }: Props) {
                     </span>
                   ) : null}
                 </div>
-                <p className="text-sm break-words whitespace-pre-wrap text-[#2f2a46]">
-                  {data.answer}
-                </p>
+                <AnswerText
+                  text={data.answer}
+                  className="text-sm break-words text-[#2f2a46]"
+                  citationCount={data.citations.length}
+                  renderCitation={(index) => {
+                    const citation = data.citations[index];
+                    return (
+                      <CitationMarkerChip
+                        number={index + 1}
+                        title={
+                          citation.source_title ??
+                          citation.filename ??
+                          t("document")
+                        }
+                        onOpen={
+                          citation.document_id && citation.chunk_id
+                            ? () => openPreview(citation)
+                            : undefined
+                        }
+                      />
+                    );
+                  }}
+                />
                 {data.citations.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {data.citations.map((citation, ci) => (
@@ -378,20 +410,7 @@ export function SharedAnswerPage({ token }: Props) {
                         citation={citation}
                         onClick={
                           citation.document_id && citation.chunk_id
-                            ? () => {
-                                const siblings = data.citations.filter(
-                                  (item) =>
-                                    item.document_id === citation.document_id,
-                                );
-                                setPreviewCitationSet({
-                                  citations:
-                                    siblings.length > 0 ? siblings : [citation],
-                                  initialIndex: Math.max(
-                                    0,
-                                    siblings.indexOf(citation),
-                                  ),
-                                });
-                              }
+                            ? () => openPreview(citation)
                             : undefined
                         }
                       />

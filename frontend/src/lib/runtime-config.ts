@@ -1,4 +1,4 @@
-import { publicEnvSource } from "@/lib/public-env";
+import { publicEnv, publicEnvSource } from "@/lib/public-env";
 
 const DEFAULT_API_URL = "http://localhost:8000/api/v1";
 const DEFAULT_APP_URL = "http://localhost:3000";
@@ -361,6 +361,24 @@ export function parseFrontendRuntimeConfig(
     },
     errors,
   };
+}
+
+/**
+ * Default of NEXT_PUBLIC_CHAT_RICH_ANSWERS, set by the four 0.9.0 criteria
+ * (frontend/README "Rich answers"): XSS corpus, citation chips, no layout
+ * shift of closed blocks while streaming, unchanged /chat first load.
+ */
+export const CHAT_RICH_ANSWERS_DEFAULT = true;
+
+/** Markdown answers in chat and shared pages (R05-12); "false" turns it off. */
+export function isChatRichAnswersEnabled(): boolean {
+  return parseBooleanFlag(
+    publicEnv(
+      "NEXT_PUBLIC_CHAT_RICH_ANSWERS",
+      process.env.NEXT_PUBLIC_CHAT_RICH_ANSWERS,
+    ),
+    CHAT_RICH_ANSWERS_DEFAULT,
+  );
 }
 
 export function getFrontendRuntimeConfig(

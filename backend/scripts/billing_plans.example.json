@@ -1,0 +1,54 @@
+{
+  "plans": [
+    {
+      "plan_key": "free",
+      "display_name": "Free",
+      "is_active": false,
+      "sort_order": 0,
+      "quota_limits": {
+        "seats": {"soft_limit": 2, "hard_limit": 3, "reset_window": "none"},
+        "questions": {"soft_limit": 80, "hard_limit": 100, "reset_window": "per_day"},
+        "storage_bytes": {"soft_limit": 400000000, "hard_limit": 500000000, "reset_window": "none"}
+      },
+      "stage_limits": null,
+      "provider_prices": {},
+      "display_prices": {}
+    },
+    {
+      "plan_key": "team",
+      "display_name": "Team",
+      "is_active": true,
+      "sort_order": 10,
+      "quota_limits": {
+        "seats": {"soft_limit": 20, "hard_limit": 25, "reset_window": "none"},
+        "questions": {"soft_limit": 2000, "hard_limit": 2500, "reset_window": "per_day"},
+        "tokens": {"soft_limit": 4000000, "hard_limit": 5000000, "reset_window": "per_month"}
+      },
+      "stage_limits": null,
+      "provider_prices": {
+        "stripe": {"month": "price_team_month_placeholder", "year": "price_team_year_placeholder"}
+      },
+      "display_prices": {
+        "month": {"amount_minor": 4900, "currency": "usd"},
+        "year": {"amount_minor": 49000, "currency": "usd"}
+      }
+    },
+    {
+      "plan_key": "business",
+      "display_name": "Business",
+      "is_active": true,
+      "sort_order": 20,
+      "quota_limits": {
+        "seats": {"soft_limit": 90, "hard_limit": 100, "reset_window": "none"},
+        "questions": {"soft_limit": 10000, "hard_limit": 12000, "reset_window": "per_day"}
+      },
+      "stage_limits": null,
+      "provider_prices": {
+        "stripe": {"month": "price_business_month_placeholder"}
+      },
+      "display_prices": {
+        "month": {"amount_minor": 19900, "currency": "usd"}
+      }
+    }
+  ]
+}
