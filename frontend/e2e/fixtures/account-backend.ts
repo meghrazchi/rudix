@@ -8,6 +8,14 @@ import { mockCorsHeaders } from "../support/mock-cors";
 // email_not_verified after a correct password, and a password reset that
 // revokes every session (old access and refresh tokens answer 401). Mail
 // goes to an in-memory outbox with fragment links, as the worker sends them.
+//
+// One deliberate difference: the real POST /team/invitations/accept sets
+// email_verified_at (the invitation arrived by email), so a real invitee is
+// never asked to verify. This mock keeps the address unverified after accept,
+// as if AUTH_EMAIL_VERIFICATION_REQUIRED applied, so one flow can exercise
+// the 403 email_not_verified login, the resend action and the verify page.
+// The real-stack spec (e2e-integration/account-recovery.spec.ts) has no
+// verify step for that reason.
 
 export const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 export const INVITE_TOKEN = "e2e-invite-token-000000000000000000000000";

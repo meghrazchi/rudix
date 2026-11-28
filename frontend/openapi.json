@@ -1363,7 +1363,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidTokenError"
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
                 }
               }
             }
@@ -1373,7 +1373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PasswordPolicyError"
+                  "$ref": "#/components/schemas/PasswordPolicyErrorResponse"
                 }
               }
             }
@@ -1412,7 +1412,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidTokenError"
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
                 }
               }
             }
@@ -25911,6 +25911,45 @@
         "type": "object",
         "required": ["access_source", "count"],
         "title": "AccessSourceCountRow"
+      },
+      "AccountErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "AccountErrorBody",
+        "description": "The shared error envelope's ``error`` object (``docs/07`` \"Error format\")."
       },
       "AccountRequestAcceptedResponse": {
         "properties": {
@@ -50466,6 +50505,20 @@
         "title": "InvalidTokenError",
         "description": "``400`` body for every unusable token (unknown, expired, consumed, wrong purpose)."
       },
+      "InvalidTokenErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/InvalidTokenError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "InvalidTokenErrorResponse",
+        "description": "The ``400`` response as served: the envelope, with the structured body in ``detail``."
+      },
       "InviteTeamMemberRequest": {
         "properties": {
           "email": {
@@ -54181,6 +54234,20 @@
         "required": ["message", "violations"],
         "title": "PasswordPolicyError",
         "description": "``422`` body when the new password breaks the policy."
+      },
+      "PasswordPolicyErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PasswordPolicyError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "PasswordPolicyErrorResponse",
+        "description": "The ``422`` policy response as served: the envelope, with the body in ``detail``."
       },
       "PatchFreshnessThresholdsRequest": {
         "properties": {

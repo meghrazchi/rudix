@@ -7853,6 +7853,22 @@ export interface components {
             count: number;
         };
         /**
+         * AccountErrorBody
+         * @description The shared error envelope's ``error`` object (``docs/07`` "Error format").
+         */
+        AccountErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
          * AccountRequestAcceptedResponse
          * @description The same body for every email: known, unknown, inactive, or SSO-only.
          */
@@ -16021,6 +16037,14 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * InvalidTokenErrorResponse
+         * @description The ``400`` response as served: the envelope, with the structured body in ``detail``.
+         */
+        InvalidTokenErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["InvalidTokenError"];
+        };
         /** InviteTeamMemberRequest */
         InviteTeamMemberRequest: {
             /** Email */
@@ -17235,6 +17259,14 @@ export interface components {
             policy?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * PasswordPolicyErrorResponse
+         * @description The ``422`` policy response as served: the envelope, with the body in ``detail``.
+         */
+        PasswordPolicyErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["PasswordPolicyError"];
         };
         /** PatchFreshnessThresholdsRequest */
         PatchFreshnessThresholdsRequest: {
@@ -24325,7 +24357,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvalidTokenError"];
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
                 };
             };
             /** @description Unprocessable Content */
@@ -24334,7 +24366,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PasswordPolicyError"];
+                    "application/json": components["schemas"]["PasswordPolicyErrorResponse"];
                 };
             };
         };
@@ -24367,7 +24399,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvalidTokenError"];
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
                 };
             };
             /** @description Validation Error */

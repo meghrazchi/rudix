@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.admin.schemas.usage_adoption import ActivationFunnelStepResponse
@@ -51,13 +51,15 @@ async def account_step_user_ids(
             OrganizationInvitation.accepted_by_user_id.is_not(None),
         ),
     )
+    # SSO- and SCIM-provisioned users count as verified (as at login), even without a
+    # ``email_verified_at`` timestamp.
     verified = await _ids(
         session,
         select(User.id)
         .join(OrganizationMember, OrganizationMember.user_id == User.id)
         .where(
             OrganizationMember.organization_id == organization_id,
-            User.email_verified_at.is_not(None),
+            or_(User.email_verified_at.is_not(None), User.provisioned_by != "manual"),
         ),
     )
     signed_in = await _ids(

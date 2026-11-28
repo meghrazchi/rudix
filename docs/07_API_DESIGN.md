@@ -167,7 +167,9 @@ No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps red
 - `GET /admin/usage-adoption/funnel` appends the account steps `invited`,
   `accepted_invitation`, `verified_email`, `first_login` with `group = "account"` (existing
   steps carry `group = "activation"`); `GET /admin/usage-adoption/charts` adds
-  `account_funnel`.
+  `account_funnel`. `verified_email` counts users with `email_verified_at` and every SSO- or
+  SCIM-provisioned user. The OpenAPI `400`/`422` models of these routes describe the served
+  envelope (`error` plus the structured body in `detail`).
 
 ## Error format
 

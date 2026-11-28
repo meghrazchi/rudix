@@ -1183,8 +1183,9 @@ managed service) with the node or Docker logging driver, and index `request_id`,
   hex characters) or a user id, never the address or a token.
 - Watch: a rising `reset_sent` failure ratio (delivery problem), `token_rejected` spikes (link
   scanners or guessing), and `reset_requested` failures (rate limiting). No baseline exists yet.
-- The usage and adoption report shows the account funnel (invited, accepted, verified, first
-  sign-in).
+- The usage and adoption API returns the account funnel (invited, accepted, verified, first
+  sign-in; SSO and SCIM users count as verified) in `GET /admin/usage-adoption/funnel` and as
+  `account_funnel` in `/charts`. The admin page does not chart it yet.
 
 ## Continuous evaluation
 

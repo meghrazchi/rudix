@@ -72,3 +72,26 @@ class PasswordPolicyError(BaseModel):
     message: str
     violations: list[PasswordViolationCode]
     policy: dict[str, object] = Field(default_factory=dict)
+
+
+class AccountErrorBody(BaseModel):
+    """The shared error envelope's ``error`` object (``docs/07`` "Error format")."""
+
+    code: str
+    message: str
+    request_id: str | None = None
+    details: dict[str, object] | None = None
+
+
+class InvalidTokenErrorResponse(BaseModel):
+    """The ``400`` response as served: the envelope, with the structured body in ``detail``."""
+
+    error: AccountErrorBody
+    detail: InvalidTokenError
+
+
+class PasswordPolicyErrorResponse(BaseModel):
+    """The ``422`` policy response as served: the envelope, with the body in ``detail``."""
+
+    error: AccountErrorBody
+    detail: PasswordPolicyError

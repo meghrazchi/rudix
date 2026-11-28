@@ -14,6 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients import redis_client as redis_module
 from app.core.config import Environment, RateLimitRedisFailureMode, settings
+from app.domains.auth.schemas.account import (
+    InvalidTokenErrorResponse,
+    PasswordPolicyErrorResponse,
+)
 from app.domains.auth.services import account_recovery_service as recovery
 from app.domains.auth.services import one_time_tokens
 from app.domains.email.providers.capture import CaptureEmailProvider, CaptureProviderNotAllowed
@@ -415,6 +419,9 @@ async def test_invalid_tokens_share_one_body(
         "code": "invalid_or_expired_token",
         "message": "This link is invalid or has expired.",
     }
+    # The OpenAPI model describes the served envelope, not only the nested body.
+    served = InvalidTokenErrorResponse.model_validate(response.json())
+    assert served.error.code == "invalid_or_expired_token"
     await db_session.refresh(user)
     assert user.email_verified_at is None
 
@@ -439,6 +446,9 @@ async def test_policy_failure_is_422_and_keeps_the_link_usable(
         assert detail["violations"] == expected
         assert detail["policy"]["min_length"] == 8
         assert "Zx9#qv" not in response.text  # the submitted password is never echoed
+        served = PasswordPolicyErrorResponse.model_validate(response.json())
+        assert served.error.code == "password_policy_failed"
+        assert served.detail.violations == expected
     ok = await account_client.post(
         f"{API}/reset-password", json={"token": raw, "new_password": NEW_PASSWORD}
     )

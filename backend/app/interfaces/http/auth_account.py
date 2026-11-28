@@ -21,8 +21,8 @@ from app.db.session import get_db_session
 from app.domains.auth.schemas.account import (
     AccountRequestAcceptedResponse,
     ForgotPasswordRequest,
-    InvalidTokenError,
-    PasswordPolicyError,
+    InvalidTokenErrorResponse,
+    PasswordPolicyErrorResponse,
     ResendVerificationRequest,
     ResetPasswordRequest,
     ResetPasswordResponse,
@@ -51,7 +51,7 @@ _INVALID_TOKEN_DETAIL = {
     "message": "This link is invalid or has expired.",
 }
 _RESPONSES_INVALID_TOKEN: dict[int | str, dict[str, Any]] = {
-    status.HTTP_400_BAD_REQUEST: {"model": InvalidTokenError}
+    status.HTTP_400_BAD_REQUEST: {"model": InvalidTokenErrorResponse}
 }
 
 
@@ -162,7 +162,7 @@ def _send_password_changed_email(change: recovery.AccountChange) -> None:
     response_model=ResetPasswordResponse,
     responses={
         **_RESPONSES_INVALID_TOKEN,
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": PasswordPolicyError},
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": PasswordPolicyErrorResponse},
     },
 )
 async def reset_password(
