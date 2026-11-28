@@ -45,7 +45,8 @@ time; they show that Rudix handles that shape, not that the IdP interoperates.
 | JumpCloud | not yet verified | not yet verified | not yet verified | not yet verified | not yet verified | not yet verified | None specific (generic SCIM tests only) |
 | Keycloak | not yet verified | not yet verified | not yet verified | not yet verified | not yet verified | not yet verified | None specific (Keycloak needs a SCIM extension) |
 
-The tests are in `backend/tests/test_saml_validation.py`, `test_sso_callback_security.py`,
+The tests are in `backend/tests/test_saml_validation.py`, `test_saml_signature_wrapping.py`
+(1.0.0), `test_sso_callback_security.py`,
 `test_scim_conformance.py`, and `test_scim_sso_rls_pg.py`; the fixtures in
 `backend/tests/saml_support.py`.
 
@@ -63,6 +64,10 @@ reason is in the audit log):
   to the configured IdP entity ID (when set);
 - an email address in the attribute mapped as `email`, a known email claim, or an email
   NameID.
+
+Since `1.0.0`, when the IdP signs in a member whose account belongs to another organisation,
+the session works only in the organisation whose SSO opened it and cannot change that
+account's MFA or delete it (`SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true).
 
 SCIM:
 
@@ -116,11 +121,19 @@ None recorded yet.
 - No signed AuthnRequests (the SP metadata says `AuthnRequestsSigned="false"`).
 - No single logout.
 - No SCIM Groups (`/Groups` answers a SCIM `404`), no bulk operations, no sorting, no ETags.
-- Signature checks are implemented in Rudix with `lxml` and `cryptography`; replacing them
-  with a maintained SAML library needs a dependency approval (deferred, recommended before
-  the `1.0.0` review).
+- Since `1.0.0` (R10-04) the signature cryptography is done by the maintained `signxml`
+  library (`5.3.0`, exact pin in `backend/pyproject.toml`): reference resolution, the
+  enveloped-signature transform, exclusive canonicalization, digest and signature value,
+  against the configured certificates only. Rudix keeps its structure checks in front of it
+  (one signature directly under the Response or the Assertion, exactly one reference to that
+  element, the algorithms above, no other `ds:Signature` in the document) and reads identity
+  only from the subtree `signxml` verified. Configured certificates are pinned keys: their
+  validity dates are not enforced, as in 0.9.0.
 - No independent third-party signed SAML vector is part of the tests yet: the published test
   fixtures of permissively licensed projects (for example `python3-saml`, `ruby-saml`) could
   not be obtained in the offline build environment. Every signed fixture is produced by
-  `tests/saml_support.py`, which shares the canonicalization code with the verifier; a vector
-  signed by another implementation is the first follow-up.
+  `tests/saml_support.py` with the in-house canonicalization helpers; since `1.0.0` they are
+  verified by `signxml`, an independent implementation, so the valid cases also show that the
+  two agree. Signature wrapping and related attack vectors are in
+  `tests/test_saml_signature_wrapping.py`. A vector signed by an IdP is still the first
+  follow-up.

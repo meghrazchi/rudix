@@ -3289,6 +3289,7 @@ dependencies = [
     { name = "qdrant-client" },
     { name = "redis" },
     { name = "sentry-sdk", extra = ["fastapi"] },
+    { name = "signxml" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "structlog" },
     { name = "tenacity" },
@@ -3360,6 +3361,7 @@ requires-dist = [
     { name = "redis", specifier = ">=5.0.8,<6.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8.0,<1.0.0" },
     { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.16.0,<3.0.0" },
+    { name = "signxml", specifier = "==5.3.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.35,<3.0.0" },
     { name = "structlog", specifier = ">=24.4.0,<25.0.0" },
     { name = "tenacity", specifier = ">=9.0.0,<10.0.0" },
@@ -3689,6 +3691,20 @@ wheels = [
 [package.optional-dependencies]
 fastapi = [
     { name = "fastapi" },
+]
+
+[[package]]
+name = "signxml"
+version = "5.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "cryptography" },
+    { name = "lxml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e9/f6/3e583a674acd0aa6348a91c472a3787719b59d8b8f22a3d1e0e8833e5944/signxml-5.3.0.tar.gz", hash = "sha256:1a7f19fad67941ad2aae9b0daf5a53b29248308fc4911c40f7242770221a707d", size = 1718477, upload-time = "2026-11-12T07:18:59.295Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/e9/efd9194d56133038692cafb258ed841c2de88df2b890a6b94992fa57f01d/signxml-5.3.0-py3-none-any.whl", hash = "sha256:4fc31f162569e40411a23cb971449e579a0510bbdb0a9842db4c87e5bc737287", size = 67330, upload-time = "2026-11-12T07:18:57.595Z" },
 ]
 
 [[package]]

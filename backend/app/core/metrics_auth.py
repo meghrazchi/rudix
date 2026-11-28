@@ -128,6 +128,10 @@ SSO_REASONS: frozenset[str] = frozenset(
         "saml_reference_invalid",
         "saml_transform_invalid",
         "saml_digest_mismatch",
+        # 1.0.0 (B2): a signature outside the Response/Assertion, or a response signature
+        # whose verified subtree does not hold the assertion in use.
+        "saml_signature_unexpected",
+        "saml_assertion_not_signed",
         "saml_certificate_invalid",
         "saml_issuer_mismatch",
         "saml_destination_mismatch",
@@ -177,6 +181,47 @@ def record_sso_event(result: SsoResult, reason: str) -> None:
         AUTH_SSO_EVENTS_TOTAL.labels(result=result, reason=label).inc()
     except Exception as exc:  # pragma: no cover - metrics must never break a request
         logger.debug("metrics.record_sso_event_failed: %s", exc)
+
+
+# v100-B2
+# A foreign-identity SSO session refused outside its organisation or on an identity route.
+SsoSessionScopeSurface = Literal["organization", "identity"]
+
+AUTH_SSO_SESSION_SCOPE_REFUSALS_TOTAL = Counter(
+    "rudix_auth_sso_session_scope_refusals_total",
+    "Foreign-identity SSO sessions refused, by surface (organization or identity)",
+    ["surface"],
+    registry=registry,
+)
+
+
+def record_sso_session_scope_refusal(surface: SsoSessionScopeSurface) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        AUTH_SSO_SESSION_SCOPE_REFUSALS_TOTAL.labels(surface=surface).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_sso_session_scope_refusal_failed: %s", exc)
+
+
+# B2-13: an administrator action on an identity whose home is another organisation, refused.
+TeamForeignIdentityAction = Literal["set_password"]
+
+TEAM_FOREIGN_IDENTITY_REFUSALS_TOTAL = Counter(
+    "rudix_team_foreign_identity_refusals_total",
+    "Administrator actions refused on identities owned by another organisation, by action",
+    ["action"],
+    registry=registry,
+)
+
+
+def record_team_foreign_identity_refusal(action: TeamForeignIdentityAction) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        TEAM_FOREIGN_IDENTITY_REFUSALS_TOTAL.labels(action=action).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_team_foreign_identity_refusal_failed: %s", exc)
 
 
 def record_scim_request(operation: ScimOperation, result: ScimResult) -> None:

@@ -353,6 +353,17 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
   it (`sso_organization_id` on the session row; a row without it, written by a 0.9.0 process
   during a rolling deploy, uses the session's own organisation); in any other organisation it is
   checked like a password session.
+- **SSO sessions of another organisation's identity (1.0.0, B2).** When an organisation's IdP
+  signs in a member whose account belongs to another organisation (`users.organization_id`),
+  the principal check refuses that session in every organisation but the SSO one, and
+  `require_identity_authority` refuses it on MFA enrolment and removal, recovery codes, and
+  account deletion (403 `sso_session_scope`; `app/auth/sso_session_scope.py`,
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true).
+- **Admin password set for another organisation's identity (1.0.0, B2-13).**
+  `POST /team/members/{member_id}/set-password` needs `team_manage` and, in addition, that the
+  member's account belongs to the caller's organisation (`users.organization_id`); otherwise it
+  answers 403 `foreign_identity` (`app/auth/foreign_identity.py`,
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
 - **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
   token creation, role changes, custom roles, the role matrix, SSO configuration, the login
   policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission

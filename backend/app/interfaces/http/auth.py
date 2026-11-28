@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from time import time
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -63,6 +63,7 @@ from app.interfaces.http.auth_cookies import (
     enforce_cookie_request_origin,
     with_session_hint_cleared,
 )
+from app.models.auth_session import AuthRefreshSession
 from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
@@ -458,6 +459,40 @@ async def login(
     return session_response
 
 
+async def _refuse_refresh_reuse(
+    db_session: AsyncSession,
+    request: Request,
+    session_record: AuthRefreshSession,
+    user: User,
+) -> NoReturn:
+    """Revoke every session of the user, audit the reuse, and answer 403."""
+    await _session_repository.mark_user_sessions_revoked(
+        db_session,
+        user_id=user.id,
+        revoked_at=_now_utc(),
+        reason="refresh_token_reuse_detected",
+    )
+    await _record_auth_audit(
+        db_session,
+        organization_id=session_record.organization_id,
+        user_id=user.id,
+        action="auth.token.reuse_detected",
+        request=request,
+        metadata={
+            "status_code": status.HTTP_403_FORBIDDEN,
+            "result": "failure",
+            "severity": "warning",
+            "reason": "refresh_token_reuse_detected",
+            "session_id": str(session_record.session_id),
+        },
+    )
+    await db_session.commit()
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Refresh token reuse detected",
+    )
+
+
 @router.post("/token/refresh", response_model=AuthRefreshResponse)
 async def refresh_access_token(
     request: Request,
@@ -595,31 +630,7 @@ async def _refresh_access_token(
 
     if session_record.revoked_at is not None:
         if session_record.revoked_reason == "rotated":
-            await _session_repository.mark_user_sessions_revoked(
-                db_session,
-                user_id=user.id,
-                revoked_at=_now_utc(),
-                reason="refresh_token_reuse_detected",
-            )
-            await _record_auth_audit(
-                db_session,
-                organization_id=session_record.organization_id,
-                user_id=user.id,
-                action="auth.token.reuse_detected",
-                request=request,
-                metadata={
-                    "status_code": status.HTTP_403_FORBIDDEN,
-                    "result": "failure",
-                    "severity": "warning",
-                    "reason": "refresh_token_reuse_detected",
-                    "session_id": str(session_record.session_id),
-                },
-            )
-            await db_session.commit()
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Refresh token reuse detected",
-            )
+            await _refuse_refresh_reuse(db_session, request, session_record, user)
 
         await _record_auth_audit(
             db_session,
@@ -694,12 +705,16 @@ async def _refresh_access_token(
         refresh_token_hash=token_hash,
         last_used_at=_now_utc(),
     )
-    await _session_repository.mark_token_revoked(
+    rotated = await _session_repository.mark_token_revoked(
         db_session,
         refresh_token_hash=token_hash,
         revoked_at=_now_utc(),
         reason="rotated",
     )
+    if rotated == 0:
+        # 1.0.0 (B2-02): a concurrent refresh with the same token rotated it first (the
+        # conditional update matched no row), so this request is a reuse, not a second child.
+        await _refuse_refresh_reuse(db_session, request, session_record, user)
 
     next_session_id = session_record.session_id
     next_refresh_token = create_app_refresh_token(

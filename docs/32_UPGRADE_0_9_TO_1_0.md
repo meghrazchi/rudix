@@ -116,6 +116,36 @@ Nothing here carries a timing figure, because none was measured for these steps.
 - Just-in-time SSO users are now created with `provisioned_by = "sso"`. Users created by SSO
   before 1.0.0 keep `manual`: there is no reliable marker to backfill them.
 <!-- v100-B2 -->
+- Rebuild the backend image: `1.0.0` adds one backend dependency, `signxml==5.3.0` (SAML
+  signature verification). Its dependencies (`lxml`, `cryptography`, `certifi`) were already
+  locked, so no other package changes; the Dockerfile installs it from the hashed `uv.lock`
+  (`uv sync --frozen`), and a development checkout needs `cd backend && make install`. An image
+  built before this release cannot verify SAML responses.
+- SAML behaviour: every 0.9.0 check is unchanged. In addition, a response with a `ds:Signature`
+  anywhere other than directly under the Response or the Assertion is refused with the generic
+  `400 invalid_saml_response` (audit reason `saml_signature_unexpected`). Configured IdP
+  certificates stay pinned keys: an expired certificate still verifies, as in 0.9.0; rotate by
+  configuring the new certificate next to the old one.
+- New, optional: `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS` (default `true`). Behaviour change:
+  when an organisation's IdP signs in a member whose account belongs to another organisation
+  (the user's home organisation, `users.organization_id`), that session now works only in the
+  organisation whose SSO opened it, and it cannot enrol or remove MFA, regenerate recovery
+  codes, or delete the account; those requests answer `403 sso_session_scope`. Such a member
+  signs in with their own account (password or their home organisation's SSO) to use other
+  organisations. Sessions opened by the home organisation's IdP and password sessions are
+  unchanged. `false` restores the 0.9.0 behaviour; watch
+  `rudix_auth_sso_session_scope_refusals_total` after the upgrade.
+- Behaviour change: when two refreshes with the same refresh token run at the same time, the one
+  that loses the rotation now answers `403 Refresh token reuse detected` and signs the user out
+  everywhere, like a refresh with an already rotated token. A client that refreshes once at a
+  time is unaffected.
+- New, optional: `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET` (default `true`). Behaviour
+  change (security fix B2-13): `POST /team/members/{member_id}/set-password` now answers
+  `403 foreign_identity` when the member's account belongs to another organisation (its home,
+  `users.organization_id`); the password is global, so only the home organisation's
+  administrators may set it. Refusals are audited (`team.member.password_set.refused`) and
+  counted (`rudix_team_foreign_identity_refusals_total`). `false` restores the 0.9.0 behaviour
+  and is not recommended.
 <!-- v100-D2 -->
 - Staging and production refuse to start with `AUTH_MFA_ENABLED` true (the default) and neither
   `AUTH_MFA_ENCRYPTION_KEY` nor `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` set. Add one to the env file

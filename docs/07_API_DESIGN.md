@@ -270,7 +270,14 @@ metric; raw XML is never logged or returned. Sessions are opened with `auth_meth
 1.0.0: the session records the SSO configuration's organisation and satisfies MFA only there;
 after switching (`x-organization-id`) to another organisation that requires MFA past its grace
 period, requests answer `403 mfa_enrolment_required`. Just-in-time users get
-`provisioned_by = "sso"`.
+`provisioned_by = "sso"`. 1.0.0 (B2): signatures are verified with `signxml` and a
+`ds:Signature` outside the Response or the Assertion is refused (`saml_signature_unexpected`);
+when the user's account belongs to another organisation, the session answers
+`403 sso_session_scope` in any organisation but the SSO one and on MFA enrolment, MFA removal,
+recovery-code regeneration and `DELETE /me` (`SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`).
+`POST /team/members/{member_id}/set-password` answers `403` with
+`{"code": "foreign_identity"}` when the member's account belongs to another organisation
+(1.0.0, B2-13; `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`).
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable

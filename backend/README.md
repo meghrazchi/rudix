@@ -276,6 +276,15 @@ Current endpoint authorization:
   (`app/auth/mfa_policy_check.py` `sso_exempts`). An unusable MFA secret answers
   `503 mfa_unavailable` (`mfa_service._secret_guard`). Concurrent SCIM claims of one email
   answer `409 uniqueness`. Just-in-time SSO users get `provisioned_by = "sso"`.
+- 1.0.0 (B2) SAML and session scope: `saml_signature.py` keeps the structure checks and
+  verifies with `signxml` (`5.3.0`, the only new dependency; run `make install`), and
+  `saml_validation.py` reads only the verified subtree. An SSO session for a member whose
+  account belongs to another organisation serves only its SSO organisation and cannot change
+  MFA or delete the account (`app/auth/sso_session_scope.py`, `app/auth/identity_authority.py`;
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true; `403 sso_session_scope`). A refresh
+  that loses a concurrent rotation counts as reuse. `POST /team/members/{id}/set-password`
+  answers `403 foreign_identity` for a member whose account belongs to another organisation
+  (`app/auth/foreign_identity.py`, `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
 
 ## DDD layout
 
