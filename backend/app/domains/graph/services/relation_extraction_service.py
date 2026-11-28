@@ -27,6 +27,12 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.core.logging import get_logger
 from app.domains.ai.providers.factory import default_provider_factory
+from app.domains.chat.services.untrusted_context import (
+    neutralise_markers,
+    new_context_boundary,
+    with_untrusted_rule,
+    wrap_context,
+)
 from app.domains.graph.services.bounded_batches import gather_in_order
 
 logger = get_logger("graph.relation_extraction")
@@ -186,8 +192,13 @@ Output format:
 def _build_user_prompt(
     chunk_pairs: list[tuple[int, str]],
     entity_names_by_chunk: dict[int, list[str]],
+    boundary: str,
 ) -> str:
-    """Concatenate chunks with entity context into a single extraction prompt."""
+    """Concatenate chunks with entity context into a single extraction prompt.
+
+    C1 (R10-04): each chunk text (and the entity names taken from it) sits inside the
+    untrusted-context markers (``boundary``); the system message carries the rule.
+    """
     parts: list[str] = []
     for idx, text in chunk_pairs:
         names = entity_names_by_chunk.get(idx, [])
@@ -196,7 +207,8 @@ def _build_user_prompt(
             if names
             else "Known entities: (none)"
         )
-        parts.append(f"[CHUNK {idx}]\n{entity_section}\n\n{text.strip()}")
+        body = neutralise_markers(f"{entity_section}\n\n{text.strip()}")
+        parts.append(f"[CHUNK {idx}]\n{wrap_context(body, boundary)}")
     return "\n\n".join(parts)
 
 
@@ -293,7 +305,8 @@ class RelationExtractionService:
             if not valid_pairs:
                 return partial
 
-            prompt = _build_user_prompt(valid_pairs, entity_names_by_chunk)
+            boundary = new_context_boundary()
+            prompt = _build_user_prompt(valid_pairs, entity_names_by_chunk, boundary)
             valid_indices = {idx for idx, _ in valid_pairs}
             raw_response: str | None = None
 
@@ -302,7 +315,7 @@ class RelationExtractionService:
                     response = await asyncio.wait_for(
                         provider.complete(
                             ChatCompletionRequest(
-                                system_message=_SYSTEM_PROMPT,
+                                system_message=with_untrusted_rule(_SYSTEM_PROMPT, boundary),
                                 prompt=prompt,
                                 temperature=0.0,
                                 json_mode=True,
