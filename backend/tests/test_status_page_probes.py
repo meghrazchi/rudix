@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 os.environ.setdefault("ENVIRONMENT", "test")
 
+from app.clients import minio_client as minio_module
 from app.clients import redis_client as redis_module
 from app.core import metrics
 from app.core.config import Settings, settings
@@ -30,6 +31,13 @@ from app.workers import status_probe_tasks
 from tests.redis_fakes import FakeClock, FakeRedis
 
 NOW = 1_000_000.0
+_REAL_GET_MINIO_CLIENT = minio_module.get_minio_client
+
+
+@pytest.fixture(autouse=True)
+def _no_object_storage_connect(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The task connects MinIO lazily; tests never reach a real endpoint."""
+    monkeypatch.setattr(minio_module, "get_minio_client", lambda **_: None)
 
 
 def _ready(**ok: bool) -> dict[str, HealthDependency]:
@@ -309,3 +317,112 @@ def test_interval_bounds(bad: int) -> None:
     assert settings.status_page_probes_enabled is False
     with pytest.raises(ValidationError):
         Settings(_env_file=None, status_page_probe_interval_seconds=bad)  # type: ignore[call-arg]
+
+
+def _patch_network_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Real ``_readiness_dependencies``; only the network calls of the other checks are faked."""
+    from app.api import health
+
+    async def up() -> bool:
+        return True
+
+    for name in ("check_database_health", "check_rabbitmq_health"):
+        monkeypatch.setattr(health, name, up)
+    monkeypatch.setattr(health, "check_qdrant_health", lambda: True)
+    monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
+    monkeypatch.setattr(settings, "redis_cache_url", None)
+
+
+@pytest.mark.asyncio
+async def test_task_initialises_object_storage_in_a_fresh_worker_process(
+    redis: FakeRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A worker child that never touched MinIO has no client; the probe must not report
+    object storage down (and degrade ``documents``) only because of that."""
+    _patch_network_checks(monkeypatch)
+    monkeypatch.setattr(minio_module, "get_minio_client", _REAL_GET_MINIO_CLIENT)
+    monkeypatch.setattr(minio_module, "minio_client", None)
+    monkeypatch.setattr(settings, "minio_bootstrap_bucket", False)
+
+    class Bucket:
+        def head_bucket(self, **_: Any) -> None:
+            return None
+
+    monkeypatch.setattr(minio_module, "create_minio_client", lambda _s: Bucket())
+    out = await status_probe_tasks.probe_once()
+    assert out["dependencies"]["object_storage"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cache_url", [None, "redis://cache.invalid:6379/0"])
+@pytest.mark.parametrize("close_fails", [False, True])
+async def test_task_leaves_the_worker_redis_globals_as_it_found_them(
+    monkeypatch: pytest.MonkeyPatch, cache_url: str | None, close_fails: bool
+) -> None:
+    """The readiness Redis check connects the module-level clients when they are unset; in a
+    worker that would switch other code (cache invalidation, realtime) to them, so the task
+    closes what it opened and restores ``None``."""
+    _patch_network_checks(monkeypatch)
+    monkeypatch.setattr(settings, "redis_cache_url", cache_url)
+    monkeypatch.setattr(settings, "status_page_probes_enabled", True)
+    monkeypatch.setattr(redis_module, "redis_client", None)
+    monkeypatch.setattr(redis_module, "cache_redis_client", None)
+    opened: list[FakeRedis] = []
+    closed: list[FakeRedis] = []
+
+    def make(_s: Any, **_: Any) -> FakeRedis:
+        client = FakeRedis(clock=FakeClock(1_000))
+
+        async def aclose() -> None:
+            closed.append(client)
+            if close_fails and len(closed) > 1:
+                raise RuntimeError("close failed")
+
+        async def ping() -> bool:
+            return True
+
+        client.aclose = aclose  # type: ignore[method-assign]
+        client.ping = ping  # type: ignore[attr-defined]
+        opened.append(client)
+        return client
+
+    monkeypatch.setattr(redis_module, "create_redis_client", make)
+    monkeypatch.setattr(status_probe_tasks, "create_redis_client", make)
+    out = await status_probe_tasks.probe_once()
+    assert out["enabled"] is True
+    assert redis_module.redis_client is None
+    assert redis_module.cache_redis_client is None
+    # readiness state client (+ cache client) + the client that stored the result
+    assert len(opened) == (3 if cache_url else 2)
+    assert sorted(map(id, closed)) == sorted(map(id, opened))
+
+
+@pytest.mark.asyncio
+async def test_task_calls_no_llm_email_or_payment_provider(
+    redis: FakeRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Real readiness checks (network calls of the stores faked): no HTTP client request
+    (OpenAI, Resend, Postmark, Stripe all go through httpx) and no SMTP connection."""
+    import smtplib
+
+    import httpx
+
+    _patch_network_checks(monkeypatch)
+    calls: list[str] = []
+
+    def record(name: str) -> Any:
+        def blocked(*_: Any, **__: Any) -> Any:
+            calls.append(name)
+            raise AssertionError(f"{name} must not be called")
+
+        return blocked
+
+    monkeypatch.setattr(httpx.Client, "send", record("httpx.Client.send"))
+    monkeypatch.setattr(httpx.AsyncClient, "send", record("httpx.AsyncClient.send"))
+    monkeypatch.setattr(smtplib, "SMTP", record("smtplib.SMTP"))
+    monkeypatch.setattr(smtplib, "SMTP_SSL", record("smtplib.SMTP_SSL"))
+    monkeypatch.setattr(settings, "openai_api_key", None)
+    out = await status_probe_tasks.probe_once()
+    assert out["enabled"] is True
+    assert set(out["dependencies"]) == set(probes.PROBE_DEPENDENCIES)
+    assert calls == []

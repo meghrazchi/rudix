@@ -75,8 +75,10 @@ awk '/^- \[[ x]\]/{if(i)print i; i=$0; next} /^  [^ ]/{if(i)i=i" "$0; next} {if(
   | awk '/^- \[x\]/{c++} /^- \[ \]/{u++; if($0 ~ /\((deferred: |operator, )/)d++; else n++} END{printf "checked=%d unchecked=%d (with owner/deferral=%d, without=%d)\n",c,u,d,n}'
 ```
 
-On this branch the second command printed `checked=82 unchecked=81 (with owner/deferral=70,
-without=11)`. The 11 unchecked items without an owner are outside D2's pass: the
+On this branch the second command printed `checked=80 unchecked=83 (with owner/deferral=72,
+without=11)`. Two items whose proven part is named but whose remaining part is an operator
+input (the `/metrics` network restriction and Grafana anonymous access; the real ingress
+controller namespace) stay unchecked with their deferral. The 11 unchecked items without an owner are outside D2's pass: the
 error-response item in `### API`, and in `### Database` and `### Workers` the pooling, role provisioning, RLS soft and force steps, the `0.6.0` chunk tenant backfill and
 keyword column switch, managed PostgreSQL recovery, the replica role, the failover drill, and
 the PgBouncer mode. Each needs an owner or a deferral from whoever owns that section before the

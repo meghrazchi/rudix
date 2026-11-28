@@ -5,13 +5,21 @@ object storage, queue, vector store, ...), calls no LLM, email or payment provid
 writes one compact result to Redis (``app/domains/admin/services/status_probes.py``) with a
 TTL of the stale window. Safe to run any number of times; the message expires after one
 interval so a backlog never refreshes a result late.
+
+A worker child that never ran a storage task has no MinIO client, and the readiness MinIO
+check reports "down" without one, so the task connects it lazily first (as storage tasks
+do). The readiness Redis check connects the module-level Redis clients when they are unset;
+in a worker that would switch other code (cache invalidation, realtime) to them, so the
+task closes what the check opened and restores the previous values.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import asyncio
+from typing import Any, cast
 
 from app.api.health import _readiness_dependencies
+from app.clients import minio_client as minio_module
 from app.clients import redis_client as redis_module
 from app.clients.factory import create_redis_client
 from app.core.config import settings
@@ -26,11 +34,25 @@ logger = get_logger("workers.status_probe")
 STATUS_PAGE_PROBE_TASK = "ops.status_page.probe"
 
 
+async def _close_quietly(client: Any) -> None:
+    try:
+        await cast(Any, client).aclose()
+    except Exception as exc:
+        logger.debug("status.probe.close_failed", error=exc.__class__.__name__)
+
+
 async def probe_once() -> dict[str, Any]:
     """Run one probe round; returns ``{"enabled": bool, "dependencies": {...}}``."""
     if not settings.status_page_probes_enabled:
         return {"enabled": False, "dependencies": {}}
-    result = await run_probe(_readiness_dependencies)
+    previous = redis_module.module_clients()
+    # Lazy MinIO connect (blocking boto3 call, so off the loop); None when MinIO is down,
+    # which the readiness check then reports as down.
+    await asyncio.to_thread(minio_module.get_minio_client)
+    try:
+        result = await run_probe(_readiness_dependencies)
+    finally:
+        await redis_module.restore_module_clients(previous)
     client = redis_module.redis_client
     owned = client is None
     if client is None:
@@ -41,7 +63,7 @@ async def probe_once() -> dict[str, Any]:
         logger.warning("status.probe.store_failed", error=exc.__class__.__name__)
     finally:
         if owned:
-            await client.aclose()
+            await _close_quietly(client)
     logger.info(
         "status.probe.completed",
         failed=sorted(name for name, ok in result.dependencies.items() if not ok),

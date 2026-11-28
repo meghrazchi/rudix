@@ -1350,6 +1350,9 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
 checks as `GET /ready` and stores one compact result in Redis under `rudix:{env}:status:probe:v1`
 (dependency names, booleans, and a timestamp; no hosts, URLs, or error text) with a TTL of
 `STATUS_PAGE_PROBE_STALE_SECONDS` (default 300). No LLM, email, or payment provider is called.
+In a worker process that has not used MinIO yet, the task connects it first (the readiness
+check reports object storage down without a client), and it closes any Redis client the
+readiness check opened so other worker code keeps its own clients.
 
 | Public component | Probe dependencies |
 |---|---|
