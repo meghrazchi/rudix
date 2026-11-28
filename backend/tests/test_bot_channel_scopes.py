@@ -515,3 +515,66 @@ async def test_mapping_never_widens_access_beyond_the_mapped_user(
     assert "board.pdf" not in response.text
     assert body["ok"] is True, body
     assert cited == {str(allowed_doc.id)}
+
+
+@pytest.mark.asyncio
+async def test_typed_document_ids_keep_the_chat_cap_but_a_mapping_may_exceed_it(
+    bot_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org, _, installation, seeded = await _mapped_setup(db_session)
+    member = await db_session.get(User, seeded["hr_doc"].uploaded_by_user_id)  # type: ignore[attr-defined]
+    assert member is not None
+    extra = [
+        (
+            await _seed_document_with_chunk(
+                db_session, organization=org, uploader=member, filename=f"d{n}.pdf", text="x"
+            )
+        )[0]
+        for n in range(54)
+    ]
+    mapped_ids = [str(seeded["hr_doc"].id), *(str(doc.id) for doc in extra)]  # type: ignore[attr-defined]
+    deleted_id = str(uuid4())  # a mapped document that no longer exists is dropped
+    installation.config_json = {
+        "channel_scopes": [
+            {"channel_id": "C-BIG", "document_ids": [*mapped_ids, deleted_id]},
+            {"channel_id": "C-GONE", "document_ids": [str(uuid4())]},
+        ],
+    }
+    await db_session.commit()
+    _qdrant_hits(org, (seeded["hr_doc"], seeded["hr_chunk"], "hr.pdf"))
+    _inject_providers(monkeypatch, answer=_ANSWER)
+
+    typed = " ".join(f"--document {uuid4()}" for _ in range(51))
+    too_many = await bot_client.post(
+        "/api/v1/bots/slack/events",
+        headers=_sync_bot_headers(),
+        json=_slack_event(f"Leave? {typed}", channel="C-OPEN"),
+    )
+    assert too_many.json()["ok"] is False
+    assert too_many.json()["error"]["code"] == "too_many_documents"
+
+    mapped = await bot_client.post(
+        "/api/v1/bots/slack/events",
+        headers=_sync_bot_headers(),
+        json=_slack_event("How much leave?", channel="C-BIG"),
+    )
+    assert mapped.json()["ok"] is True, mapped.json()
+
+    gone = await bot_client.post(
+        "/api/v1/bots/slack/events",
+        headers=_sync_bot_headers(),
+        json=_slack_event("How much leave?", channel="C-GONE"),
+    )
+    assert gone.json()["ok"] is False
+    assert gone.json()["error"]["code"] == "channel_sources_unavailable"
+
+    rows = (await db_session.execute(select(AuditLog))).scalars().all()
+    rejected = [row for row in rows if row.action == "bots.ask.rejected_scope"]
+    assert sorted(row.metadata_json["error_code"] for row in rejected) == [
+        "channel_sources_unavailable",
+        "too_many_documents",
+    ]
+    requested = [row for row in rows if row.action == "bots.ask.requested"]
+    assert [row.metadata_json["document_count"] for row in requested] == [55]

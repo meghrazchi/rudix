@@ -22,11 +22,23 @@ from app.domains.bots.schemas.bots import (
     BotInstallationConfig,
     BotScopeMode,
 )
-from app.domains.chat.schemas.chat import SourceScopeRequest
+from app.domains.chat.schemas.chat import ChatQueryRequest, SourceScopeRequest
 from app.models.collection import Collection, CollectionDocument
 from app.models.document import Document
 
 logger = get_logger("bots.channel_scopes")
+
+
+def _chat_document_cap() -> int:
+    """The ``ChatQueryRequest.document_ids`` cap, read from the schema so the two never drift."""
+    for constraint in ChatQueryRequest.model_fields["document_ids"].metadata:
+        max_length = getattr(constraint, "max_length", None)
+        if isinstance(max_length, int):
+            return max_length
+    return 50
+
+
+MAX_REQUESTED_DOCUMENT_IDS = _chat_document_cap()
 
 
 class ChannelScopeValidationError(Exception):
@@ -192,6 +204,25 @@ async def _documents_in_collections(
     return {str(item) for item in rows.scalars().all()}
 
 
+async def _existing_documents(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    document_ids: list[str],
+) -> list[str]:
+    """The mapped documents that still exist in the organisation, in mapping order."""
+    if not document_ids:
+        return []
+    rows = await session.execute(
+        select(Document.id).where(
+            Document.id.in_([UUID(item) for item in document_ids]),
+            Document.organization_id == organization_id,
+        )
+    )
+    existing = {str(item) for item in rows.scalars().all()}
+    return [item for item in document_ids if item in existing]
+
+
 async def _narrow_to_mapping(
     session: AsyncSession,
     *,
@@ -209,12 +240,24 @@ async def _narrow_to_mapping(
         raise _not_allowed()
 
     if not user_collections and not requested_document_ids:
+        # A mapped document deleted after the mapping was saved is dropped, so one deletion
+        # does not turn every ask on the channel into "document not found".
+        documents = await _existing_documents(
+            session, organization_id=organization_id, document_ids=allowed_documents
+        )
+        if not allowed_collections and not documents:
+            # Fail closed: an empty mapping must never fall back to searching everything.
+            raise BotScopeRejectedError(
+                "channel_sources_unavailable",
+                "This channel's Rudix sources are no longer available. Ask an admin to "
+                "update the channel mapping.",
+            )
         scope = (
             SourceScopeRequest(mode="collections", collection_ids=allowed_collections)
             if allowed_collections
             else None
         )
-        return scope, allowed_documents
+        return scope, documents
 
     outside = set(requested_document_ids) - set(allowed_documents)
     if outside:
@@ -246,6 +289,13 @@ async def resolve_bot_scope(
     requested_document_ids: list[str],
 ) -> ResolvedBotScope:
     """Decide what one ask may search, or raise ``BotScopeRejectedError``."""
+    # Only a channel mapping may exceed the chat request's document cap; ids a user types
+    # (``--document``) keep that cap, as they did before channel mappings existed.
+    if len(requested_document_ids) > MAX_REQUESTED_DOCUMENT_IDS:
+        raise BotScopeRejectedError(
+            "too_many_documents",
+            f"A question can name at most {MAX_REQUESTED_DOCUMENT_IDS} documents.",
+        )
     config = parse_installation_config(config_raw)
     mapping = config.scope_for_channel(channel_id)
     if mapping is not None:

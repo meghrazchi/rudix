@@ -1922,7 +1922,11 @@ subset of it (a document is allowed when it is listed or belongs to an allowed
 collection), otherwise the bot answers error code `scope_not_allowed`. Without a mapping
 and with `require_channel_mapping`, the answer is `channel_not_mapped`. Otherwise the
 default scope applies as before. The resulting mode (`collection`, `documents`, or `all`)
-must be in `allowed_scope_modes`, otherwise `scope_mode_not_allowed`. Rejections are
+must be in `allowed_scope_modes`, otherwise `scope_mode_not_allowed`. A user may name at
+most 50 documents in one ask (`too_many_documents`, the chat request cap); only a channel
+mapping may list more. Mapped documents that were deleted after the mapping was saved are
+dropped; when a mapping has no collections and none of its documents remain, the bot
+answers `channel_sources_unavailable` instead of searching everything. Rejections are
 audited as `bots.ask.rejected_scope` with the code and counted in `rudix_bot_asks_total`
 (outcome label = the action suffix). The mapped Rudix user's own permissions still apply
 in the chat pipeline, so a mapping never widens access. The defaults keep the 0.8.0
