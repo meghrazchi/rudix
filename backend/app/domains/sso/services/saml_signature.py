@@ -25,7 +25,6 @@ import base64
 import binascii
 import copy
 import hashlib
-import re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -75,10 +74,13 @@ _DIGEST_ALGORITHMS: dict[str, DigestAlgorithm] = {
 }
 _SHA1_ALGORITHMS = frozenset({RSA_SHA1, DIGEST_SHA1})
 _ID_ATTRIBUTES = ("ID", "Id", "id", "AssertionID")
-_PEM_RE = re.compile(
-    r"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.DOTALL | re.IGNORECASE
-)
-_CERT_SEPARATOR_RE = re.compile(r"\n\s*\n|[,;]")
+_PEM_BEGIN = "-----BEGIN CERTIFICATE-----"
+_PEM_END = "-----END CERTIFICATE-----"
+# Upper-cases ASCII letters only, so indices in the folded copy match the original text.
+_ASCII_UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+# The admin API accepts at most 64 KiB; rotation needs a handful of certificates.
+MAX_CERTIFICATE_TEXT_LENGTH = 65536
+MAX_CERTIFICATES = 16
 
 
 class SamlValidationError(Exception):
@@ -104,10 +106,12 @@ def load_certificates(raw: str | None) -> list[x509.Certificate]:
     """
     if raw is None or not raw.strip():
         return []
+    if len(raw) > MAX_CERTIFICATE_TEXT_LENGTH:
+        raise SamlValidationError("saml_certificate_invalid")
     text = raw.strip()
-    chunks: list[str] = [match.group(1) for match in _PEM_RE.finditer(text)]
-    if not chunks:
-        chunks = [chunk for chunk in _CERT_SEPARATOR_RE.split(text) if chunk.strip()]
+    chunks = _pem_bodies(text) or _bare_base64_chunks(text)
+    if len(chunks) > MAX_CERTIFICATES:
+        raise SamlValidationError("saml_certificate_invalid")
     certificates: list[x509.Certificate] = []
     for chunk in chunks:
         der_b64 = "".join(chunk.split())
@@ -117,6 +121,47 @@ def load_certificates(raw: str | None) -> list[x509.Certificate]:
         except (binascii.Error, ValueError) as exc:
             raise SamlValidationError("saml_certificate_invalid") from exc
     return certificates
+
+
+def _pem_bodies(text: str) -> list[str]:
+    """Bodies between BEGIN/END CERTIFICATE markers (case-insensitive), in one linear scan.
+
+    Each marker search starts where the previous one ended, so no character is scanned twice;
+    a BEGIN without a later END ends the scan (nothing after it can close a block).
+    """
+    folded = text.translate(_ASCII_UPPER)
+    bodies: list[str] = []
+    position = 0
+    while True:
+        begin = folded.find(_PEM_BEGIN, position)
+        if begin == -1:
+            break
+        body_start = begin + len(_PEM_BEGIN)
+        # At least one body character, as before: an END directly after BEGIN does not close.
+        end = folded.find(_PEM_END, body_start + 1)
+        if end == -1:
+            break
+        bodies.append(text[body_start:end])
+        if len(bodies) > MAX_CERTIFICATES:
+            break
+        position = end + len(_PEM_END)
+    return bodies
+
+
+def _bare_base64_chunks(text: str) -> list[str]:
+    """Base64 DER entries separated by a comma, a semicolon or a blank line."""
+    chunks: list[str] = []
+    for part in text.replace(";", ",").split(","):
+        current: list[str] = []
+        for line in part.split("\n"):
+            if line.strip():
+                current.append(line)
+            elif current:
+                chunks.append("\n".join(current))
+                current = []
+        if current:
+            chunks.append("\n".join(current))
+    return chunks
 
 
 def certificate_count(raw: str | None) -> int | None:
