@@ -1168,6 +1168,24 @@ managed service) with the node or Docker logging driver, and index `request_id`,
 - Redaction keeps allowlisted attributes only (docs/11 "Tracing"); spans never hold prompts,
   document text, answers, SQL, or headers. No baseline span volume exists yet.
 
+### Account recovery metrics (0.9.0)
+
+- `rudix_auth_account_events_total{event,result}` (`app/core/metrics_auth.py`). Events:
+  `verification_requested`, `verification_sent`, `email_verified`, `reset_requested`,
+  `reset_sent`, `reset_completed`, `token_rejected`, `invitation_accepted`; results `accepted`
+  (request taken), `success`, `skipped` (unknown or ineligible account, worker cap), `failure`
+  (send error, policy failure, rate limit, unusable token). No user, email, or token label.
+- Token operations stay on `rudix_auth_one_time_tokens_total{purpose,outcome}` (S1).
+- Logs (`events.auth.account`): `auth.account.requested`, `auth.account.enqueue_failed`,
+  `auth.account.mail_sent`, `auth.account.mail_skipped` (`reason` `not_eligible` or
+  `worker_cap`), `auth.account.mail_failed`, `auth.account.token_rejected`,
+  `auth.account.password_reset`, `auth.account.email_verified`; each carries `email_hash` (12
+  hex characters) or a user id, never the address or a token.
+- Watch: a rising `reset_sent` failure ratio (delivery problem), `token_rejected` spikes (link
+  scanners or guessing), and `reset_requested` failures (rate limiting). No baseline exists yet.
+- The usage and adoption report shows the account funnel (invited, accepted, verified, first
+  sign-in).
+
 ## Continuous evaluation
 
 Run evaluations:

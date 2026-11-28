@@ -122,6 +122,39 @@ WebSocket chat (`/chat/ws`):
 - Uvicorn loggers mask `token`, `ticket`, and `access_token` query values. Make sure reverse proxies
   also avoid logging query strings for `/api/v1/chat/ws`.
 
+### Account recovery and email verification (0.9.0)
+
+- Enumeration: `forgot-password` and `resend-verification` answer `202 {"accepted": true}` for
+  every address and only enqueue; the worker decides whether to send. Login verifies the
+  submitted password against a dummy Argon2 hash when the address is unknown or has no
+  password, so its timing does not reveal an account. Rate-limit keys hold the SHA-256 of the
+  address, never the address.
+- Tokens: issued by the one-time token service (32 random bytes, only the SHA-256 stored),
+  single-use (conditional consume), short-lived (`AUTH_PASSWORD_RESET_TOKEN_TTL_SECONDS`
+  default 30 minutes, `AUTH_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS` default 24 hours). A new link
+  revokes the older links of the same purpose; a reset revokes every session and every other
+  reset token of the user. Every invalid token gets one `400` body.
+- Links carry the token in the URL fragment (`#token=`): browsers never send it to a server or
+  in `Referer`, and the pages remove it from the address bar with `history.replaceState`. The
+  pages are `noindex` and disallowed in `robots.txt`.
+- Logging: the raw token exists only in the outgoing message, never in task arguments,
+  `FailedJob` rows, logs, email delivery logs, or token metadata. Account logs carry a
+  12-character email hash. The `capture` email provider (writes messages to disk) is refused
+  outside development and test.
+- Rate limits: `RATE_LIMIT_AUTH_RECOVERY_IP_REQUESTS` (10) and
+  `RATE_LIMIT_AUTH_RECOVERY_EMAIL_REQUESTS` (3) per `RATE_LIMIT_AUTH_RECOVERY_WINDOW_SECONDS`
+  (3600), plus the same per-address cap in the worker; invitation acceptance
+  `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` (20) per IP.
+- Password policy (`AUTH_PASSWORD_*`) on reset, invitation acceptance, and change-password;
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` checks the bundled common-password list (no network).
+  Accepting an invitation never replaces an existing password.
+- Verification enforcement (`AUTH_EMAIL_VERIFICATION_REQUIRED`) is off by default; users created
+  before `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` are grandfathered.
+- [ ] Configure SPF, DKIM, and DMARC for the sending domain, and send verification and reset
+  mail to a test mailbox before enabling a real provider (operator, 0.9.0)
+- [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0)
+
 ## Authorization
 
 Every document query must include:

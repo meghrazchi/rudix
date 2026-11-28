@@ -122,6 +122,53 @@ With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /aut
 return `403` with `error.code = "csrf_origin_rejected"` when the `Origin` header is missing or
 not in `CORS_ORIGINS`. With `lax` or `strict` nothing changes.
 
+### Account verification and password reset (0.9.0)
+
+No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps redirecting to
+`/login`. Accounts come from invitations, SCIM, and SSO. All four routes are public (router
+`auth_account.py`, tag `auth-account`):
+
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `POST /auth/forgot-password` | `{email}` | `202 {"accepted": true}` | `422` malformed address, `429` rate limit |
+| `POST /auth/resend-verification` | `{email}` | `202 {"accepted": true}` | `422`, `429` |
+| `POST /auth/reset-password` | `{token, new_password}` | `200 {"reset": true}` | `400`, `422 password_policy_failed` |
+| `POST /auth/verify-email` | `{token}` | `200 {"verified": true}` | `400` |
+
+- The two mail routes answer the same `202` body for every address (known, unknown, inactive,
+  SSO-only, capped in the worker); they only rate-limit (per IP and per SHA-256 of the address)
+  and enqueue `auth.account.send_password_reset` / `auth.account.send_verification`. A broker
+  failure is logged and still answers `202`. `429` comes only from the limiter and is keyed the
+  same way for existing and unknown addresses (`error.code = "rate_limit_exceeded"`,
+  `Retry-After`, `details.retry_after_seconds`).
+- The worker sends a reset link only to active users with a password, and a verification link
+  only to active Rudix-provisioned users (`provisioned_by = manual`) whose address is not yet
+  verified; SSO and SCIM users count as verified. Links put the token in the fragment:
+  `{FRONTEND_BASE_URL}/reset-password#token=...` and `/verify-email#token=...`.
+- Every unusable token (unknown, expired, consumed, wrong purpose, deactivated user) answers
+  `400` with `detail = {"code": "invalid_or_expired_token", "message": ...}`.
+- `reset-password` checks the password policy before it consumes the token, so a rejected
+  password keeps the link usable: `422` with `detail = {"code": "password_policy_failed",
+  "violations": [...], "policy": {...}}`; codes `too_short`, `too_long`,
+  `missing_character_classes`, `matches_email`, `breached`. On success it sets the password,
+  clears the lockout counters, revokes every refresh session of the user (old access tokens
+  answer `401` too), revokes the user's other reset tokens, writes the audit event
+  `auth.password.reset.completed`, and queues the "password changed" security email.
+- `verify-email` sets `users.email_verified_at` and writes `auth.email.verified`.
+- Login: with `AUTH_EMAIL_VERIFICATION_REQUIRED=true`, a correct password for a manual user
+  created at or after `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` without a verified address answers
+  `403` with `detail.code = "email_not_verified"` (audit `auth.login.blocked`). Off by default.
+- `POST /team/invitations/accept` is rate-limited per IP
+  (`RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`), applies
+  the password policy (`422 password_policy_failed`), sets `email_verified_at`, and never
+  overwrites an existing password: the response adds `existing_account` and `password_set`.
+- `POST /security/change-password` applies the same policy; its messages for the length checks
+  are unchanged, other violations answer `422 password_policy_failed`.
+- `GET /admin/usage-adoption/funnel` appends the account steps `invited`,
+  `accepted_invitation`, `verified_email`, `first_login` with `group = "account"` (existing
+  steps carry `group = "activation"`); `GET /admin/usage-adoption/charts` adds
+  `account_funnel`.
+
 ## Error format
 
 Every error response (HTTP errors, request validation failures, and unhandled exceptions) uses

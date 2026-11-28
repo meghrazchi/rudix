@@ -227,6 +227,16 @@ Current endpoint authorization:
 - `bots/slack/events` and `bots/teams/events`: public transport endpoints guarded by Slack signatures or Teams bearer secret when configured.
 - `documents/{document_id}`, `chat` `document_ids`, and `evaluations.document_id` are org-scoped; cross-org lookups return `404`.
 - Retrieval-side qdrant filters must include `organization_id` (see `app/domains/documents/services/qdrant_filters.py`).
+- Account recovery (0.9.0, A1): `POST /auth/forgot-password`, `POST /auth/resend-verification`
+  (always `202 {"accepted": true}`; the `auth.account.*` worker tasks mint the token and send the
+  mail), `POST /auth/reset-password`, `POST /auth/verify-email` (one `400
+  invalid_or_expired_token` for every unusable token). Settings in
+  `app/core/settings/account_security.py`: `AUTH_EMAIL_VERIFICATION_REQUIRED` (default `false`)
+  with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
+  `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
+- `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
+  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  development and test.
 
 ## DDD layout
 
