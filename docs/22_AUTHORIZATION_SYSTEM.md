@@ -125,6 +125,14 @@ The `feature_entitlement` rule (rule 10) blocks access when `ResourceContext.fea
 
 > **Important:** `owner` and `admin` bypass the feature entitlement gate (rule 5 fires before rule 10). Feature flags block non-admin users only.
 
+**Collaboration bots (0.9.0, R09-04).** Bot administration (`/admin/bots/*`, including
+channel scopes, usage, and disconnect) is owner/admin only. A channel scope mapping only
+narrows what an ask may search; it is never a grant. Every ask runs as the mapped Rudix
+user through the normal chat pipeline, so that user's roles, collection policies, resource
+grants and denies, and document access still decide what is retrieved and cited. A
+document listed in a channel mapping that the mapped user cannot see is dropped like any
+other inaccessible document.
+
 ---
 
 ## 4. Resource Grants and Denies

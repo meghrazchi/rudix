@@ -482,6 +482,9 @@ Recommended limits:
   from the client-controlled `X-Forwarded-For` header and is cut to the 64-character column
   size before buffering, so an oversized header cannot make the bulk `UPDATE` fail and block
   the flush for every other credential in the batch.
+- [x] Email test-send (`POST /admin/email/test-send`, R09-05) is owner/admin only, rate
+  limited per user under the `admin` scope, renders only allowlisted templates, and in
+  production sends only to the caller's own address (`test_send_recipient_restricted`).
 
 ## Multilingual rollout safety
 

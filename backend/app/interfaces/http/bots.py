@@ -35,6 +35,12 @@ from app.domains.bots.services.adapters import (
     TeamsBotAdapter,
 )
 from app.domains.bots.services.bot_service import BotAskService
+from app.domains.bots.services.channel_scopes import (
+    ChannelScopeValidationError,
+    carry_typed_keys,
+    parse_installation_config,
+    validate_scope_targets,
+)
 from app.domains.bots.services.credential_vault import BotCredentialVault
 from app.domains.bots.services.delivery import BotDeliveryResult, BotDeliveryService
 from app.domains.bots.services.oauth import BotOAuthError, BotSlackOAuthService
@@ -183,6 +189,29 @@ async def _require_installation(
     return installation
 
 
+async def _checked_config(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    config: dict,
+    previous: dict | None = None,
+) -> dict:
+    """v090-C1: typed config keys keep org-owned targets; a write without them keeps them."""
+    merged = carry_typed_keys(previous, config)
+    try:
+        await validate_scope_targets(
+            session,
+            organization_id=organization_id,
+            config=parse_installation_config(merged),
+        )
+    except ChannelScopeValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": exc.code, "message": exc.message, "ids": exc.ids},
+        ) from exc
+    return merged
+
+
 @admin_router.get("/installations", response_model=BotInstallationListResponse)
 async def list_bot_installations(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMIN_ROLES))],
@@ -256,6 +285,12 @@ async def create_bot_installation(
             detail="Bot workspace is already connected to another organization",
         )
 
+    config = await _checked_config(
+        db_session,
+        organization_id=organization_id,
+        config=payload.config,
+        previous=existing.config_json if existing is not None else None,
+    )
     if existing is None:
         installation = await _repository.create_installation(
             db_session,
@@ -267,7 +302,7 @@ async def create_bot_installation(
             display_name=payload.display_name,
             status=payload.status,
             default_source_scope=_source_scope_payload(payload.default_source_scope),
-            config=payload.config,
+            config=config,
             installed_by_user_id=actor_id,
         )
         audit_action = "bots.installation.created"
@@ -278,7 +313,7 @@ async def create_bot_installation(
             display_name=payload.display_name,
             status=payload.status,
             default_source_scope=_source_scope_payload(payload.default_source_scope),
-            config=payload.config,
+            config=config,
         )
         audit_action = "bots.installation.updated"
 
@@ -331,13 +366,21 @@ async def update_bot_installation(
     default_scope = None
     if "default_source_scope" in payload.model_fields_set:
         default_scope = _source_scope_payload(payload.default_source_scope)
+    config = None
+    if payload.config is not None:
+        config = await _checked_config(
+            db_session,
+            organization_id=organization_id,
+            config=payload.config,
+            previous=installation.config_json,
+        )
     installation = await _repository.update_installation(
         db_session,
         installation=installation,
         display_name=payload.display_name,
         status=payload.status,
         default_source_scope=default_scope,
-        config=payload.config,
+        config=config,
     )
     await _audit_service.record(
         db_session,

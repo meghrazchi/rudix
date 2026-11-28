@@ -1,9 +1,18 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from app.domains.chat.schemas.chat import SourceScopeRequest
 
@@ -27,7 +36,23 @@ def _ensure_safe_config(value: dict[str, Any] | None) -> dict[str, Any] | None:
         raise ValueError(
             "config must not contain secrets; use the credential endpoint for bot tokens"
         )
-    return value
+    return _normalize_typed_config(value)
+
+
+def _normalize_typed_config(value: dict[str, Any]) -> dict[str, Any]:
+    """Validate the typed keys (v090-C1) and keep every other free-form key as it was."""
+    typed = {key: value[key] for key in BOT_TYPED_CONFIG_KEYS if key in value}
+    if not typed:
+        return value
+    try:
+        parsed = BotInstallationConfig.model_validate(typed)
+    except ValidationError as exc:
+        errors = exc.errors()
+        location = ".".join(str(part) for part in errors[0]["loc"]) if errors else ""
+        message = errors[0]["msg"] if errors else "invalid"
+        raise ValueError(f"invalid bot config {location}: {message}") from exc
+    normalized = parsed.model_dump(mode="json")
+    return {**value, **{key: normalized[key] for key in typed}}
 
 
 def _secret_like_config_keys(value: object, *, prefix: str = "") -> list[str]:
@@ -232,6 +257,113 @@ class BotUserMappingResponse(BaseModel):
 class BotUserMappingListResponse(BaseModel):
     items: list[BotUserMappingResponse]
     total: int
+
+
+# v090-C1: typed channel scopes and allowed scope modes, stored inside ``config_json``.
+BotScopeMode = Literal["all", "collection", "documents", "none"]
+BOT_SCOPE_MODES: tuple[BotScopeMode, ...] = ("all", "collection", "documents", "none")
+BOT_TYPED_CONFIG_KEYS: tuple[str, ...] = (
+    "channel_scopes",
+    "allowed_scope_modes",
+    "require_channel_mapping",
+)
+_MAX_CHANNEL_SCOPES = 500
+
+
+def _unique_uuid_strings(values: list[UUID]) -> list[UUID]:
+    unique: list[UUID] = []
+    for value in values:
+        if value not in unique:
+            unique.append(value)
+    return unique
+
+
+class BotChannelScope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    channel_id: str = Field(min_length=1, max_length=255)
+    collection_ids: list[UUID] = Field(default_factory=list, max_length=50)
+    document_ids: list[UUID] = Field(default_factory=list, max_length=200)
+    label: str | None = Field(default=None, max_length=255)
+
+    @field_validator("channel_id")
+    @classmethod
+    def validate_channel_id(cls, value: str) -> str:
+        return _strip_required(value)
+
+    @field_validator("label")
+    @classmethod
+    def validate_label(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+    @field_validator("collection_ids", "document_ids")
+    @classmethod
+    def dedupe_ids(cls, value: list[UUID]) -> list[UUID]:
+        return _unique_uuid_strings(value)
+
+    @model_validator(mode="after")
+    def require_target(self) -> BotChannelScope:
+        if not self.collection_ids and not self.document_ids:
+            raise ValueError("a channel scope needs at least one collection or document")
+        return self
+
+
+class BotInstallationConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    channel_scopes: list[BotChannelScope] = Field(
+        default_factory=list, max_length=_MAX_CHANNEL_SCOPES
+    )
+    allowed_scope_modes: list[BotScopeMode] = Field(
+        default_factory=lambda: list(BOT_SCOPE_MODES), min_length=1, max_length=4
+    )
+    require_channel_mapping: bool = False
+
+    @field_validator("allowed_scope_modes")
+    @classmethod
+    def dedupe_modes(cls, value: list[BotScopeMode]) -> list[BotScopeMode]:
+        return [mode for mode in BOT_SCOPE_MODES if mode in value]
+
+    @model_validator(mode="after")
+    def unique_channels(self) -> BotInstallationConfig:
+        seen: set[str] = set()
+        for scope in self.channel_scopes:
+            if scope.channel_id in seen:
+                raise ValueError(f"duplicate channel_id: {scope.channel_id}")
+            seen.add(scope.channel_id)
+        return self
+
+    def scope_for_channel(self, channel_id: str | None) -> BotChannelScope | None:
+        if not channel_id:
+            return None
+        for scope in self.channel_scopes:
+            if scope.channel_id == channel_id:
+                return scope
+        return None
+
+
+class BotChannelScopesResponse(BaseModel):
+    installation_id: str
+    config: BotInstallationConfig
+
+
+class BotUsageDay(BaseModel):
+    day: date
+    outcomes: dict[str, int] = Field(default_factory=dict)
+    total: int = 0
+
+
+class BotUsageResponse(BaseModel):
+    installation_id: str
+    days: int
+    since: datetime
+    totals: dict[str, int] = Field(default_factory=dict)
+    total_requests: int = 0
+    distinct_users: int = 0
+    last_activity_at: datetime | None = None
+    daily: list[BotUsageDay] = Field(default_factory=list)
 
 
 class BotCitationLinkResponse(BaseModel):
