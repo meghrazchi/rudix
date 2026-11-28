@@ -173,6 +173,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - workspace portability page at `/admin/portability` for requesting sanitized export jobs, validating import artifacts before processing, downloading artifacts, and reviewing job warnings/errors
   - owner/admin-only access with forbidden-state fallback when authorization changes
   - quick links to documents, chat, evaluations, and pipeline explorer
+  - "Cost per stage" section on `/admin/usage` (0.9.0, R09-09): `StageCostSection` reads `GET /admin/usage/stage-costs` for the selected window (at most 90 days) and shows total cost, cost per question, a lazy bar chart of cost per ledger stage, a stage table (tokens, cost, estimated badge), and cost per question by plan, with loading, empty, error, forbidden, and 429 states
+  - plan stage limits on `/admin/quotas` (0.9.0, R09-09): `StageLimitsEditor` saves `stage_limits` through `PATCH /admin/quotas/policy`; "Allow every stage" sends `null`, otherwise one toggle per optional stage; read-only for roles that cannot edit
+  - `/admin/feature-flags` lists every flag the server returns (0.9.0, R09-08), with a translated label or the flag name, and an "Experimental" tag for `chat_tool_orchestration` (`EXPERIMENTAL_FLAGS` in `src/lib/api/feature-flags.ts`)
 - Admin security center behavior:
   - consolidated security posture summary for auth/session status, role visibility, domain restrictions, retention posture, and audit health
   - deep links for audit logs, team settings, retention controls, billing/plan controls, and optional API key/webhook controls when configured

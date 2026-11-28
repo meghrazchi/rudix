@@ -813,6 +813,20 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   the read-phase connection is checked out.
 - A warm-cache grounded question sends 30 SQL statements (`tests/test_chat_query_count.py`);
   the 12-statement target is not met yet.
+- Plan stage limits (0.9.0, R09-09): `org_quota_policy.stage_limits` (`null` = all allowed)
+  is resolved with the organisation's feature-flag overrides into a stage gate in stage 2
+  (`app/application/chat/pipeline/stage_gates.py`); an excluded stage never runs, whatever
+  flags, RAG profile, or AI policy say. The token ledger refuses entries for excluded stages
+  (`StageNotAllowedError`). Trust metadata lists `stage_skips`; usage metadata records
+  `stage_costs` and `plan_key`; `GET /admin/usage/stage-costs` reports cost per stage and per
+  question. Metrics: `rudix_chat_stage_cost_usd_total{stage,plan}`,
+  `rudix_chat_cost_questions_total{plan}`, `rudix_chat_stage_blocked_total{stage}`.
+- Flag overrides (0.9.0, R09-08): organisation overrides of `query_rewriting` (existing ones
+  now take effect), `hybrid_retrieval`, `context_packing`, `dynamic_retrieval_routing`,
+  `grounded_answer_verification`, `conflict_detection`, `planner_critic_refiner`, and
+  `chat_tool_orchestration` are read by the chat pipeline; env defaults are unchanged.
+  `FEATURE_ENABLE_CHUNKING_PROFILES` now defaults to `true`. Decisions and deprecations: docs/03
+  "Feature flag decisions (0.9.0)".
 
 ## Ingestion pipeline
 

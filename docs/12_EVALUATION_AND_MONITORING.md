@@ -1264,6 +1264,35 @@ The `0.8.0` open points on metrics (D1):
 - **Deprecated routes.** `rudix_deprecated_route_requests_total{route}` counts requests to
   deprecated routes by route template (docs/29), so their use is visible before a sunset.
 
+### Stage cost and plan limits (0.9.0)
+
+R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage limits").
+
+- **Metrics.** `rudix_chat_stage_cost_usd_total{stage,plan}` adds each committed run's
+  provider cost per token-ledger stage (stages without a reported cost add nothing);
+  `rudix_chat_cost_questions_total{plan}` counts the committed runs, so
+  `sum(rate(rudix_chat_stage_cost_usd_total[1h])) by (plan) /
+  sum(rate(rudix_chat_cost_questions_total[1h])) by (plan)` is the cost per question.
+  `rudix_chat_stage_blocked_total{stage}` counts optional stages that flags, profile, or
+  policy turned on but the plan excluded. Label `plan` is a catalogue-shaped plan key
+  (lower-case slug of at most 32 characters, `manual` without payments) or `other`; `stage`
+  is a fixed set. No organisation or user label.
+- **Usage metadata.** `usage_events.metadata` of `chat.completion` gains `stage_costs`
+  (`{stage: {prompt_tokens, completion_tokens, cost_usd, estimated}}`) and `plan_key`;
+  `chat.completion.cancelled` adds `cost_usd` to each `token_ledger` entry (old keys kept) and
+  `plan_key`. `GET /admin/usage/stage-costs` and the "Cost per stage" section of the admin
+  usage page read them (runs before 0.9.0 from the per-call `token_ledger`).
+- **Logs.** `query.stage_gate.plan_excluded` (organisation, user, request id, the blocked stage
+  names), `query.stage_gate.feature_flag_fallback` (override map unreadable, env defaults used),
+  `query.plan_key.unavailable` (plan lookup failed; label `other`), and
+  `admin.usage.stage_costs.read` (counts only). Never question, answer, or document text.
+- **Guard.** A ledger entry for an excluded stage raises `StageNotAllowedError`; the gate check
+  comes before every provider call, so this only trips on a bug and fails the run instead of
+  charging it.
+- **Evidence limit.** Accuracy, safety, and latency gates were not run against a real model
+  for 0.9.0; the flag decisions in docs/03 that depend on them say "graduate after staging
+  gates".
+
 ## Continuous evaluation
 
 Run evaluations:

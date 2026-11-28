@@ -310,6 +310,20 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
   and `action`.
 
+Plan stage limits (0.9.0, R09-09). `PATCH /admin/quotas/policy` takes an additive
+`stage_limits` field (owner or admin): a mapping of optional chat stages that call a model
+(`query_rewriting`, `rerank`, `conflict_detection`, `grounded_verification`,
+`planner_critic_refiner`, `tree_search`, `graph_rag`, `chat_tool_orchestration`) to `true`
+(allowed) or `false` (excluded). Omitting the field keeps the stored value, `null` allows every
+stage (the default and the behaviour before 0.9.0), a missing key means allowed, and a mapping
+replaces the stored one. An unknown stage answers `422` with `error.code = "unknown_stage"`
+and `details.unknown_stages` / `details.allowed_stages`; a non-boolean value answers
+`422 VALIDATION_ERROR`. `GET` and `PATCH` return `stage_limits` (`null` when unset) and the
+change log snapshots it. Billing plan changes write the plan's `stage_limits` the same way. An
+excluded stage never runs and never incurs its cost, whatever feature flags, RAG profiles, or
+AI response policies say (an AI policy that forces grounded verification included); the
+answer lists it in `trust_metadata.stage_skips` with reason `plan_excluded`.
+
 ## Billing and payments
 
 0.9.0 (B1, R09-03). One payment provider, Stripe, sits behind a provider-neutral port
@@ -1379,6 +1393,14 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
+- `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one
+  `{"stage", "reason"}` entry per optional stage the stage gate did not run, `reason` one of
+  `plan_excluded` (the organisation's plan excludes it), `flag_off` (the
+  organisation-resolved feature flag is off), or `profile_off` (the RAG profile turns it off).
+  It records the gate decision, not whether the stage would have applied to the question.
+  The usage event of the run also gains `metadata.stage_costs` (per ledger stage:
+  `prompt_tokens`, `completion_tokens`, `cost_usd`, `estimated`) and `metadata.plan_key`;
+  cancelled runs add `cost_usd` to each `token_ledger` entry and record `plan_key`.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
@@ -2894,6 +2916,59 @@ Notes:
 - `avg_confidence` is derived from usage-event metadata confidence fields when present.
 - `avg_latency_ms` is derived from usage-event latency metadata fields when present.
 - `latency_score` is computed server-side from average latency (0-100, higher is better).
+
+### GET `/admin/usage/stage-costs`
+
+0.9.0 (B2, R09-09). Per-stage chat cost and cost per question for the caller's organisation.
+Owner and admin only (member, viewer: `403`), admin rate limit, served from the reporting
+session (read replica when it is configured and fresh).
+
+Query: `from`, `to` (UTC dates, `YYYY-MM-DD`, inclusive). Defaults: the last 30 days ending
+today. A reversed window or one longer than 90 days answers `422` with
+`error.code = "invalid_date_range"` (`details.max_days = 90`); a malformed date answers the
+usual `422 VALIDATION_ERROR`.
+
+Response `200`:
+
+```json
+{
+  "organization_id": "<uuid>",
+  "from_date": "2026-10-30",
+  "to_date": "2026-11-28",
+  "question_count": 120,
+  "cancelled_count": 3,
+  "unrecorded_breakdown_count": 0,
+  "total_cost_usd": 1.84,
+  "cost_per_question_usd": 0.0153,
+  "stages": [
+    {"stage": "generate", "prompt_tokens": 98000, "completion_tokens": 21000,
+     "cost_usd": 1.2, "estimated": false, "run_count": 123},
+    {"stage": "verifier", "prompt_tokens": 30000, "completion_tokens": 4000,
+     "cost_usd": 0.4, "estimated": false, "run_count": 118}
+  ],
+  "plans": [
+    {"plan_key": "business", "question_count": 120, "cancelled_count": 3,
+     "cost_usd": 1.84, "cost_per_question_usd": 0.0153}
+  ]
+}
+```
+
+Notes:
+
+- Rows are `usage_events` of type `chat.completion` (questions) and
+  `chat.completion.cancelled` (cancelled runs, counted in `cancelled_count`). Every cost,
+  including `cost_per_question_usd`, includes the spend of cancelled runs; questions are
+  completed runs only.
+- `stages` are token-ledger labels (`rewrite`, `retrieve`, `rerank`, `conflict`, `generate`,
+  `verifier`, `refiner`), most expensive first; a label that is not a short lower-case slug
+  is reported as `other`. `cost_usd` is `null` when no call of the stage reported a cost
+  (local models), `estimated` is true when a provider stream reported no usage.
+- Completed runs carry `metadata.stage_costs` from 0.9.0; older runs are read from the
+  per-call `token_ledger` (0.5.0 and later). Runs older than the ledger are counted in
+  `unrecorded_breakdown_count` without a stage breakdown.
+- `plan_key` is the plan recorded with the run (`manual` without payments); runs before
+  0.9.0 are grouped as `unrecorded`.
+- Organisation-scoped: another organisation's events never count.
 
 ### GET `/admin/audit-logs`
 
