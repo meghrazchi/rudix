@@ -1087,6 +1087,18 @@ The type-only helpers live in `src/lib/api/schema-helpers.ts`:
 
 `src/lib/api/generated/schema.test.ts` checks that every other field still matches the generated schema.
 
+### Public SDK types (R09-07)
+
+`sdk/typescript/` (`@rudix/api-types`) holds TypeScript types for integrators, generated from the public document `docs/api/openapi.public.json` with the installed `openapi-typescript`; they are never edited by hand and have no runtime code.
+
+```bash
+# After the backend exported the public document (backend/README.md, "OpenAPI schema export")
+node scripts/generate-sdk-types.mjs          # writes sdk/typescript/src/schema.d.ts and the package version
+node scripts/generate-sdk-types.mjs --check  # CI: exits 1 when the types or the version are stale
+```
+
+The package version follows `backend/pyproject.toml`. The package is `private` and nothing publishes it; publishing to a registry is an operator step (docs/29).
+
 ## Testing
 
 ### Coverage

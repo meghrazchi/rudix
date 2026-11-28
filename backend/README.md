@@ -498,6 +498,13 @@ The script `scripts/export_openapi.py` dumps the FastAPI OpenAPI schema to JSON 
 
 To refresh the committed schema and types, run `npm run api:update-schema` in `frontend/`.
 
+Public document (R09-07, D1):
+
+- `--public [output]` exports only the operations `app/api/openapi_surface.py` classifies as `public`, with unreferenced components pruned and the integrator guide in `info.description` (authentication, pagination, errors, rate limits), the `ApiKey` (`rudix_...`) and `ServiceAccountToken` (`svc_...`) security schemes, a server template, the error envelope, and common error responses (`app/api/openapi_public.py`).
+- `--public --check PATH` compares the committed `docs/api/openapi.public.json`; CI runs it in the OpenAPI contract workflow. Regenerate with `.venv/bin/python scripts/export_openapi.py --public ../docs/api/openapi.public.json`, then the SDK types with `node scripts/generate-sdk-types.mjs` in `frontend/`.
+- Every route needs an audience (`public`, `internal`, `admin`; everything under `/api/v1/admin` is `admin`). A new route without one fails `tests/test_openapi_surface.py`: add it to `AUDIENCE_BY_ROUTE` (public routes are listed one by one) or rely on its tag in `AUDIENCE_BY_TAG`.
+- Deprecate a route with `**deprecated(since=..., sunset=..., link=...).route_kwargs()` from `app/core/deprecation.py` (headers, OpenAPI flag, metric). Only deprecated routes may answer `501` (`tests/test_no_501_outside_deprecated.py`). Policy: docs/29.
+
 ## Development commands
 
 ```bash

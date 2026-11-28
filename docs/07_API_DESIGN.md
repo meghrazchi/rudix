@@ -2940,6 +2940,33 @@ service leaves out stay out. Free-form payloads (`metadata`, event details) are
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.
 
+## Versioning and deprecation
+
+Since `0.9.0` (R09-07) every route has an audience in `backend/app/api/openapi_surface.py`:
+`public`, `internal`, or `admin` (everything under `/api/v1/admin`). An unclassified route
+fails `tests/test_openapi_surface.py`; a package that adds routes classifies them there.
+Public operations are exported to `docs/api/openapi.public.json`
+(`scripts/export_openapi.py --public`) and documented for integrators in
+`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`, with TypeScript types in `sdk/typescript/`.
+
+- `/api/v1` changes additively for public operations. A deprecated field or route keeps
+  working for at least one minor release, is not removed before `1.0.0`, is announced in
+  `docs/CHANGELOG.md`, and its `Sunset` date is at least 90 days after the announcement.
+- A deprecated route uses `app/core/deprecation.py`
+  (`**deprecated(since=..., sunset=..., link=...).route_kwargs()` on the decorator): OpenAPI
+  marks it `deprecated` with `x-deprecated-since` and `x-sunset`, every response (errors
+  included) carries `Deprecation: @<unix seconds>` (RFC 9745), `Sunset: <HTTP date>`
+  (RFC 8594) and `Link: <notes>; rel="deprecation"`, and
+  `rudix_deprecated_route_requests_total{route}` counts its use by route template.
+- Deprecated in `0.9.0`: `POST /documents/upload-url` and
+  `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
+  2027-03-01, not before `1.0.0`).
+- API keys (`rudix_...`) and service-account tokens (`svc_...`) with the matching scope can
+  call `POST /documents/upload` (`documents:write`), `POST /chat` and
+  `POST /chat/query/stream` (`chat:write`), and the chat session routes (`chat:write`);
+  before `0.9.0` those role-checked routes answered `403` to every credential
+  (`app/auth/credential_scopes.py`). User tokens keep the role check.
+
 ## Rate limits
 
 Recommended:
@@ -3017,3 +3044,5 @@ Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 | 415  | Unsupported file type         |
 | 429  | Rate limit exceeded           |
 | 500  | Internal error                |
+| 501  | Only deprecated scaffold routes (`Deprecation` and `Sunset` headers); `tests/test_no_501_outside_deprecated.py` fails on any other |
+| 503  | A dependency is unavailable (for example `object_storage_unavailable` for avatar upload without object storage, `501` before `0.9.0`) |

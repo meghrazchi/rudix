@@ -295,7 +295,9 @@
   "openai_llm_output_cost_per_million_tokens_usd": 0.0,
   "product_completeness": {
     "auth_one_time_token_retention_hours": 24,
-    "billing_provider": "none"
+    "billing_provider": "none",
+    "tracing_propagate_to_hosts_set": false,
+    "worker_metrics_compact_dead_files": true
   },
   "qdrant_api_key_set": false,
   "qdrant_bootstrap_collection": true,

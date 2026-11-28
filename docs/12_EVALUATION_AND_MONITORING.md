@@ -981,11 +981,13 @@ outbound request: the browser posts to our own API.
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_db_replica_lag_seconds` | | Last successful lag sample of `DATABASE_REPLICA_URL` (0 when caught up or on a primary). |
+| `rudix_db_replica_lag_seconds` | `replica` (`reporting`, since 0.9.0) | Last successful lag sample of `DATABASE_REPLICA_URL` (0 when caught up or on a primary). No sample before the first lag check. |
+| `rudix_db_replica_lag_sample_timestamp_seconds` | `replica` | Unix time of that sample (0.9.0); the lag alert ignores samples older than 300 s. |
 | `rudix_db_replica_routed_total` | `target` (`replica`, `primary`), `reason` (`ok`, `replica_unset`, `lag_exceeded`, `sample_failed`) | Reporting sessions by where they went and why. |
 
 - Alerts (`infra/observability/prometheus/rules/database.yml`): `RudixDbReplicaLagHigh`
-  (`max(rudix_db_replica_lag_seconds) > 30` for 5 m, warning) and `RudixDbReplicaFallbacks`
+  (`max(rudix_db_replica_lag_seconds{replica="reporting"}) > 30` with a sample younger than
+  300 s, for 5 m, warning) and `RudixDbReplicaFallbacks`
   (any `lag_exceeded` or `sample_failed` routing for 15 m, warning). A fallback is safe (the
   report reads the primary) but moves reporting load back to it.
 - Logs: `db.replica.lag_sample_failed` (warning, error class only, or `unknown_lag` when the
@@ -1098,10 +1100,10 @@ evaluation runs). `rules/slo-recording.yml` records the bad-event ratio of each 
 boundary, so the threshold is always an existing bucket: where the target falls between two
 boundaries the next one up is used and the entry says so (full answer 12 s -> 15 s, read
 endpoints 300 ms -> 500 ms, ingestion 90 s -> 120 s, queries per chat request 12 -> 20).
-All values are targets; nothing here is a measured baseline. Two series the targets use
-have no caller yet: `rudix_document_indexing_duration_seconds` and
-`rudix_document_indexing_jobs_total` are declared but the staged ingestion pipeline does not
-observe them, so those rules return no data until it does.
+All values are targets; nothing here is a measured baseline. Since 0.9.0 the staged
+ingestion pipeline observes `rudix_document_indexing_duration_seconds` and
+`rudix_document_indexing_jobs_total` ("Metric fixes (0.9.0)" below); the ingestion latency
+rules use `stage="total"`.
 
 **Burn-rate alerts.** `rules/slo-burn-rate.yml`, for availability (5xx share of
 `rudix_http_requests_total`, 99.9%), chat time to first token (2.5 s), chat full answer
@@ -1167,6 +1169,47 @@ managed service) with the node or Docker logging driver, and index `request_id`,
   5 s limit, last in the API lifespan and in each worker child.
 - Redaction keeps allowlisted attributes only (docs/11 "Tracing"); spans never hold prompts,
   document text, answers, SQL, or headers. No baseline span volume exists yet.
+
+### Metric fixes (0.9.0)
+
+The `0.8.0` open points on metrics (D1):
+
+- **Labelled gauges.** `rudix_beat_heartbeat_timestamp_seconds` has the fixed label
+  `source="beat"` and `rudix_db_replica_lag_seconds` the label `replica="reporting"`, so no
+  sample exists before a value is set. Before, every process exported `0`, so
+  `RudixBeatHeartbeatMissing` (`absent(...)`) could never fire. Queries without label
+  matchers (`max(rudix_beat_heartbeat_timestamp_seconds)`) are unaffected; the rules and
+  recording rules now use the matchers.
+- **Replica lag freshness.** `rudix_db_replica_lag_sample_timestamp_seconds{replica}` is set
+  with every lag sample; `RudixDbReplicaLagHigh` requires a sample younger than 300 s, so a
+  lag value kept while no reporting traffic samples the replica no longer alerts.
+- **Indexing metrics.** Staged ingestion calls `record_document_indexing_job`
+  (`app/workers/ingestion/indexing_metrics.py`):
+
+  | Series | When |
+  |---|---|
+  | `rudix_document_indexing_duration_seconds{stage=<stage>}` | each completed stage run (the stage runner); a failed or skipped stage observes nothing |
+  | `rudix_document_indexing_duration_seconds{stage="total"}` | once, when finalize's commit moves the document to `indexed`: upload to indexed, or the reindex claim to indexed |
+  | `rudix_document_indexing_jobs_total{status="success"}` | the same transition (with `task_type` `document.process` or `document.reindex`) |
+  | `rudix_document_indexing_jobs_total{status="failed"}` | a terminal failure that moves the document to `failed` (not a retried one, not a repeated report) |
+  | `rudix_document_chunks_generated{strategy}` | the chunk count of the indexed run |
+
+  A redelivered or retried message never counts twice: completed stages are skipped and only
+  the delivery whose commit wrote `indexed` records the job. `slo-recording.yml` uses
+  `..._bucket{stage="total", le="120.0"}` and `..._count{stage="total"}`;
+  `RudixDocumentIndexingFailureRateHigh` works unchanged. The ingestion dashboard's stage
+  panel excludes `stage="total"`. `tests/test_indexing_metrics.py` runs the chain with fakes.
+- **Trace propagation.** Outbound `traceparent` only to first-party hosts (docs/11
+  "Tracing").
+- **Multiprocess compaction.** The worker main process merges the counter, histogram,
+  summary, and non-live gauge files of dead prefork children into one archive file per type
+  every 60 s (`WORKER_METRICS_COMPACT_DEAD_FILES=true`, multiprocess mode only;
+  `app/workers/metrics_compaction.py`). Scraped totals are the same before and after; the
+  directory keeps about one file set per live child plus the archives (chart: emptyDir
+  `metrics.workers.multiprocDirSizeLimit`, default 64Mi). Log: `worker.metrics_compacted`
+  (file count), `worker.metrics_compaction_failed` (error class).
+- **Deprecated routes.** `rudix_deprecated_route_requests_total{route}` counts requests to
+  deprecated routes by route template (docs/29), so their use is visible before a sunset.
 
 ## Continuous evaluation
 

@@ -46,7 +46,13 @@ def test_values_are_validated(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_snapshot_has_the_product_completeness_section(monkeypatch: pytest.MonkeyPatch) -> None:
     section = _fresh(monkeypatch).sanitized_snapshot()["product_completeness"]
-    assert section == {"billing_provider": "none", "auth_one_time_token_retention_hours": 24}
+    assert section == {
+        "billing_provider": "none",
+        "auth_one_time_token_retention_hours": 24,
+        # D1
+        "tracing_propagate_to_hosts_set": False,
+        "worker_metrics_compact_dead_files": True,
+    }
     source = (BACKEND_DIR / "app/core/settings/snapshot.py").read_text()
     for task in TASKS:
         assert f"# anchor: v090-{task}" in source

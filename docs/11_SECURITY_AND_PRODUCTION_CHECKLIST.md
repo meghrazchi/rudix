@@ -793,6 +793,16 @@ Operator checklist:
   as logs (operator, 0.8.0).
 - [ ] Keep `TRACING_SAMPLE_RATIO` low (default `0.05`); raise it only for a bounded
   investigation (operator, 0.8.0).
+- Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
+  `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
+  `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
+  default; an entry starting with `.` matches subdomains). LLM providers, webhook receivers,
+  connectors, and email APIs receive none, and a caller-set `traceparent` is removed for them
+  (`app/core/tracing_propagation.py`, `tests/test_tracing_propagation.py`). Client spans are
+  still recorded for every host. Before `0.9.0` every outbound host received `traceparent`.
+- [ ] Add a host to `TRACING_PROPAGATE_TO_HOSTS` only when it is an internal service whose
+  traces you collect (a sidecar, an internal gateway); never a third-party API
+  (operator, 0.9.0).
 
 ## Logging safety
 
@@ -1164,6 +1174,9 @@ never document text.
 - [ ] Kubernetes: the `DATABASE_MIGRATION_URL` key exists in the existing Secret (schema owner) for the migrate hook Job; the application role in `DATABASE_URL` cannot alter the schema (operator, 0.8.0).
 - [ ] Kubernetes: releases are installed by image digest (`image.<name>.digest`), roll back with `helm rollback` (which never runs migrations or downgrades the database), and a deploy under load plus an API replica kill show zero failed requests on staging (operator, 0.8.0).
 - [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (operator, 0.8.0).
+- Kubernetes (D1, 0.9.0): the frontend Deployment reads only its own ConfigMap and, when set, `frontend.existingSecret`; it no longer receives the backend Secret (`secrets.existingSecret`) or the backend ConfigMap. A separate MCP host (`ingress.mcp.host` different from `ingress.api.host`) needs `ingress.mcp.tlsSecretName`; the render fails instead of reusing the API certificate. PgBouncer may reach only `networkPolicy.dataStores` entries with `kind: postgres`.
+- [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (operator, 0.9.0).
+- [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (operator, 0.9.0).
 
 ## Threat model diagram
 

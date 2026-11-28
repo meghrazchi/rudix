@@ -375,5 +375,7 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             # anchor: v090-C1
             # anchor: v090-C2
             # anchor: v090-D1
+            "tracing_propagate_to_hosts_set": bool(settings.tracing_propagate_to_hosts.strip()),
+            "worker_metrics_compact_dead_files": settings.worker_metrics_compact_dead_files,
         },
     }
