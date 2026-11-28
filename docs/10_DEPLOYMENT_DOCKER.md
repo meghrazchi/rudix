@@ -493,6 +493,12 @@ OPENAI_LLM_OUTPUT_COST_PER_MILLION_TOKENS_USD=0.0
 SENTRY_DSN=
 ```
 
+With `AUTH_MFA_ENABLED` true (the default), staging and production also need
+`AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` in the env file: the API
+refuses to start without one. `deploy/scripts/check_deploy_env.sh` reports the missing key
+before the rollout (an error for production, a warning for staging; key names only, never
+values). Set `AUTH_MFA_ENABLED=false` to run without MFA.
+
 For staging and production, the public URL variables must be HTTPS and must not
 point to `localhost` or other loopback addresses. The backend uses `API_BASE_URL`
 and `FRONTEND_BASE_URL` for redirects, callbacks, email links, and generated

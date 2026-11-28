@@ -1365,6 +1365,7 @@ never document text.
 - [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (operator, 0.8.0).
 - Kubernetes (D1, 0.9.0): the frontend Deployment reads only its own ConfigMap and, when set, `frontend.existingSecret`; it no longer receives the backend Secret (`secrets.existingSecret`) or the backend ConfigMap. A separate MCP host (`ingress.mcp.host` different from `ingress.api.host`) needs `ingress.mcp.tlsSecretName`; the render fails instead of reusing the API certificate. PgBouncer may reach only `networkPolicy.dataStores` entries with `kind: postgres`.
 - [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (operator, 0.9.0).
+- [ ] Staging and production env files hold `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` while `AUTH_MFA_ENABLED` is true (the default); the API refuses to start otherwise, and `deploy/scripts/check_deploy_env.sh` reports it before the rollout, as an error for production and a warning for staging (`tests/test_check_deploy_env_mfa.py`) (operator, 1.0.0).
 - [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (operator, 0.9.0).
 
 ## Threat model diagram

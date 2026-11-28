@@ -626,6 +626,16 @@ Response:
 }
 ```
 
+**Status page probes (1.0.0, off by default).** With `STATUS_PAGE_PROBES_ENABLED=true`, the beat
+task `ops.status_page.probe` stores the result of the `GET /ready` dependency checks in Redis,
+and `GET /status` shows each mapped component as the worse of its incident-derived state and the
+probe-derived state while that result is younger than `STATUS_PAGE_PROBE_STALE_SECONDS`.
+`api` follows the database; `documents` follows the database, object storage, queue, and vector
+store; `answering` (Retrieval and chat) follows the database and the vector store. `web_app` and
+`integrations` follow incidents only. A stale or missing result changes nothing, and a
+maintenance incident keeps its precedence. The response shape is unchanged and still carries no
+dependency names or details. See docs/12, "Status page probes (1.0.0)".
+
 ### POST `/contact`
 
 Accepts validated submissions from the public `/contact` marketing form.

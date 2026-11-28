@@ -28,6 +28,9 @@ lists everything a deployment made from any earlier commit needs to do.
   runs (`RUDIX_LOAD_PROFILE=target` and `soak`, `ci/load/failure_injection.py`) and holds no
   result until they happen. The harness changes nothing in a deployment.
 <!-- v100-D2 -->
+- Release readiness: [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) lists every
+  exit criterion with its evidence or `operator: not yet done`; the support and incident process
+  is [runbooks/SUPPORT_AND_INCIDENT_PROCESS.md](./runbooks/SUPPORT_AND_INCIDENT_PROCESS.md).
 
 ## Configuration changes
 
@@ -38,6 +41,12 @@ lists everything a deployment made from any earlier commit needs to do.
 <!-- v100-B1 -->
 <!-- v100-B2 -->
 <!-- v100-D2 -->
+- Staging and production refuse to start with `AUTH_MFA_ENABLED` true (the default) and neither
+  `AUTH_MFA_ENCRYPTION_KEY` nor `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` set. Add one to the env file
+  or Secret before the upgrade; `deploy/scripts/check_deploy_env.sh` now reports it (error for
+  production, warning for staging). Optional: `STATUS_PAGE_PROBES_ENABLED=true` (default false)
+  lets the public status page degrade components from dependency probes (docs/12, "Status page
+  probes (1.0.0)"); the response shape does not change.
 <!-- v100-A3 cumulative -->
 
 ## Database migrations
@@ -79,6 +88,8 @@ lists everything a deployment made from any earlier commit needs to do.
 <!-- v100-A2 -->
 <!-- v100-C1 -->
 <!-- v100-D2 -->
+- After the upgrade, if you enabled `STATUS_PAGE_PROBES_ENABLED`, check
+  `rudix_status_probe_up{dependency}` and that `GET /api/v1/status` still reports `operational`.
 <!-- v100-A3 cumulative -->
 
 ## Change Notes

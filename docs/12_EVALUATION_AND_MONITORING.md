@@ -1342,6 +1342,30 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}`, so operators can still
   find old callers; the token is never validated or logged.
 
+### Status page probes (1.0.0)
+
+`GET /api/v1/status` derives component states from public incidents only, unless
+`STATUS_PAGE_PROBES_ENABLED=true` (default `false`). Then the beat task `ops.status_page.probe`
+(every `STATUS_PAGE_PROBE_INTERVAL_SECONDS`, default 60, 15 to 600) runs the same dependency
+checks as `GET /ready` and stores one compact result in Redis under `rudix:{env}:status:probe:v1`
+(dependency names, booleans, and a timestamp; no hosts, URLs, or error text) with a TTL of
+`STATUS_PAGE_PROBE_STALE_SECONDS` (default 300). No LLM, email, or payment provider is called.
+
+| Public component | Probe dependencies |
+|---|---|
+| `api` | database |
+| `documents` | database, object storage, queue, vector store |
+| `answering` (Retrieval and chat) | database, vector store |
+| `web_app`, `integrations` | none (incidents only) |
+
+A component is `outage` when every dependency it maps to failed and `degraded` when some did; its
+state is the worse of that and the incident-derived state. A result older than the stale window,
+a missing result, a Redis error, and a disabled setting all leave the output unchanged, and a
+maintenance incident keeps its precedence. The response shape does not change. The gauge
+`rudix_status_probe_up{dependency}` (`database`, `object_storage`, `queue`, `vector_store`) holds
+the last result; alert on `0` for several intervals. Enabling probes is an operator step
+(release readiness, R10-05).
+
 ## Continuous evaluation
 
 Run evaluations:

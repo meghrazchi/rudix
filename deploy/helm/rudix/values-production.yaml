@@ -44,6 +44,9 @@ config:
 
 # owner: S1
 secrets:
+  # The Secret must hold (R10-05, 1.0.0): DATABASE_URL, REDIS_URL, RABBITMQ_URL,
+  # APP_AUTH_SECRET, ... and, while AUTH_MFA_ENABLED is true (the default), AUTH_MFA_ENCRYPTION_KEY
+  # or CONNECTOR_CREDENTIAL_ENCRYPTION_KEY: the API refuses to start in production without one.
   existingSecret: rudix-production-app-env
   create: false
   # owner: D1
