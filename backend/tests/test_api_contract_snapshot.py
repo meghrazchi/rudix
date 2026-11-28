@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 from types import ModuleType
+from unittest import mock
 
 from app.api.contract_compat import breaking, compare
 
@@ -29,7 +31,10 @@ def _export_script() -> ModuleType:
 
 def test_live_public_export_has_no_breaking_change_against_the_baseline() -> None:
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-    live = json.loads(json.dumps(_export_script().load_public_schema()))
+    # The export forces its own environment (ENVIRONMENT=development, stubs); restore the
+    # test session's pins afterwards so later tests are not affected.
+    with mock.patch.dict(os.environ):
+        live = json.loads(json.dumps(_export_script().load_public_schema()))
     found = breaking(compare(baseline, live))
     assert [f"{f.rule} {f.pointer}" for f in found] == []
 
