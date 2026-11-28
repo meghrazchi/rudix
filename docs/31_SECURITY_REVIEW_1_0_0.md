@@ -3,8 +3,8 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Draft (`1.0.0`, R10-04). Skeleton: no area has been reviewed yet. B2 and C1 fill
-  their sections and append their findings; the external penetration test is an operator step.
+- `Status`: Draft (`1.0.0`, R10-04). The B2 and C1 sections are filled and their findings
+  listed; the external penetration test is an operator step.
 - `Last Updated`: 2026-11-28
 - `Related Docs`: [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
   [SECURITY.md](./SECURITY.md),
@@ -26,7 +26,11 @@ issue and its regression test.
 
 ## Scope and method
 
-Not yet reviewed.
+Each area section below lists its scope, the files read, the suites run, and the result. The
+method was a code review against the questions in the scope line, the existing suites, and a
+regression test for every fix. Areas: authentication,
+MFA, SSO and SCIM, payments webhooks, secrets handling (B2); tenant isolation, uploads,
+prompt injection, MCP and agent tools, egress (C1).
 
 ## Severity scale
 
@@ -43,6 +47,24 @@ Not yet reviewed.
 | ID | Area | Severity | Status | Owner | Target version | Regression test |
 |---|---|---|---|---|---|---|
 <!-- v100-B2 findings -->
+
+B2 findings (a separate table, so the anchor comments above do not split it):
+
+| ID | Area | Severity | Status | Owner | Target version | Regression test |
+|---|---|---|---|---|---|---|
+| B2-01 | SSO: an organisation's IdP could sign in a member whose account belongs to another organisation, and that session could switch to the other organisation and change the account's MFA or delete it; such sessions are now kept to their SSO organisation and refused on identity routes (`SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`) | high | fixed | B2 | 1.0.0 | `tests/test_sso_foreign_session_scope.py` |
+| B2-02 | Authentication: two concurrent refreshes with one refresh token could both rotate it, so the second child session escaped reuse detection; the losing rotation now counts as reuse | medium | fixed | B2 | 1.0.0 | `tests/test_refresh_rotation_race_pg.py`, `tests/test_refresh_rotation_reuse.py` |
+| B2-03 | SAML: signature verification moved from in-house code to `signxml`; identity is read only from the verified subtree, and a signature outside the Response or the Assertion is refused instead of ignored (hardening, no bypass found in the 0.9.0 code) | low | fixed | B2 | 1.0.0 | `tests/test_saml_signature_wrapping.py` |
+| B2-04 | Authentication: account lockout | medium | open | backend maintainers | 1.1.0 | — |
+| B2-05 | MFA: owner reset for members of several organisations | medium | open | backend maintainers | 1.1.0 | — |
+| B2-06 | SSO: just-in-time provisioning | medium | open | backend maintainers | 1.1.0 | — |
+| B2-07 | Authentication: login responses (account enumeration) | low | open | backend maintainers | 1.1.0 | — |
+| B2-08 | MFA: step-up token scope | low | open | backend maintainers | 1.1.0 | — |
+| B2-09 | Account deletion | low | open | backend maintainers | 1.1.0 | — |
+| B2-10 | Secrets: connector credential key rotation | low | open | backend maintainers | 1.1.0 | — |
+| B2-11 | Secrets: Helm chart secret scope per workload | low | open | deploy maintainers | 1.1.0 | — |
+| B2-12 | SAML: IdP certificate validity dates (pinned-key model, unchanged from 0.9.0) | info | open | backend maintainers | 1.1.0 | — |
+
 <!-- v100-C1 findings -->
 
 C1 findings (a separate table, so the anchor comments above do not split it):
@@ -68,15 +90,100 @@ C1 findings (a separate table, so the anchor comments above do not split it):
 
 ## Authentication, MFA, SSO and SCIM (B2)
 
-Not yet reviewed.
+**Scope.** Password hashing parameters, login enumeration and timing, refresh rotation and
+reuse detection, cookie flags and the CSRF origin check, session revocation (password reset,
+MFA changes, deprovisioning), account lockout and rate limits; MFA code reuse window,
+single-use recovery codes, step-up token scope and single use, the owner reset path; SAML
+signature verification (replaced with `signxml` in this package), RelayState, certificate
+rotation, the organisation binding of SSO sessions; SCIM token tenant binding and
+deprovisioning.
+
+**Files read.** `app/interfaces/http/{auth,auth_account,auth_cookies,auth_common,auth_mfa,auth_sso,team_mfa,admin_sso,admin_scim,scim,scim_common,profile,security_settings,security_sessions}.py`,
+`app/auth/{passwords,session_repository,principal_snapshot,mfa_policy_check,step_up,dependencies}.py`,
+`app/auth/providers/app_provider.py`,
+`app/domains/auth/services/{lockout,totp,mfa_service,mfa_reset,mfa_challenge,one_time_tokens,session_issuer,account_recovery_service}.py`,
+`app/domains/auth/repositories/mfa.py`,
+`app/domains/sso/services/{saml_io,saml_signature,saml_validation,saml_state,sso_service}.py`,
+`app/domains/scim/services/scim_service.py`, `app/core/settings/{auth,account_security}.py`.
+
+**Suites run.** `pytest tests/test_saml_signature_wrapping.py`: 39 passed (18 wrapping and
+algorithm vectors on the validator, 9 over HTTP with the generic answer and the audit reason,
+entity expansion, NameID comment, and the checks that `signxml` does the verification and that
+identity comes from its verified subtree). `pytest -k "saml or sso or scim or mfa or
+billing_webhook or auth"`: 833 passed, 90 skipped (PostgreSQL-only tests). `pytest -m
+"isolation or guardrails"`: 151 passed, 32 skipped. PostgreSQL (`make test-postgres`): see
+the B2 change note for the totals; it includes `tests/test_refresh_rotation_race_pg.py`, which
+answers `[200, 200]` without the B2-02 fix and `[200, 403]` with it.
+
+**Result.** Passwords use Argon2id (64 MiB, 3 passes, configurable); unknown and password-less
+accounts run a dummy hash before answering the same `401`. Refresh tokens are stored as hashes
+and rotated by a conditional update; a rotated token used again revokes every session of the
+user, and since B2-02 so does a refresh that loses a concurrent rotation. Refresh and
+session-hint cookies are `HttpOnly`, `Secure` and `SameSite` from settings; with
+`SameSite=None` the cookie routes check `Origin` against `CORS_ORIGINS`. Password reset, MFA
+reset and enrolment, SCIM deactivation and account deletion revoke sessions, and access
+tokens are checked against the session row on every request (principal cache of 30 seconds,
+dropped on revocation). TOTP codes are checked over the whole window in constant time and a
+used step is refused (conditional update); recovery codes and step-up tokens are single use
+(conditional updates) and step-up tokens are bound to the user and session. SAML: `signxml`
+verifies with the configured certificates only and identity is read from the verified subtree
+(B2-03); RelayState is reduced to a relative path; several certificates may be configured
+during a rotation. SCIM tokens are stored as SHA-256 hashes, resolve to one organisation, and
+bind it as the tenant before any write; SCIM acts only on users of that organisation. Fixed:
+B2-01 (high), B2-02, B2-03. Open: B2-04, B2-05, B2-06 (medium), B2-07, B2-08, B2-09 (low),
+B2-12 (info).
 
 ## Payments webhooks (B2)
 
-Not yet reviewed.
+**Scope.** Signature and timestamp tolerance, constant-time comparison, body limits, dedupe,
+out-of-order events, tenant resolution from metadata, and logging.
+
+**Files read.** `app/interfaces/http/billing_webhooks.py`,
+`app/domains/billing/providers/{base,factory,none_provider}.py`,
+`app/domains/billing/providers/stripe/{adapter,webhook_signature,client}.py`,
+`app/domains/billing/services/billing_events.py`.
+
+**Suites run.** Inside `pytest -k "... billing_webhook ..."` above, and the billing tests in
+the full suite.
+
+**Result.** The raw body (at most 1 MiB) is verified before it is parsed; `Stripe-Signature`
+is parsed strictly (ASCII digits and hex only, at most 16 signatures), every `v1` is compared
+in constant time against the current and the previous secret, the timestamp is checked only
+after a valid signature and within `BILLING_WEBHOOK_TOLERANCE_SECONDS` in either direction.
+Event rows are unique per provider and event id and locked on PostgreSQL, so a duplicate is a
+no-op and a concurrent retry of a failed event waits; events older than the stored state are
+ignored (`stale_event`). The organisation comes from the stored customer mapping first;
+metadata only binds a customer that has none, and a mismatch is refused. Logs carry the event
+id, type and result only. No finding.
 
 ## Secrets handling (B2)
 
-Not yet reviewed.
+**Scope.** The settings snapshot, log redaction, `CredentialCipher` key handling and
+rotation, API key and service-account token hashing, the Helm chart secret scope (read only),
+and the troubleshooting bundle redaction.
+
+**Files read.** `app/core/settings/snapshot.py`, `app/core/logging.py`,
+`app/core/tracing_redaction.py`, `app/domains/connectors/services/credential_crypto.py`,
+`app/domains/auth/services/mfa_secrets.py`,
+`app/domains/api_keys/services/api_keys_service.py`,
+`app/domains/service_accounts/services/service_accounts_service.py`,
+`app/domains/admin/services/troubleshooting_bundle_service.py`,
+`app/domains/admin/schemas/troubleshooting_bundle.py`,
+`deploy/helm/rudix/values.yaml` and the deployment templates (read only).
+
+**Suites run.** `tests/test_settings_split.py` (snapshot fixture, field list), the tracing
+redaction, API key, service-account and connector credential tests in the full suite.
+
+**Result.** The settings snapshot reports secrets only as `*_set` booleans; the new B2 field is
+a boolean. Structured logs mask sensitive keys, `key=value` pairs, bearer tokens and
+authorization headers, and the uvicorn access log masks credential query values. API keys,
+service-account tokens, SCIM tokens and refresh tokens are random values stored as SHA-256
+hashes; MFA secrets are encrypted with a key id and fail closed (`503 mfa_unavailable`).
+Connector credentials are encrypted with Fernet and fingerprinted with a derived HMAC key;
+outside development and test a dedicated key is required. The chart never creates a Secret
+with values and the frontend never receives the backend Secret. Troubleshooting bundles
+redact prompts, snippets, PII and source content by default (an admin may turn parts off per
+export) and always replace stored error messages with a placeholder. Open: B2-10, B2-11 (low).
 
 ## Tenant isolation and strict RLS (C1)
 
@@ -240,3 +347,5 @@ its report is not committed here, and only the findings summary (in the format a
 - 2026-11-28: C1 sections and findings C1-01 to C1-16 (`1.0.0`, C1, R10-04).
 - 2026-11-28: C1 review follow-up on C1-02 (organisation-wide grounded tool calls,
   `search_documents.has_more`).
+- 2026-11-28: B2 sections and findings B2-01 to B2-12; SAML signature verification with
+  `signxml` 5.3.0 (`1.0.0`, B2, R10-04).

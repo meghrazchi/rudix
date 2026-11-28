@@ -155,8 +155,9 @@ WebSocket chat (`/chat/ws`):
   before `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` are grandfathered.
 - [ ] Configure SPF, DKIM, and DMARC for the sending domain, and send verification and reset
   mail to a test mailbox before enabling a real provider (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
-  `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0)
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 
 ### Multi-factor authentication (0.9.0)
 
@@ -189,8 +190,9 @@ WebSocket chat (`/chat/ws`):
   --email ... --reason ... --confirm` (audit actor `operator-script`).
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
-  challenged (operator, 0.9.0)
+  challenged (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 - The SSO exemption is per organisation: a session counts as MFA-satisfied through SSO only in
   the organisation whose SSO configuration opened it (`auth_refresh_sessions.sso_organization_id`,
   set by the callback and carried by refresh, never from the request); switching to another
@@ -227,15 +229,28 @@ WebSocket chat (`/chat/ws`):
 - SCIM: lookups by Rudix id scoped to the token's organisation; strict filters; SCIM error
   schema for every error; the tenant is bound after token authentication, before any write;
   deactivation revokes all the user's sessions and refresh refuses inactive users.
-- The signature checks are in-house (`lxml`, `cryptography`); replacing them with a
-  maintained SAML library needs a dependency approval (recommended before `1.0.0`).
+- [x] The signature cryptography uses the maintained `signxml` library (`5.3.0`, exact pin;
+  1.0.0, R10-04) with one expected reference, the pre-checked algorithms, the exact signature
+  location, the configured certificates only, and the hardened parser; identity, conditions and
+  attributes are read only from `VerifyResult.signed_xml`. A `ds:Signature` anywhere but
+  directly under the Response or the Assertion is refused. Wrapping, unsigned, partially signed,
+  SHA-1, unexpected c14n, multiple signatures, unknown certificate, NameID comment, and entity
+  vectors: `tests/test_saml_signature_wrapping.py` (1.0.0)
+- [x] An SSO session opened by an organisation that is not the user's home organisation serves
+  only that organisation and cannot change MFA or delete the account (403 `sso_session_scope`;
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true):
+  `tests/test_sso_foreign_session_scope.py` (1.0.0, B2-01)
+- [x] A refresh that loses a concurrent rotation of the same token counts as reuse (all sessions
+  revoked, `403`): `tests/test_refresh_rotation_race_pg.py`,
+  `tests/test_refresh_rotation_reuse.py` (1.0.0, B2-02)
 - [ ] Re-import the IdP metadata (with its signing certificate) for every SSO organisation
   before upgrading: without a certificate, SSO sign-in answers `503` (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Prefer `SSO_SAML_ALLOW_IDP_INITIATED=false` (SP-initiated only) once users sign in from
-  the Rudix login page (operator, 0.9.0)
+  the Rudix login page (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 - [ ] Run the identity-provider staging procedure in
   [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) for at
-  least two IdPs and record the results there (operator, 0.9.0)
+  least two IdPs and record the results there (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 - SSO initiate is rate limited per client IP (before the configuration lookup) and per
   organisation (before the `saml_request` token is written); refusals answer `429` and count
   `rudix_auth_sso_events_total{result="rate_limited"}`. Unused `saml_request` tokens expire after
@@ -711,16 +726,19 @@ When language-aware RAG is enabled:
   to fixed codes without the provider's body.
 - Logs carry the event id, type, and result only, never payloads, amounts, or emails.
 - [ ] Create restricted Stripe keys for the deployment (test mode first) and store them in the
-  secret store, never in `.env` files in the repository (operator, 0.9.0).
+  secret store, never in `.env` files in the repository (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Register the webhook endpoint `https://<api>/api/v1/billing/webhooks/stripe` for the
   handled event types and set `STRIPE_WEBHOOK_SECRET`; rotate by moving the old secret to
-  `STRIPE_WEBHOOK_SECRET_PREVIOUS` until the new one is live (operator, 0.9.0).
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` until the new one is live (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Import the plan catalogue with `scripts/billing_plans.py import --file plans.json` using
   the real price ids, and decide `BILLING_FALLBACK_PLAN_KEY` and `BILLING_GRACE_PERIOD_DAYS`
-  (operator, 0.9.0).
+  (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 - [ ] Provider test-mode covers subscribe, upgrade, cancel, failed payment, and webhook replay
   (operator step 1 in `docs/roadmap/V0_9_0_IMPLEMENTATION_PLAN.md` section 8): not done; no
-  Stripe account exists, and the repository covers these flows with fakes only (operator, 0.9.0).
+  Stripe account exists, and the repository covers these flows with fakes only (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 
 ## Secrets
 
@@ -812,11 +830,12 @@ where it is checked, deploy, then remove the old one (R08-11).
 
 - [ ] Rotate `APP_AUTH_SECRET` with `APP_AUTH_SECRET_PREVIOUS`, wait for
   `rudix_auth_token_verified_by_previous_key_total` to stop growing, then remove the previous
-  secret (operator, 0.8.0)
+  secret (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - [ ] Move staging and production secrets from `STAGING_ENV_FILE`/`PRODUCTION_ENV_FILE` to
   per-secret environment secrets or a secret manager (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Write the rotation dates and owners of every secret above in the operations log
-  (operator, 0.8.0)
+  (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 
 ## Edge and TLS
 
@@ -1009,27 +1028,29 @@ What a span can carry is decided in one place, `RedactingSpanExporter`
 Operator checklist:
 
 - [ ] Keep `TRACING_ENABLED=false` until a collector is chosen; tracing is an operator
-  decision, not a default (operator, 0.8.0).
+  decision, not a default (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - [ ] Run the collector on a private network only: never expose its OTLP port publicly, and
   use `https://` for `OTEL_EXPORTER_OTLP_ENDPOINT` in staging and production (settings
   validation and the chart refuse `http://` there unless `TRACING_ALLOW_INSECURE_ENDPOINT=true`
-  is set for a collector reachable only inside the cluster) (operator, 0.8.0).
+  is set for a collector reachable only inside the cluster) (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Authenticate the API and workers to the collector with headers in
   `OTEL_EXPORTER_OTLP_HEADERS` (`name=value,...`), stored only in the secret store (the chart
   reads the Secret key of that name; never a ConfigMap or values file). The value is a
   `SecretStr`, never logged, and the settings snapshot reports only whether an endpoint is set
-  (operator, 0.8.0).
+  (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - [ ] Keep `TRACING_TRUST_INBOUND_CONTEXT=false` unless a trusted proxy strips or sets
   `traceparent`: with `false` an inbound `traceparent` keeps its trace id (so the span links
   to the caller's trace) but its sampled flag and `tracestate` are ignored; the API samples
   by a per-process salted hash of the trace id, so a client can neither force sampling nor
   craft a trace id that is always sampled. Inbound `baggage` is never propagated (W3C trace
-  context only). Workers follow the `traceparent` their own producers wrote (operator, 0.8.0).
+  context only). Workers follow the `traceparent` their own producers wrote (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
 - [ ] Treat the collector and the trace backend as holding operational metadata
   (organisation ids, routes, model names); give them the same access controls and retention
-  as logs (operator, 0.8.0).
+  as logs (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - [ ] Keep `TRACING_SAMPLE_RATIO` low (default `0.05`); raise it only for a bounded
-  investigation (operator, 0.8.0).
+  investigation (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
   `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
   `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
@@ -1039,7 +1060,7 @@ Operator checklist:
   still recorded for every host. Before `0.9.0` every outbound host received `traceparent`.
 - [ ] Add a host to `TRACING_PROPAGATE_TO_HOSTS` only when it is an internal service whose
   traces you collect (a sidecar, an internal gateway); never a third-party API
-  (operator, 0.9.0).
+  (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 
 ## Logging safety
 
