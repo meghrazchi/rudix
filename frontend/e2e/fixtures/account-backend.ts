@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import type { Page, Route } from "@playwright/test";
 
 import { mockCorsHeaders } from "../support/mock-cors";
@@ -57,7 +59,7 @@ export class AccountBackend {
 
   private mint(purpose: "email_verification" | "password_reset"): string {
     this.counter += 1;
-    const token = `${purpose}-${this.counter}-${Math.random().toString(36).slice(2)}`;
+    const token = `${purpose}-${this.counter}-${randomBytes(8).toString("hex")}`;
     // A newer link revokes older links of the same purpose.
     for (const [key, value] of this.tokens) {
       if (value === purpose) this.tokens.delete(key);

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import type { Page, Route } from "@playwright/test";
 
 import { mockCorsHeaders } from "../support/mock-cors";
@@ -43,7 +45,7 @@ export class MfaBackend {
 
   private next(prefix: string): string {
     this.counter += 1;
-    return `${prefix}-${this.counter}-${Math.random().toString(36).slice(2)}`;
+    return `${prefix}-${this.counter}-${randomBytes(8).toString("hex")}`;
   }
 
   private session(): Record<string, unknown> {
