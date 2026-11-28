@@ -30,7 +30,11 @@ from app.core.cache_invalidation import mark_dirty
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_billing import record_payment_failure
-from app.db.tenant_context import bind_resolved_tenant
+from app.db.tenant_context import (
+    apply_tenant_context,
+    bind_resolved_tenant,
+    bind_session_tenant,
+)
 from app.domains.billing.providers.base import (
     SUBSCRIPTION_EVENT_TYPES,
     BillingEvent,
@@ -284,7 +288,13 @@ async def process_event(
     payload_sha256: str,
     provider: PaymentProvider | None = None,
 ) -> EventOutcome:
-    """Record and apply one event in the caller's transaction (the caller commits)."""
+    """Record and apply one event in the caller's transaction (the caller commits).
+
+    Starts unbound: the event row has no tenant until the organisation is resolved, and a
+    tenant left on the session by earlier work would hide it from the lookup policy.
+    """
+    bind_session_tenant(session, None)
+    await apply_tenant_context(session)
     row = await _record(session, event, payload_sha256)
     if row is None:
         return EventOutcome(status="duplicate")

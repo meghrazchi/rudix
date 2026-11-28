@@ -150,15 +150,18 @@ async def _grace_expired(now: datetime) -> list[UUID]:
 
 
 async def _already_enforced(session: AsyncSession, row: BillingSubscription) -> bool:
+    """True when this grace period (``grace_until``) was enforced already."""
     grace_until = aware(row.grace_until)
-    stmt = select(AuditLog.id).where(
+    marker = grace_until.isoformat() if grace_until is not None else None
+    stmt = select(AuditLog.metadata_json).where(
         AuditLog.organization_id == row.organization_id,
         AuditLog.action == GRACE_EXPIRED_ACTION,
         AuditLog.resource_id == row.id,
     )
-    if grace_until is not None:
-        stmt = stmt.where(AuditLog.created_at >= grace_until)
-    return (await session.execute(stmt.limit(1))).first() is not None
+    for metadata in (await session.execute(stmt)).scalars().all():
+        if isinstance(metadata, dict) and metadata.get("grace_until") == marker:
+            return True
+    return False
 
 
 async def _billing_recipients(
@@ -196,7 +199,11 @@ async def _enforce_one(subscription_row_id: UUID, now: datetime) -> bool:
             action=GRACE_EXPIRED_ACTION,
             resource_type="billing_subscription",
             resource_id=row.id,
-            metadata={"plan_key": row.plan_key, "fallback_plan_key": fallback},
+            metadata={
+                "plan_key": row.plan_key,
+                "fallback_plan_key": fallback,
+                "grace_until": grace_until.isoformat(),
+            },
             required=True,
         )
         recipients = await _billing_recipients(session, organization_id)
