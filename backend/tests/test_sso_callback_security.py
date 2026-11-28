@@ -616,8 +616,12 @@ async def test_admin_config_reports_certificate_status(
     assert bad.status_code == 422
     assert bad.json()["detail"]["code"] == "sso_certificate_invalid"
 
-    missing = await client.put(f"{API}/admin/sso", headers=auth, json={"domain": "status.example"})
-    assert missing.json()["certificate_status"] == "missing"
+    # A save without a certificate keeps the stored one (it is never sent to the client).
+    kept = await client.put(f"{API}/admin/sso", headers=auth, json={"domain": "status.example"})
+    assert (kept.json()["certificate_status"], kept.json()["certificate_count"]) == (
+        "configured",
+        2,
+    )
 
     config = (
         await db_session.execute(select(OrgSSOConfig).where(OrgSSOConfig.organization_id == org.id))
@@ -626,6 +630,13 @@ async def test_admin_config_reports_certificate_status(
     await db_session.commit()
     stored = await client.get(f"{API}/admin/sso", headers=auth)
     assert stored.json()["certificate_status"] == "invalid"
+    config.idp_certificate = None
+    await db_session.commit()
+    missing = await client.get(f"{API}/admin/sso", headers=auth)
+    assert (missing.json()["certificate_status"], missing.json()["certificate_count"]) == (
+        "missing",
+        0,
+    )
 
 
 def test_signature_requirement_can_be_off_only_in_development_and_test() -> None:

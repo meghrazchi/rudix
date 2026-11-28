@@ -266,7 +266,11 @@ class SSOService:
         config.idp_metadata_xml = idp_metadata_xml
         config.idp_sso_url = idp_sso_url
         config.idp_entity_id = idp_entity_id
-        config.idp_certificate = idp_certificate
+        # 0.9.0 (R09-10): the certificate is never returned to the client, so a save without
+        # a new certificate (or metadata carrying one) keeps the stored certificate instead of
+        # clearing it; deleting the configuration removes it.
+        if idp_certificate:
+            config.idp_certificate = idp_certificate
         config.attribute_mapping = payload.get("attribute_mapping") or {}
         config.updated_by_id = actor_id
 
