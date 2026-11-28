@@ -69,8 +69,8 @@ class AccountSecuritySettings(BaseModel):
     sso_saml_allow_idp_initiated: bool = True
     sso_saml_clock_skew_seconds: int = Field(default=120, ge=0, le=600)
     sso_saml_request_ttl_seconds: int = Field(default=600, ge=60, le=3600)
-    # Legacy: put the access token in the SSO callback redirect URL. Kept for one release
-    # (0.9.0) and removed in 1.0.0; the callback page now refreshes with the cookie.
+    # Legacy: put the access token in the SSO callback redirect URL. Deprecated in 0.9.0,
+    # kept in 1.0.0, removal 1.1.0; the callback page now refreshes with the cookie.
     sso_callback_token_in_url: bool = False
 
     # v100-B1

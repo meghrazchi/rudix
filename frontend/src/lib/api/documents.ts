@@ -278,8 +278,6 @@ export type DocumentChunksResponse = Omit<
 > & {
   items: DocumentChunkPreviewResponse[];
 };
-export type CreateUploadUrlRequest = Schemas["CreateUploadUrlRequest"];
-export type CreateUploadUrlResponse = Schemas["CreateUploadUrlResponse"];
 
 export type UploadDocumentMetadata = {
   collection_id?: string | null;
@@ -396,15 +394,6 @@ export async function uploadDocument(
     method: "POST",
     body: formData,
     signal,
-  });
-}
-
-export async function createUploadUrl(
-  payload: CreateUploadUrlRequest,
-): Promise<CreateUploadUrlResponse> {
-  return apiRequest<CreateUploadUrlResponse>("/documents/upload-url", {
-    method: "POST",
-    json: payload,
   });
 }
 

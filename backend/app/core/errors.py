@@ -5,8 +5,9 @@ Body shape::
     {"error": {"code", "message", "request_id", "details"}, "detail": <legacy value>}
 
 ``detail`` is a compatibility alias that carries exactly the value the API returned
-before the envelope existed; it is kept until 1.0.0. Unhandled exceptions never leak
-the exception text or a traceback.
+before the envelope existed. It is deprecated (marked so in the public OpenAPI document)
+but kept for all of ``/api/v1``; removal only in ``/api/v2`` (docs/29). Unhandled
+exceptions never leak the exception text or a traceback.
 """
 
 from __future__ import annotations

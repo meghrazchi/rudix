@@ -4,7 +4,7 @@ Moved from ``auth.py`` unchanged in path and operation; the callback now validat
 response fully (``SSOService.validate_callback``), answers one generic error for every
 refusal (the reason goes only to the audit log), accepts only a relative ``RelayState`` next
 path, and no longer puts the access token in the redirect URL unless
-``SSO_CALLBACK_TOKEN_IN_URL`` is on (legacy, removed in 1.0.0).
+``SSO_CALLBACK_TOKEN_IN_URL`` is on (legacy, deprecated 0.9.0, removal 1.1.0).
 """
 
 from __future__ import annotations
@@ -272,7 +272,7 @@ def _redirect_target(
     frontend_base = str(settings.frontend_base_url).rstrip("/")
     params: dict[str, str] = {"next": next_path, "status": "ok"}
     if settings.sso_callback_token_in_url:
-        # Legacy (0.9.0 only, removed in 1.0.0): the token reaches logs and history.
+        # Legacy (deprecated 0.9.0, removal 1.1.0): the token reaches logs and history.
         params.update(
             {
                 "access_token": access_token,

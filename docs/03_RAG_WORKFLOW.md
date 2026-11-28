@@ -377,7 +377,7 @@ The query pipeline runs when a user asks a question.
 
 `POST /api/v1/chat` and the chat WebSocket (`chat.start` on `/api/v1/chat/ws`) run the same
 staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only implementation,
-`CHAT_PIPELINE_V2` is deprecated and ignored). Each stage is one file under `stages/`; the transports only translate events.
+`CHAT_PIPELINE_V2` was removed in 1.0.0). Each stage is one file under `stages/`; the transports only translate events.
 
 1. **Auth.** The route verifies the token (HTTP) or the handshake ticket (WebSocket) and the
    role, then the pipeline binds the run to the principal's organisation: every database
@@ -861,18 +861,19 @@ accuracy smoke per candidate flag was **not run** for this table, so no stub res
 | `FEATURE_CHAT_WEBSOCKET_ENABLED` | on | on | no | no | graduated (unchanged) | `test_chat_ws_adapter.py` |
 | `FEATURE_ALLOW_REQUEST_MODEL_OVERRIDE` | off | off | no | yes | keep opt-in (unchanged) | existing provider tests |
 | `FEATURE_EXPOSE_CONFIG_SNAPSHOT` | on | on | no | no | graduated (unchanged) | `test_settings_split.py` |
-| `FEATURE_ENABLE_LLM` | on | on | no | no | deprecated: removal not before 1.0.0 | on by default since 0.1.0 (`git log -S`: introduced on in `d807df86`), never per organisation |
-| `FEATURE_ENABLE_EMBEDDINGS` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`d807df86`), never per organisation |
-| `FEATURE_ENABLE_TABLE_AWARE_RETRIEVAL` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`5eeeb5d4`), never per organisation |
-| `FEATURE_ENABLE_OCR_QUALITY_DOWNRANKING` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`d48976d9`), never per organisation |
-| `FEATURE_ENABLE_PARENT_CONTEXT_EXPANSION` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`ba711d7d`), never per organisation |
-| `FEATURE_ENABLE_PRODUCT_ANALYTICS` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`02c30eef`), never per organisation |
-| `FEATURE_ENABLE_QUERY_ANALYTICS` | on | on | no | no | deprecated: removal not before 1.0.0 | on since 0.1.0 (`be214ce1`), never per organisation |
+| `FEATURE_ENABLE_LLM` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on by default since 0.1.0 (`git log -S`: introduced on in `d807df86`), never per organisation |
+| `FEATURE_ENABLE_EMBEDDINGS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`d807df86`), never per organisation |
+| `FEATURE_ENABLE_TABLE_AWARE_RETRIEVAL` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`5eeeb5d4`), never per organisation |
+| `FEATURE_ENABLE_OCR_QUALITY_DOWNRANKING` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`d48976d9`), never per organisation |
+| `FEATURE_ENABLE_PARENT_CONTEXT_EXPANSION` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`ba711d7d`), never per organisation |
+| `FEATURE_ENABLE_PRODUCT_ANALYTICS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`02c30eef`), never per organisation |
+| `FEATURE_ENABLE_QUERY_ANALYTICS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`be214ce1`), never per organisation |
 
-`CHAT_PIPELINE_V2` (not a `FEATURE_*` setting) has been deprecated since 0.5.0 and its removal,
-planned for 0.6.0, is overdue: it stays deprecated, removal not before 1.0.0. Nothing is
-removed in 0.9.0. "Deprecated" means the setting keeps working; turning one of these off
-remains possible until removal. With no organisation override every flag behaves exactly as
+`CHAT_PIPELINE_V2` (not a `FEATURE_*` setting), deprecated since 0.5.0, was removed in 1.0.0; a
+value still set only logs the startup warning `settings.removed_setting_present`. The seven
+deprecated flags above are kept in 1.0.0 because they are not one release old; their removal
+is 1.1.0 (docs/29 "Removed and kept in 1.0.0"). None has an organisation override. "Deprecated"
+means the setting keeps working; turning one of these off remains possible until removal. With no organisation override every flag behaves exactly as
 before 0.9.0; an override back to off is the fallback for any graduated flag.
 
 ## Evaluation pipeline

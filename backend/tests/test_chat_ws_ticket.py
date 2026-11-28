@@ -1,4 +1,5 @@
-"""R02-10: WebSocket chat ticket auth, header auth, the ?token= flag, and log redaction."""
+"""R02-10: WebSocket chat ticket auth, header auth, the removed ?token= handshake (R10-02),
+and log redaction."""
 
 from __future__ import annotations
 
@@ -154,7 +155,6 @@ async def client(
     monkeypatch.setattr(settings, "app_auth_audience", "rudix-test-audience")
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
     monkeypatch.setattr(settings, "feature_chat_websocket_enabled", True)
-    monkeypatch.setattr(settings, "chat_ws_allow_query_token", True)
     monkeypatch.setattr(chat_api, "SessionLocal", _SessionLocalOverride(db_session))
     get_auth_provider.cache_clear()
 
@@ -510,31 +510,74 @@ async def test_unexpected_auth_error_fails_closed(
     assert result.principal is None and result.failure == "auth_error"
 
 
-async def test_query_token_flag(
+def _ws_auth_count(method: str, outcome: str) -> float:
+    return float(metrics.CHAT_WS_AUTH_TOTAL.labels(method=method, outcome=outcome)._value.get())
+
+
+async def test_query_token_handshake_removed_even_with_old_env(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # R10-02: ?token= was removed in 1.0.0; the old opt-in variable has no effect.
+    monkeypatch.setenv("CHAT_WS_ALLOW_QUERY_TOKEN", "true")
+    monkeypatch.setattr(settings, "metrics_enabled", True)
     events: list[dict[str, Any]] = []
-    monkeypatch.setattr(ws_auth, "log_query_event", lambda **kw: events.append(kw))
+    monkeypatch.setattr(chat_api, "log_query_event", lambda **kw: events.append(kw))
     user, (org,) = await _seed(db_session, OrganizationRole.member)
     token = _token(user, org)
-    assert _ready(await _connect(FakeWebSocket(), token=token))
-    assert [e["event"] for e in events] == ["chat.ws.query_token_used"]
-    assert set(events[0]) == {"event", "user_id", "organization_id"}
-    assert token not in json.dumps(events)
 
-    monkeypatch.setattr(settings, "chat_ws_allow_query_token", False)
+    before = _ws_auth_count("query_token", "rejected")
     result = await ws_auth.authenticate_ws_handshake(
         headers=Headers(), client=None, ticket=None, token=token, db_session=db_session
     )
-    assert result.failure == "query_token_disabled"
-    assert (await _connect(FakeWebSocket(), token=token)).closes == [(4401, "Unauthorized")]
+    assert result.principal is None
+    assert result.method == "query_token"
+    assert result.failure == "query_token_removed"
+    assert _ws_auth_count("query_token", "rejected") == before + 1
+
+    ws = await _connect(FakeWebSocket(), token=token)
+    assert ws.closes == [(4401, "Unauthorized")] and not ws.accepted
+    assert _ws_auth_count("query_token", "rejected") == before + 2
+    assert events == [
+        {
+            "event": "chat.ws.auth.rejected",
+            "method": "query_token",
+            "failure": "query_token_removed",
+        }
+    ]
+    assert token not in json.dumps(events)
 
 
-def test_query_token_handshake_is_off_by_default() -> None:
-    # R05-13: false since 0.5.0 (removed in 1.0.0); the fixture above turns it on.
+async def test_blank_query_token_is_missing_credentials(db_session: AsyncSession) -> None:
+    result = await ws_auth.authenticate_ws_handshake(
+        headers=Headers(), client=None, ticket=None, token="  ", db_session=db_session
+    )
+    assert result.method is None and result.failure == "missing_credentials"
+
+
+async def test_ticket_and_header_still_accepted_next_to_query_token(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    user, (org,) = await _seed(db_session, OrganizationRole.member)
+    token = _token(user, org)
+    ticket = await _issue(client, token, org)
+    accepted = _ws_auth_count("ticket", "accepted")
+    assert _ready(await _connect(FakeWebSocket(), ticket=ticket, token=token))
+    assert _ws_auth_count("ticket", "accepted") == accepted + 1
+
+    header = FakeWebSocket({"authorization": f"Bearer {token}"})
+    result = await ws_auth.authenticate_ws_handshake(
+        headers=header.headers, client=None, ticket=None, token=token, db_session=db_session
+    )
+    assert result.method == "header" and result.principal is not None
+    assert _ready(await _connect(header, token=token))
+
+
+def test_query_token_setting_no_longer_exists() -> None:
     from app.core.config import Settings
 
-    assert Settings.model_fields["chat_ws_allow_query_token"].default is False
+    assert "chat_ws_allow_query_token" not in Settings.model_fields
+    assert not hasattr(settings, "chat_ws_allow_query_token")
 
 
 def test_ws_auth_metric(monkeypatch: pytest.MonkeyPatch) -> None:

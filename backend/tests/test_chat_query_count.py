@@ -23,7 +23,6 @@ from test_chat_query_api import (
 )
 
 from app.auth.token_codec import create_app_access_token
-from app.core.config import settings
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
 from app.models.enums import OrganizationRole
 
@@ -56,7 +55,6 @@ async def test_grounded_http_question_statement_count_and_read_only_until_persis
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     provider = RecordingChatProvider()
     install_providers(monkeypatch, provider)
     user, organization, _ = await _seed_principal(db_session)

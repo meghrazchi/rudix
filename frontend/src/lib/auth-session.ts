@@ -100,7 +100,10 @@ export function defaultSessionState(): SessionState {
   };
 }
 
-/** Legacy `localStorage` key, read once as a fallback until 0.8.0 (R07-09). */
+/**
+ * Legacy `localStorage` key, read once as a fallback (R07-09). Kept in 1.0.0,
+ * removal 1.1.0 (docs/29): Playwright specs still seed it and no release was deployed.
+ */
 export const LEGACY_SESSION_STORAGE_KEY = SESSION_STORAGE_KEY;
 /** Dev-only `sessionStorage` key for the local sign-in fallback. */
 export const DEV_SESSION_STORAGE_KEY = "rudix.session.dev.v1";

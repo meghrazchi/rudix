@@ -7,8 +7,11 @@ Three handshake modes, tried in this order:
 2. ``Authorization`` header - for non-browser clients (API keys, service
    accounts, bearer JWTs). Authenticated exactly like an HTTP request, so
    ``X-Organization-Id`` is honoured.
-3. ``?token=`` - the legacy access token in the URL. Deprecated; accepted only
-   while ``CHAT_WS_ALLOW_QUERY_TOKEN`` is true.
+3. ``?token=`` - the legacy access token in the URL. Removed in 1.0.0 (deprecated
+   since 0.2.0, off by default since 0.5.0): a handshake that carries only ``token``
+   fails with ``query_token_removed`` and is still counted in
+   ``rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}`` so operators
+   can find old callers. ``CHAT_WS_ALLOW_QUERY_TOKEN`` no longer exists.
 
 Ticket auth trusts only the ticket's user, organisation and session ids. The
 user, the app session and a current membership are reloaded, and the role comes
@@ -30,8 +33,6 @@ from app.auth.errors import AuthenticationError, AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.providers.app_provider import AppAuthProvider
 from app.auth.repository import AuthRepository
-from app.core.config import settings
-from app.core.logging import log_query_event
 from app.core.metrics import record_chat_ws_auth
 from app.domains.chat.services.ws_ticket_service import WsTicketClaims, WsTicketService
 
@@ -98,14 +99,8 @@ async def principal_from_ticket(
     return principal
 
 
-def _bearer_request(
-    headers: Headers, client: Address | None, *, bearer: str | None = None
-) -> Request:
-    raw_headers = [
-        (k, v) for k, v in headers.raw if bearer is None or k.lower() != b"authorization"
-    ]
-    if bearer is not None:
-        raw_headers.append((b"authorization", f"Bearer {bearer}".encode("latin-1")))
+def _bearer_request(headers: Headers, client: Address | None) -> Request:
+    raw_headers = list(headers.raw)
     scope: dict[str, Any] = {
         "type": "http",
         "method": "GET",
@@ -160,19 +155,8 @@ async def authenticate_ws_handshake(
         )
         return _result(principal, "header", failure)
 
-    raw_token = (token or "").strip()
-    if raw_token:
-        if not settings.chat_ws_allow_query_token:
-            return _result(None, "query_token", "query_token_disabled")
-        principal, failure = await _authenticate_request(
-            _bearer_request(headers, client, bearer=raw_token), db_session
-        )
-        if principal is not None:
-            log_query_event(
-                event="chat.ws.query_token_used",
-                organization_id=principal.organization_id,
-                user_id=principal.user_id,
-            )
-        return _result(principal, "query_token", failure)
+    if (token or "").strip():
+        # Removed in 1.0.0: the token is never validated, only the attempt is counted.
+        return _result(None, "query_token", "query_token_removed")
 
     return _result(None, None, "missing_credentials")

@@ -102,7 +102,6 @@ async def test_twenty_concurrent_websocket_runs_complete_on_a_pool_of_two(
     monkeypatch: pytest.MonkeyPatch,
     mode: RlsEnforcement | None,
 ) -> None:
-    monkeypatch.setattr(settings, "chat_pipeline_v2", True)
     factory = async_sessionmaker(
         bind=small_pool_engine, class_=AsyncSession, expire_on_commit=False
     )
