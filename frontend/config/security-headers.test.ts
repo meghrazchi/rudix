@@ -142,6 +142,40 @@ describe("buildSecurityHeaders", () => {
     expect(connect).not.toContain("https://sentry.internal");
   });
 
+  it("leaves the Sentry host out when the SDK posts to a same-origin tunnel", () => {
+    const dsn = "https://key@o1.ingest.sentry.io/42";
+    const tunnelled = directive(
+      csp({
+        NEXT_PUBLIC_SENTRY_DSN: dsn,
+        NEXT_PUBLIC_SENTRY_TUNNEL: "/monitoring/sentry",
+      }),
+      "connect-src",
+    );
+    expect(tunnelled).toContain("'self'");
+    expect(tunnelled).not.toContain("sentry.io");
+
+    // The legacy client ignores the tunnel and posts to the DSN host.
+    const legacy = directive(
+      csp({
+        NEXT_PUBLIC_SENTRY_DSN: dsn,
+        NEXT_PUBLIC_SENTRY_TUNNEL: "/monitoring/sentry",
+        NEXT_PUBLIC_SENTRY_CLIENT: "legacy",
+      }),
+      "connect-src",
+    );
+    expect(legacy).toContain("https://o1.ingest.sentry.io");
+
+    // An unusable tunnel value is ignored by the client, so the host stays.
+    for (const tunnel of ["https://evil.example/t", "//evil.example/t"]) {
+      const connect = directive(
+        csp({ NEXT_PUBLIC_SENTRY_DSN: dsn, NEXT_PUBLIC_SENTRY_TUNNEL: tunnel }),
+        "connect-src",
+      );
+      expect(connect).toContain("https://o1.ingest.sentry.io");
+      expect(connect).not.toContain("evil.example");
+    }
+  });
+
   it("uses ws:// for an http API origin and deduplicates sources", () => {
     const connect = directive(
       csp({

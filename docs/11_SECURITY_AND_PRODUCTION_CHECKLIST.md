@@ -466,6 +466,31 @@ Validate:
 - No fake sources.
 - No unsupported claims when retrieval is weak.
 
+### Rich answer rendering
+
+Answers are model output built from untrusted document text, so the browser treats them as
+untrusted Markdown (R05-12, `frontend/src/components/chat/rich-answer/`):
+
+- One renderer, `react-markdown` with `skipHtml` and no raw-HTML plugin: an HTML tag in an
+  answer is dropped, never rendered and never shown as markup.
+- Element allowlist (`p`, `br`, `strong`, `em`, `del`, `code`, `pre`, `blockquote`, `ul`, `ol`,
+  `li`, `a`, `hr`, `h3`, `h4`) with `unwrapDisallowed`; `h1`/`h2` map to `h3`, `h5`/`h6` to `h4`.
+  Every element renderer builds its element from explicit props, so no attribute from the tree
+  (`on*`, `style`, `title`, `class`) reaches the DOM.
+- Images are not rendered: an image becomes its alt text, so an answer never makes the browser
+  load a remote URL.
+- Links keep only absolute `http`, `https`, and `mailto` URLs (`safeUrlTransform`, after entity
+  decoding and URL parsing, so `&#106;avascript:`, `java\tscript:` and similar fail); any other
+  value, including relative URLs, removes the `href`. Links open in a new tab with
+  `rel="noopener noreferrer nofollow"`.
+- Citation markers (`[1]`, `[1, 2]`, `[CIT-01]`) become the existing citation chips only when
+  every number points at a citation of that answer; never inside code, code blocks, or links.
+- The renderer is loaded on demand; `NEXT_PUBLIC_CHAT_RICH_ANSWERS=false` returns every answer
+  to plain text. The XSS corpus (`RichAnswer.security.test.tsx`) covers script and
+  event-handler HTML, `javascript:`/`data:`/`vbscript:` and entity-encoded schemes, raw HTML
+  blocks, autolinks, reference links, title injection, nested brackets, a 200 KB answer, and
+  right-to-left text. Tables (GFM) stay deferred.
+
 ## Rate limiting
 
 Use Redis-backed rate limits.
@@ -718,6 +743,7 @@ Frontend (`frontend/config/security-headers.mjs`, wired from `next.config.ts` `h
 - Enforcement rollout: set `NEXT_PUBLIC_CSP_ENFORCE=true` (default `false`) to send the same policy as `Content-Security-Policy` instead of `Content-Security-Policy-Report-Only`. Flip it only after a clean report-only period with no unexpected violations. A stricter script policy (no `'unsafe-inline'`) is still not implemented.
 - Set `NEXT_PUBLIC_CSP_REPORT_URI` to collect violation reports (for example a Sentry security endpoint); no backend endpoint exists for it.
 - Request mode (R08-11, `NEXT_PUBLIC_RUNTIME_CONFIG_SOURCE=request`): `next.config.ts` leaves the CSP out of its build-time headers and `src/proxy.ts` sets the same policy (`buildSecurityHeaders`) on every matched response from the runtime environment, including prerendered pages (the proxy runs on the Node.js runtime before filesystem routes). The other headers stay build-time. `/runtime-config.js` serves only the names in `config/public-runtime-keys.mjs` (`no-store`, `nosniff`, JSON escaped for a script); development-only flags and secrets are never served. With `NEXT_PUBLIC_ASSET_PREFIX` (R08-12) the CDN origin is added to `script-src`, `style-src`, `font-src`, and `img-src`. Build mode, the default, is unchanged.
+- Sentry (R07-11): the browser reports errors only when `NEXT_PUBLIC_SENTRY_DSN` is set. The default client (`NEXT_PUBLIC_SENTRY_CLIENT=sdk`, the official `@sentry/browser`, loaded on demand) posts to `NEXT_PUBLIC_SENTRY_TUNNEL` when it is set: a same-origin path (validated at build, for example `/monitoring/sentry`) that the operator's reverse proxy forwards to the Sentry ingest host. With a tunnel, `connect-src` needs only `'self'` and the DSN host is left out; without one, or with `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (which ignores the tunnel), the DSN origin is added to `connect-src` as before. `NEXT_PUBLIC_SENTRY_URL` stays an operator link shown to admins and is not a tunnel. Events and breadcrumbs pass `redaction.ts` (no query strings or fragments, emails, tokens, request bodies, user fields, prompts, chat input, or document text); no Replay or performance tracing is loaded. Configuring the tunnel route on the proxy and uploading source maps (needs a Sentry auth token in CI) are operator steps (operator, 0.9.0).
 
 Backend (`app/core/security_headers.py`): ASGI middleware adds `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, and HSTS in staging/production, without overwriting headers a route already set.
 

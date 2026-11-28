@@ -690,7 +690,7 @@ function QuickActionLink({
 
 function DisabledQuickAction({ icon, label }: { icon: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-[#d8d5e8] bg-[#f7f6fc] px-4 py-2 text-sm font-semibold text-[#87839d]">
+    <span className="inline-flex items-center gap-2 rounded-lg border border-[#d8d5e8] bg-[#f7f6fc] px-4 py-2 text-sm font-semibold text-[#6a6780]">
       <MaterialIcon name={icon} className="text-[18px]" />
       {label}
     </span>

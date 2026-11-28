@@ -625,8 +625,9 @@ package is not approved as a dependency.
   **and** analytics consent, `WebVitalsReporter` batches LCP, INP, CLS, FCP and TTFB (route
   patterns only) and posts them to `${NEXT_PUBLIC_API_URL}/telemetry/web-vitals`, which also
   needs `WEB_VITALS_INGEST_ENABLED=true` on the API. Nothing is sent otherwise.
-- **Sentry** uses the envelope endpoint (`/api/<project>/envelope/`) instead of the legacy
-  store endpoint; same DSN, sampling and redaction, no SDK.
+- **Sentry** (0.7.0): the hand-rolled client uses the envelope endpoint
+  (`/api/<project>/envelope/`) instead of the legacy store endpoint. Since 0.9.0 it is the
+  `legacy` option and the official SDK is the default (see "Sentry SDK" below).
 - Environment variables: `NEXT_PUBLIC_WEB_VITALS_ENABLED` (default `false`),
   `NEXT_PUBLIC_E2E_ERROR_PROBE` (test only; never set in staging or production).
 
@@ -699,6 +700,103 @@ package is not approved as a dependency.
   the login page, `/runtime-config.js`, and the CSP use the runtime one and that
   `node scripts/check-prerendered-routes.mjs --dist-dir .next-e2e-runtime` passes. That build
   takes a few minutes the first time the suite starts.
+
+### Rich answers (R05-12, 0.9.0)
+
+- Chat answers, the streaming answer, and the shared answer and shared session pages render
+  through `src/components/chat/rich-answer/AnswerText.tsx`. With
+  `NEXT_PUBLIC_CHAT_RICH_ANSWERS` on, `RichAnswer.tsx` (`react-markdown`) loads with
+  `React.lazy`; until it arrives, and with the flag off, the answer is plain text with the
+  previous typography (`whitespace-pre-wrap`). `StreamingMessage` preloads the renderer when a
+  question is sent. The renderer chunk is about 120 KB raw / 36 KB gzip and is in no route's
+  first load.
+- Safety (docs/11 "Rich answer rendering"): `skipHtml`, no raw-HTML plugin, element allowlist
+  (`p br strong em del code pre blockquote ul ol li a hr h3 h4`, `unwrapDisallowed`), headings
+  above `h3` mapped down, images shown as their alt text, links limited to absolute `http`,
+  `https`, `mailto` (`safeUrlTransform`; anything else drops the `href`) with
+  `rel="noopener noreferrer nofollow"` and `target="_blank"`. Renderers
+  (`markdown-components.tsx`) pass no attribute from the Markdown tree to the DOM.
+- Citations: markers `[1]`, `[1, 2]`, `[CIT-01]` become `CitationMarkerChip`
+  (`ChatCitationChips.tsx`) when every number points at one of the answer's citations
+  (`findCitationMarkers` in `chat-citations.ts`); never in code, code blocks, or link text. A
+  chip opens the same preview as the source chips. Provisional streamed text has no citations,
+  so markers stay text until the finished turn replaces it.
+- Streaming: the text is split into blocks at blank lines outside code fences
+  (`markdown-blocks.ts`); closed blocks are memoised (their DOM nodes stay the same across
+  deltas) and only the last block is parsed again. The streamed-text store already commits at
+  most once per animation frame. A fence that is still open renders as plain `pre`. Blocks are
+  parsed separately, so a reference-style link definition only applies inside its own block.
+- Flag default decision (plan section 6), measured on this branch: `true`.
+  (a) XSS corpus: `RichAnswer.security.test.tsx` (24 corpus cases plus targeted cases) renders
+  no element or attribute outside the allowlist, no `on*` attribute, no unsafe `href`; the
+  e2e answer runs no injected script. (b) Every valid marker renders as a chip (Vitest, shared
+  page tests, `e2e/chat-rich-answers.spec.ts`). (c) The Playwright stream (four timed deltas
+  over a mocked WebSocket) recorded 3 layout-shift entries (total 0.0051) and none with a
+  source inside a closed block; Vitest checks that closed-block nodes keep their identity
+  across deltas. (d) `/chat` first load went from 357.3 KB to 355.7 KB gzip (`npm run build`
+  plus `node scripts/check-bundle-budgets.mjs`, before and after; the drop comes from the
+  Sentry change below, and the rich renderer adds no first-load code beyond the small
+  `AnswerText` wrapper and chip). Set `NEXT_PUBLIC_CHAT_RICH_ANSWERS=false` to go back to
+  plain text. Tables (GFM) are deferred.
+- Tests: `src/components/chat/rich-answer/*.test.tsx`, `SharedAnswerPage.test.tsx`,
+  `SharedSessionPage.test.tsx`, `tests/ChatThread.richAnswers.test.tsx`, and
+  `e2e/chat-rich-answers.spec.ts` (Playwright project `chromium-chat-ws`, which builds with
+  `NEXT_PUBLIC_CHAT_RICH_ANSWERS=true`).
+
+### Sentry SDK (R07-11, 0.9.0)
+
+- `src/lib/observability/index.ts` is the only entry point. Without `NEXT_PUBLIC_SENTRY_DSN`
+  every call is a no-op and nothing is imported or sent (`e2e/security-headers.spec.ts`
+  checks that no Sentry request happens and no SDK loads). With a DSN, the client named by
+  `NEXT_PUBLIC_SENTRY_CLIENT` loads on first use: `sdk` (default) is
+  `src/lib/observability/sentry-sdk.ts`, which imports `@sentry/browser`; `legacy` is the
+  previous hand-rolled envelope client (`sentry.ts`), kept for one release. Breadcrumbs
+  added before the client is ready are queued (at most 50).
+- SDK settings: `dsn`, `environment` (`NEXT_PUBLIC_SENTRY_ENVIRONMENT`, else `NODE_ENV`),
+  `release` (`NEXT_PUBLIC_SENTRY_RELEASE`), `sampleRate`
+  (`NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE`, clamped to 0..1, default 1), `tracesSampleRate: 0`,
+  `defaultIntegrations: false` with only inbound filters (`eventFiltersIntegration` in 11.x),
+  function-to-string, linked errors, dedupe, and global handlers; no Replay, tracing, console
+  or DOM breadcrumbs. `dataCollection` turns off user, cookie, header, body, and query
+  collection (the 11.x replacement of `sendDefaultPii: false`).
+- `beforeSend` and `beforeBreadcrumb` use `scrubSentryEvent` and `scrubSentryBreadcrumb`
+  (`redaction.ts`): query strings and fragments are cut from URLs (reset and verification
+  tokens live in fragments), emails, bearer tokens, and JWTs are masked, `user`, request
+  bodies, cookies and headers are dropped, and extra data goes through the existing key-based
+  redaction (prompts, questions, answers, content, input, document text).
+- Tunnel: `NEXT_PUBLIC_SENTRY_URL` is an operator link shown to admins, not a tunnel. Set
+  `NEXT_PUBLIC_SENTRY_TUNNEL` to a same-origin path (for example `/monitoring/sentry`,
+  validated at build) that your reverse proxy forwards to Sentry; the SDK then posts there and
+  the CSP leaves the DSN host out of `connect-src`. Without a tunnel, or with the legacy
+  client, the DSN origin stays in `connect-src`.
+- Source maps are not uploaded by the build. Uploading them needs a Sentry auth token and is an
+  operator step (for example `sentry-cli sourcemaps upload` in the release pipeline).
+- Tests: `src/lib/observability/sentry-sdk.test.ts` (not loaded without a DSN, init options,
+  scrubbing, legacy fallback, failures stay silent), `index.test.ts`, and
+  `config/security-headers.test.ts` / `config/build-env-validation.test.ts` for the tunnel.
+
+### Accessibility checks (0.9.0)
+
+- `e2e/a11y.spec.ts` runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`,
+  `wcag21aa`) on `/en`, `/en/product`, `/en/pricing`, `/en/security`, `/en/contact`,
+  `/en/login`, `/ar`, `/en/forgot-password`, `/en/reset-password`, `/en/verify-email`, and,
+  with a mocked admin session and an API that answers every call
+  with an empty page, on `/dashboard`, `/documents`, `/chat`, `/settings`, `/admin`,
+  `/admin/bots`, `/admin/email`. A violation with impact `serious` or `critical` fails
+  unless `e2e/a11y-allowlist.json` lists it as `{rule, page, selector, reason, follow_up}`;
+  an entry that no longer matches a violation fails as stale. On failure the full axe result
+  is attached to the test report.
+- Fixed in 0.9.0: the rerank switch on the profile tab had no name; low-contrast text in the
+  onboarding checklist, chat sidebar heading, scope label and composer hint, profile notes,
+  dashboard disabled actions, and admin status badges. The public pages had no serious or
+  critical violation.
+- Allowlisted (23 entries, 5 controls): the header search button, workspace switcher, profile
+  menu button, avatar upload target, and chat scope selector have names that do not contain
+  their visible text
+  (`label-content-name-mismatch`). Renaming them changes names that many unit and e2e tests
+  select by; each entry names the follow-up.
+- **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
+  and fix or allowlist (with a reason) what axe reports.
 
 ## Dashboard Design Sample
 
@@ -974,6 +1072,9 @@ NEXT_PUBLIC_SENTRY_DSN=
 NEXT_PUBLIC_SENTRY_RELEASE=
 NEXT_PUBLIC_SENTRY_ENVIRONMENT=
 NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE=1
+NEXT_PUBLIC_SENTRY_CLIENT=sdk
+NEXT_PUBLIC_SENTRY_TUNNEL=
+NEXT_PUBLIC_CHAT_RICH_ANSWERS=true
 NEXT_PUBLIC_ADMIN_USAGE_EXPORT_URL=
 NEXT_PUBLIC_ADMIN_HEALTH_REFRESH_INTERVAL_MS=
 NEXT_PUBLIC_ORGANIZATION_ONBOARDING_RESUME_URL=
@@ -1021,6 +1122,8 @@ Set `NEXT_PUBLIC_SECURITY_AUDIT_EXPORT_URL` to enable the audit event export dow
 Set `NEXT_PUBLIC_ADMIN_MONITORING_URL` to enable the Admin Monitoring card and deep link.
 Set `NEXT_PUBLIC_SENTRY_DSN` to enable frontend observability event capture (breadcrumbs + sanitized exceptions). Leave it empty to keep monitoring disabled.
 Set `NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE` to control client-side error sampling (`0` to disable transport, `1` for full sampling).
+Set `NEXT_PUBLIC_SENTRY_CLIENT` to `legacy` to use the pre-0.9.0 hand-rolled client instead of the official SDK (`sdk`, default), and `NEXT_PUBLIC_SENTRY_TUNNEL` to a same-origin path your proxy forwards to Sentry (see "Sentry SDK").
+Set `NEXT_PUBLIC_CHAT_RICH_ANSWERS=false` to render answers as plain text instead of sanitised Markdown (see "Rich answers").
 Set `NEXT_PUBLIC_ADMIN_USAGE_EXPORT_URL` to enable CSV export from Admin Usage.
 Set `NEXT_PUBLIC_ADMIN_HEALTH_REFRESH_INTERVAL_MS` (milliseconds) to auto-refresh `/admin/system-health`; leave empty or `0` to disable.
 Set `NEXT_PUBLIC_CHAT_AGENTIC_ENABLED=false` to hide agentic-mode execution in chat.

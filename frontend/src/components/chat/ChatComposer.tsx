@@ -410,7 +410,7 @@ export function ChatComposer({
       {!agenticChatEnabled && (
         <p className="mt-2 text-xs text-[#8a4762]">{t("agenticDisabled")}</p>
       )}
-      <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-[#777587] uppercase">
+      <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-[#6a6780] uppercase">
         {hasAvailableDocuments || !requiresUploadedDocuments ? (
           t("disclaimer")
         ) : (

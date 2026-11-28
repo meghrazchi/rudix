@@ -321,7 +321,7 @@ export function SourceScopeSelector({
 
   return (
     <div ref={menuRef} className="relative">
-      <p className="mb-1 text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">
+      <p className="mb-1 text-[11px] font-bold tracking-wide text-[#6a6780] uppercase">
         {headingLabel}
       </p>
       <button

@@ -1,16 +1,22 @@
-import { memo } from "react";
+import { memo, useCallback } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { ChatCitationChips } from "@/components/chat/ChatCitationChips";
+import {
+  ChatCitationChips,
+  CitationMarkerChip,
+  openCitationPreview,
+} from "@/components/chat/ChatCitationChips";
 import {
   ChatTurnActions,
   type ChatTurnView,
 } from "@/components/chat/ChatTurnActions";
 import { ConflictWarningCard } from "@/components/chat/ConflictIndicators";
+import { citationDisplayTitle } from "@/components/chat/chat-citations";
 import { agentRunStatusClass } from "@/components/chat/chat-session-utils";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
+import { AnswerText } from "@/components/chat/rich-answer/AnswerText";
 import { SuggestedKnowledgeCard } from "@/components/verified-answers/SuggestedKnowledgeCard";
 
 export type ChatTurnItemProps = ChatTurnView & {
@@ -40,6 +46,19 @@ export const ChatTurnItem = memo(function ChatTurnItem({
 }: ChatTurnItemProps) {
   const tc = useTranslations("chat.page");
   const tt = useTranslations("chat.trustPanel");
+  const renderCitation = useCallback(
+    (citationIndex: number) => (
+      <CitationMarkerChip
+        number={citationIndex + 1}
+        title={citationDisplayTitle(
+          turn.response.citations[citationIndex],
+          tc("documentFallback"),
+        )}
+        onOpen={() => openCitationPreview(turn, handlers, citationIndex)}
+      />
+    ),
+    [turn, handlers, tc],
+  );
 
   return (
     <li
@@ -163,9 +182,12 @@ export const ChatTurnItem = memo(function ChatTurnItem({
               </div>
             ) : (
               <>
-                <p className="rudix-chat-scrollbar max-h-80 overflow-y-auto pr-1 text-[16px] leading-relaxed break-words whitespace-pre-wrap text-[#2f2a46]">
-                  {turn.response.answer}
-                </p>
+                <AnswerText
+                  text={turn.response.answer}
+                  className="rudix-chat-scrollbar max-h-80 overflow-y-auto pr-1 text-[16px] leading-relaxed break-words text-[#2f2a46]"
+                  citationCount={turn.response.citations.length}
+                  renderCitation={renderCitation}
+                />
                 <ChatCitationChips turn={turn} handlers={handlers} />
                 {turn.response.citations[0]?.text_snippet && (
                   <button

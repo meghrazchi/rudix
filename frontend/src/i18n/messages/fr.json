@@ -2939,6 +2939,7 @@
       "onboardingAction": "Accéder aux documents",
       "you": "Vous",
       "previewCitation": "Aperçu de {filename}",
+      "citationMarker": "Source {number} : {title}",
       "explainAnswer": "Expliquer cette réponse",
       "copyAnswer": "Copier la réponse",
       "shareAnswer": "Partager la réponse",

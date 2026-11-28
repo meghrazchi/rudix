@@ -319,6 +319,19 @@ Create alerts for:
 - Route-level rendering errors are captured with safe context, including request/trace IDs when available from backend error responses.
 - Redaction rules remove secrets and high-risk content fields (tokens, passwords, prompt/question/answer/content text) before transport.
 - If DSN is not configured, monitoring calls are no-op and do not affect user flows.
+- Sentry SDK switch (0.9.0, R07-11): the default client is now the official `@sentry/browser`
+  (`NEXT_PUBLIC_SENTRY_CLIENT=sdk`), loaded on demand only when the DSN is set, so no route's
+  first load carries a Sentry client any more (the hand-rolled client moved out of the first
+  load too). It sends errors only: `tracesSampleRate` 0, no Replay, no performance or automatic
+  breadcrumb integrations (inbound filters, function-to-string, linked errors, dedupe, global
+  handlers), no automatic user, cookie, header, body, or query collection. Error sampling still
+  uses `NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE`; `environment` and `release` come from
+  `NEXT_PUBLIC_SENTRY_ENVIRONMENT` and `NEXT_PUBLIC_SENTRY_RELEASE`. Events can go through a
+  same-origin tunnel (`NEXT_PUBLIC_SENTRY_TUNNEL`, docs/11 "Security headers"). Set
+  `NEXT_PUBLIC_SENTRY_CLIENT=legacy` to return to the old client for one release; it is removed
+  in `1.0.0`. Event grouping differs between the clients, so expect new issues in Sentry after
+  the switch. Source maps are not uploaded by the build; uploading them needs a Sentry auth
+  token and is an operator step.
 
 ## Production SLOs
 

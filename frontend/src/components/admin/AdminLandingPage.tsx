@@ -57,10 +57,10 @@ type SectionKey =
   | "identityAccess";
 
 const STATUS_CLASS: Record<CardStatus, string> = {
-  available: "text-emerald-600 bg-emerald-50 border border-emerald-100",
-  unavailable: "text-amber-600 bg-amber-50 border border-amber-100",
-  online: "text-emerald-600 bg-emerald-50 border border-emerald-100",
-  active: "text-emerald-600 bg-emerald-50 border border-emerald-100",
+  available: "text-emerald-700 bg-emerald-50 border border-emerald-100",
+  unavailable: "text-amber-700 bg-amber-50 border border-amber-100",
+  online: "text-emerald-700 bg-emerald-50 border border-emerald-100",
+  active: "text-emerald-700 bg-emerald-50 border border-emerald-100",
   configurable: "text-indigo-600 bg-indigo-50 border border-indigo-100",
 };
 

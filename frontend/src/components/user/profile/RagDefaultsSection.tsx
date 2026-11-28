@@ -125,6 +125,7 @@ export function RagDefaultsSection({
                   type="button"
                   role="switch"
                   aria-checked={watchedRerank}
+                  aria-label={t("rerank.title")}
                   onClick={() =>
                     ragForm.setValue("rerankEnabled", !watchedRerank, {
                       shouldDirty: true,

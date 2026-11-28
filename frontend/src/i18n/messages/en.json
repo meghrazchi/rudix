@@ -2812,6 +2812,7 @@
       "onboardingAction": "Go to Documents",
       "you": "You",
       "previewCitation": "Preview {filename}",
+      "citationMarker": "Source {number}: {title}",
       "explainAnswer": "Explain this answer",
       "copyAnswer": "Copy answer",
       "shareAnswer": "Share answer",

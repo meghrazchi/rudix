@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 
 import { useTranslations } from "next-intl";
 
@@ -9,6 +9,10 @@ import {
   STREAMING_PLACEHOLDER_ENABLED,
 } from "@/components/chat/chat-types";
 import type { ChatStreamController } from "@/components/chat/hooks/useChatStream";
+import {
+  AnswerText,
+  preloadRichAnswer,
+} from "@/components/chat/rich-answer/AnswerText";
 
 /**
  * The in-progress assistant turn: pending question, timeline, partial text.
@@ -45,6 +49,11 @@ export function StreamingMessage({
     if (snapshot.version > 0) onContentGrow?.();
   }, [snapshot.version, onContentGrow]);
 
+  // Fetch the rich renderer while retrieval runs, before the first token.
+  useEffect(() => {
+    preloadRichAnswer();
+  }, []);
+
   return (
     <li className="space-y-3">
       <div className="flex flex-col items-end gap-2">
@@ -72,20 +81,24 @@ export function StreamingMessage({
                 {tc("assistantName")}
               </span>
             </div>
-            <p
-              data-testid="streaming-answer"
-              data-stream-state={provisional ? "provisional" : "final"}
-              aria-busy={provisional}
-              className="text-[16px] leading-relaxed break-words whitespace-pre-wrap text-[#2f2a46]"
-            >
-              {partialAnswer}
-              {provisional ? (
-                <span
-                  className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#3525cd] align-middle"
-                  aria-hidden="true"
-                />
-              ) : null}
-            </p>
+            <AnswerText
+              text={partialAnswer}
+              streaming={provisional}
+              className="text-[16px] leading-relaxed break-words text-[#2f2a46]"
+              containerProps={{
+                "data-testid": "streaming-answer",
+                "data-stream-state": provisional ? "provisional" : "final",
+                "aria-busy": provisional,
+              }}
+              trailing={
+                provisional ? (
+                  <span
+                    className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#3525cd] align-middle"
+                    aria-hidden="true"
+                  />
+                ) : null
+              }
+            />
           </article>
         </div>
       ) : (

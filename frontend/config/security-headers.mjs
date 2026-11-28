@@ -3,6 +3,7 @@
 // flag, to be flipped to "true" after a clean report-only period; see
 // docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md "Security headers".
 
+import { isSameOriginPath } from "./build-env-validation.mjs";
 import { isProductionLikeEnvironment } from "./deployment-env.mjs";
 
 const GA_SCRIPT_HOSTS = ["https://www.googletagmanager.com"];
@@ -108,7 +109,7 @@ export function buildContentSecurityPolicy(env, { isDev }) {
   const apiOrigin = originOf(env.NEXT_PUBLIC_API_URL);
   const matomoOrigin = originOf(env.NEXT_PUBLIC_MATOMO_URL);
   const gaEnabled = Boolean((env.NEXT_PUBLIC_GA_ID ?? "").trim());
-  const sentryHost = sentryOrigin(env.NEXT_PUBLIC_SENTRY_DSN);
+  const sentryHost = sentryConnectOrigin(env);
   const captcha = captchaHosts(env.NEXT_PUBLIC_CONTACT_CAPTCHA_PROVIDER);
   // The contact form POSTs with fetch to this URL, so it is a connect-src
   // entry. NEXT_PUBLIC_CONTACT_SUBMIT_EXTERNAL_URL and
@@ -187,6 +188,20 @@ function sentryOrigin(dsn) {
   } catch {
     return null;
   }
+}
+
+/**
+ * The Sentry origin connect-src needs, or null. The SDK client (the default,
+ * R07-11) with NEXT_PUBLIC_SENTRY_TUNNEL set posts to that same-origin path,
+ * which 'self' already covers; the legacy client always posts to the DSN host.
+ * @param {Record<string, string | undefined>} env
+ * @returns {string | null}
+ */
+function sentryConnectOrigin(env) {
+  const client = (env.NEXT_PUBLIC_SENTRY_CLIENT ?? "").trim().toLowerCase();
+  const tunnel = (env.NEXT_PUBLIC_SENTRY_TUNNEL ?? "").trim();
+  if (client !== "legacy" && tunnel && isSameOriginPath(tunnel)) return null;
+  return sentryOrigin(env.NEXT_PUBLIC_SENTRY_DSN);
 }
 
 /** Header names that carry the Content-Security-Policy (either mode). */

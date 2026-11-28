@@ -402,6 +402,7 @@ describe("apiRequest observability integration", () => {
   });
 
   it("forwards backend request_id into frontend monitoring context", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_CLIENT = "legacy";
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://public@sentry.example.com/77";
     process.env.NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE = "1";
     process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT = "test";
@@ -441,9 +442,8 @@ describe("apiRequest observability integration", () => {
       requestId: "req-backend-header",
     } satisfies Partial<ApiClientError>);
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // The legacy client loads on demand before it sends.
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
     const sentryCall = fetchMock.mock.calls.find(([input]) =>
       String(input).includes("/api/77/envelope/"),

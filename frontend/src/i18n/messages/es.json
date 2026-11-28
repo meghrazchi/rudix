@@ -2939,6 +2939,7 @@
       "onboardingAction": "Ir a Documentos",
       "you": "Tú",
       "previewCitation": "Vista previa de {filename}",
+      "citationMarker": "Fuente {number}: {title}",
       "explainAnswer": "Explicar esta respuesta",
       "copyAnswer": "Copiar respuesta",
       "shareAnswer": "Compartir respuesta",
