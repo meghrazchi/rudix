@@ -165,18 +165,22 @@ def _merge(shape: Shape, node: dict[str, Any], resolver: Resolver, seen: frozens
             shape.variants.extend(rest)
 
 
-def shape_of(node: Any, resolver: Resolver) -> Shape:
+def shape_of(node: Any, resolver: Resolver, seen: frozenset[str] = frozenset()) -> Shape:
+    """Flatten ``node``; ``seen`` holds the refs already being flattened (cycle guard)."""
     target, refs = resolver.deref(node)
     shape = Shape(refs=refs)
+    if set(refs) & seen:
+        return shape  # A union branch that refers back to a schema being flattened.
     if isinstance(target, dict):
-        _merge(shape, target, resolver, frozenset(refs))
+        _merge(shape, target, resolver, seen | set(refs))
     if not shape.types:
         if shape.properties:
             shape.types = frozenset({"object"})
         elif shape.items is not None:
             shape.types = frozenset({"array"})
+    walked = seen | set(shape.refs)
     for variant in shape.variants:
-        shape.types = shape.types | shape_of(variant, resolver).types
+        shape.types = shape.types | shape_of(variant, resolver, walked).types
     return shape
 
 

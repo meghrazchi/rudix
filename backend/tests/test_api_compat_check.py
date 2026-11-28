@@ -420,6 +420,29 @@ def test_self_referencing_ref_and_dangling_ref_do_not_loop() -> None:
     assert breaking(compare(_one(_op(response={"$ref": "http://x/y"})), dangling)) == []
 
 
+def test_union_branch_referring_back_to_its_schema_does_not_loop() -> None:
+    def response(*branches: Doc) -> Doc:
+        schemas = {
+            "Expr": {"anyOf": [{"$ref": "#/components/schemas/Expr"}, *branches]},
+            "Wrap": {"oneOf": [{"$ref": "#/components/schemas/Back"}, STR]},
+            "Back": {"allOf": [{"$ref": "#/components/schemas/Wrap"}]},
+        }
+        body = _obj(
+            {
+                "e": {"$ref": "#/components/schemas/Expr"},
+                "w": {"$ref": "#/components/schemas/Wrap"},
+            }
+        )
+        return _one(_op(response=body), schemas=schemas)
+
+    baseline = response(STR)
+    assert compare(baseline, copy.deepcopy(baseline)) == []
+    found = breaking(compare(baseline, response(STR, {"type": "integer"})))
+    assert [(f.rule, f.pointer.rsplit("/", 1)[-1]) for f in found] == [
+        ("response_type_changed", "e")
+    ]
+
+
 def test_all_of_members_are_merged() -> None:
     schemas = {
         "Base": _obj({"id": STR}, ["id"]),
