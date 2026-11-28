@@ -169,6 +169,13 @@ function normalizeLoginPolicy(payload: unknown): LoginPolicy {
     sso_required: asBoolean(r.sso_required, false),
     invite_only: asBoolean(r.invite_only, false),
     mfa_required: asBoolean(r.mfa_required, false),
+    // 0.9.0 (R09-02): grace period before members without a factor are blocked.
+    mfa_grace_period_days:
+      typeof r.mfa_grace_period_days === "number" &&
+      Number.isFinite(r.mfa_grace_period_days)
+        ? r.mfa_grace_period_days
+        : 7,
+    mfa_required_since: asStringOrNull(r.mfa_required_since),
   };
 }
 
@@ -250,7 +257,8 @@ export async function getLoginPolicy(): Promise<LoginPolicy> {
 }
 
 export async function updateLoginPolicy(
-  policy: Partial<LoginPolicy>,
+  policy: Partial<Omit<LoginPolicy, "mfa_required_since">>,
+  stepUpToken?: string | null,
 ): Promise<LoginPolicy> {
   const { loginPolicyUrl } = getSecurityEndpoints();
   if (!loginPolicyUrl)
@@ -258,6 +266,7 @@ export async function updateLoginPolicy(
   const payload = await apiRequest<unknown>(loginPolicyUrl, {
     method: "PATCH",
     json: policy,
+    headers: stepUpToken ? { "X-Rudix-Step-Up": stepUpToken } : undefined,
     retry: false,
   });
   return normalizeLoginPolicy(payload);

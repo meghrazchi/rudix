@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
 import { EmptyState } from "@/components/states/EmptyState";
@@ -38,7 +40,12 @@ export function MembersSection({
     membersTotal,
     hasPrev,
     hasNext,
+    isOwner,
+    state,
+    setResetMfaError,
+    setResetMfaMember,
   } = ctl;
+  const tMfa = useTranslations("authMfa");
 
   return (
     <section className="rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
@@ -189,6 +196,19 @@ export function MembersSection({
                       >
                         {t("password.title")}
                       </button>
+                      {isOwner && member.user_id !== state.session?.userId && (
+                        <button
+                          type="button"
+                          disabled={isMutating}
+                          onClick={() => {
+                            setResetMfaError(null);
+                            setResetMfaMember(member);
+                          }}
+                          className="rounded border border-[#d2cee6] px-2 py-0.5 text-[11px] font-semibold text-[#3f3b58] hover:bg-[#f8f6ff] disabled:opacity-60"
+                        >
+                          {tMfa("reset.action")}
+                        </button>
+                      )}
                       {member.role !== "owner" && (
                         <>
                           <button

@@ -301,7 +301,103 @@
       "errorBody": "Please try again or contact your administrator."
     }
   },
-  "authMfa": {},
+  "authMfa": {
+    "challenge": {
+      "title": "Two-step verification",
+      "description": "Enter the 6-digit code from your authenticator app.",
+      "recoveryDescription": "Enter one of your recovery codes. Each code works once.",
+      "codeLabel": "Authentication code",
+      "recoveryLabel": "Recovery code",
+      "useRecovery": "Use a recovery code instead",
+      "useCode": "Use your authenticator app instead",
+      "submit": "Verify",
+      "verifying": "Verifying…",
+      "invalidCode": "That code did not work. Try again.",
+      "expired": "This sign-in step expired. Sign in again.",
+      "locked": "Too many attempts. Your account is temporarily locked.",
+      "failed": "Verification failed. Please try again.",
+      "back": "Back to sign in"
+    },
+    "enrolment": {
+      "requiredTitle": "Set up two-step verification",
+      "requiredDescription": "Your organization requires two-step verification. Set it up now to finish signing in.",
+      "start": "Start setup",
+      "starting": "Preparing…",
+      "scanQr": "Scan this QR code with your authenticator app, or enter the key below.",
+      "qrLabel": "QR code for your authenticator app",
+      "qrLoading": "Loading QR code…",
+      "secretLabel": "Setup key",
+      "copySecret": "Copy key",
+      "copied": "Copied",
+      "codeLabel": "Code from your app",
+      "confirm": "Confirm and continue",
+      "confirming": "Confirming…"
+    },
+    "recoveryCodes": {
+      "title": "Save your recovery codes",
+      "description": "Use a recovery code if you lose access to your authenticator app. Each code works once. They are shown only now.",
+      "copy": "Copy codes",
+      "download": "Download .txt",
+      "continue": "I saved my codes"
+    },
+    "settings": {
+      "title": "Two-step verification",
+      "description": "Protect your account with codes from an authenticator app.",
+      "statusOn": "On",
+      "statusOff": "Off",
+      "loading": "Loading two-step verification…",
+      "loadFailed": "Could not load two-step verification status.",
+      "unavailable": "Two-step verification is managed outside Rudix for this account.",
+      "enable": "Set up two-step verification",
+      "passwordPrompt": "Confirm your password to continue.",
+      "passwordLabel": "Current password",
+      "continue": "Continue",
+      "cancel": "Cancel",
+      "remaining": "{count} recovery codes left",
+      "enabledSince": "On since {date}",
+      "regenerate": "New recovery codes",
+      "disable": "Turn off",
+      "disableConfirm": "Turn off two-step verification for your account?",
+      "disabled": "Two-step verification is off.",
+      "requiredByPolicy": "Your organization requires two-step verification, so it cannot be turned off.",
+      "invalidPassword": "Password is incorrect.",
+      "failed": "That did not work. Please try again."
+    },
+    "stepUp": {
+      "title": "Confirm it is you",
+      "description": "This action needs a fresh code from your authenticator app.",
+      "codeLabel": "Authentication code",
+      "recoveryLabel": "Recovery code",
+      "useRecovery": "Use a recovery code",
+      "useCode": "Use your authenticator app",
+      "confirm": "Confirm",
+      "confirming": "Confirming…",
+      "cancel": "Cancel",
+      "invalidCode": "That code did not work. Try again.",
+      "requiresMfa": "Set up two-step verification in your security settings to perform this action."
+    },
+    "banner": {
+      "title": "Two-step verification required",
+      "description": "Your organization requires two-step verification. Set it up before {date} to keep access.",
+      "action": "Set it up"
+    },
+    "policy": {
+      "graceLabel": "Grace period (days)",
+      "graceHint": "Members without two-step verification can still sign in for this many days.",
+      "enrolFirst": "Set up two-step verification for yourself before requiring it."
+    },
+    "reset": {
+      "action": "Reset MFA",
+      "title": "Reset two-step verification",
+      "description": "{name} will be signed out everywhere and must set up two-step verification again.",
+      "reasonLabel": "Reason",
+      "confirm": "Reset",
+      "resetting": "Resetting…",
+      "done": "Two-step verification was reset.",
+      "failed": "Could not reset two-step verification.",
+      "cancel": "Cancel"
+    }
+  },
   "validation": {
     "emailRequired": "Email is required",
     "emailInvalid": "Enter a valid email address",

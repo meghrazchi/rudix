@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -134,19 +136,25 @@ function ApiKeyFormPanel({
   const [error, setError] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const createMutation = useMutation({
     mutationFn: () =>
-      createApiKey({
-        name: name.trim(),
-        description: description.trim() || null,
-        scopes: Array.from(selectedScopes),
-      }),
+      runWithStepUp(() =>
+        createApiKey({
+          name: name.trim(),
+          description: description.trim() || null,
+          scopes: Array.from(selectedScopes),
+        }),
+      ),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_API_KEYS });
       onSaved(result);
     },
-    onError: (err) => setError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setError(getApiErrorMessage(err)),
   });
 
   const updateMutation = useMutation({
@@ -425,6 +433,7 @@ export function AdminApiKeysPage() {
   const [rotateResult, setRotateResult] = useState<ApiKeyCreated | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const keysQuery = useQuery({
     queryKey: QUERY_API_KEYS,
@@ -439,11 +448,14 @@ export function AdminApiKeysPage() {
       setRevokeTarget(null);
       setRevokeError(null);
     },
-    onError: (err) => setRevokeError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setRevokeError(getApiErrorMessage(err)),
   });
 
   const rotateMutation = useMutation({
-    mutationFn: (keyId: string) => rotateApiKey(keyId),
+    mutationFn: (keyId: string) => runWithStepUp(() => rotateApiKey(keyId)),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_API_KEYS });
       setRotateResult(result);

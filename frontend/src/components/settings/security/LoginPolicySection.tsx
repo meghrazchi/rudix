@@ -17,6 +17,8 @@ import {
   updateLoginPolicy,
 } from "@/lib/api/security";
 import { queryKeys } from "@/lib/api/query";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import {
   fromList,
   toList,
@@ -51,6 +53,7 @@ export function LoginPolicySection({
     ssoRequired: false,
     inviteOnly: false,
     mfaRequired: false,
+    mfaGraceDays: "7",
   };
 
   const loginPolicyForm = useForm<LoginPolicyFormValues>({
@@ -75,20 +78,27 @@ export function LoginPolicySection({
       ssoRequired: loginPolicyQuery.data.sso_required,
       inviteOnly: loginPolicyQuery.data.invite_only,
       mfaRequired: loginPolicyQuery.data.mfa_required,
+      mfaGraceDays: String(loginPolicyQuery.data.mfa_grace_period_days),
     });
   }, [loginPolicyQuery.data, loginPolicyForm]);
 
+  const tMfa = useTranslations("authMfa");
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+
   const loginPolicySaveMutation = useMutation({
     mutationFn: (values: LoginPolicyFormValues) =>
-      updateLoginPolicy({
-        domain_allowlist: toList(values.domainAllowlist),
-        session_timeout_hours: values.sessionTimeoutHours
-          ? Number(values.sessionTimeoutHours)
-          : null,
-        sso_required: values.ssoRequired,
-        invite_only: values.inviteOnly,
-        mfa_required: values.mfaRequired,
-      }),
+      runWithStepUp(() =>
+        updateLoginPolicy({
+          domain_allowlist: toList(values.domainAllowlist),
+          session_timeout_hours: values.sessionTimeoutHours
+            ? Number(values.sessionTimeoutHours)
+            : null,
+          sso_required: values.ssoRequired,
+          invite_only: values.inviteOnly,
+          mfa_required: values.mfaRequired,
+          mfa_grace_period_days: Math.min(90, Number(values.mfaGraceDays)),
+        }),
+      ),
     onSuccess: () => {
       setLoginPolicySaveState({
         tone: "success",
@@ -96,9 +106,13 @@ export function LoginPolicySection({
       });
     },
     onError: (error) => {
+      if (isStepUpCancelledError(error)) return;
       setLoginPolicySaveState({
         tone: "error",
-        message: getApiErrorMessage(error),
+        message:
+          isApiClientError(error) && error.code === "enrol_before_requiring"
+            ? tMfa("policy.enrolFirst")
+            : getApiErrorMessage(error),
       });
     },
   });
@@ -286,6 +300,24 @@ export function LoginPolicySection({
                 }
               />
             </div>
+
+            <div className="space-y-1">
+              <FieldLabel htmlFor="sec-mfa-grace-days">
+                {tMfa("policy.graceLabel")}
+              </FieldLabel>
+              <input
+                id="sec-mfa-grace-days"
+                type="number"
+                min={0}
+                max={90}
+                inputMode="numeric"
+                {...loginPolicyForm.register("mfaGraceDays")}
+                className="w-32 rounded-xl border border-[#c7c4d8] bg-[#fcf8ff] px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+              />
+              <p className="text-xs text-[#777587]">
+                {tMfa("policy.graceHint")}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3">
@@ -305,6 +337,7 @@ export function LoginPolicySection({
           </div>
         </div>
       )}
+      {stepUpDialog}
     </section>
   );
 }

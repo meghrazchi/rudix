@@ -38,6 +38,8 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "analytics": "internal",
     "auth": "internal",
     "auth-account": "internal",
+    # 0.9.0 (A2, R09-02): MFA enrolment, challenge, and step-up; used by the web app.
+    "auth-mfa": "internal",
     "billing": "internal",
     "bots": "internal",
     "chat": "internal",

@@ -26,6 +26,7 @@ export type LoginErrorKind =
   | "invalid_credentials"
   | "locked_account"
   | "email_not_verified"
+  | "mfa_required"
   | "network_failure"
   | "not_configured"
   | "unknown";
@@ -68,7 +69,32 @@ type AuthLoginResponse = {
   organizationId?: string | null;
   organization_name?: string | null;
   organizationName?: string | null;
+  // 0.9.0 (R09-02): the login response is a union on mfa_required.
+  mfa_required?: boolean | null;
+  challenge_token?: string | null;
+  methods?: string[] | null;
+  expires_in?: number | null;
+  enrolment_required?: boolean | null;
+  mfa_enrolment_due_at?: string | null;
 };
+
+/** Second step of a password login that needs MFA (0.9.0, R09-02). */
+export type MfaLoginChallenge = {
+  challengeToken: string;
+  methods: Array<"totp" | "recovery_code">;
+  expiresIn: number;
+  /** The organisation requires MFA and the user has no factor yet. */
+  enrolmentRequired: boolean;
+  email: string;
+};
+
+export type LoginOutcome =
+  | {
+      kind: "session";
+      session: AuthenticatedSession;
+      mfaEnrolmentDueAt: string | null;
+    }
+  | { kind: "mfa"; challenge: MfaLoginChallenge };
 
 function trimToNull(value: string | null | undefined): string | null {
   if (!value) {
@@ -165,7 +191,7 @@ export function getAuthClientConfig(): AuthClientConfig {
   };
 }
 
-function responseToSession(
+export function responseToSession(
   response: AuthLoginResponse,
   email: string,
   config: AuthClientConfig,
@@ -275,9 +301,32 @@ function toLoginFlowError(error: unknown): LoginFlowError {
   return new LoginFlowError("unknown", "Sign-in failed. Please try again.");
 }
 
-export async function startLoginSession(
+function toChallenge(
+  response: AuthLoginResponse,
+  email: string,
+): MfaLoginChallenge | null {
+  const token = trimToNull(response.challenge_token);
+  if (response.mfa_required !== true || !token) {
+    return null;
+  }
+  const methods = (response.methods ?? ["totp", "recovery_code"]).filter(
+    (method): method is "totp" | "recovery_code" =>
+      method === "totp" || method === "recovery_code",
+  );
+  return {
+    challengeToken: token,
+    methods,
+    expiresIn:
+      typeof response.expires_in === "number" ? response.expires_in : 0,
+    enrolmentRequired: response.enrolment_required === true,
+    email,
+  };
+}
+
+/** Password login; a user with a factor (or an MFA policy) gets a challenge. */
+export async function startLogin(
   values: LoginFormValues,
-): Promise<AuthenticatedSession> {
+): Promise<LoginOutcome> {
   const parsed = loginFormSchema.parse(values);
   const config = getAuthClientConfig();
 
@@ -295,9 +344,17 @@ export async function startLoginSession(
         retry: false,
       });
 
+      const challenge = toChallenge(response, parsed.email);
+      if (challenge) {
+        return { kind: "mfa", challenge };
+      }
       const session = responseToSession(response, parsed.email, config);
       ensureSessionHasAccessToken(session, config);
-      return session;
+      return {
+        kind: "session",
+        session,
+        mfaEnrolmentDueAt: trimToNull(response.mfa_enrolment_due_at),
+      };
     } catch (error) {
       throw toLoginFlowError(error);
     }
@@ -326,6 +383,34 @@ export async function startLoginSession(
   }
 
   const session = buildLocalSession(parsed.email, config);
+  ensureSessionHasAccessToken(session, config);
+  return { kind: "session", session, mfaEnrolmentDueAt: null };
+}
+
+/**
+ * Password login that must end in a session (kept for existing callers): a
+ * second-factor challenge is reported as LoginFlowError("mfa_required").
+ */
+export async function startLoginSession(
+  values: LoginFormValues,
+): Promise<AuthenticatedSession> {
+  const outcome = await startLogin(values);
+  if (outcome.kind === "mfa") {
+    throw new LoginFlowError(
+      "mfa_required",
+      "Enter the code from your authenticator app to finish signing in.",
+    );
+  }
+  return outcome.session;
+}
+
+/** Session from an MFA verify or enrolment response (same shape as login). */
+export function sessionFromMfaResponse(
+  response: AuthLoginResponse,
+  email: string,
+): AuthenticatedSession {
+  const config = getAuthClientConfig();
+  const session = responseToSession(response, email, config);
   ensureSessionHasAccessToken(session, config);
   return session;
 }

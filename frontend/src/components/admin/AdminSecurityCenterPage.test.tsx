@@ -88,6 +88,8 @@ const LOGIN_POLICY_FIXTURE: LoginPolicy = {
   sso_required: false,
   invite_only: true,
   mfa_required: false,
+  mfa_grace_period_days: 7,
+  mfa_required_since: null,
 };
 
 const POSTURE_FIXTURE: SecurityPosture = {

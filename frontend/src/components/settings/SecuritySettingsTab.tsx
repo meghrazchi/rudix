@@ -10,6 +10,7 @@ import {
 import { AuthDiagnosticsSection } from "@/components/settings/security/AuthDiagnosticsSection";
 import { ActiveSessionsSection } from "@/components/settings/security/ActiveSessionsSection";
 import { LoginPolicySection } from "@/components/settings/security/LoginPolicySection";
+import { MfaSection } from "@/components/settings/security/MfaSection";
 import { RoleAccessSection } from "@/components/settings/security/RoleAccessSection";
 import { RateLimitsSection } from "@/components/settings/security/RateLimitsSection";
 import { AiPostureSection } from "@/components/settings/security/AiPostureSection";
@@ -47,6 +48,7 @@ export function SecuritySettingsTab() {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-8">
         <AuthDiagnosticsSection session={session} />
+        <MfaSection />
         <ActiveSessionsSection capabilities={capabilities} />
         <LoginPolicySection
           capabilities={capabilities}

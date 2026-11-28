@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -77,6 +79,7 @@ export function AdminSSOPage() {
   const t = useTranslations("adminSso");
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
   const role = state.session?.role;
   const isAdmin = canViewAdminUsage(role);
   const isOwner = role === "owner";
@@ -98,25 +101,28 @@ export function AdminSSOPage() {
   });
 
   const upsertMutation = useMutation({
-    mutationFn: (payload: UpsertSSOConfigRequest) => upsertSSOConfig(payload),
+    mutationFn: (payload: UpsertSSOConfigRequest) =>
+      runWithStepUp(() => upsertSSOConfig(payload)),
     onSuccess: (updated) => {
       queryClient.setQueryData(ssoKey, updated);
       setDraft(null);
       setSubmitError(null);
     },
     onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
       setSubmitError(getFallbackErrorMessage(err, t("errors.saveFailed")));
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteSSOConfig,
+    mutationFn: () => runWithStepUp(() => deleteSSOConfig()),
     onSuccess: () => {
       queryClient.setQueryData(ssoKey, null);
       setShowDeleteConfirm(false);
       setDraft(null);
     },
     onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
       setSubmitError(getFallbackErrorMessage(err, t("errors.removeFailed")));
     },
   });

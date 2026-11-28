@@ -96,7 +96,11 @@ describe("no access token in localStorage (R07-09)", () => {
   });
 
   it("login keeps the token in memory only", async () => {
-    vi.spyOn(authLogin, "startLoginSession").mockResolvedValueOnce(session);
+    vi.spyOn(authLogin, "startLogin").mockResolvedValueOnce({
+      kind: "session",
+      session,
+      mfaEnrolmentDueAt: null,
+    });
     const { default: LoginPage } =
       await import("@/app/[locale]/(public)/login/page");
 

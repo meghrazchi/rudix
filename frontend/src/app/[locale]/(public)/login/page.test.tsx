@@ -76,7 +76,7 @@ describe("LoginPage", () => {
   });
 
   it("shows validation errors when email/password are invalid", async () => {
-    const startSpy = vi.spyOn(authLogin, "startLoginSession");
+    const startSpy = vi.spyOn(authLogin, "startLogin");
     render(<LoginPage />);
 
     await userEvent.type(screen.getByLabelText("Email"), "invalid-email");
@@ -102,7 +102,11 @@ describe("LoginPage", () => {
       accessToken: "token-1",
     };
 
-    vi.spyOn(authLogin, "startLoginSession").mockResolvedValueOnce(session);
+    vi.spyOn(authLogin, "startLogin").mockResolvedValueOnce({
+      kind: "session",
+      session,
+      mfaEnrolmentDueAt: null,
+    });
 
     render(<LoginPage />);
 
@@ -111,7 +115,7 @@ describe("LoginPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
-      expect(authLogin.startLoginSession).toHaveBeenCalledWith({
+      expect(authLogin.startLogin).toHaveBeenCalledWith({
         email: "user@example.com",
         password: "password123",
       });
@@ -121,7 +125,7 @@ describe("LoginPage", () => {
   });
 
   it("shows safe error message for failed sign-in", async () => {
-    vi.spyOn(authLogin, "startLoginSession").mockRejectedValueOnce(
+    vi.spyOn(authLogin, "startLogin").mockRejectedValueOnce(
       new authLogin.LoginFlowError(
         "invalid_credentials",
         "Invalid email or password.",
@@ -236,7 +240,7 @@ describe("LoginPage", () => {
   });
 
   it("offers a new confirmation link on email_not_verified", async () => {
-    vi.spyOn(authLogin, "startLoginSession").mockRejectedValueOnce(
+    vi.spyOn(authLogin, "startLogin").mockRejectedValueOnce(
       new authLogin.LoginFlowError(
         "email_not_verified",
         "Confirm your email address before signing in.",

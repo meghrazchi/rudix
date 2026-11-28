@@ -665,6 +665,8 @@ export const mockLoginPolicy: LoginPolicy = {
   sso_required: false,
   invite_only: true,
   mfa_required: false,
+  mfa_grace_period_days: 7,
+  mfa_required_since: null,
 };
 
 export const mockSecurityPosture: SecurityPosture = {

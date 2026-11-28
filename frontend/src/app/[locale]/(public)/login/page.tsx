@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,14 +16,25 @@ import {
   getLoginProviderLabel,
   getSsoStartHref,
   loginFormSchema,
-  startLoginSession,
+  startLogin,
   type LoginFormValues,
+  type MfaLoginChallenge,
   type LoginFlowError,
   type SSODiscoveryState,
 } from "@/lib/auth-login";
-import { getAuthBoundaryMessageKey } from "@/lib/auth-session";
+import {
+  getAuthBoundaryMessageKey,
+  type AuthenticatedSession,
+} from "@/lib/auth-session";
 import { resolveAuthenticatedNavigationTarget } from "@/lib/app-routes";
 import { useAuthSession } from "@/lib/use-auth-session";
+
+// 0.9.0 (R09-02): the second step loads only when login asks for it.
+const MfaLoginStep = lazy(() =>
+  import("@/components/auth/MfaLoginStep").then((module) => ({
+    default: module.MfaLoginStep,
+  })),
+);
 
 function isEmailNotVerified(error: unknown): boolean {
   return (
@@ -93,6 +104,9 @@ function LoginPageContent() {
   const [ssoDiscovery, setSsoDiscovery] = useState<SSODiscoveryState>({
     status: "idle",
   });
+  const [mfaChallenge, setMfaChallenge] = useState<MfaLoginChallenge | null>(
+    null,
+  );
 
   // No defaultValues: react-hook-form then reads each input's current value
   // when it registers, so text typed into the server-rendered form before
@@ -139,9 +153,12 @@ function LoginPageContent() {
     setResendStatus("idle");
 
     try {
-      const session = await startLoginSession(values);
-      setAuthenticatedSession(session);
-      router.replace(resolveAuthenticatedNavigationTarget(nextPath, session));
+      const outcome = await startLogin(values);
+      if (outcome.kind === "mfa") {
+        setMfaChallenge(outcome.challenge);
+        return;
+      }
+      completeSignIn(outcome.session);
     } catch (error) {
       if (isEmailNotVerified(error)) {
         setUnverifiedEmail(values.email);
@@ -149,6 +166,11 @@ function LoginPageContent() {
       }
       setSubmissionError(safeErrorMessage(error, t("signInFailed")));
     }
+  }
+
+  function completeSignIn(session: AuthenticatedSession) {
+    setAuthenticatedSession(session);
+    router.replace(resolveAuthenticatedNavigationTarget(nextPath, session));
   }
 
   async function handleResendVerification() {
@@ -210,145 +232,165 @@ function LoginPageContent() {
           </p>
         ) : null}
 
-        <form
-          className="space-y-4"
-          onSubmit={form.handleSubmit(onSubmit)}
-          noValidate
-        >
-          <label className="block" htmlFor="email">
-            <span className="text-site-ink-muted mb-1 block text-xs font-medium">
-              {t("email")}
-            </span>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              {...form.register("email")}
-              onBlur={handleEmailBlur}
-              className="border-site-border ring-site-accent/20 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring"
-            />
-          </label>
-          {form.formState.errors.email?.message ? (
-            <p
-              role="alert"
-              className="text-xs text-rose-700 dark:text-rose-300"
-            >
-              {form.formState.errors.email.message}
-            </p>
-          ) : null}
-
-          {ssoDiscovery.status === "found" ? (
-            <div className="border-site-accent/25 bg-site-accent-soft text-site-accent-ink rounded-lg border px-3 py-2.5 text-sm">
-              <p className="font-semibold">
-                {t("ssoAvailableFor", { domain: ssoDiscovery.domain })}
+        {mfaChallenge ? (
+          <Suspense
+            fallback={
+              <p className="text-site-ink-muted text-sm">
+                {t("loadingSignIn")}
               </p>
-              <p className="text-site-accent-ink mt-0.5 text-xs">
-                {t("ssoDescription")}
-              </p>
-              <button
-                type="button"
-                onClick={() => window.location.assign(ssoDiscovery.redirectUrl)}
-                className="bg-site-accent text-site-on-accent hover:bg-site-accent-hover mt-2 rounded-full px-3 py-1.5 text-xs font-semibold transition"
-              >
-                {t("continueWithSso")}
-              </button>
-            </div>
-          ) : null}
-
-          <label className="block" htmlFor="password">
-            <span className="text-site-ink-muted mb-1 block text-xs font-medium">
-              {t("password")}
-            </span>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              {...form.register("password")}
-              className="border-site-border ring-site-accent/20 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring"
+            }
+          >
+            <MfaLoginStep
+              challenge={mfaChallenge}
+              onSession={completeSignIn}
+              onRestart={() => setMfaChallenge(null)}
             />
-          </label>
-          {form.formState.errors.password?.message ? (
-            <p
-              role="alert"
-              className="text-xs text-rose-700 dark:text-rose-300"
-            >
-              {form.formState.errors.password.message}
-            </p>
-          ) : null}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {forgotPasswordHref ? (
-              <a
-                href={forgotPasswordHref}
-                className="text-site-ink-muted decoration-site-ink-subtle text-sm font-semibold underline"
+          </Suspense>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={form.handleSubmit(onSubmit)}
+            noValidate
+          >
+            <label className="block" htmlFor="email">
+              <span className="text-site-ink-muted mb-1 block text-xs font-medium">
+                {t("email")}
+              </span>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                {...form.register("email")}
+                onBlur={handleEmailBlur}
+                className="border-site-border ring-site-accent/20 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring"
+              />
+            </label>
+            {form.formState.errors.email?.message ? (
+              <p
+                role="alert"
+                className="text-xs text-rose-700 dark:text-rose-300"
               >
-                {t("forgotPassword")}
-              </a>
-            ) : (
-              <Link
-                href={FORGOT_PASSWORD_PATH}
-                className="text-site-ink-muted decoration-site-ink-subtle cursor-pointer text-sm font-semibold underline"
-              >
-                {t("forgotPassword")}
-              </Link>
-            )}
-            <Link
-              href="/"
-              className="text-site-ink-muted decoration-site-ink-subtle cursor-pointer text-sm font-semibold underline"
-            >
-              {t("backToHome")}
-            </Link>
-          </div>
+                {form.formState.errors.email.message}
+              </p>
+            ) : null}
 
-          {/* No self-registration: accounts come from admin invitations, SCIM, or SSO. */}
-          <p className="text-site-ink-muted text-sm leading-6">
-            {t("noAccountHint")}
-          </p>
-
-          {unverifiedEmail ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
-            >
-              <p>{t("login.emailNotVerified")}</p>
-              {resendStatus === "sent" ? (
-                <p className="mt-2 font-semibold" role="status">
-                  {t("login.verificationSent")}
+            {ssoDiscovery.status === "found" ? (
+              <div className="border-site-accent/25 bg-site-accent-soft text-site-accent-ink rounded-lg border px-3 py-2.5 text-sm">
+                <p className="font-semibold">
+                  {t("ssoAvailableFor", { domain: ssoDiscovery.domain })}
                 </p>
-              ) : (
+                <p className="text-site-accent-ink mt-0.5 text-xs">
+                  {t("ssoDescription")}
+                </p>
                 <button
                   type="button"
-                  onClick={handleResendVerification}
-                  disabled={resendStatus === "sending"}
-                  className="mt-2 cursor-pointer font-semibold underline disabled:opacity-60"
+                  onClick={() =>
+                    window.location.assign(ssoDiscovery.redirectUrl)
+                  }
+                  className="bg-site-accent text-site-on-accent hover:bg-site-accent-hover mt-2 rounded-full px-3 py-1.5 text-xs font-semibold transition"
                 >
-                  {resendStatus === "sending"
-                    ? t("login.resendingVerification")
-                    : t("login.resendVerification")}
+                  {t("continueWithSso")}
                 </button>
+              </div>
+            ) : null}
+
+            <label className="block" htmlFor="password">
+              <span className="text-site-ink-muted mb-1 block text-xs font-medium">
+                {t("password")}
+              </span>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                {...form.register("password")}
+                className="border-site-border ring-site-accent/20 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring"
+              />
+            </label>
+            {form.formState.errors.password?.message ? (
+              <p
+                role="alert"
+                className="text-xs text-rose-700 dark:text-rose-300"
+              >
+                {form.formState.errors.password.message}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {forgotPasswordHref ? (
+                <a
+                  href={forgotPasswordHref}
+                  className="text-site-ink-muted decoration-site-ink-subtle text-sm font-semibold underline"
+                >
+                  {t("forgotPassword")}
+                </a>
+              ) : (
+                <Link
+                  href={FORGOT_PASSWORD_PATH}
+                  className="text-site-ink-muted decoration-site-ink-subtle cursor-pointer text-sm font-semibold underline"
+                >
+                  {t("forgotPassword")}
+                </Link>
               )}
+              <Link
+                href="/"
+                className="text-site-ink-muted decoration-site-ink-subtle cursor-pointer text-sm font-semibold underline"
+              >
+                {t("backToHome")}
+              </Link>
             </div>
-          ) : null}
 
-          {submissionError ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-              {submissionError}
+            {/* No self-registration: accounts come from admin invitations, SCIM, or SSO. */}
+            <p className="text-site-ink-muted text-sm leading-6">
+              {t("noAccountHint")}
             </p>
-          ) : null}
 
-          <button
-            type="submit"
-            disabled={form.formState.isSubmitting || state.status === "loading"}
-            className="bg-site-accent text-site-on-accent hover:bg-site-accent-hover h-10 w-full cursor-pointer rounded-full px-5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {form.formState.isSubmitting ? t("signingIn") : t("signIn")}
-          </button>
-        </form>
+            {unverifiedEmail ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+              >
+                <p>{t("login.emailNotVerified")}</p>
+                {resendStatus === "sent" ? (
+                  <p className="mt-2 font-semibold" role="status">
+                    {t("login.verificationSent")}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendStatus === "sending"}
+                    className="mt-2 cursor-pointer font-semibold underline disabled:opacity-60"
+                  >
+                    {resendStatus === "sending"
+                      ? t("login.resendingVerification")
+                      : t("login.resendVerification")}
+                  </button>
+                )}
+              </div>
+            ) : null}
 
-        {hasSsoEntry ? (
+            {submissionError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                {submissionError}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={
+                form.formState.isSubmitting || state.status === "loading"
+              }
+              className="bg-site-accent text-site-on-accent hover:bg-site-accent-hover h-10 w-full cursor-pointer rounded-full px-5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {form.formState.isSubmitting ? t("signingIn") : t("signIn")}
+            </button>
+          </form>
+        )}
+
+        {hasSsoEntry && !mfaChallenge ? (
           <div className="border-site-border mt-5 border-t pt-5">
             <button
               type="button"

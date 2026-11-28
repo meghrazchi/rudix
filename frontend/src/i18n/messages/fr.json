@@ -301,7 +301,103 @@
       "errorBody": "Veuillez réessayer ou contacter votre administrateur."
     }
   },
-  "authMfa": {},
+  "authMfa": {
+    "challenge": {
+      "title": "Validation en deux étapes",
+      "description": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+      "recoveryDescription": "Saisissez l’un de vos codes de récupération. Chaque code ne fonctionne qu’une fois.",
+      "codeLabel": "Code d’authentification",
+      "recoveryLabel": "Code de récupération",
+      "useRecovery": "Utiliser plutôt un code de récupération",
+      "useCode": "Utiliser plutôt votre application d’authentification",
+      "submit": "Vérifier",
+      "verifying": "Vérification…",
+      "invalidCode": "Ce code n’a pas fonctionné. Réessayez.",
+      "expired": "Cette étape de connexion a expiré. Reconnectez-vous.",
+      "locked": "Trop de tentatives. Votre compte est temporairement verrouillé.",
+      "failed": "La vérification a échoué. Veuillez réessayer.",
+      "back": "Retour à la connexion"
+    },
+    "enrolment": {
+      "requiredTitle": "Configurer la validation en deux étapes",
+      "requiredDescription": "Votre organisation exige la validation en deux étapes. Configurez-la maintenant pour terminer la connexion.",
+      "start": "Commencer la configuration",
+      "starting": "Préparation…",
+      "scanQr": "Scannez ce code QR avec votre application d’authentification ou saisissez la clé ci-dessous.",
+      "qrLabel": "Code QR pour votre application d’authentification",
+      "qrLoading": "Chargement du code QR…",
+      "secretLabel": "Clé de configuration",
+      "copySecret": "Copier la clé",
+      "copied": "Copié",
+      "codeLabel": "Code de votre application",
+      "confirm": "Confirmer et continuer",
+      "confirming": "Confirmation…"
+    },
+    "recoveryCodes": {
+      "title": "Enregistrez vos codes de récupération",
+      "description": "Utilisez un code de récupération si vous perdez l’accès à votre application d’authentification. Chaque code ne fonctionne qu’une fois. Ils ne sont affichés que maintenant.",
+      "copy": "Copier les codes",
+      "download": "Télécharger le .txt",
+      "continue": "J’ai enregistré mes codes"
+    },
+    "settings": {
+      "title": "Validation en deux étapes",
+      "description": "Protégez votre compte avec les codes d’une application d’authentification.",
+      "statusOn": "Activée",
+      "statusOff": "Désactivée",
+      "loading": "Chargement de la validation en deux étapes…",
+      "loadFailed": "Impossible de charger l’état de la validation en deux étapes.",
+      "unavailable": "La validation en deux étapes de ce compte est gérée en dehors de Rudix.",
+      "enable": "Configurer la validation en deux étapes",
+      "passwordPrompt": "Confirmez votre mot de passe pour continuer.",
+      "passwordLabel": "Mot de passe actuel",
+      "continue": "Continuer",
+      "cancel": "Annuler",
+      "remaining": "{count} codes de récupération restants",
+      "enabledSince": "Activée depuis le {date}",
+      "regenerate": "Nouveaux codes de récupération",
+      "disable": "Désactiver",
+      "disableConfirm": "Désactiver la validation en deux étapes pour votre compte ?",
+      "disabled": "La validation en deux étapes est désactivée.",
+      "requiredByPolicy": "Votre organisation exige la validation en deux étapes ; elle ne peut pas être désactivée.",
+      "invalidPassword": "Le mot de passe est incorrect.",
+      "failed": "Cela n’a pas fonctionné. Veuillez réessayer."
+    },
+    "stepUp": {
+      "title": "Confirmez votre identité",
+      "description": "Cette action nécessite un nouveau code de votre application d’authentification.",
+      "codeLabel": "Code d’authentification",
+      "recoveryLabel": "Code de récupération",
+      "useRecovery": "Utiliser un code de récupération",
+      "useCode": "Utiliser votre application d’authentification",
+      "confirm": "Confirmer",
+      "confirming": "Confirmation…",
+      "cancel": "Annuler",
+      "invalidCode": "Ce code n’a pas fonctionné. Réessayez.",
+      "requiresMfa": "Configurez la validation en deux étapes dans vos paramètres de sécurité pour effectuer cette action."
+    },
+    "banner": {
+      "title": "Validation en deux étapes requise",
+      "description": "Votre organisation exige la validation en deux étapes. Configurez-la avant le {date} pour conserver l’accès.",
+      "action": "La configurer"
+    },
+    "policy": {
+      "graceLabel": "Délai de grâce (jours)",
+      "graceHint": "Les membres sans validation en deux étapes peuvent encore se connecter pendant ce nombre de jours.",
+      "enrolFirst": "Configurez d’abord la validation en deux étapes pour vous-même avant de l’exiger."
+    },
+    "reset": {
+      "action": "Réinitialiser la MFA",
+      "title": "Réinitialiser la validation en deux étapes",
+      "description": "{name} sera déconnecté partout et devra configurer à nouveau la validation en deux étapes.",
+      "reasonLabel": "Motif",
+      "confirm": "Réinitialiser",
+      "resetting": "Réinitialisation…",
+      "done": "La validation en deux étapes a été réinitialisée.",
+      "failed": "Impossible de réinitialiser la validation en deux étapes.",
+      "cancel": "Annuler"
+    }
+  },
   "validation": {
     "emailRequired": "L’e-mail est requis",
     "emailInvalid": "Saisissez une adresse e-mail valide",

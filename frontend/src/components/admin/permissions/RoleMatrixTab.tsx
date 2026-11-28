@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -25,6 +27,8 @@ import {
 export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
   const t = useTranslations("adminPermissions");
   const queryClient = useQueryClient();
+  // 0.9.0 (R09-02): role-matrix writes may need a step-up.
+  const { runWithStepUp } = useStepUp();
   const { data, isLoading, error } = useQuery({
     queryKey: queryKeys.adminPermissions.roleMatrix,
     queryFn: getRoleMatrix,
@@ -39,7 +43,7 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
 
   const saveMutation = useMutation({
     mutationFn: ({ role, perms }: { role: string; perms: string[] }) =>
-      updateRolePermissions(role, perms),
+      runWithStepUp(() => updateRolePermissions(role, perms)),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.adminPermissions.roleMatrix,
@@ -49,6 +53,10 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
       setConfirmRole(null);
     },
     onError: (err) => {
+      if (isStepUpCancelledError(err)) {
+        setConfirmRole(null);
+        return;
+      }
       setEditError(getApiErrorMessage(err));
       setConfirmRole(null);
     },

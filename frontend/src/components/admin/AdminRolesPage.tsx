@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -212,34 +214,45 @@ function RoleFormPanel({
   const [error, setError] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
   const createMutation = useMutation({
     mutationFn: () =>
-      createCustomRole({
-        name: name.trim(),
-        description: description.trim() || null,
-        base_role: baseRole || null,
-        permissions: Array.from(selectedPerms),
-      }),
+      runWithStepUp(() =>
+        createCustomRole({
+          name: name.trim(),
+          description: description.trim() || null,
+          base_role: baseRole || null,
+          permissions: Array.from(selectedPerms),
+        }),
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_ROLES });
       onSaved();
     },
-    onError: (err) => setError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setError(getApiErrorMessage(err)),
   });
 
   const updateMutation = useMutation({
     mutationFn: () =>
-      updateCustomRole(existingRole!.id, {
-        name: name.trim(),
-        description: description.trim() || null,
-        base_role: baseRole || null,
-        permissions: Array.from(selectedPerms),
-      }),
+      runWithStepUp(() =>
+        updateCustomRole(existingRole!.id, {
+          name: name.trim(),
+          description: description.trim() || null,
+          base_role: baseRole || null,
+          permissions: Array.from(selectedPerms),
+        }),
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_ROLES });
       onSaved();
     },
-    onError: (err) => setError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setError(getApiErrorMessage(err)),
   });
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -466,6 +479,7 @@ export function AdminRolesPage() {
   const [forbiddenRequestId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const rolesQuery = useQuery({
     queryKey: QUERY_ROLES,
@@ -480,13 +494,17 @@ export function AdminRolesPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (roleId: string) => deleteCustomRole(roleId),
+    mutationFn: (roleId: string) =>
+      runWithStepUp(() => deleteCustomRole(roleId)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_ROLES });
       setDeleteTarget(null);
       setDeleteError(null);
     },
-    onError: (err) => setDeleteError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setDeleteError(getApiErrorMessage(err)),
   });
 
   if (!canView) {

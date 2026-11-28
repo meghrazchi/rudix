@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -57,9 +57,10 @@ class AuthMfaChallengeResponse(BaseModel):
     enrolment_required: bool = False
 
 
-AuthLoginResponse = Annotated[
-    AuthSessionResponse | AuthMfaChallengeResponse, Field(discriminator="mfa_required")
-]
+# Discriminated by the ``mfa_required`` literal (false: session, true: challenge). No OpenAPI
+# ``discriminator`` mapping: its keys are strings ("true"/"false"), which generated clients
+# would type as strings while the body carries booleans.
+AuthLoginResponse = AuthSessionResponse | AuthMfaChallengeResponse
 
 
 class AuthRefreshResponse(BaseModel):

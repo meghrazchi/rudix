@@ -301,7 +301,103 @@
       "errorBody": "Bitte versuchen Sie es erneut oder wenden Sie sich an Ihre Administration."
     }
   },
-  "authMfa": {},
+  "authMfa": {
+    "challenge": {
+      "title": "Bestätigung in zwei Schritten",
+      "description": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.",
+      "recoveryDescription": "Geben Sie einen Ihrer Wiederherstellungscodes ein. Jeder Code funktioniert nur einmal.",
+      "codeLabel": "Authentifizierungscode",
+      "recoveryLabel": "Wiederherstellungscode",
+      "useRecovery": "Stattdessen einen Wiederherstellungscode verwenden",
+      "useCode": "Stattdessen die Authenticator-App verwenden",
+      "submit": "Bestätigen",
+      "verifying": "Wird geprüft…",
+      "invalidCode": "Dieser Code hat nicht funktioniert. Versuchen Sie es erneut.",
+      "expired": "Dieser Anmeldeschritt ist abgelaufen. Melden Sie sich erneut an.",
+      "locked": "Zu viele Versuche. Ihr Konto ist vorübergehend gesperrt.",
+      "failed": "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "back": "Zurück zur Anmeldung"
+    },
+    "enrolment": {
+      "requiredTitle": "Bestätigung in zwei Schritten einrichten",
+      "requiredDescription": "Ihre Organisation verlangt die Bestätigung in zwei Schritten. Richten Sie sie jetzt ein, um die Anmeldung abzuschließen.",
+      "start": "Einrichtung starten",
+      "starting": "Wird vorbereitet…",
+      "scanQr": "Scannen Sie diesen QR-Code mit Ihrer Authenticator-App oder geben Sie den Schlüssel unten ein.",
+      "qrLabel": "QR-Code für Ihre Authenticator-App",
+      "qrLoading": "QR-Code wird geladen…",
+      "secretLabel": "Einrichtungsschlüssel",
+      "copySecret": "Schlüssel kopieren",
+      "copied": "Kopiert",
+      "codeLabel": "Code aus Ihrer App",
+      "confirm": "Bestätigen und fortfahren",
+      "confirming": "Wird bestätigt…"
+    },
+    "recoveryCodes": {
+      "title": "Wiederherstellungscodes speichern",
+      "description": "Verwenden Sie einen Wiederherstellungscode, wenn Sie keinen Zugriff auf Ihre Authenticator-App haben. Jeder Code funktioniert nur einmal. Sie werden nur jetzt angezeigt.",
+      "copy": "Codes kopieren",
+      "download": ".txt herunterladen",
+      "continue": "Ich habe meine Codes gespeichert"
+    },
+    "settings": {
+      "title": "Bestätigung in zwei Schritten",
+      "description": "Schützen Sie Ihr Konto mit Codes aus einer Authenticator-App.",
+      "statusOn": "An",
+      "statusOff": "Aus",
+      "loading": "Bestätigung in zwei Schritten wird geladen…",
+      "loadFailed": "Der Status konnte nicht geladen werden.",
+      "unavailable": "Die Bestätigung in zwei Schritten wird für dieses Konto außerhalb von Rudix verwaltet.",
+      "enable": "Bestätigung in zwei Schritten einrichten",
+      "passwordPrompt": "Bestätigen Sie Ihr Passwort, um fortzufahren.",
+      "passwordLabel": "Aktuelles Passwort",
+      "continue": "Weiter",
+      "cancel": "Abbrechen",
+      "remaining": "{count} Wiederherstellungscodes übrig",
+      "enabledSince": "Aktiv seit {date}",
+      "regenerate": "Neue Wiederherstellungscodes",
+      "disable": "Ausschalten",
+      "disableConfirm": "Bestätigung in zwei Schritten für Ihr Konto ausschalten?",
+      "disabled": "Die Bestätigung in zwei Schritten ist ausgeschaltet.",
+      "requiredByPolicy": "Ihre Organisation verlangt die Bestätigung in zwei Schritten, daher kann sie nicht ausgeschaltet werden.",
+      "invalidPassword": "Das Passwort ist falsch.",
+      "failed": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut."
+    },
+    "stepUp": {
+      "title": "Bestätigen Sie, dass Sie es sind",
+      "description": "Für diese Aktion wird ein neuer Code aus Ihrer Authenticator-App benötigt.",
+      "codeLabel": "Authentifizierungscode",
+      "recoveryLabel": "Wiederherstellungscode",
+      "useRecovery": "Wiederherstellungscode verwenden",
+      "useCode": "Authenticator-App verwenden",
+      "confirm": "Bestätigen",
+      "confirming": "Wird bestätigt…",
+      "cancel": "Abbrechen",
+      "invalidCode": "Dieser Code hat nicht funktioniert. Versuchen Sie es erneut.",
+      "requiresMfa": "Richten Sie in Ihren Sicherheitseinstellungen die Bestätigung in zwei Schritten ein, um diese Aktion auszuführen."
+    },
+    "banner": {
+      "title": "Bestätigung in zwei Schritten erforderlich",
+      "description": "Ihre Organisation verlangt die Bestätigung in zwei Schritten. Richten Sie sie vor dem {date} ein, um den Zugriff zu behalten.",
+      "action": "Jetzt einrichten"
+    },
+    "policy": {
+      "graceLabel": "Übergangsfrist (Tage)",
+      "graceHint": "Mitglieder ohne Bestätigung in zwei Schritten können sich so viele Tage weiter anmelden.",
+      "enrolFirst": "Richten Sie die Bestätigung in zwei Schritten zuerst für sich selbst ein."
+    },
+    "reset": {
+      "action": "MFA zurücksetzen",
+      "title": "Bestätigung in zwei Schritten zurücksetzen",
+      "description": "{name} wird überall abgemeldet und muss die Bestätigung in zwei Schritten neu einrichten.",
+      "reasonLabel": "Grund",
+      "confirm": "Zurücksetzen",
+      "resetting": "Wird zurückgesetzt…",
+      "done": "Die Bestätigung in zwei Schritten wurde zurückgesetzt.",
+      "failed": "Die Bestätigung in zwei Schritten konnte nicht zurückgesetzt werden.",
+      "cancel": "Abbrechen"
+    }
+  },
   "validation": {
     "emailRequired": "E-Mail ist erforderlich",
     "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein",

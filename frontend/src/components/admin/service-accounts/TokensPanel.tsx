@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   listTokens,
@@ -33,6 +34,7 @@ export function TokensPanel({
   );
   const [revokeError, setRevokeError] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const tokensQuery = useQuery({
     queryKey: queryKeys.adminServiceAccounts.tokens(account.id),
@@ -52,7 +54,8 @@ export function TokensPanel({
   });
 
   const rotateMutation = useMutation({
-    mutationFn: (tokenId: string) => rotateToken(account.id, tokenId),
+    mutationFn: (tokenId: string) =>
+      runWithStepUp(() => rotateToken(account.id, tokenId)),
     onSuccess: (result) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.adminServiceAccounts.tokens(account.id),

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createToken,
@@ -22,16 +24,21 @@ export function TokenFormPanel({
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const createMutation = useMutation({
-    mutationFn: () => createToken(account.id, { name: name.trim() }),
+    mutationFn: () =>
+      runWithStepUp(() => createToken(account.id, { name: name.trim() })),
     onSuccess: (result) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.adminServiceAccounts.tokens(account.id),
       });
       onCreated(result);
     },
-    onError: (err) => setError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setError(getApiErrorMessage(err)),
   });
 
   function handleSubmit(e: FormEvent) {

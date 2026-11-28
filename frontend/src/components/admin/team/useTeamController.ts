@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { resetTeamMemberMfa } from "@/lib/api/mfa";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -25,9 +28,14 @@ import { queryKeys } from "@/lib/api/query";
 
 export function useTeamController() {
   const t = useTranslations("adminTeam");
+  const tMfa = useTranslations("authMfa");
   const locale = useLocale();
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
+  // 0.9.0 (R09-02): role changes and MFA resets may need a step-up.
+  const { runWithStepUp } = useStepUp();
+  const [resetMfaMember, setResetMfaMember] = useState<TeamMember | null>(null);
+  const [resetMfaError, setResetMfaError] = useState<string | null>(null);
 
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,6 +58,8 @@ export function useTeamController() {
 
   const role = state.session?.role;
   const isAdmin = role === "owner" || role === "admin";
+  // Only owners may reset another member's MFA (the action stays hidden).
+  const isOwner = role === "owner";
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -101,15 +111,31 @@ export function useTeamController() {
     }: {
       memberId: string;
       role: TeamInviteRole;
-    }) => updateTeamMemberRole(memberId, { role }),
+    }) => runWithStepUp(() => updateTeamMemberRole(memberId, { role })),
     onSuccess: async () => {
       setToast({ tone: "success", message: t("toasts.roleUpdated") });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminTeam.membersAll,
       });
     },
-    onError: (err) =>
-      setToast({ tone: "error", message: getApiErrorMessage(err) }),
+    onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
+      setToast({ tone: "error", message: getApiErrorMessage(err) });
+    },
+  });
+
+  const resetMfaMutation = useMutation({
+    mutationFn: ({ memberId, reason }: { memberId: string; reason: string }) =>
+      runWithStepUp(() => resetTeamMemberMfa(memberId, reason)),
+    onSuccess: () => {
+      setResetMfaMember(null);
+      setResetMfaError(null);
+      setToast({ tone: "success", message: tMfa("reset.done") });
+    },
+    onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
+      setResetMfaError(tMfa("reset.failed"));
+    },
   });
 
   const removeMutation = useMutation({
@@ -216,6 +242,12 @@ export function useTeamController() {
     capabilities,
     role,
     isAdmin,
+    isOwner,
+    resetMfaMember,
+    setResetMfaMember,
+    resetMfaError,
+    setResetMfaError,
+    resetMfaMutation,
     offset,
     membersQuery,
     invitationsQuery,

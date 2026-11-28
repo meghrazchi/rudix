@@ -301,7 +301,103 @@
       "errorBody": "Inténtalo de nuevo o contacta con tu administrador."
     }
   },
-  "authMfa": {},
+  "authMfa": {
+    "challenge": {
+      "title": "Verificación en dos pasos",
+      "description": "Introduce el código de 6 dígitos de tu aplicación de autenticación.",
+      "recoveryDescription": "Introduce uno de tus códigos de recuperación. Cada código funciona una sola vez.",
+      "codeLabel": "Código de autenticación",
+      "recoveryLabel": "Código de recuperación",
+      "useRecovery": "Usar un código de recuperación",
+      "useCode": "Usar tu aplicación de autenticación",
+      "submit": "Verificar",
+      "verifying": "Verificando…",
+      "invalidCode": "Ese código no funcionó. Inténtalo de nuevo.",
+      "expired": "Este paso de inicio de sesión caducó. Vuelve a iniciar sesión.",
+      "locked": "Demasiados intentos. Tu cuenta está bloqueada temporalmente.",
+      "failed": "La verificación falló. Inténtalo de nuevo.",
+      "back": "Volver al inicio de sesión"
+    },
+    "enrolment": {
+      "requiredTitle": "Configura la verificación en dos pasos",
+      "requiredDescription": "Tu organización exige la verificación en dos pasos. Configúrala ahora para terminar de iniciar sesión.",
+      "start": "Empezar la configuración",
+      "starting": "Preparando…",
+      "scanQr": "Escanea este código QR con tu aplicación de autenticación o introduce la clave de abajo.",
+      "qrLabel": "Código QR para tu aplicación de autenticación",
+      "qrLoading": "Cargando el código QR…",
+      "secretLabel": "Clave de configuración",
+      "copySecret": "Copiar clave",
+      "copied": "Copiado",
+      "codeLabel": "Código de tu aplicación",
+      "confirm": "Confirmar y continuar",
+      "confirming": "Confirmando…"
+    },
+    "recoveryCodes": {
+      "title": "Guarda tus códigos de recuperación",
+      "description": "Usa un código de recuperación si pierdes el acceso a tu aplicación de autenticación. Cada código funciona una sola vez. Solo se muestran ahora.",
+      "copy": "Copiar códigos",
+      "download": "Descargar .txt",
+      "continue": "Ya guardé mis códigos"
+    },
+    "settings": {
+      "title": "Verificación en dos pasos",
+      "description": "Protege tu cuenta con códigos de una aplicación de autenticación.",
+      "statusOn": "Activada",
+      "statusOff": "Desactivada",
+      "loading": "Cargando la verificación en dos pasos…",
+      "loadFailed": "No se pudo cargar el estado de la verificación en dos pasos.",
+      "unavailable": "La verificación en dos pasos de esta cuenta se gestiona fuera de Rudix.",
+      "enable": "Configurar la verificación en dos pasos",
+      "passwordPrompt": "Confirma tu contraseña para continuar.",
+      "passwordLabel": "Contraseña actual",
+      "continue": "Continuar",
+      "cancel": "Cancelar",
+      "remaining": "Quedan {count} códigos de recuperación",
+      "enabledSince": "Activada desde {date}",
+      "regenerate": "Nuevos códigos de recuperación",
+      "disable": "Desactivar",
+      "disableConfirm": "¿Desactivar la verificación en dos pasos de tu cuenta?",
+      "disabled": "La verificación en dos pasos está desactivada.",
+      "requiredByPolicy": "Tu organización exige la verificación en dos pasos, así que no se puede desactivar.",
+      "invalidPassword": "La contraseña no es correcta.",
+      "failed": "No funcionó. Inténtalo de nuevo."
+    },
+    "stepUp": {
+      "title": "Confirma que eres tú",
+      "description": "Esta acción necesita un código nuevo de tu aplicación de autenticación.",
+      "codeLabel": "Código de autenticación",
+      "recoveryLabel": "Código de recuperación",
+      "useRecovery": "Usar un código de recuperación",
+      "useCode": "Usar tu aplicación de autenticación",
+      "confirm": "Confirmar",
+      "confirming": "Confirmando…",
+      "cancel": "Cancelar",
+      "invalidCode": "Ese código no funcionó. Inténtalo de nuevo.",
+      "requiresMfa": "Configura la verificación en dos pasos en tus ajustes de seguridad para realizar esta acción."
+    },
+    "banner": {
+      "title": "Verificación en dos pasos obligatoria",
+      "description": "Tu organización exige la verificación en dos pasos. Configúrala antes del {date} para conservar el acceso.",
+      "action": "Configurarla"
+    },
+    "policy": {
+      "graceLabel": "Periodo de gracia (días)",
+      "graceHint": "Los miembros sin verificación en dos pasos pueden seguir iniciando sesión durante estos días.",
+      "enrolFirst": "Configura primero la verificación en dos pasos para ti antes de exigirla."
+    },
+    "reset": {
+      "action": "Restablecer MFA",
+      "title": "Restablecer la verificación en dos pasos",
+      "description": "Se cerrará la sesión de {name} en todas partes y tendrá que configurar de nuevo la verificación en dos pasos.",
+      "reasonLabel": "Motivo",
+      "confirm": "Restablecer",
+      "resetting": "Restableciendo…",
+      "done": "Se restableció la verificación en dos pasos.",
+      "failed": "No se pudo restablecer la verificación en dos pasos.",
+      "cancel": "Cancelar"
+    }
+  },
   "validation": {
     "emailRequired": "El correo electrónico es obligatorio",
     "emailInvalid": "Introduce una dirección de correo electrónico válida",

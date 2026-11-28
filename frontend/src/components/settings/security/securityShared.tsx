@@ -305,6 +305,8 @@ export const loginPolicySchema = z.object({
   ssoRequired: z.boolean(),
   inviteOnly: z.boolean(),
   mfaRequired: z.boolean(),
+  // 0.9.0 (R09-02): days members without a factor may still sign in.
+  mfaGraceDays: z.string().regex(/^\d{1,2}$/),
 });
 
 export type LoginPolicyFormValues = z.infer<typeof loginPolicySchema>;

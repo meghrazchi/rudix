@@ -1,3 +1,4 @@
+import { withActiveStepUpHeader } from "@/lib/auth/step-up-context";
 import {
   clearSessionStorage,
   discardLegacySessionStorage,
@@ -944,8 +945,11 @@ export async function performLogout(params?: {
 
 export async function apiRequest<T>(
   path: string,
-  options: ApiRequestOptions = {},
+  requestOptions: ApiRequestOptions = {},
 ): Promise<T> {
+  // 0.9.0 (R09-02): a step-up token set by runWithStepUpToken is read here,
+  // synchronously, so it reaches only the request started inside that call.
+  const options = withActiveStepUpHeader(requestOptions);
   const method = (options.method ?? "GET").toUpperCase();
   const policy = resolveRetryPolicy(method, options.retry);
   const url = appendQueryParams(
