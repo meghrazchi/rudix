@@ -1,5 +1,17 @@
 # Security Policy
 
+## Supported Versions
+
+| Version | Supported |
+|---|---|
+| `1.0.x` | Yes: security fixes |
+| `0.x` | No: development only; no `0.x` release was deployed or is maintained |
+
+Security fixes after `1.0.0` ship as patch releases (`1.0.1`, `1.0.2`, and so on) and never
+as a breaking change to the public API ([29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md)).
+A fix that needs a configuration change says so in the release notes and the upgrade notes. Until `1.0.0`
+is tagged, `1.0.0` is the version in preparation and no version is supported yet.
+
 ## Supported Scope
 
 Security issues are relevant for:

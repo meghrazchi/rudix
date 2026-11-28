@@ -118,9 +118,6 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("buttonAriaLabel", {
-          organization: orgName ?? t("unknownWorkspace"),
-        })}
         className={`w-full rounded-xl border p-3 text-left transition ${
           open
             ? "border-[#3525cd] bg-[#f8f6ff]"
@@ -167,6 +164,7 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
                 </span>
               ) : null}
             </div>
+            <span className="sr-only">{t("openMenuHint")}</span>
           </div>
 
           <ChevronsUpDownSvg

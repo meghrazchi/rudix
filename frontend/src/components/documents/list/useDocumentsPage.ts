@@ -102,7 +102,7 @@ export function useDocumentsPage() {
       file_type: fileTypeFilter === "all" ? undefined : fileTypeFilter,
       sort_by: sortBy,
       sort_order: sortOrder,
-      filename_query: debouncedFilenameSearch || undefined,
+      search: debouncedFilenameSearch || undefined,
     }),
     [
       offset,

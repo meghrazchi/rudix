@@ -52,7 +52,7 @@ export function ManageCollectionDocumentsDialog({
         status: "indexed",
         limit: COLLECTION_PICKER_PAGE_SIZE,
         offset: pageOffset,
-        filename_query: searchQuery.trim() || undefined,
+        search: searchQuery.trim() || undefined,
         sort_by: "updated_at",
         sort_order: "desc",
       }),

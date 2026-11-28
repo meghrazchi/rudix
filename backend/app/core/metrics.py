@@ -57,6 +57,15 @@ DEPRECATED_ROUTE_REQUESTS_TOTAL = Counter(
     registry=registry,
 )
 
+# 1.0.0 (R10-01): requests that used a deprecated query-parameter alias, by route template
+# and the deprecated parameter's name (never its value).
+DEPRECATED_PARAMETER_REQUESTS_TOTAL = Counter(
+    "rudix_deprecated_parameter_requests_total",
+    "Requests that used a deprecated query parameter alias by route template and parameter",
+    ["route", "parameter"],
+    registry=registry,
+)
+
 RATE_LIMIT_DECISIONS_TOTAL = Counter(
     "rudix_rate_limit_decisions_total",
     "Rate limiting decisions by scope, decision, and failure mode",
@@ -425,6 +434,15 @@ def record_deprecated_route_request(route: str) -> None:
         logger.debug("metrics.record_deprecated_route_request_failed: %s", exc)
 
 
+def record_deprecated_parameter_request(route: str, parameter: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        DEPRECATED_PARAMETER_REQUESTS_TOTAL.labels(route=route, parameter=parameter).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_deprecated_parameter_request_failed: %s", exc)
+
+
 def record_rate_limit(scope: str, decision: str, failure_mode: str = "none") -> None:
     if not is_metrics_enabled():
         return
@@ -743,6 +761,24 @@ def record_chat_ws_auth(method: str, outcome: str) -> None:
         CHAT_WS_AUTH_TOTAL.labels(method=method, outcome=outcome).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_ws_auth_failed: %s", exc)
+
+
+STATUS_PROBE_UP = Gauge(
+    "rudix_status_probe_up",
+    "Last status page probe result per dependency (1 = up, 0 = down), R10-05",
+    ["dependency"],
+    registry=registry,
+    multiprocess_mode="mostrecent",
+)
+
+
+def set_status_probe_up(dependency: str, is_up: bool) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        STATUS_PROBE_UP.labels(dependency=dependency).set(1.0 if is_up else 0.0)
+    except Exception as exc:
+        logger.debug("metrics.set_status_probe_up_failed: %s", exc)
 
 
 def set_dependency_readiness(dependency: str, is_ready: bool) -> None:

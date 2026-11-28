@@ -91,7 +91,6 @@ export function ProfileMenu({
         onClick={onToggle}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={t("profileMenu")}
         className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#ded9ef] bg-white text-[#4a4662] shadow-sm transition hover:border-[#c9c2e3] hover:bg-[#f7f5ff] focus-visible:ring-2 focus-visible:ring-[#3525cd]/40 focus-visible:outline-none"
       >
         {avatarUrl ? (
@@ -106,6 +105,8 @@ export function ProfileMenu({
             {initials}
           </span>
         )}
+        {/* Visible initials plus a hidden label: the name contains the visible text. */}
+        <span className="sr-only">{` ${t("profileMenu")}`}</span>
       </button>
 
       {isOpen ? (

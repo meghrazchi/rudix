@@ -15,6 +15,11 @@
 #   - CADDY_IMAGE (the edge proxy, 0.8.0) is set and pinned the same way.
 #   - PGBOUNCER_IMAGE is pinned when it is set, and must be set when COMPOSE_PROFILES in the
 #     env file (or the environment) includes `pooler`.
+#   - MFA encryption key (1.0.0): when AUTH_MFA_ENABLED is not false (the default is true),
+#     AUTH_MFA_ENCRYPTION_KEY or CONNECTOR_CREDENTIAL_ENCRYPTION_KEY must be set, because the
+#     API refuses to start in staging and production without one (account_security.py
+#     validator). Production: always an error (DEPLOY_ALLOW_UNPINNED_IMAGES does not apply);
+#     staging: a warning. Only key names are printed.
 # Production: failures exit 1; image checks become warnings when
 # DEPLOY_ALLOW_UNPINNED_IMAGES=true. Staging: every finding is a warning.
 set -eu
@@ -118,6 +123,19 @@ for key in $image_keys; do
     report "$(severity_for image)" "${key} uses :latest; pin an exact version"
   fi
 done
+
+# The API refuses to start in staging and production with MFA on and no encryption key.
+mfa_enabled="$(env_value AUTH_MFA_ENABLED | tr '[:upper:]' '[:lower:]')"
+case "$mfa_enabled" in
+  false | 0 | no | off | n | f) ;;
+  *)
+    if [ -z "$(env_value AUTH_MFA_ENCRYPTION_KEY)" ] &&
+      [ -z "$(env_value CONNECTOR_CREDENTIAL_ENCRYPTION_KEY)" ]; then
+      report "$(severity_for mfa)" "AUTH_MFA_ENABLED is true but neither AUTH_MFA_ENCRYPTION_KEY nor CONNECTOR_CREDENTIAL_ENCRYPTION_KEY is set; the API refuses to start in staging and production"
+    fi
+    ;;
+esac
+unset mfa_enabled
 
 echo "Deploy env check (${target}): ${errors} error(s), ${warnings} warning(s)."
 if [ "$errors" -gt 0 ]; then

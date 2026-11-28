@@ -14,7 +14,7 @@ import { useInfiniteList } from "@/lib/pagination/useInfiniteList";
 export const COLLECTION_SELECTOR_PAGE_SIZE = 50;
 
 /**
- * Collections for a selector: server-side `name_query` search (debounced),
+ * Collections for a selector: server-side `search` search (debounced),
  * offset pages with `total`, and load more, instead of one 200-row request.
  */
 export function useCollectionSearchList({
@@ -42,7 +42,7 @@ export function useCollectionSearchList({
       listCollections({
         limit: pageSize,
         offset,
-        name_query: nameQuery || undefined,
+        search: nameQuery || undefined,
       }),
   });
 

@@ -3,8 +3,9 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Draft (`1.0.0`). Skeleton: each 1.0.0 work package writes its upgrade actions in
-  the section it owns; the cumulative sections are written by A3.
+- `Status`: Draft (`1.0.0`). Each 1.0.0 work package writes its upgrade actions in the section
+  it owns; the cumulative sections (marked `v100-A3`) were written by A3. Operator steps that
+  need staging or production are listed, not done.
 - `Last Updated`: 2026-11-28
 - `Related Docs`: [CHANGELOG.md](./CHANGELOG.md),
   [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md),
@@ -19,15 +20,76 @@ lists everything a deployment made from any earlier commit needs to do.
 
 <!-- v100-A3 cumulative -->
 
+### Order of work
+
+Every step cites the document or script it comes from; read that source before you run it.
+Nothing here carries a timing figure, because none was measured for these steps.
+
+1. Back up ([runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md)) and read the
+   sections below.
+2. Create the database roles and the connection URLs (Before you upgrade).
+3. Fix the environment files (Configuration changes).
+4. Run the Alembic upgrade (Database migrations), then deploy the new images.
+5. Move row-level security from `soft` to `strict` and finish the operator data steps (After
+   the upgrade).
+6. Release engineers: run `scripts/bump_version.py 1.0.0` at tag time (After the upgrade).
+
 ## Before you upgrade
 
 <!-- v100-A3 cumulative -->
+- **Database roles** ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), "Database roles,
+  pool, and PgBouncer"; `deploy/sql/provision_roles.sql`, `0.4.0`). Run the script as a
+  superuser. It creates the application role `rudix_app`, which row-level security applies
+  to, and `rudix_maintenance`, which bypasses it for cross-tenant jobs. Then set
+  `DATABASE_URL` to `rudix_app` (API and workers), `DATABASE_MIGRATION_URL` to the owner role
+  (Alembic only) and `DATABASE_MAINTENANCE_URL` to `rudix_maintenance` (beat tasks, scripts
+  that cross organisations such as `scripts/vector_index.py` and
+  `scripts/backfill_chunk_tenant.py`). Without these, isolation is not enforced by the
+  database, because policies do not apply to the table owner
+  ([06_DATABASE_SCHEMA.md](./06_DATABASE_SCHEMA.md), "Row-level security").
+- **Read replica and pooler (optional, `0.8.0`).** `DATABASE_REPLICA_URL` sends reporting
+  routes to a replica while its lag is low ([12_EVALUATION_AND_MONITORING.md](./12_EVALUATION_AND_MONITORING.md)).
+  With the `pooler` Compose profile, `PGBOUNCER_IMAGE` must be set and pinned
+  (`deploy/scripts/check_deploy_env.sh`), and `DB_PGBOUNCER_MODE=true` is needed only when
+  `DATABASE_URL` points at the pooler; `DATABASE_MIGRATION_URL` keeps the direct address
+  ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), "Profiles and COMPOSE_PROFILES").
+- **Edge image (`0.8.0`).** `CADDY_IMAGE` must be set and pinned like `QDRANT_IMAGE`,
+  `MINIO_IMAGE` and `RABBITMQ_IMAGE`; `deploy/scripts/check_deploy_env.sh` refuses an unpinned
+  tag ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), "Edge proxy, scaling, and
+  environment parity"). Set `EDGE_MATOMO=on` only when you run the `analytics` profile.
+- **SSO certificates.** Re-import the identity provider metadata, with its signing
+  certificate, for every organisation that uses SAML. An organisation without a stored
+  certificate answers `503 sso_certificate_missing` on the callback
+  ([11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
+  [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md); `0.9.0`).
+- **MFA encryption key.** When `AUTH_MFA_ENABLED=true` in staging or production, the API
+  refuses to start unless `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`
+  is set (`app/core/settings/account_security.py`). Set it before the first enrolment: a key
+  change later needs the secrets re-encrypted, and an unreadable secret answers
+  `503 mfa_unavailable`.
+- **Containers run as non-root.** If you added a volume or bind mount to `api`, `worker` or
+  `beat`, give it to uid 10001 once
+  ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), "Upgrading an existing host to
+  non-root images").
+- **Queues.** Classic queues stay the default (`CELERY_QUEUE_TYPE=classic`). Quorum queues
+  are optional and need a cut-over to new queue names
+  ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md), "Dead-letter
+  queue and quorum cut-over"); a classic queue cannot be redeclared as quorum.
+- **Worker pools** (`0.6.0`). The Compose files run one service per pool
+  (`python -m app.workers.pools <ingest|graph|sync|eval|default>`; queues, concurrency and pool
+  type come from `WORKER_POOL_<NAME>_*`), replacing the single worker service. Update any
+  external process manager that starts workers by hand
+  ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md), "Worker
+  pools").
 <!-- v100-D1 -->
 - The performance sign-off (`R10-03`) is an operator step on the production topology:
   [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) lists the
   runs (`RUDIX_LOAD_PROFILE=target` and `soak`, `ci/load/failure_injection.py`) and holds no
   result until they happen. The harness changes nothing in a deployment.
 <!-- v100-D2 -->
+- Release readiness: [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) lists every
+  exit criterion with its evidence or `operator: not yet done`; the support and incident process
+  is [runbooks/SUPPORT_AND_INCIDENT_PROCESS.md](./runbooks/SUPPORT_AND_INCIDENT_PROCESS.md).
 
 ## Configuration changes
 
@@ -85,7 +147,55 @@ lists everything a deployment made from any earlier commit needs to do.
   counted (`rudix_team_foreign_identity_refusals_total`). `false` restores the 0.9.0 behaviour
   and is not recommended.
 <!-- v100-D2 -->
+- Staging and production refuse to start with `AUTH_MFA_ENABLED` true (the default) and neither
+  `AUTH_MFA_ENCRYPTION_KEY` nor `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` set. Add one to the env file
+  or Secret before the upgrade; `deploy/scripts/check_deploy_env.sh` now reports it (error for
+  production, warning for staging). Optional: `STATUS_PAGE_PROBES_ENABLED=true` (default false)
+  lets the public status page degrade components from dependency probes (docs/12, "Status page
+  probes (1.0.0)"); the response shape does not change.
 <!-- v100-A3 cumulative -->
+- **`RLS_ENFORCEMENT`** (`0.4.0`, `0.5.0`;
+  [22_AUTHORIZATION_SYSTEM.md](./22_AUTHORIZATION_SYSTEM.md) section 11). Unset means `soft`
+  in staging and production and `strict` in development and test. Set `soft` explicitly
+  first, run for one soft-denial week watching `rudix_rls_soft_denials_total`, then move to
+  `strict` (After the upgrade). `off` restores the pre-policy behaviour and is for old
+  database dumps only.
+- **Database timeouts** ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), "Database roles,
+  pool, and PgBouncer"; `0.4.0`). Set `DB_STATEMENT_TIMEOUT_MS` (the guide suggests `30000`
+  for the API) and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` (the guide suggests `60000`). Both are
+  off at `0`, which is the default.
+- **Frontend session** ([frontend/README.md](../frontend/README.md), "Token storage and route
+  gate"; `0.7.0`). The access token is held in memory only, so set
+  `NEXT_PUBLIC_AUTH_REFRESH_URL` (for example `https://<api host>/api/v1/auth/token/refresh`)
+  in every deployment: it is required, and without it a reload signs the user out. Set
+  `APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` to the parent domain shared by the app and API hosts,
+  wait one refresh-token lifetime, then set `RUDIX_ROUTE_GATE=enforce` on the frontend
+  ([07_API_DESIGN.md](./07_API_DESIGN.md), "Session hint cookie").
+- **Realtime events** (`0.7.0`): `REALTIME_EVENTS_ENABLED=true` turns on `GET /events/stream`
+  and needs Redis ([07_API_DESIGN.md](./07_API_DESIGN.md), "Realtime events"). Off by default.
+- **Redis cache split** (optional, `0.8.0`): `REDIS_CACHE_URL` moves cached values to a second
+  instance; state keys stay on `REDIS_URL` (`app/clients/redis_client.py`).
+- **Chunk search** (`0.6.0`): `KEYWORD_SEARCH_TENANT_COLUMN` is `auto` by default; set `on`
+  only after the chunk backfill (After the upgrade)
+  ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md), "Keyword
+  search settings").
+- **Qdrant alias** (optional, `0.6.0`): set `QDRANT_COLLECTION_ALIAS` only after
+  `scripts/vector_index.py adopt` (After the upgrade).
+- **Account and billing** (`0.9.0`). `EMAIL_PROVIDER` needs a real provider for verification
+  and reset mail; `capture` is accepted only in development and test. `AUTH_MFA_ENABLED`
+  needs the key in Before you upgrade. `BILLING_PROVIDER=none` (default) keeps usage-derived
+  invoices; `stripe` needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, and startup
+  refuses it without them ([11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
+  "Payments"). `SSO_SAML_REQUIRE_SIGNATURE=false` is refused outside development and test.
+- **Metrics and tracing** (optional, `0.8.0`): `METRICS_REQUIRE_AUTH` with
+  `METRICS_BEARER_TOKEN`, `WORKER_METRICS_ENABLED`, `TRACING_ENABLED` and
+  `OTEL_EXPORTER_OTLP_ENDPOINT` ([25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md](./25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md)).
+- **Deploy gate** (`0.8.0`): the repository variable `DEPLOY_BACKUP_GATE` is `ssh` until backup
+  markers are fresh, then `marker` ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md),
+  "Backup strategy").
+- **Feature flags keep their defaults.** No quality-sensitive default changed
+  ([03_RAG_WORKFLOW.md](./03_RAG_WORKFLOW.md), "Feature flag decisions (0.9.0)"); the
+  deprecated `FEATURE_ENABLE_*` flags still work until `1.1.0`.
 
 ## Database migrations
 
@@ -117,6 +227,51 @@ lists everything a deployment made from any earlier commit needs to do.
   points (`--min-ratio`), and was written or activated after the retirement. The CLI exits 1
   when it refuses a generation; scripts that ran it with `--yes` should check the exit code.
 <!-- v100-A3 cumulative -->
+- **All migrations since `0.1.0`.** The `0.1.0` state ends at revision `20260715_0001`. One
+  `alembic upgrade head` applies the twelve revisions below, then B1's two above; the head
+  is `20261130_0002` (also stated in
+  [06_DATABASE_SCHEMA.md](./06_DATABASE_SCHEMA.md)). Run it with `DATABASE_MIGRATION_URL`
+  pointing at the owner role. The index migrations build indexes concurrently, so run them
+  at low traffic and check for invalid indexes afterwards; a failed concurrent build is
+  rebuilt by running the upgrade again. The schema is additive, and old application code
+  ignores the new columns and tables, except where a downgrade note says otherwise.
+
+  | Revision | Adds | Downgrade note (from the migration's own docstring) |
+  |---|---|---|
+  | `20261126_0001` | claim columns and a partial index on `documents` | drops the index and three columns; claim state is transient |
+  | `20261127_0001` to `0003` | chat, document, connector, evaluation, webhook, membership, usage and audit indexes | drop the indexes; safe to leave in place |
+  | `20261127_0004` | tenant policies on every table with `organization_id`, mode-aware | drops the policies, restores the 12-table policy of `20260715_0001` |
+  | `20261127_0005` | `organization_governance_policies.audit_log_retention_days` | drops column and constraint; overrides set since are lost |
+  | `20261128_0001` | `document_processing_stages`, `document_stage_artifacts` | drops both tables; runs in flight restart from the first stage |
+  | `20261128_0002` | `outbox_messages`, vector index generation tables, chunk tenant and full-text columns | drops them; drain the outbox first or pending dispatches are lost |
+  | `20261128_0003` | worker-path indexes, concurrent | drops the indexes |
+  | `20261129_0001` | one-time tokens, `users.email_verified_at`, email event types | drops them; links stop working; before production use only |
+  | `20261129_0002` | MFA factors, recovery codes, organisation login policy, session auth method | drops them; MFA enrolments are lost; before production use only |
+  | `20261129_0003` | billing tables, plan stage limits | drops them; all billing state is lost; before production use only |
+
+  Downgrade to a `0.x` code state is supported only to the revision that state expects
+  (`alembic downgrade <revision>`), with the data loss in the right-hand column. Rehearse it
+  on a copy first. `make migrate` runs `make check-revisions` first, and CI runs the migration safety check
+  (`backend/scripts/check_migration_safety.py --all`).
+- **Operator SQL and tasks that are not migrations** (run after the application is up):
+  1. Row-level security `strict`: apply `deploy/sql/force_rls.sql` (regenerate with
+     `backend/scripts/render_force_rls_sql.py`), then set `RLS_ENFORCEMENT=strict`. Rollback:
+     `deploy/sql/unforce_rls.sql` and `RLS_ENFORCEMENT=soft`
+     ([22_AUTHORIZATION_SYSTEM.md](./22_AUTHORIZATION_SYSTEM.md) section 11).
+  2. Chunk tenant backfill, then `NOT NULL`: with `DATABASE_MAINTENANCE_URL` set, run the task
+     `documents.chunks.backfill_tenant` or `backend/scripts/backfill_chunk_tenant.py`
+     (`--dry-run` first) until `remaining=0`, then `deploy/sql/document_chunks_not_null.sql`
+     (revert: `deploy/sql/document_chunks_not_null_revert.sql`); then set
+     `KEYWORD_SEARCH_TENANT_COLUMN=on`
+     ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md), "Chunk
+     tenant backfill and NOT NULL"). Until then `document_chunks` is `pending` in the RLS list.
+  3. Qdrant alias: `cd backend && .venv/bin/python scripts/vector_index.py adopt` registers
+     the current collection as generation 1 and creates the alias; then set
+     `QDRANT_COLLECTION_ALIAS` ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md),
+     "Reindex and alias swap"). Without an alias nothing changes.
+  4. Partitioning: no table is partitioned by any migration; converting one is an operator
+     rehearsal ([06_DATABASE_SCHEMA.md](./06_DATABASE_SCHEMA.md), "Retention and
+     partitioning").
 
 ## Removed behaviour
 
@@ -131,11 +286,40 @@ lists everything a deployment made from any earlier commit needs to do.
   the seven `FEATURE_ENABLE_*` flags deprecated in `0.9.0`, `SSO_CALLBACK_TOKEN_IN_URL`, and
   `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (all `1.1.0`).
 <!-- v100-A2 -->
+- Nothing public is removed by the contract review. `filename_query` (`GET /documents`) and
+  `name_query` (`GET /collections`) keep working as deprecated aliases of `search` for all of
+  `/api/v1`; responses to them carry `Deprecation` and `Link` headers (docs/29 "Deprecated
+  parameters"). Integrators may switch to `search` at any time.
+- API keys and service-account tokens now need `collections:read` to call
+  `GET /collections` and `GET /collections/{collection_id}/documents` (no scope covered
+  collections before).
 <!-- v100-A3 cumulative -->
+- Cumulative behaviour changes since `0.1.0` that an existing deployment can notice (the
+  full list is in [CHANGELOG.md](./CHANGELOG.md)):
+  - Chat: the legacy chat bodies are gone and one staged pipeline serves HTTP, SSE and
+    WebSocket (`0.5.0`); the browser opens `/chat/ws` with a ticket, not the access token
+    (`0.2.0`).
+  - Access tokens are no longer stored in `localStorage` (`0.7.0`); a reload uses the refresh
+    cookie, hence `NEXT_PUBLIC_AUTH_REFRESH_URL`.
+  - Sign-in: email verification, password reset and optional MFA exist (`0.9.0`;
+    [05_SEQUENCE_DIAGRAMS.md](./05_SEQUENCE_DIAGRAMS.md) sections 4 to 6).
+  - Ingestion: a single task became a chain of stage tasks with an outbox (`0.6.0`); a
+    deployment that scales by worker service name changes to the pool services.
+  - Several `FEATURE_ENABLE_*` flags are deprecated and stay until `1.1.0`
+    ([29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md)).
+  - Settings that were removed: see `CHAT_WS_ALLOW_QUERY_TOKEN` and `CHAT_PIPELINE_V2` above.
+    The startup warning `settings.removed_setting_present` names any removed variable still
+    set.
 
 ## After the upgrade
 
 <!-- v100-A2 -->
+- Integrators that call collection operations with an API key or service-account token add
+  the scope `collections:read` (reads) or `collections:write` (also changes; API keys only,
+  since changes record the acting user) under Admin -> API keys or Admin -> Service accounts.
+  Integrations that used a signed-in user's token keep working unchanged.
+- Watch `rudix_deprecated_parameter_requests_total{route,parameter}` to find callers that
+  still send `filename_query` or `name_query`.
 <!-- v100-C1 -->
 ### Security review fixes (C1)
 
@@ -170,9 +354,44 @@ No migration, setting, or API shape changes. Check these after the upgrade:
   Runs that passed very long questions through a tool may now get `budget_exceeded`;
   raise the setting if that was intended.
 <!-- v100-D2 -->
+- After the upgrade, if you enabled `STATUS_PAGE_PROBES_ENABLED`, check
+  `rudix_status_probe_up{dependency}` and that `GET /api/v1/status` still reports `operational`.
 <!-- v100-A3 cumulative -->
+
+### Checks after the upgrade (cumulative)
+
+- `alembic current` reports `20261130_0002` (one head, `alembic heads`).
+- `GET /api/v1/health` and the readiness route answer; the API logs no
+  `settings.removed_setting_present` warning, which would name a variable to delete.
+- Row-level security: after the soft-denial week with no `rudix_rls_soft_denials_total`
+  you cannot explain, apply `deploy/sql/force_rls.sql` and set `RLS_ENFORCEMENT=strict`
+  ([22_AUTHORIZATION_SYSTEM.md](./22_AUTHORIZATION_SYSTEM.md) section 11,
+  [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md)).
+- Workers: each pool is up; `outbox.relay` and `ops.beat.heartbeat` run (the beat heartbeat
+  alerts are in `infra/observability/`); the dead-letter queue is empty
+  ([27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md)).
+- Upload a small document and watch it reach `indexed`
+  ([05_SEQUENCE_DIAGRAMS.md](./05_SEQUENCE_DIAGRAMS.md) section 1); ask a question and check
+  its citations; open a chat WebSocket with a ticket and resume once.
+- Sign in with a password, with MFA if enabled, and through SSO for one organisation;
+  reload a page and confirm the session survives (needs `NEXT_PUBLIC_AUTH_REFRESH_URL`).
+- Scrape `/metrics` with the bearer token and check the edge health from outside
+  ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md)).
+- The operator-only items that stay open until staging runs them are listed in the status
+  sections of the plan files: [roadmap/V0_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V0_4_0_IMPLEMENTATION_PLAN.md)
+  to [roadmap/V0_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V0_9_0_IMPLEMENTATION_PLAN.md), and
+  [roadmap/V1_0_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_0_0_IMPLEMENTATION_PLAN.md) for `1.0.0`.
+
+### Release engineers: tag time
+
+Run `python3 scripts/bump_version.py 1.0.0 [--changelog] [--dry-run]` at tag time. It sets the
+version strings in the repository, and `scripts/bump_version.py --check` must pass with the tag
+([14_GITHUB_ACTIONS_CI_CD_PIPELINE.md](./14_GITHUB_ACTIONS_CI_CD_PIPELINE.md),
+[26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md)). Until
+that run, the version strings in the repository are not `1.0.0`.
 
 ## Change Notes
 
 - 2026-11-28: skeleton created (`1.0.0`, S1).
 - 2026-11-28: B1 configuration changes and the two migrations.
+- 2026-11-28: A3 cumulative sections: roles, RLS, timeouts, chunk backfill, alias adopt, keys, certificates, images, frontend session, all migrations since 0.1.0 with downgrade notes, checks, tag-time step (R10-06).

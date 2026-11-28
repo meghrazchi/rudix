@@ -69,7 +69,7 @@ describe("SourceScopeSelector paging (R07-06)", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Select scope" }));
+    await userEvent.click(screen.getByRole("button", { name: /Select scope/ }));
     await userEvent.click(screen.getByLabelText("Select documents"));
 
     expect(screen.getByText(/Showing 1 of 45/)).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("SourceScopeSelector paging (R07-06)", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Select scope" }));
+    await userEvent.click(screen.getByRole("button", { name: /Select scope/ }));
     await userEvent.click(screen.getByLabelText("Collections"));
     await userEvent.type(
       screen.getByPlaceholderText("Search collections"),

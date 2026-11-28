@@ -15,7 +15,17 @@ This repository currently contains architecture and implementation documentation
 
 - Change is scoped and easy to review.
 - Related docs are updated in the same PR.
-- No broken links in Markdown files.
+- No broken links in Markdown files: `backend/tests/test_docs_links.py` (part of `make test`)
+  checks every relative link in the READMEs and `docs/`, and that no two non-stub files in
+  `docs/` share a two-digit number. A moved doc leaves a stub (`# Moved` and a link, under
+  10 lines) at its old path.
+- Public API changes pass the breaking-change check
+  (`cd backend && .venv/bin/python scripts/check_api_compat.py`, rules in
+  `docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`). A breaking finding needs a new version or a
+  deprecation, not a baseline rewrite.
+- `docs/06_DATABASE_SCHEMA.md` has a generated table reference: after a model or migration
+  change run `cd backend && .venv/bin/python scripts/export_schema_doc.py`
+  (`tests/test_schema_doc.py` fails on drift).
 - Workflow changes are kept in sync with `README.md` and `docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`.
 - Security or production-impacting changes are reflected in:
   - `11_SECURITY_AND_PRODUCTION_CHECKLIST.md`

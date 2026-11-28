@@ -245,7 +245,7 @@ describe("DocumentsPage cursor pagination (MSW)", () => {
         requests.some(
           (url) =>
             url.pathname === "/collections" &&
-            url.searchParams.get("name_query") === "Collection 7",
+            url.searchParams.get("search") === "Collection 7",
         ),
       ).toBe(true),
     );

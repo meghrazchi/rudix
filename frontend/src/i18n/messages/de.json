@@ -5773,7 +5773,7 @@
     "noWorkspace": "Kein Arbeitsbereich",
     "noWorkspaceDescription": "Ihr Konto ist noch keinem Arbeitsbereich zugewiesen.",
     "setUpWorkspace": "Arbeitsbereich einrichten",
-    "buttonAriaLabel": "Arbeitsbereich: {organization}. Menü des Arbeitsbereichs öffnen.",
+    "openMenuHint": "Menü des Arbeitsbereichs öffnen",
     "unknownWorkspace": "Unbekannt",
     "accessIssue": "Zugriffsproblem beim Arbeitsbereich",
     "menuAriaLabel": "Arbeitsbereichsmenü",
@@ -6927,6 +6927,8 @@
     "scopeLabels": {
       "documentsRead": "Dokumente — lesen",
       "documentsWrite": "Dokumente — schreiben",
+      "collectionsRead": "Sammlungen — lesen",
+      "collectionsWrite": "Sammlungen — schreiben",
       "chatWrite": "Chat — schreiben",
       "evaluationsRun": "Evaluierungen — ausführen",
       "qualityGatesRun": "Quality Gates — ausführen (CI)",
@@ -8292,6 +8294,20 @@
       "featureUsage": "Feature-Nutzung",
       "roleAdoption": "Akzeptanz nach Rolle",
       "empty": "Noch keine Daten."
+    },
+    "accountFunnel": {
+      "title": "Konto-Trichter",
+      "description": "Wie eingeladene Personen von der Einladung bis zur ersten Anmeldung gelangen.",
+      "loading": "Konto-Trichter wird geladen…",
+      "errorTitle": "Konto-Trichter konnte nicht geladen werden",
+      "empty": "In diesem Zeitraum gibt es noch keine Einladungen.",
+      "dropOff": "{percent} % abgesprungen",
+      "steps": {
+        "invited": "Eingeladen",
+        "accepted_invitation": "Einladung angenommen",
+        "verified_email": "E-Mail-Adresse bestätigt",
+        "first_login": "Erstmals angemeldet"
+      }
     },
     "filters": {
       "all": "Alle",

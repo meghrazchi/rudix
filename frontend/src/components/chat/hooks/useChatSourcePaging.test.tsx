@@ -64,15 +64,15 @@ beforeEach(() => {
     },
   );
   mockApi.listCollections.mockImplementation(
-    async (options: { offset: number; name_query?: string }) => ({
+    async (options: { offset: number; search?: string }) => ({
       items: [
         {
           collection_id: `col-${options.offset}`,
-          name: options.name_query ?? "Finance",
+          name: options.search ?? "Finance",
           description: null,
         },
       ],
-      total: options.name_query ? 1 : 2,
+      total: options.search ? 1 : 2,
       limit: 1,
       offset: options.offset,
     }),
@@ -126,7 +126,7 @@ describe("useChatSourceQueries paging (R07-06)", () => {
     act(() => result.current.collectionsSearch.setSearch("Legal"));
     await waitFor(() =>
       expect(mockApi.listCollections).toHaveBeenCalledWith(
-        expect.objectContaining({ name_query: "Legal", offset: 0 }),
+        expect.objectContaining({ search: "Legal", offset: 0 }),
       ),
     );
     await waitFor(() =>

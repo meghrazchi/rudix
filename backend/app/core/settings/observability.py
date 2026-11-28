@@ -87,3 +87,11 @@ class ObservabilitySettings(BaseModel):
     # (app/workers/metrics_compaction.py), so the directory stays bounded while totals stay
     # the same. Only effective with WORKER_METRICS_MULTIPROCESS and WORKER_METRICS_ENABLED.
     worker_metrics_compact_dead_files: bool = True
+
+    # v100-D2 (R10-05): public status page probes. Off by default: GET /status then uses
+    # incidents only. When on, beat task ``ops.status_page.probe`` runs the GET /ready
+    # dependency checks every interval and GET /status degrades the mapped components from
+    # a result younger than the stale window (docs/12, "Status page probes").
+    status_page_probes_enabled: bool = False
+    status_page_probe_interval_seconds: int = Field(default=60, ge=15, le=600)
+    status_page_probe_stale_seconds: int = Field(default=300, ge=30, le=3600)

@@ -68,6 +68,12 @@ jobs:
           (cd backend && .venv/bin/python scripts/export_openapi.py --public --check ../docs/api/openapi.public.json)
           (cd frontend && node scripts/generate-sdk-types.mjs --check)
 
+      # R10-01: docs/api/ROUTE_INDEX.md lists every route with its audience; regenerate it
+      # with `cd backend && .venv/bin/python scripts/export_route_index.py`.
+      - name: Check route index
+        working-directory: backend
+        run: .venv/bin/python scripts/export_route_index.py --check
+
   # R10-01: the live public export keeps the 1.0 contract in
   # docs/api/contract/openapi.public.v1.json; only additive changes pass (docs/29).
   api-compat:

@@ -55,11 +55,8 @@ Compatible local providers:
 
 ### 1. Copy and configure environment
 
-```bash
-cp .env.local-llm.example .env
-```
-
-Or add these to your existing `.env`:
+Start from `.env.example` (`cp .env.example .env`; its local model section lists
+every `LOCAL_LLM_*` variable) and set these in your `.env`:
 
 ```env
 LLM_DEFAULT_PROVIDER=local

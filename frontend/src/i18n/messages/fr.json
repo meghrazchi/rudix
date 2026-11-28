@@ -5773,7 +5773,7 @@
     "noWorkspace": "Aucun espace de travail",
     "noWorkspaceDescription": "Votre compte n’est pas encore associé à un espace de travail.",
     "setUpWorkspace": "Configurer l’espace de travail",
-    "buttonAriaLabel": "Espace de travail : {organization}. Ouvrir le menu de l’espace de travail.",
+    "openMenuHint": "Ouvrir le menu de l’espace de travail",
     "unknownWorkspace": "Inconnu",
     "accessIssue": "Problème d’accès à l’espace de travail",
     "menuAriaLabel": "Menu de l’espace de travail",
@@ -6927,6 +6927,8 @@
     "scopeLabels": {
       "documentsRead": "Documents — lecture",
       "documentsWrite": "Documents — écriture",
+      "collectionsRead": "Collections — lecture",
+      "collectionsWrite": "Collections — écriture",
       "chatWrite": "Chat — écriture",
       "evaluationsRun": "Évaluations — exécuter",
       "qualityGatesRun": "Portes qualité — exécuter (CI)",
@@ -8292,6 +8294,20 @@
       "featureUsage": "Utilisation des fonctionnalités",
       "roleAdoption": "Adoption par rôle",
       "empty": "Pas encore de données."
+    },
+    "accountFunnel": {
+      "title": "Entonnoir des comptes",
+      "description": "Comment les personnes invitées passent de l’invitation à leur première connexion.",
+      "loading": "Chargement de l’entonnoir des comptes…",
+      "errorTitle": "Impossible de charger l’entonnoir des comptes",
+      "empty": "Aucune invitation sur cette période pour le moment.",
+      "dropOff": "{percent} % d’abandon",
+      "steps": {
+        "invited": "Invitée",
+        "accepted_invitation": "Invitation acceptée",
+        "verified_email": "Adresse e-mail vérifiée",
+        "first_login": "Première connexion effectuée"
+      }
     },
     "filters": {
       "all": "Tous",

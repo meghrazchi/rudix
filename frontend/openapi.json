@@ -2121,23 +2121,6 @@
             }
           },
           {
-            "name": "filename_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 255
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Filename Query"
-            }
-          },
-          {
             "name": "file_type",
             "in": "query",
             "required": false,
@@ -2203,6 +2186,44 @@
               ],
               "title": "Include Total"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "filename_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Filename Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -2753,23 +2774,6 @@
             }
           },
           {
-            "name": "name_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Name Query"
-            }
-          },
-          {
             "name": "freshness",
             "in": "query",
             "required": false,
@@ -2784,6 +2788,44 @@
               ],
               "title": "Freshness"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "name_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Name Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -39806,10 +39848,18 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionDocumentsResponse"
       },
       "CollectionListItemResponse": {
@@ -39973,6 +40023,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
           "freshness": {
             "anyOf": [
               {
@@ -39985,7 +40043,7 @@
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionListResponse"
       },
       "CollectionOverrideListResponse": {
