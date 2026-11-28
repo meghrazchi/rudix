@@ -158,6 +158,11 @@ metrics:
     # Prefork children export their counters through PROMETHEUS_MULTIPROC_DIR (R08-09);
     # mirrored by config.env WORKER_METRICS_MULTIPROCESS.
     multiprocess: true
+    # D1 (0.9.0): PROMETHEUS_MULTIPROC_DIR on its own emptyDir with this size limit. Dead
+    # children's files are merged into one archive per type (WORKER_METRICS_COMPACT_DEAD_FILES,
+    # default true), so the directory holds about one file set per live child plus archives.
+    multiprocDir: /tmp/rudix-prometheus
+    multiprocDirSizeLimit: 64Mi
   # owner: B2
   # Prometheus Operator ServiceMonitors for the api `http` and worker `metrics` ports (needs
   # the monitoring.coreos.com CRDs). Off by default; needs metrics.enabled.
@@ -195,6 +200,7 @@ ingress:
     # Empty host: MCP is served on the API host under path, with the API certificate.
     host: ""
     path: /mcp
+    # Required when host is set and differs from api.host (the render fails otherwise).
     tlsSecretName: ""
 
 # owner: A2
@@ -296,6 +302,10 @@ frontend:
   preStopSleepSeconds: 5
   # Writable Next.js cache (image optimisation, ISR) on the read-only root filesystem.
   cacheSizeLimit: 512Mi
+  # D1 (0.9.0): optional Secret added to the frontend's environment (server-side values
+  # only). Empty: none. The frontend never receives the backend Secret
+  # (secrets.existingSecret) or the backend ConfigMap.
+  existingSecret: ""
   resources:
     requests:
       cpu: 250m
@@ -532,6 +542,8 @@ networkPolicy:
   # In-cluster data stores the operator runs (empty: the stores are external). Each entry:
   #   - name: postgres                 # policy name suffix
   #     namespace: ""                  # empty: the release namespace
+  #     kind: postgres                 # optional: postgres, redis, rabbitmq, qdrant, neo4j,
+  #                                    # objects, other; pgbouncer reaches only kind: postgres
   #     podSelector: {app: postgres}   # labels of the data store pods
   #     ports: [{port: 5432, protocol: TCP}]
   # renders a policy that allows ingress to those pods only from Rudix application pods

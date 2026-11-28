@@ -70,6 +70,17 @@ function makeProvider(
   };
 }
 
+// The four providers the backend registry advertises (R09-06).
+const REGISTERED_PROVIDERS: Partial<ProviderSummary>[] = [
+  { key: "confluence", display_name: "Confluence" },
+  { key: "google_drive", display_name: "Google Drive" },
+  {
+    key: "microsoft-sharepoint-onedrive",
+    display_name: "Microsoft SharePoint / OneDrive",
+  },
+  { key: "notion", display_name: "Notion" },
+];
+
 function makeConnection(
   overrides: Partial<ConnectorConnectionSummary> = {},
 ): ConnectorConnectionSummary {
@@ -115,8 +126,8 @@ describe("ConnectorsPage", () => {
     vi.clearAllMocks();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi.listProviders.mockResolvedValue({
-      items: [makeProvider()],
-      total: 1,
+      items: REGISTERED_PROVIDERS.map((provider) => makeProvider(provider)),
+      total: REGISTERED_PROVIDERS.length,
     });
     mockApi.listConnectorConnections.mockResolvedValue(
       makeConnectionsResponse([makeConnection()]),
@@ -137,6 +148,9 @@ describe("ConnectorsPage", () => {
   });
 
   it("shows Confluence as connectable in the catalog", async () => {
+    mockApi.listConnectorConnections.mockResolvedValue(
+      makeConnectionsResponse([]),
+    );
     renderPage();
 
     await waitFor(() => {
@@ -172,7 +186,9 @@ describe("ConnectorsPage", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText("SharePoint / OneDrive")).toBeInTheDocument();
+      expect(
+        screen.getByText("Microsoft SharePoint / OneDrive"),
+      ).toBeInTheDocument();
       const description = screen.getByText(
         "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
       );
@@ -352,5 +368,87 @@ describe("ConnectorsPage", () => {
         screen.getByRole("button", { name: /browse the catalog/i }),
       ).toBeInTheDocument();
     });
+  });
+
+  it("offers another connection for a provider that is already connected", async () => {
+    renderPage();
+    const description = await screen.findByText(
+      "Import wiki pages, team spaces, and technical documents.",
+    );
+    const card = description.closest("div") as HTMLElement;
+    expect(
+      await within(card).findByRole("button", { name: "Add another" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists only API providers, with no placeholder or 'Soon' entries", async () => {
+    renderPage();
+    await screen.findByText("Notion");
+    expect(screen.queryByText(/^Soon$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/notify me/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Slack")).not.toBeInTheDocument();
+    expect(screen.queryByText("GitHub")).not.toBeInTheDocument();
+    expect(screen.queryByText("GitLab")).not.toBeInTheDocument();
+  });
+
+  it("renders a generic card for a provider key without presentation metadata", async () => {
+    mockApi.listProviders.mockResolvedValue({
+      items: [makeProvider({ key: "box", display_name: "Box" })],
+      total: 1,
+    });
+    mockApi.listConnectorConnections.mockResolvedValue(
+      makeConnectionsResponse([]),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const description = await screen.findByText(
+      "Sync content from Box into Rudix.",
+    );
+    const card = description.closest("div") as HTMLElement;
+    expect(within(card).getByText("B")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Connect" }));
+    await waitFor(() => {
+      expect(routerPush).toHaveBeenCalledWith("/connectors/new/box");
+    });
+  });
+
+  it("shows the empty state copy without Jira", async () => {
+    mockApi.listConnectorConnections.mockResolvedValue(
+      makeConnectionsResponse([]),
+    );
+    renderPage();
+    expect(
+      await screen.findByText("Connectors are optional"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/jira/i)).not.toBeInTheDocument();
+  });
+
+  it("shows an empty catalog message when no providers are registered", async () => {
+    mockApi.listProviders.mockResolvedValue({ items: [], total: 0 });
+    renderPage();
+    expect(
+      await screen.findByText(
+        "No connectors are available in this environment.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a catalog error with retry when providers fail to load", async () => {
+    mockApi.listProviders
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValueOnce({
+        items: [makeProvider({ key: "notion", display_name: "Notion" })],
+        total: 1,
+      });
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      await screen.findByText("The connector catalog could not be loaded."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Notion")).toBeInTheDocument();
   });
 });

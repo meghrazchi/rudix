@@ -22,6 +22,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     DocumentPipelineTransientError,
 )
+from app.workers.ingestion.indexing_metrics import queued_at, record_indexed
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.chunk_metrics import chunking_snapshot
 
@@ -99,8 +100,12 @@ async def run(ctx: StageContext) -> StageOutcome:
                 session, document_id=ctx.document_id
             )
             updated: Any = object()
+            task_type = options.pipeline_type
+            started_at = queued_at(document, task_type) if document is not None else None
+            transitioned = False
             if options.persist_document_state:
                 updated = await _write_document_state(ctx, session, embed)
+                transitioned = updated is not None
             if options.record_usage_event and document is not None:
                 await _record_usage(ctx, session, document, embed)
             if updated is not None:
@@ -115,6 +120,15 @@ async def run(ctx: StageContext) -> StageOutcome:
             code="STATUS_INDEXED_UPDATE_FAILED",
             category="infrastructure",
             message=f"Unable to move document to indexed state: {ctx.document_id_str}",
+        )
+    if transitioned:
+        # Only the delivery whose commit wrote ``indexed``; redeliveries skip finalize and
+        # ``refinalize`` records nothing, so a retry never counts twice.
+        record_indexed(
+            task_type=task_type,
+            file_type=ctx.file_type,
+            started_at=started_at,
+            chunk_metrics=ctx.metrics.get(StageName.chunk),
         )
     await after_commit(ctx)
     return StageOutcome(metrics=metrics, marked=True)

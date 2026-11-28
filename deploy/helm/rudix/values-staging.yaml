@@ -99,6 +99,8 @@ dataStores: {}
 
 # owner: C1
 frontend:
+  # D1 (0.9.0): no frontend Secret; set one only for server-side frontend secrets.
+  existingSecret: ""
   replicas: 2
 
 # owner: C1

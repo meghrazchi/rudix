@@ -78,3 +78,8 @@ class ObservabilitySettings(BaseModel):
     worker_metrics_multiprocess: bool = True
     # Beat task ``ops.beat.heartbeat`` period; the task message expires after one period.
     beat_heartbeat_interval_seconds: int = Field(default=60, ge=10, le=3600)
+    # v090-D1: the worker main process merges the counter, histogram, summary and
+    # (non-live) gauge files of dead prefork children into one archive file per type
+    # (app/workers/metrics_compaction.py), so the directory stays bounded while totals stay
+    # the same. Only effective with WORKER_METRICS_MULTIPROCESS and WORKER_METRICS_ENABLED.
+    worker_metrics_compact_dead_files: bool = True

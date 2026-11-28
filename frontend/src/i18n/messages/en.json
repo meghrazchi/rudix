@@ -15,30 +15,37 @@
     "markAllRead": "Mark all read",
     "preferences": "Notification preferences",
     "closePreferences": "Close preferences",
-    "preferencesDescription": "Choose which notification categories you receive. Full preference management will be available in a future release.",
+    "preferencesDescription": "Choose which email notifications you receive.",
     "groups": {
       "documents": "Documents",
-      "evaluations": "Evaluations",
-      "teamSecurity": "Team & Security"
+      "teamSecurity": "Team & Security",
+      "account": "Account",
+      "other": "Other"
     },
-    "events": {
-      "upload_indexed": "Upload indexed",
-      "upload_failed": "Upload failed",
-      "evaluation_complete": "Evaluation complete",
-      "evaluation_failed": "Evaluation failed",
-      "invite_received": "Invite received",
-      "security_warning": "Security warning",
-      "quota_warning": "Quota warning",
-      "connector_sync_issue": "Connector sync issue"
-    },
-    "preferencesComingSoon": "Per-category preferences are coming soon.",
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
     "empty": "You're all caught up — no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
-    "paginationRange": "{start}–{end} of {total}"
+    "paginationRange": "{start}–{end} of {total}",
+    "emailEvents": {
+      "upload_indexed": "Upload indexed",
+      "upload_failed": "Upload failed",
+      "connector_sync_failed": "Connector sync failed",
+      "invite_received": "Invitations",
+      "security_alert": "Security alerts",
+      "quota_warning": "Quota warnings",
+      "billing_warning": "Billing warnings",
+      "onboarding_reminder": "Onboarding reminders",
+      "email_verification": "Email verification",
+      "password_reset": "Password reset"
+    },
+    "mandatoryBadge": "Always on",
+    "mandatoryHint": "Invitations and security alerts are always sent so you never miss access or account changes.",
+    "preferencesLoading": "Loading preferences…",
+    "preferencesLoadError": "Preferences could not be loaded.",
+    "preferencesSaveError": "That change could not be saved. Try again."
   },
   "common": {
     "save": "Save",
@@ -4274,7 +4281,10 @@
         "titleViewDetails": "View details",
         "titleSyncNow": "Sync now",
         "titleSettings": "Settings",
-        "deleteConfirm": "Delete connected source \"{name}\"? This will disconnect it from Rudix."
+        "deleteConfirm": "Delete connected source \"{name}\"? This will disconnect it from Rudix.",
+        "optionalTitle": "Connectors are optional",
+        "optionalDescription": "You can also upload documents directly. Connectors keep content from Confluence, Google Drive, SharePoint, and Notion in sync automatically.",
+        "optionalAction": "Upload documents instead"
       },
       "status": {
         "active": "ACTIVE",
@@ -4288,14 +4298,14 @@
         "googleDriveDesc": "Index Docs, Sheets, and shared corporate drive folders.",
         "sharepointDesc": "Connect Microsoft 365 sites, document libraries, and OneDrive files.",
         "notionDesc": "Access workspace databases, project docs, and notes.",
-        "slackDesc": "Retrieve conversational history from public/private channels.",
-        "githubDesc": "Index source code, PR discussions, and repository wikis.",
-        "gitlabDesc": "Synchronize self-hosted or cloud-based repo data.",
         "connected": "CONNECTED",
         "addAnother": "Add another",
         "connect": "Connect",
-        "soon": "Soon",
-        "notifyMe": "Notify me"
+        "genericDesc": "Sync content from {name} into Rudix.",
+        "loading": "Loading connectors…",
+        "loadError": "The connector catalog could not be loaded.",
+        "retry": "Retry",
+        "empty": "No connectors are available in this environment."
       }
     },
     "detail": {
@@ -5815,7 +5825,7 @@
       },
       "connectors": {
         "title": "Manage connectors",
-        "description": "Sync content from Jira, Confluence, Google Drive, and other sources."
+        "description": "Sync content from Confluence, Google Drive, and other sources."
       },
       "agents": {
         "title": "Agent workspace",
@@ -5906,7 +5916,9 @@
       "permissionsAccessReport": "Permissions & Access Report",
       "ssoSaml": "SSO / SAML",
       "scimProvisioning": "SCIM Provisioning",
-      "vectorIndex": "Vector Index"
+      "vectorIndex": "Vector Index",
+      "collaborationBots": "Slack and Teams bots",
+      "emailAdministration": "Email"
     }
   },
   "adminUsage": {
@@ -6597,6 +6609,7 @@
       "documentsWrite": "Documents — write",
       "chatWrite": "Chat — write",
       "evaluationsRun": "Evaluations — run",
+      "qualityGatesRun": "Quality gates — run (CI)",
       "webhooksManage": "Webhooks — manage",
       "connectorsManage": "Connectors — manage"
     },
@@ -8800,6 +8813,222 @@
       "restrictedDescription": "Only owners and admins can view the vector index status."
     }
   },
-  "adminBots": {},
-  "adminEmail": {}
+  "adminBots": {
+    "header": {
+      "eyebrow": "Collaboration",
+      "title": "Slack and Teams bots",
+      "description": "Connect workspaces, choose which sources each channel can search, map people to Rudix accounts, and follow usage."
+    },
+    "states": {
+      "loading": "Loading bot installations…",
+      "forbiddenTitle": "Admins only",
+      "forbiddenDescription": "Only owners and admins of this organization can manage these settings.",
+      "rateLimited": "Too many requests. Wait a moment, then try again.",
+      "rateLimitedRetryAfter": "Too many requests. Try again in {seconds} seconds.",
+      "errorTitle": "Something went wrong",
+      "retry": "Retry"
+    },
+    "selectedTitle": "Settings for {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "Connect Slack",
+      "connecting": "Opening Slack…",
+      "help": "You will approve the Rudix app in Slack and come back here.",
+      "unsafeUrl": "The Slack sign-in link was not valid, so it was not opened."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "Install the Teams bot",
+      "workspaceId": "Bot or app ID",
+      "tenantId": "Tenant ID (optional)",
+      "displayName": "Display name (optional)",
+      "credential": "Bot credential",
+      "credentialHelp": "Stored encrypted and never shown again.",
+      "required": "Required",
+      "submit": "Install Teams bot",
+      "saving": "Installing…",
+      "saved": "Teams bot installed."
+    },
+    "installations": {
+      "title": "Installations",
+      "emptyTitle": "No bots connected yet",
+      "emptyDescription": "Connect Slack or install the Teams bot to get started.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "credentialConfigured": "Credential set",
+      "credentialMissing": "No credential",
+      "selected": "Selected",
+      "manage": "Manage {name}"
+    },
+    "channelScopes": {
+      "title": "Channel sources",
+      "description": "Limit what a channel can search. A mapping only narrows access: each person still sees only what their own Rudix account can see.",
+      "loading": "Loading channel sources…",
+      "empty": "No channels mapped. Every channel uses the default sources.",
+      "summary": "{channel} · {collections} collections · {documents} documents",
+      "removeChannel": "Remove channel {channel}",
+      "remove": "Remove",
+      "addTitle": "Map a channel",
+      "channelId": "Channel ID",
+      "label": "Label (optional)",
+      "collections": "Collections",
+      "documentIds": "Document IDs (optional)",
+      "documentIdsHelp": "Separate IDs with commas or spaces.",
+      "add": "Add channel",
+      "save": "Save channel settings",
+      "saving": "Saving…",
+      "saved": "Channel settings saved.",
+      "searchCollections": "Search collections",
+      "loadingCollections": "Loading collections…",
+      "noCollections": "No collections found.",
+      "errors": {
+        "channelRequired": "Enter a channel ID.",
+        "duplicateChannel": "That channel is already mapped.",
+        "invalidDocumentIds": "One or more document IDs are not valid.",
+        "targetRequired": "Choose at least one collection or document.",
+        "unknown_collection": "A selected collection does not belong to this organization.",
+        "unknown_document": "A listed document does not belong to this organization."
+      }
+    },
+    "allowedScopes": {
+      "title": "Allowed scopes",
+      "help": "Choose which kinds of questions the bot accepts.",
+      "modes": {
+        "all": "All permitted sources",
+        "collection": "Collections",
+        "documents": "Specific documents",
+        "none": "No document scope"
+      },
+      "requireMapping": "Only answer in mapped channels"
+    },
+    "mappings": {
+      "title": "People",
+      "description": "Link each Slack or Teams user to the Rudix account whose permissions apply.",
+      "loading": "Loading people…",
+      "emptyTitle": "No people mapped yet",
+      "externalUser": "Slack or Teams user ID",
+      "rudixUser": "Rudix user",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "disabled": "Disabled"
+      },
+      "formLabel": "Map a person",
+      "chooseMember": "Choose a member",
+      "rudixUserIdPlaceholder": "Rudix user ID",
+      "externalEmail": "Email (optional)",
+      "save": "Save person",
+      "saving": "Saving…",
+      "invalid": "Check the user ID, Rudix user, and email."
+    },
+    "usage": {
+      "title": "Usage",
+      "range": "Period",
+      "days": "Last {days} days",
+      "loading": "Loading usage…",
+      "emptyTitle": "No questions yet",
+      "emptyDescription": "Questions asked through this bot will show here.",
+      "requests": "Questions",
+      "distinctUsers": "People",
+      "lastActivity": "Last activity",
+      "never": "Never",
+      "outcomes": {
+        "requested": "Asked",
+        "completed": "Answered",
+        "failed": "Failed",
+        "rejected_disabled": "Bot disabled",
+        "rejected_unmapped_user": "Person not mapped",
+        "rejected_inactive_user": "Account inactive",
+        "rejected_rate_limited": "Rate limited",
+        "rejected_scope": "Scope not allowed"
+      }
+    },
+    "disconnect": {
+      "open": "Disconnect",
+      "disconnected": "Disconnected",
+      "title": "Disconnect {name}?",
+      "description": "The bot stops answering and its stored credential is deleted. You can connect it again later.",
+      "cancel": "Cancel",
+      "confirm": "Disconnect",
+      "working": "Disconnecting…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "Messaging",
+      "title": "Email",
+      "description": "Check delivery health, send a test message, review recent deliveries, and preview templates."
+    },
+    "states": {
+      "loading": "Loading email settings…",
+      "forbiddenTitle": "Admins only",
+      "forbiddenDescription": "Only owners and admins of this organization can manage email."
+    },
+    "status": {
+      "title": "Delivery status",
+      "disabledNotice": "Email sending is turned off for this environment.",
+      "notConfiguredNotice": "The email provider is missing its connection settings.",
+      "enabled": "Sending enabled",
+      "provider": "Provider",
+      "providerConfigured": "Provider configured",
+      "fromAddress": "From address",
+      "fromName": "From name",
+      "replyToSet": "Reply-to set",
+      "last24h": "Last 24 hours",
+      "sent": "Sent",
+      "failed": "Failed",
+      "queued": "Queued",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "testSend": {
+      "title": "Send a test email",
+      "restrictedNotice": "In production, test emails can only go to your own address.",
+      "recipient": "Recipient",
+      "invalidEmail": "Enter a valid email address.",
+      "template": "Template",
+      "subject": "Subject",
+      "defaultSubject": "[Test] Rudix email",
+      "help": "The message is rendered from the selected template and recorded in the delivery log.",
+      "send": "Send test",
+      "sending": "Sending…",
+      "sent": "Test email sent through {provider}.",
+      "notSent": "{provider} did not accept the test email.",
+      "restrictedError": "In production you can only send a test email to your own address."
+    },
+    "logs": {
+      "title": "Delivery log",
+      "filters": "Filter deliveries",
+      "status": "Status",
+      "any": "Any",
+      "eventType": "Type",
+      "recipient": "Recipient",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "reset": "Reset",
+      "loading": "Loading deliveries…",
+      "noMatchesTitle": "No deliveries match these filters",
+      "emptyTitle": "No emails sent yet",
+      "createdAt": "Time",
+      "subject": "Subject",
+      "attempts": "Attempts",
+      "range": "{start}–{end} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "preview": {
+      "title": "Template preview",
+      "template": "Template",
+      "none": "No templates available.",
+      "loading": "Rendering preview…",
+      "frameTitle": "Preview of {name}"
+    }
+  }
 }

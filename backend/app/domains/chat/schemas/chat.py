@@ -3,6 +3,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.domains.chat.schemas.examples import (
+    CHAT_CITATION_RESPONSE_CONFIG,
+    CHAT_QUERY_REQUEST_CONFIG,
+    CHAT_QUERY_RESPONSE_CONFIG,
+)
 from app.domains.chat.schemas.trust_metadata import AnswerTrustMetadataResponse
 
 AnswerLanguageMode = Literal[
@@ -63,6 +68,8 @@ class ChatMessageRequest(BaseModel):
 
 
 class ChatQueryRequest(BaseModel):
+    model_config = CHAT_QUERY_REQUEST_CONFIG
+
     question: str = Field(min_length=1, max_length=8000)
     chat_session_id: str | None = None
     document_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -184,6 +191,8 @@ class ChatSessionMessageListResponse(BaseModel):
 
 
 class ChatCitationResponse(BaseModel):
+    model_config = CHAT_CITATION_RESPONSE_CONFIG
+
     citation_id: str | None = None
     document_id: str
     chunk_id: str
@@ -390,6 +399,8 @@ class ChatConfidenceExplanationResponse(BaseModel):
 
 
 class ChatQueryResponse(BaseModel):
+    model_config = CHAT_QUERY_RESPONSE_CONFIG
+
     chat_session_id: str
     message_id: str
     answer: str

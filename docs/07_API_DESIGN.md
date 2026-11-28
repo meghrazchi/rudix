@@ -1944,6 +1944,70 @@ ask event to the same backend service; Rudix authorization, scope resolution,
 retrieval, citation rendering, audit, and rate limiting must remain in the core
 backend.
 
+### Channel scopes, usage, and disconnect (0.9.0, R09-04)
+
+Owner/admin only, organisation-scoped, under `/admin/bots/installations/{id}`:
+
+- `GET /channel-scopes` and `PUT /channel-scopes` read and replace the typed part of
+  `config_json`: `channel_scopes` (at most 500, unique `channel_id`; each with
+  `channel_id`, `collection_ids` (at most 50), `document_ids` (at most 200), optional
+  `label`, and at least one collection or document), `allowed_scope_modes` (a non-empty
+  subset of `all`, `collection`, `documents`, `none`; default all four), and
+  `require_channel_mapping` (default `false`). Free-form config keys are kept. A collection
+  or document outside the installation's organisation answers `422` with code
+  `unknown_collection` or `unknown_document` and the offending ids. The same typed keys
+  sent through `POST`/`PATCH /admin/bots/installations` are validated the same way, and a
+  generic config write that omits them keeps the stored ones, and so does a Slack OAuth
+  reinstall of the same workspace (for example after a disconnect). Audit:
+  `bots.channel_scopes.updated`.
+- `GET /usage?days=30` (1 to 90) returns per-day counts by outcome from the `bots.ask.*`
+  audit rows of that installation (`requested`, `completed`, `failed`, `rejected_*`),
+  totals, `total_requests`, `distinct_users` (mapped Rudix users), and `last_activity_at`.
+- `POST /disconnect` disables the installation and clears its stored credential in one
+  call. Audit: `bots.installation.disconnected`.
+
+Scope resolution for an ask: when the event's channel has a mapping, the mapping is the
+scope; a scope the user supplies (`--collection`, `--document`, `source_scope`) must be a
+subset of it (a document is allowed when it is listed or belongs to an allowed
+collection), otherwise the bot answers error code `scope_not_allowed`. Without a mapping
+and with `require_channel_mapping`, the answer is `channel_not_mapped`. Otherwise the
+default scope applies as before. The resulting mode (`collection`, `documents`, or `all`)
+must be in `allowed_scope_modes`, otherwise `scope_mode_not_allowed`. A user may name at
+most 50 documents in one ask (`too_many_documents`, the chat request cap); only a channel
+mapping may list more. Mapped documents that were deleted after the mapping was saved are
+dropped; when a mapping has no collections and none of its documents remain, the bot
+answers `channel_sources_unavailable` instead of searching everything. Rejections are
+audited as `bots.ask.rejected_scope` with the code and counted in `rudix_bot_asks_total`
+(outcome label = the action suffix). The mapped Rudix user's own permissions still apply
+in the chat pipeline, so a mapping never widens access. The defaults keep the 0.8.0
+behaviour.
+
+## Email administration
+
+Owner/admin only unless noted; all organisation-scoped. Secret values are never returned.
+
+- `GET /admin/email/status` returns `enabled`, `provider`, `from_address`, `from_name`,
+  `reply_to_set`, `provider_configured` (whether the selected provider has its connection
+  settings), `test_send_restricted_to_self`, and `deliveries_24h` (`sent`, `failed`,
+  `queued`).
+- `GET /admin/email/templates` lists the templates admins may preview or test-send
+  (allowlisted; the `base.html` layout is excluded). `POST /admin/email/preview` and
+  `POST /admin/email/test-send` refuse any other name with `422` `unknown_template`; a
+  render failure answers `422` `template_render_failed` without internal detail.
+- `POST /admin/email/test-send` is rate limited per user (the `admin` scope,
+  `RATE_LIMIT_ADMIN_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`, `429` with `Retry-After`).
+  In production it sends only to the caller's own address (`403`
+  `test_send_recipient_restricted` otherwise); outside production any recipient is
+  allowed, as before.
+- `GET /admin/email/delivery-logs` has a typed response (`items`, `total`, `limit`,
+  `offset`; each item `id`, `event_type`, `recipient_email`, `subject`, `provider`,
+  `status`, `attempt_count`, `provider_message_id`, `created_at`) and filters `status`,
+  `event_type`, `recipient` (exact match, case-insensitive), `from`, `to` (ISO
+  timestamps), `limit` (larger values are clamped to 200) and `offset`.
+- `GET /admin/email/preferences/me` and `PUT /admin/email/preferences/me` stay open to
+  every role. Each item now carries `mandatory`; mandatory types (invitations, security
+  alerts) always read as enabled and cannot be turned off.
+
 ## Search/debug endpoints
 
 ### POST `/retrieval/search`
@@ -1977,6 +2041,22 @@ Response:
 ```
 
 ## Evaluation
+
+### Machine access for the CI quality gate
+
+Three routes also accept service-account (`svc_`) and API-key (`rudix_`) tokens, checked by
+scope instead of role. Logged-in users keep the role checks listed for each route.
+
+| Route                                     | Users                         | Tokens need                                 |
+| ----------------------------------------- | ----------------------------- | ------------------------------------------- |
+| `GET /evaluations/runs`                   | owner, admin, member, viewer  | `evaluations:run` or `quality_gates:run`    |
+| `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
+| `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
+
+A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
+quality-gate route, including override, stays human-only. A gate run triggered by a service
+account stores `triggered_by_id = null`; the audit entry carries `actor_type`,
+`service_account_id` and `credential_id` instead.
 
 ### POST `/evaluation-sets`
 
@@ -2989,6 +3069,37 @@ service leaves out stay out. Free-form payloads (`metadata`, event details) are
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.
 
+## Versioning and deprecation
+
+Since `0.9.0` (R09-07) every route has an audience in `backend/app/api/openapi_surface.py`:
+`public`, `internal`, or `admin` (everything under `/api/v1/admin`). An unclassified route
+fails `tests/test_openapi_surface.py`; a package that adds routes classifies them there.
+Public operations are exported to `docs/api/openapi.public.json`
+(`scripts/export_openapi.py --public`) and documented for integrators in
+`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`, with TypeScript types in `sdk/typescript/`.
+
+- `/api/v1` changes additively for public operations. A deprecated field or route keeps
+  working for at least one minor release, is not removed before `1.0.0`, is announced in
+  `docs/CHANGELOG.md`, and its `Sunset` date is at least 90 days after the announcement.
+- A deprecated route uses `app/core/deprecation.py`
+  (`**deprecated(since=..., sunset=..., link=...).route_kwargs()` on the decorator): OpenAPI
+  marks it `deprecated` with `x-deprecated-since` and `x-sunset`, every response (errors
+  included) carries `Deprecation: @<unix seconds>` (RFC 9745), `Sunset: <HTTP date>`
+  (RFC 8594) and `Link: <notes>; rel="deprecation"`, and
+  `rudix_deprecated_route_requests_total{route}` counts its use by route template.
+- Deprecated in `0.9.0`: `POST /documents/upload-url` and
+  `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
+  2027-03-01, not before `1.0.0`).
+- API keys (`rudix_...`) with the matching scope can call `POST /documents/upload`
+  (`documents:write`), `POST /chat` and `POST /chat/query/stream` (`chat:write`), and the
+  chat session routes (`chat:write`), acting for the member who created the key; before
+  `0.9.0` those role-checked routes answered `403` to every credential
+  (`app/auth/credential_scopes.py`). User tokens keep the role check. These routes and
+  `DELETE /documents/{document_id}` record the acting user, so service-account tokens
+  (`svc_...`) and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`
+  (a service-account delete failed with `500` before); service accounts can still read
+  documents and their status.
+
 ## Rate limits
 
 Recommended:
@@ -3066,3 +3177,5 @@ Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 | 415  | Unsupported file type         |
 | 429  | Rate limit exceeded           |
 | 500  | Internal error                |
+| 501  | Only deprecated scaffold routes (`Deprecation` and `Sunset` headers); `tests/test_no_501_outside_deprecated.py` fails on any other |
+| 503  | A dependency is unavailable (for example `object_storage_unavailable` for avatar upload without object storage, `501` before `0.9.0`) |

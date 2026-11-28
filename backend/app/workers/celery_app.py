@@ -366,6 +366,16 @@ def _on_worker_ready(*_: object, **__: object) -> None:
         start_metrics_server(settings.worker_metrics_port, config=settings, app_registry=registry)
     except OSError as exc:
         logging.getLogger(__name__).warning("worker.metrics_server_failed: %s", type(exc).__name__)
+    _start_metrics_compactor()
+
+
+def _start_metrics_compactor() -> None:
+    """D1 (0.9.0): merge dead children's metric files in the main process (multiprocess)."""
+    from app.core.metrics_server import multiprocess_dir
+    from app.workers.metrics_compaction import start_compactor
+
+    path = multiprocess_dir() if settings.worker_metrics_multiprocess else None
+    start_compactor(path, enabled=settings.worker_metrics_compact_dead_files)
 
 
 _task_start_times: dict[str, float] = {}

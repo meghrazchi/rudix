@@ -60,6 +60,10 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin` (owner/admin roles only)
   - `/admin/security-center` (owner/admin roles only)
   - `/admin/governance` (owner/admin roles only)
+  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration — Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
+  - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
 
 ### Shared Shell and Protection
@@ -1093,6 +1097,18 @@ The type-only helpers live in `src/lib/api/schema-helpers.ts`:
 - `WithRequired<Generated, Keys>` keeps list fields the server always sends required.
 
 `src/lib/api/generated/schema.test.ts` checks that every other field still matches the generated schema.
+
+### Public SDK types (R09-07)
+
+`sdk/typescript/` (`@rudix/api-types`) holds TypeScript types for integrators, generated from the public document `docs/api/openapi.public.json` with the installed `openapi-typescript`; they are never edited by hand and have no runtime code.
+
+```bash
+# After the backend exported the public document (backend/README.md, "OpenAPI schema export")
+node scripts/generate-sdk-types.mjs          # writes sdk/typescript/src/schema.d.ts and the package version
+node scripts/generate-sdk-types.mjs --check  # CI: exits 1 when the types or the version are stale
+```
+
+The package version follows `backend/pyproject.toml`. The package is `private` and nothing publishes it; publishing to a registry is an operator step (docs/29).
 
 ## Testing
 

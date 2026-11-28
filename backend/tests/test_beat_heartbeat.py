@@ -41,7 +41,10 @@ def test_heartbeat_sets_timestamp_and_counter(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(ops_tasks, "clock", lambda: 1_800_000_000.5)
     before = _heartbeats()
     assert ops_tasks.beat_heartbeat_task.run() == 1_800_000_000.5
-    assert metrics_infra.BEAT_HEARTBEAT_TIMESTAMP_SECONDS._value.get() == 1_800_000_000.5
+    assert (
+        metrics_infra.BEAT_HEARTBEAT_TIMESTAMP_SECONDS.labels(source="beat")._value.get()
+        == 1_800_000_000.5
+    )
     assert _heartbeats() == before + 1
 
 
@@ -68,10 +71,12 @@ def test_beat_alert_rules() -> None:
     rules = {rule["alert"]: rule for group in document["groups"] for rule in group["rules"]}
     assert set(rules) == {"RudixBeatHeartbeatStale", "RudixBeatHeartbeatMissing"}
     stale = rules["RudixBeatHeartbeatStale"]
-    assert stale["expr"].strip() == "time() - max(rudix_beat_heartbeat_timestamp_seconds) > 300"
+    assert stale["expr"].strip() == (
+        'time() - max(rudix_beat_heartbeat_timestamp_seconds{source="beat"}) > 300'
+    )
     assert (stale["for"], stale["labels"]["severity"]) == ("5m", "critical")
     missing = rules["RudixBeatHeartbeatMissing"]
-    assert "absent(rudix_beat_heartbeat_timestamp_seconds)" in missing["expr"]
+    assert 'absent(rudix_beat_heartbeat_timestamp_seconds{source="beat"})' in missing["expr"]
     assert 'up{job="rudix-worker"} == 1' in missing["expr"]
     assert missing["for"] == "15m"
     for rule in rules.values():

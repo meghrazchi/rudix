@@ -38,6 +38,8 @@ class StageContext:
     lease_owner: str | None = None
     # Artifact parts or embed batches written since the last document heartbeat.
     parts_since_heartbeat: int = 0
+    # D1 (0.9.0): ``file_type`` label of the indexing metrics (indexing_metrics.py).
+    file_type: str | None = None
 
     @property
     def document_id_str(self) -> str:

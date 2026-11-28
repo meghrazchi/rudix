@@ -49,6 +49,14 @@ HTTP_REQUESTS_IN_PROGRESS = Gauge(
     multiprocess_mode="livesum",
 )
 
+# R09-07: requests to routes marked deprecated (app/core/deprecation.py), by route template.
+DEPRECATED_ROUTE_REQUESTS_TOTAL = Counter(
+    "rudix_deprecated_route_requests_total",
+    "Requests to deprecated API routes by route template",
+    ["route"],
+    registry=registry,
+)
+
 RATE_LIMIT_DECISIONS_TOTAL = Counter(
     "rudix_rate_limit_decisions_total",
     "Rate limiting decisions by scope, decision, and failure mode",
@@ -408,6 +416,15 @@ def is_metrics_enabled() -> bool:
     return bool(settings.metrics_enabled)
 
 
+def record_deprecated_route_request(route: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        DEPRECATED_ROUTE_REQUESTS_TOTAL.labels(route=route).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_deprecated_route_request_failed: %s", exc)
+
+
 def record_rate_limit(scope: str, decision: str, failure_mode: str = "none") -> None:
     if not is_metrics_enabled():
         return
@@ -612,6 +629,22 @@ def record_document_indexing_job(
             )
     except Exception as exc:
         logger.debug("metrics.record_document_indexing_job_failed: %s", exc)
+
+
+def observe_document_indexing_stage(*, stage: str, file_type: str, seconds: float) -> None:
+    """D1 (0.9.0): one completed ingestion stage in ``rudix_document_indexing_duration_seconds``.
+
+    Only the histogram; ``rudix_document_indexing_jobs_total`` counts terminal outcomes
+    (``record_document_indexing_job``), never stages.
+    """
+    if not is_metrics_enabled():
+        return
+    try:
+        DOCUMENT_INDEXING_DURATION_SECONDS.labels(stage=stage, file_type=file_type).observe(
+            max(seconds, 0.0)
+        )
+    except Exception as exc:
+        logger.debug("metrics.observe_document_indexing_stage_failed: %s", exc)
 
 
 def record_document_reaped(outcome: str) -> None:

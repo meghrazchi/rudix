@@ -309,7 +309,9 @@
     "rate_limit_auth_invitation_accept_ip_requests": 20,
     "rate_limit_auth_recovery_email_requests": 3,
     "rate_limit_auth_recovery_ip_requests": 10,
-    "rate_limit_auth_recovery_window_seconds": 3600
+    "rate_limit_auth_recovery_window_seconds": 3600,
+    "tracing_propagate_to_hosts_set": false,
+    "worker_metrics_compact_dead_files": true
   },
   "qdrant_api_key_set": false,
   "qdrant_bootstrap_collection": true,

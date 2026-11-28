@@ -30,6 +30,7 @@ from app.application.documents.workflows import (
     upload_document_workflow,
 )
 from app.auth.authorization_service import AuthorizationService
+from app.auth.credential_scopes import require_roles_or_scopes, require_user_linked_credential
 from app.auth.dependencies import (
     get_current_principal,
     require_document_policy_access,
@@ -45,6 +46,7 @@ from app.clients import clamav_client as clamav_module
 from app.clients import minio_client as minio_module
 from app.clients import object_storage
 from app.core.config import settings
+from app.core.deprecation import SCAFFOLD_ROUTE_DEPRECATION
 from app.core.document_errors import decode_document_error
 from app.core.logging import log_document_event
 from app.db.session import get_db_session
@@ -105,6 +107,7 @@ from app.models.enums import (
     DocumentStatus,
     OrganizationRole,
 )
+from app.models.permissions import PermissionType
 from app.models.pipeline import PipelineEvent, PipelineRun
 from app.models.user import User
 from app.rate_limit import RateLimitScope, enforce_rate_limit
@@ -672,10 +675,13 @@ async def upload_document(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
+            require_roles_or_scopes(
+                (
+                    OrganizationRole.owner.value,
+                    OrganizationRole.admin.value,
+                    OrganizationRole.member.value,
+                ),
+                (PermissionType.documents_upload,),
             )
         ),
     ],
@@ -722,7 +728,11 @@ async def upload_document(
     )
 
 
-@router.post("/upload-url", response_model=CreateUploadUrlResponse, deprecated=True)
+@router.post(
+    "/upload-url",
+    response_model=CreateUploadUrlResponse,
+    **SCAFFOLD_ROUTE_DEPRECATION.route_kwargs(),
+)
 async def create_upload_url(
     payload: CreateUploadUrlRequest,
     principal: Annotated[
@@ -1621,7 +1631,11 @@ async def download_document(
 
 
 @router.delete(
-    "/{document_id}", response_model=DeleteDocumentResponse, status_code=status.HTTP_202_ACCEPTED
+    "/{document_id}",
+    response_model=DeleteDocumentResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    # R09-07: the audit row needs a users.id; service-account tokens answer 403, not 500.
+    dependencies=[Depends(require_user_linked_credential)],
 )
 async def delete_document_endpoint(
     request: Request,

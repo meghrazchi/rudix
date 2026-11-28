@@ -178,6 +178,10 @@ class FailureMarkOutcome(StrEnum):
 class FailureMarkResult:
     outcome: FailureMarkOutcome
     current_status: str | None = None
+    # D1 (0.9.0): for the indexing metrics; ``transitioned`` is False when the document
+    # was already ``failed`` (a repeated failure report counts once).
+    file_type: str | None = None
+    transitioned: bool = False
 
 
 async def _mark_document_failed_async(
@@ -208,6 +212,7 @@ async def _mark_document_failed_async(
                     document.processing_reap_count = 0
                     await session.flush()
                 return FailureMarkResult(FailureMarkOutcome.protected, document.status)
+            previous_status = document.status
             await _write_document_status(
                 session,
                 document,
@@ -215,7 +220,12 @@ async def _mark_document_failed_async(
                 error_message=error_message,
                 clear_processing_claim=True,
             )
-            return FailureMarkResult(FailureMarkOutcome.updated, DocumentStatus.failed.value)
+            return FailureMarkResult(
+                FailureMarkOutcome.updated,
+                DocumentStatus.failed.value,
+                file_type=document.file_type,
+                transitioned=previous_status != DocumentStatus.failed.value,
+            )
 
 
 async def _get_evaluation_status_async(evaluation_run_id: str) -> str | None:

@@ -48,7 +48,7 @@ from app.application.chat.ws_connection_limit import (
     MEMORY_LOCK,
     WsConnectionLimiter,
 )
-from app.auth.dependencies import require_roles
+from app.auth.credential_scopes import require_roles_or_scopes
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -128,6 +128,7 @@ from app.interfaces.http.chat_shares import (  # noqa: F401 (re-export)
 )
 from app.interfaces.http.chat_trust import get_message_trust_metadata  # noqa: F401
 from app.models.enums import OrganizationRole
+from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 from app.rate_limit.counter import RateLimitDecision, consume_rate_limit
 
@@ -137,6 +138,13 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # upgrade, so FastAPI's router-level get_current_principal dependency would fail.
 ws_router = APIRouter(prefix="/chat", tags=["chat"])
 chat_repository = default_deps.chat_repository
+# R09-07: users with one of these roles, or API keys and service accounts with chat:write.
+CHAT_ROLES: tuple[str, ...] = (
+    OrganizationRole.owner.value,
+    OrganizationRole.admin.value,
+    OrganizationRole.member.value,
+    OrganizationRole.viewer.value,
+)
 usage_repository = default_deps.usage_repository
 audit_log_service = default_deps.audit_log_service
 
@@ -197,14 +205,7 @@ async def query_chat(
     payload: ChatQueryRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
+        Depends(require_roles_or_scopes(CHAT_ROLES, (PermissionType.chat_use,))),
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.chat))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
@@ -238,14 +239,7 @@ async def query_chat_stream(
     payload: ChatQueryRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
+        Depends(require_roles_or_scopes(CHAT_ROLES, (PermissionType.chat_use,))),
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.chat))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],

@@ -117,10 +117,11 @@ def test_web_containers_ports_commands_and_probes() -> None:
     for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
         assert frontend[probe]["httpGet"] == {"path": "/robots.txt", "port": "http"}
     assert _env(frontend)["HOSTNAME"]["value"] == "0.0.0.0"
+    # D1 (0.9.0): the frontend ConfigMap and frontend.existingSecret only; never the backend
+    # ConfigMap or the backend Secret (rudix-ci-app-env).
     assert frontend["envFrom"] == [
-        {"configMapRef": {"name": "rudix-config"}},
-        {"secretRef": {"name": "rudix-ci-app-env"}},
         {"configMapRef": {"name": "rudix-frontend"}},
+        {"secretRef": {"name": "rudix-ci-frontend-env"}},
     ]
     assert {"name": "next-cache", "mountPath": "/app/.next/cache"} in frontend["volumeMounts"]
     volumes = {v["name"]: v for v in pod_specs(workloads["frontend"])[0]["volumes"]}

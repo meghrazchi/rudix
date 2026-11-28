@@ -61,6 +61,8 @@ def test_snapshot_has_the_product_completeness_section(monkeypatch: pytest.Monke
     assert section["auth_password_breach_check"] == "off"
     assert section["auth_password_breach_list_path_set"] is False
     assert section["email_capture_dir_set"] is False
+    assert section["tracing_propagate_to_hosts_set"] is False
+    assert section["worker_metrics_compact_dead_files"] is True
     source = (BACKEND_DIR / "app/core/settings/snapshot.py").read_text()
     for task in TASKS:
         assert f"# anchor: v090-{task}" in source

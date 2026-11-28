@@ -51,6 +51,10 @@ class MetricsAuthFailure:
     detail: str
 
 
+# Held by a scrape and by ``app.workers.metrics_compaction`` (D1, 0.9.0).
+scrape_lock = threading.Lock()
+
+
 def check_metrics_authorization(
     authorization: str | None,
     *,
@@ -127,7 +131,9 @@ def make_metrics_app(
             status = "401 Unauthorized" if failure.status_code == 401 else "403 Forbidden"
             headers = [("WWW-Authenticate", "Bearer")] if failure.status_code == 401 else []
             return _plain(start_response, status, f"{failure.detail}\n".encode(), headers)
-        body = generate_latest(registry)
+        # D1 (0.9.0): never while the compactor swaps dead children's files for the archive.
+        with scrape_lock:
+            body = generate_latest(registry)
         start_response(
             "200 OK", [("Content-Type", CONTENT_TYPE_LATEST), ("Content-Length", str(len(body)))]
         )

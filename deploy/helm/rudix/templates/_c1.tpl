@@ -222,10 +222,7 @@ progressDeadlineSeconds: {{ .root.Values.rollout.progressDeadlineSeconds }}
 {{- range $kind := list "postgres" "qdrant" "objects" "neo4j" -}}
 {{- $components = append $components (printf "backup-%s" $kind) -}}
 {{- end -}}
-{{- if .Values.pgbouncer.enabled -}}
-{{- /* C2: the pooler connects to PostgreSQL on behalf of the application pods. */ -}}
-{{- $components = append $components "pgbouncer" -}}
-{{- end -}}
+{{- /* D1 (0.9.0): pgbouncer is added per data store, only to kind: postgres (data-stores.yaml). */ -}}
 {{- $components | toJson -}}
 {{- end -}}
 

@@ -18,6 +18,13 @@ local ``--check`` reports only an ``info`` difference, check your ``.env``.
 Usage:
     python scripts/export_openapi.py [output]       # output: file path or '-' (stdout)
     python scripts/export_openapi.py --check PATH   # exit 1 if PATH differs from the app
+    python scripts/export_openapi.py --public [output]       # public document (R09-07)
+    python scripts/export_openapi.py --public --check PATH   # check docs/api/openapi.public.json
+
+``--public`` keeps only the operations ``app/api/openapi_surface.py`` classifies as
+``public`` and decorates them (``app/api/openapi_public.py``): authentication, pagination,
+errors and rate limits in ``info.description``, security schemes, servers, the error
+envelope. The committed copy is ``docs/api/openapi.public.json``.
 
 ``--check`` compares parsed JSON, so formatting (for example Prettier on
 ``frontend/openapi.json``) never causes a failure. It prints the added, removed
@@ -81,6 +88,24 @@ def load_app_schema() -> dict[str, Any]:
     return app.openapi()
 
 
+def load_public_schema() -> dict[str, Any]:
+    """Import the app with the export environment and return the public document."""
+    prepare_environment()
+    from app.api.openapi_public import build_public_schema
+    from app.api.openapi_surface import public_operations
+    from app.main import app
+
+    operations = public_operations(app.routes, api_prefix=_FORCED["API_PREFIX"])
+    return build_public_schema(app.openapi(), operations)
+
+
+PUBLIC_REGENERATE_HINT = (
+    "Regenerate it: cd backend && .venv/bin/python scripts/export_openapi.py --public "
+    "../docs/api/openapi.public.json"
+)
+APP_REGENERATE_HINT = "Regenerate it: cd frontend && npm run api:update-schema"
+
+
 def serialize(schema: dict[str, Any]) -> str:
     return json.dumps(schema, indent=2) + "\n"
 
@@ -129,7 +154,7 @@ def diff_schemas(committed: dict[str, Any], live: dict[str, Any]) -> list[str]:
     return lines
 
 
-def check(path: Path, live: dict[str, Any]) -> int:
+def check(path: Path, live: dict[str, Any], hint: str = APP_REGENERATE_HINT) -> int:
     """Compare the committed JSON at ``path`` with ``live``; return the exit code."""
     try:
         committed = json.loads(path.read_text(encoding="utf-8"))
@@ -148,10 +173,7 @@ def check(path: Path, live: dict[str, Any]) -> int:
         print(f"  {line}", file=sys.stderr)
     if len(lines) > MAX_REPORT_LINES:
         print(f"  ... and {len(lines) - MAX_REPORT_LINES} more", file=sys.stderr)
-    print(
-        "Regenerate it: cd frontend && npm run api:update-schema",
-        file=sys.stderr,
-    )
+    print(hint, file=sys.stderr)
     return 1
 
 
@@ -164,6 +186,11 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="file to write the schema to, or '-' for stdout (default)",
     )
     parser.add_argument(
+        "--public",
+        action="store_true",
+        help="export or check the public document (docs/api/openapi.public.json)",
+    )
+    parser.add_argument(
         "--check",
         metavar="PATH",
         type=Path,
@@ -172,11 +199,16 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Sequence[str] | None = None, loader: SchemaLoader = load_app_schema) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    loader: SchemaLoader = load_app_schema,
+    public_loader: SchemaLoader = load_public_schema,
+) -> int:
     args = _parse_args(argv)
-    schema = loader()
+    schema = public_loader() if args.public else loader()
     if args.check is not None:
-        return check(args.check, schema)
+        hint = PUBLIC_REGENERATE_HINT if args.public else APP_REGENERATE_HINT
+        return check(args.check, schema, hint)
     serialized = serialize(schema)
     if args.output == "-":
         sys.stdout.write(serialized)

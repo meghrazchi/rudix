@@ -211,6 +211,9 @@ protected_router.include_router(events.router)
 # anchor: v090-B1
 # anchor: v090-B2
 # anchor: v090-C1
+from app.interfaces.http import bots_admin_scopes  # noqa: E402
+
+protected_router.include_router(bots_admin_scopes.router)
 # anchor: v090-C2
 # anchor: v090-D1
 

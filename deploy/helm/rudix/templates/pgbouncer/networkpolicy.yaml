@@ -4,7 +4,7 @@ migrate, backup-*), on its `postgres` port; the frontend and the ingress control
 reach it. The default deny (networkpolicy/default-deny.yaml) covers everything else.
 */ -}}
 {{- if and .Values.pgbouncer.enabled .Values.networkPolicy.enabled }}
-{{- $clients := without (include "rudix.c1.dataClientComponents" . | fromJsonArray) "pgbouncer" }}
+{{- $clients := include "rudix.c1.dataClientComponents" . | fromJsonArray }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

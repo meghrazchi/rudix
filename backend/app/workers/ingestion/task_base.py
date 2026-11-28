@@ -17,6 +17,7 @@ from app.domains.documents.repositories.processing_claims import (
 from app.models.enums import DocumentStatus
 from app.workers.base_task import RudixTask
 from app.workers.ingestion.deps import IngestionDeps, current_deps
+from app.workers.ingestion.indexing_metrics import record_terminal_failure, task_type_for
 from app.workers.ingestion.store import discard_run_artifacts
 from app.workers.status_tracking import FailureMarkOutcome
 
@@ -179,6 +180,11 @@ class DocumentTask(RudixTask):
                     kwargs=kwargs,
                 )
                 return
+            if mark.transitioned:
+                record_terminal_failure(
+                    task_type=task_type_for(kwargs.get("mode"), self.name),
+                    file_type=mark.file_type,
+                )
             deps.log_document_event(
                 event="document.processing.failed",
                 document_id=document_id,

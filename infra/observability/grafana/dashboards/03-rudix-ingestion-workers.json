@@ -90,7 +90,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "Prometheus" },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(rudix_document_indexing_duration_seconds_bucket[5m])) by (stage, le))",
+          "expr": "histogram_quantile(0.95, sum(rate(rudix_document_indexing_duration_seconds_bucket{stage!=\"total\"}[5m])) by (stage, le))",
           "legendFormat": "{{stage}} p95",
           "range": true,
           "refId": "A"
