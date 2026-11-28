@@ -1,4 +1,3 @@
-import { withActiveStepUpHeader } from "@/lib/auth/step-up-context";
 import {
   clearSessionStorage,
   discardLegacySessionStorage,
@@ -943,13 +942,36 @@ export async function performLogout(params?: {
   });
 }
 
+// 0.9.0 (R09-02): step-up token for requests started inside runWithStepUpToken.
+export const STEP_UP_HEADER = "X-Rudix-Step-Up";
+let activeStepUpToken: string | null = null;
+
+/** Run `fn` with X-Rudix-Step-Up on the request it starts synchronously. */
+export function runWithStepUpToken<T>(
+  token: string | null,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const previous = activeStepUpToken;
+  activeStepUpToken = token;
+  try {
+    return fn();
+  } finally {
+    activeStepUpToken = previous;
+  }
+}
+
+/** The token a request started now would carry (tests). */
+export function currentStepUpToken(): string | null {
+  return activeStepUpToken;
+}
+
 export async function apiRequest<T>(
   path: string,
-  requestOptions: ApiRequestOptions = {},
+  options: ApiRequestOptions = {},
 ): Promise<T> {
-  // 0.9.0 (R09-02): a step-up token set by runWithStepUpToken is read here,
-  // synchronously, so it reaches only the request started inside that call.
-  const options = withActiveStepUpHeader(requestOptions);
+  // 0.9.0 (R09-02): read before the first await, so only the request started
+  // inside runWithStepUpToken carries the token.
+  const stepUp = activeStepUpToken;
   const method = (options.method ?? "GET").toUpperCase();
   const policy = resolveRetryPolicy(method, options.retry);
   const url = appendQueryParams(
@@ -1004,6 +1026,9 @@ export async function apiRequest<T>(
         ...options,
         method: method as ApiRequestOptions["method"],
       });
+      if (stepUp && !headers.has(STEP_UP_HEADER)) {
+        headers.set(STEP_UP_HEADER, stepUp);
+      }
 
       try {
         const response = await fetch(url, {

@@ -9,9 +9,10 @@ import {
   isStepUpRequiresMfaError,
   withStepUpRetry,
 } from "@/lib/auth/step-up";
+import { apiRequest } from "@/lib/api/request";
 import {
+  currentStepUpToken,
   runWithStepUpToken,
-  withActiveStepUpHeader,
 } from "@/lib/auth/step-up-context";
 
 function apiError(status: number, code: string): ApiClientError {
@@ -28,7 +29,7 @@ function apiError(status: number, code: string): ApiClientError {
 }
 
 function headerOf(): string | null {
-  return new Headers(withActiveStepUpHeader({}).headers).get(STEP_UP_HEADER);
+  return currentStepUpToken();
 }
 
 describe("step-up retry (R09-02)", () => {
@@ -93,16 +94,35 @@ describe("step-up retry (R09-02)", () => {
     expect(isStepUpCancelledError(new Error("x"))).toBe(false);
   });
 
-  it("keeps an explicit header and restores an outer token", async () => {
-    await runWithStepUpToken("outer", async () => {
-      expect(headerOf()).toBe("outer");
-      const explicit = withActiveStepUpHeader({
+  it("attaches the header to the request started inside, keeps an explicit one", async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      async () =>
+        new Response("{}", {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const sent = () =>
+      new Headers(
+        (fetchMock.mock.calls.at(-1)?.[1] as RequestInit).headers,
+      ).get(STEP_UP_HEADER);
+    const plain = { attachAuth: false, retry: false } as const;
+
+    await runWithStepUpToken("outer", () =>
+      apiRequest("http://api.test/a", plain),
+    );
+    expect(sent()).toBe("outer");
+    await runWithStepUpToken("outer", () =>
+      apiRequest("http://api.test/b", {
+        ...plain,
         headers: { [STEP_UP_HEADER]: "explicit" },
-      });
-      expect(new Headers(explicit.headers).get(STEP_UP_HEADER)).toBe(
-        "explicit",
-      );
-    });
+      }),
+    );
+    expect(sent()).toBe("explicit");
+    await apiRequest("http://api.test/c", plain);
+    expect(sent()).toBeNull();
     expect(headerOf()).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

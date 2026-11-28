@@ -5,10 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import enMessages from "@/i18n/messages/en.json";
 import { ApiClientError } from "@/lib/api/errors";
-import {
-  STEP_UP_HEADER,
-  withActiveStepUpHeader,
-} from "@/lib/auth/step-up-context";
+import { currentStepUpToken } from "@/lib/auth/step-up-context";
 import { StepUpHost, useStepUp } from "@/lib/auth/use-step-up";
 
 const mfaApi = vi.hoisted(() => ({ requestStepUp: vi.fn() }));
@@ -70,9 +67,7 @@ describe("useStepUp (R09-02)", () => {
     async (withHost) => {
       const headers: Array<string | null> = [];
       const action = vi.fn(async () => {
-        headers.push(
-          new Headers(withActiveStepUpHeader({}).headers).get(STEP_UP_HEADER),
-        );
+        headers.push(currentStepUpToken());
         if (headers.length === 1) throw stepUpRequired();
         return "saved";
       });
