@@ -1342,6 +1342,13 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}`, so operators can still
   find old callers; the token is never validated or logged.
 
+### Deprecated parameters (1.0.0)
+
+- `rudix_deprecated_parameter_requests_total{route,parameter}` counts requests that used a
+  deprecated query-parameter alias (`filename_query` on `GET /api/v1/documents`, `name_query`
+  on `GET /api/v1/collections`; canonical name `search`), labelled with the route template and
+  the alias name, never its value (R10-01, docs/29 "Deprecated parameters").
+
 ## Continuous evaluation
 
 Run evaluations:

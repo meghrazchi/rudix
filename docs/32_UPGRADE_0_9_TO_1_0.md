@@ -55,11 +55,24 @@ lists everything a deployment made from any earlier commit needs to do.
   the seven `FEATURE_ENABLE_*` flags deprecated in `0.9.0`, `SSO_CALLBACK_TOKEN_IN_URL`, and
   `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (all `1.1.0`).
 <!-- v100-A2 -->
+- Nothing public is removed by the contract review. `filename_query` (`GET /documents`) and
+  `name_query` (`GET /collections`) keep working as deprecated aliases of `search` for all of
+  `/api/v1`; responses to them carry `Deprecation` and `Link` headers (docs/29 "Deprecated
+  parameters"). Integrators may switch to `search` at any time.
+- API keys and service-account tokens now need `collections:read` to call
+  `GET /collections` and `GET /collections/{collection_id}/documents` (no scope covered
+  collections before).
 <!-- v100-A3 cumulative -->
 
 ## After the upgrade
 
 <!-- v100-A2 -->
+- Integrators that call collection operations with an API key or service-account token add
+  the scope `collections:read` (reads) or `collections:write` (also changes; API keys only,
+  since changes record the acting user) under Admin -> API keys or Admin -> Service accounts.
+  Integrations that used a signed-in user's token keep working unchanged.
+- Watch `rudix_deprecated_parameter_requests_total{route,parameter}` to find callers that
+  still send `filename_query` or `name_query`.
 <!-- v100-C1 -->
 <!-- v100-D2 -->
 <!-- v100-A3 cumulative -->

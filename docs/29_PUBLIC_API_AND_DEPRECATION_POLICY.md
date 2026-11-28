@@ -20,15 +20,18 @@ Every route has an audience in `backend/app/api/openapi_surface.py`:
 | `internal` | Used by the Rudix web app, bots, inbound webhooks, SCIM, or operators; may change without notice | No |
 | `admin` | Organisation administration under `/api/v1/admin` | No |
 
-The public set in `0.9.0`:
+The public set (21 operations, unchanged since `0.9.0`):
 
 - Health and status: `GET /api/v1/health`, `GET /api/v1/ready`, `GET /api/v1/status`.
 - Documents: `POST /api/v1/documents/upload`, `GET /api/v1/documents`,
   `GET /api/v1/documents/{document_id}`, `GET /api/v1/documents/{document_id}/status`,
   `DELETE /api/v1/documents/{document_id}`.
-- Collections: list, create, read, update, delete, and their document membership
-  (`/api/v1/collections`, `/api/v1/collections/{collection_id}`,
-  `/api/v1/collections/{collection_id}/documents[/{document_id}]`).
+- Collections: `GET /api/v1/collections`, `POST /api/v1/collections`,
+  `GET /api/v1/collections/{collection_id}`, `PATCH /api/v1/collections/{collection_id}`,
+  `DELETE /api/v1/collections/{collection_id}`,
+  `GET /api/v1/collections/{collection_id}/documents`,
+  `POST /api/v1/collections/{collection_id}/documents`,
+  `DELETE /api/v1/collections/{collection_id}/documents/{document_id}`.
 - Chat: `POST /api/v1/chat`, `POST /api/v1/chat/sessions`, `GET /api/v1/chat/sessions`,
   `GET /api/v1/chat/sessions/{session_id}`, `GET /api/v1/chat/sessions/{session_id}/messages`.
 
@@ -53,10 +56,11 @@ so you never send an organisation header with them.
   Keys can be rotated and revoked there; a revoked or expired key answers `401`.
 - **Service-account tokens** (`svc_...`). For non-human integrations that should not be tied
   to a person: an admin creates a service account under *Admin -> Service accounts* and issues
-  tokens for it (`/admin/service-accounts`) with the same scopes. In `0.9.0` a service account
-  can **read** documents and their status (`GET /documents`, `GET /documents/{document_id}`,
-  `GET /documents/{document_id}/status`). Upload, delete, and every chat operation record the
-  user who acted, and a service account is not a user, so those answer `403` with the code
+  tokens for it (`/admin/service-accounts`) with the same scopes. A service account can
+  **read** documents and their status (`GET /documents`, `GET /documents/{document_id}`,
+  `GET /documents/{document_id}/status`) and, since `1.0.0`, collections and their documents.
+  Upload, delete, collection changes, and every chat operation record the user who acted,
+  and a service account is not a user, so those answer `403` with the code
   `CREDENTIAL_NOT_LINKED_TO_USER`; use an API key for them. The same applies to an API key
   whose creator's account was deleted.
 
@@ -71,6 +75,8 @@ Scopes:
 |---|---|
 | `documents:read` | List and read documents and their status |
 | `documents:write` | `documents:read`, plus upload and delete |
+| `collections:read` | List and read collections and their documents (since `1.0.0`) |
+| `collections:write` | `collections:read`, plus create, update, delete, and add or remove documents (since `1.0.0`) |
 | `chat:write` | Ask questions (`POST /chat`), create and list chat sessions and messages |
 | `evaluations:run` | Evaluation runs (not part of the public set) |
 | `webhooks:manage` | Webhook management (not part of the public set) |
@@ -78,11 +84,12 @@ Scopes:
 A credential without the needed scope answers `403` with the message
 `API key does not have the required scopes`.
 
-Collections in `0.9.0` are checked with organisation permissions that no API-key scope
-grants yet, so the collection operations need a signed-in user's access token, sent as
-`Authorization: Bearer <access token>` with `X-Organization-ID: <organisation id>`. The
-`X-Organization-ID` header is only for user access tokens; API keys and service-account tokens
-ignore it.
+A key acts for its creator but without the creator's organisation role, so collection access
+policies apply to it as to a member: an `admin_only` collection, or one shared with roles
+only, is not visible to it. A signed-in user's access token
+(`Authorization: Bearer <access token>` with `X-Organization-ID: <organisation id>`) also
+works on every public operation; the `X-Organization-ID` header is only for user access
+tokens, and API keys and service-account tokens ignore it.
 
 ## Quickstart
 
@@ -143,7 +150,8 @@ List operations take `limit` and either `offset` or `cursor` (R04-04):
   `include_total=true`. Documents support a cursor only with `sort_by=created_at`
   (otherwise `400 CURSOR_SORT_UNSUPPORTED`). A malformed cursor answers `400 INVALID_CURSOR`.
 
-Cursors are opaque; do not build or parse them.
+Cursors are opaque; do not build or parse them. Every list echoes `limit` and `offset`
+(the collection lists since `1.0.0`). Lists that search take `search`.
 
 ## Rate limits
 
@@ -255,7 +263,7 @@ Specific codes (`backend/app/core/error_codes.py`):
 | `VERIFIED_ANSWER_NOT_FOUND` | Verified answer not found |
 | `WEBHOOK_NOT_FOUND` | Webhook not found |
 | `WORKFLOW_NOT_FOUND` | Workflow not found |
-| `CREDENTIAL_NOT_LINKED_TO_USER` | `403`, a service-account token (or an API key whose creator is gone) on upload, delete, or chat |
+| `CREDENTIAL_NOT_LINKED_TO_USER` | `403`, a service-account token (or an API key whose creator is gone) on upload, delete, collection changes, or chat |
 | `FROM_MUST_BE_LESS_THAN_OR_EQUAL_TO_TO` | A `from` date is after the `to` date |
 | `PROFILE_ID_MUST_BE_A_VALID_UUID` | `profile_id` is not a UUID |
 | `SHARE_LINK_PASSWORD_REQUIRED` | A share link needs its password |
@@ -301,7 +309,8 @@ What `/api/v1` guarantees for public operations:
     announcement;
   - `Link: <notes>; rel="deprecation"`: where the migration notes are.
 - **Measurement.** Operators see the use of deprecated routes in
-  `rudix_deprecated_route_requests_total{route}` before removing anything.
+  `rudix_deprecated_route_requests_total{route}` and of deprecated parameters in
+  `rudix_deprecated_parameter_requests_total{route,parameter}` before removing anything.
 - Breaking changes go to a new prefix (`/api/v2`), with `/api/v1` kept for the transition.
 
 Internal and admin routes carry no such promise, although the same headers are used when they
@@ -316,6 +325,20 @@ are deprecated.
 
 Both are scaffolds that answer `501`; they keep answering `501` until they are removed. No
 other route answers `501` (`backend/tests/test_no_501_outside_deprecated.py`).
+
+### Deprecated parameters
+
+A deprecated query parameter is an alias of its canonical name: it keeps working, is marked
+`deprecated: true` in the public document, and a request that uses it answers with
+`Deprecation: @<unix seconds>` and `Link: <...#deprecated-parameters>; rel="deprecation"`.
+There is no `Sunset`: these aliases are removed only in `/api/v2`. Sending the alias and the
+canonical name with different values answers `422 VALIDATION_ERROR` with an `error.details`
+item of type `conflicting_parameters`.
+
+| Route | Old name | Canonical name | Deprecated since | Removal |
+|---|---|---|---|---|
+| `GET /api/v1/documents` | `filename_query` | `search` | `1.0.0` | `/api/v2` |
+| `GET /api/v1/collections` | `name_query` | `search` | `1.0.0` | `/api/v2` |
 
 ### Removed and kept in 1.0.0
 
@@ -404,6 +427,7 @@ operator step; the repository has no publish job.
 | Check for breaking changes (CI) | `cd backend && .venv/bin/python scripts/check_api_compat.py` |
 | Refresh the baseline (release integrator) | `cd backend && .venv/bin/python scripts/check_api_compat.py --write-baseline` |
 | Audience registry | `backend/app/api/openapi_surface.py` |
+| Route index (every route, audience, deprecated) | `docs/api/ROUTE_INDEX.md`, generated by `cd backend && .venv/bin/python scripts/export_route_index.py` (`--check` in CI) |
 | Public document builder | `backend/app/api/openapi_public.py` |
 | Deprecation helper | `backend/app/core/deprecation.py` |
 | SDK types | `sdk/typescript/src/schema.d.ts` (`node frontend/scripts/generate-sdk-types.mjs`) |
