@@ -27,6 +27,7 @@ from app.auth.policy_engine import Action
 from app.auth.token_codec import create_app_access_token
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
+from app.db.tenant_context import TenantIsolationError, tenant_scoped_session
 from app.domains.agents.repositories import AgentRunRepository
 from app.domains.agents.schemas import ToolCall
 from app.domains.agents.services import (
@@ -360,3 +361,56 @@ async def test_graph_expanded_chunks_of_a_denied_document_never_reach_the_answer
     assert str(denied.id) not in cited  # type: ignore[attr-defined]
     prompts = " ".join(str(call) for call in chat_provider.calls)
     assert "Restricted board minutes" not in prompts
+
+
+# --- ORM guard: deletes -----------------------------------------------------------------
+
+
+async def _two_tenant_documents(db_session: AsyncSession) -> tuple[UUID, Document, Document]:
+    org_a = Organization(name="Guard A", slug=f"guard-a-{uuid4().hex[:8]}")
+    org_b = Organization(name="Guard B", slug=f"guard-b-{uuid4().hex[:8]}")
+    db_session.add_all([org_a, org_b])
+    await db_session.flush()
+    user = User(
+        organization_id=org_a.id,
+        external_auth_id=f"guard-{uuid4().hex[:8]}",
+        email=f"guard-{uuid4().hex[:8]}@example.com",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    documents = []
+    for org in (org_a, org_b):
+        document = Document(
+            organization_id=org.id,
+            uploaded_by_user_id=user.id,
+            filename="guard.pdf",
+            file_type="pdf",
+            storage_bucket="documents",
+            storage_object_key=f"{org.id}/guard.pdf",
+            status=DocumentStatus.indexed.value,
+        )
+        db_session.add(document)
+        documents.append(document)
+    await db_session.commit()
+    return org_a.id, documents[0], documents[1]
+
+
+async def test_tenant_guard_blocks_a_cross_tenant_delete(db_session: AsyncSession) -> None:
+    org_a, _own, foreign = await _two_tenant_documents(db_session)
+    foreign_id = foreign.id
+    with tenant_scoped_session(db_session, org_a):
+        await db_session.delete(foreign)
+        with pytest.raises(TenantIsolationError, match="Cross-tenant delete blocked"):
+            await db_session.flush()
+    await db_session.rollback()
+    assert await db_session.get(Document, foreign_id) is not None
+
+
+async def test_tenant_guard_allows_a_delete_in_the_bound_tenant(db_session: AsyncSession) -> None:
+    org_a, own, _foreign = await _two_tenant_documents(db_session)
+    own_id = own.id
+    with tenant_scoped_session(db_session, org_a):
+        await db_session.delete(own)
+        await db_session.flush()
+    await db_session.commit()
+    assert await db_session.get(Document, own_id) is None

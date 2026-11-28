@@ -265,6 +265,17 @@ def _on_before_flush(session: Session, _flush_context: Any, _instances: Any) -> 
                 f"Cross-tenant write blocked for {cls.__name__}: "
                 f"object organization_id={obj_org_id} does not match session tenant {tenant_id}"
             )
+    # 1.0.0 (C1, R10-04): deletes are writes too.
+    for obj in list(session.deleted):
+        cls = type(obj)
+        if not _is_tenant_scoped_entity(cls):
+            continue
+        obj_org_id = _coerce_uuid(getattr(obj, "organization_id", None))
+        if obj_org_id != tenant_id:
+            raise TenantIsolationError(
+                f"Cross-tenant delete blocked for {cls.__name__}: "
+                f"object organization_id={obj_org_id} does not match session tenant {tenant_id}"
+            )
 
 
 # --- R04-08: session context and soft-mode detection ----------------------------------
