@@ -732,6 +732,8 @@ async def _refresh_access_token(
         # 0.9.0 (R09-02): rotation keeps how the session was opened and its MFA mark.
         auth_method=session_record.auth_method,
         mfa_verified_at=session_record.mfa_verified_at,
+        # 1.0.0 (B1): and the SSO organisation (server state only, never the request).
+        sso_organization_id=session_record.sso_organization_id,
     )
     await _record_auth_audit(
         db_session,

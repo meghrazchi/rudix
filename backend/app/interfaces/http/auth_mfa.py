@@ -57,6 +57,8 @@ _RESPONSES: dict[int | str, dict[str, object]] = {
     status.HTTP_400_BAD_REQUEST: {"model": MfaErrorResponse},
     status.HTTP_403_FORBIDDEN: {"model": MfaErrorResponse},
     status.HTTP_409_CONFLICT: {"model": MfaErrorResponse},
+    # 1.0.0 (B1): ``mfa_unavailable`` when a stored secret cannot be used (key mismatch).
+    status.HTTP_503_SERVICE_UNAVAILABLE: {"model": MfaErrorResponse},
 }
 _users = AuthRepository()
 _sessions = AuthSessionRepository()

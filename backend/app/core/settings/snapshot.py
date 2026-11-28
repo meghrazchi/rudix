@@ -436,6 +436,13 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
         # secrets, keys, or URLs with credentials. Each task adds its keys after its anchor.
         "general_availability": {
             # anchor: v100-B1
+            "sso_initiate_rate_limit_per_ip_per_minute": (
+                settings.sso_initiate_rate_limit_per_ip_per_minute
+            ),
+            "sso_initiate_rate_limit_per_org_per_minute": (
+                settings.sso_initiate_rate_limit_per_org_per_minute
+            ),
+            "billing_webhook_event_retention_days": settings.billing_webhook_event_retention_days,
             # anchor: v100-D2
         },
     }

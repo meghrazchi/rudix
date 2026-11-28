@@ -127,6 +127,11 @@ class BillingSubscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 1.0.0 (B1, migration 20261130_0002): the last reconcile attempt, written before the
+    # provider call, so failing subscriptions do not starve the rest of the due queue.
+    reconcile_attempted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class BillingInvoice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -162,6 +167,8 @@ class BillingWebhookEvent(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         UniqueConstraint("provider", "event_id", name="uq_billing_webhook_events_provider_event"),
         Index("idx_billing_webhook_events_org", "organization_id"),
+        # 1.0.0 (B1, migration 20261130_0002): the retention purge scan.
+        Index("idx_billing_webhook_events_received", "received_at"),
         CheckConstraint(_in_list("status", BILLING_WEBHOOK_EVENT_STATUSES), name="status_allowed"),
     )
 

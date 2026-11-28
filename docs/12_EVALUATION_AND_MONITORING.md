@@ -1330,6 +1330,34 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   for 0.9.0; the flag decisions in docs/03 that depend on them say "graduate after staging
   gates".
 
+### Identity and billing fixes (1.0.0)
+
+B1 (the 0.9.0 known limitations). Labels are fixed sets; no user, organisation, key id, or
+event id label.
+
+- **MFA secret errors.** `rudix_auth_mfa_secret_errors_total{operation,reason}`
+  (`app/core/metrics_auth.py`): `operation` is `enrol`, `confirm`, `verify`, or
+  `recovery_codes`; `reason` is `key_id_mismatch`, `decrypt_failed`, or `key_unavailable`. The
+  request answers `503 mfa_unavailable`; log `auth.mfa.secret_error` (error level) carries the
+  operation, the reason, and the user id only. Any increase means the MFA key or key id
+  changed without re-encrypting stored secrets (docs/11): alert on
+  `increase(rudix_auth_mfa_secret_errors_total[15m]) > 0`.
+- **SSO initiate limits.** `rudix_auth_sso_events_total{result="rate_limited"}` with
+  `reason` `initiate_ip_limit` or `initiate_org_limit`; log `auth.sso.initiate.rate_limited`.
+  A sustained `initiate_org_limit` rate is a flood against one organisation's sign-in page.
+- **SCIM races.** Concurrent claims of one address now count as
+  `rudix_scim_requests_total{result="conflict"}` instead of a 500.
+- **Billing reconcile.** Each run writes `billing_subscriptions.reconcile_attempted_at` for its
+  batch before calling the provider, so `billing.reconcile.completed` `due` drops to the
+  healthy and newly due rows on the next run instead of repeating the same failing batch;
+  `rudix_billing_reconcile_runs_total{result="partial"}` stays the signal for failing rows.
+- **Webhook event retention.** `rudix_billing_webhook_events_purged_total` counts rows deleted
+  by `billing.purge_webhook_events` (daily 03:40 UTC, `BILLING_WEBHOOK_EVENT_RETENTION_DAYS`,
+  default 90); log `billing.webhook_events.purged` (count, batches, retention days). A run stops
+  after 100 batches of 1,000 rows and the next run continues.
+
+No baseline exists: these paths were exercised only by tests and fakes.
+
 ### Removed settings (1.0.0)
 
 - Startup logs one `settings.removed_setting_present` warning per removed setting that is still

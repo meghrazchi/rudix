@@ -191,6 +191,14 @@ WebSocket chat (`/chat/ws`):
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
 - [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
   challenged (operator, 0.9.0)
+- The SSO exemption is per organisation: a session counts as MFA-satisfied through SSO only in
+  the organisation whose SSO configuration opened it (`auth_refresh_sessions.sso_organization_id`,
+  set by the callback and carried by refresh, never from the request); switching to another
+  organisation that requires MFA is blocked like a password session (1.0.0)
+- A stored secret that cannot be decrypted (key id changed, other key, no key) answers `503`
+  `mfa_unavailable` with a fixed message, logs `auth.mfa.secret_error` with a fixed reason only
+  (no key id, no error text), counts `rudix_auth_mfa_secret_errors_total`, and does not count
+  towards the lockout (1.0.0)
 
 ### SAML and SCIM verification (0.9.0)
 
@@ -228,6 +236,14 @@ WebSocket chat (`/chat/ws`):
 - [ ] Run the identity-provider staging procedure in
   [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) for at
   least two IdPs and record the results there (operator, 0.9.0)
+- SSO initiate is rate limited per client IP (before the configuration lookup) and per
+  organisation (before the `saml_request` token is written); refusals answer `429` and count
+  `rudix_auth_sso_events_total{result="rate_limited"}`. Unused `saml_request` tokens expire after
+  `SSO_SAML_REQUEST_TTL_SECONDS` and are deleted by `auth.tokens.purge_expired` (1.0.0)
+- SCIM email changes and creates that race for one address answer `409 uniqueness` (the unique
+  index on `users.email` decides inside a savepoint), never a `500` (1.0.0)
+- Just-in-time SSO users are created with `provisioned_by = "sso"`; users created by SSO before
+  1.0.0 keep `manual` (no reliable marker to backfill) (1.0.0)
 
 ## Authorization
 

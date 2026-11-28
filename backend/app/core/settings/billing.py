@@ -46,6 +46,10 @@ class BillingSettings(BaseModel):
     # v090-B2
 
     # v100-B1
+    # Webhook event rows (dedupe and audit of deliveries) older than this are deleted daily by
+    # ``billing.purge_webhook_events``. A replay older than the stored subscription state is
+    # still ignored after its row is gone (``last_event_created_at``).
+    billing_webhook_event_retention_days: int = Field(default=90, ge=7, le=3650)
 
 
 def validate_billing(settings: Settings) -> None:
@@ -53,6 +57,12 @@ def validate_billing(settings: Settings) -> None:
     # v090-B1
     _validate_payments(settings)
     # v090-B2
+    # v100-B1: the retention window must outlast the webhook timestamp tolerance.
+    retention_seconds = settings.billing_webhook_event_retention_days * 86400
+    if retention_seconds <= settings.billing_webhook_tolerance_seconds:
+        raise ValueError(
+            "BILLING_WEBHOOK_EVENT_RETENTION_DAYS must exceed BILLING_WEBHOOK_TOLERANCE_SECONDS"
+        )
 
 
 def _validate_payments(settings: Settings) -> None:

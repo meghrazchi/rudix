@@ -270,6 +270,12 @@ Current endpoint authorization:
   tenant binding), services `scim_filters.py` and `scim_patch.py`. Test fixtures that sign
   IdP-shaped responses: `tests/saml_support.py`. Supported IdPs:
   [docs/30](../docs/30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md).
+- 1.0.0 (B1) identity fixes: `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE` (20) and
+  `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300) limit SSO initiate (`429`, nothing
+  written). SSO sessions store `sso_organization_id` and satisfy MFA only in that organisation
+  (`app/auth/mfa_policy_check.py` `sso_exempts`). An unusable MFA secret answers
+  `503 mfa_unavailable` (`mfa_service._secret_guard`). Concurrent SCIM claims of one email
+  answer `409 uniqueness`. Just-in-time SSO users get `provisioned_by = "sso"`.
 
 ## DDD layout
 
@@ -1460,7 +1466,13 @@ invoices exactly as before. `stripe` turns on one adapter behind the provider-ne
   the last 10 invoices) and `billing.enforce_grace_periods` hourly at minute 10 (fallback plan,
   one `billing.grace_expired` audit record and one `billing_warning` email to owners and
   billing admins per grace period; expired rows are read in keyset pages, so enforced rows
-  that stay `past_due` never hide newer expiries).
+  that stay `past_due` never hide newer expiries). 1.0.0 (B1): the reconcile batch's
+  `reconcile_attempted_at` is written before any provider call and rows attempted within the
+  interval are skipped, so failing subscriptions do not starve the rest.
+- Retention (1.0.0, B1): `billing.purge_webhook_events` (`app/workers/billing_retention_tasks.py`,
+  daily 03:40 UTC) deletes `billing_webhook_events` rows older than
+  `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (90, 7-3650, must exceed the webhook tolerance) in
+  batches of 1,000.
 - Tests run without a Stripe account: `tests/billing_support.py` has `FakeStripe` on
   `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
   adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
