@@ -443,6 +443,10 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
                 settings.sso_initiate_rate_limit_per_org_per_minute
             ),
             "billing_webhook_event_retention_days": settings.billing_webhook_event_retention_days,
+            # v100-B2
+            "sso_restrict_foreign_identity_sessions": (
+                settings.sso_restrict_foreign_identity_sessions
+            ),
             # anchor: v100-D2
         },
     }

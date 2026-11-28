@@ -183,6 +183,27 @@ def record_sso_event(result: SsoResult, reason: str) -> None:
         logger.debug("metrics.record_sso_event_failed: %s", exc)
 
 
+# v100-B2
+# A foreign-identity SSO session refused outside its organisation or on an identity route.
+SsoSessionScopeSurface = Literal["organization", "identity"]
+
+AUTH_SSO_SESSION_SCOPE_REFUSALS_TOTAL = Counter(
+    "rudix_auth_sso_session_scope_refusals_total",
+    "Foreign-identity SSO sessions refused, by surface (organization or identity)",
+    ["surface"],
+    registry=registry,
+)
+
+
+def record_sso_session_scope_refusal(surface: SsoSessionScopeSurface) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        AUTH_SSO_SESSION_SCOPE_REFUSALS_TOTAL.labels(surface=surface).inc()
+    except Exception as exc:  # pragma: no cover - metrics must never break a request
+        logger.debug("metrics.record_sso_session_scope_refusal_failed: %s", exc)
+
+
 def record_scim_request(operation: ScimOperation, result: ScimResult) -> None:
     if not is_metrics_enabled():
         return

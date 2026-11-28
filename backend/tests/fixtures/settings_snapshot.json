@@ -179,7 +179,8 @@
   "general_availability": {
     "billing_webhook_event_retention_days": 90,
     "sso_initiate_rate_limit_per_ip_per_minute": 20,
-    "sso_initiate_rate_limit_per_org_per_minute": 300
+    "sso_initiate_rate_limit_per_org_per_minute": 300,
+    "sso_restrict_foreign_identity_sessions": true
   },
   "infrastructure": {
     "api_shutdown_drain_seconds": 0.0,

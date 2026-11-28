@@ -80,6 +80,10 @@ class AccountSecuritySettings(BaseModel):
     sso_initiate_rate_limit_per_org_per_minute: int = Field(default=300, ge=1, le=100000)
 
     # v100-B2
+    # Security review (1.0.0, R10-04): an SSO session opened by an organisation that is not the
+    # identity's home organisation serves only that organisation and cannot change the identity
+    # (MFA, recovery codes, account deletion). False keeps the 0.9.0 behaviour.
+    sso_restrict_foreign_identity_sessions: bool = True
 
 
 def validate_account_security(settings: Settings) -> None:

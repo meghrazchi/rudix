@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_principal
+from app.auth.identity_authority import require_identity_authority
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.session_repository import AuthSessionRepository
 from app.clients import object_storage
@@ -427,7 +428,11 @@ async def sign_out_all_devices(
 # ── DELETE /me ────────────────────────────────────────────────────────────────
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_identity_authority)],
+)
 async def delete_personal_account(
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     db: Annotated[AsyncSession, Depends(get_db_session)],

@@ -18,6 +18,7 @@ from app.auth.principal_snapshot import (
 from app.auth.providers.base import BaseAuthProvider
 from app.auth.repository import AuthRepository
 from app.auth.session_repository import AuthSessionRepository
+from app.auth.sso_session_scope import enforce_sso_session_organization
 from app.auth.token_codec import decode_app_access_token
 from app.core.cache import NAMESPACE_AUTH_PRINCIPAL, UserScope, get_or_load
 from app.core.config import settings
@@ -202,6 +203,8 @@ class AppAuthProvider(BaseAuthProvider):
             organization_id=active_org,
             user_id=snapshot.user_id,
         )
+        # 1.0.0 (B2): an SSO session of another organisation's IdP stays in that organisation.
+        enforce_sso_session_organization(snapshot, active_org)
 
         return AuthenticatedPrincipal(
             user_id=str(snapshot.user_id),

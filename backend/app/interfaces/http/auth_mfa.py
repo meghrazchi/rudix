@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_principal
+from app.auth.identity_authority import require_identity_authority
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.repository import AuthRepository
 from app.auth.session_repository import AuthSessionRepository
@@ -249,7 +250,12 @@ async def mfa_status(
     )
 
 
-@router.post("/totp/enroll", response_model=MfaEnrollResponse, responses=_RESPONSES)
+@router.post(
+    "/totp/enroll",
+    response_model=MfaEnrollResponse,
+    responses=_RESPONSES,
+    dependencies=[Depends(require_identity_authority)],
+)
 async def enroll_totp(
     payload: MfaEnrollRequest,
     request: Request,
@@ -271,7 +277,12 @@ async def enroll_totp(
     )
 
 
-@router.post("/totp/confirm", response_model=MfaRecoveryCodesResponse, responses=_RESPONSES)
+@router.post(
+    "/totp/confirm",
+    response_model=MfaRecoveryCodesResponse,
+    responses=_RESPONSES,
+    dependencies=[Depends(require_identity_authority)],
+)
 async def confirm_totp(
     payload: MfaConfirmRequest,
     request: Request,
@@ -350,7 +361,10 @@ async def step_up(
     "/recovery-codes/regenerate",
     response_model=MfaRecoveryCodesResponse,
     responses=_RESPONSES,
-    dependencies=[Depends(require_step_up("mfa.recovery_codes.regenerate"))],
+    dependencies=[
+        Depends(require_identity_authority),
+        Depends(require_step_up("mfa.recovery_codes.regenerate")),
+    ],
 )
 async def regenerate_recovery_codes(
     request: Request,
@@ -371,7 +385,7 @@ async def regenerate_recovery_codes(
     "/totp",
     response_model=MfaDisableResponse,
     responses=_RESPONSES,
-    dependencies=[Depends(require_step_up("mfa.disable"))],
+    dependencies=[Depends(require_identity_authority), Depends(require_step_up("mfa.disable"))],
 )
 async def disable_totp(
     request: Request,
