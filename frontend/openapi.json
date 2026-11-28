@@ -1254,6 +1254,182 @@
         }
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Forgot Password",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Resend Verification",
+        "operationId": "resend_verification_api_v1_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Reset Password",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPolicyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Verify Email",
+        "operationId": "verify_email_api_v1_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload": {
       "post": {
         "tags": ["documents"],
@@ -25667,7 +25843,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 128,
+                "maxLength": 1024,
                 "minLength": 8
               },
               {
@@ -25705,6 +25881,16 @@
               }
             ],
             "title": "Organization Name"
+          },
+          "existing_account": {
+            "type": "boolean",
+            "title": "Existing Account",
+            "default": false
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set",
+            "default": false
           }
         },
         "type": "object",
@@ -25725,6 +25911,19 @@
         "type": "object",
         "required": ["access_source", "count"],
         "title": "AccessSourceCountRow"
+      },
+      "AccountRequestAcceptedResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AccountRequestAcceptedResponse",
+        "description": "The same body for every email: known, unknown, inactive, or SSO-only."
       },
       "ActivationFunnelStepResponse": {
         "properties": {
@@ -25750,6 +25949,12 @@
               }
             ],
             "title": "Drop Off Rate"
+          },
+          "group": {
+            "type": "string",
+            "enum": ["activation", "account"],
+            "title": "Group",
+            "default": "activation"
           }
         },
         "type": "object",
@@ -44327,7 +44532,9 @@
           "billing_warning",
           "quota_warning",
           "security_alert",
-          "onboarding_reminder"
+          "onboarding_reminder",
+          "email_verification",
+          "password_reset"
         ],
         "title": "EmailEventType"
       },
@@ -47446,6 +47653,19 @@
         "required": ["sync_run_id", "status", "message"],
         "title": "ForceFullResyncResponse"
       },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ForgotPasswordRequest"
+      },
       "FreshnessThresholdsResponse": {
         "properties": {
           "organization_id": {
@@ -50227,6 +50447,24 @@
         "type": "object",
         "required": ["domain"],
         "title": "InitiateDomainVerificationRequest"
+      },
+      "InvalidTokenError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "invalid_or_expired_token",
+            "title": "Code",
+            "default": "invalid_or_expired_token"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "InvalidTokenError",
+        "description": "``400`` body for every unusable token (unknown, expired, consumed, wrong purpose)."
       },
       "InviteTeamMemberRequest": {
         "properties": {
@@ -53906,6 +54144,43 @@
           "plan"
         ],
         "title": "OrganizationProfile"
+      },
+      "PasswordPolicyError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "password_policy_failed",
+            "title": "Code",
+            "default": "password_policy_failed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "violations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "too_short",
+                "too_long",
+                "missing_character_classes",
+                "matches_email",
+                "breached"
+              ]
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": ["message", "violations"],
+        "title": "PasswordPolicyError",
+        "description": "``422`` body when the new password breaks the policy."
       },
       "PatchFreshnessThresholdsRequest": {
         "properties": {
@@ -59820,6 +60095,50 @@
         "type": "object",
         "required": ["invitation_id", "resent"],
         "title": "ResendInvitationResponse"
+      },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ResendVerificationRequest"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": ["token", "new_password"],
+        "title": "ResetPasswordRequest"
+      },
+      "ResetPasswordResponse": {
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reset",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ResetPasswordResponse"
       },
       "ResetWindow": {
         "type": "string",
@@ -68306,6 +68625,13 @@
             "type": "array",
             "title": "Funnel"
           },
+          "account_funnel": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationFunnelStepResponse"
+            },
+            "type": "array",
+            "title": "Account Funnel"
+          },
           "role_adoption_comparison": {
             "items": {
               "$ref": "#/components/schemas/RoleAdoptionRow"
@@ -69660,6 +69986,31 @@
         "type": "object",
         "required": ["items", "total"],
         "title": "VerifiedAnswerVersionListResponse"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": ["token"],
+        "title": "VerifyEmailRequest"
+      },
+      "VerifyEmailResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "const": true,
+            "title": "Verified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "VerifyEmailResponse"
       },
       "VersionResponse": {
         "properties": {

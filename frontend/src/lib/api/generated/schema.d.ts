@@ -476,6 +476,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Verification */
+        post: operations["resend_verification_api_v1_auth_resend_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Email */
+        post: operations["verify_email_api_v1_auth_verify_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/upload": {
         parameters: {
             query?: never;
@@ -7766,6 +7834,16 @@ export interface components {
             role: string;
             /** Organization Name */
             organization_name: string | null;
+            /**
+             * Existing Account
+             * @default false
+             */
+            existing_account: boolean;
+            /**
+             * Password Set
+             * @default false
+             */
+            password_set: boolean;
         };
         /** AccessSourceCountRow */
         AccessSourceCountRow: {
@@ -7773,6 +7851,18 @@ export interface components {
             access_source: string;
             /** Count */
             count: number;
+        };
+        /**
+         * AccountRequestAcceptedResponse
+         * @description The same body for every email: known, unknown, inactive, or SSO-only.
+         */
+        AccountRequestAcceptedResponse: {
+            /**
+             * Accepted
+             * @default true
+             * @constant
+             */
+            accepted: true;
         };
         /** ActivationFunnelStepResponse */
         ActivationFunnelStepResponse: {
@@ -7784,6 +7874,12 @@ export interface components {
             users_reached: number;
             /** Drop Off Rate */
             drop_off_rate?: number | null;
+            /**
+             * Group
+             * @default activation
+             * @enum {string}
+             */
+            group: "activation" | "account";
         };
         /** ActiveUsersPoint */
         ActiveUsersPoint: {
@@ -13981,7 +14077,7 @@ export interface components {
          * EmailEventType
          * @enum {string}
          */
-        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder";
+        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder" | "email_verification" | "password_reset";
         /** EmailPreviewRequest */
         EmailPreviewRequest: {
             /** Template Name */
@@ -14968,6 +15064,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Email */
+            email: string;
+        };
         /**
          * FreshnessThresholdsResponse
          * @description Current org freshness policy thresholds (defaults shown when no row exists).
@@ -15905,6 +16006,20 @@ export interface components {
         InitiateDomainVerificationRequest: {
             /** Domain */
             domain: string;
+        };
+        /**
+         * InvalidTokenError
+         * @description ``400`` body for every unusable token (unknown, expired, consumed, wrong purpose).
+         */
+        InvalidTokenError: {
+            /**
+             * Code
+             * @default invalid_or_expired_token
+             * @constant
+             */
+            code: "invalid_or_expired_token";
+            /** Message */
+            message: string;
         };
         /** InviteTeamMemberRequest */
         InviteTeamMemberRequest: {
@@ -17100,6 +17215,26 @@ export interface components {
             created_at: string | null;
             /** Plan */
             plan: string | null;
+        };
+        /**
+         * PasswordPolicyError
+         * @description ``422`` body when the new password breaks the policy.
+         */
+        PasswordPolicyError: {
+            /**
+             * Code
+             * @default password_policy_failed
+             * @constant
+             */
+            code: "password_policy_failed";
+            /** Message */
+            message: string;
+            /** Violations */
+            violations: ("too_short" | "too_long" | "missing_character_classes" | "matches_email" | "breached")[];
+            /** Policy */
+            policy?: {
+                [key: string]: unknown;
+            };
         };
         /** PatchFreshnessThresholdsRequest */
         PatchFreshnessThresholdsRequest: {
@@ -19269,6 +19404,27 @@ export interface components {
             invitation_id: string;
             /** Resent */
             resent: boolean;
+        };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /** Email */
+            email: string;
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** ResetPasswordResponse */
+        ResetPasswordResponse: {
+            /**
+             * Reset
+             * @default true
+             * @constant
+             */
+            reset: true;
         };
         /**
          * ResetWindow
@@ -22169,6 +22325,8 @@ export interface components {
             };
             /** Funnel */
             funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
+            /** Account Funnel */
+            account_funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
             /** Role Adoption Comparison */
             role_adoption_comparison?: components["schemas"]["RoleAdoptionRow"][];
             /** Drop Off Points */
@@ -22719,6 +22877,20 @@ export interface components {
             items: components["schemas"]["VersionResponse"][];
             /** Total */
             total: number;
+        };
+        /** VerifyEmailRequest */
+        VerifyEmailRequest: {
+            /** Token */
+            token: string;
+        };
+        /** VerifyEmailResponse */
+        VerifyEmailResponse: {
+            /**
+             * Verified
+             * @default true
+             * @constant
+             */
+            verified: true;
         };
         /** VersionResponse */
         VersionResponse: {
@@ -24056,6 +24228,156 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_api_v1_auth_resend_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordPolicyError"];
+                };
+            };
+        };
+    };
+    verify_email_api_v1_auth_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

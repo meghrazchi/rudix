@@ -43,6 +43,7 @@ from app.interfaces.http import (
     agent_workflows,
     analytics,
     auth,
+    auth_account,
     billing,
     bots,
     chat,
@@ -115,6 +116,7 @@ api_router.include_router(public_status.router)
 api_router.include_router(web_vitals.router)
 # Product completeness (0.9.0): public routers, one anchor per task.
 # anchor: v090-A1
+api_router.include_router(auth_account.router)
 # anchor: v090-A2
 # anchor: v090-A3
 # anchor: v090-B1

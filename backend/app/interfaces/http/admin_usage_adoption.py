@@ -4,7 +4,7 @@ GET  /admin/usage-adoption/summary — top-level adoption metric counters
 GET  /admin/usage-adoption/charts  — active-user trend, questions-per-user,
                                       feature usage, activation funnel,
                                       role adoption comparison, drop-off points
-GET  /admin/usage-adoption/funnel  — activation funnel only
+GET  /admin/usage-adoption/funnel  — activation funnel, then the account steps (0.9.0)
 GET  /admin/usage-adoption/users   — filterable, paginated per-user table
 GET  /admin/usage-adoption/export  — CSV export of the filtered user table
 POST /admin/usage-adoption/users/{user_id}/onboarding-reminder — nudge email
@@ -124,9 +124,14 @@ async def get_usage_adoption_funnel(
     filters = _build_filters(
         from_date=_parse_date(from_date), to_date=_parse_date(to_date), role=role
     )
-    return await _service.get_activation_funnel(
+    activation = await _service.get_activation_funnel(
         db_session, organization_id=_org_id(principal), filters=filters
     )
+    # 0.9.0 (A1), additive: the account steps follow, marked ``group="account"``.
+    account = await _service.get_account_funnel(
+        db_session, organization_id=_org_id(principal), filters=filters
+    )
+    return [*activation, *account]
 
 
 @router.get("/users", response_model=UsageAdoptionUserListResponse)

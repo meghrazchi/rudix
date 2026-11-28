@@ -72,6 +72,21 @@ class OneTimeTokenRepository:
             conditions.append(AuthOneTimeToken.session_id == session_id)
         return conditions
 
+    async def find_usable(
+        self,
+        session: AsyncSession,
+        *,
+        token_hash: str,
+        purpose: str,
+        now: datetime,
+    ) -> AuthOneTimeToken | None:
+        """Read a usable token without consuming it (A1: validate input before consuming)."""
+        conditions = self._usable(
+            token_hash=token_hash, purpose=purpose, now=now, user_id=None, session_id=None
+        )
+        result = await session.execute(select(AuthOneTimeToken).where(*conditions))
+        return result.scalars().first()
+
     async def consume(
         self,
         session: AsyncSession,

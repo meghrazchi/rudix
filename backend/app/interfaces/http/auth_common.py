@@ -6,16 +6,19 @@ Moved unchanged from ``auth.py`` (0.9.0, A1) so new auth routes do not grow that
 
 from __future__ import annotations
 
+import secrets
 from uuid import UUID
 
 from fastapi import HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.passwords import PasswordHashConfig, build_password_hasher
+from app.auth.passwords import PasswordHashConfig, build_password_hasher, hash_password
 from app.clients import redis_client as redis_module
 from app.core.config import RateLimitRedisFailureMode, settings
 from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.auth.services.account_recovery_service import verification_blocks_login
+from app.models.user import User
 from app.rate_limit import sliding_window
 
 _audit_log_service = AuditLogService()
@@ -29,6 +32,11 @@ _password_hasher = build_password_hasher(
         salt_length=settings.app_auth_password_salt_length,
     )
 )
+
+# 0.9.0 (A1): login verifies the submitted password against this hash when the email is
+# unknown or has no password, so the response time does not reveal whether an account
+# exists. Created once at import with the configured hasher (same cost as real hashes).
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(24), _password_hasher)
 
 
 def _normalize_email(email: str) -> str:
@@ -126,4 +134,37 @@ async def _record_auth_audit(
         resource_id=user_id,
         request_id=request_id,
         metadata=enriched_metadata,
+    )
+
+
+async def _reject_unverified_login(
+    db_session: AsyncSession, *, user: User, request: Request | None
+) -> None:
+    """403 ``email_not_verified`` after a correct password when verification is enforced.
+
+    Only for ``AUTH_EMAIL_VERIFICATION_REQUIRED=true``; users created before
+    ``AUTH_EMAIL_VERIFICATION_ENFORCED_FROM``, SSO users, and SCIM users pass (0.9.0, A1).
+    """
+    if not verification_blocks_login(user):
+        return
+    await _record_auth_audit(
+        db_session,
+        organization_id=user.organization_id,
+        user_id=user.id,
+        action="auth.login.blocked",
+        request=request,
+        metadata={
+            "status_code": status.HTTP_403_FORBIDDEN,
+            "result": "failure",
+            "severity": "warning",
+            "reason": "email_not_verified",
+        },
+    )
+    await db_session.commit()
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={
+            "code": "email_not_verified",
+            "message": "Confirm your email address before signing in.",
+        },
     )

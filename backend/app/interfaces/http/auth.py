@@ -45,11 +45,13 @@ from app.domains.auth.schemas.auth import (
 from app.domains.sso.schemas.sso import SSODiscoverRequest, SSODiscoverResponse
 from app.domains.sso.services.sso_service import SSOService
 from app.interfaces.http.auth_common import (
+    _DUMMY_PASSWORD_HASH,
     _enforce_auth_rate_limit,
     _ip_address_from_request,
     _normalize_email,
     _password_hasher,
     _record_auth_audit,
+    _reject_unverified_login,
     _trim_to_none,
 )
 from app.interfaces.http.auth_cookies import (
@@ -352,6 +354,7 @@ async def login(
     user = await _repository.get_user_by_email(db_session, email=email)
     if user is None:
         if not settings.app_auth_auto_provision_users:
+            verify_password(payload.password, _DUMMY_PASSWORD_HASH, _password_hasher)
             await _record_auth_audit(
                 db_session,
                 organization_id=None,
@@ -392,6 +395,7 @@ async def login(
         )
 
     if user.hashed_password is None:
+        verify_password(payload.password, _DUMMY_PASSWORD_HASH, _password_hasher)
         await _record_auth_audit(
             db_session,
             organization_id=user.organization_id,
@@ -449,6 +453,7 @@ async def login(
     _reset_failed_login_state(user)
     user.password_state = "active"
     user.password_changed_at = user.password_changed_at or _now_utc()
+    await _reject_unverified_login(db_session, user=user, request=request)
 
     membership = _select_active_membership(user, organization_id=None)
     session_id = uuid4()

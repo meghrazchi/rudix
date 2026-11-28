@@ -122,6 +122,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # anchor: v090-S1
     "auth.tokens.purge_expired": _route(settings.celery_task_default_queue),
     # anchor: v090-A1
+    "auth.account.send_password_reset": _route(settings.celery_queue_email),
+    "auth.account.send_verification": _route(settings.celery_queue_email),
     # anchor: v090-B1
     # anchor: v090-D1
 }

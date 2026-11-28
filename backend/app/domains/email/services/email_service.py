@@ -21,7 +21,13 @@ _logger = get_logger("email.service")
 
 # Security-critical event types that may not be opted out of.
 _MANDATORY_EVENT_TYPES: frozenset[EmailEventType] = frozenset(
-    {EmailEventType.invite_received, EmailEventType.security_alert}
+    {
+        EmailEventType.invite_received,
+        EmailEventType.security_alert,
+        # 0.9.0 (A1): account recovery mail cannot be opted out of.
+        EmailEventType.email_verification,
+        EmailEventType.password_reset,
+    }
 )
 
 
