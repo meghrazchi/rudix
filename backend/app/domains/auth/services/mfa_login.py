@@ -15,6 +15,7 @@ from uuid import UUID
 from fastapi import HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.mfa_policy_check import sso_exempts
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_auth import record_mfa_event
@@ -151,9 +152,12 @@ async def check_refresh(
 
     401 ``mfa_required``: the user has a factor but this session never passed it.
     403 ``mfa_enrolment_required``: the organisation requires MFA past its grace period and
-    the user has no factor. SSO sessions defer to the identity provider.
+    the user has no factor. SSO sessions defer to the identity provider, only in the
+    organisation whose SSO opened them (1.0.0, B1).
     """
-    if not settings.auth_mfa_enabled or session_record.auth_method == "sso":
+    if not settings.auth_mfa_enabled or sso_exempts(
+        session_record.auth_method, session_record.sso_organization_id, organization_id
+    ):
         return
     if session_record.mfa_verified_at is not None:
         return

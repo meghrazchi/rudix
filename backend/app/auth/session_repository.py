@@ -32,6 +32,7 @@ class AuthSessionRepository:
         expires_at: datetime,
         auth_method: str = "password",
         mfa_verified_at: datetime | None = None,
+        sso_organization_id: UUID | None = None,
     ) -> AuthRefreshSession:
         record = AuthRefreshSession(
             organization_id=organization_id,
@@ -45,6 +46,7 @@ class AuthSessionRepository:
             expires_at=expires_at,
             auth_method=auth_method,
             mfa_verified_at=mfa_verified_at,
+            sso_organization_id=sso_organization_id,
         )
         session.add(record)
         await session.flush()

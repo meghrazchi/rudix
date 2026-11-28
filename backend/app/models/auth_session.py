@@ -21,6 +21,8 @@ class AuthRefreshSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_auth_refresh_sessions_revoked", "revoked_at"),
         # 0.9.0 (R09-02, migration 20261129_0002).
         CheckConstraint("auth_method IN ('password', 'sso')", name="auth_method_allowed"),
+        # 1.0.0 (B1, migration 20261130_0001): backs the SSO organisation foreign key.
+        Index("idx_auth_refresh_sessions_sso_org", "sso_organization_id"),
     )
 
     organization_id: Mapped[UUID] = mapped_column(
@@ -49,6 +51,14 @@ class AuthRefreshSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(16), nullable=False, default="password", server_default="password"
     )
     mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 1.0.0 (B1, migration 20261130_0001): the organisation whose SSO configuration opened the
+    # session. An SSO session satisfies MFA only in this organisation (NULL: not SSO). Set by
+    # the SSO callback from the configuration, kept by refresh, never from client input.
+    sso_organization_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
-    organization = relationship("Organization")
+    organization = relationship("Organization", foreign_keys=[organization_id])
     user = relationship("User")

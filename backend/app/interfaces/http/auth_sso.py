@@ -399,6 +399,8 @@ async def sso_callback(
         user=user,
         membership=membership,
         auth_method="sso",
+        # 1.0.0 (B1): the MFA exemption holds only in the organisation of this configuration.
+        sso_organization_id=config.organization_id,
         audit_action="auth.sso.login.succeeded",
         audit_metadata={
             "sso_type": config.sso_type,
