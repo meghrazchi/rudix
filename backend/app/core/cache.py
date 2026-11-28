@@ -63,6 +63,8 @@ CACHE_INVALIDATIONS_TOTAL = Counter(
 NAMESPACE_AUTH_PRINCIPAL: Final = "auth_principal"
 NAMESPACE_PERMISSION_SET: Final = "permission_set"
 NAMESPACE_FEATURE_FLAGS: Final = "feature_flags"
+# 0.9.0 (R09-02): per-organisation login policy (MFA requirement), read on every request.
+NAMESPACE_ORG_LOGIN_POLICY: Final = "org_login_policy"
 
 
 @dataclass(frozen=True)

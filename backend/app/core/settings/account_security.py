@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.core.settings.enums import Environment
 
@@ -44,6 +44,20 @@ class AccountSecuritySettings(BaseModel):
     rate_limit_auth_invitation_accept_ip_requests: int = Field(default=20, ge=1, le=10000)
 
     # v090-A2
+    # Multi-factor authentication (R09-02). TOTP (RFC 6238, SHA-1, 6 digits, 30 s steps).
+    auth_mfa_enabled: bool = True
+    auth_mfa_issuer: str = Field(default="Rudix", min_length=1, max_length=64)
+    auth_mfa_totp_window_steps: int = Field(default=1, ge=0, le=2)
+    auth_mfa_challenge_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    auth_mfa_max_attempts: int = Field(default=5, ge=1, le=10)
+    # None: the connector credential key (or the app secret in development and test).
+    auth_mfa_encryption_key: SecretStr | None = None
+    auth_mfa_encryption_key_id: str = Field(default="mfa-v1", min_length=1, max_length=128)
+    auth_mfa_recovery_code_count: int = Field(default=10, ge=5, le=20)
+    # mfa_enrolled: users with a factor step up for sensitive actions; required: everyone must
+    # (users without a factor are refused); off: no step-up.
+    auth_step_up_mode: Literal["off", "mfa_enrolled", "required"] = "mfa_enrolled"
+    auth_step_up_ttl_seconds: int = Field(default=300, ge=60, le=900)
 
     # v090-A3
 
@@ -69,4 +83,14 @@ def validate_account_security(settings: Settings) -> None:
         if not settings.email_capture_dir:
             raise ValueError("EMAIL_CAPTURE_DIR is required when EMAIL_PROVIDER=capture")
     # v090-A2
+    if (
+        settings.auth_mfa_enabled
+        and settings.environment in {Environment.staging, Environment.production}
+        and settings.auth_mfa_encryption_key is None
+        and settings.connector_credential_encryption_key is None
+    ):
+        raise ValueError(
+            "AUTH_MFA_ENCRYPTION_KEY or CONNECTOR_CREDENTIAL_ENCRYPTION_KEY is required in "
+            "staging and production when AUTH_MFA_ENABLED is true"
+        )
     # v090-A3

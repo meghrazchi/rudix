@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -34,6 +35,31 @@ class AuthSessionResponse(BaseModel):
     organization_id: str | None = None
     organization_name: str | None = None
     session_id: str
+    # 0.9.0 (R09-02), additive: discriminates the login response union; always false here.
+    mfa_required: Literal[False] = False
+    # Set (and only then serialised) while the organisation requires MFA and the member is in
+    # the grace period; other users get the pre-0.9.0 body plus ``mfa_required: false``.
+    mfa_enrolment_due_at: datetime | None = Field(default=None, exclude_if=lambda v: v is None)
+
+
+MfaMethod = Literal["totp", "recovery_code"]
+_DEFAULT_MFA_METHODS: tuple[MfaMethod, ...] = ("totp", "recovery_code")
+
+
+class AuthMfaChallengeResponse(BaseModel):
+    """``POST /auth/login`` when a second factor (or enrolment) is needed (0.9.0, R09-02)."""
+
+    mfa_required: Literal[True] = True
+    challenge_token: str
+    methods: list[MfaMethod] = Field(default_factory=lambda: list(_DEFAULT_MFA_METHODS))
+    expires_in: int
+    # True: the organisation requires MFA and the grace period ended; enrol with the token.
+    enrolment_required: bool = False
+
+
+AuthLoginResponse = Annotated[
+    AuthSessionResponse | AuthMfaChallengeResponse, Field(discriminator="mfa_required")
+]
 
 
 class AuthRefreshResponse(BaseModel):

@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.authorization_service import AuthorizationService
-from app.auth.errors import AuthenticationError, AuthorizationError
+from app.auth.errors import AuthenticationError, AuthorizationError, CodedAuthorizationError
 from app.auth.factory import get_auth_provider
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.permission_service import PermissionService
@@ -229,6 +229,11 @@ async def get_current_principal(
         principal = await authenticate_bearer_request(request, db_session)
     except AuthenticationError as exc:
         raise _unauthorized(str(exc)) from exc
+    except CodedAuthorizationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     bind_session_tenant(

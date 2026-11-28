@@ -6,9 +6,11 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import AuthenticationError, AuthorizationError
+from app.auth.mfa_policy_check import enforce_org_mfa_policy
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.principal_snapshot import (
     PRINCIPAL_SNAPSHOT_ADAPTER,
+    PRINCIPAL_SNAPSHOT_KEY_VERSION,
     PrincipalSnapshot,
     build_snapshot,
     store_request_snapshot,
@@ -144,7 +146,7 @@ class AppAuthProvider(BaseAuthProvider):
         return await get_or_load(
             scope=UserScope(subject_uuid),
             namespace=NAMESPACE_AUTH_PRINCIPAL,
-            key_id=str(session_id),
+            key_id=f"{PRINCIPAL_SNAPSHOT_KEY_VERSION}:{session_id}",
             ttl=settings.cache_ttl_auth_session_seconds,
             adapter=PRINCIPAL_SNAPSHOT_ADAPTER,
             loader=load,
@@ -191,6 +193,14 @@ class AppAuthProvider(BaseAuthProvider):
             requested_org=requested_org,
             default_org=str(snapshot.default_organization_id),
             organization_roles=organization_roles,
+        )
+        # 0.9.0 (R09-02): the active organisation (token or x-organization-id) may require MFA.
+        await enforce_org_mfa_policy(
+            session,
+            request=request,
+            session=snapshot.session,
+            organization_id=active_org,
+            user_id=snapshot.user_id,
         )
 
         return AuthenticatedPrincipal(

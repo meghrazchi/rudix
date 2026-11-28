@@ -34,6 +34,7 @@ from app.models.auth_session import AuthRefreshSession
 from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.feature_flags import OrgFeatureFlagOverride
 from app.models.model_profile import OrgModelProfile
+from app.models.org_login_policy import OrgLoginPolicy
 from app.models.organization_member import OrganizationMember
 from app.models.prompt_template import PromptTemplate, PromptTemplateVersion
 from app.models.quotas import OrgQuotaOverride, OrgQuotaPolicy
@@ -128,6 +129,8 @@ _ORG_CONFIG_MODELS: tuple[type[Any], ...] = (
     OrgQuotaPolicy,
     OrgQuotaOverride,
     VerifiedAnswer,
+    # 0.9.0 (R09-02): the MFA requirement read by the principal check.
+    OrgLoginPolicy,
 )
 # Child rows: (model, foreign-key attribute, parent model carrying organization_id).
 _ORG_CONFIG_CHILDREN: tuple[tuple[type[Any], str, type[Any]], ...] = (

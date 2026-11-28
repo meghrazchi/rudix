@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 from datetime import UTC, datetime, timedelta
 from time import time
 from typing import Annotated
@@ -36,11 +35,21 @@ from app.domains.auth.schemas.auth import (
     AuthCurrentSessionResponse,
     AuthEffectivePermissionsResponse,
     AuthLoginRequest,
+    AuthLoginResponse,
     AuthLogoutRequest,
     AuthLogoutResponse,
+    AuthMfaChallengeResponse,
     AuthRefreshRequest,
     AuthRefreshResponse,
     AuthSessionResponse,
+)
+from app.domains.auth.services import mfa_login
+from app.domains.auth.services.session_issuer import (
+    REFRESH_COOKIE_NAME,
+    clear_refresh_cookie,
+    hash_refresh_token,
+    issue_session,
+    set_refresh_cookie,
 )
 from app.domains.sso.schemas.sso import SSODiscoverRequest, SSODiscoverResponse
 from app.domains.sso.services.sso_service import SSOService
@@ -55,9 +64,7 @@ from app.interfaces.http.auth_common import (
     _trim_to_none,
 )
 from app.interfaces.http.auth_cookies import (
-    clear_session_hint_cookie,
     enforce_cookie_request_origin,
-    set_session_hint_cookie,
     with_session_hint_cleared,
 )
 from app.models.enums import OrganizationRole
@@ -67,7 +74,7 @@ from app.models.user import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_REFRESH_COOKIE_NAME = "rudix_refresh_token"
+_REFRESH_COOKIE_NAME = REFRESH_COOKIE_NAME
 # Refresh failures that end the browser session: invalid, revoked, reused, cross-org.
 _REFRESH_REJECTED_STATUS_CODES = frozenset(
     {status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}
@@ -161,34 +168,9 @@ def _select_active_membership(
     return user.memberships[0]
 
 
-def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
-    response.set_cookie(
-        key=_REFRESH_COOKIE_NAME,
-        value=refresh_token,
-        httponly=True,
-        secure=bool(settings.app_auth_cookie_secure),
-        samesite=settings.app_auth_cookie_same_site,  # type: ignore[arg-type]
-        max_age=settings.app_auth_refresh_token_ttl_seconds,
-        path=settings.app_auth_cookie_path,
-        domain=settings.app_auth_cookie_domain,
-    )
-    set_session_hint_cookie(response)
-
-
-def _clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(
-        key=_REFRESH_COOKIE_NAME,
-        path=settings.app_auth_cookie_path,
-        secure=bool(settings.app_auth_cookie_secure),
-        httponly=True,
-        samesite=settings.app_auth_cookie_same_site,  # type: ignore[arg-type]
-        domain=settings.app_auth_cookie_domain,
-    )
-    clear_session_hint_cookie(response)
-
-
-def _hash_refresh_token(refresh_token: str) -> str:
-    return hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
+_set_refresh_cookie = set_refresh_cookie
+_clear_refresh_cookie = clear_refresh_cookie
+_hash_refresh_token = hash_refresh_token
 
 
 def _now_utc() -> datetime:
@@ -331,13 +313,13 @@ async def _auto_provision_user(
     return hydrated_user
 
 
-@router.post("/login", response_model=AuthSessionResponse)
+@router.post("/login", response_model=AuthLoginResponse)
 async def login(
     payload: AuthLoginRequest,
     request: Request,
     response: Response,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> AuthSessionResponse:
+) -> AuthSessionResponse | AuthMfaChallengeResponse:
     if settings.auth_provider != AuthProvider.app:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -456,58 +438,24 @@ async def login(
     await _reject_unverified_login(db_session, user=user, request=request)
 
     membership = _select_active_membership(user, organization_id=None)
-    session_id = uuid4()
-    refresh_token = create_app_refresh_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    access_token = create_app_access_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    _set_refresh_cookie(response, refresh_token)
-    refresh_jti = str(decode_app_refresh_token(refresh_token)["jti"])
-    await _session_repository.create_session(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        session_id=session_id,
-        refresh_token_hash=_hash_refresh_token(refresh_token),
-        refresh_token_jti=refresh_jti,
-        device_name=None,
-        user_agent=_trim_to_none(request.headers.get("user-agent")),
-        ip_address=_ip_address_from_request(request),
-        expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
-    )
-    await _record_auth_audit(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        action="auth.login.succeeded",
-        request=request,
-        metadata={
-            "status_code": status.HTTP_200_OK,
-            "result": "success",
-            "severity": "info",
-            "email": user.email,
-            "role": membership.role,
-            "session_id": str(session_id),
-        },
+    # 0.9.0 (R09-02): a second factor, or enrolment when the organisation requires it.
+    gate = await mfa_login.login_gate(db_session, user=user, membership=membership, request=request)
+    if gate.challenge is not None:
+        await db_session.commit()
+        return gate.challenge
+    issued = await issue_session(
+        db_session, request=request, response=response, user=user, membership=membership
     )
     await db_session.commit()
 
-    return _build_session_response(
+    session_response = _build_session_response(
         user=user,
         membership=membership,
-        access_token=access_token,
-        session_id=session_id,
+        access_token=issued.access_token,
+        session_id=issued.session_id,
     )
+    session_response.mfa_enrolment_due_at = gate.enrolment_due_at
+    return session_response
 
 
 @router.post("/token/refresh", response_model=AuthRefreshResponse)
@@ -694,6 +642,30 @@ async def _refresh_access_token(
         )
 
     membership = _select_active_membership(user, organization_id=organization_id)
+    try:
+        await mfa_login.check_refresh(
+            db_session,
+            session_record=session_record,
+            user=user,
+            organization_id=membership.organization_id,
+        )
+    except HTTPException as exc:
+        await _record_auth_audit(
+            db_session,
+            organization_id=session_record.organization_id,
+            user_id=user.id,
+            action="auth.token.refresh.failed",
+            request=request,
+            metadata={
+                "status_code": exc.status_code,
+                "result": "failure",
+                "severity": "warning",
+                "reason": exc.detail["code"] if isinstance(exc.detail, dict) else "mfa",
+                "session_id": session_id,
+            },
+        )
+        await db_session.commit()
+        raise
     await _session_repository.update_last_used(
         db_session,
         refresh_token_hash=token_hash,
@@ -734,6 +706,9 @@ async def _refresh_access_token(
         user_agent=session_record.user_agent,
         ip_address=session_record.ip_address,
         expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
+        # 0.9.0 (R09-02): rotation keeps how the session was opened and its MFA mark.
+        auth_method=session_record.auth_method,
+        mfa_verified_at=session_record.mfa_verified_at,
     )
     await _record_auth_audit(
         db_session,
@@ -1156,53 +1131,21 @@ async def sso_callback(
             )
 
     membership = _select_active_membership(user, organization_id=str(sso_org_id))
-    session_id = uuid4()
-    refresh_token = create_app_refresh_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    access_token = create_app_access_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    _set_refresh_cookie(response, refresh_token)
-    refresh_jti = str(decode_app_refresh_token(refresh_token)["jti"])
-    await _session_repository.create_session(
+    # 0.9.0 (R09-02): SSO sessions defer MFA to the identity provider (auth_method=sso).
+    issued = await issue_session(
         db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        session_id=session_id,
-        refresh_token_hash=_hash_refresh_token(refresh_token),
-        refresh_token_jti=refresh_jti,
-        device_name=None,
-        user_agent=_trim_to_none(request.headers.get("user-agent")),
-        ip_address=_ip_address_from_request(request),
-        expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
-    )
-    await _record_auth_audit(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        action="auth.sso.login.succeeded",
         request=request,
-        metadata={
-            "status_code": status.HTTP_200_OK,
-            "result": "success",
-            "severity": "info",
-            "email": user.email,
-            "role": membership.role,
-            "session_id": str(session_id),
-            "sso_type": config.sso_type,
-            "idp_entity_id": config.idp_entity_id,
-        },
+        response=response,
+        user=user,
+        membership=membership,
+        auth_method="sso",
+        audit_action="auth.sso.login.succeeded",
+        audit_metadata={"sso_type": config.sso_type, "idp_entity_id": config.idp_entity_id},
     )
     await db_session.commit()
+    access_token = issued.access_token
+    refresh_token = issued.refresh_token
+    session_id = issued.session_id
 
     session_response = _build_session_response(
         user=user,

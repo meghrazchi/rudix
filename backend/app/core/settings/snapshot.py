@@ -396,6 +396,16 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
             ),
             "email_capture_dir_set": settings.email_capture_dir is not None,
             # anchor: v090-A2
+            "auth_mfa_enabled": settings.auth_mfa_enabled,
+            "auth_mfa_issuer": settings.auth_mfa_issuer,
+            "auth_mfa_totp_window_steps": settings.auth_mfa_totp_window_steps,
+            "auth_mfa_challenge_ttl_seconds": settings.auth_mfa_challenge_ttl_seconds,
+            "auth_mfa_max_attempts": settings.auth_mfa_max_attempts,
+            "auth_mfa_encryption_key_set": settings.auth_mfa_encryption_key is not None,
+            "auth_mfa_encryption_key_id": settings.auth_mfa_encryption_key_id,
+            "auth_mfa_recovery_code_count": settings.auth_mfa_recovery_code_count,
+            "auth_step_up_mode": settings.auth_step_up_mode,
+            "auth_step_up_ttl_seconds": settings.auth_step_up_ttl_seconds,
             # anchor: v090-A3
             # anchor: v090-B1
             # anchor: v090-B2

@@ -19,6 +19,10 @@ from app.models.auth_session import AuthRefreshSession
 from app.models.user import User
 
 _REQUEST_STATE_ATTR = "auth_principal_snapshot"
+# Prefix of the cache key id; bumped when the snapshot shape changes so values written by an
+# older release are never read as the new shape (v2: session auth_method and mfa_verified_at,
+# 0.9.0 R09-02).
+PRINCIPAL_SNAPSHOT_KEY_VERSION = "v2"
 
 
 class MembershipSnapshot(BaseModel):
@@ -32,6 +36,9 @@ class SessionSnapshot(BaseModel):
     present: bool
     owner_user_id: UUID | None = None
     expires_at: datetime | None = None
+    # 0.9.0 (R09-02): how the session was opened and when it last passed an MFA challenge.
+    auth_method: str = "password"
+    mfa_verified_at: datetime | None = None
 
     def is_expired(self, *, now: datetime | None = None) -> bool:
         if self.expires_at is None:
@@ -76,6 +83,10 @@ def build_snapshot(user: User, session_record: AuthRefreshSession | None) -> Pri
             present=session_record is not None,
             owner_user_id=session_record.user_id if session_record is not None else None,
             expires_at=session_record.expires_at if session_record is not None else None,
+            auth_method=(session_record.auth_method or "password")
+            if session_record is not None
+            else "password",
+            mfa_verified_at=session_record.mfa_verified_at if session_record is not None else None,
         ),
     )
 

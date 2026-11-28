@@ -33,7 +33,9 @@ pytestmark = [pytest.mark.asyncio]
 # (the legacy body sent the same number). Raise it deliberately, never silently.
 # R05-07 (B1): +4 for the token-quota increment (QuotaType.tokens) in stage 10: the quota
 # policy and usage reads, the upsert, and the returned row. Measured: 50.
-GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 50
+# R09-02 (0.9.0, A2): +1 without Redis for the organisation login policy read by the MFA
+# principal check (cached per organisation; the warm budget below is unchanged). Measured: 51.
+GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 51
 # R05-05 (B2), exit criterion "12 or fewer statements per chat request": with warm caches
 # (Redis up, a second identical question, a login-shaped token whose subject is the user
 # id) the configuration reads, the auth principal snapshot, and the quota policy reads are
@@ -139,6 +141,7 @@ async def test_warm_cache_grounded_http_question_statement_budget(
         "org_quota_policy",
         "org_feature_flag_overrides",
         "auth_refresh_sessions",
+        "org_login_policies",
     ):
         assert cached not in tables, cached
     assert counter.count <= WARM_GROUNDED_HTTP_QUESTION_STATEMENT_BUDGET, counter.statements
