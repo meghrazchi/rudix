@@ -132,6 +132,8 @@ class RouteInfo:
     method: str
     path: str
     tags: tuple[str, ...]
+    # 1.0.0 (R10-01): the route is marked ``deprecated`` (docs/api/ROUTE_INDEX.md).
+    deprecated: bool = False
 
 
 def _normalise_method(method: str) -> str:
@@ -180,11 +182,12 @@ def iter_routes(routes: Iterable[object]) -> Iterator[RouteInfo]:
             continue
         methods = route.methods
         tags = tuple(str(tag) for tag in (getattr(route, "tags", None) or ()))
+        deprecated = bool(getattr(route, "deprecated", False))
         if not methods:
-            yield RouteInfo(method=WEBSOCKET_METHOD, path=path, tags=tags)
+            yield RouteInfo(method=WEBSOCKET_METHOD, path=path, tags=tags, deprecated=deprecated)
             continue
         for method in sorted(cast(set[str], methods)):
-            yield RouteInfo(method=method, path=path, tags=tags)
+            yield RouteInfo(method=method, path=path, tags=tags, deprecated=deprecated)
 
 
 def public_operations(routes: Iterable[object], *, api_prefix: str) -> set[tuple[str, str]]:
