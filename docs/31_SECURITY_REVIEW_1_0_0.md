@@ -3,8 +3,9 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Draft (`1.0.0`, R10-04). Skeleton: no area has been reviewed yet. B2 and C1 fill
-  their sections and append their findings; the external penetration test is an operator step.
+- `Status`: Draft (`1.0.0`, R10-04). C1's five areas are reviewed (findings C1-01 to C1-16).
+  B2's three areas (authentication, MFA, SSO and SCIM; payment webhooks; secrets) are not
+  reviewed on `develop`: B2 is not merged. The external penetration test is an operator step.
 - `Last Updated`: 2026-11-28
 - `Related Docs`: [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
   [SECURITY.md](./SECURITY.md),
@@ -240,3 +241,5 @@ its report is not committed here, and only the findings summary (in the format a
 - 2026-11-28: C1 sections and findings C1-01 to C1-16 (`1.0.0`, C1, R10-04).
 - 2026-11-28: C1 review follow-up on C1-02 (organisation-wide grounded tool calls,
   `search_documents.has_more`).
+- 2026-11-28: release integrator: Status line updated (C1 reviewed; B2 not merged, its
+  sections not reviewed on `develop`).

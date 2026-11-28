@@ -28,7 +28,7 @@ The per-version specs say what to build. This document says how the work is run.
 | `0.7.0` | Frontend performance | Implemented on `develop` (all nine packages, no migrations); the `/documents` bundle budget fails and staging checks are pending. See the Status section of [V0_7_0_IMPLEMENTATION_PLAN.md](./V0_7_0_IMPLEMENTATION_PLAN.md). |
 | `0.8.0` | Production infrastructure | Implemented on `develop` (all nine packages, no migrations); provisioning, drills, load tests, and the CI-only config checks are pending. See the Status section of [V0_8_0_IMPLEMENTATION_PLAN.md](./V0_8_0_IMPLEMENTATION_PLAN.md). |
 | `0.9.0` | Product completeness | Implemented on `develop` (all nine packages, three migrations from S1); Stripe test mode, email delivery, identity-provider runs, the `e2e-integration` suite, and the staging gates for flag graduation are pending. See the Status section of [V0_9_0_IMPLEMENTATION_PLAN.md](./V0_9_0_IMPLEMENTATION_PLAN.md). |
-| `1.0.0` | General availability | Planned: nine packages in five chains, two migrations in B1; tag, required checks, penetration test, load and soak, drills, and the staging week are operator steps. See [V1_0_0_IMPLEMENTATION_PLAN.md](./V1_0_0_IMPLEMENTATION_PLAN.md). |
+| `1.0.0` | General availability | Eight of nine packages on `develop` (S1, A1, A2, A3, B1, C1, D1, D2; B1 reached `develop` through the A2 merge, with its review fixes); B2 (security review part 1, `signxml`) is not merged, so `R10-04` is blocked. Tag, required checks, penetration test, load and soak, drills, and the staging week are operator steps. See the Status section of [V1_0_0_IMPLEMENTATION_PLAN.md](./V1_0_0_IMPLEMENTATION_PLAN.md). |
 
 Measured on `develop` after `0.5.0`: backend coverage 79.7%; frontend coverage 64.9% statements,
 58.2% branches, 58.8% functions, 65.8% lines. Measured after `0.6.0`: backend 82.2%;
@@ -39,6 +39,9 @@ Measured after `0.8.0` (same conditions): backend 83.01%; frontend 68.76% statem
 branches, 62.34% functions, 69.66% lines (ratchets raised to 83.0, 68.7, 60.9, 62.3, 69.6).
 Measured after `0.9.0` (same conditions): backend 83.87%; frontend 70.69% statements, 62.64%
 branches, 64.48% functions, 71.58% lines (ratchets raised to 83.8, 70.6, 62.6, 64.4, 71.5).
+Measured after `1.0.0` without B2 (same conditions): backend 84.19%; frontend 70.73%
+statements, 62.67% branches, 64.54% functions, 71.63% lines (ratchets raised to 84.1, 70.7,
+62.6 unchanged, 64.5, 71.6).
 CI fails when a figure drops.
 
 ## 3. Roles
