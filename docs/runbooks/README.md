@@ -22,6 +22,7 @@
 | [DR_VECTOR_INDEX_LOSS.md](./DR_VECTOR_INDEX_LOSS.md) | Qdrant collections are lost or corrupted |
 | [DR_BROKER_LOSS.md](./DR_BROKER_LOSS.md) | RabbitMQ is down or its queues are lost |
 | [DR_CREDENTIAL_COMPROMISE.md](./DR_CREDENTIAL_COMPROMISE.md) | A secret, key, or token may be exposed |
+| [SUPPORT_AND_INCIDENT_PROCESS.md](./SUPPORT_AND_INCIDENT_PROCESS.md) | A customer report or alert needs an owner: severity, roles, status page updates, escalation, postmortem, on-call rota (1.0.0) |
 
 Related procedures that already exist elsewhere: worker pools, the outbox, the document
 reaper, the dead-letter queue, the quorum cut-over, and the vector index alias swap are in

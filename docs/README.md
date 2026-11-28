@@ -62,6 +62,7 @@ This repository keeps `README.md` at the root and all other documentation under 
 - [roadmap/V1_0_0_GENERAL_AVAILABILITY.md](./roadmap/V1_0_0_GENERAL_AVAILABILITY.md)
 - [roadmap/V1_0_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_0_0_IMPLEMENTATION_PLAN.md) — Decisions taken (removals and what is kept), nine work packages in five chains, two migrations, shared-file anchors, contracts, operator steps, and operator-only exit criteria for `1.0.0`
 - [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) — Performance sign-off results template for `1.0.0`: section 4.6 targets, 24-hour soak, failure injection (not yet measured)
+- [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) — Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
 
 ## Setup and Operations
 
@@ -74,6 +75,7 @@ This repository keeps `README.md` at the root and all other documentation under 
 - [runbooks/DR_VECTOR_INDEX_LOSS.md](./runbooks/DR_VECTOR_INDEX_LOSS.md)
 - [runbooks/DR_BROKER_LOSS.md](./runbooks/DR_BROKER_LOSS.md)
 - [runbooks/DR_CREDENTIAL_COMPROMISE.md](./runbooks/DR_CREDENTIAL_COMPROMISE.md)
+- [runbooks/SUPPORT_AND_INCIDENT_PROCESS.md](./runbooks/SUPPORT_AND_INCIDENT_PROCESS.md): severity levels, intake, roles, status page updates, escalation, postmortem, on-call rota (1.0.0)
 
 ## Collaboration and Governance
 
