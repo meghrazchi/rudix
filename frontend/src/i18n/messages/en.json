@@ -5722,7 +5722,7 @@
       },
       "connectors": {
         "title": "Manage connectors",
-        "description": "Sync content from Jira, Confluence, Google Drive, and other sources."
+        "description": "Sync content from Confluence, Google Drive, and other sources."
       },
       "agents": {
         "title": "Agent workspace",

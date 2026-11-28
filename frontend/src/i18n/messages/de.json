@@ -5849,7 +5849,7 @@
       },
       "connectors": {
         "title": "Konnektoren verwalten",
-        "description": "Inhalte aus Jira, Confluence, Google Drive und anderen Quellen synchronisieren."
+        "description": "Inhalte aus Confluence, Google Drive und anderen Quellen synchronisieren."
       },
       "agents": {
         "title": "Agenten-Arbeitsbereich",

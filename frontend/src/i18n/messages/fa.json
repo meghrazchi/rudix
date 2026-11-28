@@ -5847,7 +5847,7 @@
       },
       "connectors": {
         "title": "مدیریت اتصال‌دهنده‌ها",
-        "description": "محتوا را از Jira، Confluence، Google Drive و منابع دیگر همگام کنید."
+        "description": "محتوا را از Confluence، Google Drive و منابع دیگر همگام کنید."
       },
       "agents": {
         "title": "فضای کاری عامل",

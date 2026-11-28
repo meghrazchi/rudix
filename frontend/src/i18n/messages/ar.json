@@ -5843,7 +5843,7 @@
       },
       "connectors": {
         "title": "إدارة الموصلات",
-        "description": "زامن المحتوى من Jira وConfluence وGoogle Drive ومصادر أخرى."
+        "description": "زامن المحتوى من Confluence وGoogle Drive ومصادر أخرى."
       },
       "agents": {
         "title": "مساحة عمل الوكلاء",
