@@ -3,7 +3,7 @@
   "info": {
     "title": "Rudix Public API",
     "version": "0.1.0",
-    "description": "Upload documents, organise them in collections, and ask grounded questions with citations.\nThe full guide, quickstart, and deprecation policy are in\n`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`.\n\n## Authentication\n\nSend `Authorization: Bearer <token>` with either an **API key** (`rudix_...`, created under\nAdmin -> API keys, limited to its scopes) or a\n**service-account token** (`svc_...`). Both are bound to one organisation, so no\norganisation header is needed. Keys are shown once; store them as secrets.\n\nScopes: `documents:read` (list and read documents), `documents:write` (also upload and\ndelete), `chat:write` (ask questions, list chat sessions and messages).\n\nAn API key acts for the member who created it. Service-account tokens can read documents and\ntheir status; upload, delete, and chat need an API key (`403 CREDENTIAL_NOT_LINKED_TO_USER`).\n\n## Pagination\n\nList endpoints take `limit` and either `offset` or `cursor`. A response with `next_cursor`\nhas more items; pass it back as `cursor`. With a cursor, `total` may be `null` unless\n`include_total=true`.\n\n## Errors\n\nEvery error has the same body: `{\"error\": {\"code\", \"message\", \"request_id\", \"details\"},\n\"detail\"}`. `code` is stable and machine-readable (see docs/29 for the list); `request_id`\nis also returned in the `X-Request-ID` header. `detail` is a legacy alias.\n\n## Rate limits\n\nA limited request answers `429` with `Retry-After` (seconds), `X-RateLimit-Limit`,\n`X-RateLimit-Remaining`, `X-RateLimit-Reset` (Unix seconds), and sometimes\n`X-RateLimit-Scope`. Retry after the indicated delay.\n\n## Versioning\n\n`/api/v1` changes only additively. Deprecated operations are marked `deprecated` and send\n`Deprecation`, `Sunset`, and `Link` headers at least 90 days before removal.\n"
+    "description": "Upload documents, organise them in collections, and ask grounded questions with citations.\nThe full guide, quickstart, and deprecation policy are in\n`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`.\n\n## Authentication\n\nSend `Authorization: Bearer <token>` with either an **API key** (`rudix_...`, created under\nAdmin -> API keys, limited to its scopes) or a\n**service-account token** (`svc_...`). Both are bound to one organisation, so no\norganisation header is needed. Keys are shown once; store them as secrets.\n\nScopes: `documents:read` (list and read documents), `documents:write` (also upload and\ndelete), `collections:read` (list and read collections and their documents),\n`collections:write` (also create, update, delete, and change membership), `chat:write`\n(ask questions, list chat sessions and messages).\n\nAn API key acts for the member who created it. Service-account tokens can read documents,\ntheir status, and collections; upload, delete, collection changes, and chat need an API key\n(`403 CREDENTIAL_NOT_LINKED_TO_USER`).\n\nSearch: `search` is the search parameter of every list that has one; `filename_query` and\n`name_query` are deprecated aliases (they send `Deprecation` and `Link` headers).\n\n## Pagination\n\nList endpoints take `limit` and either `offset` or `cursor`. A response with `next_cursor`\nhas more items; pass it back as `cursor`. With a cursor, `total` may be `null` unless\n`include_total=true`.\n\n## Errors\n\nEvery error has the same body: `{\"error\": {\"code\", \"message\", \"request_id\", \"details\"},\n\"detail\"}`. `code` is stable and machine-readable (see docs/29 for the list); `request_id`\nis also returned in the `X-Request-ID` header. `detail` is a legacy alias.\n\n## Rate limits\n\nA limited request answers `429` with `Retry-After` (seconds), `X-RateLimit-Limit`,\n`X-RateLimit-Remaining`, `X-RateLimit-Reset` (Unix seconds), and sometimes\n`X-RateLimit-Scope`. Retry after the indicated delay.\n\n## Versioning\n\n`/api/v1` changes only additively. Deprecated operations are marked `deprecated` and send\n`Deprecation`, `Sunset`, and `Link` headers at least 90 days before removal.\n"
   },
   "servers": [
     {
@@ -465,23 +465,6 @@
             }
           },
           {
-            "name": "name_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Name Query"
-            }
-          },
-          {
             "name": "freshness",
             "in": "query",
             "required": false,
@@ -496,6 +479,44 @@
               ],
               "title": "Freshness"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "name_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Name Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -1068,23 +1089,6 @@
             }
           },
           {
-            "name": "filename_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 255
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Filename Query"
-            }
-          },
-          {
             "name": "file_type",
             "in": "query",
             "required": false,
@@ -1150,6 +1154,44 @@
               ],
               "title": "Include Total"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "filename_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Filename Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -4631,12 +4673,22 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "total"
+          "total",
+          "limit",
+          "offset"
         ],
         "title": "CollectionDocumentsResponse"
       },
@@ -4801,6 +4853,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
           "freshness": {
             "anyOf": [
               {
@@ -4815,7 +4875,9 @@
         "type": "object",
         "required": [
           "items",
-          "total"
+          "total",
+          "limit",
+          "offset"
         ],
         "title": "CollectionListResponse"
       },
@@ -8614,7 +8676,8 @@
             }
           },
           "detail": {
-            "description": "Legacy alias of the original error detail."
+            "description": "Legacy alias of the original error detail. Deprecated: kept for all of /api/v1, removed only in /api/v2; read error.code and error.details instead.",
+            "deprecated": true
           }
         }
       }
@@ -8696,7 +8759,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "svc_...",
-        "description": "Service-account token for a non-human integration (document reads only in 0.9.0)."
+        "description": "Service-account token for a non-human integration (document and collection reads only)."
       }
     }
   }

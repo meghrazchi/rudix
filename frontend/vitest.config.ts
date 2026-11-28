@@ -45,10 +45,10 @@ export default defineConfig({
         "**/*.d.ts",
       ],
       thresholds: {
-        lines: 71.5,
-        functions: 64.4,
+        lines: 71.6,
+        functions: 64.5,
         branches: 62.6,
-        statements: 70.6,
+        statements: 70.7,
       },
     },
   },
