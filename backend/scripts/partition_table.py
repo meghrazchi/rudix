@@ -11,10 +11,19 @@ Usage:
         [--max-batches N] [--dry-run]
     python scripts/partition_table.py swap <table> [--lock-timeout 5s] [--dry-run]
     python scripts/partition_table.py verify <table> [--against <other table>]
+    python scripts/partition_table.py drop-legacy <table> --legacy <table>_legacy_<yyyymm>
+        [--min-age-days 30] [--stat-interval-seconds 5] [--lock-timeout 5s]
+        [--confirm <legacy name>]
 
 The connection comes from DATABASE_MIGRATION_URL when set, else DATABASE_URL. verify
 compares <table> with its shadow before the swap, or pass --against <t>_legacy_<yyyymm>
 after it. Exit codes: 0 success, 1 verification mismatch or precondition failure.
+
+drop-legacy (R10-02) is a dry run: it prints every check with its result (counts only) and
+the exact SQL. It drops the legacy table only when --confirm repeats the legacy name exactly
+and every check passes again under the lock. Take a backup first; a drop cannot be undone
+(docs/runbooks/BACKUP_AND_RESTORE.md). Exit codes: 0 dropped or clean dry run, 1 a check
+failed, 2 usage (including a --confirm that does not match).
 """
 
 from __future__ import annotations
@@ -24,10 +33,17 @@ import asyncio
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.core.config import settings
+from app.db.partition_legacy import (
+    DEFAULT_MIN_AGE_DAYS,
+    DEFAULT_STAT_INTERVAL_SECONDS,
+    LegacyDropReport,
+    drop_legacy,
+)
 from app.db.partition_migration import (
     PartitionMigrationError,
     backfill,
@@ -64,11 +80,71 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
             cmd.add_argument("--lock-timeout", default="5s")
         if name == "verify":
             cmd.add_argument("--against", default=None)
+    _add_drop_legacy(sub)
     args = parser.parse_args(argv)
+    if args.command == "drop-legacy":
+        _check_drop_legacy(parser, args)
     quote_identifier(args.table)
     if getattr(args, "batch_size", 1) < 1:
         parser.error("--batch-size must be at least 1")
     return args
+
+
+def _add_drop_legacy(sub: Any) -> None:
+    cmd = sub.add_parser(
+        "drop-legacy",
+        help="drop <table>_legacy_<yyyymm> after a conversion (dry run by default)",
+        description="Check and drop the pre-partition copy of a converted table. Dry run "
+        "unless --confirm repeats the legacy name. Take a backup first: a drop cannot be "
+        "undone.",
+    )
+    cmd.add_argument("table", help="the converted (partitioned) table")
+    cmd.add_argument("--legacy", required=True, help="<table>_legacy_<yyyymm> to drop")
+    cmd.add_argument(
+        "--min-age-days",
+        type=int,
+        default=DEFAULT_MIN_AGE_DAYS,
+        help=f"minimum age of the legacy table (default {DEFAULT_MIN_AGE_DAYS})",
+    )
+    cmd.add_argument(
+        "--stat-interval-seconds",
+        type=float,
+        default=DEFAULT_STAT_INTERVAL_SECONDS,
+        help="seconds between the two reads of the legacy write counters",
+    )
+    cmd.add_argument("--lock-timeout", default="5s")
+    cmd.add_argument("--confirm", default=None, help="repeat the legacy name to drop it")
+
+
+def _check_drop_legacy(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    try:
+        quote_identifier(args.table)
+        quote_identifier(args.legacy)
+        lock_timeout_sql(args.lock_timeout)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.min_age_days < 0:
+        parser.error("--min-age-days must be at least 0")
+    if args.stat_interval_seconds < 0:
+        parser.error("--stat-interval-seconds must be at least 0")
+    if args.confirm is not None and args.confirm != args.legacy:
+        parser.error("--confirm must repeat the --legacy name exactly; nothing was dropped")
+
+
+def _print_legacy_report(report: LegacyDropReport) -> int:
+    print(f"table: {report.table}, legacy: {report.legacy}")
+    for check in report.checks:
+        state = "ok" if check.passed else "FAILED"
+        print(f"check {check.name}: {state} ({check.detail})")
+    print("SQL:\nBEGIN;\n" + ";\n".join(report.sql) + ";\nCOMMIT;")
+    if report.dropped:
+        print(f"dropped: {report.legacy}")
+        return 0
+    if not report.ok:
+        print("REFUSED: a check failed; nothing was dropped")
+        return 1
+    print(f"DRY RUN: nothing dropped. Back up first, then rerun with --confirm {report.legacy}")
+    return 0
 
 
 def _database_url() -> str:
@@ -160,6 +236,18 @@ async def _run(args: argparse.Namespace) -> int:
             legacy = await swap(engine, args.table, now=now, lock_timeout=args.lock_timeout)
             print(f"swapped: {args.table} is partitioned; old table kept as {legacy}")
             return 0
+        if args.command == "drop-legacy":
+            report = await drop_legacy(
+                engine,
+                args.table,
+                args.legacy,
+                confirm=args.confirm,
+                now=now,
+                min_age_days=args.min_age_days,
+                stat_interval_seconds=args.stat_interval_seconds,
+                lock_timeout=args.lock_timeout,
+            )
+            return _print_legacy_report(report)
         other = args.against or shadow_name(args.table)
         mismatches = await verify(engine, args.table, other)
         if mismatches:
