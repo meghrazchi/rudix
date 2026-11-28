@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from typing import Literal
 
 from app.core.config import settings
 from app.domains.connectors.services.credential_crypto import (
@@ -26,15 +27,29 @@ _RECOVERY_LABEL = b"rudix-mfa-recovery"
 _CROCKFORD_ALIASES = str.maketrans({"I": "1", "L": "1", "O": "0"})
 
 
+# 1.0.0 (B1): a fixed reason per failure, safe for logs and metric labels (no key id, no text).
+MfaSecretReason = Literal["key_id_mismatch", "decrypt_failed", "key_unavailable"]
+MFA_SECRET_REASONS: tuple[str, ...] = MfaSecretReason.__args__  # type: ignore[attr-defined]
+
+
 class MfaSecretError(RuntimeError):
-    """A stored secret cannot be decrypted (wrong key or key id)."""
+    """A stored secret cannot be decrypted (wrong key or key id), or no key is configured."""
+
+    def __init__(self, message: str, *, reason: MfaSecretReason = "decrypt_failed") -> None:
+        super().__init__(message)
+        self.reason: MfaSecretReason = reason
 
 
 def _cipher() -> CredentialCipher:
-    return CredentialCipher(
-        secret=settings.auth_mfa_encryption_key,
-        key_id=settings.auth_mfa_encryption_key_id,
-    )
+    try:
+        return CredentialCipher(
+            secret=settings.auth_mfa_encryption_key,
+            key_id=settings.auth_mfa_encryption_key_id,
+        )
+    except CredentialEncryptionError as exc:
+        raise MfaSecretError(
+            "MFA encryption key is not available", reason="key_unavailable"
+        ) from exc
 
 
 def encrypt_secret(secret: str) -> EncryptedCredentialPayload:
@@ -44,7 +59,9 @@ def encrypt_secret(secret: str) -> EncryptedCredentialPayload:
 def decrypt_secret(ciphertext: str, *, key_id: str | None) -> str:
     cipher = _cipher()
     if key_id is not None and key_id != cipher.key_id:
-        raise MfaSecretError("MFA secret was encrypted with a different key id")
+        raise MfaSecretError(
+            "MFA secret was encrypted with a different key id", reason="key_id_mismatch"
+        )
     try:
         return cipher.decrypt(ciphertext)
     except CredentialEncryptionError as exc:
@@ -52,7 +69,12 @@ def decrypt_secret(ciphertext: str, *, key_id: str | None) -> str:
 
 
 def _recovery_key() -> bytes:
-    resolved = CredentialCipher._resolve_secret(settings.auth_mfa_encryption_key)
+    try:
+        resolved = CredentialCipher._resolve_secret(settings.auth_mfa_encryption_key)
+    except CredentialEncryptionError as exc:
+        raise MfaSecretError(
+            "MFA encryption key is not available", reason="key_unavailable"
+        ) from exc
     return hmac.new(resolved.encode("utf-8"), _RECOVERY_LABEL, hashlib.sha256).digest()
 
 

@@ -74,6 +74,10 @@ class AccountSecuritySettings(BaseModel):
     sso_callback_token_in_url: bool = False
 
     # v100-B1
+    # SSO initiate (1.0.0): each call stores a ``saml_request`` token, so it is limited per
+    # client IP and per organisation (sliding one-minute windows) before anything is written.
+    sso_initiate_rate_limit_per_ip_per_minute: int = Field(default=20, ge=1, le=10000)
+    sso_initiate_rate_limit_per_org_per_minute: int = Field(default=300, ge=1, le=100000)
 
     # v100-B2
 

@@ -467,6 +467,10 @@ async def test_provisioned_and_existing_users_get_a_verified_email(
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     assert user.email_verified_at is not None
     assert user.display_name == "Grace Hopper"
+    # 1.0.0 (B1): just-in-time users record SSO as their origin; existing users keep theirs.
+    assert user.provisioned_by == "sso"
+    await db_session.refresh(existing)
+    assert existing.provisioned_by == "manual"
 
 
 async def test_entra_claims_resolve_email_and_display_name(

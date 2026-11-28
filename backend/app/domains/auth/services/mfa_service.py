@@ -8,6 +8,8 @@ a secret, or a token; callers own the transaction (nothing here commits).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -18,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.passwords import verify_password
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.core.metrics_auth import record_mfa_event
+from app.core.metrics_auth import MfaSecretOperation, record_mfa_event, record_mfa_secret_error
 from app.domains.auth.repositories.mfa import MfaRepository
 from app.domains.auth.services import lockout, mfa_secrets, totp
 from app.models.mfa import UserMfaFactor
@@ -69,6 +71,32 @@ def enrolment_ttl_seconds() -> int:
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+MFA_UNAVAILABLE_MESSAGE = (
+    "Multi-factor authentication is temporarily unavailable. Try again later or contact "
+    "your administrator."
+)
+
+
+@contextmanager
+def _secret_guard(operation: MfaSecretOperation, user_id: UUID) -> Iterator[None]:
+    """Map :class:`MfaSecretError` to a 503 ``mfa_unavailable`` (1.0.0, B1).
+
+    The log line and the metric carry the fixed reason only: no key id, no exception text.
+    The failure does not count towards the user's lockout (the code was never checked).
+    """
+    try:
+        yield
+    except mfa_secrets.MfaSecretError as exc:
+        record_mfa_secret_error(operation, exc.reason)
+        _logger.error(
+            "auth.mfa.secret_error",
+            operation=operation,
+            reason=exc.reason,
+            user_id=str(user_id),
+        )
+        raise MfaError("mfa_unavailable", MFA_UNAVAILABLE_MESSAGE, status_code=503) from None
 
 
 class MfaService:
@@ -134,7 +162,8 @@ class MfaService:
                 record_mfa_event("enrolment_started", "failure")
                 raise MfaError("invalid_password", "Password is incorrect.", status_code=400)
         secret = totp.generate_secret()
-        encrypted = mfa_secrets.encrypt_secret(secret)
+        with _secret_guard("enrol", user.id):
+            encrypted = mfa_secrets.encrypt_secret(secret)
         await self._repository.add_pending_factor(
             session,
             user_id=user.id,
@@ -164,7 +193,8 @@ class MfaService:
                 "Start the multi-factor setup again.",
                 status_code=400,
             )
-        step = self._match_totp(pending, code, now=now)
+        with _secret_guard("confirm", user.id):
+            step = self._match_totp(pending, code, now=now)
         # The conditional step update also settles two concurrent confirmations: only one
         # activates the factor and issues recovery codes.
         if step is None or not await self._repository.advance_step(
@@ -200,14 +230,16 @@ class MfaService:
                 "mfa_not_enrolled", "Multi-factor authentication is not set up.", status_code=409
             )
         if code and not recovery_code:
-            step = self._match_totp(factor, code, now=now)
+            with _secret_guard("verify", user.id):
+                step = self._match_totp(factor, code, now=now)
             if step is not None and await self._repository.advance_step(
                 session, factor_id=factor.id, step=step, used_at=now
             ):
                 record_mfa_event("verified")
                 return SecondFactorResult(method="totp")
         elif recovery_code and not code:
-            code_hash = mfa_secrets.hash_recovery_code(recovery_code)
+            with _secret_guard("verify", user.id):
+                code_hash = mfa_secrets.hash_recovery_code(recovery_code)
             if code_hash is not None and await self._repository.use_recovery_code(
                 session, user_id=user.id, code_hash=code_hash, used_at=now
             ):
@@ -244,7 +276,10 @@ class MfaService:
     async def _replace_codes(
         self, session: AsyncSession, *, user_id: UUID, factor_id: UUID
     ) -> list[str]:
-        codes, hashes = mfa_secrets.generate_recovery_codes(settings.auth_mfa_recovery_code_count)
+        with _secret_guard("recovery_codes", user_id):
+            codes, hashes = mfa_secrets.generate_recovery_codes(
+                settings.auth_mfa_recovery_code_count
+            )
         await self._repository.replace_recovery_codes(
             session, user_id=user_id, factor_id=factor_id, code_hashes=hashes
         )
