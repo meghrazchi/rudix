@@ -1610,6 +1610,7 @@ The handshake is authenticated in this order (`backend/app/application/chat/ws_a
    HTTP (JWTs, `rudix_` API keys, `svc_` service-account tokens), and `X-Organization-Id` is
    honoured. API-key and service-account principals carry no role, so they still fail the role
    check (`4403`), the same as `POST /chat`.
+
 `?token=<access token>` was removed in 1.0.0 (deprecated in 0.2.0, off by default since 0.5.0;
 `CHAT_WS_ALLOW_QUERY_TOKEN` no longer exists and a set value only logs a startup warning). A
 handshake that carries only `?token=` closes with `4401` and failure `query_token_removed`; the
