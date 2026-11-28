@@ -151,6 +151,9 @@ def valid_settings_kwargs() -> dict:
         "cors_origins": "http://localhost:3000,http://127.0.0.1:3000",
         "feature_enable_connectors": True,
         "connector_rollout_stage": "all",
+        # 0.9.0 (R09-02): staging and production need an MFA secret key (this or
+        # AUTH_MFA_ENCRYPTION_KEY) while MFA is enabled.
+        "connector_credential_encryption_key": "test-connector-credential-key",
     }
 
 

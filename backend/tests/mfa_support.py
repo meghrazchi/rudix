@@ -277,10 +277,19 @@ async def signed_in_enrolled(client: AsyncClient, db_session: AsyncSession, user
     return await enrol(client, db_session, user, first.json()["access_token"])
 
 
-async def step_up_token(client: AsyncClient, db_session: AsyncSession, enrolled: Enrolled) -> str:
-    code = await fresh_code(db_session, enrolled.user.id, enrolled.secret)
+async def step_up_token(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    enrolled: Enrolled,
+    *,
+    recovery_code: str | None = None,
+) -> str:
+    if recovery_code is not None:
+        payload = {"recovery_code": recovery_code}
+    else:
+        payload = {"code": await fresh_code(db_session, enrolled.user.id, enrolled.secret)}
     response = await client.post(
-        f"{API}/auth/mfa/step-up", headers=bearer(enrolled.access_token), json={"code": code}
+        f"{API}/auth/mfa/step-up", headers=bearer(enrolled.access_token), json=payload
     )
     assert response.status_code == 200, response.text
     token: str = response.json()["step_up_token"]

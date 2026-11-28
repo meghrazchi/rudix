@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.sso.schemas.sso import (
@@ -85,7 +86,11 @@ async def get_sso_config(
     return _config_to_response(config)
 
 
-@router.put("", response_model=SSOConfigResponse)
+@router.put(
+    "",
+    response_model=SSOConfigResponse,
+    dependencies=[Depends(require_step_up("sso.config.update"))],
+)
 async def upsert_sso_config(
     payload: UpsertSSOConfigRequest,
     request: Request,
@@ -120,7 +125,11 @@ async def upsert_sso_config(
     return _config_to_response(config)
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_step_up("sso.config.delete"))],
+)
 async def delete_sso_config(
     request: Request,
     principal: Annotated[AuthenticatedPrincipal, Depends(_require_owner)],

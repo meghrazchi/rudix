@@ -88,6 +88,56 @@ async def load_policy(session: AsyncSession, organization_id: UUID) -> LoginPoli
     )
 
 
+class PolicyUpdateError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+async def update_mfa_policy(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    actor_user_id: UUID,
+    actor_has_factor: bool,
+    mfa_required: bool | None,
+    grace_period_days: int | None,
+    now: datetime,
+) -> tuple[LoginPolicySnapshot, bool]:
+    """Apply an MFA policy change; returns the new snapshot and whether anything changed.
+
+    Switching the requirement on starts the grace period (``mfa_required_since``) and needs
+    an acting admin who has a factor (``enrol_before_requiring``); switching it off clears it.
+    The ORM write bumps the organisation cache version on commit.
+    """
+    if mfa_required is None and grace_period_days is None:
+        row = await _repository.get(session, organization_id=organization_id)
+        return snapshot_from_row(organization_id, row), False
+    row = await _repository.get_or_create(session, organization_id=organization_id)
+    changed = False
+    if mfa_required is True and not row.mfa_required:
+        if not actor_has_factor:
+            raise PolicyUpdateError(
+                "enrol_before_requiring",
+                "Set up multi-factor authentication for yourself before requiring it.",
+            )
+        row.mfa_required = True
+        row.mfa_required_since = now
+        changed = True
+    elif mfa_required is False and row.mfa_required:
+        row.mfa_required = False
+        row.mfa_required_since = None
+        changed = True
+    if grace_period_days is not None and grace_period_days != row.mfa_grace_period_days:
+        row.mfa_grace_period_days = grace_period_days
+        changed = True
+    if changed:
+        row.updated_by_id = actor_user_id
+        await session.flush()
+    return snapshot_from_row(organization_id, row), changed
+
+
 async def load_policies(
     session: AsyncSession, organization_ids: list[UUID]
 ) -> list[LoginPolicySnapshot]:

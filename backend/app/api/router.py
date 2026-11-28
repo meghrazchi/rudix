@@ -118,7 +118,7 @@ api_router.include_router(web_vitals.router)
 # anchor: v090-A1
 api_router.include_router(auth_account.router)
 # anchor: v090-A2
-from app.interfaces.http import auth_mfa, team_mfa  # noqa: E402
+from app.interfaces.http import auth_mfa, security_sessions, team_mfa  # noqa: E402
 
 api_router.include_router(auth_mfa.public_router)
 # anchor: v090-A3
@@ -212,6 +212,7 @@ protected_router.include_router(events.router)
 # anchor: v090-A2
 protected_router.include_router(auth_mfa.router)
 protected_router.include_router(team_mfa.router)
+protected_router.include_router(security_sessions.router)
 # anchor: v090-A3
 # anchor: v090-B1
 # anchor: v090-B2

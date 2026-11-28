@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -19,10 +19,18 @@ from app.auth.passwords import (
     verify_password,
 )
 from app.auth.session_repository import AuthSessionRepository
+from app.auth.step_up import require_step_up
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.auth.services import password_policy
+from app.domains.auth.services.login_policy import (
+    LoginPolicySnapshot,
+    PolicyUpdateError,
+    load_policy,
+    update_mfa_policy,
+)
+from app.domains.auth.services.mfa_service import MfaService
 from app.models.governance import OrganizationGovernancePolicy
 from app.models.org_sso_config import OrgSSOConfig
 from app.models.usage import AuditLog
@@ -32,6 +40,7 @@ router = APIRouter(prefix="/security", tags=["security"])
 
 _AUDIT = AuditLogService()
 _SESSION_REPO = AuthSessionRepository()
+_MFA = MfaService()
 
 _password_hasher = build_password_hasher(
     PasswordHashConfig(
@@ -49,20 +58,6 @@ _ADMIN_ROLES = ("owner", "admin")
 # ── Response schemas ──────────────────────────────────────────────────────────
 
 
-class SessionItem(BaseModel):
-    id: str
-    device: str
-    ip_address: str | None
-    location: str | None
-    created_at: str | None
-    last_active_at: str | None
-    is_current: bool
-
-
-class SessionList(BaseModel):
-    items: list[SessionItem]
-
-
 class SecurityPosture(BaseModel):
     prompt_injection_protection: bool | None
     citation_validation: bool | None
@@ -78,6 +73,9 @@ class LoginPolicy(BaseModel):
     sso_required: bool
     invite_only: bool
     mfa_required: bool
+    # 0.9.0 (R09-02), additive: grace period and when the requirement was switched on.
+    mfa_grace_period_days: int = 7
+    mfa_required_since: datetime | None = None
 
 
 class LoginPolicyPatch(BaseModel):
@@ -86,6 +84,7 @@ class LoginPolicyPatch(BaseModel):
     sso_required: bool | None = None
     invite_only: bool | None = None
     mfa_required: bool | None = None
+    mfa_grace_period_days: int | None = Field(default=None, ge=0, le=90)
 
 
 class AuditEventItem(BaseModel):
@@ -160,7 +159,9 @@ async def _load_sso(db: AsyncSession, org_uuid: UUID) -> OrgSSOConfig | None:
     return result.scalar_one_or_none()
 
 
-def _policy_from_sso(sso: OrgSSOConfig | None) -> LoginPolicy:
+def _policy_from_sso(
+    sso: OrgSSOConfig | None, mfa: LoginPolicySnapshot | None = None
+) -> LoginPolicy:
     domain_allowlist: list[str] = []
     sso_required = False
     if sso and sso.enabled:
@@ -172,64 +173,34 @@ def _policy_from_sso(sso: OrgSSOConfig | None) -> LoginPolicy:
         session_timeout_hours=None,
         sso_required=sso_required,
         invite_only=False,
-        mfa_required=False,
+        mfa_required=bool(mfa and mfa.mfa_required),
+        mfa_grace_period_days=mfa.mfa_grace_period_days if mfa is not None else 7,
+        mfa_required_since=mfa.mfa_required_since if mfa is not None else None,
     )
 
 
 # ── GET /security/sessions ────────────────────────────────────────────────────
 
 
-@router.get("/sessions", response_model=SessionList)
-async def get_sessions(
+async def _audit_security(
+    db: AsyncSession,
+    principal: AuthenticatedPrincipal,
     request: Request,
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
-) -> SessionList:
-    ip = request.client.host if request.client else None
-    device = _parse_device(request.headers.get("user-agent"))
-    now_iso = datetime.now(UTC).isoformat()
-    return SessionList(
-        items=[
-            SessionItem(
-                id=principal.user_id,
-                device=device,
-                ip_address=ip,
-                location=None,
-                created_at=None,
-                last_active_at=now_iso,
-                is_current=True,
-            )
-        ]
-    )
-
-
-# ── DELETE /security/sessions/{session_id} ────────────────────────────────────
-
-
-@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def revoke_session(
-    session_id: str,
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    action: str,
+    metadata: dict[str, object],
 ) -> None:
-    if session_id == principal.user_id:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot revoke the current session — use logout instead.",
-        )
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found.")
-
-
-# ── POST /security/sessions/revoke-all ───────────────────────────────────────
-
-
-class RevokeAllSessionsResponse(BaseModel):
-    revoked_count: int
-
-
-@router.post("/sessions/revoke-all", response_model=RevokeAllSessionsResponse)
-async def revoke_all_other_sessions(
-    _principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
-) -> RevokeAllSessionsResponse:
-    return RevokeAllSessionsResponse(revoked_count=0)
+    if not principal.organization_id:
+        return
+    await _AUDIT.record(
+        db,
+        organization_id=UUID(principal.organization_id),
+        user_id=UUID(principal.user_id),
+        action=action,
+        resource_type="auth_session",
+        resource_id=principal.user_id,
+        request_id=request.headers.get("x-request-id"),
+        metadata=metadata,
+    )
 
 
 # ── GET /security/login-policy ────────────────────────────────────────────────
@@ -240,31 +211,63 @@ async def get_login_policy(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMIN_ROLES))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> LoginPolicy:
-    sso = None
-    if principal.organization_id:
-        sso = await _load_sso(db, UUID(principal.organization_id))
-    return _policy_from_sso(sso)
+    if not principal.organization_id:
+        return _policy_from_sso(None)
+    org_uuid = UUID(principal.organization_id)
+    return _policy_from_sso(await _load_sso(db, org_uuid), await load_policy(db, org_uuid))
 
 
 # ── PATCH /security/login-policy ─────────────────────────────────────────────
 
 
-@router.patch("/login-policy", response_model=LoginPolicy)
+@router.patch(
+    "/login-policy",
+    response_model=LoginPolicy,
+    dependencies=[Depends(require_step_up("security.login_policy.update"))],
+)
 async def update_login_policy(
     body: LoginPolicyPatch,
+    request: Request,
     principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMIN_ROLES))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> LoginPolicy:
-    sso = None
-    if principal.organization_id and body.sso_required is not None:
-        sso = await _load_sso(db, UUID(principal.organization_id))
-        if sso:
-            sso.enabled = body.sso_required
-            await db.commit()
-            await db.refresh(sso)
-    elif principal.organization_id:
-        sso = await _load_sso(db, UUID(principal.organization_id))
-    return _policy_from_sso(sso)
+    if not principal.organization_id:
+        return _policy_from_sso(None)
+    org_uuid = UUID(principal.organization_id)
+    sso = await _load_sso(db, org_uuid)
+    if sso and body.sso_required is not None:
+        sso.enabled = body.sso_required
+    actor = UUID(principal.user_id)
+    try:
+        mfa, changed = await update_mfa_policy(
+            db,
+            organization_id=org_uuid,
+            actor_user_id=actor,
+            actor_has_factor=await _MFA.has_active_factor(db, actor),
+            mfa_required=body.mfa_required,
+            grace_period_days=body.mfa_grace_period_days,
+            now=datetime.now(UTC),
+        )
+    except PolicyUpdateError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+    if changed:
+        await _audit_security(
+            db,
+            principal,
+            request,
+            "security.login_policy.updated",
+            {
+                "mfa_required": mfa.mfa_required,
+                "mfa_grace_period_days": mfa.mfa_grace_period_days,
+            },
+        )
+    await db.commit()
+    if sso is not None:
+        await db.refresh(sso)
+    return _policy_from_sso(sso, mfa)
 
 
 # ── GET /security/posture ─────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -81,6 +82,7 @@ async def list_api_keys(
     "",
     response_model=ApiKeyCreatedResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_step_up("api_key.create"))],
 )
 async def create_api_key(
     request: Request,
@@ -297,6 +299,7 @@ async def revoke_api_key(
     "/{key_id}/rotate",
     response_model=ApiKeyCreatedResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_step_up("api_key.rotate"))],
 )
 async def rotate_api_key(
     request: Request,
