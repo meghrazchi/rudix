@@ -122,7 +122,8 @@ async def seed_user(
     organization: Organization | None = None,
 ) -> User:
     if organization is None:
-        organization = Organization(name="Recovery Org", slug=f"recovery-{uuid4().hex[:8]}")
+        suffix = uuid4().hex[:8]
+        organization = Organization(name=f"Recovery Org {suffix}", slug=f"recovery-{suffix}")
         db_session.add(organization)
         await db_session.flush()
     user = User(

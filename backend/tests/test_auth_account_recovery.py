@@ -50,6 +50,9 @@ from tests.redis_fakes import FakeRedis
 
 API = "/api/v1/auth"
 
+# Token consumption, session revocation, and RLS-bound writes also run on PostgreSQL.
+pytestmark = pytest.mark.both_dialects
+
 
 # ── forgot-password / resend-verification: one answer for every address ────────
 

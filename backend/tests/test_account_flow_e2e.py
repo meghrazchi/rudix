@@ -37,6 +37,9 @@ from tests.account_recovery_support import (
 
 API = "/api/v1"
 
+# Session revocation and single-use consumption also run on PostgreSQL (make test-postgres).
+pytestmark = pytest.mark.both_dialects
+
 
 async def test_invited_user_accepts_verifies_signs_in_and_resets(
     account_client: AsyncClient,  # noqa: F811
