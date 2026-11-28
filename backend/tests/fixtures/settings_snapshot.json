@@ -294,8 +294,22 @@
   "openai_llm_model": "gpt-5.4-mini",
   "openai_llm_output_cost_per_million_tokens_usd": 0.0,
   "product_completeness": {
+    "auth_email_verification_enforced_from_set": false,
+    "auth_email_verification_required": false,
+    "auth_email_verification_token_ttl_seconds": 86400,
     "auth_one_time_token_retention_hours": 24,
-    "billing_provider": "none"
+    "auth_password_breach_check": "off",
+    "auth_password_breach_list_path_set": false,
+    "auth_password_max_length": 128,
+    "auth_password_min_length": 8,
+    "auth_password_required_character_classes": 0,
+    "auth_password_reset_token_ttl_seconds": 1800,
+    "billing_provider": "none",
+    "email_capture_dir_set": false,
+    "rate_limit_auth_invitation_accept_ip_requests": 20,
+    "rate_limit_auth_recovery_email_requests": 3,
+    "rate_limit_auth_recovery_ip_requests": 10,
+    "rate_limit_auth_recovery_window_seconds": 3600
   },
   "qdrant_api_key_set": false,
   "qdrant_bootstrap_collection": true,

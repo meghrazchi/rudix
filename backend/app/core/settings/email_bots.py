@@ -21,7 +21,12 @@ class EmailBotsSettings(BaseModel):
     # configured on the client side for browser-side pageview tracking.
     # Transactional email (F251)
     email_enabled: bool = False
-    email_provider: str = Field(default="console", pattern=r"^(console|smtp|resend|postmark)$")
+    # ``capture`` (0.9.0, A1) writes each message as JSON into EMAIL_CAPTURE_DIR for the
+    # integration suite; startup refuses it outside development and test.
+    email_provider: str = Field(
+        default="console", pattern=r"^(console|smtp|resend|postmark|capture)$"
+    )
+    email_capture_dir: str | None = Field(default=None, max_length=1024)
     email_from_address: str = Field(default="noreply@example.com", min_length=5, max_length=255)
     email_from_name: str = Field(default="Rudix", min_length=1, max_length=120)
     email_reply_to: str | None = Field(default=None, max_length=255)

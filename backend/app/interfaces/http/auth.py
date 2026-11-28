@@ -16,8 +16,6 @@ from app.auth.dependencies import get_current_principal
 from app.auth.errors import AuthenticationError
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.passwords import (
-    PasswordHashConfig,
-    build_password_hasher,
     hash_password,
     verify_password,
 )
@@ -30,11 +28,8 @@ from app.auth.token_codec import (
     decode_app_access_token,
     decode_app_refresh_token,
 )
-from app.clients import redis_client as redis_module
-from app.core.config import AuthProvider, RateLimitRedisFailureMode, settings
+from app.core.config import AuthProvider, settings
 from app.db.session import get_db_session
-from app.db.tenant_context import bind_resolved_tenant
-from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.auth.schemas.auth import (
     AuthActiveSessionListResponse,
     AuthActiveSessionResponse,
@@ -49,6 +44,14 @@ from app.domains.auth.schemas.auth import (
 )
 from app.domains.sso.schemas.sso import SSODiscoverRequest, SSODiscoverResponse
 from app.domains.sso.services.sso_service import SSOService
+from app.interfaces.http.auth_common import (
+    _enforce_auth_rate_limit,
+    _ip_address_from_request,
+    _normalize_email,
+    _password_hasher,
+    _record_auth_audit,
+    _trim_to_none,
+)
 from app.interfaces.http.auth_cookies import (
     clear_session_hint_cookie,
     enforce_cookie_request_origin,
@@ -59,7 +62,6 @@ from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
-from app.rate_limit import sliding_window
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -71,18 +73,7 @@ _REFRESH_REJECTED_STATUS_CODES = frozenset(
 _repository = AuthRepository()
 _session_repository = AuthSessionRepository()
 _permission_service = PermissionService()
-_audit_log_service = AuditLogService()
 _sso_service = SSOService()
-
-_password_hasher = build_password_hasher(
-    PasswordHashConfig(
-        memory_cost=settings.app_auth_password_hash_memory_cost_kib,
-        time_cost=settings.app_auth_password_hash_time_cost,
-        parallelism=settings.app_auth_password_hash_parallelism,
-        hash_length=settings.app_auth_password_hash_length,
-        salt_length=settings.app_auth_password_salt_length,
-    )
-)
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -91,36 +82,6 @@ def _unauthorized(detail: str) -> HTTPException:
         detail=detail,
         headers={"WWW-Authenticate": "Bearer"},
     )
-
-
-def _normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
-def _trim_to_none(value: str | None) -> str | None:
-    if value is None:
-        return None
-    cleaned = value.strip()
-    return cleaned or None
-
-
-def _request_id_from_request(request: Request | None) -> str | None:
-    if request is None:
-        return None
-    return _trim_to_none(request.headers.get("X-Request-ID"))
-
-
-def _ip_address_from_request(request: Request | None) -> str | None:
-    if request is None:
-        return None
-    forwarded_for = _trim_to_none(request.headers.get("X-Forwarded-For"))
-    if forwarded_for:
-        first = forwarded_for.split(",", maxsplit=1)[0].strip()
-        if first:
-            return first
-    if request.client and request.client.host:
-        return _trim_to_none(request.client.host)
-    return None
 
 
 def _organization_uuid_from_claim(claims: dict[str, object]) -> UUID | None:
@@ -136,74 +97,6 @@ def _organization_uuid_from_claim(claims: dict[str, object]) -> UUID | None:
 def _session_id_from_claims(claims: dict[str, object]) -> str | None:
     jti = claims.get("jti")
     return jti if isinstance(jti, str) and jti.strip() else None
-
-
-async def _enforce_auth_rate_limit(
-    *,
-    action: str,
-    key_parts: list[str],
-    limit: int,
-    window_seconds: int = 60,
-) -> None:
-    if not settings.is_rate_limit_active:
-        return
-
-    redis = redis_module.redis_client
-    if redis is None:
-        if settings.rate_limit_redis_failure_mode == RateLimitRedisFailureMode.closed:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail={"code": "rate_limiter_unavailable", "message": "Rate limiter unavailable"},
-            )
-        return
-
-    identity = ":".join(key_parts)
-    key = f"rate_limit:v2:{{auth:{action}:{identity}}}:auth:{action}:{identity}"
-    result = await sliding_window.check(
-        redis, user_key=key, user_limit=limit, window_seconds=max(1, window_seconds)
-    )
-    if not result.allowed:
-        retry_after = result.retry_after_seconds
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "code": "rate_limit_exceeded",
-                "message": f"Rate limit exceeded for auth.{action}",
-                "retry_after_seconds": retry_after,
-            },
-            headers={"Retry-After": str(retry_after)},
-        )
-
-
-async def _record_auth_audit(
-    db_session: AsyncSession,
-    *,
-    organization_id: UUID | None,
-    user_id: UUID | None,
-    action: str,
-    request: Request | None,
-    metadata: dict[str, object],
-) -> bool:
-    if organization_id is None:
-        return False
-    # Login, refresh, logout, and SSO run before a principal is bound: bind the organisation
-    # they resolved so the audit_logs insert passes strict RLS (R04-08 known gap, 0.5.0).
-    await bind_resolved_tenant(db_session, organization_id, path="auth_audit")
-    enriched_metadata = dict(metadata)
-    request_id = _request_id_from_request(request)
-    ip_address = _ip_address_from_request(request)
-    if ip_address and "ip_address" not in enriched_metadata:
-        enriched_metadata["ip_address"] = ip_address
-    return await _audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=user_id,
-        action=action,
-        resource_type="auth_session",
-        resource_id=user_id,
-        request_id=request_id,
-        metadata=enriched_metadata,
-    )
 
 
 def _display_name_from_email(email: str) -> str:
