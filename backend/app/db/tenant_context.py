@@ -57,8 +57,17 @@ RLS_SOFT_DENIALS_TOTAL = Counter(
 # 0.5.0 (S3): tenants bound by unauthenticated paths from the token, installation, or
 # organisation they resolved (`bind_resolved_tenant`). The label set is fixed.
 # 0.9.0 (A3, R09-10): ``scim`` binds the SCIM token's organisation before user writes.
+# 1.0.0 (C1, R10-04): ``invitation_accept`` (the invitation's organisation) and
+# ``connector_oauth_callback`` (the OAuth state's organisation), the last two known gaps.
 ResolvedTenantPath = Literal[
-    "agent_trace_share", "auth_audit", "bot_inbound", "billing_webhook", "billing_worker", "scim"
+    "agent_trace_share",
+    "auth_audit",
+    "bot_inbound",
+    "billing_webhook",
+    "billing_worker",
+    "connector_oauth_callback",
+    "invitation_accept",
+    "scim",
 ]
 RLS_RESOLVED_TENANT_BINDINGS_TOTAL = Counter(
     "rudix_rls_resolved_tenant_bindings_total",
