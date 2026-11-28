@@ -61,7 +61,7 @@ async def get_usage_stage_costs(
         )
     except InvalidDateRangeError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "invalid_date_range",
                 "message": str(exc),

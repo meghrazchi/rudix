@@ -168,7 +168,7 @@ def _stage_limits_from_request(payload: UpdateOrgQuotaPolicyRequest) -> dict | o
         return validate_stage_limits(payload.stage_limits)
     except UnknownStageError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "unknown_stage",
                 "message": "stage_limits names an unknown stage",

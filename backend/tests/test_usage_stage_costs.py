@@ -27,7 +27,7 @@ from app.domains.admin.services.usage_stage_costs import (
 from app.domains.quota.services.quota_service import get_stage_limits_cached
 from app.models.usage import UsageEvent
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.both_dialects]
+pytestmark = [pytest.mark.both_dialects]
 
 URL = "/api/v1/admin/usage/stage-costs"
 POLICY_URL = "/api/v1/admin/quotas/policy"
