@@ -56,7 +56,7 @@ SAML (the callback refuses anything else with one generic `400 invalid_saml_resp
 reason is in the audit log):
 
 - the IdP signing certificate configured on the organisation (metadata import or pasted PEM;
-  several certificates are allowed during a rotation);
+  several certificates are allowed during a rotation, at most 16 in at most 64 KiB of text);
 - a signed Response or signed Assertion, RSA-SHA256 or RSA-SHA512 (RSA-SHA1 only with
   `SSO_SAML_ALLOW_SHA1=true`), exclusive canonicalization;
 - `Audience` equal to the SP entity ID, bearer `Recipient` equal to the ACS URL (both shown

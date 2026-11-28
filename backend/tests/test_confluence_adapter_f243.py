@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 from unittest.mock import AsyncMock, patch
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
@@ -258,7 +259,7 @@ def test_normalize_page_basic_fields() -> None:
     assert item.provider_item_id == "123456"
     assert item.item_type == ExternalItemType.wiki_page
     assert item.title == "Getting Started Guide"
-    assert "mysite.atlassian.net" in item.source_url
+    assert urlsplit(item.source_url).hostname == "mysite.atlassian.net"
     assert "/DOCS/" in item.source_url or "spaces" in item.source_url
     assert item.visibility == ExternalItemVisibility.org_wide
     assert len(item.content_hash) == 64

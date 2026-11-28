@@ -129,6 +129,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 - `?token=` on `/chat/ws`: use `?ticket=` from `POST /chat/ws-ticket` or the `Authorization` header; `CHAT_WS_ALLOW_QUERY_TOKEN` is ignored with a startup warning (a `?token=` handshake closes with `4401`, failure `query_token_removed`) (R10-02).
 - `CHAT_PIPELINE_V2`: no replacement needed (the staged pipeline always runs since `0.5.0`); a set value is ignored with a startup warning (R10-02).
 
+### Fixed
+
+- Code-scanning findings: configured SAML IdP certificates are parsed in linear time with a 64 KiB / 16-certificate cap (larger values are refused as `saml_certificate_invalid`), browser storage of the sign-out reason and settings preferences holds only allowlisted literals and booleans, e2e mock backends mint tokens with `node:crypto`, and tests compare URL hostnames exactly.
+
 ## [2026-06-02] — F210 Adaptive hybrid chunking
 
 ### Added

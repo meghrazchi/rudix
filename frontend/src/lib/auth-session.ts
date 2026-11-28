@@ -302,20 +302,46 @@ export function getAuthBoundaryMessageKey(
   return null;
 }
 
+/** Reason stored when a value is not one of the known boundary reasons. */
+const GENERIC_AUTH_BOUNDARY_REASON: AuthBoundaryReason = "session_invalid";
+
+/**
+ * Maps any value to one of the closed set of reason literals. Only these
+ * literals reach browser storage: never a message, token or server text.
+ */
+export function toKnownAuthBoundaryReason(value: unknown): AuthBoundaryReason {
+  switch (value) {
+    case "signed_out":
+      return "signed_out";
+    case "session_expired":
+      return "session_expired";
+    case "session_revoked":
+      return "session_revoked";
+    case "session_invalid":
+      return "session_invalid";
+    case "session_refresh_failed":
+      return "session_refresh_failed";
+    default:
+      return GENERIC_AUTH_BOUNDARY_REASON;
+  }
+}
+
 export function emitAuthBoundaryEvent(params: {
   reason: AuthBoundaryReason;
   preserveNextPath: boolean;
   nextPath?: string | null;
 }): AuthBoundaryEventDetail {
+  const reason = toKnownAuthBoundaryReason(params.reason);
+  const preserveNextPath = params.preserveNextPath === true;
   const redirectTo = buildLoginRedirectUrl({
-    reason: params.reason,
-    preserveNextPath: params.preserveNextPath,
+    reason,
+    preserveNextPath,
     nextPath: params.nextPath,
   });
 
   const detail: AuthBoundaryEventDetail = {
-    reason: params.reason,
-    preserveNextPath: params.preserveNextPath,
+    reason,
+    preserveNextPath,
     redirectTo,
     occurredAt: Date.now(),
   };
@@ -332,8 +358,13 @@ export function emitAuthBoundaryEvent(params: {
     );
     window.localStorage.setItem(
       AUTH_BOUNDARY_STORAGE_KEY,
+      // Built field by field: the reason is an allowlisted literal and the
+      // other fields are a boolean, a login path and a timestamp.
       JSON.stringify({
-        ...detail,
+        reason,
+        preserveNextPath,
+        redirectTo,
+        occurredAt: detail.occurredAt,
         nonce: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
       }),
     );
@@ -378,7 +409,7 @@ export function subscribeAuthBoundaryEvents(
       }
 
       onBoundaryEvent({
-        reason: parsed.reason as AuthBoundaryReason,
+        reason: toKnownAuthBoundaryReason(parsed.reason),
         preserveNextPath: parsed.preserveNextPath,
         redirectTo: parsed.redirectTo,
         occurredAt: parsed.occurredAt,
