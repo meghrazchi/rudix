@@ -291,7 +291,8 @@ change source: `GET /billing/plan` reports the subscription's plan, status, inte
 renewal date; `GET /billing/invoices` lists `billing_invoices` (amounts converted from minor
 units, `download_url` is the hosted invoice URL; drafts are hidden); `GET/PATCH /billing/contact`
 read and update the provider customer (name, email, address; `tax_id` and payment fields are
-never sent); `POST /billing/portal-session` returns a Customer Portal URL. Usage and quotas are
+never sent); `POST /billing/portal-session` returns a Customer Portal URL (the settings tab's
+**Manage payment method** action). Usage and quotas are
 always usage-derived.
 
 **Idempotency-Key.** 8-128 characters from `A-Z a-z 0-9 _ . : -`. Missing on checkout or change:
@@ -321,7 +322,9 @@ never creates a second checkout session or plan change.
   `duplicate`, or `rejected` (the event names another organisation than the stored customer
   mapping: recorded `failed` with `org_mismatch`).
 - `500 webhook_processing_failed` when processing fails; the event is marked `failed` and the
-  provider's retry processes it again.
+  provider's retry processes it again. Concurrent retries of a `failed` event serialise on its row
+  (`SELECT ... FOR UPDATE`): one applies it, the other answers `duplicate`. A failure that
+  loses a race to a delivery that already finished the event leaves it `processed`.
 - Handled types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`,
   `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
 

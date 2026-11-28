@@ -61,6 +61,7 @@ _PLAN_STATUSES = frozenset({"active", "trialing"})
 _DUNNING_STATUSES = frozenset({"past_due", "unpaid"})
 _ENDED_STATUSES = frozenset({"canceled", "incomplete_expired"})
 _FINAL_INVOICE_STATUSES = frozenset({"paid", "void", "uncollectible"})
+_RETRYABLE_EVENT_STATUSES = frozenset({"failed", "received"})
 UNKNOWN_PLAN_KEY = "unknown"
 
 
@@ -272,9 +273,13 @@ async def _record(
     session: AsyncSession, event: BillingEvent, payload_sha256: str
 ) -> BillingWebhookEvent | None:
     """The event row to process, or ``None`` for a duplicate of a finished event."""
-    existing = await _repo.get_event(session, provider=event.provider, event_id=event.event_id)
+    # Locked (Postgres): a concurrent retry of a failed event waits here, then sees the
+    # finished status and is a duplicate instead of applying the event a second time.
+    existing = await _repo.get_event(
+        session, provider=event.provider, event_id=event.event_id, for_update=True
+    )
     if existing is not None:
-        return existing if existing.status in ("failed", "received") else None
+        return existing if existing.status in _RETRYABLE_EVENT_STATUSES else None
     row = BillingWebhookEvent(
         provider=event.provider,
         event_id=event.event_id,
@@ -408,8 +413,14 @@ def _reject(row: BillingWebhookEvent, now: datetime, event: BillingEvent) -> Eve
 async def mark_failed(
     session: AsyncSession, event: BillingEvent, *, payload_sha256: str, error_code: str
 ) -> None:
-    """After a rollback: record the event as ``failed`` so a provider retry reprocesses it."""
+    """After a rollback: record the event as ``failed`` so a provider retry reprocesses it.
+
+    A row another delivery already finished (``processed``/``ignored``) is left as it is: the
+    event was handled, and marking it failed would make a later retry apply it again.
+    """
     existing = await _repo.get_event(session, provider=event.provider, event_id=event.event_id)
+    if existing is not None and existing.status not in _RETRYABLE_EVENT_STATUSES:
+        return
     if existing is None:
         existing = BillingWebhookEvent(
             provider=event.provider,

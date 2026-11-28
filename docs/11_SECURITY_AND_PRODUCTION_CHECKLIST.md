@@ -499,7 +499,8 @@ When language-aware RAG is enabled:
   `BILLING_WEBHOOK_TOLERANCE_SECONDS` (30-900, default 300). Bodies over 1 MiB are refused
   before reading further. A malformed `Stripe-Signature` (including non-ASCII digits or
   non-hex signatures) is `400 invalid_signature`, never a server error.
-- Replay and duplicates: events are deduplicated on `(provider, event_id)`; events older than
+- Replay and duplicates: events are deduplicated on `(provider, event_id)`, and concurrent
+  retries of a failed event are serialised by a row lock; events older than
   the subscription's `last_event_created_at` are ignored, so a replayed old event cannot roll
   state back. Organisation resolution prefers the stored customer mapping over event metadata;
   a mismatch is refused (`org_mismatch`) and changes nothing. The tenant is bound before any

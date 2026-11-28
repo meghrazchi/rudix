@@ -1389,7 +1389,8 @@ invoices exactly as before. `stripe` turns on one adapter behind the provider-ne
   without a provider; synthetic event id `reconcile:<subscription>:<unix seconds>`, also syncs
   the last 10 invoices) and `billing.enforce_grace_periods` hourly at minute 10 (fallback plan,
   one `billing.grace_expired` audit record and one `billing_warning` email to owners and
-  billing admins per grace period).
+  billing admins per grace period; expired rows are read in keyset pages, so enforced rows
+  that stay `past_due` never hide newer expiries).
 - Tests run without a Stripe account: `tests/billing_support.py` has `FakeStripe` on
   `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
   adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).

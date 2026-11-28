@@ -430,3 +430,26 @@ async def test_invoice_events_never_reopen_an_ended_subscription(
     assert (await _subscription(db_session)).status == "canceled"
     invoices = (await db_session.execute(_fresh(BillingInvoice))).scalars().all()
     assert {row.provider_invoice_id for row in invoices} == {"in_late_open", "in_late_paid"}
+
+
+@pytest.mark.asyncio
+async def test_failure_after_a_concurrent_success_keeps_the_event_processed(
+    api_client: AsyncClient,  # noqa: F811
+    fake_stripe: FakeStripe,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    """A delivery that fails after another one finished the event must not mark it failed:
+    a later retry would then apply it a second time."""
+    from app.domains.billing.providers.stripe.adapter import normalize_event
+
+    org = await _setup(db_session)
+    event = make_event("customer.subscription.created", stripe_subscription(org.id), created=T1)
+    assert (await _post(api_client, event)).json()["status"] == "processed"
+    await billing_events.mark_failed(
+        db_session, normalize_event(event), payload_sha256="0" * 64, error_code="late_failure"
+    )
+    await db_session.commit()
+    assert [(r.status, r.error_code) for r in await _event_rows(db_session)] == [
+        ("processed", None)
+    ]
+    assert (await _post(api_client, event)).json()["status"] == "duplicate"

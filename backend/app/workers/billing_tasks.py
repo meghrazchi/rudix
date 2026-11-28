@@ -167,9 +167,21 @@ async def reconcile_subscriptions(now: datetime) -> dict[str, Any]:
 
 
 async def _grace_expired(now: datetime) -> list[UUID]:
+    """Every expired row, page by page: enforced rows stay ``past_due`` and keep matching,
+    so a single page of the oldest would hide newer expiries once it filled up."""
+    ids: list[UUID] = []
+    after: tuple[datetime, UUID] | None = None
     async with maintenance_session() as session:
-        rows = await _repo.list_grace_expired(session, now=now, limit=BATCH_LIMIT)
-        return [row.id for row in rows]
+        while True:
+            rows = await _repo.list_grace_expired(session, now=now, limit=BATCH_LIMIT, after=after)
+            ids.extend(row.id for row in rows)
+            if len(rows) < BATCH_LIMIT:
+                return ids
+            last = rows[-1]
+            grace_until = last.grace_until
+            if grace_until is None:  # pragma: no cover - excluded by the query
+                return ids
+            after = (grace_until, last.id)
 
 
 async def _already_enforced(session: AsyncSession, row: BillingSubscription) -> bool:

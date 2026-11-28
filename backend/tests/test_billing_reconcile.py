@@ -206,3 +206,34 @@ async def test_grace_enforcement_survives_a_failing_subscription(
         "expired": 1,
         "enforced": 0,
     }
+
+
+@pytest.mark.asyncio
+async def test_grace_listing_pages_past_already_enforced_rows(
+    same_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Enforced rows stay past_due; a newer expiry behind a full page is still listed."""
+    monkeypatch.setattr(billing_tasks, "BATCH_LIMIT", 2)
+    org, _ = await seed_org_user(same_session)
+    now = datetime.now(UTC)
+    tied = now - timedelta(days=3)
+    graces = [tied, tied, tied, now - timedelta(days=1), now + timedelta(days=1)]
+    rows = [
+        BillingSubscription(
+            organization_id=org.id,
+            provider="stripe",
+            provider_subscription_id=f"sub_page_{index}",
+            plan_key="team",
+            status="past_due",
+            grace_until=grace,
+        )
+        for index, grace in enumerate(graces)
+    ]
+    same_session.add_all(rows)
+    await same_session.commit()
+
+    listed = await billing_tasks._grace_expired(now)
+
+    expected = sorted((row for row in rows[:4]), key=lambda row: (row.grace_until, row.id))
+    assert listed == [row.id for row in expected]
+    assert len(set(listed)) == 4

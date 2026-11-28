@@ -210,3 +210,69 @@ async def test_concurrent_duplicate_deliveries_apply_once(
             )
             await cleanup.execute(delete(Organization).where(Organization.id == org_id))
             await cleanup.commit()
+
+
+@pytest.mark.asyncio
+async def test_concurrent_retries_of_a_failed_event_apply_once(
+    pg_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """Two retries of a ``failed`` event: the row lock makes the second a duplicate."""
+    async with pg_session_factory() as setup:
+        org, _ = await seed_org_user(setup)
+        org_id = org.id
+        customer_id = f"cus_{org_id.hex}"
+        await BillingRepository().add_customer(
+            setup, organization_id=org_id, provider="stripe", customer_id=customer_id
+        )
+        await setup.commit()
+    invoice = stripe_invoice(org_id, invoice_id=f"in_r{org_id.hex}", customer=customer_id)
+    invoice["subscription"] = None
+    event_id = f"evt_r{org_id.hex}"
+    normalized = normalize_event(
+        make_event("invoice.finalized", invoice, event_id=event_id, created=T1)
+    )
+    async with pg_session_factory() as seed:
+        await billing_events.mark_failed(
+            seed, normalized, payload_sha256="0" * 64, error_code="processing_error"
+        )
+        await seed.commit()
+
+    async def deliver() -> str:
+        async with pg_session_factory() as session:
+            outcome = await billing_events.process_event(
+                session, normalized, payload_sha256="0" * 64
+            )
+            await asyncio.sleep(0.05)
+            await session.commit()
+            return outcome.status
+
+    try:
+        results = await asyncio.gather(deliver(), deliver())
+        assert sorted(results) == ["duplicate", "processed"]
+        async with pg_session_factory() as check:
+            statuses = (
+                (
+                    await check.execute(
+                        select(BillingWebhookEvent.status).where(
+                            BillingWebhookEvent.event_id == event_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            invoices = (
+                await check.execute(
+                    select(func.count())
+                    .select_from(BillingInvoice)
+                    .where(BillingInvoice.organization_id == org_id)
+                )
+            ).scalar_one()
+        assert (list(statuses), invoices) == (["processed"], 1)
+    finally:
+        async with pg_session_factory() as cleanup:
+            await cleanup.execute(
+                delete(BillingWebhookEvent).where(BillingWebhookEvent.event_id == event_id)
+            )
+            await cleanup.execute(delete(Organization).where(Organization.id == org_id))
+            await cleanup.commit()

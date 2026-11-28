@@ -145,18 +145,33 @@ class BillingRepository:
         return list((await session.execute(stmt)).scalars().all())
 
     async def list_grace_expired(
-        self, session: AsyncSession, *, now: datetime, limit: int
+        self,
+        session: AsyncSession,
+        *,
+        now: datetime,
+        limit: int,
+        after: tuple[datetime, UUID] | None = None,
     ) -> list[BillingSubscription]:
-        stmt = (
-            select(BillingSubscription)
-            .where(
-                and_(
-                    BillingSubscription.status.in_(("past_due", "unpaid")),
-                    BillingSubscription.grace_until.is_not(None),
-                    BillingSubscription.grace_until <= now,
+        """One keyset page ordered by ``(grace_until, id)``; ``after`` is the last row seen."""
+        conditions = [
+            BillingSubscription.status.in_(("past_due", "unpaid")),
+            BillingSubscription.grace_until.is_not(None),
+            BillingSubscription.grace_until <= now,
+        ]
+        if after is not None:
+            conditions.append(
+                or_(
+                    BillingSubscription.grace_until > after[0],
+                    and_(
+                        BillingSubscription.grace_until == after[0],
+                        BillingSubscription.id > after[1],
+                    ),
                 )
             )
-            .order_by(BillingSubscription.grace_until.asc())
+        stmt = (
+            select(BillingSubscription)
+            .where(and_(*conditions))
+            .order_by(BillingSubscription.grace_until.asc(), BillingSubscription.id.asc())
             .limit(limit)
         )
         return list((await session.execute(stmt)).scalars().all())
@@ -188,14 +203,16 @@ class BillingRepository:
     # -- webhook events ------------------------------------------------------
 
     async def get_event(
-        self, session: AsyncSession, *, provider: str, event_id: str
+        self, session: AsyncSession, *, provider: str, event_id: str, for_update: bool = False
     ) -> BillingWebhookEvent | None:
-        result = await session.execute(
-            select(BillingWebhookEvent).where(
-                BillingWebhookEvent.provider == provider,
-                BillingWebhookEvent.event_id == event_id,
-            )
+        """``for_update`` locks the row (Postgres) so concurrent retries apply it once."""
+        stmt = select(BillingWebhookEvent).where(
+            BillingWebhookEvent.provider == provider,
+            BillingWebhookEvent.event_id == event_id,
         )
+        if for_update:
+            stmt = stmt.with_for_update()
+        result = await session.execute(stmt)
         return result.scalar_one_or_none()
 
     async def insert_event(
