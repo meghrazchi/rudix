@@ -177,6 +177,9 @@ WebSocket chat (`/chat/ws`):
   except the MFA, session, and logout routes. Turning it on needs the admin's own factor.
 - Exempt: SSO sessions (the identity provider owns the second factor), API keys, service accounts,
   and the Clerk and Supabase JWKS providers.
+- Wrong second-factor codes (login, enrolment at login, step-up) count towards the account
+  lockout. Re-entering the correct password does not clear the count while the second factor is
+  pending, so password plus code guessing cannot reset it; step-up is refused while locked.
 - Lockout recovery: recovery codes; an owner resets a member's MFA (`POST
   /team/members/{id}/mfa/reset`, owner step-up, audit `auth.mfa.reset_by_owner`, sessions revoked,
   security email); a sole owner is reset by an operator with `backend/scripts/reset_user_mfa.py

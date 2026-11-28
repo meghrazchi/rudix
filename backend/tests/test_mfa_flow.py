@@ -256,6 +256,46 @@ async def test_five_wrong_codes_lock_the_account(
     assert locked.status_code == 423
 
 
+async def _wrong_codes(client: AsyncClient, token: str, secret: str, count: int) -> None:
+    for _ in range(count):
+        wrong = await client.post(
+            f"{API}/auth/mfa/verify",
+            json={"challenge_token": token, "code": wrong_code(secret)},
+        )
+        assert wrong.status_code == 400, wrong.text
+
+
+async def test_reentering_the_password_does_not_reset_the_mfa_failure_count(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    user = await seed_member(db_session)
+    enrolled = await signed_in_enrolled(mfa_client, db_session, user)
+    # Two wrong codes, then the right one: a completed second factor resets the count.
+    token = (await login(mfa_client, user)).json()["challenge_token"]
+    await _wrong_codes(mfa_client, token, enrolled.secret, 2)
+    verified = await mfa_client.post(
+        f"{API}/auth/mfa/verify",
+        json={
+            "challenge_token": token,
+            "code": await fresh_code(db_session, user.id, enrolled.secret),
+        },
+    )
+    assert verified.status_code == 200, verified.text
+    refreshed = await db_session.get(User, user.id, populate_existing=True)
+    assert refreshed is not None and refreshed.failed_login_attempts == 0
+    # Wrong codes over two password logins add up: the correct password does not reset them.
+    for _ in range(2):
+        token = (await login(mfa_client, user)).json()["challenge_token"]
+        await _wrong_codes(mfa_client, token, enrolled.secret, 2)
+    refreshed = await db_session.get(User, user.id, populate_existing=True)
+    assert refreshed is not None and refreshed.failed_login_attempts == 4
+    token = (await login(mfa_client, user)).json()["challenge_token"]
+    await _wrong_codes(mfa_client, token, enrolled.secret, 1)
+    locked = await login(mfa_client, user)
+    assert locked.status_code == 423
+
+
 async def test_challenge_expires(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,

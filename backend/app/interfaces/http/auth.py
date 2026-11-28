@@ -432,6 +432,10 @@ async def login(
         await db_session.commit()
         raise _unauthorized("Invalid email or password")
 
+    # 0.9.0 (R09-02): while a second factor is pending, the password alone must not clear
+    # the failure count, or re-entering it would reset the MFA lockout. An expired lock
+    # starts a fresh count.
+    pending_failures = 0 if user.account_locked_until is not None else user.failed_login_attempts
     _reset_failed_login_state(user)
     user.password_state = "active"
     user.password_changed_at = user.password_changed_at or _now_utc()
@@ -441,6 +445,7 @@ async def login(
     # 0.9.0 (R09-02): a second factor, or enrolment when the organisation requires it.
     gate = await mfa_login.login_gate(db_session, user=user, membership=membership, request=request)
     if gate.challenge is not None:
+        user.failed_login_attempts = pending_failures
         await db_session.commit()
         return gate.challenge
     issued = await issue_session(

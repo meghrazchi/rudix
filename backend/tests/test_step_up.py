@@ -176,6 +176,27 @@ async def test_step_up_with_a_wrong_code_is_refused(
     assert recovery.status_code == 200
 
 
+async def test_step_up_is_refused_while_the_account_is_locked(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    enrolled = await _owner(mfa_client, db_session)
+    for _ in range(5):
+        wrong = await mfa_client.post(
+            f"{API}/auth/mfa/step-up",
+            headers=bearer(enrolled.access_token),
+            json={"code": wrong_code(enrolled.secret)},
+        )
+        assert wrong.status_code == 400, wrong.text
+    locked = await mfa_client.post(
+        f"{API}/auth/mfa/step-up",
+        headers=bearer(enrolled.access_token),
+        json={"code": await fresh_code(db_session, enrolled.user.id, enrolled.secret)},
+    )
+    assert locked.status_code == 423, locked.text
+    assert _code(locked) == "account_locked"
+
+
 async def test_users_without_a_factor_pass_in_mfa_enrolled_mode(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,

@@ -40,7 +40,7 @@ from app.domains.auth.schemas.mfa import (
     MfaVerifyRequest,
 )
 from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
-from app.domains.auth.services import mfa_challenge, one_time_tokens
+from app.domains.auth.services import lockout, mfa_challenge, one_time_tokens
 from app.domains.auth.services.login_policy import MfaEnforcement, load_policies, load_policy
 from app.domains.auth.services.mfa_service import MfaError, MfaService
 from app.interfaces.http.auth_common import (
@@ -305,6 +305,9 @@ async def step_up(
 ) -> MfaStepUpResponse:
     user = await _app_user(db_session, principal)
     await _limit("mfa_step_up", str(user.id))
+    # Wrong step-up codes count towards the login lockout; a locked account cannot keep trying.
+    if lockout.is_account_locked(user):
+        _raise(MfaError("account_locked", "Account is temporarily locked", status_code=423))
     if not await _mfa.has_active_factor(db_session, user.id) or not principal.auth_session_id:
         _raise(
             MfaError(

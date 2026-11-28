@@ -204,7 +204,9 @@ that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on eve
 also when switching into that organisation with `x-organization-id`), `step_up_required`,
 `step_up_requires_mfa`, `invalid_mfa_code` (400), `invalid_or_expired_token` (400). A challenge
 token allows `AUTH_MFA_MAX_ATTEMPTS` wrong codes; each wrong code also counts towards the account
-lockout (five failures lock it for 15 minutes).
+lockout (five failures lock it for 15 minutes). A correct password does not clear that count
+while the second factor is still pending (only a completed challenge does), and
+`POST /auth/mfa/step-up` answers `423` `account_locked` while the account is locked.
 
 **Step-up.** Send the token from `POST /auth/mfa/step-up` as `X-Rudix-Step-Up`. It is single-use,
 lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
