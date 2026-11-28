@@ -234,6 +234,18 @@ class RetrieveStage:
             graph_enabled=ret.graph_enabled,
             graph_result=ret.graph_context_result,
         )
+        if ret.graph_context_result.chunks:
+            # C1 (R10-04): graph expansion runs after the filter above and, for the whole
+            # organisation scope, reads chunks of any indexed document; it gets the same
+            # citation-level authorization before anything reaches the prompt.
+            retrieved = await filter_chunks_by_cite_access(
+                db_session,
+                principal=req.principal,
+                organization_id=req.organization_id,
+                user_id=req.user_id,
+                user_roles=req.user_roles,
+                chunks=retrieved,
+            )
         ret.retrieved_chunks = _with_original_ranks(retrieved)
 
 
