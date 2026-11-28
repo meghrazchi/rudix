@@ -177,6 +177,15 @@ async def generation_progress(
     return int(done or 0), int(points or 0)
 
 
+async def last_indexed_at(session: AsyncSession, *, generation_id: UUID) -> datetime | None:
+    """Newest ``indexed_at`` of the generation's documents (its last write), or None."""
+    statement = select(func.max(VectorIndexGenerationDocument.indexed_at)).where(
+        VectorIndexGenerationDocument.generation_id == generation_id
+    )
+    value = (await session.execute(statement)).scalar_one_or_none()
+    return value if isinstance(value, datetime) else None
+
+
 async def expected_points(session: AsyncSession, *, index_versions: Sequence[str]) -> int:
     """Embeddable chunk rows of indexed documents in the active index versions."""
     statement = (
