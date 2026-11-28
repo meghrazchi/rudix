@@ -57,8 +57,8 @@ class FeaturesSettings(BaseModel):
     # verification, blocking AI-policy rules, and tree search always buffer.
     chat_stream_mode: Literal["live", "buffered"] = "live"
     # WebSocket chat auth (R02-10): single-use handshake tickets from POST /chat/ws-ticket.
-    # chat_ws_allow_query_token keeps the legacy ?token= handshake working; it defaults
-    # to true in 0.2.0, false since 0.5.0, and is removed in 1.0.0.
+    # The legacy ?token= handshake and CHAT_WS_ALLOW_QUERY_TOKEN were removed in 1.0.0
+    # (app/core/settings/removed.py warns when the variable is still set).
     chat_ws_ticket_ttl_seconds: int = Field(default=30, ge=5, le=300)
     # R05-13: resumable chat runs. Every WebSocket run event is buffered in Redis for
     # chat_resume_buffer_ttl_seconds (at most chat_resume_buffer_max_events entries; beyond
@@ -69,12 +69,8 @@ class FeaturesSettings(BaseModel):
     chat_resume_buffer_ttl_seconds: int = Field(default=300, ge=10, le=3600)
     chat_resume_buffer_max_events: int = Field(default=2000, ge=10, le=100000)
     chat_resume_poll_ms: int = Field(default=200, ge=10, le=5000)
-    chat_ws_allow_query_token: bool = False
-    # R05-01/R05-02: deprecated in 0.5.0. POST /chat and the chat WebSocket always run the
-    # staged chat pipeline (the legacy bodies are gone); false only logs the startup warning
-    # chat.pipeline_v2_ignored. Kept for one milestone, removed in 0.6.0.
-    # 0.9.0 (R09-08): removal is overdue; still deprecated, removal not before 1.0.0.
-    chat_pipeline_v2: bool = True
+    # R05-01/R05-02: CHAT_PIPELINE_V2 (deprecated 0.5.0) was removed in 1.0.0; POST /chat and
+    # the chat WebSocket always run the staged pipeline.
     # Table-aware retrieval (F298): boost table chunks when the query looks tabular.
     # feature_enable_table_aware_retrieval gates the entire feature.
     # table_retrieval_boost_multiplier: score multiplier applied to table chunks on table-like queries.
