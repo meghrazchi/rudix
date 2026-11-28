@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -26,11 +26,9 @@ export default function StepUpDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useOverlayFocus({
-    isOpen: true,
-    containerRef,
-    onClose: () => onDone(null),
-  });
+  // Stable so the focus trap does not re-run (and move focus) on each render.
+  const close = useCallback(() => onDone(null), [onDone]);
+  useOverlayFocus({ isOpen: true, containerRef, onClose: close });
 
   async function submit(): Promise<void> {
     if (!isSecondFactorComplete(mode, value)) {

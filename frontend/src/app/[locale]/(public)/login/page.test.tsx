@@ -92,6 +92,31 @@ describe("LoginPage", () => {
     expect(startSpy).not.toHaveBeenCalled();
   });
 
+  it("shows the second-factor step when login asks for MFA", async () => {
+    vi.spyOn(authLogin, "startLogin").mockResolvedValueOnce({
+      kind: "mfa",
+      challenge: {
+        challengeToken: "challenge-1",
+        methods: ["totp", "recovery_code"],
+        expiresIn: 300,
+        enrolmentRequired: false,
+        email: "user@example.com",
+      },
+    });
+    render(<LoginPage />);
+    await userEvent.type(screen.getByLabelText("Email"), "user@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { name: "Two-step verification" }),
+    ).toBeDefined();
+    expect(mockState.setAuthenticatedSession).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to sign in" }),
+    );
+    expect(screen.getByLabelText("Password")).toBeDefined();
+  });
+
   it("submits valid credentials and redirects to requested page", async () => {
     const session = {
       userId: "user-1",

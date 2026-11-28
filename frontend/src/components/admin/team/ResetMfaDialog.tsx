@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { TeamMember } from "@/lib/api/team";
@@ -23,7 +23,13 @@ export function ResetMfaDialog({
   const t = useTranslations("authMfa.reset");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [reason, setReason] = useState("");
-  useOverlayFocus({ isOpen: true, containerRef, onClose: onCancel });
+  // A stable close handler keeps the focus trap from re-running per render.
+  const cancelRef = useRef(onCancel);
+  useEffect(() => {
+    cancelRef.current = onCancel;
+  }, [onCancel]);
+  const close = useCallback(() => cancelRef.current(), []);
+  useOverlayFocus({ isOpen: true, containerRef, onClose: close });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">

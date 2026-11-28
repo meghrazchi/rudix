@@ -76,6 +76,19 @@ vi.mock("@/lib/api/team-invitations", async (importOriginal) => {
   };
 });
 
+// ── Mock MFA API (0.9.0) ───────────────────────────────────────────────────
+
+const mockMfaApi = vi.hoisted(() => ({ resetTeamMemberMfa: vi.fn() }));
+
+vi.mock("@/lib/api/mfa", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/mfa")>();
+  return {
+    ...actual,
+    resetTeamMemberMfa: (...args: unknown[]) =>
+      mockMfaApi.resetTeamMemberMfa(...args),
+  };
+});
+
 // ── Mock forbidden helper ──────────────────────────────────────────────────
 
 vi.mock("@/lib/forbidden", () => ({
@@ -666,5 +679,99 @@ describe("AdminTeamPage - invitation service unit tests", () => {
     // These functions don't exist on the frontend module but token security tests are backend-only
     // Frontend validates input formats, not crypto primitives
     expect(true).toBe(true);
+  });
+});
+
+describe("AdminTeamPage - owner-only MFA reset (R09-02)", () => {
+  function seedMembers() {
+    mockTeamApi.listTeamMembers.mockResolvedValue({
+      items: [
+        makeMember({ member_id: "m-self", user_id: "actor-1", name: "Me" }),
+        makeMember({ member_id: "m-2", user_id: "user-2", name: "Bob" }),
+      ],
+      total: 2,
+      limit: 20,
+      offset: 0,
+    });
+    mockInvApi.listInvitations.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 100,
+      offset: 0,
+    });
+  }
+
+  function signInAs(role: "owner" | "admin") {
+    mockSession.state = {
+      status: "authenticated",
+      session: {
+        role: role as "admin",
+        userId: "actor-1",
+        organizationId: "org-1",
+        organizationName: "Acme",
+      },
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTeamApi.getTeamCapabilities.mockReturnValue(makeCapabilities());
+    seedMembers();
+  });
+
+  it("hides the Reset MFA action from admins", async () => {
+    signInAs("admin");
+    renderPage();
+    await screen.findByText("Bob");
+    expect(screen.queryByRole("button", { name: "Reset MFA" })).toBeNull();
+  });
+
+  it("shows it to owners for other members and resets with a reason", async () => {
+    signInAs("owner");
+    mockMfaApi.resetTeamMemberMfa.mockResolvedValue({
+      member_id: "m-2",
+      user_id: "user-2",
+      factors_removed: 1,
+      sessions_revoked: 2,
+    });
+    renderPage();
+    await screen.findByText("Bob");
+    const buttons = screen.getAllByRole("button", { name: "Reset MFA" });
+    // Not offered on the owner's own row.
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "lost phone");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Reset" }),
+    );
+    await waitFor(() =>
+      expect(mockMfaApi.resetTeamMemberMfa).toHaveBeenCalledWith(
+        "m-2",
+        "lost phone",
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the dialog open with an error when the reset fails", async () => {
+    signInAs("owner");
+    mockMfaApi.resetTeamMemberMfa.mockRejectedValue(new Error("boom"));
+    renderPage();
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: "Reset MFA" }))[0],
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "lost phone");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Reset" }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Could not reset",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
