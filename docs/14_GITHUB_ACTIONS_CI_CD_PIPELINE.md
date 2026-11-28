@@ -240,7 +240,7 @@ Tag `vX.Y.Z` (or dispatch `target=production` with `version`, which never builds
 candidate tags (`vX.Y.Z-rc.N`) skip production:
 
 1. `verify-staged`: the tag commit must be an ancestor of `origin/main`,
-   `scripts/bump_version.py --check` must pass with the tag (all seven version strings equal
+   `scripts/bump_version.py --check` must pass with the tag (all nine version strings equal
    `X.Y.Z`), the changelog must have a `[X.Y.Z]` section, and the digests are resolved from
    `api:staging-passed-<sha>`, `worker:staging-passed-<sha>`, and
    `frontend-production:<sha>`. A missing tag fails the job: that commit did not pass staging.
