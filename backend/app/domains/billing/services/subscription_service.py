@@ -41,6 +41,7 @@ from app.domains.billing.schemas.billing import (
 from app.domains.billing.services import plan_catalog
 from app.domains.billing.services.billing_events import apply_subscription_state, aware
 from app.domains.billing.services.plan_catalog import PlanSnapshot
+from app.domains.billing.services.provider_calls import release_before_provider_call
 from app.models.billing import BillingSubscription
 from app.models.organization import Organization
 
@@ -127,6 +128,7 @@ class SubscriptionService:
                 select(Organization.name).where(Organization.id == organization_id)
             )
         ).scalar_one_or_none()
+        await release_before_provider_call(session)
         customer = await provider.create_customer(
             organization_id=str(organization_id), name=org_name, email=None
         )
@@ -186,6 +188,8 @@ class SubscriptionService:
             customer_id = await self.ensure_customer(
                 session, organization_id=organization_id, provider=provider
             )
+            # Also persists a customer mapping created just now.
+            await release_before_provider_call(session)
             checkout = await provider.create_checkout_session(
                 CheckoutRequest(
                     organization_id=str(organization_id),
@@ -224,6 +228,7 @@ class SubscriptionService:
         provider = self._provider()
         row = await self._live_subscription(session, organization_id, provider)
         plan, price_id = await self._plan_price(session, provider, plan_key, interval)
+        await release_before_provider_call(session)
         try:
             preview = await provider.preview_price_change(
                 row.provider_subscription_id, price_id=price_id
@@ -254,6 +259,7 @@ class SubscriptionService:
         plan, price_id = await self._plan_price(session, provider, plan_key, interval)
         if row.plan_key == plan.plan_key and row.billing_interval == interval:
             raise BillingCommandError("plan_unchanged", 409, "The subscription is on this plan")
+        await release_before_provider_call(session)
         try:
             updated = await provider.change_subscription_price(
                 row.provider_subscription_id,
@@ -284,6 +290,7 @@ class SubscriptionService:
         provider = self._provider()
         row = await self._live_subscription(session, organization_id, provider)
         key = f"rudix-cancel-{organization_id}-{idempotency_key}"
+        await release_before_provider_call(session)
         try:
             if at_period_end:
                 updated = await provider.set_cancel_at_period_end(
@@ -320,6 +327,7 @@ class SubscriptionService:
             raise BillingCommandError(
                 "subscription_not_canceling", 409, "The subscription is not set to cancel"
             )
+        await release_before_provider_call(session)
         try:
             updated = await provider.set_cancel_at_period_end(
                 row.provider_subscription_id,
@@ -345,6 +353,7 @@ class SubscriptionService:
             raise BillingCommandError(
                 "no_billing_customer", 409, "Subscribe to a plan before opening the portal"
             )
+        await release_before_provider_call(session)
         try:
             portal = await provider.create_portal_session(
                 customer_id=customer.provider_customer_id,

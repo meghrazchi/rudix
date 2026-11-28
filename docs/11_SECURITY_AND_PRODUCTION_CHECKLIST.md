@@ -497,12 +497,18 @@ When language-aware RAG is enabled:
 - Webhooks are unauthenticated and trusted only after the signature check on the raw body
   (HMAC-SHA256, constant-time, current and previous secret) and a timestamp within
   `BILLING_WEBHOOK_TOLERANCE_SECONDS` (30-900, default 300). Bodies over 1 MiB are refused
-  before reading further.
+  before reading further. A malformed `Stripe-Signature` (including non-ASCII digits or
+  non-hex signatures) is `400 invalid_signature`, never a server error.
 - Replay and duplicates: events are deduplicated on `(provider, event_id)`; events older than
   the subscription's `last_event_created_at` are ignored, so a replayed old event cannot roll
   state back. Organisation resolution prefers the stored customer mapping over event metadata;
   a mismatch is refused (`org_mismatch`) and changes nothing. The tenant is bound before any
-  tenant-table write (strict RLS covered by a Postgres test).
+  tenant-table write (strict RLS covered by a Postgres test). Invoice events never reopen a
+  canceled subscription: a late failed or paid invoice is recorded, the status stays
+  `canceled`, and the paid plan's limits are not restored.
+- No database transaction is open during a provider call (commands, contact, the checkout
+  webhook's subscription fetch, reconciliation), so a slow provider cannot hold pooled
+  connections or the webhook event's unique-index entry.
 - Keys: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_PREVIOUS` are
   `SecretStr`, never logged, never in API responses, and appear in the settings snapshot only
   as `*_set` booleans. Startup refuses `BILLING_PROVIDER=stripe` without the secret key and

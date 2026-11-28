@@ -107,6 +107,11 @@ def test_no_usable_secret_is_rejected() -> None:
         f"t={NOW},v1=",
         "t=" + "1" * 5000,
         f"t={NOW}," + ",".join(f"v1={i:064d}" for i in range(17)),
+        # Non-ASCII digits and signatures: rejected as malformed, never a 500.
+        f"t=²,v1={'a' * 64}",
+        f"t=١٢٣,v1={'a' * 64}",
+        f"t={NOW},v1=éé",
+        f"t={NOW},v1={'z' * 64}",
     ],
 )
 def test_malformed_headers_are_rejected(header: str | None) -> None:

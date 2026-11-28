@@ -338,6 +338,9 @@ async def test_signature_and_transport_rejections(
     assert stale.status_code == 400 and stale.json()["detail"]["code"] == "stale_timestamp"
     unsigned = await api_client.post(URL, content=b"{}")
     assert unsigned.status_code == 400
+    for header in (f"t={T1},v1=éé".encode("latin-1"), b"t=\xb2,v1=ab"):
+        odd = await api_client.post(URL, content=b"{}", headers={"Stripe-Signature": header})
+        assert odd.status_code == 400 and odd.json()["detail"]["code"] == "invalid_signature"
     rotated = await _post(api_client, event, secret=PREVIOUS_SECRET)
     assert rotated.status_code == 200
     monkeypatch.setattr(billing_webhooks, "MAX_WEBHOOK_BYTES", 64)
@@ -399,3 +402,31 @@ async def test_failed_payment_then_paid_invoice(
     invoice = (await db_session.execute(_fresh(BillingInvoice))).scalar_one()
     assert invoice.status == "paid" and invoice.amount_paid_minor == 4900
     assert invoice.hosted_invoice_url == "https://invoice.stripe.com/i/acct_fake/test_fake"
+
+
+@pytest.mark.asyncio
+async def test_invoice_events_never_reopen_an_ended_subscription(
+    api_client: AsyncClient,  # noqa: F811
+    fake_stripe: FakeStripe,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    org = await _setup(db_session)
+    sub_obj = stripe_subscription(org.id)
+    await _post(api_client, make_event("customer.subscription.created", sub_obj, created=T1))
+    await _post(api_client, make_event("customer.subscription.deleted", sub_obj, created=T1 + 10))
+    assert (await _subscription(db_session)).status == "canceled"
+    late_failure = make_event(
+        "invoice.payment_failed",
+        {**stripe_invoice(org.id, status="open"), "id": "in_late_open"},
+        created=T1 + 20,
+    )
+    assert (await _post(api_client, late_failure)).status_code == 200
+    sub = await _subscription(db_session)
+    assert sub.status == "canceled" and sub.grace_until is None
+    late_paid = make_event(
+        "invoice.paid", {**stripe_invoice(org.id, status="paid"), "id": "in_late_paid"}, created=T2
+    )
+    assert (await _post(api_client, late_paid)).status_code == 200
+    assert (await _subscription(db_session)).status == "canceled"
+    invoices = (await db_session.execute(_fresh(BillingInvoice))).scalars().all()
+    assert {row.provider_invoice_id for row in invoices} == {"in_late_open", "in_late_paid"}

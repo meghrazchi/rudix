@@ -12,7 +12,8 @@
   admins. The audit record marks it done, so later runs skip it.
 
 Due rows are listed with ``maintenance_session()`` (the billing tables are lookup tables);
-each subscription is then applied in its own session with its tenant bound.
+each subscription is fetched from the provider with no session open, then applied in its
+own session with its tenant bound (no connection is held across a provider call).
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ from app.domains.billing.services.billing_events import (
     process_event,
 )
 from app.domains.billing.services.plan_apply import apply_fallback_plan
-from app.models.billing import BillingSubscription
+from app.models.billing import BillingCustomer, BillingSubscription
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.usage import AuditLog
@@ -64,18 +65,45 @@ _audit = AuditLogService()
 session_factory: Any = SessionLocal
 
 
-async def _due_subscriptions(provider: str, cutoff: datetime) -> list[tuple[UUID, str]]:
+async def _due_subscriptions(provider: str, cutoff: datetime) -> list[tuple[UUID, str, str | None]]:
+    """``(organization, subscription id, stored customer id)`` for each due subscription."""
     async with maintenance_session() as session:
         rows = await _repo.list_due_for_reconcile(
             session, provider=provider, cutoff=cutoff, limit=BATCH_LIMIT
         )
-        return [(row.organization_id, row.provider_subscription_id) for row in rows]
+        org_ids = {row.organization_id for row in rows}
+        customers = (
+            await session.execute(
+                select(BillingCustomer.organization_id, BillingCustomer.provider_customer_id)
+                .where(BillingCustomer.organization_id.in_(org_ids))
+                .where(BillingCustomer.provider == provider)
+            )
+            if org_ids
+            else None
+        )
+        customer_by_org = dict(customers.tuples().all()) if customers is not None else {}
+        return [
+            (
+                row.organization_id,
+                row.provider_subscription_id,
+                customer_by_org.get(row.organization_id),
+            )
+            for row in rows
+        ]
 
 
 async def _reconcile_one(
-    provider: PaymentProvider, organization_id: UUID, subscription_id: str
+    provider: PaymentProvider,
+    organization_id: UUID,
+    subscription_id: str,
+    customer_id: str | None,
 ) -> str:
     fetched = await provider.get_subscription(subscription_id)
+    invoices = (
+        await provider.list_invoices(customer_id, limit=INVOICE_SYNC_LIMIT)
+        if customer_id is not None
+        else []
+    )
     observed = aware(fetched.observed_at) or datetime.now(UTC)
     event = BillingEvent(
         provider=provider.name,
@@ -89,25 +117,20 @@ async def _reconcile_one(
     )
     digest = hashlib.sha256(repr(fetched).encode("utf-8")).hexdigest()
     async with session_factory() as session:
-        outcome = await process_event(session, event, payload_sha256=digest, provider=provider)
+        outcome = await process_event(session, event, payload_sha256=digest)
         if outcome.status == "rejected":
             await session.commit()
             return "rejected"
         await bind_resolved_tenant(session, organization_id, path="billing_worker")
-        customer = await _repo.get_customer_for_org(session, organization_id)
-        if customer is not None:
-            invoices = await provider.list_invoices(
-                customer.provider_customer_id, limit=INVOICE_SYNC_LIMIT
+        for invoice in invoices:
+            await apply_invoice(
+                session,
+                provider=provider.name,
+                organization_id=organization_id,
+                invoice=invoice,
+                event_type="invoice_finalized",
+                event_time=observed,
             )
-            for invoice in invoices:
-                await apply_invoice(
-                    session,
-                    provider=provider.name,
-                    organization_id=organization_id,
-                    invoice=invoice,
-                    event_type="invoice_finalized",
-                    event_time=observed,
-                )
         await session.commit()
     bind_session_tenant(None, None)
     return outcome.status
@@ -122,9 +145,9 @@ async def reconcile_subscriptions(now: datetime) -> dict[str, Any]:
     due = await _due_subscriptions(provider.name, cutoff)
     results: dict[str, int] = {}
     failed = 0
-    for organization_id, subscription_id in due:
+    for organization_id, subscription_id, customer_id in due:
         try:
-            status = await _reconcile_one(provider, organization_id, subscription_id)
+            status = await _reconcile_one(provider, organization_id, subscription_id, customer_id)
         except Exception as exc:
             failed += 1
             bind_session_tenant(None, None)

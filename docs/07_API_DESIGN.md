@@ -330,8 +330,12 @@ never creates a second checkout session or plan change.
 (overrides are untouched; nothing is written when the policy already matches). A failed payment
 sets `past_due` and `grace_until = now + BILLING_GRACE_PERIOD_DAYS`; a paid invoice clears it.
 After the grace period, or when a subscription ends, `BILLING_FALLBACK_PLAN_KEY`'s limits apply
-(unset: limits stay). Beat task `billing.reconcile_subscriptions` re-reads subscriptions not
-synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed webhooks.
+(unset: limits stay). Invoice events on a `canceled` subscription only record the invoice; the
+subscription stays `canceled`. Beat task `billing.reconcile_subscriptions` re-reads
+subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed
+webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
+no local row and is not discovered). For `checkout.session.completed` the subscription is
+fetched from the provider before any database work, so a duplicate delivery repeats that read.
 
 ## Health
 

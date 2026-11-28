@@ -33,6 +33,7 @@ from app.domains.billing.schemas.billing import (
 )
 from app.domains.billing.services import plan_catalog
 from app.domains.billing.services.billing_events import aware
+from app.domains.billing.services.provider_calls import release_before_provider_call
 from app.domains.billing.services.subscription_service import SubscriptionService, provider_error
 from app.domains.billing.services.usage_billing import UsageBilling
 from app.models.billing import BillingInvoice
@@ -166,6 +167,7 @@ class BillingService:
     ) -> BillingContact:
         customer_id = await self._customer_id(db_session, organization_id)
         if customer_id is not None:
+            await release_before_provider_call(db_session)
             try:
                 return _contact_view(await get_payment_provider().get_customer(customer_id))
             except PaymentProviderError as exc:
@@ -190,6 +192,7 @@ class BillingService:
             )
         fields = payload.model_dump(exclude_unset=True, exclude={"payment_method_summary"})
         fields.pop("tax_id", None)
+        await release_before_provider_call(db_session)
         try:
             customer = await get_payment_provider().update_customer(
                 customer_id, fields=fields, idempotency_key=f"rudix-contact-{uuid4()}"

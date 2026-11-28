@@ -211,6 +211,11 @@ async def apply_invoice(
         record_payment_failure(provider)
     if subscription is None or event_type == "invoice_finalized":
         return True
+    if subscription.status in _ENDED_STATUSES:
+        # A late payment on an ended subscription records the invoice only: it never
+        # reopens the subscription (past_due would block a new checkout, paid would
+        # restore the paid plan's limits).
+        return True
     last = aware(subscription.last_event_created_at)
     if last is not None and event_time < last:
         return False
@@ -281,14 +286,27 @@ async def _record(
     return await _repo.insert_event(session, row)
 
 
+async def fetch_checkout_subscription(
+    provider: PaymentProvider, event: BillingEvent
+) -> ProviderSubscription | None:
+    """The subscription a completed checkout names, fetched before any database work so no
+    transaction (and no pooled connection or event-row lock) is held across the call."""
+    if event.type != "checkout_completed" or not event.checkout_subscription_id:
+        return None
+    return await provider.get_subscription(event.checkout_subscription_id)
+
+
 async def process_event(
     session: AsyncSession,
     event: BillingEvent,
     *,
     payload_sha256: str,
-    provider: PaymentProvider | None = None,
+    checkout_subscription: ProviderSubscription | None = None,
 ) -> EventOutcome:
     """Record and apply one event in the caller's transaction (the caller commits).
+
+    Makes no provider call: a checkout event's subscription is passed in
+    (:func:`fetch_checkout_subscription`).
 
     Starts unbound: the event row has no tenant until the organisation is resolved, and a
     tenant left on the session by earlier work would hide it from the lookup policy.
@@ -318,7 +336,7 @@ async def process_event(
     await session.flush()
     await bind_resolved_tenant(session, organization_id, path="billing_webhook")
     try:
-        applied = await _dispatch(session, event, organization_id, provider)
+        applied = await _dispatch(session, event, organization_id, checkout_subscription)
     except OrganizationMismatchError:
         return _reject(row, now, event)
     if not applied:
@@ -330,7 +348,7 @@ async def _dispatch(
     session: AsyncSession,
     event: BillingEvent,
     organization_id: UUID,
-    provider: PaymentProvider | None,
+    checkout_subscription: ProviderSubscription | None,
 ) -> bool:
     if event.type in SUBSCRIPTION_EVENT_TYPES and event.subscription is not None:
         _, applied = await apply_subscription_state(
@@ -351,8 +369,8 @@ async def _dispatch(
             event_type=event.type,
             event_time=event.created_at,
         )
-    if event.type == "checkout_completed" and event.checkout_subscription_id and provider:
-        fetched = await provider.get_subscription(event.checkout_subscription_id)
+    if event.type == "checkout_completed" and checkout_subscription is not None:
+        fetched = checkout_subscription
         _, applied = await apply_subscription_state(
             session,
             provider=event.provider,

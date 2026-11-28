@@ -27,7 +27,11 @@ from app.domains.billing.providers.base import (
     WebhookVerificationError,
 )
 from app.domains.billing.providers.factory import get_payment_provider
-from app.domains.billing.services.billing_events import mark_failed, process_event
+from app.domains.billing.services.billing_events import (
+    fetch_checkout_subscription,
+    mark_failed,
+    process_event,
+)
 
 router = APIRouter(prefix="/billing/webhooks", tags=["billing"])
 _logger = get_logger("billing.webhooks")
@@ -109,8 +113,13 @@ async def receive_billing_webhook(
     payload_sha256 = hashlib.sha256(body).hexdigest()
     observe_webhook_lag(configured.name, (received_at - event.created_at).total_seconds())
     try:
+        # Provider first, database second: no transaction is open during the fetch.
+        checkout_subscription = await fetch_checkout_subscription(configured, event)
         outcome = await process_event(
-            db_session, event, payload_sha256=payload_sha256, provider=configured
+            db_session,
+            event,
+            payload_sha256=payload_sha256,
+            checkout_subscription=checkout_subscription,
         )
         await db_session.commit()
     except Exception as exc:

@@ -18,6 +18,10 @@ from app.domains.billing.providers.base import WebhookVerificationError
 SIGNATURE_HEADER = "stripe-signature"
 _MAX_HEADER_LENGTH = 4096
 _MAX_SIGNATURES = 16
+# ASCII only: ``str.isdigit`` accepts other scripts' digits and ``hmac.compare_digest``
+# raises on non-ASCII text, so anything else must be rejected here, not answered with 500.
+_DIGITS = frozenset("0123456789")
+_HEX = frozenset("0123456789abcdef")
 
 
 @dataclass(frozen=True)
@@ -37,11 +41,14 @@ def parse_signature_header(header: str | None) -> ParsedSignature:
         if not sep or not value:
             raise WebhookVerificationError("invalid_signature")
         if key == "t":
-            if timestamp is not None or not value.isdigit():
+            if timestamp is not None or not set(value) <= _DIGITS:
                 raise WebhookVerificationError("invalid_signature")
             timestamp = int(value)
         elif key == "v1":
-            signatures.append(value.strip().lower())
+            candidate = value.strip().lower()
+            if not candidate or not set(candidate) <= _HEX:
+                raise WebhookVerificationError("invalid_signature")
+            signatures.append(candidate)
     if timestamp is None or not signatures or len(signatures) > _MAX_SIGNATURES:
         raise WebhookVerificationError("invalid_signature")
     return ParsedSignature(timestamp=timestamp, signatures=tuple(signatures))

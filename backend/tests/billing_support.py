@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import json
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -112,6 +112,8 @@ class FakeStripe:
         self.date_header: str | None = None
         self._idempotent: dict[str, tuple[int, bytes]] = {}
         self._counter = 0
+        # Called with each request before it is answered (tests observe caller state).
+        self.on_request: Callable[[httpx.Request], None] | None = None
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -139,6 +141,8 @@ class FakeStripe:
         self.requests.append(
             RecordedRequest(request.method, request.url.path, dict(request.headers), form)
         )
+        if self.on_request is not None:
+            self.on_request(request)
         if self.fail_next:
             status = self.fail_next.pop(0)
             return httpx.Response(status, json={"error": {"message": PROVIDER_ERROR_BODY}})
