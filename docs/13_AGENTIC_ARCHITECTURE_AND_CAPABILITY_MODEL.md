@@ -213,6 +213,14 @@ Design constraints:
 
 - org isolation at tool-call authorization (`principal.organization_id == call.organization_id`)
 - role checks per `ToolSpec.required_roles`
+- per-document authorization in the document tools (1.0.0, C1): `search_documents`,
+  `get_document_detail`, `list_document_chunks`, `summarize_document`, `answer_from_context`,
+  and `compare_documents` (and so the MCP tools and resources built on them) run the same
+  policy evaluation as the HTTP routes (`Action.list`, `Action.view`, and `Action.cite` for
+  the grounded tools; `app/domains/agents/services/document_access.py`). A document the
+  caller may not see fails exactly like a missing one (`authorization_failed`); for members,
+  `search_documents.total` counts the visible rows of the page, as `GET /documents` does.
+  Owners and admins bypass it (policy-engine rule 5).
 - no raw secret/token/document content in error/log payloads
 - explicit redaction of sensitive keys and content-bearing fields
 
@@ -231,7 +239,9 @@ Design constraints:
 Per-tool budget controls:
 
 - max calls per run
-- max input bytes
+- max input bytes (measured on the arguments the handler receives, and on the redacted copy,
+  whichever is larger; before 1.0.0 only the redacted copy was measured, where content keys
+  such as `question` are a placeholder)
 - max output bytes
 - timeout (ms)
 - retry attempts
