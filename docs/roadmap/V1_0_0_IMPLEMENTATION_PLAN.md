@@ -253,12 +253,14 @@ PostgreSQL and fakes, chart and compose rendering, Playwright with mocked APIs.
 - 2026-11-28: Initial version, written after checking the `1.0.0` spec against the code at
   `e3b6090f`, with the owner's instruction to take the recommended option on each open
   decision.
-- 2026-11-28: Status section after the release integration check on `develop` at `c2659e9c`.
+- 2026-11-29: Status section after the release integration check on `develop` at `4a4ea25f`.
 
 ## 12. Status
 
-Release integration check on `develop` at `c2659e9c` (R10-00), first at `61ac0dc9` and again
-after B2 was merged during the check. Only what is stated here was run or read.
+Release integration check on `develop` at `4a4ea25f` (R10-00). It started at `61ac0dc9` and
+was run again after B2 (`c2659e9c`) and then `fix/codeql-alerts` (`4a4ea25f`, SAML
+certificate parsing, browser-storage allowlists, test hostname checks) were merged during
+the check. Only what is stated here was run or read.
 
 **Merged (all nine packages):** S1, A1, A2, A3, B1, B2, C1, D1, D2, each a fast-forward of
 `develop` (its reflog). B1's package review failed: the reviewer's SSO-fallback fix was
@@ -270,13 +272,13 @@ under RLS). The release integrator read both. The fallback's premise holds: the 
 1.0.0 SSO callbacks open the session in the configuration's organisation, refresh rotation
 copies `sso_organization_id`, and a search of `app/` found no assignment to a session row's
 `organization_id` after creation (the active organisation is chosen per request). B2's
-`sso_session_scope.py` applies the same fallback. B2 landed at 23:44 (`c2659e9c`). Nothing
+`sso_session_scope.py` applies the same fallback. B2 landed at 23:44 (`c2659e9c`). No package
 is deferred or left unmerged.
 
-**Checks on `develop` plus this branch (all passed):**
+**Checks on `develop` at `4a4ea25f` plus this branch (all passed):**
 
-- Backend: `make lint` (ruff; mypy on 1069 files). `make test` 8043 passed, 554 skipped.
-  `make test-cov` 84.22% (no `.env`, as in CI).
+- Backend: `make lint` (ruff; mypy on 1069 files). `make test` 8056 passed, 554 skipped.
+  `make test-cov` 84.23% (no `.env`, as in CI).
 - PostgreSQL: `make test-postgres` 504 passed, 15 skipped. Each skip needs `TEST_REDIS_URL`
   or `TEST_MIGRATIONS_DATABASE_URL`, or covers an SQLite-only fallback. With
   `TEST_MIGRATIONS_DATABASE_URL` set, `test_migrations_1_0_0_pg.py`,
@@ -288,10 +290,8 @@ is deferred or left unmerged.
   `check_api_compat.py` passed.
 - Deploy: Helm, compose, and observability config checks passed.
 - Frontend: `typecheck`; `lint` (0 errors, 2 existing warnings); `format`; `test:coverage`
-  3132 tests in 308 files; `build`; all 144 static routes prerendered; all 112 routes within
-  budget; `api:check`; Playwright 448 passed; `e2e/a11y-allowlist.json` empty. These ran
-  before B2 landed. B2 changes no file under `frontend/`, `deploy/`, `infra/` or
-  `.github/`; `test:coverage` was run again after the merge.
+  3139 tests in 310 files; `build`; all 144 static routes prerendered; all 112 routes within
+  budget; `api:check`; Playwright 448 passed; `e2e/a11y-allowlist.json` empty.
 
 **`make audit`:** pip-audit reports 13 advisories, all in `virtualenv` 21.14.5 (dev-only,
 through `pre-commit`), so the strict target exits 1. The CI gate
@@ -308,7 +308,8 @@ not (`### API`, `### Database`, `### Workers`; listed in the readiness checklist
 **Integration fixes on this branch:**
 
 - Coverage ratchets raised to the measured values: backend `fail_under` 84.2; frontend
-  statements 70.7, functions 64.5, lines 71.6, branches 62.6 unchanged.
+  statements 70.8, branches 62.8, functions 64.6, lines 71.7 (measured 70.85, 62.81, 64.61,
+  71.75).
 - The 1.0 contract re-snapshotted with `--write-baseline`. It equals
   `docs/api/openapi.public.json` with all nine packages, so A2's `search`, `limit` and
   `offset` are frozen.

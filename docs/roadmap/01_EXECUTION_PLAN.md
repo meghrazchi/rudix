@@ -39,9 +39,9 @@ Measured after `0.8.0` (same conditions): backend 83.01%; frontend 68.76% statem
 branches, 62.34% functions, 69.66% lines (ratchets raised to 83.0, 68.7, 60.9, 62.3, 69.6).
 Measured after `0.9.0` (same conditions): backend 83.87%; frontend 70.69% statements, 62.64%
 branches, 64.48% functions, 71.58% lines (ratchets raised to 83.8, 70.6, 62.6, 64.4, 71.5).
-Measured after `1.0.0` (same conditions): backend 84.22%; frontend 70.73%
-statements, 62.67% branches, 64.54% functions, 71.63% lines (ratchets raised to 84.2, 70.7,
-62.6 unchanged, 64.5, 71.6).
+Measured after `1.0.0` (same conditions): backend 84.23%; frontend 70.85%
+statements, 62.81% branches, 64.61% functions, 71.75% lines (ratchets raised to 84.2, 70.8,
+62.8, 64.6, 71.7).
 CI fails when a figure drops.
 
 ## 3. Roles
