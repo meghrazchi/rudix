@@ -1,0 +1,198 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+
+import {
+  getMyNotificationPreferences,
+  updateMyNotificationPreference,
+  type EmailEventType,
+  type NotificationPreference,
+  type NotificationPreferences as PreferencesResponse,
+} from "@/lib/api/admin-email";
+import { queryKeys } from "@/lib/api/query";
+
+// Email categories grouped for display (R09-06, v090-C1). Types the API returns that are not
+// listed here still show, under "other", so a new server category is never hidden.
+const PREFERENCE_GROUPS: ReadonlyArray<{
+  labelKey: "documents" | "teamSecurity" | "account";
+  keys: readonly EmailEventType[];
+}> = [
+  {
+    labelKey: "documents",
+    keys: ["upload_indexed", "upload_failed", "connector_sync_failed"],
+  },
+  {
+    labelKey: "teamSecurity",
+    keys: [
+      "invite_received",
+      "security_alert",
+      "quota_warning",
+      "billing_warning",
+    ],
+  },
+  {
+    labelKey: "account",
+    keys: ["onboarding_reminder", "email_verification", "password_reset"],
+  },
+];
+
+const GROUPED = new Set<string>(
+  PREFERENCE_GROUPS.flatMap((group) => group.keys),
+);
+
+function PreferenceRow({
+  item,
+  pending,
+  onToggle,
+}: {
+  item: NotificationPreference;
+  pending: boolean;
+  onToggle: (item: NotificationPreference, enabled: boolean) => void;
+}) {
+  const t = useTranslations("notificationCenter");
+  const known = GROUPED.has(item.event_type);
+  const label = known ? t(`emailEvents.${item.event_type}`) : item.event_type;
+  return (
+    <label
+      className={`flex items-center gap-2 rounded px-2 py-1 text-xs text-[#2f2a46] ${
+        item.mandatory ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={item.email_enabled}
+        disabled={item.mandatory || pending}
+        aria-describedby={
+          item.mandatory ? "notification-mandatory-hint" : undefined
+        }
+        onChange={(event) => onToggle(item, event.target.checked)}
+        className="accent-[#3525cd]"
+      />
+      <span className="flex-1">{label}</span>
+      {item.mandatory ? (
+        <span className="text-[10px] font-semibold text-[#5d58a8]">
+          {t("mandatoryBadge")}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+export function NotificationPreferences({ onClose }: { onClose: () => void }) {
+  const t = useTranslations("notificationCenter");
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.adminEmail.preferences,
+    queryFn: getMyNotificationPreferences,
+  });
+  const mutation = useMutation({
+    mutationFn: ({
+      item,
+      enabled,
+    }: {
+      item: NotificationPreference;
+      enabled: boolean;
+    }) =>
+      updateMyNotificationPreference(
+        item.event_type as EmailEventType,
+        enabled,
+      ),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<PreferencesResponse>(
+        queryKeys.adminEmail.preferences,
+        (current) =>
+          current
+            ? {
+                items: current.items.map((item) =>
+                  item.event_type === saved.event_type
+                    ? { ...item, ...saved }
+                    : item,
+                ),
+              }
+            : current,
+      );
+    },
+  });
+
+  const items = query.data?.items ?? [];
+  const byType = new Map(items.map((item) => [item.event_type, item]));
+  const other = items.filter((item) => !GROUPED.has(item.event_type));
+  const groups = [
+    ...PREFERENCE_GROUPS.map((group) => ({
+      labelKey: group.labelKey as string,
+      items: group.keys
+        .map((key) => byType.get(key))
+        .filter((item): item is NotificationPreference => Boolean(item)),
+    })),
+    { labelKey: "other", items: other },
+  ].filter((group) => group.items.length > 0);
+  const toggle = (item: NotificationPreference, enabled: boolean) =>
+    mutation.mutate({ item, enabled });
+
+  return (
+    <div className="space-y-3 p-1">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-[#2f2a46]">
+          {t("preferences")}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded p-0.5 text-[#7c78a0] hover:bg-[#ede9ff]"
+          aria-label={t("closePreferences")}
+        >
+          <span className="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      </div>
+      <p className="text-xs text-[#7c78a0]">{t("preferencesDescription")}</p>
+      {query.isLoading ? (
+        <p className="text-xs text-[#7c78a0]">{t("preferencesLoading")}</p>
+      ) : query.isError ? (
+        <div className="space-y-1">
+          <p role="alert" className="text-xs text-red-700">
+            {t("preferencesLoadError")}
+          </p>
+          <button
+            type="button"
+            onClick={() => void query.refetch()}
+            className="rounded px-2 py-1 text-xs font-semibold text-[#5d58a8] hover:bg-[#f0ecff]"
+          >
+            {t("retry")}
+          </button>
+        </div>
+      ) : (
+        groups.map((group) => (
+          <div key={group.labelKey}>
+            <p className="mb-1 text-[10px] font-bold tracking-[0.12em] text-[#5d58a8] uppercase">
+              {t(`groups.${group.labelKey}`)}
+            </p>
+            <div className="space-y-1">
+              {group.items.map((item) => (
+                <PreferenceRow
+                  key={item.event_type}
+                  item={item}
+                  pending={mutation.isPending}
+                  onToggle={toggle}
+                />
+              ))}
+            </div>
+          </div>
+        ))
+      )}
+      {mutation.isError ? (
+        <p role="alert" className="text-xs text-red-700">
+          {t("preferencesSaveError")}
+        </p>
+      ) : null}
+      {items.some((item) => item.mandatory) ? (
+        <p
+          id="notification-mandatory-hint"
+          className="rounded-md bg-[#faf9ff] px-3 py-2 text-[10px] text-[#7c78a0]"
+        >
+          {t("mandatoryHint")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -2,14 +2,26 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email import EmailDeliveryLog
 from app.models.enums import EmailDeliveryStatus, EmailEventType
+
+
+@dataclass(frozen=True)
+class EmailDeliveryLogFilters:
+    """Optional delivery log filters (v090-C1); recipient matches exactly, ignoring case."""
+
+    status: EmailDeliveryStatus | None = None
+    event_type: EmailEventType | None = None
+    recipient: str | None = None
+    created_from: datetime | None = None
+    created_to: datetime | None = None
 
 
 class EmailDeliveryRepository:
@@ -75,6 +87,29 @@ class EmailDeliveryRepository:
             )
         )
 
+    @staticmethod
+    def _log_conditions(
+        organization_id: UUID, filters: EmailDeliveryLogFilters | None
+    ) -> list[ColumnElement[bool]]:
+        conditions: list[ColumnElement[bool]] = [
+            EmailDeliveryLog.organization_id == organization_id
+        ]
+        if filters is None:
+            return conditions
+        if filters.status is not None:
+            conditions.append(EmailDeliveryLog.status == filters.status.value)
+        if filters.event_type is not None:
+            conditions.append(EmailDeliveryLog.event_type == filters.event_type.value)
+        if filters.recipient:
+            conditions.append(
+                func.lower(EmailDeliveryLog.recipient_email) == filters.recipient.strip().lower()
+            )
+        if filters.created_from is not None:
+            conditions.append(EmailDeliveryLog.created_at >= filters.created_from)
+        if filters.created_to is not None:
+            conditions.append(EmailDeliveryLog.created_at <= filters.created_to)
+        return conditions
+
     async def list_logs(
         self,
         session: AsyncSession,
@@ -82,11 +117,12 @@ class EmailDeliveryRepository:
         organization_id: UUID,
         limit: int = 50,
         offset: int = 0,
+        filters: EmailDeliveryLogFilters | None = None,
     ) -> list[EmailDeliveryLog]:
         result = await session.execute(
             select(EmailDeliveryLog)
-            .where(EmailDeliveryLog.organization_id == organization_id)
-            .order_by(EmailDeliveryLog.created_at.desc())
+            .where(*self._log_conditions(organization_id, filters))
+            .order_by(EmailDeliveryLog.created_at.desc(), EmailDeliveryLog.id.desc())
             .limit(limit)
             .offset(offset)
         )
@@ -97,12 +133,28 @@ class EmailDeliveryRepository:
         session: AsyncSession,
         *,
         organization_id: UUID,
+        filters: EmailDeliveryLogFilters | None = None,
     ) -> int:
-        from sqlalchemy import func
-
         result = await session.execute(
             select(func.count(EmailDeliveryLog.id)).where(
-                EmailDeliveryLog.organization_id == organization_id
+                *self._log_conditions(organization_id, filters)
             )
         )
         return result.scalar_one()
+
+    async def count_by_status_since(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        since: datetime,
+    ) -> dict[str, int]:
+        result = await session.execute(
+            select(EmailDeliveryLog.status, func.count(EmailDeliveryLog.id))
+            .where(
+                EmailDeliveryLog.organization_id == organization_id,
+                EmailDeliveryLog.created_at >= since,
+            )
+            .group_by(EmailDeliveryLog.status)
+        )
+        return {str(status): int(count) for status, count in result.all()}

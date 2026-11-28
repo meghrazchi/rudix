@@ -141,6 +141,7 @@ async def extract_and_store(
         deps=deps,
         recorder=recorder,
         store=store,
+        file_type=document.file_type,
     )
     try:
         finalize = records.get(StageName.finalize)
@@ -206,6 +207,7 @@ async def run_after_finalize(
             records=records,
         ),
         store=store,
+        file_type=document.file_type,
     )
     await run_inline(ctx, after)
 

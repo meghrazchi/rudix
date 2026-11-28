@@ -169,15 +169,14 @@ export async function acceptInvitation(
   token: string,
   password: string,
 ): Promise<AcceptInvitationResponse> {
-  const url = trimToNull(
-    publicEnv(
-      "NEXT_PUBLIC_TEAM_INVITATIONS_ACCEPT_URL",
-      process.env.NEXT_PUBLIC_TEAM_INVITATIONS_ACCEPT_URL,
-    ),
-  );
-  if (!url) {
-    throw new Error("Accept invitation endpoint not configured");
-  }
+  // 0.9.0: the backend route is public, so fall back to its API path.
+  const url =
+    trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_TEAM_INVITATIONS_ACCEPT_URL",
+        process.env.NEXT_PUBLIC_TEAM_INVITATIONS_ACCEPT_URL,
+      ),
+    ) ?? "/team/invitations/accept";
   const payload = await apiRequest<unknown>(url, {
     method: "POST",
     json: { token, password },
@@ -195,6 +194,8 @@ export async function acceptInvitation(
     role: typeof raw.role === "string" ? raw.role : "member",
     organization_name:
       typeof raw.organization_name === "string" ? raw.organization_name : null,
+    existing_account: raw.existing_account === true,
+    password_set: raw.password_set === true,
   };
 }
 

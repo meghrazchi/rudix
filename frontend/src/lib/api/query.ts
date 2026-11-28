@@ -510,6 +510,25 @@ export const queryKeys = {
         resourceType,
       ] as const,
   },
+  // v090-C1
+  adminBots: {
+    all: ["admin", "bots"] as const,
+    installations: ["admin", "bots", "installations"] as const,
+    channelScopes: (installationId: string) =>
+      ["admin", "bots", "channel-scopes", installationId] as const,
+    mappings: (installationId: string) =>
+      ["admin", "bots", "mappings", installationId] as const,
+    usage: (installationId: string, days: number) =>
+      ["admin", "bots", "usage", installationId, days] as const,
+  },
+  adminEmail: {
+    all: ["admin", "email"] as const,
+    status: ["admin", "email", "status"] as const,
+    templates: ["admin", "email", "templates"] as const,
+    deliveryLogs: (params: Record<string, unknown>) =>
+      ["admin", "email", "delivery-logs", params] as const,
+    preferences: ["admin", "email", "preferences", "me"] as const,
+  },
 };
 
 export type FrontendMutationKind =

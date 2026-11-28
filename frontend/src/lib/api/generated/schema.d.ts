@@ -476,6 +476,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Verification */
+        post: operations["resend_verification_api_v1_auth_resend_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Email */
+        post: operations["verify_email_api_v1_auth_verify_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/webhooks/{provider}": {
         parameters: {
             query?: never;
@@ -6058,6 +6126,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email provider status and last-24h delivery counts (admin only) */
+        get: operations["get_email_status_api_v1_admin_email_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/email/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the email templates admins may preview or test-send (admin only) */
+        get: operations["list_email_templates_api_v1_admin_email_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/email/preview": {
         parameters: {
             query?: never;
@@ -6084,7 +6186,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test email (non-production only, admin only) */
+        /** Send a test email (admin only; in production only to the caller's own address) */
         post: operations["test_send_email_api_v1_admin_email_test_send_post"];
         delete?: never;
         options?: never;
@@ -6099,7 +6201,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List email delivery logs (admin only) */
+        /** List email delivery logs with filters (admin only) */
         get: operations["list_delivery_logs_api_v1_admin_email_delivery_logs_get"];
         put?: never;
         post?: never;
@@ -7756,6 +7858,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Channel Scopes */
+        get: operations["get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get"];
+        /** Put Bot Channel Scopes */
+        put: operations["put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Usage */
+        get: operations["get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Bot Installation */
+        post: operations["disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7911,6 +8065,16 @@ export interface components {
             role: string;
             /** Organization Name */
             organization_name: string | null;
+            /**
+             * Existing Account
+             * @default false
+             */
+            existing_account: boolean;
+            /**
+             * Password Set
+             * @default false
+             */
+            password_set: boolean;
         };
         /** AccessSourceCountRow */
         AccessSourceCountRow: {
@@ -7918,6 +8082,34 @@ export interface components {
             access_source: string;
             /** Count */
             count: number;
+        };
+        /**
+         * AccountErrorBody
+         * @description The shared error envelope's ``error`` object (``docs/07`` "Error format").
+         */
+        AccountErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AccountRequestAcceptedResponse
+         * @description The same body for every email: known, unknown, inactive, or SSO-only.
+         */
+        AccountRequestAcceptedResponse: {
+            /**
+             * Accepted
+             * @default true
+             * @constant
+             */
+            accepted: true;
         };
         /** ActivationFunnelStepResponse */
         ActivationFunnelStepResponse: {
@@ -7929,6 +8121,12 @@ export interface components {
             users_reached: number;
             /** Drop Off Rate */
             drop_off_rate?: number | null;
+            /**
+             * Group
+             * @default activation
+             * @enum {string}
+             */
+            group: "activation" | "account";
         };
         /** ActiveUsersPoint */
         ActiveUsersPoint: {
@@ -10032,6 +10230,23 @@ export interface components {
             /** Tags */
             tags?: string | null;
         };
+        /** BotChannelScope */
+        BotChannelScope: {
+            /** Channel Id */
+            channel_id: string;
+            /** Collection Ids */
+            collection_ids?: string[];
+            /** Document Ids */
+            document_ids?: string[];
+            /** Label */
+            label?: string | null;
+        };
+        /** BotChannelScopesResponse */
+        BotChannelScopesResponse: {
+            /** Installation Id */
+            installation_id: string;
+            config: components["schemas"]["BotInstallationConfig"];
+        };
         /** BotCredentialResponse */
         BotCredentialResponse: {
             /** Configured */
@@ -10058,6 +10273,18 @@ export interface components {
             scopes?: string[];
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** BotInstallationConfig */
+        BotInstallationConfig: {
+            /** Channel Scopes */
+            channel_scopes?: components["schemas"]["BotChannelScope"][];
+            /** Allowed Scope Modes */
+            allowed_scope_modes?: ("all" | "collection" | "documents" | "none")[];
+            /**
+             * Require Channel Mapping
+             * @default false
+             */
+            require_channel_mapping: boolean;
         };
         /** BotInstallationCreateRequest */
         BotInstallationCreateRequest: {
@@ -10172,6 +10399,53 @@ export interface components {
             scopes: string[];
             /** Expires In Seconds */
             expires_in_seconds: number;
+        };
+        /** BotUsageDay */
+        BotUsageDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: number;
+            };
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** BotUsageResponse */
+        BotUsageResponse: {
+            /** Installation Id */
+            installation_id: string;
+            /** Days */
+            days: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            };
+            /**
+             * Total Requests
+             * @default 0
+             */
+            total_requests: number;
+            /**
+             * Distinct Users
+             * @default 0
+             */
+            distinct_users: number;
+            /** Last Activity At */
+            last_activity_at?: string | null;
+            /** Daily */
+            daily?: components["schemas"]["BotUsageDay"][];
         };
         /** BotUserMappingListResponse */
         BotUserMappingListResponse: {
@@ -10482,7 +10756,18 @@ export interface components {
             /** Confirm New Password */
             confirm_new_password: string;
         };
-        /** ChatCitationResponse */
+        /**
+         * ChatCitationResponse
+         * @example {
+         *       "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *       "citation_id": "1",
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "filename": "employee-handbook.pdf",
+         *       "page_number": 4,
+         *       "score": 0.91,
+         *       "text_snippet": "Employees receive twenty days of annual leave."
+         *     }
+         */
         ChatCitationResponse: {
             /** Citation Id */
             citation_id?: string | null;
@@ -11104,7 +11389,21 @@ export interface components {
              */
             created_at: string;
         };
-        /** ChatQueryRequest */
+        /**
+         * ChatQueryRequest
+         * @example {
+         *       "question": "How many days of annual leave do employees get?"
+         *     }
+         * @example {
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "document_ids": [
+         *         "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"
+         *       ],
+         *       "question": "Summarise the travel policy.",
+         *       "rerank": true,
+         *       "top_k": 5
+         *     }
+         */
         ChatQueryRequest: {
             /** Question */
             question: string;
@@ -11127,7 +11426,61 @@ export interface components {
             /** Retrieval Strategy Override */
             retrieval_strategy_override?: string | null;
         };
-        /** ChatQueryResponse */
+        /**
+         * ChatQueryResponse
+         * @example {
+         *       "answer": "Employees receive twenty days of annual leave [1].",
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "citations": [
+         *         {
+         *           "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *           "citation_id": "1",
+         *           "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *           "filename": "employee-handbook.pdf",
+         *           "page_number": 4,
+         *           "score": 0.91,
+         *           "text_snippet": "Employees receive twenty days of annual leave."
+         *         }
+         *       ],
+         *       "confidence_category": "high",
+         *       "confidence_explanation": {
+         *         "average_similarity": 0.84,
+         *         "citation_coverage_score": 1,
+         *         "citation_support_score": 0.9,
+         *         "citation_validation_multiplier": 1,
+         *         "citation_validation_score": 1,
+         *         "no_context": false,
+         *         "not_found_penalty_multiplier": 1,
+         *         "not_found_signal": false,
+         *         "raw_score": 0.86,
+         *         "retrieval_agreement_score": 0.8,
+         *         "thresholds": {
+         *           "high": 0.75,
+         *           "medium": 0.5
+         *         },
+         *         "top_rerank_score": 0.88,
+         *         "top_similarity": 0.91,
+         *         "weights": {
+         *           "citations": 0.6,
+         *           "similarity": 0.4
+         *         }
+         *       },
+         *       "confidence_score": 0.86,
+         *       "created_at": "2026-11-28T10:16:00Z",
+         *       "debug": {
+         *         "latencies_ms": {
+         *           "generation": 910,
+         *           "retrieval": 42,
+         *           "total": 1003
+         *         },
+         *         "rerank_applied": true,
+         *         "retrieval_count": 8,
+         *         "selected_count": 3
+         *       },
+         *       "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+         *       "not_found": false
+         *     }
+         */
         ChatQueryResponse: {
             /** Chat Session Id */
             chat_session_id: string;
@@ -13404,7 +13757,13 @@ export interface components {
             /** Archived */
             archived: boolean;
         };
-        /** DeleteDocumentResponse */
+        /**
+         * DeleteDocumentResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "delete_requested"
+         *     }
+         */
         DeleteDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -13995,7 +14354,14 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "uploaded" | "processing" | "indexed" | "failed" | "quarantined" | "blocked" | "delete_requested" | "deleting" | "deleted" | "retained_by_policy" | "pending_scan" | "infected" | "extraction_failed" | "ocr_applied" | "skipped" | "unsupported";
-        /** DocumentStatusResponse */
+        /**
+         * DocumentStatusResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "indexed",
+         *       "updated_at": "2026-11-28T10:15:00Z"
+         *     }
+         */
         DocumentStatusResponse: {
             /** Document Id */
             document_id: string;
@@ -14220,6 +14586,61 @@ export interface components {
             /** Snapshot Recorded At */
             snapshot_recorded_at?: string | null;
         };
+        /** EmailDeliveryCounts */
+        EmailDeliveryCounts: {
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Queued
+             * @default 0
+             */
+            queued: number;
+        };
+        /** EmailDeliveryLogItem */
+        EmailDeliveryLogItem: {
+            /** Id */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /** Subject */
+            subject: string;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Provider Message Id */
+            provider_message_id?: string | null;
+            /** Created At */
+            created_at?: string | null;
+        };
+        /** EmailDeliveryLogListResponse */
+        EmailDeliveryLogListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailDeliveryLogItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * EmailDeliveryStatus
+         * @enum {string}
+         */
+        EmailDeliveryStatus: "queued" | "sent" | "failed" | "bounced" | "unsubscribed";
         /**
          * EmailEventType
          * @enum {string}
@@ -14240,6 +14661,37 @@ export interface components {
             html: string;
             /** Template Name */
             template_name: string;
+        };
+        /**
+         * EmailStatusResponse
+         * @description Provider status for admins. Never carries a secret value, only whether one is set.
+         */
+        EmailStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Provider */
+            provider: string;
+            /** From Address */
+            from_address: string;
+            /** From Name */
+            from_name: string;
+            /** Reply To Set */
+            reply_to_set: boolean;
+            /** Provider Configured */
+            provider_configured: boolean;
+            /** Test Send Restricted To Self */
+            test_send_restricted_to_self: boolean;
+            deliveries_24h?: components["schemas"]["EmailDeliveryCounts"];
+        };
+        /** EmailTemplateItem */
+        EmailTemplateItem: {
+            /** Name */
+            name: string;
+        };
+        /** EmailTemplateListResponse */
+        EmailTemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailTemplateItem"][];
         };
         /** EntityAliasItem */
         EntityAliasItem: {
@@ -15211,6 +15663,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Email */
+            email: string;
+        };
         /**
          * FreshnessThresholdsResponse
          * @description Current org freshness policy thresholds (defaults shown when no row exists).
@@ -16149,6 +16606,28 @@ export interface components {
             /** Domain */
             domain: string;
         };
+        /**
+         * InvalidTokenError
+         * @description ``400`` body for every unusable token (unknown, expired, consumed, wrong purpose).
+         */
+        InvalidTokenError: {
+            /**
+             * Code
+             * @default invalid_or_expired_token
+             * @constant
+             */
+            code: "invalid_or_expired_token";
+            /** Message */
+            message: string;
+        };
+        /**
+         * InvalidTokenErrorResponse
+         * @description The ``400`` response as served: the envelope, with the structured body in ``detail``.
+         */
+        InvalidTokenErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["InvalidTokenError"];
+        };
         /** InviteTeamMemberRequest */
         InviteTeamMemberRequest: {
             /** Email */
@@ -16964,6 +17443,11 @@ export interface components {
             event_type: string;
             /** Email Enabled */
             email_enabled: boolean;
+            /**
+             * Mandatory
+             * @default false
+             */
+            mandatory: boolean;
         };
         /** NotificationPreferencesResponse */
         NotificationPreferencesResponse: {
@@ -17343,6 +17827,34 @@ export interface components {
             created_at: string | null;
             /** Plan */
             plan: string | null;
+        };
+        /**
+         * PasswordPolicyError
+         * @description ``422`` body when the new password breaks the policy.
+         */
+        PasswordPolicyError: {
+            /**
+             * Code
+             * @default password_policy_failed
+             * @constant
+             */
+            code: "password_policy_failed";
+            /** Message */
+            message: string;
+            /** Violations */
+            violations: ("too_short" | "too_long" | "missing_character_classes" | "matches_email" | "breached")[];
+            /** Policy */
+            policy?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PasswordPolicyErrorResponse
+         * @description The ``422`` policy response as served: the envelope, with the body in ``detail``.
+         */
+        PasswordPolicyErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["PasswordPolicyError"];
         };
         /** PatchFreshnessThresholdsRequest */
         PatchFreshnessThresholdsRequest: {
@@ -19533,6 +20045,27 @@ export interface components {
             invitation_id: string;
             /** Resent */
             resent: boolean;
+        };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /** Email */
+            email: string;
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** ResetPasswordResponse */
+        ResetPasswordResponse: {
+            /**
+             * Reset
+             * @default true
+             * @constant
+             */
+            reset: true;
         };
         /**
          * ResetWindow
@@ -22261,7 +22794,19 @@ export interface components {
             /** Verified Knowledge Card Id */
             verified_knowledge_card_id?: string | null;
         };
-        /** UploadDocumentResponse */
+        /**
+         * UploadDocumentResponse
+         * @example {
+         *       "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+         *       "collection_assigned": false,
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "duplicate_detected": false,
+         *       "filename": "employee-handbook.pdf",
+         *       "message": "Document uploaded and queued for processing.",
+         *       "queue_status": "queued",
+         *       "status": "uploaded"
+         *     }
+         */
         UploadDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -22433,6 +22978,8 @@ export interface components {
             };
             /** Funnel */
             funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
+            /** Account Funnel */
+            account_funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
             /** Role Adoption Comparison */
             role_adoption_comparison?: components["schemas"]["RoleAdoptionRow"][];
             /** Drop Off Points */
@@ -22983,6 +23530,20 @@ export interface components {
             items: components["schemas"]["VersionResponse"][];
             /** Total */
             total: number;
+        };
+        /** VerifyEmailRequest */
+        VerifyEmailRequest: {
+            /** Token */
+            token: string;
+        };
+        /** VerifyEmailResponse */
+        VerifyEmailResponse: {
+            /**
+             * Verified
+             * @default true
+             * @constant
+             */
+            verified: true;
         };
         /** VersionResponse */
         VersionResponse: {
@@ -24320,6 +24881,156 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_api_v1_auth_resend_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordPolicyErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_email_api_v1_auth_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -36238,6 +36949,46 @@ export interface operations {
             };
         };
     };
+    get_email_status_api_v1_admin_email_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatusResponse"];
+                };
+            };
+        };
+    };
+    list_email_templates_api_v1_admin_email_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateListResponse"];
+                };
+            };
+        };
+    };
     preview_email_template_api_v1_admin_email_preview_post: {
         parameters: {
             query?: never;
@@ -36309,6 +37060,11 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                status?: components["schemas"]["EmailDeliveryStatus"] | null;
+                event_type?: components["schemas"]["EmailEventType"] | null;
+                recipient?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -36322,9 +37078,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EmailDeliveryLogListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -39970,6 +40724,136 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotInstallationConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotUsageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotInstallationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

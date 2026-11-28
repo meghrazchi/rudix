@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import LoginPage from "./page";
+import * as authAccount from "@/lib/api/auth-account";
 import * as authLogin from "@/lib/auth-login";
 import type { SessionState } from "@/lib/auth-session";
 
@@ -217,5 +218,53 @@ describe("LoginPage", () => {
     await waitFor(() => {
       expect(mockState.clearBoundaryEvent).toHaveBeenCalled();
     });
+  });
+  it("links to the built-in forgot-password page unless overridden", async () => {
+    const { unmount } = render(<LoginPage />);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", "/forgot-password");
+    unmount();
+
+    vi.spyOn(authLogin, "getForgotPasswordHref").mockReturnValue(
+      "https://idp.example.com/reset",
+    );
+    render(<LoginPage />);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", "https://idp.example.com/reset");
+  });
+
+  it("offers a new confirmation link on email_not_verified", async () => {
+    vi.spyOn(authLogin, "startLoginSession").mockRejectedValueOnce(
+      new authLogin.LoginFlowError(
+        "email_not_verified",
+        "Confirm your email address before signing in.",
+      ),
+    );
+    const resend = vi
+      .spyOn(authAccount, "resendVerificationEmail")
+      .mockRejectedValueOnce(new Error("rate limited"));
+    render(<LoginPage />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "user@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText(
+        "Confirm your email address before signing in. We can send you a new confirmation link.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Send a new confirmation link" }),
+    );
+    expect(
+      await screen.findByText(
+        "If the address needs confirming, a new link is on its way. Check your inbox.",
+      ),
+    ).toBeInTheDocument();
+    expect(resend).toHaveBeenCalledWith("user@example.com");
+    expect(mockState.replace).not.toHaveBeenCalled();
   });
 });

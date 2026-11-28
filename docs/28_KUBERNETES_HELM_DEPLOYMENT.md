@@ -134,8 +134,9 @@ parity").
 
 - `ingress.className` (`nginx`) sets `ingressClassName`. Hosts are `.invalid` placeholders and
   TLS secret names are placeholders; each Ingress has one TLS entry for its host. MCP on the API
-  host reuses the API secret; with its own host it uses `ingress.mcp.tlsSecretName` (falling
-  back to the API secret). An empty host or secret name stops the render.
+  host reuses the API secret; with its own host (different from `ingress.api.host`) it needs
+  `ingress.mcp.tlsSecretName`, and since `0.9.0` the render fails without it instead of
+  falling back to the API secret (D1). An empty host or secret name stops the render.
 - `cert-manager.io/cluster-issuer` is added only when `ingress.certManager.clusterIssuer` is
   set (empty by default); otherwise the operator provides the TLS secrets.
 - `nginx.ingress.kubernetes.io/proxy-body-size` comes from `ingress.maxBodySize` (`26m`,
@@ -355,7 +356,12 @@ burn-rate alerts (0.8.0)".
 ServiceMonitors below. The backend reads the matching switches from `config.env` (anchor
 `# v080-B2`): `METRICS_ENABLED`, `METRICS_REQUIRE_AUTH` (`"true"` in every values file),
 `WORKER_METRICS_ENABLED`, and `WORKER_METRICS_MULTIPROCESS` (mirrors
-`metrics.workers.multiprocess`, default true). While `metrics.enabled` is true, a switch a
+`metrics.workers.multiprocess`, default true). With multiprocess collection the chart sets
+`PROMETHEUS_MULTIPROC_DIR` to `metrics.workers.multiprocDir` (`/tmp/rudix-prometheus`) on its
+own `emptyDir` limited to `metrics.workers.multiprocDirSizeLimit` (64Mi), and the worker main
+process merges dead children's files into one archive per type
+(`WORKER_METRICS_COMPACT_DEAD_FILES`, default true; D1, 0.9.0; docs/12 "Metric fixes
+(0.9.0)"). While `metrics.enabled` is true, a switch a
 values file sets must agree with the `metrics` block, and staging and production must keep
 `metrics.requireAuth: true`; otherwise the render fails (`rudix.b2.validate` in
 `templates/_b2.tpl`). The bearer token is the `metrics.tokenSecretKey` key
@@ -457,9 +463,10 @@ the `<fullname>-frontend`, `<fullname>-api`, and `<fullname>-mcp` Services by po
 | beat | Deployment, `Recreate` | `celery ... beat --schedule /tmp/celerybeat-schedule` | none | exactly 1 | 10 s |
 | migrate | Job (Helm hook) | see "Migrations before traffic" | none | one run | `activeDeadlineSeconds` 3600 |
 
-The frontend gets `envFrom` the config ConfigMap, `secrets.existingSecret`, and the frontend
-ConfigMap (`runtimeConfig.env`), plus a writable `emptyDir` at `/app/.next/cache` because the
-root filesystem is read-only. Worker pools come from `workers.pools` (`ingest`, `graph`, `sync`,
+The frontend gets `envFrom` only the frontend ConfigMap (`runtimeConfig.env`) and, when set,
+`frontend.existingSecret` (empty by default) — since `0.9.0` (D1) never the backend config
+ConfigMap or `secrets.existingSecret` — plus a writable `emptyDir` at `/app/.next/cache`
+because the root filesystem is read-only. Worker pools come from `workers.pools` (`ingest`, `graph`, `sync`,
 `eval`, `default`, as `app/workers/pools.py`); the chart passes each pool's `queues` and
 `concurrency` as `WORKER_POOL_<NAME>_QUEUES` and `WORKER_POOL_<NAME>_CONCURRENCY`, so the
 chart is the one place that says what a pool consumes. The queue lists equal the pool
@@ -638,7 +645,8 @@ replica until the autoscaler applies its minimum (seconds); do it outside peak t
   default `monitoring`) may reach the api `http` port and each worker's `metrics` port. The mcp
   server serves no `/metrics`, so its port stays closed to that namespace.
 - `networkPolicy.dataStores` (empty by default: managed stores are outside the cluster): each
-  entry (`name`, `podSelector`, `ports`, optional `namespace`) renders `datastore-<name>`, which
+  entry (`name`, `podSelector`, `ports`, optional `namespace`, optional `kind`: `postgres`,
+  `redis`, `rabbitmq`, `qdrant`, `neo4j`, `objects`, `other`) renders `datastore-<name>`, which
   allows ingress to those pods only from api, mcp, worker pools, beat, migrate, and `backup-*`
   pods of the release. The frontend never reaches a data store. A store in another namespace
   gets the policy in its namespace, with the release namespace required on the source.
@@ -747,8 +755,9 @@ off and set only the mode).
   non-root, read-only root filesystem, `/tmp` writable; TCP readiness and liveness on port
   `postgres`), a ClusterIP Service `<fullname>-pgbouncer:6432`, a PDB when replicas > 1, and a
   NetworkPolicy that accepts the port only from api, mcp, worker pools, beat, migrate, and
-  `backup-*` pods. The pooler joins the clients of every `networkPolicy.dataStores` policy so
-  it can reach an in-cluster PostgreSQL. Point `DATABASE_URL` in the Secret at the Service.
+  `backup-*` pods. The pooler joins the clients of the `networkPolicy.dataStores` entries with
+  `kind: postgres` only (since `0.9.0`, D1; before, of every entry), so it can reach an
+  in-cluster PostgreSQL and nothing else. Point `DATABASE_URL` in the Secret at the Service.
 - Connection budget: without the pooler C1's worst case counts application connections. With
   it, `rudix.io/database-connections-worst-case` on the api Deployment becomes the pooler's
   server side, `(replicas + surge) x (defaultPoolSize + reservePoolSize) + 1` (migrate), and

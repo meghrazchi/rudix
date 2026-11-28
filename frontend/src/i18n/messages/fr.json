@@ -15,30 +15,37 @@
     "markAllRead": "Mark all read",
     "preferences": "Notification preferences",
     "closePreferences": "Close preferences",
-    "preferencesDescription": "Choose which notification categories you receive. Full preference management will be available in a future release.",
+    "preferencesDescription": "Choisissez les notifications par e-mail que vous recevez.",
     "groups": {
       "documents": "Documents",
-      "evaluations": "Evaluations",
-      "teamSecurity": "Team & Security"
+      "teamSecurity": "Équipe et sécurité",
+      "account": "Compte",
+      "other": "Autres"
     },
-    "events": {
-      "upload_indexed": "Upload indexed",
-      "upload_failed": "Upload failed",
-      "evaluation_complete": "Evaluation complete",
-      "evaluation_failed": "Evaluation failed",
-      "invite_received": "Invite received",
-      "security_warning": "Security warning",
-      "quota_warning": "Quota warning",
-      "connector_sync_issue": "Connector sync issue"
-    },
-    "preferencesComingSoon": "Per-category preferences are coming soon.",
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
     "empty": "You're all caught up — no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
-    "paginationRange": "{start}–{end} of {total}"
+    "paginationRange": "{start}–{end} of {total}",
+    "emailEvents": {
+      "upload_indexed": "Import indexé",
+      "upload_failed": "Échec de l'import",
+      "connector_sync_failed": "Échec de synchronisation du connecteur",
+      "invite_received": "Invitations",
+      "security_alert": "Alertes de sécurité",
+      "quota_warning": "Alertes de quota",
+      "billing_warning": "Alertes de facturation",
+      "onboarding_reminder": "Rappels d'intégration",
+      "email_verification": "Vérification de l'e-mail",
+      "password_reset": "Réinitialisation du mot de passe"
+    },
+    "mandatoryBadge": "Toujours activée",
+    "mandatoryHint": "Les invitations et alertes de sécurité sont toujours envoyées pour ne manquer aucun changement d'accès ou de compte.",
+    "preferencesLoading": "Chargement des préférences…",
+    "preferencesLoadError": "Les préférences n'ont pas pu être chargées.",
+    "preferencesSaveError": "La modification n'a pas pu être enregistrée. Réessayez."
   },
   "common": {
     "save": "Enregistrer",
@@ -188,9 +195,112 @@
     "passwordMinLength": "Le mot de passe doit comporter au moins 8 caractères",
     "workspaceNameMinLength": "Le nom de l’espace de travail doit comporter au moins 2 caractères",
     "inviteCodeRequired": "Un code d’invitation est requis pour rejoindre un espace de travail",
-    "termsRequired": "Vous devez accepter les conditions pour créer un compte"
+    "termsRequired": "Vous devez accepter les conditions pour créer un compte",
+    "login": {
+      "emailNotVerified": "Confirmez votre adresse e-mail avant de vous connecter. Nous pouvons vous envoyer un nouveau lien de confirmation.",
+      "resendVerification": "Envoyer un nouveau lien de confirmation",
+      "resendingVerification": "Envoi…",
+      "verificationSent": "Si l’adresse doit être confirmée, un nouveau lien est en route. Consultez votre boîte de réception."
+    }
   },
-  "authAccount": {},
+  "authAccount": {
+    "common": {
+      "label": "Compte",
+      "logoAlt": "Logo Rudix",
+      "backToSignIn": "Retour à la connexion",
+      "loading": "Chargement…",
+      "genericError": "Une erreur s’est produite. Veuillez réessayer.",
+      "requestId": "Référence : {id}",
+      "rateLimited": "Trop de tentatives. Réessayez dans {seconds} secondes.",
+      "rateLimitedNoTime": "Trop de tentatives. Patientez un peu puis réessayez.",
+      "emailLabel": "E-mail",
+      "emailRequired": "L’e-mail est obligatoire",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe"
+    },
+    "forgot": {
+      "title": "Réinitialiser votre mot de passe",
+      "description": "Saisissez l’adresse e-mail que vous utilisez pour Rudix. Si elle correspond à un compte avec mot de passe, nous vous enverrons un lien de réinitialisation.",
+      "submit": "Envoyer le lien",
+      "submitting": "Envoi…",
+      "successTitle": "Consultez votre boîte de réception",
+      "successBody": "Si un compte avec mot de passe utilise cette adresse, un lien est en route. Le lien ne fonctionne qu’une fois et expire bientôt."
+    },
+    "reset": {
+      "title": "Choisir un nouveau mot de passe",
+      "description": "Votre nouveau mot de passe remplace l’ancien et vous déconnecte partout.",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le nouveau mot de passe",
+      "submit": "Définir le nouveau mot de passe",
+      "submitting": "Enregistrement…",
+      "successTitle": "Mot de passe modifié",
+      "successBody": "Votre mot de passe a été modifié et toutes les sessions ont été fermées. Connectez-vous avec votre nouveau mot de passe.",
+      "signIn": "Se connecter",
+      "invalidTitle": "Ce lien ne fonctionne plus",
+      "invalidBody": "Le lien est invalide, a déjà été utilisé ou a expiré. Demandez-en un nouveau.",
+      "requestNewLink": "Demander un nouveau lien",
+      "passwordRequired": "Saisissez un nouveau mot de passe",
+      "passwordMinLength": "Le mot de passe doit contenir au moins 8 caractères",
+      "passwordMaxLength": "Le mot de passe est trop long",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "policyFailed": "Choisissez un autre mot de passe :"
+    },
+    "violations": {
+      "too_short": "Il est trop court.",
+      "too_long": "Il est trop long.",
+      "missing_character_classes": "Combinez minuscules, majuscules, chiffres et symboles.",
+      "matches_email": "Il ne doit pas être votre adresse e-mail.",
+      "breached": "C’est un mot de passe courant."
+    },
+    "verify": {
+      "title": "Confirmer votre adresse e-mail",
+      "verifying": "Confirmation de votre adresse e-mail…",
+      "successTitle": "Adresse e-mail confirmée",
+      "successBody": "Merci. Vous pouvez maintenant vous connecter.",
+      "signIn": "Se connecter",
+      "invalidTitle": "Ce lien ne fonctionne plus",
+      "invalidBody": "Le lien de confirmation est invalide, a déjà été utilisé ou a expiré. Saisissez votre e-mail pour en recevoir un nouveau.",
+      "missingTitle": "Aucun lien de confirmation trouvé",
+      "missingBody": "Rouvrez le lien de votre e-mail ou saisissez votre adresse pour en recevoir un nouveau.",
+      "resendSubmit": "Envoyer un nouveau lien",
+      "resendSubmitting": "Envoi…",
+      "resendSent": "Si l’adresse doit être confirmée, un nouveau lien est en route."
+    },
+    "invite": {
+      "label": "Invitation",
+      "title": "Accepter votre invitation",
+      "description": "Définissez un mot de passe pour activer votre compte et commencer.",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "8 caractères minimum",
+      "confirm": "Confirmer le mot de passe",
+      "confirmPlaceholder": "Répétez le mot de passe",
+      "passwordMinLength": "Le mot de passe doit contenir au moins 8 caractères",
+      "passwordMaxLength": "Le mot de passe est trop long",
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "submit": "Accepter et définir le mot de passe",
+      "submitting": "Acceptation…",
+      "signingIn": "Connexion…",
+      "successTitle": "Bienvenue !",
+      "successBody": "Votre invitation a été acceptée. Vous avez rejoint {organization} en tant que {role}.",
+      "successBodyNoOrganization": "Votre invitation a été acceptée. Vous avez rejoint l’organisation en tant que {role}.",
+      "existingTitle": "Invitation acceptée",
+      "existingBody": "Vous avez déjà un compte Rudix, votre mot de passe n’a donc pas été modifié. Connectez-vous avec votre mot de passe actuel pour ouvrir {organization}.",
+      "existingBodyNoOrganization": "Vous avez déjà un compte Rudix, votre mot de passe n’a donc pas été modifié. Connectez-vous avec votre mot de passe actuel.",
+      "signInToContinue": "Se connecter pour continuer",
+      "signIn": "Se connecter",
+      "alreadyTitle": "Déjà acceptée",
+      "alreadyBody": "Cette invitation a déjà été acceptée. Connectez-vous pour accéder à votre espace de travail.",
+      "expiredTitle": "Invitation expirée",
+      "expiredBody": "Ce lien d’invitation a expiré (les invitations sont valables 7 jours). Demandez une nouvelle invitation à votre administrateur.",
+      "revokedTitle": "Invitation révoquée",
+      "revokedBody": "Cette invitation a été révoquée. Contactez votre administrateur pour en obtenir une nouvelle.",
+      "invalidTitle": "Invitation invalide",
+      "invalidBody": "Ce lien d’invitation est invalide ou a déjà été utilisé. Contactez votre administrateur si vous pensez qu’il s’agit d’une erreur.",
+      "errorTitle": "Une erreur s’est produite",
+      "errorBody": "Veuillez réessayer ou contacter votre administrateur."
+    }
+  },
   "authMfa": {},
   "validation": {
     "emailRequired": "L’e-mail est requis",
@@ -4298,7 +4408,10 @@
         "titleViewDetails": "Voir les détails",
         "titleSyncNow": "Synchroniser maintenant",
         "titleSettings": "Paramètres",
-        "deleteConfirm": "Supprimer la source connectée \"{name}\" ? Cela la déconnectera de Rudix."
+        "deleteConfirm": "Supprimer la source connectée \"{name}\" ? Cela la déconnectera de Rudix.",
+        "optionalTitle": "Les connecteurs sont facultatifs",
+        "optionalDescription": "Vous pouvez aussi importer des documents directement. Les connecteurs synchronisent automatiquement le contenu de Confluence, Google Drive, SharePoint et Notion.",
+        "optionalAction": "Importer des documents à la place"
       },
       "status": {
         "active": "ACTIF",
@@ -4312,14 +4425,14 @@
         "googleDriveDesc": "Indexer Docs, Sheets et dossiers Drive d'entreprise partagés.",
         "sharepointDesc": "Connecter des sites Microsoft 365, bibliothèques de documents et fichiers OneDrive.",
         "notionDesc": "Accéder aux bases de données, documents de projet et notes de l'espace de travail.",
-        "slackDesc": "Récupérer l'historique des conversations des canaux publics/privés.",
-        "githubDesc": "Indexer le code source, les discussions de PR et les wikis de dépôt.",
-        "gitlabDesc": "Synchroniser les données de dépôts auto-hébergés ou dans le cloud.",
         "connected": "CONNECTÉ",
         "addAnother": "Ajouter un autre",
         "connect": "Connecter",
-        "soon": "Bientôt",
-        "notifyMe": "Me notifier"
+        "genericDesc": "Synchronisez le contenu de {name} dans Rudix.",
+        "loading": "Chargement des connecteurs…",
+        "loadError": "Le catalogue des connecteurs n'a pas pu être chargé.",
+        "retry": "Réessayer",
+        "empty": "Aucun connecteur n'est disponible dans cet environnement."
       }
     },
     "detail": {
@@ -5896,7 +6009,7 @@
       },
       "connectors": {
         "title": "Gérer les connecteurs",
-        "description": "Synchronisez du contenu depuis Jira, Confluence, Google Drive et autres."
+        "description": "Synchronisez du contenu depuis Confluence, Google Drive et autres."
       },
       "agents": {
         "title": "Espace de travail agents",
@@ -5987,7 +6100,9 @@
       "permissionsAccessReport": "Rapport des autorisations et accès",
       "ssoSaml": "SSO / SAML",
       "scimProvisioning": "Provisionnement SCIM",
-      "vectorIndex": "Index vectoriel"
+      "vectorIndex": "Index vectoriel",
+      "collaborationBots": "Bots Slack et Teams",
+      "emailAdministration": "E-mail"
     }
   },
   "adminUsage": {
@@ -6678,6 +6793,7 @@
       "documentsWrite": "Documents — écriture",
       "chatWrite": "Chat — écriture",
       "evaluationsRun": "Évaluations — exécuter",
+      "qualityGatesRun": "Portes qualité — exécuter (CI)",
       "webhooksManage": "Webhooks — gérer",
       "connectorsManage": "Connecteurs — gérer"
     },
@@ -8881,6 +8997,222 @@
       "restrictedDescription": "Seuls les propriétaires et les administrateurs peuvent voir l'état de l'index vectoriel."
     }
   },
-  "adminBots": {},
-  "adminEmail": {}
+  "adminBots": {
+    "header": {
+      "eyebrow": "Collaboration",
+      "title": "Bots Slack et Teams",
+      "description": "Connectez des espaces de travail, choisissez les sources que chaque canal peut interroger, associez les personnes à des comptes Rudix et suivez l'utilisation."
+    },
+    "states": {
+      "loading": "Chargement des installations de bots…",
+      "forbiddenTitle": "Réservé aux administrateurs",
+      "forbiddenDescription": "Seuls les propriétaires et administrateurs de cette organisation peuvent gérer ces paramètres.",
+      "rateLimited": "Trop de requêtes. Patientez un instant, puis réessayez.",
+      "rateLimitedRetryAfter": "Trop de requêtes. Réessayez dans {seconds} secondes.",
+      "errorTitle": "Une erreur s'est produite",
+      "retry": "Réessayer"
+    },
+    "selectedTitle": "Paramètres de {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "Connecter Slack",
+      "connecting": "Ouverture de Slack…",
+      "help": "Vous approuverez l'application Rudix dans Slack, puis reviendrez ici.",
+      "unsafeUrl": "Le lien de connexion Slack n'était pas valide ; il n'a pas été ouvert."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "Installer le bot Teams",
+      "workspaceId": "ID du bot ou de l'application",
+      "tenantId": "ID du locataire (facultatif)",
+      "displayName": "Nom d'affichage (facultatif)",
+      "credential": "Identifiant du bot",
+      "credentialHelp": "Stocké chiffré et jamais réaffiché.",
+      "required": "Obligatoire",
+      "submit": "Installer le bot Teams",
+      "saving": "Installation…",
+      "saved": "Bot Teams installé."
+    },
+    "installations": {
+      "title": "Installations",
+      "emptyTitle": "Aucun bot connecté pour l'instant",
+      "emptyDescription": "Connectez Slack ou installez le bot Teams pour commencer.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "Activé",
+        "disabled": "Désactivé"
+      },
+      "credentialConfigured": "Identifiant défini",
+      "credentialMissing": "Aucun identifiant",
+      "selected": "Sélectionnée",
+      "manage": "Gérer {name}"
+    },
+    "channelScopes": {
+      "title": "Sources par canal",
+      "description": "Limitez ce qu'un canal peut interroger. Une association ne fait que restreindre l'accès : chacun ne voit que ce que son propre compte Rudix peut voir.",
+      "loading": "Chargement des sources par canal…",
+      "empty": "Aucun canal associé. Tous les canaux utilisent les sources par défaut.",
+      "summary": "{channel} · {collections} collections · {documents} documents",
+      "removeChannel": "Retirer le canal {channel}",
+      "remove": "Retirer",
+      "addTitle": "Associer un canal",
+      "channelId": "ID du canal",
+      "label": "Libellé (facultatif)",
+      "collections": "Collections",
+      "documentIds": "ID de documents (facultatif)",
+      "documentIdsHelp": "Séparez les ID par des virgules ou des espaces.",
+      "add": "Ajouter le canal",
+      "save": "Enregistrer les paramètres des canaux",
+      "saving": "Enregistrement…",
+      "saved": "Paramètres des canaux enregistrés.",
+      "searchCollections": "Rechercher des collections",
+      "loadingCollections": "Chargement des collections…",
+      "noCollections": "Aucune collection trouvée.",
+      "errors": {
+        "channelRequired": "Saisissez un ID de canal.",
+        "duplicateChannel": "Ce canal est déjà associé.",
+        "invalidDocumentIds": "Un ou plusieurs ID de document ne sont pas valides.",
+        "targetRequired": "Choisissez au moins une collection ou un document.",
+        "unknown_collection": "Une collection sélectionnée n'appartient pas à cette organisation.",
+        "unknown_document": "Un document indiqué n'appartient pas à cette organisation."
+      }
+    },
+    "allowedScopes": {
+      "title": "Portées autorisées",
+      "help": "Choisissez les types de questions que le bot accepte.",
+      "modes": {
+        "all": "Toutes les sources autorisées",
+        "collection": "Collections",
+        "documents": "Documents précis",
+        "none": "Sans portée documentaire"
+      },
+      "requireMapping": "Répondre uniquement dans les canaux associés"
+    },
+    "mappings": {
+      "title": "Personnes",
+      "description": "Liez chaque utilisateur Slack ou Teams au compte Rudix dont les autorisations s'appliquent.",
+      "loading": "Chargement des personnes…",
+      "emptyTitle": "Aucune personne associée pour l'instant",
+      "externalUser": "ID utilisateur Slack ou Teams",
+      "rudixUser": "Utilisateur Rudix",
+      "status": "Statut",
+      "statuses": {
+        "active": "Active",
+        "disabled": "Désactivée"
+      },
+      "formLabel": "Associer une personne",
+      "chooseMember": "Choisissez un membre",
+      "rudixUserIdPlaceholder": "ID utilisateur Rudix",
+      "externalEmail": "E-mail (facultatif)",
+      "save": "Enregistrer la personne",
+      "saving": "Enregistrement…",
+      "invalid": "Vérifiez l'ID utilisateur, l'utilisateur Rudix et l'e-mail."
+    },
+    "usage": {
+      "title": "Utilisation",
+      "range": "Période",
+      "days": "{days} derniers jours",
+      "loading": "Chargement de l'utilisation…",
+      "emptyTitle": "Aucune question pour l'instant",
+      "emptyDescription": "Les questions posées via ce bot apparaîtront ici.",
+      "requests": "Questions",
+      "distinctUsers": "Personnes",
+      "lastActivity": "Dernière activité",
+      "never": "Jamais",
+      "outcomes": {
+        "requested": "Posées",
+        "completed": "Répondues",
+        "failed": "Échouées",
+        "rejected_disabled": "Bot désactivé",
+        "rejected_unmapped_user": "Personne non associée",
+        "rejected_inactive_user": "Compte inactif",
+        "rejected_rate_limited": "Limite de débit",
+        "rejected_scope": "Portée non autorisée"
+      }
+    },
+    "disconnect": {
+      "open": "Déconnecter",
+      "disconnected": "Déconnecté",
+      "title": "Déconnecter {name} ?",
+      "description": "Le bot cesse de répondre et son identifiant enregistré est supprimé. Vous pourrez le reconnecter plus tard.",
+      "cancel": "Annuler",
+      "confirm": "Déconnecter",
+      "working": "Déconnexion…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "Messagerie",
+      "title": "E-mail",
+      "description": "Vérifiez l'état des envois, envoyez un message de test, consultez les envois récents et prévisualisez les modèles."
+    },
+    "states": {
+      "loading": "Chargement des paramètres e-mail…",
+      "forbiddenTitle": "Réservé aux administrateurs",
+      "forbiddenDescription": "Seuls les propriétaires et administrateurs de cette organisation peuvent gérer l'e-mail."
+    },
+    "status": {
+      "title": "État des envois",
+      "disabledNotice": "L'envoi d'e-mails est désactivé dans cet environnement.",
+      "notConfiguredNotice": "Il manque les paramètres de connexion du fournisseur d'e-mail.",
+      "enabled": "Envoi activé",
+      "provider": "Fournisseur",
+      "providerConfigured": "Fournisseur configuré",
+      "fromAddress": "Adresse d'expédition",
+      "fromName": "Nom d'expéditeur",
+      "replyToSet": "Adresse de réponse définie",
+      "last24h": "Dernières 24 heures",
+      "sent": "Envoyés",
+      "failed": "Échoués",
+      "queued": "En file d'attente",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "testSend": {
+      "title": "Envoyer un e-mail de test",
+      "restrictedNotice": "En production, les e-mails de test ne peuvent être envoyés qu'à votre propre adresse.",
+      "recipient": "Destinataire",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "template": "Modèle",
+      "subject": "Objet",
+      "defaultSubject": "[Test] E-mail Rudix",
+      "help": "Le message est généré à partir du modèle choisi et consigné dans le journal des envois.",
+      "send": "Envoyer le test",
+      "sending": "Envoi…",
+      "sent": "E-mail de test envoyé via {provider}.",
+      "notSent": "{provider} n'a pas accepté l'e-mail de test.",
+      "restrictedError": "En production, vous ne pouvez envoyer un e-mail de test qu'à votre propre adresse."
+    },
+    "logs": {
+      "title": "Journal des envois",
+      "filters": "Filtrer les envois",
+      "status": "Statut",
+      "any": "Tous",
+      "eventType": "Type",
+      "recipient": "Destinataire",
+      "from": "Du",
+      "to": "Au",
+      "apply": "Appliquer",
+      "reset": "Réinitialiser",
+      "loading": "Chargement des envois…",
+      "noMatchesTitle": "Aucun envoi ne correspond à ces filtres",
+      "emptyTitle": "Aucun e-mail envoyé pour l'instant",
+      "createdAt": "Heure",
+      "subject": "Objet",
+      "attempts": "Tentatives",
+      "range": "{start}–{end} sur {total}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "preview": {
+      "title": "Aperçu des modèles",
+      "template": "Modèle",
+      "none": "Aucun modèle disponible.",
+      "loading": "Génération de l'aperçu…",
+      "frameTitle": "Aperçu de {name}"
+    }
+  }
 }

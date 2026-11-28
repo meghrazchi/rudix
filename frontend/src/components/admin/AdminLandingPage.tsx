@@ -38,6 +38,8 @@ type CardKey =
   | "statusIncidents"
   | "quotasRateLimits"
   | "dataPortability"
+  | "collaborationBots"
+  | "emailAdministration"
   | "teamManagement"
   | "apiAccessKeys"
   | "rolesPermissions"
@@ -653,6 +655,17 @@ export function AdminLandingPage() {
                 cardKey="dataPortability"
                 href="/admin/portability"
                 status="available"
+              />
+              {/* v090-C1 */}
+              <SmallCard
+                cardKey="collaborationBots"
+                href="/admin/bots"
+                status="configurable"
+              />
+              <SmallCard
+                cardKey="emailAdministration"
+                href="/admin/email"
+                status="configurable"
               />
             </div>
           </div>

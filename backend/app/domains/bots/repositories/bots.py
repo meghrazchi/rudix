@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from datetime import UTC, date, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bot import BotInstallation, BotUserMapping
 from app.models.organization_member import OrganizationMember
+from app.models.usage import AuditLog
 from app.models.user import User
 
 
@@ -187,6 +189,71 @@ class BotRepository:
         await session.flush()
         await session.refresh(mapping)
         return mapping
+
+    # v090-C1: per-day ask outcomes read from the ``bots.ask.*`` audit rows.
+    @staticmethod
+    def _usage_conditions(
+        *, organization_id: UUID, installation_id: UUID, since: datetime
+    ) -> list[ColumnElement[bool]]:
+        return [
+            AuditLog.organization_id == organization_id,
+            AuditLog.created_at >= since,
+            AuditLog.resource_type == "bot_installation",
+            AuditLog.resource_id == installation_id,
+            AuditLog.action.like("bots.ask.%"),
+        ]
+
+    async def usage_counts_by_day(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        installation_id: UUID,
+        since: datetime,
+    ) -> list[tuple[date, str, int]]:
+        dialect = session.get_bind().dialect.name
+        created = AuditLog.created_at
+        day_expr = (
+            func.date(func.timezone("UTC", created))
+            if dialect == "postgresql"
+            else func.date(created)
+        )
+        conditions = self._usage_conditions(
+            organization_id=organization_id, installation_id=installation_id, since=since
+        )
+        result = await session.execute(
+            select(day_expr.label("day"), AuditLog.action, func.count(AuditLog.id))
+            .where(*conditions)
+            .group_by(day_expr, AuditLog.action)
+            .order_by(day_expr)
+        )
+        rows: list[tuple[date, str, int]] = []
+        for day_value, action, count in result.all():
+            day = day_value if isinstance(day_value, date) else date.fromisoformat(str(day_value))
+            rows.append((day, str(action), int(count)))
+        return rows
+
+    async def usage_summary(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        installation_id: UUID,
+        since: datetime,
+    ) -> tuple[int, datetime | None]:
+        conditions = self._usage_conditions(
+            organization_id=organization_id, installation_id=installation_id, since=since
+        )
+        result = await session.execute(
+            select(
+                func.count(distinct(AuditLog.user_id)),
+                func.max(AuditLog.created_at),
+            ).where(*conditions)
+        )
+        distinct_users, last_activity = result.one()
+        if isinstance(last_activity, datetime) and last_activity.tzinfo is None:
+            last_activity = last_activity.replace(tzinfo=UTC)
+        return int(distinct_users or 0), last_activity
 
     async def get_active_mapped_user(
         self,

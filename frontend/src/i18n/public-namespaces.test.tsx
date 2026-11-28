@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import enMessages from "./messages/en.json";
 import { pickMessages } from "./messages";
-import { APP_NAMESPACES, PUBLIC_NAMESPACES } from "./namespaces";
+import {
+  ACCOUNT_NAMESPACES,
+  APP_NAMESPACES,
+  PUBLIC_NAMESPACES,
+} from "./namespaces";
 
 // src/test/setup.ts stubs next-intl with the full English catalogue. Here the
 // real provider runs with only PUBLIC_NAMESPACES, as app/[locale]/layout.tsx
@@ -46,7 +50,10 @@ import SecurityDisclosurePage from "@/app/[locale]/(public)/legal/security-discl
 import SubprocessorsPage from "@/app/[locale]/(public)/legal/subprocessors/page";
 import TermsPage from "@/app/[locale]/(public)/legal/terms/page";
 import LoginPage from "@/app/[locale]/(public)/login/page";
-import AcceptInvitePage from "@/app/[locale]/(public)/accept-invite/page";
+import AcceptInvitePage from "@/app/[locale]/(public)/(account)/accept-invite/page";
+import ForgotPasswordPage from "@/app/[locale]/(public)/(account)/forgot-password/page";
+import ResetPasswordPage from "@/app/[locale]/(public)/(account)/reset-password/page";
+import VerifyEmailPage from "@/app/[locale]/(public)/(account)/verify-email/page";
 import OrganizationOnboardingPage from "@/app/[locale]/(public)/organization-onboarding/page";
 import ForbiddenPage from "@/app/[locale]/(public)/forbidden/page";
 import LocaleNotFound from "@/app/[locale]/not-found";
@@ -96,7 +103,6 @@ const PAGES: Array<[string, ComponentType]> = [
   ["legal/subprocessors", SubprocessorsPage],
   ["legal/terms", TermsPage],
   ["login", LoginPage],
-  ["accept-invite", AcceptInvitePage],
   ["organization-onboarding", OrganizationOnboardingPage],
   ["not-found", LocaleNotFound],
 ];
@@ -152,6 +158,42 @@ describe("public pages render with PUBLIC_NAMESPACES only", () => {
     expect(
       await screen.findByRole("dialog", { name: "Cookie consent" }),
     ).toHaveTextContent("We use cookies");
+  });
+});
+
+// 0.9.0: the (account) layout adds ACCOUNT_NAMESPACES to the public ones.
+const accountMessages = pickMessages(enMessages, [
+  ...PUBLIC_NAMESPACES,
+  ...ACCOUNT_NAMESPACES,
+]);
+
+const ACCOUNT_PAGES: Array<[string, ComponentType]> = [
+  ["accept-invite", AcceptInvitePage],
+  ["forgot-password", ForgotPasswordPage],
+  ["reset-password", ResetPasswordPage],
+  ["verify-email", VerifyEmailPage],
+];
+
+describe("account pages render with PUBLIC + ACCOUNT namespaces", () => {
+  it.each(ACCOUNT_PAGES)("%s", (_name, Page) => {
+    const { container } = render(
+      <NextIntlClientProvider
+        locale="en"
+        messages={accountMessages}
+        onError={(error) => {
+          throw error;
+        }}
+      >
+        <Page />
+      </NextIntlClientProvider>,
+    );
+    expect(container.textContent?.trim().length).toBeGreaterThan(0);
+  });
+
+  it("the public payload does not ship the account namespaces", () => {
+    for (const name of ACCOUNT_NAMESPACES) {
+      expect(publicMessages).not.toHaveProperty(name);
+    }
   });
 });
 

@@ -27,6 +27,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - `/changelog`
 - `/login` credential-based sign-in form with auth-provider entry points
 - `/signup` compatibility redirect to `/login` (self-registration is disabled; admins invite users)
+- Account pages (0.9.0) under `src/app/[locale]/(public)/(account)/`, whose layout adds `ACCOUNT_NAMESPACES` to the public messages (marketing pages do not ship them); `noindex`, not listed in `config/static-public-routes.json`, disallowed in `robots.txt`:
+  - `/forgot-password`: request a reset link (same confirmation for every address)
+  - `/reset-password`: reads `#token=` from the fragment, removes it with `history.replaceState`, sets a new password (policy violations listed; invalid or expired link state)
+  - `/verify-email`: submits the fragment token once; invalid or missing links offer a new link
+  - `/accept-invite` (URL unchanged, now translated): sets the password, or reports that an existing account kept its password (`existing_account`)
+  - `/login` links "Forgot password?" to `/forgot-password` unless `NEXT_PUBLIC_AUTH_FORGOT_PASSWORD_URL` overrides it, and offers a new confirmation link on `403 email_not_verified`
+  - client `src/lib/api/auth-account.ts`; Playwright `e2e/account-recovery.spec.ts` (stateful mocked backend in `e2e/fixtures/account-backend.ts`, runs on the route-gate server) and `e2e-integration/account-recovery.spec.ts` (real stack, reads `RUDIX_E2E_EMAIL_CAPTURE_DIR`)
 - `/organization-onboarding` authenticated workspace setup flow (workspace, domain allowlist, access defaults, invites)
 - `/onboarding` compatibility redirect to `/organization-onboarding`
 - `/forbidden` unauthorized route destination
@@ -53,6 +60,10 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin` (owner/admin roles only)
   - `/admin/security-center` (owner/admin roles only)
   - `/admin/governance` (owner/admin roles only)
+  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration — Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
+  - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
 
 ### Shared Shell and Protection
@@ -1095,6 +1106,18 @@ The type-only helpers live in `src/lib/api/schema-helpers.ts`:
 
 `src/lib/api/generated/schema.test.ts` checks that every other field still matches the generated schema.
 
+### Public SDK types (R09-07)
+
+`sdk/typescript/` (`@rudix/api-types`) holds TypeScript types for integrators, generated from the public document `docs/api/openapi.public.json` with the installed `openapi-typescript`; they are never edited by hand and have no runtime code.
+
+```bash
+# After the backend exported the public document (backend/README.md, "OpenAPI schema export")
+node scripts/generate-sdk-types.mjs          # writes sdk/typescript/src/schema.d.ts and the package version
+node scripts/generate-sdk-types.mjs --check  # CI: exits 1 when the types or the version are stale
+```
+
+The package version follows `backend/pyproject.toml`. The package is `private` and nothing publishes it; publishing to a registry is an operator step (docs/29).
+
 ## Testing
 
 ### Coverage
@@ -1176,13 +1199,14 @@ RUDIX_E2E_INTEGRATION=1 RUDIX_E2E_EMAIL=e2e@example.com RUDIX_E2E_PASSWORD='<sam
 cd .. && $COMPOSE down -v
 ```
 
-| Variable                                | Default                        | Purpose                                     |
-| --------------------------------------- | ------------------------------ | ------------------------------------------- |
-| `RUDIX_E2E_INTEGRATION`                 | unset                          | `1` runs the suite; anything else skips it  |
-| `RUDIX_E2E_EMAIL`, `RUDIX_E2E_PASSWORD` | none                           | real login for the bootstrapped admin       |
-| `RUDIX_E2E_APP_URL`                     | `http://127.0.0.1:3200`        | frontend base URL                           |
-| `RUDIX_E2E_API_URL`                     | `http://localhost:8000/api/v1` | `NEXT_PUBLIC_API_URL` for the build         |
-| `RUDIX_E2E_SKIP_WEBSERVER`              | unset                          | set to reuse a frontend you already started |
+| Variable                                | Default                        | Purpose                                                                                 |
+| --------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| `RUDIX_E2E_INTEGRATION`                 | unset                          | `1` runs the suite; anything else skips it                                              |
+| `RUDIX_E2E_EMAIL`, `RUDIX_E2E_PASSWORD` | none                           | real login for the bootstrapped admin                                                   |
+| `RUDIX_E2E_APP_URL`                     | `http://127.0.0.1:3200`        | frontend base URL                                                                       |
+| `RUDIX_E2E_API_URL`                     | `http://localhost:8000/api/v1` | `NEXT_PUBLIC_API_URL` for the build                                                     |
+| `RUDIX_E2E_SKIP_WEBSERVER`              | unset                          | set to reuse a frontend you already started                                             |
+| `RUDIX_E2E_EMAIL_CAPTURE_DIR`           | unset                          | host directory of the capture mail overlay; `account-recovery.spec.ts` skips without it |
 
 The config runs `npm run build && npm run start -- -p 3200` with `NEXT_PUBLIC_AUTH_PROVIDER=app`
 and every dev-only auth fallback variable empty or `false`, so a local `.env.local` cannot

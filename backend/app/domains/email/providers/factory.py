@@ -30,6 +30,13 @@ def build_email_provider() -> AbstractEmailProvider:
             raise ValueError("resend_api_key is required when email_provider=resend")
         return ResendEmailProvider(api_key=settings.resend_api_key.get_secret_value())
 
+    if provider_type == "capture":
+        from app.domains.email.providers.capture import CaptureEmailProvider
+
+        if not settings.email_capture_dir:
+            raise ValueError("email_capture_dir is required when email_provider=capture")
+        return CaptureEmailProvider(settings.email_capture_dir)
+
     if provider_type == "postmark":
         if settings.postmark_server_token is None:
             raise ValueError("postmark_server_token is required when email_provider=postmark")

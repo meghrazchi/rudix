@@ -24,6 +24,12 @@ REALTIME_UNAVAILABLE_MESSAGE = "Realtime events are temporarily unavailable"
 REALTIME_CONNECTION_LIMIT = "realtime_connection_limit"
 REALTIME_CONNECTION_LIMIT_MESSAGE = "Too many open realtime streams for this user"
 
+# R09-07: avatar upload without object storage (503; answered 501 before 0.9.0).
+OBJECT_STORAGE_UNAVAILABLE = "object_storage_unavailable"
+OBJECT_STORAGE_UNAVAILABLE_MESSAGE = (
+    "Object storage is not configured. Avatar upload is unavailable."
+)
+
 DETAIL_ERROR_CODES: dict[str, str] = {
     "AI response policy not found": "AI_RESPONSE_POLICY_NOT_FOUND",
     "API key not found": "API_KEY_NOT_FOUND",
@@ -73,6 +79,11 @@ DETAIL_ERROR_CODES: dict[str, str] = {
     "Verified answer not found": "VERIFIED_ANSWER_NOT_FOUND",
     "Webhook not found": "WEBHOOK_NOT_FOUND",
     "Workflow not found": "WORKFLOW_NOT_FOUND",
+    # R09-07: a service-account token (or a creator-less API key) on a route that records
+    # the acting user (app/auth/credential_scopes.py).
+    "This credential is not linked to a user; use an API key created by an organisation member": (
+        "CREDENTIAL_NOT_LINKED_TO_USER"
+    ),
     "from must be less than or equal to to": "FROM_MUST_BE_LESS_THAN_OR_EQUAL_TO_TO",
     "profile_id must be a valid UUID": "PROFILE_ID_MUST_BE_A_VALID_UUID",
     # Chat routers (R05-01): session and answer share links.

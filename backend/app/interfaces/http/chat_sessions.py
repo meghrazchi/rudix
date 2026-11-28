@@ -11,8 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.message_citations import load_message_citations
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
-from app.auth.dependencies import ensure_document_ids_access, require_roles
+from app.auth.credential_scopes import require_roles_or_scopes
+from app.auth.dependencies import ensure_document_ids_access
 from app.auth.models import AuthenticatedPrincipal
+from app.core.deprecation import SCAFFOLD_ROUTE_DEPRECATION
 from app.core.logging import log_query_event
 from app.db.session import get_db_session
 from app.domains.chat.repositories.chat import (
@@ -36,6 +38,7 @@ from app.domains.chat.schemas.chat import (
 from app.domains.chat.services.citation_enrichment import _with_provenance
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
 from app.models.enums import OrganizationRole
+from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 from app.shared.pagination import encode_cursor, resolve_page_request, split_page
 
@@ -46,11 +49,14 @@ _source_provenance_service = default_deps.source_provenance_service
 _ChatMember = Annotated[
     AuthenticatedPrincipal,
     Depends(
-        require_roles(
-            OrganizationRole.owner.value,
-            OrganizationRole.admin.value,
-            OrganizationRole.member.value,
-            OrganizationRole.viewer.value,
+        require_roles_or_scopes(
+            (
+                OrganizationRole.owner.value,
+                OrganizationRole.admin.value,
+                OrganizationRole.member.value,
+                OrganizationRole.viewer.value,
+            ),
+            (PermissionType.chat_manage_sessions,),
         )
     ),
 ]
@@ -415,7 +421,11 @@ async def delete_chat_session(
     )
 
 
-@router.post("/sessions/{session_id}/messages", response_model=ChatMessageResponse, deprecated=True)
+@router.post(
+    "/sessions/{session_id}/messages",
+    response_model=ChatMessageResponse,
+    **SCAFFOLD_ROUTE_DEPRECATION.route_kwargs(),
+)
 async def create_chat_message(
     session_id: str,
     payload: ChatMessageRequest,

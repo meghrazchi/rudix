@@ -30,6 +30,7 @@ METRIC_MODULES = (
     "app.core.metrics_frontend",
     "app.core.metrics_auth_session",
     "app.core.metrics_account",
+    "app.core.metrics_auth",
     "app.core.metrics_infra",
     "app.core.metrics_db_replica",
     "app.core.loop_lag",
@@ -172,6 +173,47 @@ def test_rule_names_are_unique_across_files() -> None:
 def test_known_missing_entries_are_still_missing() -> None:
     exported = exported_series()
     assert sorted(name for name in KNOWN_MISSING if name in exported) == []
+
+
+def _alert(path: Path, name: str) -> dict[str, Any]:
+    return next(rule for rule in load_rules(path) if rule.get("alert") == name)
+
+
+def test_beat_and_replica_rules_use_the_fixed_labels_090() -> None:
+    """D1 (0.9.0): labelled gauges, so absent() can fire and stale lag is ignored."""
+    rules = PROMETHEUS_DIR / "rules"
+    stale = _alert(rules / "beat.yml", "RudixBeatHeartbeatStale")["expr"]
+    missing = _alert(rules / "beat.yml", "RudixBeatHeartbeatMissing")["expr"]
+    assert 'rudix_beat_heartbeat_timestamp_seconds{source="beat"}' in stale
+    assert 'absent(rudix_beat_heartbeat_timestamp_seconds{source="beat"})' in missing
+    lag = " ".join(_alert(rules / "database.yml", "RudixDbReplicaLagHigh")["expr"].split())
+    assert 'max(rudix_db_replica_lag_seconds{replica="reporting"}) > 30' in lag
+    assert (
+        'and on() (time() - max(rudix_db_replica_lag_sample_timestamp_seconds{replica="reporting"})'
+        " < 300)"
+    ) in lag
+    recording = {rule["record"]: rule["expr"] for rule in load_rules(rules / "slo-recording.yml")}
+    assert '{source="beat"}' in recording["slo:rudix_beat_heartbeat_timestamp_seconds:age_max"]
+    assert '{replica="reporting"}' in recording["slo:rudix_db_replica_lag_seconds:max"]
+
+
+def test_indexing_slo_uses_the_total_stage_090() -> None:
+    recording = {
+        rule["record"]: rule["expr"]
+        for rule in load_rules(PROMETHEUS_DIR / "rules" / "slo-recording.yml")
+    }
+    latency = [
+        expr
+        for name, expr in recording.items()
+        if name.startswith("slo:rudix_document_indexing_duration_seconds:")
+    ]
+    assert len(latency) == 5
+    for expr in latency:
+        assert 'rudix_document_indexing_duration_seconds_bucket{stage="total", le="120.0"}' in expr
+        assert 'rudix_document_indexing_duration_seconds_count{stage="total"}' in expr
+    failure = _alert(PROMETHEUS_DIR / "alerts.yml", "RudixDocumentIndexingFailureRateHigh")
+    assert 'rudix_document_indexing_jobs_total{status="failed"}' in failure["expr"]
+    assert "stage" not in failure["expr"]
 
 
 def test_helpers_resolve_suffixes_and_ignore_quoted_values() -> None:

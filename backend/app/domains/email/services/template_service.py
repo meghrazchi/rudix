@@ -18,6 +18,22 @@ _env = Environment(
 # Required shared variables every template expects
 _SHARED_VARS = ("subject", "frontend_base_url", "org_name")
 
+# v090-C1: the only templates admins may preview or test-send. ``base.html`` is the layout
+# every template extends, never a message on its own.
+EMAIL_TEMPLATE_ALLOWLIST: tuple[str, ...] = (
+    "billing_warning.html",
+    "connector_sync_failure.html",
+    "contact_submission.html",
+    "invite.html",
+    "onboarding_reminder.html",
+    "security_alert.html",
+    "upload_failure.html",
+)
+
+
+def is_allowlisted_template(template_name: str) -> bool:
+    return template_name in EMAIL_TEMPLATE_ALLOWLIST
+
 
 def render_email_template(template_name: str, context: dict[str, object]) -> str:
     """Render a named template with the given context dict.

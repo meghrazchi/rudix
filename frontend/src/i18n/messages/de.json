@@ -15,30 +15,37 @@
     "markAllRead": "Mark all read",
     "preferences": "Notification preferences",
     "closePreferences": "Close preferences",
-    "preferencesDescription": "Choose which notification categories you receive. Full preference management will be available in a future release.",
+    "preferencesDescription": "Wählen Sie, welche E-Mail-Benachrichtigungen Sie erhalten.",
     "groups": {
-      "documents": "Documents",
-      "evaluations": "Evaluations",
-      "teamSecurity": "Team & Security"
+      "documents": "Dokumente",
+      "teamSecurity": "Team & Sicherheit",
+      "account": "Konto",
+      "other": "Sonstiges"
     },
-    "events": {
-      "upload_indexed": "Upload indexed",
-      "upload_failed": "Upload failed",
-      "evaluation_complete": "Evaluation complete",
-      "evaluation_failed": "Evaluation failed",
-      "invite_received": "Invite received",
-      "security_warning": "Security warning",
-      "quota_warning": "Quota warning",
-      "connector_sync_issue": "Connector sync issue"
-    },
-    "preferencesComingSoon": "Per-category preferences are coming soon.",
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
     "empty": "You're all caught up — no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
-    "paginationRange": "{start}–{end} of {total}"
+    "paginationRange": "{start}–{end} of {total}",
+    "emailEvents": {
+      "upload_indexed": "Upload indexiert",
+      "upload_failed": "Upload fehlgeschlagen",
+      "connector_sync_failed": "Konnektor-Synchronisierung fehlgeschlagen",
+      "invite_received": "Einladungen",
+      "security_alert": "Sicherheitswarnungen",
+      "quota_warning": "Kontingentwarnungen",
+      "billing_warning": "Abrechnungswarnungen",
+      "onboarding_reminder": "Onboarding-Erinnerungen",
+      "email_verification": "E-Mail-Bestätigung",
+      "password_reset": "Passwort zurücksetzen"
+    },
+    "mandatoryBadge": "Immer an",
+    "mandatoryHint": "Einladungen und Sicherheitswarnungen werden immer gesendet, damit Ihnen keine Zugriffs- oder Kontoänderung entgeht.",
+    "preferencesLoading": "Einstellungen werden geladen…",
+    "preferencesLoadError": "Einstellungen konnten nicht geladen werden.",
+    "preferencesSaveError": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut."
   },
   "common": {
     "save": "Speichern",
@@ -188,9 +195,112 @@
     "passwordMinLength": "Das Passwort muss mindestens 8 Zeichen lang sein",
     "workspaceNameMinLength": "Der Name des Arbeitsbereichs muss mindestens 2 Zeichen lang sein",
     "inviteCodeRequired": "Zum Beitritt ist ein Einladungscode erforderlich",
-    "termsRequired": "Sie müssen den Bedingungen zustimmen, um ein Konto zu erstellen"
+    "termsRequired": "Sie müssen den Bedingungen zustimmen, um ein Konto zu erstellen",
+    "login": {
+      "emailNotVerified": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wir können Ihnen einen neuen Bestätigungslink senden.",
+      "resendVerification": "Neuen Bestätigungslink senden",
+      "resendingVerification": "Wird gesendet…",
+      "verificationSent": "Falls die Adresse bestätigt werden muss, ist ein neuer Link unterwegs. Prüfen Sie Ihren Posteingang."
+    }
   },
-  "authAccount": {},
+  "authAccount": {
+    "common": {
+      "label": "Konto",
+      "logoAlt": "Rudix-Logo",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "loading": "Wird geladen…",
+      "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "requestId": "Referenz: {id}",
+      "rateLimited": "Zu viele Versuche. Versuchen Sie es in {seconds} Sekunden erneut.",
+      "rateLimitedNoTime": "Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.",
+      "emailLabel": "E-Mail",
+      "emailRequired": "E-Mail ist erforderlich",
+      "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen"
+    },
+    "forgot": {
+      "title": "Passwort zurücksetzen",
+      "description": "Geben Sie die E-Mail-Adresse ein, die Sie für Rudix verwenden. Gehört sie zu einem Konto mit Passwort, senden wir Ihnen einen Link zum Zurücksetzen.",
+      "submit": "Link senden",
+      "submitting": "Wird gesendet…",
+      "successTitle": "Prüfen Sie Ihren Posteingang",
+      "successBody": "Falls ein Konto mit Passwort diese Adresse verwendet, ist ein Link unterwegs. Der Link funktioniert einmal und läuft bald ab."
+    },
+    "reset": {
+      "title": "Neues Passwort wählen",
+      "description": "Ihr neues Passwort ersetzt das alte und meldet Sie überall ab.",
+      "newPassword": "Neues Passwort",
+      "confirmPassword": "Neues Passwort bestätigen",
+      "submit": "Neues Passwort festlegen",
+      "submitting": "Wird gespeichert…",
+      "successTitle": "Passwort geändert",
+      "successBody": "Ihr Passwort wurde geändert und alle Sitzungen wurden beendet. Melden Sie sich mit Ihrem neuen Passwort an.",
+      "signIn": "Anmelden",
+      "invalidTitle": "Dieser Link funktioniert nicht mehr",
+      "invalidBody": "Der Link ist ungültig, wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.",
+      "requestNewLink": "Neuen Link anfordern",
+      "passwordRequired": "Geben Sie ein neues Passwort ein",
+      "passwordMinLength": "Das Passwort muss mindestens 8 Zeichen lang sein",
+      "passwordMaxLength": "Das Passwort ist zu lang",
+      "mismatch": "Die Passwörter stimmen nicht überein",
+      "policyFailed": "Wählen Sie ein anderes Passwort:"
+    },
+    "violations": {
+      "too_short": "Es ist zu kurz.",
+      "too_long": "Es ist zu lang.",
+      "missing_character_classes": "Kombinieren Sie Klein- und Großbuchstaben, Ziffern und Sonderzeichen.",
+      "matches_email": "Es darf nicht Ihre E-Mail-Adresse sein.",
+      "breached": "Es ist ein häufig verwendetes Passwort."
+    },
+    "verify": {
+      "title": "E-Mail-Adresse bestätigen",
+      "verifying": "Ihre E-Mail-Adresse wird bestätigt…",
+      "successTitle": "E-Mail-Adresse bestätigt",
+      "successBody": "Vielen Dank. Sie können sich jetzt anmelden.",
+      "signIn": "Anmelden",
+      "invalidTitle": "Dieser Link funktioniert nicht mehr",
+      "invalidBody": "Der Bestätigungslink ist ungültig, wurde bereits verwendet oder ist abgelaufen. Geben Sie Ihre E-Mail-Adresse ein, um einen neuen zu erhalten.",
+      "missingTitle": "Kein Bestätigungslink gefunden",
+      "missingBody": "Öffnen Sie den Link aus Ihrer E-Mail erneut oder geben Sie Ihre E-Mail-Adresse ein, um einen neuen zu erhalten.",
+      "resendSubmit": "Neuen Link senden",
+      "resendSubmitting": "Wird gesendet…",
+      "resendSent": "Falls die Adresse bestätigt werden muss, ist ein neuer Link unterwegs."
+    },
+    "invite": {
+      "label": "Einladung",
+      "title": "Einladung annehmen",
+      "description": "Legen Sie ein Passwort fest, um Ihr Konto zu aktivieren und loszulegen.",
+      "password": "Passwort",
+      "passwordPlaceholder": "Mindestens 8 Zeichen",
+      "confirm": "Passwort bestätigen",
+      "confirmPlaceholder": "Passwort wiederholen",
+      "passwordMinLength": "Das Passwort muss mindestens 8 Zeichen lang sein",
+      "passwordMaxLength": "Das Passwort ist zu lang",
+      "mismatch": "Die Passwörter stimmen nicht überein",
+      "submit": "Annehmen und Passwort festlegen",
+      "submitting": "Wird angenommen…",
+      "signingIn": "Anmeldung läuft…",
+      "successTitle": "Sie sind dabei!",
+      "successBody": "Ihre Einladung wurde angenommen. Sie sind {organization} als {role} beigetreten.",
+      "successBodyNoOrganization": "Ihre Einladung wurde angenommen. Sie sind der Organisation als {role} beigetreten.",
+      "existingTitle": "Einladung angenommen",
+      "existingBody": "Sie haben bereits ein Rudix-Konto, daher wurde Ihr Passwort nicht geändert. Melden Sie sich mit Ihrem bisherigen Passwort an, um {organization} zu öffnen.",
+      "existingBodyNoOrganization": "Sie haben bereits ein Rudix-Konto, daher wurde Ihr Passwort nicht geändert. Melden Sie sich mit Ihrem bisherigen Passwort an.",
+      "signInToContinue": "Anmelden und fortfahren",
+      "signIn": "Anmelden",
+      "alreadyTitle": "Bereits angenommen",
+      "alreadyBody": "Diese Einladung wurde bereits angenommen. Melden Sie sich an, um Ihren Arbeitsbereich zu öffnen.",
+      "expiredTitle": "Einladung abgelaufen",
+      "expiredBody": "Dieser Einladungslink ist abgelaufen (Einladungen gelten 7 Tage). Bitten Sie Ihre Administration um eine neue Einladung.",
+      "revokedTitle": "Einladung widerrufen",
+      "revokedBody": "Diese Einladung wurde widerrufen. Wenden Sie sich für eine neue Einladung an Ihre Administration.",
+      "invalidTitle": "Ungültige Einladung",
+      "invalidBody": "Dieser Einladungslink ist ungültig oder wurde bereits verwendet. Wenden Sie sich an Ihre Administration, wenn Sie einen Fehler vermuten.",
+      "errorTitle": "Etwas ist schiefgelaufen",
+      "errorBody": "Bitte versuchen Sie es erneut oder wenden Sie sich an Ihre Administration."
+    }
+  },
   "authMfa": {},
   "validation": {
     "emailRequired": "E-Mail ist erforderlich",
@@ -4298,7 +4408,10 @@
         "titleViewDetails": "Details anzeigen",
         "titleSyncNow": "Jetzt synchronisieren",
         "titleSettings": "Einstellungen",
-        "deleteConfirm": "Verbundene Quelle \"{name}\" löschen? Damit wird die Verbindung zu Rudix getrennt."
+        "deleteConfirm": "Verbundene Quelle \"{name}\" löschen? Damit wird die Verbindung zu Rudix getrennt.",
+        "optionalTitle": "Konnektoren sind optional",
+        "optionalDescription": "Sie können Dokumente auch direkt hochladen. Konnektoren halten Inhalte aus Confluence, Google Drive, SharePoint und Notion automatisch synchron.",
+        "optionalAction": "Stattdessen Dokumente hochladen"
       },
       "status": {
         "active": "AKTIV",
@@ -4312,14 +4425,14 @@
         "googleDriveDesc": "Docs, Sheets und gemeinsame Unternehmens-Drive-Ordner indizieren.",
         "sharepointDesc": "Microsoft 365-Websites, Dokumentbibliotheken und OneDrive-Dateien verbinden.",
         "notionDesc": "Auf Workspace-Datenbanken, Projektdokumente und Notizen zugreifen.",
-        "slackDesc": "Gesprächsverlauf aus öffentlichen/privaten Kanälen abrufen.",
-        "githubDesc": "Quellcode, PR-Diskussionen und Repository-Wikis indizieren.",
-        "gitlabDesc": "Self-hosted oder cloud-basierte Repository-Daten synchronisieren.",
         "connected": "VERBUNDEN",
         "addAnother": "Weitere hinzufügen",
         "connect": "Verbinden",
-        "soon": "Bald",
-        "notifyMe": "Benachrichtigen"
+        "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren.",
+        "loading": "Konnektoren werden geladen…",
+        "loadError": "Der Konnektorkatalog konnte nicht geladen werden.",
+        "retry": "Erneut versuchen",
+        "empty": "In dieser Umgebung sind keine Konnektoren verfügbar."
       }
     },
     "detail": {
@@ -5896,7 +6009,7 @@
       },
       "connectors": {
         "title": "Konnektoren verwalten",
-        "description": "Inhalte aus Jira, Confluence, Google Drive und anderen Quellen synchronisieren."
+        "description": "Inhalte aus Confluence, Google Drive und anderen Quellen synchronisieren."
       },
       "agents": {
         "title": "Agenten-Arbeitsbereich",
@@ -5987,7 +6100,9 @@
       "permissionsAccessReport": "Berechtigungs- und Zugriffsbericht",
       "ssoSaml": "SSO / SAML",
       "scimProvisioning": "SCIM-Bereitstellung",
-      "vectorIndex": "Vektorindex"
+      "vectorIndex": "Vektorindex",
+      "collaborationBots": "Slack- und Teams-Bots",
+      "emailAdministration": "E-Mail"
     }
   },
   "adminUsage": {
@@ -6678,6 +6793,7 @@
       "documentsWrite": "Dokumente — schreiben",
       "chatWrite": "Chat — schreiben",
       "evaluationsRun": "Evaluierungen — ausführen",
+      "qualityGatesRun": "Quality Gates — ausführen (CI)",
       "webhooksManage": "Webhooks — verwalten",
       "connectorsManage": "Konnektoren — verwalten"
     },
@@ -8881,6 +8997,222 @@
       "restrictedDescription": "Nur Inhaber und Admins können den Status des Vektorindex sehen."
     }
   },
-  "adminBots": {},
-  "adminEmail": {}
+  "adminBots": {
+    "header": {
+      "eyebrow": "Zusammenarbeit",
+      "title": "Slack- und Teams-Bots",
+      "description": "Verbinden Sie Workspaces, legen Sie fest, welche Quellen jeder Kanal durchsuchen darf, ordnen Sie Personen Rudix-Konten zu und verfolgen Sie die Nutzung."
+    },
+    "states": {
+      "loading": "Bot-Installationen werden geladen…",
+      "forbiddenTitle": "Nur für Administratoren",
+      "forbiddenDescription": "Nur Eigentümer und Administratoren dieser Organisation können diese Einstellungen verwalten.",
+      "rateLimited": "Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.",
+      "rateLimitedRetryAfter": "Zu viele Anfragen. Versuchen Sie es in {seconds} Sekunden erneut.",
+      "errorTitle": "Etwas ist schiefgelaufen",
+      "retry": "Erneut versuchen"
+    },
+    "selectedTitle": "Einstellungen für {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "Slack verbinden",
+      "connecting": "Slack wird geöffnet…",
+      "help": "Sie genehmigen die Rudix-App in Slack und kehren dann hierher zurück.",
+      "unsafeUrl": "Der Slack-Anmeldelink war ungültig und wurde nicht geöffnet."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "Teams-Bot installieren",
+      "workspaceId": "Bot- oder App-ID",
+      "tenantId": "Mandanten-ID (optional)",
+      "displayName": "Anzeigename (optional)",
+      "credential": "Bot-Zugangsdaten",
+      "credentialHelp": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "required": "Erforderlich",
+      "submit": "Teams-Bot installieren",
+      "saving": "Wird installiert…",
+      "saved": "Teams-Bot installiert."
+    },
+    "installations": {
+      "title": "Installationen",
+      "emptyTitle": "Noch keine Bots verbunden",
+      "emptyDescription": "Verbinden Sie Slack oder installieren Sie den Teams-Bot, um zu beginnen.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "Aktiviert",
+        "disabled": "Deaktiviert"
+      },
+      "credentialConfigured": "Zugangsdaten gesetzt",
+      "credentialMissing": "Keine Zugangsdaten",
+      "selected": "Ausgewählt",
+      "manage": "{name} verwalten"
+    },
+    "channelScopes": {
+      "title": "Kanalquellen",
+      "description": "Begrenzen Sie, was ein Kanal durchsuchen darf. Eine Zuordnung schränkt nur ein: Jede Person sieht weiterhin nur, was ihr eigenes Rudix-Konto sehen darf.",
+      "loading": "Kanalquellen werden geladen…",
+      "empty": "Keine Kanäle zugeordnet. Alle Kanäle verwenden die Standardquellen.",
+      "summary": "{channel} · {collections} Sammlungen · {documents} Dokumente",
+      "removeChannel": "Kanal {channel} entfernen",
+      "remove": "Entfernen",
+      "addTitle": "Kanal zuordnen",
+      "channelId": "Kanal-ID",
+      "label": "Bezeichnung (optional)",
+      "collections": "Sammlungen",
+      "documentIds": "Dokument-IDs (optional)",
+      "documentIdsHelp": "IDs durch Kommas oder Leerzeichen trennen.",
+      "add": "Kanal hinzufügen",
+      "save": "Kanaleinstellungen speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Kanaleinstellungen gespeichert.",
+      "searchCollections": "Sammlungen durchsuchen",
+      "loadingCollections": "Sammlungen werden geladen…",
+      "noCollections": "Keine Sammlungen gefunden.",
+      "errors": {
+        "channelRequired": "Geben Sie eine Kanal-ID ein.",
+        "duplicateChannel": "Dieser Kanal ist bereits zugeordnet.",
+        "invalidDocumentIds": "Eine oder mehrere Dokument-IDs sind ungültig.",
+        "targetRequired": "Wählen Sie mindestens eine Sammlung oder ein Dokument.",
+        "unknown_collection": "Eine ausgewählte Sammlung gehört nicht zu dieser Organisation.",
+        "unknown_document": "Ein angegebenes Dokument gehört nicht zu dieser Organisation."
+      }
+    },
+    "allowedScopes": {
+      "title": "Zulässige Bereiche",
+      "help": "Legen Sie fest, welche Arten von Fragen der Bot annimmt.",
+      "modes": {
+        "all": "Alle zulässigen Quellen",
+        "collection": "Sammlungen",
+        "documents": "Bestimmte Dokumente",
+        "none": "Ohne Dokumentbereich"
+      },
+      "requireMapping": "Nur in zugeordneten Kanälen antworten"
+    },
+    "mappings": {
+      "title": "Personen",
+      "description": "Verknüpfen Sie jede Slack- oder Teams-Person mit dem Rudix-Konto, dessen Berechtigungen gelten.",
+      "loading": "Personen werden geladen…",
+      "emptyTitle": "Noch keine Personen zugeordnet",
+      "externalUser": "Slack- oder Teams-Benutzer-ID",
+      "rudixUser": "Rudix-Benutzer",
+      "status": "Status",
+      "statuses": {
+        "active": "Aktiv",
+        "disabled": "Deaktiviert"
+      },
+      "formLabel": "Person zuordnen",
+      "chooseMember": "Mitglied auswählen",
+      "rudixUserIdPlaceholder": "Rudix-Benutzer-ID",
+      "externalEmail": "E-Mail (optional)",
+      "save": "Person speichern",
+      "saving": "Wird gespeichert…",
+      "invalid": "Prüfen Sie Benutzer-ID, Rudix-Benutzer und E-Mail."
+    },
+    "usage": {
+      "title": "Nutzung",
+      "range": "Zeitraum",
+      "days": "Letzte {days} Tage",
+      "loading": "Nutzung wird geladen…",
+      "emptyTitle": "Noch keine Fragen",
+      "emptyDescription": "Über diesen Bot gestellte Fragen erscheinen hier.",
+      "requests": "Fragen",
+      "distinctUsers": "Personen",
+      "lastActivity": "Letzte Aktivität",
+      "never": "Nie",
+      "outcomes": {
+        "requested": "Gestellt",
+        "completed": "Beantwortet",
+        "failed": "Fehlgeschlagen",
+        "rejected_disabled": "Bot deaktiviert",
+        "rejected_unmapped_user": "Person nicht zugeordnet",
+        "rejected_inactive_user": "Konto inaktiv",
+        "rejected_rate_limited": "Ratenbegrenzt",
+        "rejected_scope": "Bereich nicht zulässig"
+      }
+    },
+    "disconnect": {
+      "open": "Trennen",
+      "disconnected": "Getrennt",
+      "title": "{name} trennen?",
+      "description": "Der Bot antwortet nicht mehr und seine gespeicherten Zugangsdaten werden gelöscht. Sie können ihn später erneut verbinden.",
+      "cancel": "Abbrechen",
+      "confirm": "Trennen",
+      "working": "Wird getrennt…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "Nachrichten",
+      "title": "E-Mail",
+      "description": "Prüfen Sie den Versandstatus, senden Sie eine Testnachricht, sehen Sie aktuelle Zustellungen an und zeigen Sie Vorlagen in der Vorschau an."
+    },
+    "states": {
+      "loading": "E-Mail-Einstellungen werden geladen…",
+      "forbiddenTitle": "Nur für Administratoren",
+      "forbiddenDescription": "Nur Eigentümer und Administratoren dieser Organisation können E-Mail verwalten."
+    },
+    "status": {
+      "title": "Versandstatus",
+      "disabledNotice": "Der E-Mail-Versand ist in dieser Umgebung deaktiviert.",
+      "notConfiguredNotice": "Beim E-Mail-Anbieter fehlen die Verbindungseinstellungen.",
+      "enabled": "Versand aktiviert",
+      "provider": "Anbieter",
+      "providerConfigured": "Anbieter konfiguriert",
+      "fromAddress": "Absenderadresse",
+      "fromName": "Absendername",
+      "replyToSet": "Antwortadresse gesetzt",
+      "last24h": "Letzte 24 Stunden",
+      "sent": "Gesendet",
+      "failed": "Fehlgeschlagen",
+      "queued": "In Warteschlange",
+      "yes": "Ja",
+      "no": "Nein"
+    },
+    "testSend": {
+      "title": "Test-E-Mail senden",
+      "restrictedNotice": "In der Produktion können Test-E-Mails nur an Ihre eigene Adresse gehen.",
+      "recipient": "Empfänger",
+      "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "template": "Vorlage",
+      "subject": "Betreff",
+      "defaultSubject": "[Test] Rudix-E-Mail",
+      "help": "Die Nachricht wird aus der gewählten Vorlage erzeugt und im Versandprotokoll erfasst.",
+      "send": "Test senden",
+      "sending": "Wird gesendet…",
+      "sent": "Test-E-Mail über {provider} gesendet.",
+      "notSent": "{provider} hat die Test-E-Mail nicht angenommen.",
+      "restrictedError": "In der Produktion können Sie eine Test-E-Mail nur an Ihre eigene Adresse senden."
+    },
+    "logs": {
+      "title": "Versandprotokoll",
+      "filters": "Zustellungen filtern",
+      "status": "Status",
+      "any": "Alle",
+      "eventType": "Typ",
+      "recipient": "Empfänger",
+      "from": "Von",
+      "to": "Bis",
+      "apply": "Anwenden",
+      "reset": "Zurücksetzen",
+      "loading": "Zustellungen werden geladen…",
+      "noMatchesTitle": "Keine Zustellungen entsprechen diesen Filtern",
+      "emptyTitle": "Noch keine E-Mails gesendet",
+      "createdAt": "Zeit",
+      "subject": "Betreff",
+      "attempts": "Versuche",
+      "range": "{start}–{end} von {total}",
+      "previous": "Zurück",
+      "next": "Weiter"
+    },
+    "preview": {
+      "title": "Vorlagenvorschau",
+      "template": "Vorlage",
+      "none": "Keine Vorlagen verfügbar.",
+      "loading": "Vorschau wird erstellt…",
+      "frameTitle": "Vorschau von {name}"
+    }
+  }
 }

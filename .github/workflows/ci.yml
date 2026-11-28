@@ -169,6 +169,10 @@ jobs:
         with:
           version: v3.19.0
 
+      # Tests block network access, so fetch the tiktoken encodings first.
+      - name: Warm tiktoken cache
+        run: make -C backend warm-tiktoken
+
       - name: Run backend tests
         run: |
           mkdir -p artifacts
@@ -320,6 +324,13 @@ jobs:
       - name: Verify generated API types
         working-directory: frontend
         run: npm run api:check
+
+      # R09-07: sdk/typescript types and version match docs/api/openapi.public.json and the
+      # backend version. The public document itself is checked against the app in
+      # openapi-contract.yml (this job has no Python).
+      - name: Check public OpenAPI and SDK
+        working-directory: frontend
+        run: node scripts/generate-sdk-types.mjs --check
 
       - name: Check hand-written API types
         working-directory: frontend

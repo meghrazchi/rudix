@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.metrics_auth_rotation import record_verified_by_previous_key
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.bots.repositories.bots import BotRepository
+from app.domains.bots.services.channel_scopes import carry_typed_keys
 from app.domains.bots.services.credential_vault import BotCredentialVault
 from app.models.bot import BotInstallation
 
@@ -188,7 +189,9 @@ class BotSlackOAuthService:
                 installation=existing,
                 display_name=str(team.get("name") or existing.display_name or "Rudix Slack"),
                 status="enabled",
-                config=safe_config,
+                # v090-C1: reinstalling (for example after a disconnect) keeps the channel
+                # scopes, allowed scope modes and require_channel_mapping an admin set.
+                config=carry_typed_keys(existing.config_json, safe_config),
             )
             audit_action = "bots.installation.updated"
 

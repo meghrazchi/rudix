@@ -25,6 +25,7 @@ export type LoginFormValues = z.infer<typeof loginFormSchema>;
 export type LoginErrorKind =
   | "invalid_credentials"
   | "locked_account"
+  | "email_not_verified"
   | "network_failure"
   | "not_configured"
   | "unknown";
@@ -237,6 +238,14 @@ function toLoginFlowError(error: unknown): LoginFlowError {
   }
 
   if (isApiClientError(error)) {
+    // 0.9.0: verification is enforced and this address is not confirmed yet.
+    if (error.status === 403 && error.code === "email_not_verified") {
+      return new LoginFlowError(
+        "email_not_verified",
+        "Confirm your email address before signing in.",
+      );
+    }
+
     if (error.status === 401) {
       return new LoginFlowError(
         "invalid_credentials",
@@ -351,6 +360,9 @@ export function getSsoStartHref(nextPath: string): string | null {
 export function getForgotPasswordHref(): string | null {
   return getAuthClientConfig().forgotPasswordUrl;
 }
+
+/** Built-in recovery page (0.9.0), used when no external override is set. */
+export const FORGOT_PASSWORD_PATH = "/forgot-password";
 
 export type SSODiscoveryState =
   | { status: "idle" }

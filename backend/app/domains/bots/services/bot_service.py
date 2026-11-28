@@ -9,18 +9,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.transports.internal import run_internal_query
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.core.metrics import record_bot_ask
 from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.bots.repositories.bots import BotRepository
 from app.domains.bots.schemas.bots import BotAskResponse
 from app.domains.bots.services.adapters import BotAskEvent
+from app.domains.bots.services.channel_scopes import BotScopeRejectedError, resolve_bot_scope
 from app.domains.bots.services.rate_limit import (
     BotRateLimitExceededError,
     BotRateLimitService,
     BotRateLimitUnavailableError,
 )
 from app.domains.bots.services.rendering import BotResponseRenderer
-from app.domains.chat.schemas.chat import ChatQueryRequest, SourceScopeRequest
+from app.domains.chat.schemas.chat import ChatQueryRequest
 from app.models.bot import BotInstallation
 
 
@@ -205,14 +207,41 @@ class BotAskService:
             roles=roles,
             auth_provider=f"{event.provider}_bot",
         )
-        source_scope = event.source_scope or self._default_source_scope(
-            installation.default_source_scope_json
-        )
+        try:
+            resolved = await resolve_bot_scope(
+                session,
+                organization_id=organization_id,
+                config_raw=installation.config_json,
+                default_scope_raw=installation.default_source_scope_json,
+                channel_id=event.channel_id,
+                requested_scope=event.source_scope,
+                requested_document_ids=list(event.document_ids),
+            )
+        except BotScopeRejectedError as exc:
+            await self._record_outcome(
+                session,
+                organization_id=organization_id,
+                user_id=mapped_user_id,
+                installation_id=installation_id,
+                action="bots.ask.rejected_scope",
+                request_id=request_id,
+                metadata={**audit_base, "error_code": exc.code},
+            )
+            await session.commit()
+            return self._renderer.error_response(
+                provider=event.provider,
+                code=exc.code,
+                message=exc.message,
+                thread_id=event.thread_id,
+            )
+        source_scope = resolved.source_scope
         payload = ChatQueryRequest(
             question=event.question,
-            document_ids=list(event.document_ids),
             source_scope=source_scope,
         )
+        # A channel mapping may name up to 200 documents; the HTTP body cap of 50 does not
+        # apply to this in-process call, and every id is still authorized downstream.
+        payload.document_ids = list(resolved.document_ids)
 
         await self._record_outcome(
             session,
@@ -224,7 +253,9 @@ class BotAskService:
             metadata={
                 **audit_base,
                 "source_scope_mode": source_scope.mode if source_scope is not None else "all",
-                "document_count": len(event.document_ids),
+                "document_count": len(payload.document_ids),
+                "scope_mode": resolved.scope_mode,
+                "channel_mapped": resolved.channel_mapped,
             },
         )
         await session.commit()
@@ -289,7 +320,9 @@ class BotAskService:
                 "not_found": chat_response.not_found,
                 "citation_count": len(chat_response.citations),
                 "source_scope_mode": source_scope.mode if source_scope is not None else "all",
-                "document_count": len(event.document_ids),
+                "document_count": len(payload.document_ids),
+                "scope_mode": resolved.scope_mode,
+                "channel_mapped": resolved.channel_mapped,
             },
         )
         await session.commit()
@@ -339,12 +372,6 @@ class BotAskService:
                 return installation
         return None
 
-    @staticmethod
-    def _default_source_scope(raw_scope: dict[str, Any]) -> SourceScopeRequest | None:
-        if not raw_scope:
-            return None
-        return SourceScopeRequest.model_validate(raw_scope)
-
     async def _record_outcome(
         self,
         session: AsyncSession,
@@ -356,6 +383,10 @@ class BotAskService:
         request_id: str | None,
         metadata: dict[str, Any],
     ) -> None:
+        if action.startswith("bots.ask."):
+            record_bot_ask(
+                str(metadata.get("provider") or "unknown"), action.removeprefix("bots.ask.")
+            )
         await self._audit_service.record(
             session,
             organization_id=organization_id,

@@ -40,7 +40,8 @@ class RevokeInvitationResponse(BaseModel):
 
 class AcceptInvitationRequest(BaseModel):
     token: str = Field(min_length=32, max_length=128)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    # The password policy (AUTH_PASSWORD_*) decides the limits; 1024 only bounds the body.
+    password: str | None = Field(default=None, min_length=8, max_length=1024)
 
     @field_validator("token")
     @classmethod
@@ -56,3 +57,6 @@ class AcceptInvitationResponse(BaseModel):
     email: str
     role: str
     organization_name: str | None
+    # 0.9.0 (A1), additive: the account already had an active password, which was kept.
+    existing_account: bool = False
+    password_set: bool = False

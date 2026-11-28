@@ -1254,6 +1254,182 @@
         }
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Forgot Password",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Resend Verification",
+        "operationId": "resend_verification_api_v1_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Reset Password",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPolicyErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Verify Email",
+        "operationId": "verify_email_api_v1_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/billing/webhooks/{provider}": {
       "post": {
         "tags": ["billing"],
@@ -1350,15 +1526,16 @@
         "tags": ["documents"],
         "summary": "Create Upload Url",
         "operationId": "create_upload_url_api_v1_documents_upload_url_post",
+        "deprecated": true,
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUploadUrlRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1382,7 +1559,12 @@
             }
           }
         },
-        "deprecated": true
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
+        }
       }
     },
     "/api/v1/documents": {
@@ -4550,6 +4732,12 @@
               }
             }
           }
+        },
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
         }
       }
     },
@@ -20402,6 +20590,44 @@
         }
       }
     },
+    "/api/v1/admin/email/status": {
+      "get": {
+        "tags": ["admin-email"],
+        "summary": "Email provider status and last-24h delivery counts (admin only)",
+        "operationId": "get_email_status_api_v1_admin_email_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/email/templates": {
+      "get": {
+        "tags": ["admin-email"],
+        "summary": "List the email templates admins may preview or test-send (admin only)",
+        "operationId": "list_email_templates_api_v1_admin_email_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplateListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/email/preview": {
       "post": {
         "tags": ["admin-email"],
@@ -20444,7 +20670,7 @@
     "/api/v1/admin/email/test-send": {
       "post": {
         "tags": ["admin-email"],
-        "summary": "Send a test email (non-production only, admin only)",
+        "summary": "Send a test email (admin only; in production only to the caller's own address)",
         "operationId": "test_send_email_api_v1_admin_email_test_send_post",
         "requestBody": {
           "content": {
@@ -20483,7 +20709,7 @@
     "/api/v1/admin/email/delivery-logs": {
       "get": {
         "tags": ["admin-email"],
-        "summary": "List email delivery logs (admin only)",
+        "summary": "List email delivery logs with filters (admin only)",
         "operationId": "list_delivery_logs_api_v1_admin_email_delivery_logs_get",
         "parameters": [
           {
@@ -20492,6 +20718,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 1,
               "default": 50,
               "title": "Limit"
             }
@@ -20502,8 +20729,92 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailDeliveryStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailEventType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "recipient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recipient"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           }
         ],
@@ -20513,9 +20824,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Delivery Logs Api V1 Admin Email Delivery Logs Get"
+                  "$ref": "#/components/schemas/EmailDeliveryLogListResponse"
                 }
               }
             }
@@ -25720,6 +26029,186 @@
           }
         }
       }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
+      "get": {
+        "tags": ["bots"],
+        "summary": "Get Bot Channel Scopes",
+        "operationId": "get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotChannelScopesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["bots"],
+        "summary": "Put Bot Channel Scopes",
+        "operationId": "put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotInstallationConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotChannelScopesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/usage": {
+      "get": {
+        "tags": ["bots"],
+        "summary": "Get Bot Usage",
+        "operationId": "get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotUsageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/disconnect": {
+      "post": {
+        "tags": ["bots"],
+        "summary": "Disconnect Bot Installation",
+        "operationId": "disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotInstallationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26084,7 +26573,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 128,
+                "maxLength": 1024,
                 "minLength": 8
               },
               {
@@ -26122,6 +26611,16 @@
               }
             ],
             "title": "Organization Name"
+          },
+          "existing_account": {
+            "type": "boolean",
+            "title": "Existing Account",
+            "default": false
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set",
+            "default": false
           }
         },
         "type": "object",
@@ -26142,6 +26641,58 @@
         "type": "object",
         "required": ["access_source", "count"],
         "title": "AccessSourceCountRow"
+      },
+      "AccountErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "AccountErrorBody",
+        "description": "The shared error envelope's ``error`` object (``docs/07`` \"Error format\")."
+      },
+      "AccountRequestAcceptedResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AccountRequestAcceptedResponse",
+        "description": "The same body for every email: known, unknown, inactive, or SSO-only."
       },
       "ActivationFunnelStepResponse": {
         "properties": {
@@ -26167,6 +26718,12 @@
               }
             ],
             "title": "Drop Off Rate"
+          },
+          "group": {
+            "type": "string",
+            "enum": ["activation", "account"],
+            "title": "Group",
+            "default": "activation"
           }
         },
         "type": "object",
@@ -32578,6 +33135,64 @@
         "required": ["file"],
         "title": "Body_upload_document_api_v1_documents_upload_post"
       },
+      "BotChannelScope": {
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Channel Id"
+          },
+          "collection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collection Ids"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Document Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["channel_id"],
+        "title": "BotChannelScope"
+      },
+      "BotChannelScopesResponse": {
+        "properties": {
+          "installation_id": {
+            "type": "string",
+            "title": "Installation Id"
+          },
+          "config": {
+            "$ref": "#/components/schemas/BotInstallationConfig"
+          }
+        },
+        "type": "object",
+        "required": ["installation_id", "config"],
+        "title": "BotChannelScopesResponse"
+      },
       "BotCredentialResponse": {
         "properties": {
           "configured": {
@@ -32673,6 +33288,36 @@
         "type": "object",
         "required": ["bot_token"],
         "title": "BotCredentialUpdateRequest"
+      },
+      "BotInstallationConfig": {
+        "properties": {
+          "channel_scopes": {
+            "items": {
+              "$ref": "#/components/schemas/BotChannelScope"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Channel Scopes"
+          },
+          "allowed_scope_modes": {
+            "items": {
+              "type": "string",
+              "enum": ["all", "collection", "documents", "none"]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Allowed Scope Modes"
+          },
+          "require_channel_mapping": {
+            "type": "boolean",
+            "title": "Require Channel Mapping",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BotInstallationConfig"
       },
       "BotInstallationCreateRequest": {
         "properties": {
@@ -33002,6 +33647,86 @@
           "expires_in_seconds"
         ],
         "title": "BotSlackOAuthStartResponse"
+      },
+      "BotUsageDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Outcomes"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["day"],
+        "title": "BotUsageDay"
+      },
+      "BotUsageResponse": {
+        "properties": {
+          "installation_id": {
+            "type": "string",
+            "title": "Installation Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Totals"
+          },
+          "total_requests": {
+            "type": "integer",
+            "title": "Total Requests",
+            "default": 0
+          },
+          "distinct_users": {
+            "type": "integer",
+            "title": "Distinct Users",
+            "default": 0
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/BotUsageDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          }
+        },
+        "type": "object",
+        "required": ["installation_id", "days", "since"],
+        "title": "BotUsageResponse"
       },
       "BotUserMappingListResponse": {
         "properties": {
@@ -34309,7 +35034,18 @@
         },
         "type": "object",
         "required": ["document_id", "chunk_id"],
-        "title": "ChatCitationResponse"
+        "title": "ChatCitationResponse",
+        "examples": [
+          {
+            "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "citation_id": "1",
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "filename": "employee-handbook.pdf",
+            "page_number": 4,
+            "score": 0.91,
+            "text_snippet": "Employees receive twenty days of annual leave."
+          }
+        ]
       },
       "ChatConfidenceExplanationResponse": {
         "properties": {
@@ -35382,7 +36118,19 @@
         },
         "type": "object",
         "required": ["question"],
-        "title": "ChatQueryRequest"
+        "title": "ChatQueryRequest",
+        "examples": [
+          {
+            "question": "How many days of annual leave do employees get?"
+          },
+          {
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "document_ids": ["7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"],
+            "question": "Summarise the travel policy.",
+            "rerank": true,
+            "top_k": 5
+          }
+        ]
       },
       "ChatQueryResponse": {
         "properties": {
@@ -35564,7 +36312,61 @@
           "debug",
           "created_at"
         ],
-        "title": "ChatQueryResponse"
+        "title": "ChatQueryResponse",
+        "examples": [
+          {
+            "answer": "Employees receive twenty days of annual leave [1].",
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "citations": [
+              {
+                "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+                "citation_id": "1",
+                "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+                "filename": "employee-handbook.pdf",
+                "page_number": 4,
+                "score": 0.91,
+                "text_snippet": "Employees receive twenty days of annual leave."
+              }
+            ],
+            "confidence_category": "high",
+            "confidence_explanation": {
+              "average_similarity": 0.84,
+              "citation_coverage_score": 1.0,
+              "citation_support_score": 0.9,
+              "citation_validation_multiplier": 1.0,
+              "citation_validation_score": 1.0,
+              "no_context": false,
+              "not_found_penalty_multiplier": 1.0,
+              "not_found_signal": false,
+              "raw_score": 0.86,
+              "retrieval_agreement_score": 0.8,
+              "thresholds": {
+                "high": 0.75,
+                "medium": 0.5
+              },
+              "top_rerank_score": 0.88,
+              "top_similarity": 0.91,
+              "weights": {
+                "citations": 0.6,
+                "similarity": 0.4
+              }
+            },
+            "confidence_score": 0.86,
+            "created_at": "2026-11-28T10:16:00Z",
+            "debug": {
+              "latencies_ms": {
+                "generation": 910,
+                "retrieval": 42,
+                "total": 1003
+              },
+              "rerank_applied": true,
+              "retrieval_count": 8,
+              "selected_count": 3
+            },
+            "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+            "not_found": false
+          }
+        ]
       },
       "ChatSessionListResponse": {
         "properties": {
@@ -42219,7 +43021,13 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DeleteDocumentResponse"
+        "title": "DeleteDocumentResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "delete_requested"
+          }
+        ]
       },
       "DeleteResponse": {
         "properties": {
@@ -44393,7 +45201,14 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DocumentStatusResponse"
+        "title": "DocumentStatusResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "indexed",
+            "updated_at": "2026-11-28T10:15:00Z"
+          }
+        ]
       },
       "DocumentTrustStatus": {
         "type": "string",
@@ -44999,6 +45814,124 @@
         "title": "EffectivePolicyResponse",
         "description": "Effective policy snapshot attached to an agent run."
       },
+      "EmailDeliveryCounts": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "EmailDeliveryCounts"
+      },
+      "EmailDeliveryLogItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "recipient_email": {
+            "type": "string",
+            "title": "Recipient Email"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "title": "Attempt Count"
+          },
+          "provider_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Message Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "recipient_email",
+          "subject",
+          "provider",
+          "status",
+          "attempt_count"
+        ],
+        "title": "EmailDeliveryLogItem"
+      },
+      "EmailDeliveryLogListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailDeliveryLogItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "title": "EmailDeliveryLogListResponse"
+      },
+      "EmailDeliveryStatus": {
+        "type": "string",
+        "enum": ["queued", "sent", "failed", "bounced", "unsubscribed"],
+        "title": "EmailDeliveryStatus"
+      },
       "EmailEventType": {
         "type": "string",
         "enum": [
@@ -45048,6 +45981,78 @@
         "type": "object",
         "required": ["html", "template_name"],
         "title": "EmailPreviewResponse"
+      },
+      "EmailStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "from_address": {
+            "type": "string",
+            "title": "From Address"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "reply_to_set": {
+            "type": "boolean",
+            "title": "Reply To Set"
+          },
+          "provider_configured": {
+            "type": "boolean",
+            "title": "Provider Configured"
+          },
+          "test_send_restricted_to_self": {
+            "type": "boolean",
+            "title": "Test Send Restricted To Self"
+          },
+          "deliveries_24h": {
+            "$ref": "#/components/schemas/EmailDeliveryCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "provider",
+          "from_address",
+          "from_name",
+          "reply_to_set",
+          "provider_configured",
+          "test_send_restricted_to_self"
+        ],
+        "title": "EmailStatusResponse",
+        "description": "Provider status for admins. Never carries a secret value, only whether one is set."
+      },
+      "EmailTemplateItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": ["name"],
+        "title": "EmailTemplateItem"
+      },
+      "EmailTemplateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailTemplateItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "EmailTemplateListResponse"
       },
       "EntityAliasItem": {
         "properties": {
@@ -48130,6 +49135,19 @@
         "required": ["sync_run_id", "status", "message"],
         "title": "ForceFullResyncResponse"
       },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ForgotPasswordRequest"
+      },
       "FreshnessThresholdsResponse": {
         "properties": {
           "organization_id": {
@@ -50912,6 +51930,38 @@
         "required": ["domain"],
         "title": "InitiateDomainVerificationRequest"
       },
+      "InvalidTokenError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "invalid_or_expired_token",
+            "title": "Code",
+            "default": "invalid_or_expired_token"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "InvalidTokenError",
+        "description": "``400`` body for every unusable token (unknown, expired, consumed, wrong purpose)."
+      },
+      "InvalidTokenErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/InvalidTokenError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "InvalidTokenErrorResponse",
+        "description": "The ``400`` response as served: the envelope, with the structured body in ``detail``."
+      },
       "InviteTeamMemberRequest": {
         "properties": {
           "email": {
@@ -53305,6 +54355,11 @@
           "email_enabled": {
             "type": "boolean",
             "title": "Email Enabled"
+          },
+          "mandatory": {
+            "type": "boolean",
+            "title": "Mandatory",
+            "default": false
           }
         },
         "type": "object",
@@ -54590,6 +55645,57 @@
           "plan"
         ],
         "title": "OrganizationProfile"
+      },
+      "PasswordPolicyError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "password_policy_failed",
+            "title": "Code",
+            "default": "password_policy_failed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "violations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "too_short",
+                "too_long",
+                "missing_character_classes",
+                "matches_email",
+                "breached"
+              ]
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": ["message", "violations"],
+        "title": "PasswordPolicyError",
+        "description": "``422`` body when the new password breaks the policy."
+      },
+      "PasswordPolicyErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PasswordPolicyError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "PasswordPolicyErrorResponse",
+        "description": "The ``422`` policy response as served: the envelope, with the body in ``detail``."
       },
       "PatchFreshnessThresholdsRequest": {
         "properties": {
@@ -60567,6 +61673,50 @@
         "type": "object",
         "required": ["invitation_id", "resent"],
         "title": "ResendInvitationResponse"
+      },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ResendVerificationRequest"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": ["token", "new_password"],
+        "title": "ResetPasswordRequest"
+      },
+      "ResetPasswordResponse": {
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reset",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ResetPasswordResponse"
       },
       "ResetWindow": {
         "type": "string",
@@ -68547,7 +69697,19 @@
           "checksum",
           "message"
         ],
-        "title": "UploadDocumentResponse"
+        "title": "UploadDocumentResponse",
+        "examples": [
+          {
+            "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "collection_assigned": false,
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "duplicate_detected": false,
+            "filename": "employee-handbook.pdf",
+            "message": "Document uploaded and queued for processing.",
+            "queue_status": "queued",
+            "status": "uploaded"
+          }
+        ]
       },
       "UpsertCollectionPolicyOverrideRequest": {
         "properties": {
@@ -69052,6 +70214,13 @@
             },
             "type": "array",
             "title": "Funnel"
+          },
+          "account_funnel": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationFunnelStepResponse"
+            },
+            "type": "array",
+            "title": "Account Funnel"
           },
           "role_adoption_comparison": {
             "items": {
@@ -70407,6 +71576,31 @@
         "type": "object",
         "required": ["items", "total"],
         "title": "VerifiedAnswerVersionListResponse"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": ["token"],
+        "title": "VerifyEmailRequest"
+      },
+      "VerifyEmailResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "const": true,
+            "title": "Verified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "VerifyEmailResponse"
       },
       "VersionResponse": {
         "properties": {

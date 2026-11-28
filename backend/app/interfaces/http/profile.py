@@ -25,6 +25,7 @@ from app.auth.session_repository import AuthSessionRepository
 from app.clients import object_storage
 from app.clients.minio_client import get_minio_client
 from app.core.config import settings
+from app.core.error_codes import OBJECT_STORAGE_UNAVAILABLE, OBJECT_STORAGE_UNAVAILABLE_MESSAGE
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.models.organization_member import OrganizationMember
@@ -233,9 +234,13 @@ async def upload_avatar(
 
     client = get_minio_client(lazy_init=False)
     if client is None:
+        # R09-07: a missing dependency, not a missing feature (was 501 before 0.9.0).
         raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="Object storage is not configured. Avatar upload is unavailable.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": OBJECT_STORAGE_UNAVAILABLE,
+                "message": OBJECT_STORAGE_UNAVAILABLE_MESSAGE,
+            },
         )
 
     user = await _get_user(db, principal=principal)

@@ -33,6 +33,12 @@ from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 from app.core.tracing_context import set_tracing_active
+from app.core.tracing_propagation import (
+    FirstPartyPropagator,
+    first_party_hosts,
+    mark_outbound_request,
+    mark_outbound_request_async,
+)
 from app.core.tracing_redaction import RedactingSpanExporter
 from app.core.tracing_sampling import build_sampler
 
@@ -179,8 +185,11 @@ def init_tracing(
     )
     provider.add_span_processor(span_processor)
     trace.set_tracer_provider(provider)
-    # W3C trace context only: inbound ``baggage`` is never forwarded to workers.
-    propagate.set_global_textmap(TraceContextTextMapPropagator())
+    # W3C trace context only: inbound ``baggage`` is never forwarded to workers. D1 (0.9.0):
+    # outbound httpx requests carry it only to first-party hosts (tracing_propagation.py).
+    propagate.set_global_textmap(
+        FirstPartyPropagator(TraceContextTextMapPropagator(), first_party_hosts(config))
+    )
     _provider = provider
     set_tracing_active(True)
     _install_instrumentations(config)
@@ -322,7 +331,13 @@ def _instrument_redis() -> None:
 def _instrument_httpx() -> None:
     from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
-    _register(HTTPXClientInstrumentor())
+    # The hooks run before header injection and mark the request's host for
+    # FirstPartyPropagator; spans are recorded for every host.
+    _register(
+        HTTPXClientInstrumentor(),
+        request_hook=mark_outbound_request,
+        async_request_hook=mark_outbound_request_async,
+    )
 
 
 def _instrument_celery() -> None:

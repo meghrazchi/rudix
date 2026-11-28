@@ -15,30 +15,37 @@
     "markAllRead": "علامت‌گذاری همه به‌عنوان خوانده‌شده",
     "preferences": "ترجیحات اعلان‌ها",
     "closePreferences": "بستن ترجیحات",
-    "preferencesDescription": "دسته‌بندی اعلان‌هایی را که دریافت می‌کنید انتخاب کنید. مدیریت کامل ترجیحات در نسخه‌ای آینده در دسترس خواهد بود.",
+    "preferencesDescription": "انتخاب کنید کدام اعلان‌های ایمیلی را دریافت کنید.",
     "groups": {
-      "documents": "اسناد",
-      "evaluations": "ارزیابی‌ها",
-      "teamSecurity": "تیم و امنیت"
+      "documents": "سندها",
+      "teamSecurity": "تیم و امنیت",
+      "account": "حساب",
+      "other": "سایر"
     },
-    "events": {
-      "upload_indexed": "بارگذاری نمایه‌سازی شد",
-      "upload_failed": "بارگذاری ناموفق بود",
-      "evaluation_complete": "ارزیابی تکمیل شد",
-      "evaluation_failed": "ارزیابی ناموفق بود",
-      "invite_received": "دعوت‌نامه دریافت شد",
-      "security_warning": "هشدار امنیتی",
-      "quota_warning": "هشدار سهمیه",
-      "connector_sync_issue": "مشکل همگام‌سازی اتصال‌دهنده"
-    },
-    "preferencesComingSoon": "ترجیحات هر دسته به‌زودی ارائه می‌شود.",
     "loading": "در حال بارگذاری اعلان‌ها…",
     "loadError": "اعلان‌ها بارگذاری نشدند.",
     "retry": "تلاش دوباره",
     "empty": "همه‌چیز به‌روز است؛ هنوز اعلانی وجود ندارد.",
     "newer": "→ جدیدتر",
     "older": "قدیمی‌تر ←",
-    "paginationRange": "{start} تا {end} از {total}"
+    "paginationRange": "{start} تا {end} از {total}",
+    "emailEvents": {
+      "upload_indexed": "بارگذاری نمایه شد",
+      "upload_failed": "بارگذاری ناموفق",
+      "connector_sync_failed": "همگام‌سازی اتصال‌دهنده ناموفق",
+      "invite_received": "دعوت‌ها",
+      "security_alert": "هشدارهای امنیتی",
+      "quota_warning": "هشدارهای سهمیه",
+      "billing_warning": "هشدارهای صورت‌حساب",
+      "onboarding_reminder": "یادآورهای شروع کار",
+      "email_verification": "تأیید ایمیل",
+      "password_reset": "بازنشانی گذرواژه"
+    },
+    "mandatoryBadge": "همیشه روشن",
+    "mandatoryHint": "دعوت‌ها و هشدارهای امنیتی همیشه ارسال می‌شوند تا هیچ تغییری در دسترسی یا حساب را از دست ندهید.",
+    "preferencesLoading": "در حال بارگیری ترجیحات…",
+    "preferencesLoadError": "ترجیحات بارگیری نشد.",
+    "preferencesSaveError": "این تغییر ذخیره نشد. دوباره تلاش کنید."
   },
   "common": {
     "save": "ذخیره",
@@ -188,9 +195,112 @@
     "passwordMinLength": "رمز عبور باید حداقل ۸ نویسه باشد",
     "workspaceNameMinLength": "نام فضای کاری باید حداقل ۲ نویسه باشد",
     "inviteCodeRequired": "برای پیوستن به فضای کاری، کد دعوت الزامی است",
-    "termsRequired": "برای ایجاد حساب باید شرایط را بپذیرید"
+    "termsRequired": "برای ایجاد حساب باید شرایط را بپذیرید",
+    "login": {
+      "emailNotVerified": "پیش از ورود، نشانی ایمیل خود را تأیید کنید. می‌توانیم یک پیوند تأیید تازه برایتان بفرستیم.",
+      "resendVerification": "ارسال پیوند تأیید تازه",
+      "resendingVerification": "در حال ارسال…",
+      "verificationSent": "اگر این نشانی نیاز به تأیید داشته باشد، پیوند تازه‌ای در راه است. صندوق ورودی خود را بررسی کنید."
+    }
   },
-  "authAccount": {},
+  "authAccount": {
+    "common": {
+      "label": "حساب",
+      "logoAlt": "نشان Rudix",
+      "backToSignIn": "بازگشت به ورود",
+      "loading": "در حال بارگذاری…",
+      "genericError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
+      "requestId": "شناسه پیگیری: {id}",
+      "rateLimited": "تلاش‌ها بیش از حد است. {seconds} ثانیه دیگر دوباره تلاش کنید.",
+      "rateLimitedNoTime": "تلاش‌ها بیش از حد است. کمی صبر کنید و دوباره تلاش کنید.",
+      "emailLabel": "ایمیل",
+      "emailRequired": "ایمیل الزامی است",
+      "emailInvalid": "یک نشانی ایمیل معتبر وارد کنید",
+      "showPassword": "نمایش گذرواژه",
+      "hidePassword": "پنهان کردن گذرواژه"
+    },
+    "forgot": {
+      "title": "بازنشانی گذرواژه",
+      "description": "نشانی ایمیلی را که برای Rudix به کار می‌برید وارد کنید. اگر متعلق به حسابی با گذرواژه باشد، پیوند بازنشانی را برایتان می‌فرستیم.",
+      "submit": "ارسال پیوند",
+      "submitting": "در حال ارسال…",
+      "successTitle": "صندوق ورودی خود را بررسی کنید",
+      "successBody": "اگر حسابی با گذرواژه از این نشانی استفاده کند، پیوندی در راه است. این پیوند یک بار کار می‌کند و به‌زودی منقضی می‌شود."
+    },
+    "reset": {
+      "title": "گذرواژه تازه را انتخاب کنید",
+      "description": "گذرواژه تازه جایگزین گذرواژه قبلی می‌شود و شما را از همه دستگاه‌ها خارج می‌کند.",
+      "newPassword": "گذرواژه تازه",
+      "confirmPassword": "تأیید گذرواژه تازه",
+      "submit": "ثبت گذرواژه تازه",
+      "submitting": "در حال ذخیره…",
+      "successTitle": "گذرواژه تغییر کرد",
+      "successBody": "گذرواژه شما تغییر کرد و همه نشست‌ها بسته شد. با گذرواژه تازه وارد شوید.",
+      "signIn": "ورود",
+      "invalidTitle": "این پیوند دیگر کار نمی‌کند",
+      "invalidBody": "پیوند نامعتبر است، قبلاً استفاده شده یا منقضی شده است. پیوند تازه‌ای درخواست کنید.",
+      "requestNewLink": "درخواست پیوند تازه",
+      "passwordRequired": "گذرواژه تازه را وارد کنید",
+      "passwordMinLength": "گذرواژه باید دست‌کم ۸ نویسه باشد",
+      "passwordMaxLength": "گذرواژه بیش از حد طولانی است",
+      "mismatch": "گذرواژه‌ها یکسان نیستند",
+      "policyFailed": "گذرواژه دیگری انتخاب کنید:"
+    },
+    "violations": {
+      "too_short": "بیش از حد کوتاه است.",
+      "too_long": "بیش از حد طولانی است.",
+      "missing_character_classes": "حروف کوچک، حروف بزرگ، عدد و نماد را با هم به کار ببرید.",
+      "matches_email": "نباید همان نشانی ایمیل شما باشد.",
+      "breached": "این گذرواژه بسیار رایج است."
+    },
+    "verify": {
+      "title": "تأیید نشانی ایمیل",
+      "verifying": "در حال تأیید نشانی ایمیل شما…",
+      "successTitle": "نشانی ایمیل تأیید شد",
+      "successBody": "سپاس. اکنون می‌توانید وارد شوید.",
+      "signIn": "ورود",
+      "invalidTitle": "این پیوند دیگر کار نمی‌کند",
+      "invalidBody": "پیوند تأیید نامعتبر است، قبلاً استفاده شده یا منقضی شده است. ایمیل خود را وارد کنید تا پیوند تازه‌ای دریافت کنید.",
+      "missingTitle": "پیوند تأییدی پیدا نشد",
+      "missingBody": "پیوند ایمیل خود را دوباره باز کنید، یا ایمیل خود را وارد کنید تا پیوند تازه‌ای دریافت کنید.",
+      "resendSubmit": "ارسال پیوند تازه",
+      "resendSubmitting": "در حال ارسال…",
+      "resendSent": "اگر این نشانی نیاز به تأیید داشته باشد، پیوند تازه‌ای در راه است."
+    },
+    "invite": {
+      "label": "دعوت‌نامه",
+      "title": "پذیرفتن دعوت",
+      "description": "برای فعال کردن حساب و شروع کار، یک گذرواژه تعیین کنید.",
+      "password": "گذرواژه",
+      "passwordPlaceholder": "دست‌کم ۸ نویسه",
+      "confirm": "تأیید گذرواژه",
+      "confirmPlaceholder": "تکرار گذرواژه",
+      "passwordMinLength": "گذرواژه باید دست‌کم ۸ نویسه باشد",
+      "passwordMaxLength": "گذرواژه بیش از حد طولانی است",
+      "mismatch": "گذرواژه‌ها یکسان نیستند",
+      "submit": "پذیرفتن و تعیین گذرواژه",
+      "submitting": "در حال پذیرش…",
+      "signingIn": "در حال ورود…",
+      "successTitle": "خوش آمدید!",
+      "successBody": "دعوت شما پذیرفته شد. با نقش {role} به {organization} پیوستید.",
+      "successBodyNoOrganization": "دعوت شما پذیرفته شد. با نقش {role} به سازمان پیوستید.",
+      "existingTitle": "دعوت پذیرفته شد",
+      "existingBody": "شما از قبل حساب Rudix دارید، بنابراین گذرواژه شما تغییر نکرد. برای باز کردن {organization} با گذرواژه فعلی وارد شوید.",
+      "existingBodyNoOrganization": "شما از قبل حساب Rudix دارید، بنابراین گذرواژه شما تغییر نکرد. با گذرواژه فعلی وارد شوید.",
+      "signInToContinue": "برای ادامه وارد شوید",
+      "signIn": "ورود",
+      "alreadyTitle": "قبلاً پذیرفته شده",
+      "alreadyBody": "این دعوت قبلاً پذیرفته شده است. برای دسترسی به فضای کاری خود وارد شوید.",
+      "expiredTitle": "دعوت منقضی شده",
+      "expiredBody": "این پیوند دعوت منقضی شده است (دعوت‌ها ۷ روز معتبرند). از مدیر خود بخواهید دعوت تازه‌ای بفرستد.",
+      "revokedTitle": "دعوت لغو شده",
+      "revokedBody": "این دعوت لغو شده است. برای دعوت تازه با مدیر خود تماس بگیرید.",
+      "invalidTitle": "دعوت نامعتبر",
+      "invalidBody": "این پیوند دعوت نامعتبر است یا قبلاً استفاده شده است. اگر فکر می‌کنید اشتباهی رخ داده، با مدیر خود تماس بگیرید.",
+      "errorTitle": "مشکلی پیش آمد",
+      "errorBody": "لطفاً دوباره تلاش کنید یا با مدیر خود تماس بگیرید."
+    }
+  },
   "authMfa": {},
   "validation": {
     "emailRequired": "وارد کردن ایمیل الزامی است",
@@ -4296,7 +4406,10 @@
         "titleViewDetails": "مشاهده جزئیات",
         "titleSyncNow": "همگام‌سازی اکنون",
         "titleSettings": "تنظیمات",
-        "deleteConfirm": "منبع متصل «{name}» حذف شود؟ اتصال آن از Rudix قطع خواهد شد."
+        "deleteConfirm": "منبع متصل «{name}» حذف شود؟ اتصال آن از Rudix قطع خواهد شد.",
+        "optionalTitle": "اتصال‌دهنده‌ها اختیاری هستند",
+        "optionalDescription": "می‌توانید سندها را مستقیم بارگذاری کنید. اتصال‌دهنده‌ها محتوای Confluence، Google Drive، SharePoint و Notion را خودکار همگام نگه می‌دارند.",
+        "optionalAction": "به‌جای آن سند بارگذاری کنید"
       },
       "status": {
         "active": "فعال",
@@ -4310,14 +4423,14 @@
         "googleDriveDesc": "فایل‌های Docs، Sheets و پوشه‌های مشترک درایو سازمانی را نمایه‌سازی کنید.",
         "sharepointDesc": "سایت‌های Microsoft 365، کتابخانه‌های اسناد و فایل‌های OneDrive را متصل کنید.",
         "notionDesc": "به پایگاه‌های داده فضای کاری، اسناد پروژه و یادداشت‌ها دسترسی پیدا کنید.",
-        "slackDesc": "تاریخچه مکالمات را از کانال‌های عمومی و خصوصی بازیابی کنید.",
-        "githubDesc": "کد منبع، گفت‌وگوهای درخواست ادغام و ویکی‌های مخزن را نمایه‌سازی کنید.",
-        "gitlabDesc": "داده مخازن میزبانی‌شده توسط خودتان یا ابری را همگام کنید.",
         "connected": "متصل",
         "addAnother": "افزودن مورد دیگر",
         "connect": "اتصال",
-        "soon": "به‌زودی",
-        "notifyMe": "به من اطلاع دهید"
+        "genericDesc": "محتوای {name} را با Rudix همگام کنید.",
+        "loading": "در حال بارگیری اتصال‌دهنده‌ها…",
+        "loadError": "فهرست اتصال‌دهنده‌ها بارگیری نشد.",
+        "retry": "تلاش دوباره",
+        "empty": "در این محیط اتصال‌دهنده‌ای در دسترس نیست."
       }
     },
     "detail": {
@@ -5894,7 +6007,7 @@
       },
       "connectors": {
         "title": "مدیریت اتصال‌دهنده‌ها",
-        "description": "محتوا را از Jira، Confluence، Google Drive و منابع دیگر همگام کنید."
+        "description": "محتوا را از Confluence، Google Drive و منابع دیگر همگام کنید."
       },
       "agents": {
         "title": "فضای کاری عامل",
@@ -5985,7 +6098,9 @@
       "permissionsAccessReport": "گزارش مجوزها و دسترسی",
       "ssoSaml": "ورود یکپارچه / SAML",
       "scimProvisioning": "تأمین کاربران SCIM",
-      "vectorIndex": "نمایه برداری"
+      "vectorIndex": "نمایه برداری",
+      "collaborationBots": "ربات‌های Slack و Teams",
+      "emailAdministration": "ایمیل"
     }
   },
   "adminUsage": {
@@ -6676,6 +6791,7 @@
       "documentsWrite": "اسناد — نوشتن",
       "chatWrite": "گفت‌وگو — نوشتن",
       "evaluationsRun": "ارزیابی‌ها — اجرا",
+      "qualityGatesRun": "دروازه‌های کیفیت — اجرا (CI)",
       "webhooksManage": "وب‌هوک‌ها — مدیریت",
       "connectorsManage": "اتصال‌دهنده‌ها — مدیریت"
     },
@@ -8879,6 +8995,222 @@
       "restrictedDescription": "فقط مالکان و مدیران می‌توانند وضعیت نمایه برداری را ببینند."
     }
   },
-  "adminBots": {},
-  "adminEmail": {}
+  "adminBots": {
+    "header": {
+      "eyebrow": "همکاری",
+      "title": "ربات‌های Slack و Teams",
+      "description": "فضاهای کاری را متصل کنید، منابعی را که هر کانال می‌تواند جست‌وجو کند انتخاب کنید، افراد را به حساب‌های Rudix نگاشت کنید و استفاده را دنبال کنید."
+    },
+    "states": {
+      "loading": "در حال بارگیری نصب‌های ربات…",
+      "forbiddenTitle": "فقط برای مدیران",
+      "forbiddenDescription": "فقط مالکان و مدیران این سازمان می‌توانند این تنظیمات را مدیریت کنند.",
+      "rateLimited": "درخواست‌ها بیش از حد است. کمی صبر کنید و دوباره تلاش کنید.",
+      "rateLimitedRetryAfter": "درخواست‌ها بیش از حد است. {seconds} ثانیه دیگر دوباره تلاش کنید.",
+      "errorTitle": "مشکلی پیش آمد",
+      "retry": "تلاش دوباره"
+    },
+    "selectedTitle": "تنظیمات {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "اتصال Slack",
+      "connecting": "در حال باز کردن Slack…",
+      "help": "برنامه Rudix را در Slack تأیید می‌کنید و به اینجا برمی‌گردید.",
+      "unsafeUrl": "پیوند ورود Slack معتبر نبود و باز نشد."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "نصب ربات Teams",
+      "workspaceId": "شناسه ربات یا برنامه",
+      "tenantId": "شناسه مستأجر (اختیاری)",
+      "displayName": "نام نمایشی (اختیاری)",
+      "credential": "اعتبارنامه ربات",
+      "credentialHelp": "به‌صورت رمزگذاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
+      "required": "الزامی",
+      "submit": "نصب ربات Teams",
+      "saving": "در حال نصب…",
+      "saved": "ربات Teams نصب شد."
+    },
+    "installations": {
+      "title": "نصب‌ها",
+      "emptyTitle": "هنوز رباتی متصل نشده است",
+      "emptyDescription": "برای شروع، Slack را متصل کنید یا ربات Teams را نصب کنید.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "فعال",
+        "disabled": "غیرفعال"
+      },
+      "credentialConfigured": "اعتبارنامه تنظیم شده",
+      "credentialMissing": "بدون اعتبارنامه",
+      "selected": "انتخاب‌شده",
+      "manage": "مدیریت {name}"
+    },
+    "channelScopes": {
+      "title": "منابع کانال",
+      "description": "آنچه یک کانال می‌تواند جست‌وجو کند را محدود کنید. نگاشت فقط دسترسی را محدودتر می‌کند: هر فرد همچنان فقط آنچه حساب Rudix خودش اجازه می‌دهد را می‌بیند.",
+      "loading": "در حال بارگیری منابع کانال…",
+      "empty": "هیچ کانالی نگاشت نشده است. همه کانال‌ها از منابع پیش‌فرض استفاده می‌کنند.",
+      "summary": "{channel} · {collections} مجموعه · {documents} سند",
+      "removeChannel": "حذف کانال {channel}",
+      "remove": "حذف",
+      "addTitle": "نگاشت یک کانال",
+      "channelId": "شناسه کانال",
+      "label": "برچسب (اختیاری)",
+      "collections": "مجموعه‌ها",
+      "documentIds": "شناسه‌های سند (اختیاری)",
+      "documentIdsHelp": "شناسه‌ها را با ویرگول یا فاصله جدا کنید.",
+      "add": "افزودن کانال",
+      "save": "ذخیره تنظیمات کانال",
+      "saving": "در حال ذخیره…",
+      "saved": "تنظیمات کانال ذخیره شد.",
+      "searchCollections": "جست‌وجوی مجموعه‌ها",
+      "loadingCollections": "در حال بارگیری مجموعه‌ها…",
+      "noCollections": "مجموعه‌ای یافت نشد.",
+      "errors": {
+        "channelRequired": "شناسه کانال را وارد کنید.",
+        "duplicateChannel": "این کانال قبلاً نگاشت شده است.",
+        "invalidDocumentIds": "یک یا چند شناسه سند معتبر نیست.",
+        "targetRequired": "حداقل یک مجموعه یا سند انتخاب کنید.",
+        "unknown_collection": "یکی از مجموعه‌های انتخاب‌شده متعلق به این سازمان نیست.",
+        "unknown_document": "یکی از سندهای فهرست‌شده متعلق به این سازمان نیست."
+      }
+    },
+    "allowedScopes": {
+      "title": "دامنه‌های مجاز",
+      "help": "انتخاب کنید ربات چه نوع پرسش‌هایی را بپذیرد.",
+      "modes": {
+        "all": "همه منابع مجاز",
+        "collection": "مجموعه‌ها",
+        "documents": "سندهای مشخص",
+        "none": "بدون دامنه سند"
+      },
+      "requireMapping": "فقط در کانال‌های نگاشت‌شده پاسخ بده"
+    },
+    "mappings": {
+      "title": "افراد",
+      "description": "هر کاربر Slack یا Teams را به حساب Rudix که مجوزهایش اعمال می‌شود پیوند دهید.",
+      "loading": "در حال بارگیری افراد…",
+      "emptyTitle": "هنوز فردی نگاشت نشده است",
+      "externalUser": "شناسه کاربر Slack یا Teams",
+      "rudixUser": "کاربر Rudix",
+      "status": "وضعیت",
+      "statuses": {
+        "active": "فعال",
+        "disabled": "غیرفعال"
+      },
+      "formLabel": "نگاشت یک فرد",
+      "chooseMember": "یک عضو انتخاب کنید",
+      "rudixUserIdPlaceholder": "شناسه کاربر Rudix",
+      "externalEmail": "ایمیل (اختیاری)",
+      "save": "ذخیره فرد",
+      "saving": "در حال ذخیره…",
+      "invalid": "شناسه کاربر، کاربر Rudix و ایمیل را بررسی کنید."
+    },
+    "usage": {
+      "title": "استفاده",
+      "range": "بازه",
+      "days": "{days} روز گذشته",
+      "loading": "در حال بارگیری استفاده…",
+      "emptyTitle": "هنوز پرسشی نیست",
+      "emptyDescription": "پرسش‌هایی که از طریق این ربات پرسیده شوند اینجا نمایش داده می‌شوند.",
+      "requests": "پرسش‌ها",
+      "distinctUsers": "افراد",
+      "lastActivity": "آخرین فعالیت",
+      "never": "هرگز",
+      "outcomes": {
+        "requested": "پرسیده‌شده",
+        "completed": "پاسخ‌داده‌شده",
+        "failed": "ناموفق",
+        "rejected_disabled": "ربات غیرفعال",
+        "rejected_unmapped_user": "فرد نگاشت نشده",
+        "rejected_inactive_user": "حساب غیرفعال",
+        "rejected_rate_limited": "محدودیت نرخ",
+        "rejected_scope": "دامنه مجاز نیست"
+      }
+    },
+    "disconnect": {
+      "open": "قطع اتصال",
+      "disconnected": "قطع‌شده",
+      "title": "اتصال {name} قطع شود؟",
+      "description": "ربات دیگر پاسخ نمی‌دهد و اعتبارنامه ذخیره‌شده‌اش حذف می‌شود. بعداً می‌توانید دوباره متصلش کنید.",
+      "cancel": "لغو",
+      "confirm": "قطع اتصال",
+      "working": "در حال قطع اتصال…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "پیام‌رسانی",
+      "title": "ایمیل",
+      "description": "وضعیت ارسال را بررسی کنید، پیام آزمایشی بفرستید، ارسال‌های اخیر را مرور کنید و قالب‌ها را پیش‌نمایش کنید."
+    },
+    "states": {
+      "loading": "در حال بارگیری تنظیمات ایمیل…",
+      "forbiddenTitle": "فقط برای مدیران",
+      "forbiddenDescription": "فقط مالکان و مدیران این سازمان می‌توانند ایمیل را مدیریت کنند."
+    },
+    "status": {
+      "title": "وضعیت ارسال",
+      "disabledNotice": "ارسال ایمیل در این محیط خاموش است.",
+      "notConfiguredNotice": "تنظیمات اتصال ارائه‌دهنده ایمیل کامل نیست.",
+      "enabled": "ارسال فعال",
+      "provider": "ارائه‌دهنده",
+      "providerConfigured": "ارائه‌دهنده پیکربندی شده",
+      "fromAddress": "نشانی فرستنده",
+      "fromName": "نام فرستنده",
+      "replyToSet": "نشانی پاسخ تنظیم شده",
+      "last24h": "۲۴ ساعت گذشته",
+      "sent": "ارسال‌شده",
+      "failed": "ناموفق",
+      "queued": "در صف",
+      "yes": "بله",
+      "no": "خیر"
+    },
+    "testSend": {
+      "title": "ارسال ایمیل آزمایشی",
+      "restrictedNotice": "در محیط عملیاتی، ایمیل آزمایشی فقط به نشانی خودتان ارسال می‌شود.",
+      "recipient": "گیرنده",
+      "invalidEmail": "یک نشانی ایمیل معتبر وارد کنید.",
+      "template": "قالب",
+      "subject": "موضوع",
+      "defaultSubject": "[آزمایشی] ایمیل Rudix",
+      "help": "پیام از قالب انتخاب‌شده ساخته و در گزارش ارسال ثبت می‌شود.",
+      "send": "ارسال آزمایشی",
+      "sending": "در حال ارسال…",
+      "sent": "ایمیل آزمایشی از طریق {provider} ارسال شد.",
+      "notSent": "{provider} ایمیل آزمایشی را نپذیرفت.",
+      "restrictedError": "در محیط عملیاتی فقط می‌توانید ایمیل آزمایشی را به نشانی خودتان بفرستید."
+    },
+    "logs": {
+      "title": "گزارش ارسال",
+      "filters": "فیلتر ارسال‌ها",
+      "status": "وضعیت",
+      "any": "همه",
+      "eventType": "نوع",
+      "recipient": "گیرنده",
+      "from": "از",
+      "to": "تا",
+      "apply": "اعمال",
+      "reset": "بازنشانی",
+      "loading": "در حال بارگیری ارسال‌ها…",
+      "noMatchesTitle": "هیچ ارسالی با این فیلترها مطابقت ندارد",
+      "emptyTitle": "هنوز ایمیلی ارسال نشده است",
+      "createdAt": "زمان",
+      "subject": "موضوع",
+      "attempts": "تلاش‌ها",
+      "range": "{start}–{end} از {total}",
+      "previous": "قبلی",
+      "next": "بعدی"
+    },
+    "preview": {
+      "title": "پیش‌نمایش قالب",
+      "template": "قالب",
+      "none": "قالبی در دسترس نیست.",
+      "loading": "در حال ساخت پیش‌نمایش…",
+      "frameTitle": "پیش‌نمایش {name}"
+    }
+  }
 }

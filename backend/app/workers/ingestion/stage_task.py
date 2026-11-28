@@ -260,6 +260,7 @@ async def _context(
         ),
         store=store,
         lease_owner=message_id,
+        file_type=document.file_type,
     )
     for name, row in records.items():
         if row.status == COMPLETED:

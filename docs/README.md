@@ -33,6 +33,7 @@ This repository keeps `README.md` at the root and all other documentation under 
 27. [26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md) — Planned release train from `0.1.0` to `1.0.0`, product-area version map, flag graduation, performance targets, and open decisions
 28. [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md) — Staged ingestion chain, queues, resume and reaper, transactional outbox, failed stage retry, worker tenant binding
 29. [28_KUBERNETES_HELM_DEPLOYMENT.md](./28_KUBERNETES_HELM_DEPLOYMENT.md) — Kubernetes Helm chart (`deploy/helm/rudix`): layout and conventions, values ownership, secrets from an existing Secret, rendering and linting; edge and ingress, data stores and backups, stateless replicas and shutdown, metrics and alerting, tracing, workloads and autoscaling, database replica and pooler, and secrets and runtime configuration (`0.8.0`)
+30. [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md) — Public API for integrators: API keys and service accounts, quickstart, pagination, rate limits, error codes, versioning and deprecation (`Deprecation`/`Sunset` headers), the generated public OpenAPI document and TypeScript SDK types (`0.9.0`)
 
 ## Roadmap Specs (planned work)
 

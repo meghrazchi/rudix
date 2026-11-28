@@ -296,7 +296,10 @@ Job `E2E against integration stack` (R03-04). It is a reusable workflow:
 
 Steps: write `.env.ci.integration` (the `integration-smoke` keys, with
 `CORS_ORIGINS=http://127.0.0.1:3200` and a placeholder `OPENAI_API_KEY`), start
-`docker-compose.integration.yml` plus the overlay `docker-compose.integration-stub.yml`, run
+`docker-compose.integration.yml` plus the overlays `docker-compose.integration-stub.yml` and
+`docker-compose.integration-email-capture.yml` (0.9.0: `EMAIL_PROVIDER=capture` on api and
+worker, writing mail as JSON into `${RUNNER_TEMP}/rudix-email-capture`, which the suite reads
+as `RUDIX_E2E_EMAIL_CAPTURE_DIR` for `e2e-integration/account-recovery.spec.ts`), run
 `migrate`, and bootstrap an admin with credentials generated per run and masked with
 `::add-mask::`. Then set up Node 24, run `npm ci`, install Playwright Chromium, and run
 `RUDIX_E2E_INTEGRATION=1 npm run test:e2e:integration`. The Playwright report and the compose
@@ -571,6 +574,21 @@ the rotation order for each value is in `docs/11` `### Rotation`.
 | `RUDIX_API_TOKEN`      | Bearer token value only, without the `Bearer ` prefix.                                |
 | `QUALITY_GATE_ID`      | UUID of the quality gate configuration.                                               |
 | `ACCURACY_EVAL_SET_ID` | UUID of the published evaluation set.                                                 |
+
+`RUDIX_API_TOKEN` should be a service-account token:
+
+1. In **Admin → Service accounts**, create an account (for example `github-ci`, environment
+   `ci`) with the `quality_gates:run` scope.
+2. Create a token for it and copy the `svc_…` value. It is shown only once.
+3. Store only that raw value, with no `Bearer ` prefix and no quotes:
+   `gh secret set RUDIX_API_TOKEN`.
+
+`quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
+report. It cannot create, edit, delete or override gates; overriding a failed gate stays an
+owner/admin action. A token without the scope gets `403`, and a value that is not a `svc_`,
+`rudix_` or valid session token gets `401 Invalid token format`. Rotate by creating a second
+token, updating the secret, then revoking the old one. An admin's session token also works
+but expires after `APP_AUTH_ACCESS_TOKEN_TTL_SECONDS` (default 1 hour), so do not use it for CI.
 
 ### Optional Sentry release tagging
 

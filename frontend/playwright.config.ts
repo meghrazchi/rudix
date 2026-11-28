@@ -24,7 +24,9 @@ const GATE_FRONTEND_PORT = Number.parseInt(
   10,
 );
 const GATE_FRONTEND_BASE_URL = `http://127.0.0.1:${GATE_FRONTEND_PORT}`;
-const GATE_SPECS = /route-gate\.spec\.ts$/;
+// account-recovery (0.9.0) needs the same setup: sessions restored only
+// through the (mocked) refresh endpoint, so a revoked session ends on /login.
+const GATE_SPECS = /(route-gate|account-recovery)\.spec\.ts$/;
 // R08-11: request-time configuration needs a production build (request mode,
 // API URL A) started with different runtime values (API URL B), so it gets a
 // fourth server with its own build directory (.next-e2e-runtime).

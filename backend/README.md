@@ -227,6 +227,16 @@ Current endpoint authorization:
 - `bots/slack/events` and `bots/teams/events`: public transport endpoints guarded by Slack signatures or Teams bearer secret when configured.
 - `documents/{document_id}`, `chat` `document_ids`, and `evaluations.document_id` are org-scoped; cross-org lookups return `404`.
 - Retrieval-side qdrant filters must include `organization_id` (see `app/domains/documents/services/qdrant_filters.py`).
+- Account recovery (0.9.0, A1): `POST /auth/forgot-password`, `POST /auth/resend-verification`
+  (always `202 {"accepted": true}`; the `auth.account.*` worker tasks mint the token and send the
+  mail), `POST /auth/reset-password`, `POST /auth/verify-email` (one `400
+  invalid_or_expired_token` for every unusable token). Settings in
+  `app/core/settings/account_security.py`: `AUTH_EMAIL_VERIFICATION_REQUIRED` (default `false`)
+  with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
+  `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
+- `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
+  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  development and test.
 
 ## DDD layout
 
@@ -498,6 +508,13 @@ The script `scripts/export_openapi.py` dumps the FastAPI OpenAPI schema to JSON 
 
 To refresh the committed schema and types, run `npm run api:update-schema` in `frontend/`.
 
+Public document (R09-07, D1):
+
+- `--public [output]` exports only the operations `app/api/openapi_surface.py` classifies as `public`, with unreferenced components pruned and the integrator guide in `info.description` (authentication, pagination, errors, rate limits), the `ApiKey` (`rudix_...`) and `ServiceAccountToken` (`svc_...`) security schemes, a server template, the error envelope, and common error responses (`app/api/openapi_public.py`).
+- `--public --check PATH` compares the committed `docs/api/openapi.public.json`; CI runs it in the OpenAPI contract workflow. Regenerate with `.venv/bin/python scripts/export_openapi.py --public ../docs/api/openapi.public.json`, then the SDK types with `node scripts/generate-sdk-types.mjs` in `frontend/`.
+- Every route needs an audience (`public`, `internal`, `admin`; everything under `/api/v1/admin` is `admin`). A new route without one fails `tests/test_openapi_surface.py`: add it to `AUDIENCE_BY_ROUTE` (public routes are listed one by one) or rely on its tag in `AUDIENCE_BY_TAG`.
+- Deprecate a route with `**deprecated(since=..., sunset=..., link=...).route_kwargs()` from `app/core/deprecation.py` (headers, OpenAPI flag, metric). Only deprecated routes may answer `501` (`tests/test_no_501_outside_deprecated.py`). Policy: docs/29.
+
 ## Development commands
 
 ```bash
@@ -608,6 +625,9 @@ pull request. The `backend-alembic` job in `ci.yml` keeps only the migration rou
   `TEST_MIGRATIONS_DATABASE_URL`, or `TEST_REDIS_URL`. Unix sockets and name resolution are
   allowed. Running the suite against live providers on purpose is not supported: use the
   fakes, or a separate script outside `tests/`.
+- The chunker's `tiktoken` encodings (`cl100k_base`, `o200k_base`) are downloaded on first
+  use, which the guard blocks. Run `make warm-tiktoken` once after a fresh install (CI runs it
+  before pytest); otherwise ingestion tests fail with the guard error for an Azure blob host.
 - `tests/test_migrations_0_9_0_pg.py` runs the 0.9.0 migrations up, down to
   `20261128_0003`, and up again on `TEST_MIGRATIONS_DATABASE_URL` (a database that is safe to
   downgrade); it is skipped when the variable is unset.
