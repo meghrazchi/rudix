@@ -214,6 +214,9 @@ protected_router.include_router(events.router)
 # anchor: v090-B1
 protected_router.include_router(billing_subscription.router)
 # anchor: v090-B2
+from app.interfaces.http import admin_usage_stage_costs  # noqa: E402
+
+protected_router.include_router(admin_usage_stage_costs.router)
 # anchor: v090-C1
 from app.interfaces.http import bots_admin_scopes  # noqa: E402
 
