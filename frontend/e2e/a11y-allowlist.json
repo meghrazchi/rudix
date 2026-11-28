@@ -9,6 +9,13 @@
   {
     "rule": "label-content-name-mismatch",
     "page": "/dashboard",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/dashboard",
     "selector": ".border-\\[\\#ded9ef\\]",
     "reason": "Profile menu button in the app shell: aria-label 'Profile menu' does not contain the visible initials. Unit tests and e2e/authorization.spec.ts select it by this exact name.",
     "follow_up": "0.9.x: label it '<initials>, Profile menu' and update the selectors in one change"
@@ -23,6 +30,13 @@
   {
     "rule": "label-content-name-mismatch",
     "page": "/documents",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/documents",
     "selector": ".border-\\[\\#ded9ef\\]",
     "reason": "Profile menu button in the app shell: aria-label 'Profile menu' does not contain the visible initials. Unit tests and e2e/authorization.spec.ts select it by this exact name.",
     "follow_up": "0.9.x: label it '<initials>, Profile menu' and update the selectors in one change"
@@ -33,6 +47,13 @@
     "selector": ".p-3",
     "reason": "Workspace switcher in the app shell: its aria-label (organisation plus 'Open workspace menu') omits the visible role and plan line. Renaming it changes the control name that shell tests use.",
     "follow_up": "0.9.x: build the name from the visible text plus a hidden 'open menu' hint and update AppShell tests"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/chat",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
   },
   {
     "rule": "label-content-name-mismatch",
@@ -58,6 +79,13 @@
   {
     "rule": "label-content-name-mismatch",
     "page": "/settings",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/settings",
     "selector": ".border-\\[\\#ded9ef\\]",
     "reason": "Profile menu button in the app shell: aria-label 'Profile menu' does not contain the visible initials. Unit tests and e2e/authorization.spec.ts select it by this exact name.",
     "follow_up": "0.9.x: label it '<initials>, Profile menu' and update the selectors in one change"
@@ -79,6 +107,13 @@
   {
     "rule": "label-content-name-mismatch",
     "page": "/admin",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/admin",
     "selector": ".border-\\[\\#ded9ef\\]",
     "reason": "Profile menu button in the app shell: aria-label 'Profile menu' does not contain the visible initials. Unit tests and e2e/authorization.spec.ts select it by this exact name.",
     "follow_up": "0.9.x: label it '<initials>, Profile menu' and update the selectors in one change"
@@ -89,6 +124,13 @@
     "selector": ".p-3",
     "reason": "Workspace switcher in the app shell: its aria-label (organisation plus 'Open workspace menu') omits the visible role and plan line. Renaming it changes the control name that shell tests use.",
     "follow_up": "0.9.x: build the name from the visible text plus a hidden 'open menu' hint and update AppShell tests"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/admin/bots",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
   },
   {
     "rule": "label-content-name-mismatch",
@@ -103,6 +145,13 @@
     "selector": ".p-3",
     "reason": "Workspace switcher in the app shell: its aria-label (organisation plus 'Open workspace menu') omits the visible role and plan line. Renaming it changes the control name that shell tests use.",
     "follow_up": "0.9.x: build the name from the visible text plus a hidden 'open menu' hint and update AppShell tests"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "page": "/admin/email",
+    "selector": ".h-11",
+    "reason": "Header search button: aria-label 'Open global search' does not contain the visible placeholder and shortcut text. e2e/responsive.spec.ts and shell tests select it by this exact name.",
+    "follow_up": "0.9.x: name it from the visible text (or aria-labelledby) and update the responsive spec"
   },
   {
     "rule": "label-content-name-mismatch",

@@ -777,10 +777,11 @@ package is not approved as a dependency.
   is attached to the test report.
 - Fixed in 0.9.0: the rerank switch on the profile tab had no name; low-contrast text in the
   onboarding checklist, chat sidebar heading, scope label and composer hint, profile notes,
-  dashboard disabled actions, and admin status badges; the header search button now takes its
-  name from its visible text. The public pages had no serious or critical violation.
-- Allowlisted (16 entries, 4 controls): the workspace switcher, profile menu button, avatar
-  upload target, and chat scope selector have names that do not contain their visible text
+  dashboard disabled actions, and admin status badges. The public pages had no serious or
+  critical violation.
+- Allowlisted (23 entries, 5 controls): the header search button, workspace switcher, profile
+  menu button, avatar upload target, and chat scope selector have names that do not contain
+  their visible text
   (`label-content-name-mismatch`). Renaming them changes names that many unit and e2e tests
   select by; each entry names the follow-up.
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
