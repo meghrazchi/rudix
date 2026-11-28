@@ -6165,6 +6165,45 @@
       "metric9": "فشل الفهرسة",
       "metric10": "متوسط زمن الاستجابة",
       "metric11": "متوسط الثقة"
+    },
+    "stageCosts": {
+      "title": "التكلفة لكل مرحلة",
+      "description": "الرموز وتكلفة المزوّد لكل مرحلة من مراحل المحادثة، وتكلفة كل سؤال مُجاب حسب الخطة. تُحتسب الإجابات الملغاة ضمن التكلفة.",
+      "loading": "جارٍ تحميل التكلفة لكل مرحلة",
+      "forbiddenTitle": "التكلفة لكل مرحلة غير متاحة",
+      "forbiddenDescription": "يمكن للمالكين والمسؤولين فقط عرض التكلفة لكل مرحلة.",
+      "emptyTitle": "لا يوجد نشاط محادثة في هذه الفترة",
+      "emptyDescription": "تظهر التكاليف عندما يطرح الأعضاء أسئلة.",
+      "totalCost": "إجمالي التكلفة",
+      "costPerQuestion": "التكلفة لكل سؤال",
+      "questions": "الأسئلة",
+      "cancelled": "الملغاة",
+      "noCostReported": "لم يُبلغ أي مزوّد عن تكلفة في هذه الفترة.",
+      "stageTableCaption": "الرموز والتكلفة لكل مرحلة",
+      "planTableCaption": "التكلفة لكل سؤال حسب الخطة",
+      "stage": "المرحلة",
+      "promptTokens": "رموز الإدخال",
+      "completionTokens": "رموز الإخراج",
+      "cost": "التكلفة",
+      "runs": "مرات التشغيل",
+      "plan": "الخطة",
+      "estimated": "تقديري",
+      "unrecordedNote": "{count, plural, one {سؤال واحد أُجيب} other {# من الأسئلة أُجيبت}} قبل التتبع لكل مرحلة وتُحتسب دون تفصيل.",
+      "stages": {
+        "rewrite": "إعادة صياغة الاستعلام",
+        "retrieve": "تضمينات الاستعلام",
+        "rerank": "إعادة الترتيب",
+        "conflict": "كشف التعارض",
+        "generate": "إنشاء الإجابة",
+        "verifier": "التحقق من الإجابة",
+        "refiner": "تحسين الإجابة",
+        "other": "أخرى"
+      },
+      "plans": {
+        "manual": "خطة يدوية",
+        "unrecorded": "قبل تتبع الخطط",
+        "other": "أخرى"
+      }
     }
   },
   "adminObservability": {
@@ -7748,7 +7787,8 @@
       "enabled": "مفعّل",
       "disabled": "معطّل",
       "orgOverride": "تجاوز المؤسسة",
-      "envDefault": "إعداد البيئة"
+      "envDefault": "إعداد البيئة",
+      "experimental": "تجريبي"
     },
     "modal": {
       "enableTitle": "تفعيل «{label}»",
@@ -7805,7 +7845,17 @@
       "provider_fallback": "المزود الاحتياطي",
       "external_mcp_connectors": "موصلات MCP الخارجية",
       "query_rewrite_preview": "معاينة إعادة صياغة الاستعلام",
-      "org_memory": "ذاكرة المؤسسة"
+      "org_memory": "ذاكرة المؤسسة",
+      "authorization_enforcement": "فرض الصلاحيات",
+      "query_rewriting": "إعادة صياغة الاستعلام",
+      "tree_search_reasoning": "البحث الشجري",
+      "hybrid_retrieval": "البحث الهجين",
+      "context_packing": "اختيار السياق",
+      "dynamic_retrieval_routing": "استراتيجية البحث الديناميكية",
+      "grounded_answer_verification": "التحقق من الإجابة بالمصادر",
+      "conflict_detection": "كشف التعارض بين المصادر",
+      "planner_critic_refiner": "المخطط والمراجع والمحسّن",
+      "chat_tool_orchestration": "تنسيق أدوات المحادثة"
     }
   },
   "adminFailedJobs": {
@@ -8371,6 +8421,26 @@
     "history": {
       "title": "سجل التغييرات",
       "noNote": "بلا ملاحظة"
+    },
+    "stageLimits": {
+      "title": "مراحل الخطة",
+      "description": "اختر مراحل الإجابة الاختيارية المضمّنة في خطتك. لا تعمل المرحلة المستبعدة أبدًا، حتى لو فعّلها علم ميزة أو ملف RAG أو سياسة استجابة.",
+      "allowAll": "السماح بكل المراحل",
+      "stagesLegend": "المراحل المضمّنة في الخطة",
+      "save": "حفظ المراحل",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ المراحل.",
+      "readOnly": "يمكن للمالكين والمسؤولين فقط تغيير المراحل.",
+      "stages": {
+        "query_rewriting": "إعادة صياغة الاستعلام",
+        "rerank": "إعادة الترتيب",
+        "conflict_detection": "كشف التعارض بين المصادر",
+        "grounded_verification": "التحقق من الإجابة بالمصادر",
+        "planner_critic_refiner": "المخطط والمراجع والمحسّن",
+        "tree_search": "البحث الشجري",
+        "graph_rag": "البحث في الرسم البياني",
+        "chat_tool_orchestration": "تنسيق الأدوات"
+      }
     }
   },
   "adminPortability": {

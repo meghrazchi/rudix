@@ -6171,6 +6171,45 @@
       "metric9": "Échecs d’indexation",
       "metric10": "Latence moyenne",
       "metric11": "Confiance moyenne"
+    },
+    "stageCosts": {
+      "title": "Coût par étape",
+      "description": "Jetons et coût fournisseur de chaque étape du chat, et coût par question répondue selon l’offre. Les réponses annulées comptent dans le coût.",
+      "loading": "Chargement du coût par étape",
+      "forbiddenTitle": "Coût par étape indisponible",
+      "forbiddenDescription": "Seuls les propriétaires et les administrateurs peuvent voir le coût par étape.",
+      "emptyTitle": "Aucune activité de chat sur cette période",
+      "emptyDescription": "Les coûts apparaissent dès que des membres posent des questions.",
+      "totalCost": "Coût total",
+      "costPerQuestion": "Coût par question",
+      "questions": "Questions",
+      "cancelled": "Annulées",
+      "noCostReported": "Aucun fournisseur n’a indiqué de coût sur cette période.",
+      "stageTableCaption": "Jetons et coût par étape",
+      "planTableCaption": "Coût par question selon l’offre",
+      "stage": "Étape",
+      "promptTokens": "Jetons d’entrée",
+      "completionTokens": "Jetons de sortie",
+      "cost": "Coût",
+      "runs": "Exécutions",
+      "plan": "Offre",
+      "estimated": "Estimé",
+      "unrecordedNote": "{count, plural, one {# question a reçu} other {# questions ont reçu}} une réponse avant le suivi par étape et {count, plural, one {est comptée} other {sont comptées}} sans détail.",
+      "stages": {
+        "rewrite": "Reformulation de la requête",
+        "retrieve": "Embeddings de la requête",
+        "rerank": "Reclassement",
+        "conflict": "Détection des conflits",
+        "generate": "Génération de la réponse",
+        "verifier": "Vérification de la réponse",
+        "refiner": "Affinage de la réponse",
+        "other": "Autre"
+      },
+      "plans": {
+        "manual": "Offre manuelle",
+        "unrecorded": "Avant le suivi des offres",
+        "other": "Autre"
+      }
     }
   },
   "adminObservability": {
@@ -7754,7 +7793,8 @@
       "enabled": "Activé",
       "disabled": "Désactivé",
       "orgOverride": "Dérogation de l’organisation",
-      "envDefault": "Valeur de l’environnement"
+      "envDefault": "Valeur de l’environnement",
+      "experimental": "Expérimental"
     },
     "modal": {
       "enableTitle": "Activer « {label} »",
@@ -7811,7 +7851,17 @@
       "provider_fallback": "Repli de fournisseur",
       "external_mcp_connectors": "Connecteurs MCP externes",
       "query_rewrite_preview": "Aperçu de la reformulation",
-      "org_memory": "Mémoire de l’organisation"
+      "org_memory": "Mémoire de l’organisation",
+      "authorization_enforcement": "Application des autorisations",
+      "query_rewriting": "Reformulation de la requête",
+      "tree_search_reasoning": "Recherche arborescente",
+      "hybrid_retrieval": "Recherche hybride",
+      "context_packing": "Sélection du contexte",
+      "dynamic_retrieval_routing": "Stratégie de recherche dynamique",
+      "grounded_answer_verification": "Vérification de la réponse par les sources",
+      "conflict_detection": "Détection des conflits entre sources",
+      "planner_critic_refiner": "Planificateur, relecteur et affineur",
+      "chat_tool_orchestration": "Orchestration des outils du chat"
     }
   },
   "adminFailedJobs": {
@@ -8377,6 +8427,26 @@
     "history": {
       "title": "Historique des modifications",
       "noNote": "Aucune note"
+    },
+    "stageLimits": {
+      "title": "Étapes incluses dans l’offre",
+      "description": "Choisissez les étapes facultatives de réponse incluses dans votre offre. Une étape exclue ne s’exécute jamais, même si un indicateur, un profil RAG ou une politique de réponse l’active.",
+      "allowAll": "Autoriser toutes les étapes",
+      "stagesLegend": "Étapes incluses dans l’offre",
+      "save": "Enregistrer les étapes",
+      "saving": "Enregistrement…",
+      "saved": "Étapes enregistrées.",
+      "readOnly": "Seuls les propriétaires et les administrateurs peuvent modifier les étapes.",
+      "stages": {
+        "query_rewriting": "Reformulation de la requête",
+        "rerank": "Reclassement",
+        "conflict_detection": "Détection des conflits entre sources",
+        "grounded_verification": "Vérification de la réponse par les sources",
+        "planner_critic_refiner": "Planificateur, relecteur et affineur",
+        "tree_search": "Recherche arborescente",
+        "graph_rag": "Recherche dans le graphe",
+        "chat_tool_orchestration": "Orchestration des outils"
+      }
     }
   },
   "adminPortability": {

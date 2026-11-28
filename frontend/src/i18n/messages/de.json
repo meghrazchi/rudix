@@ -6171,6 +6171,45 @@
       "metric9": "Fehlgeschlagene Indizierung",
       "metric10": "Durchschnittliche Latenz",
       "metric11": "Durchschnittliches Vertrauen"
+    },
+    "stageCosts": {
+      "title": "Kosten pro Schritt",
+      "description": "Tokens und Anbieterkosten jedes Chat-Schritts sowie die Kosten pro beantworteter Frage nach Tarif. Abgebrochene Antworten zählen zu den Kosten.",
+      "loading": "Kosten pro Schritt werden geladen",
+      "forbiddenTitle": "Kosten pro Schritt nicht verfügbar",
+      "forbiddenDescription": "Nur Inhaber und Administratoren können die Kosten pro Schritt sehen.",
+      "emptyTitle": "Keine Chat-Aktivität in diesem Zeitraum",
+      "emptyDescription": "Die Kosten erscheinen, sobald Mitglieder Fragen stellen.",
+      "totalCost": "Gesamtkosten",
+      "costPerQuestion": "Kosten pro Frage",
+      "questions": "Fragen",
+      "cancelled": "Abgebrochen",
+      "noCostReported": "Kein Anbieter hat für diesen Zeitraum Kosten gemeldet.",
+      "stageTableCaption": "Tokens und Kosten pro Schritt",
+      "planTableCaption": "Kosten pro Frage nach Tarif",
+      "stage": "Schritt",
+      "promptTokens": "Prompt-Tokens",
+      "completionTokens": "Antwort-Tokens",
+      "cost": "Kosten",
+      "runs": "Durchläufe",
+      "plan": "Tarif",
+      "estimated": "Geschätzt",
+      "unrecordedNote": "{count, plural, one {# Frage wurde} other {# Fragen wurden}} vor der Erfassung pro Schritt beantwortet und ohne Aufschlüsselung gezählt.",
+      "stages": {
+        "rewrite": "Umformulierung der Anfrage",
+        "retrieve": "Anfrage-Embeddings",
+        "rerank": "Neusortierung",
+        "conflict": "Konflikterkennung",
+        "generate": "Antworterstellung",
+        "verifier": "Antwortprüfung",
+        "refiner": "Antwortüberarbeitung",
+        "other": "Sonstiges"
+      },
+      "plans": {
+        "manual": "Manueller Tarif",
+        "unrecorded": "Vor der Tarifzuordnung",
+        "other": "Sonstiges"
+      }
     }
   },
   "adminObservability": {
@@ -7754,7 +7793,8 @@
       "enabled": "Aktiviert",
       "disabled": "Deaktiviert",
       "orgOverride": "Organisationsvorgabe",
-      "envDefault": "Umgebungsstandard"
+      "envDefault": "Umgebungsstandard",
+      "experimental": "Experimentell"
     },
     "modal": {
       "enableTitle": "„{label}“ aktivieren",
@@ -7811,7 +7851,17 @@
       "provider_fallback": "Provider-Fallback",
       "external_mcp_connectors": "Externe MCP-Konnektoren",
       "query_rewrite_preview": "Vorschau der Anfrageumschreibung",
-      "org_memory": "Organisationsgedächtnis"
+      "org_memory": "Organisationsgedächtnis",
+      "authorization_enforcement": "Durchsetzung der Berechtigungen",
+      "query_rewriting": "Umformulierung der Anfrage",
+      "tree_search_reasoning": "Baumsuche",
+      "hybrid_retrieval": "Hybride Suche",
+      "context_packing": "Kontextauswahl",
+      "dynamic_retrieval_routing": "Dynamische Suchstrategie",
+      "grounded_answer_verification": "Prüfung der Antwort an den Quellen",
+      "conflict_detection": "Erkennung von Quellenkonflikten",
+      "planner_critic_refiner": "Planer, Prüfer und Überarbeitung",
+      "chat_tool_orchestration": "Werkzeugsteuerung im Chat"
     }
   },
   "adminFailedJobs": {
@@ -8377,6 +8427,26 @@
     "history": {
       "title": "Änderungsverlauf",
       "noNote": "Keine Notiz"
+    },
+    "stageLimits": {
+      "title": "Schritte im Tarif",
+      "description": "Legen Sie fest, welche optionalen Antwortschritte Ihr Tarif enthält. Ein ausgeschlossener Schritt läuft nie, auch wenn ein Feature-Flag, ein RAG-Profil oder eine Antwortrichtlinie ihn aktiviert.",
+      "allowAll": "Alle Schritte erlauben",
+      "stagesLegend": "Im Tarif enthaltene Schritte",
+      "save": "Schritte speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Schritte gespeichert.",
+      "readOnly": "Nur Inhaber und Administratoren können die Schritte ändern.",
+      "stages": {
+        "query_rewriting": "Umformulierung der Anfrage",
+        "rerank": "Neusortierung",
+        "conflict_detection": "Erkennung von Quellenkonflikten",
+        "grounded_verification": "Prüfung der Antwort an den Quellen",
+        "planner_critic_refiner": "Planer, Prüfer und Überarbeitung",
+        "tree_search": "Baumsuche",
+        "graph_rag": "Graph-Suche",
+        "chat_tool_orchestration": "Werkzeugsteuerung"
+      }
     }
   },
   "adminPortability": {

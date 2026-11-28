@@ -128,3 +128,27 @@ export async function exportUsageDashboard(
     responseType: "blob",
   });
 }
+
+// ── Stage costs (0.9.0, R09-09) ───────────────────────────────────────────────
+
+export type UsageStageCostsResponse = Served<
+  Schemas["UsageStageCostsResponse"]
+>;
+
+export type StageCostRow = Served<Schemas["StageCostRow"]>;
+
+export type PlanCostRow = Served<Schemas["PlanCostRow"]>;
+
+export type UsageStageCostsQuery = {
+  from?: string;
+  to?: string;
+};
+
+/** Per-stage chat cost and cost per question; the window is at most 90 days. */
+export async function getUsageStageCosts(
+  query: UsageStageCostsQuery = {},
+): Promise<UsageStageCostsResponse> {
+  return apiRequest<UsageStageCostsResponse>("/admin/usage/stage-costs", {
+    query,
+  });
+}

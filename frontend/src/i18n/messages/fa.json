@@ -6169,6 +6169,45 @@
       "metric9": "نمایه‌سازی ناموفق",
       "metric10": "میانگین تأخیر",
       "metric11": "میانگین اطمینان"
+    },
+    "stageCosts": {
+      "title": "هزینه هر مرحله",
+      "description": "توکن‌ها و هزینه ارائه‌دهنده در هر مرحله گفتگو، و هزینه هر پرسش پاسخ‌داده‌شده بر اساس طرح. پاسخ‌های لغوشده هم در هزینه حساب می‌شوند.",
+      "loading": "در حال بارگذاری هزینه مراحل",
+      "forbiddenTitle": "هزینه مراحل در دسترس نیست",
+      "forbiddenDescription": "فقط مالکان و مدیران می‌توانند هزینه مراحل را ببینند.",
+      "emptyTitle": "در این بازه گفتگویی انجام نشده است",
+      "emptyDescription": "هزینه‌ها پس از پرسیدن پرسش توسط اعضا نمایش داده می‌شوند.",
+      "totalCost": "هزینه کل",
+      "costPerQuestion": "هزینه هر پرسش",
+      "questions": "پرسش‌ها",
+      "cancelled": "لغوشده",
+      "noCostReported": "هیچ ارائه‌دهنده‌ای برای این بازه هزینه‌ای گزارش نکرده است.",
+      "stageTableCaption": "توکن‌ها و هزینه هر مرحله",
+      "planTableCaption": "هزینه هر پرسش بر اساس طرح",
+      "stage": "مرحله",
+      "promptTokens": "توکن‌های ورودی",
+      "completionTokens": "توکن‌های خروجی",
+      "cost": "هزینه",
+      "runs": "اجراها",
+      "plan": "طرح",
+      "estimated": "تخمینی",
+      "unrecordedNote": "{count, plural, one {# پرسش} other {# پرسش}} پیش از ثبت هزینه هر مرحله پاسخ داده شده و بدون جزئیات شمرده می‌شود.",
+      "stages": {
+        "rewrite": "بازنویسی پرسش",
+        "retrieve": "بردارهای پرسش",
+        "rerank": "رتبه‌بندی دوباره",
+        "conflict": "تشخیص تعارض",
+        "generate": "تولید پاسخ",
+        "verifier": "راستی‌آزمایی پاسخ",
+        "refiner": "اصلاح پاسخ",
+        "other": "سایر"
+      },
+      "plans": {
+        "manual": "طرح دستی",
+        "unrecorded": "پیش از ثبت طرح",
+        "other": "سایر"
+      }
     }
   },
   "adminObservability": {
@@ -7752,7 +7791,8 @@
       "enabled": "فعال",
       "disabled": "غیرفعال",
       "orgOverride": "تنظیم سازمان",
-      "envDefault": "پیش‌فرض محیط"
+      "envDefault": "پیش‌فرض محیط",
+      "experimental": "آزمایشی"
     },
     "modal": {
       "enableTitle": "فعال‌سازی «{label}»",
@@ -7809,7 +7849,17 @@
       "provider_fallback": "ارائه‌دهنده جایگزین",
       "external_mcp_connectors": "اتصال‌دهنده‌های MCP خارجی",
       "query_rewrite_preview": "پیش‌نمایش بازنویسی پرس‌وجو",
-      "org_memory": "حافظه سازمان"
+      "org_memory": "حافظه سازمان",
+      "authorization_enforcement": "اعمال مجوزها",
+      "query_rewriting": "بازنویسی پرسش",
+      "tree_search_reasoning": "جست‌وجوی درختی",
+      "hybrid_retrieval": "جست‌وجوی ترکیبی",
+      "context_packing": "انتخاب زمینه",
+      "dynamic_retrieval_routing": "راهبرد جست‌وجوی پویا",
+      "grounded_answer_verification": "راستی‌آزمایی پاسخ با منابع",
+      "conflict_detection": "تشخیص تعارض منابع",
+      "planner_critic_refiner": "برنامه‌ریز، بازبین و اصلاح‌گر",
+      "chat_tool_orchestration": "هماهنگی ابزارهای گفتگو"
     }
   },
   "adminFailedJobs": {
@@ -8375,6 +8425,26 @@
     "history": {
       "title": "تاریخچه تغییرات",
       "noNote": "بدون یادداشت"
+    },
+    "stageLimits": {
+      "title": "مراحل طرح",
+      "description": "مشخص کنید کدام مراحل اختیاری پاسخ در طرح شما هستند. مرحله حذف‌شده هرگز اجرا نمی‌شود، حتی اگر پرچم ویژگی، نمایه RAG یا سیاست پاسخ آن را روشن کند.",
+      "allowAll": "اجازه همه مراحل",
+      "stagesLegend": "مراحل موجود در طرح",
+      "save": "ذخیره مراحل",
+      "saving": "در حال ذخیره…",
+      "saved": "مراحل ذخیره شد.",
+      "readOnly": "فقط مالکان و مدیران می‌توانند مراحل را تغییر دهند.",
+      "stages": {
+        "query_rewriting": "بازنویسی پرسش",
+        "rerank": "رتبه‌بندی دوباره",
+        "conflict_detection": "تشخیص تعارض منابع",
+        "grounded_verification": "راستی‌آزمایی پاسخ با منابع",
+        "planner_critic_refiner": "برنامه‌ریز، بازبین و اصلاح‌گر",
+        "tree_search": "جست‌وجوی درختی",
+        "graph_rag": "جست‌وجو در گراف",
+        "chat_tool_orchestration": "هماهنگی ابزارها"
+      }
     }
   },
   "adminPortability": {

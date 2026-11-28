@@ -10,6 +10,7 @@ import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
 import {
   ALL_FLAG_NAMES,
+  EXPERIMENTAL_FLAGS,
   clearAdminFeatureFlag,
   listAdminFeatureFlags,
   setAdminFeatureFlag,
@@ -52,6 +53,23 @@ function SourceBadge({ hasOverride }: { hasOverride: boolean }) {
   );
 }
 
+type Translator = ReturnType<typeof useTranslations<"adminFeatureFlags">>;
+
+/** The translated label, or the flag name for a flag the UI has no string for yet. */
+function flagLabel(t: Translator, name: string): string {
+  return t.has(`flags.${name}`) ? t(`flags.${name}`) : name;
+}
+
+/** Every flag the server returns: known flags in their usual order, then any others. */
+function orderedFlagNames(flags: FeatureFlagDetail[]): string[] {
+  const names = new Set(flags.map((flag) => flag.name));
+  const known: string[] = ALL_FLAG_NAMES.filter((name) => names.has(name));
+  const rest = flags
+    .map((flag) => flag.name)
+    .filter((name) => !known.includes(name));
+  return [...known, ...rest];
+}
+
 type OverrideModalState = {
   flag: FeatureFlagDetail;
   pendingEnabled: boolean;
@@ -70,7 +88,7 @@ function OverrideModal({
 }) {
   const t = useTranslations("adminFeatureFlags");
   const [reason, setReason] = useState(state.flag.override_reason ?? "");
-  const label = t(`flags.${state.flag.name}`);
+  const label = flagLabel(t, state.flag.name);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -265,10 +283,10 @@ export function AdminFeatureFlagsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ece9f8]">
-            {ALL_FLAG_NAMES.map((name) => {
+            {orderedFlagNames(data?.flags ?? []).map((name) => {
               const flag = flagMap.get(name);
               if (!flag) return null;
-              const label = t(`flags.${name}`);
+              const label = flagLabel(t, name);
               const isMutating =
                 (setMutation.isPending &&
                   setMutation.variables?.flagName === name) ||
@@ -278,6 +296,11 @@ export function AdminFeatureFlagsPage() {
                 <tr key={name} className="hover:bg-[#f9f8fe]">
                   <td className="px-4 py-3 font-medium text-[#2a2640]">
                     <span>{label}</span>
+                    {EXPERIMENTAL_FLAGS.has(name) ? (
+                      <span className="ms-2 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-violet-800 uppercase">
+                        {t("badges.experimental")}
+                      </span>
+                    ) : null}
                     <span className="ms-2 font-mono text-[11px] text-[#9893c4]">
                       {name}
                     </span>

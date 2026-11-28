@@ -6044,6 +6044,45 @@
       "metric9": "Failed indexing",
       "metric10": "Average latency",
       "metric11": "Average confidence"
+    },
+    "stageCosts": {
+      "title": "Cost per stage",
+      "description": "Tokens and provider cost of each chat stage, and the cost per answered question by plan. Cancelled answers count towards the cost.",
+      "loading": "Loading stage costs",
+      "forbiddenTitle": "Stage costs unavailable",
+      "forbiddenDescription": "Only owners and admins can view stage costs.",
+      "emptyTitle": "No chat activity in this range",
+      "emptyDescription": "Stage costs appear once members ask questions.",
+      "totalCost": "Total cost",
+      "costPerQuestion": "Cost per question",
+      "questions": "Questions",
+      "cancelled": "Cancelled",
+      "noCostReported": "No provider reported a cost for this range.",
+      "stageTableCaption": "Tokens and cost per stage",
+      "planTableCaption": "Cost per question by plan",
+      "stage": "Stage",
+      "promptTokens": "Prompt tokens",
+      "completionTokens": "Completion tokens",
+      "cost": "Cost",
+      "runs": "Runs",
+      "plan": "Plan",
+      "estimated": "Estimated",
+      "unrecordedNote": "{count, plural, one {# question was} other {# questions were}} answered before per-stage tracking and are counted without a breakdown.",
+      "stages": {
+        "rewrite": "Query rewriting",
+        "retrieve": "Query embeddings",
+        "rerank": "Reranking",
+        "conflict": "Conflict detection",
+        "generate": "Answer generation",
+        "verifier": "Answer verification",
+        "refiner": "Answer refinement",
+        "other": "Other"
+      },
+      "plans": {
+        "manual": "Manual plan",
+        "unrecorded": "Before plan tracking",
+        "other": "Other"
+      }
     }
   },
   "adminObservability": {
@@ -7627,7 +7666,8 @@
       "enabled": "Enabled",
       "disabled": "Disabled",
       "orgOverride": "Org override",
-      "envDefault": "Env default"
+      "envDefault": "Env default",
+      "experimental": "Experimental"
     },
     "modal": {
       "enableTitle": "Enable \"{label}\"",
@@ -7684,7 +7724,17 @@
       "provider_fallback": "Provider fallback",
       "external_mcp_connectors": "External MCP connectors",
       "query_rewrite_preview": "Query rewrite preview",
-      "org_memory": "Organization memory"
+      "org_memory": "Organization memory",
+      "authorization_enforcement": "Authorization enforcement",
+      "query_rewriting": "Query rewriting",
+      "tree_search_reasoning": "Tree-search reasoning",
+      "hybrid_retrieval": "Hybrid retrieval",
+      "context_packing": "Context packing",
+      "dynamic_retrieval_routing": "Dynamic retrieval routing",
+      "grounded_answer_verification": "Grounded answer verification",
+      "conflict_detection": "Source conflict detection",
+      "planner_critic_refiner": "Planner, critic and refiner",
+      "chat_tool_orchestration": "Chat tool orchestration"
     }
   },
   "adminFailedJobs": {
@@ -8250,6 +8300,26 @@
     "history": {
       "title": "Change history",
       "noNote": "No note"
+    },
+    "stageLimits": {
+      "title": "Plan stage limits",
+      "description": "Choose which optional answer stages your plan includes. An excluded stage never runs, even when a feature flag, RAG profile, or response policy turns it on.",
+      "allowAll": "Allow every stage",
+      "stagesLegend": "Stages included in the plan",
+      "save": "Save stage limits",
+      "saving": "Saving…",
+      "saved": "Stage limits saved.",
+      "readOnly": "Only owners and admins can change stage limits.",
+      "stages": {
+        "query_rewriting": "Query rewriting",
+        "rerank": "Reranking",
+        "conflict_detection": "Source conflict detection",
+        "grounded_verification": "Grounded answer verification",
+        "planner_critic_refiner": "Planner, critic and refiner",
+        "tree_search": "Tree-search reasoning",
+        "graph_rag": "Graph retrieval",
+        "chat_tool_orchestration": "Tool orchestration"
+      }
     }
   },
   "adminPortability": {
