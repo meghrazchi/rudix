@@ -312,199 +312,6 @@
         }
       }
     },
-    "/api/v1/auth/sso/discover": {
-      "post": {
-        "tags": ["auth"],
-        "summary": "Sso Discover",
-        "description": "Return SSO redirect URL for a given email address, or indicate no SSO is configured.",
-        "operationId": "sso_discover_api_v1_auth_sso_discover_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SSODiscoverRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SSODiscoverResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/initiate": {
-      "get": {
-        "tags": ["auth"],
-        "summary": "Sso Initiate",
-        "description": "Redirect user to the IdP for authentication.",
-        "operationId": "sso_initiate_api_v1_auth_sso__organization_id__initiate_get",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          },
-          {
-            "name": "next",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "/dashboard",
-              "title": "Next"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/callback": {
-      "post": {
-        "tags": ["auth"],
-        "summary": "Sso Callback",
-        "description": "Accept a SAML Response POST from the IdP, validate, provision user, and issue tokens.\nRelayState carries the post-login redirect path encoded as base64.",
-        "operationId": "sso_callback_api_v1_auth_sso__organization_id__callback_post",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/metadata": {
-      "get": {
-        "tags": ["auth"],
-        "summary": "Sso Sp Metadata",
-        "description": "Return SP SAML metadata XML for the given organization.",
-        "operationId": "sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/scim/v2/ServiceProviderConfig": {
-      "get": {
-        "tags": ["scim"],
-        "summary": "Service Provider Config",
-        "operationId": "service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/scim/v2/Users": {
       "get": {
         "tags": ["scim"],
@@ -757,7 +564,7 @@
       "patch": {
         "tags": ["scim"],
         "summary": "Patch User",
-        "description": "Handle SCIM PATCH \u2014 supports active toggle and displayName updates.",
+        "description": "RFC 7644 PATCH: add, replace, remove on the supported User paths.",
         "operationId": "patch_user_api_v1_scim_v2_Users__scim_id__patch",
         "parameters": [
           {
@@ -820,7 +627,7 @@
       "delete": {
         "tags": ["scim"],
         "summary": "Delete User",
-        "description": "SCIM DELETE \u2014 deactivates user and removes org membership.",
+        "description": "SCIM DELETE: deactivates the user, removes the membership, revokes sessions.",
         "operationId": "delete_user_api_v1_scim_v2_Users__scim_id__delete",
         "parameters": [
           {
@@ -1629,6 +1436,408 @@
                 "schema": {
                   "$ref": "#/components/schemas/MfaErrorResponse"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/discover": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Sso Discover",
+        "description": "Return SSO redirect URL for a given email address, or indicate no SSO is configured.",
+        "operationId": "sso_discover_api_v1_auth_sso_discover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SSODiscoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SSODiscoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/initiate": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Sso Initiate",
+        "description": "Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.",
+        "operationId": "sso_initiate_api_v1_auth_sso__organization_id__initiate_get",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          },
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "/dashboard",
+              "title": "Next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/callback": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Sso Callback",
+        "description": "Accept a SAML Response POST from the IdP, validate it, and open an SSO session.\n\nBrowsers (form POST) are redirected to the frontend callback page, which reads the\nsession through the refresh cookie; API clients get the session as JSON.",
+        "operationId": "sso_callback_api_v1_auth_sso__organization_id__callback_post",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/metadata": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Sso Sp Metadata",
+        "description": "Return SP SAML metadata XML for the given organization.",
+        "operationId": "sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ServiceProviderConfig": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Service Provider Config",
+        "operationId": "service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ResourceTypes": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Resource Types",
+        "operationId": "resource_types_api_v1_scim_v2_ResourceTypes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ResourceTypes/{resource_type}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Resource Type",
+        "operationId": "resource_type_api_v1_scim_v2_ResourceTypes__resource_type__get",
+        "parameters": [
+          {
+            "name": "resource_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Schemas": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Schemas",
+        "operationId": "schemas_api_v1_scim_v2_Schemas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Schemas/{schema_id}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Schema",
+        "operationId": "schema_api_v1_scim_v2_Schemas__schema_id__get",
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schema Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Groups": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "List Groups",
+        "operationId": "list_groups_api_v1_scim_v2_Groups_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Groups/{group_id}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Get Group",
+        "operationId": "get_group_api_v1_scim_v2_Groups__group_id__get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -64314,6 +64523,22 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "certificate_status": {
+            "type": "string",
+            "enum": ["missing", "configured", "invalid"],
+            "title": "Certificate Status",
+            "default": "missing"
+          },
+          "certificate_count": {
+            "type": "integer",
+            "title": "Certificate Count",
+            "default": 0
+          },
+          "signature_required": {
+            "type": "boolean",
+            "title": "Signature Required",
+            "default": true
           }
         },
         "type": "object",

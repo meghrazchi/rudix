@@ -146,6 +146,13 @@ describe("AdminSCIMPage", () => {
     });
   });
 
+  it("describes the supported provisioning operations", async () => {
+    renderPage();
+    const note = await screen.findByTestId("scim-support-note");
+    expect(note.textContent).toContain("Supported provisioning");
+    expect(note.textContent).toContain("Groups are not supported");
+  });
+
   it("shows 'Not configured' when SCIM is not set up", async () => {
     renderPage();
     await waitFor(() => {

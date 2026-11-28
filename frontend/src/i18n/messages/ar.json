@@ -7534,13 +7534,15 @@
       "idpMetadataXml": "XML لبيانات IdP الوصفية",
       "idpSsoUrlOptional": "عنوان SSO لموفر الهوية (اختياري)",
       "idpEntityIdOptional": "معرّف كيان IdP (اختياري)",
-      "changeNoteOptional": "ملاحظة التغيير (اختياري)"
+      "changeNoteOptional": "ملاحظة التغيير (اختياري)",
+      "idpCertificateOptional": "شهادة توقيع موفر الهوية (اختياري)"
     },
     "hints": {
       "emailDomain": "مثال: company.com",
       "metadataUrl": "عنوان نقطة نهاية XML لبيانات SAML الوصفية لدى موفر الهوية",
       "metadataXml": "الصق محتوى XML الكامل من موفر الهوية",
-      "overrideMetadata": "يتجاوز القيمة المستخرجة من البيانات الوصفية"
+      "overrideMetadata": "يتجاوز القيمة المستخرجة من البيانات الوصفية",
+      "idpCertificate": "شهادات PEM أو base64 من موفر الهوية. الصق أكثر من شهادة أثناء التدوير. اتركه فارغًا للاحتفاظ بالشهادة الحالية."
     },
     "form": {
       "enableSso": "تفعيل SSO لهذا النطاق (سيُعاد توجيه المستخدمين إلى موفر الهوية)",
@@ -7571,6 +7573,14 @@
       "saveFailed": "تعذر حفظ إعدادات SSO.",
       "removeFailed": "تعذر إزالة إعدادات SSO.",
       "testFailed": "فشل اختبار الاتصال."
+    },
+    "certificate": {
+      "label": "شهادة التوقيع",
+      "configured": "{count, plural, one {شهادة واحدة مهيأة} other {# شهادات مهيأة}}",
+      "missing": "غير موجودة",
+      "invalid": "تعذرت قراءتها",
+      "missingGuidance": "يُرفض تسجيل الدخول عبر SSO حتى تتم تهيئة شهادة توقيع. استورد بيانات موفر الهوية (XML) أو الصق الشهادة ثم احفظ.",
+      "errorGuidance": "إذا رأى المستخدمون «تعذر قبول رد تسجيل الدخول»، فالسبب مسجل في سجل التدقيق (auth.sso.callback.failed)."
     }
   },
   "adminScim": {
@@ -7646,6 +7656,10 @@
       "permissionRequired": "يمكن لمالكي المؤسسة والمشرفين فقط الوصول إلى توفير SCIM.",
       "loadFailed": "تعذر تحميل إعدادات SCIM.",
       "ownerOnly": "يمكن للمالكين فقط إعداد SCIM."
+    },
+    "support": {
+      "title": "التزويد المدعوم",
+      "body": "المستخدمون: الإنشاء والتحديث والتعطيل والحذف. عوامل التصفية: userName وexternalId وemails. تعطيل المستخدم ينهي جميع جلساته. المجموعات غير مدعومة."
     }
   },
   "adminSystemHealth": {

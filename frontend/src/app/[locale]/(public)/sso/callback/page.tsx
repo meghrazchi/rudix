@@ -5,7 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { refreshAccessToken } from "@/lib/api/request";
 import { resolveAuthenticatedNavigationTarget } from "@/lib/app-routes";
+import type { AuthenticatedSession } from "@/lib/auth-session";
+import { readLegacySessionParams, safeNextPath } from "@/lib/sso-callback";
 import { useAuthSession } from "@/lib/use-auth-session";
 
 type CallbackStatus =
@@ -22,85 +25,62 @@ export default function SSOCallbackPage() {
   );
 }
 
+const EXCHANGE_FAILED_MESSAGE =
+  "We could not complete your SSO sign-in. Please try again or contact your administrator.";
+
 function SSOCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setAuthenticatedSession } = useAuthSession();
   const ran = useRef(false);
 
-  const accessToken = searchParams.get("access_token");
-  const userId = searchParams.get("user_id");
-  const email = searchParams.get("email");
-  const role = searchParams.get("role");
-  const organizationId = searchParams.get("organization_id");
-  const organizationName = searchParams.get("organization_name");
-  const next = searchParams.get("next") || "/dashboard";
-  const missingToken = !accessToken || !userId || !email;
-  const initialState = missingToken
-    ? {
-        status: "error_missing_token" as CallbackStatus,
-        message:
-          "SSO authentication did not return the expected session data. Please try again or contact your administrator.",
-      }
-    : { status: "loading" as CallbackStatus, message: null as string | null };
-
-  const [status, setStatus] = useState<CallbackStatus>(initialState.status);
-  const [message, setMessage] = useState<string | null>(initialState.message);
+  // 0.9.0 (R09-10): `next` is accepted only as a relative in-app path.
+  const next = safeNextPath(searchParams.get("next"));
+  const [status, setStatus] = useState<CallbackStatus>("loading");
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
 
-    if (missingToken) {
+    const finish = (session: AuthenticatedSession) => {
+      setAuthenticatedSession(session);
+      // Drop any session data from the URL and the history entry.
+      window.history.replaceState(null, "", window.location.pathname);
+      router.replace(resolveAuthenticatedNavigationTarget(next, session));
+    };
+    const fail = (nextStatus: CallbackStatus, nextMessage: string) => {
+      setStatus(nextStatus);
+      setMessage(nextMessage);
+    };
+
+    // Legacy redirect (SSO_CALLBACK_TOKEN_IN_URL=true): the session is in the query.
+    const legacySession = readLegacySessionParams(searchParams);
+    if (legacySession) {
+      try {
+        finish(legacySession);
+      } catch {
+        fail("error_exchange", EXCHANGE_FAILED_MESSAGE);
+      }
       return;
     }
 
-    try {
-      setAuthenticatedSession({
-        userId,
-        email,
-        role: (role as "owner" | "admin" | "member" | "viewer") || "member",
-        organizationId,
-        organizationName,
-        accessToken,
-        refreshToken: null,
+    // Default: the callback set the refresh cookie; the coordinator restores the session.
+    void refreshAccessToken({ trigger: "startup" })
+      .then((session) => {
+        if (session) {
+          finish(session);
+          return;
+        }
+        fail(
+          "error_missing_token",
+          "SSO authentication did not return the expected session data. Please try again or contact your administrator.",
+        );
+      })
+      .catch(() => {
+        fail("error_exchange", EXCHANGE_FAILED_MESSAGE);
       });
-      // The token now lives in memory only (R07-09); drop it from the URL
-      // and the history entry before navigating away.
-      window.history.replaceState(null, "", window.location.pathname);
-      router.replace(
-        resolveAuthenticatedNavigationTarget(next, {
-          userId,
-          email,
-          role: (role as "owner" | "admin" | "member" | "viewer") || "member",
-          organizationId,
-          organizationName,
-          accessToken,
-          refreshToken: null,
-        }),
-      );
-    } catch {
-      // One-time init effect; error state update is unavoidable here.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStatus("error_exchange");
-      setMessage(
-        "An unexpected error occurred while establishing your session. Please try again.",
-      );
-    }
-  }, [
-    accessToken,
-    userId,
-    email,
-    missingToken,
-    role,
-    organizationId,
-    organizationName,
-    next,
-    router,
-    setAuthenticatedSession,
-    setMessage,
-    setStatus,
-  ]);
+  }, [next, router, searchParams, setAuthenticatedSession]);
 
   return <SSOCallbackShell status={status} message={message} />;
 }

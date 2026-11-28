@@ -7540,13 +7540,15 @@
       "idpMetadataXml": "XML des métadonnées IdP",
       "idpSsoUrlOptional": "URL SSO IdP (facultatif)",
       "idpEntityIdOptional": "ID d’entité IdP (facultatif)",
-      "changeNoteOptional": "Note de modification (facultatif)"
+      "changeNoteOptional": "Note de modification (facultatif)",
+      "idpCertificateOptional": "Certificat de signature de l’IdP (facultatif)"
     },
     "hints": {
       "emailDomain": "p. ex. company.com",
       "metadataUrl": "URL du point d’accès XML des métadonnées SAML de votre IdP",
       "metadataXml": "Collez le contenu XML complet de votre IdP",
-      "overrideMetadata": "Remplace la valeur extraite des métadonnées"
+      "overrideMetadata": "Remplace la valeur extraite des métadonnées",
+      "idpCertificate": "Certificats PEM ou base64 de votre IdP. Collez-en plusieurs pendant une rotation. Laissez vide pour conserver le certificat actuel."
     },
     "form": {
       "enableSso": "Activer le SSO pour ce domaine (les utilisateurs seront redirigés vers votre IdP)",
@@ -7577,6 +7579,14 @@
       "saveFailed": "Impossible d’enregistrer la configuration SSO.",
       "removeFailed": "Impossible de supprimer la configuration SSO.",
       "testFailed": "Le test de connexion a échoué."
+    },
+    "certificate": {
+      "label": "Certificat de signature",
+      "configured": "{count, plural, one {# certificat configuré} other {# certificats configurés}}",
+      "missing": "manquant",
+      "invalid": "illisible",
+      "missingGuidance": "La connexion SSO est refusée tant qu’aucun certificat de signature n’est configuré. Importez les métadonnées de l’IdP (XML) ou collez le certificat, puis enregistrez.",
+      "errorGuidance": "Si les utilisateurs voient « La réponse de connexion n’a pas pu être acceptée », la raison est consignée dans le journal d’audit (auth.sso.callback.failed)."
     }
   },
   "adminScim": {
@@ -7652,6 +7662,10 @@
       "permissionRequired": "Seuls les propriétaires et administrateurs peuvent accéder au provisionnement SCIM.",
       "loadFailed": "Impossible de charger la configuration SCIM.",
       "ownerOnly": "Seuls les propriétaires peuvent configurer SCIM."
+    },
+    "support": {
+      "title": "Provisionnement pris en charge",
+      "body": "Utilisateurs : création, mise à jour, désactivation et suppression. Filtres : userName, externalId et emails. La désactivation déconnecte l’utilisateur partout. Les groupes ne sont pas pris en charge."
     }
   },
   "adminSystemHealth": {

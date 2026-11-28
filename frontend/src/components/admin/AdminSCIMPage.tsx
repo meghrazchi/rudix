@@ -193,6 +193,14 @@ export function AdminSCIMPage() {
         <p className="mt-1 text-sm text-[#68647b]">{t("description")}</p>
       </div>
 
+      <div
+        data-testid="scim-support-note"
+        className="rounded-lg border border-[#d7d4e8] bg-[#f8f7fd] px-4 py-3 text-sm text-[#3d3a52]"
+      >
+        <p className="font-semibold">{t("support.title")}</p>
+        <p className="mt-1">{t("support.body")}</p>
+      </div>
+
       {actionError ? (
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {actionError}

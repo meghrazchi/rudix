@@ -83,6 +83,9 @@ const SAMPLE_CONFIG: SSOConfig = {
   last_test_result: null,
   created_at: "2026-06-05T00:00:00Z",
   updated_at: "2026-06-05T00:00:00Z",
+  certificate_status: "configured",
+  certificate_count: 1,
+  signature_required: true,
 };
 
 const TEST_SUCCESS: TestConnectionResponse = {
@@ -258,5 +261,72 @@ describe("AdminSSOPage", () => {
     expect(screen.getByRole("radio", { name: /metadata url/i })).toBeChecked();
     // XML radio exists and is not checked
     expect(screen.getByRole("radio", { name: /paste xml/i })).not.toBeChecked();
+  });
+
+  it("shows the configured certificate count", async () => {
+    mockApi.getSSOConfig.mockResolvedValue({
+      ...SAMPLE_CONFIG,
+      certificate_status: "configured",
+      certificate_count: 2,
+    });
+    renderPage();
+    const status = await screen.findByTestId("sso-certificate-status");
+    expect(status.textContent).toContain("2 certificates configured");
+    expect(status.textContent).not.toContain("SSO sign-in is refused");
+  });
+
+  it("warns when the certificate is missing or unreadable", async () => {
+    mockApi.getSSOConfig.mockResolvedValue({
+      ...SAMPLE_CONFIG,
+      certificate_status: "invalid",
+      certificate_count: 0,
+    });
+    renderPage();
+    const status = await screen.findByTestId("sso-certificate-status");
+    expect(status.textContent).toContain("could not be read");
+    expect(status.textContent).toContain("SSO sign-in is refused");
+    expect(status.textContent).toContain("auth.sso.callback.failed");
+  });
+
+  it("shows missing when the server reports no certificate", async () => {
+    mockApi.getSSOConfig.mockResolvedValue({
+      ...SAMPLE_CONFIG,
+      certificate_status: "missing",
+      certificate_count: 0,
+      signature_required: false,
+    });
+    renderPage();
+    const status = await screen.findByTestId("sso-certificate-status");
+    expect(status.textContent).toContain("missing");
+    expect(status.textContent).not.toContain("SSO sign-in is refused");
+  });
+
+  it("sends a pasted certificate and omits an empty one", async () => {
+    mockApi.getSSOConfig.mockResolvedValue(SAMPLE_CONFIG);
+    mockApi.upsertSSOConfig.mockResolvedValue(SAMPLE_CONFIG);
+    renderPage();
+    await waitFor(() => screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Save Configuration"));
+    await waitFor(() => expect(mockApi.upsertSSOConfig).toHaveBeenCalledOnce());
+    expect(mockApi.upsertSSOConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ idp_certificate: null }),
+    );
+
+    await waitFor(() => screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.change(
+      screen.getByPlaceholderText("-----BEGIN CERTIFICATE-----"),
+      { target: { value: " -----BEGIN CERTIFICATE-----\nMIIB\n " } },
+    );
+    fireEvent.click(screen.getByText("Save Configuration"));
+    await waitFor(() =>
+      expect(mockApi.upsertSSOConfig).toHaveBeenCalledTimes(2),
+    );
+    expect(mockApi.upsertSSOConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        idp_certificate: "-----BEGIN CERTIFICATE-----\nMIIB",
+      }),
+    );
   });
 });

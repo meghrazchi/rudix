@@ -7413,13 +7413,15 @@
       "idpMetadataXml": "IdP Metadata XML",
       "idpSsoUrlOptional": "IdP SSO URL (optional)",
       "idpEntityIdOptional": "IdP Entity ID (optional)",
-      "changeNoteOptional": "Change Note (optional)"
+      "changeNoteOptional": "Change Note (optional)",
+      "idpCertificateOptional": "IdP signing certificate (optional)"
     },
     "hints": {
       "emailDomain": "e.g. company.com",
       "metadataUrl": "URL to your IdP's SAML metadata XML endpoint",
       "metadataXml": "Paste the full XML content from your IdP",
-      "overrideMetadata": "Override parsed from metadata"
+      "overrideMetadata": "Override parsed from metadata",
+      "idpCertificate": "PEM or base64 certificates from your IdP. Paste several during a rotation. Leave empty to keep the current certificate."
     },
     "form": {
       "enableSso": "Enable SSO for this domain (users will be redirected to your IdP)",
@@ -7450,6 +7452,14 @@
       "saveFailed": "Failed to save SSO configuration.",
       "removeFailed": "Failed to remove SSO configuration.",
       "testFailed": "Connection test failed."
+    },
+    "certificate": {
+      "label": "Signing certificate",
+      "configured": "{count, plural, one {# certificate configured} other {# certificates configured}}",
+      "missing": "missing",
+      "invalid": "could not be read",
+      "missingGuidance": "SSO sign-in is refused until a signing certificate is configured. Import your IdP metadata (XML) or paste the certificate, then save.",
+      "errorGuidance": "If users see “The sign-in response could not be accepted”, the reason is recorded in the audit log (auth.sso.callback.failed)."
     }
   },
   "adminScim": {
@@ -7525,6 +7535,10 @@
       "permissionRequired": "Only organization owners and administrators can access SCIM provisioning.",
       "loadFailed": "Failed to load SCIM configuration.",
       "ownerOnly": "Only owners can configure SCIM provisioning."
+    },
+    "support": {
+      "title": "Supported provisioning",
+      "body": "Users: create, update, deactivate, and delete. Filters: userName, externalId, and emails. Deactivating a user signs them out everywhere. Groups are not supported."
     }
   },
   "adminSystemHealth": {

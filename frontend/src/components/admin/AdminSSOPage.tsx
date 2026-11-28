@@ -22,6 +22,7 @@ import { useAuthSession } from "@/lib/use-auth-session";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { CertificateStatus } from "@/components/admin/SSOCertificateStatus";
 
 type InputMode = "url" | "xml";
 
@@ -33,6 +34,7 @@ type Draft = {
   idp_metadata_xml: string;
   idp_sso_url: string;
   idp_entity_id: string;
+  idp_certificate: string;
   change_note: string;
   input_mode: InputMode;
 };
@@ -45,6 +47,7 @@ const EMPTY_DRAFT: Draft = {
   idp_metadata_xml: "",
   idp_sso_url: "",
   idp_entity_id: "",
+  idp_certificate: "",
   change_note: "",
   input_mode: "url",
 };
@@ -58,6 +61,8 @@ function configToDraft(config: SSOConfig): Draft {
     idp_metadata_xml: "",
     idp_sso_url: config.idp_sso_url ?? "",
     idp_entity_id: config.idp_entity_id ?? "",
+    // The stored certificate is never sent back; empty keeps it on save.
+    idp_certificate: "",
     change_note: "",
     input_mode: config.idp_metadata_url ? "url" : "xml",
   };
@@ -202,6 +207,7 @@ export function AdminSSOPage() {
         draft.input_mode === "xml" ? trimOrNull(draft.idp_metadata_xml) : null,
       idp_sso_url: trimOrNull(draft.idp_sso_url),
       idp_entity_id: trimOrNull(draft.idp_entity_id),
+      idp_certificate: trimOrNull(draft.idp_certificate),
       change_note: trimOrNull(draft.change_note),
     };
     upsertMutation.mutate(payload);
@@ -304,6 +310,8 @@ function SSOConfigReadView({
           </div>
         ) : null}
       </div>
+
+      <CertificateStatus config={config} />
 
       <ReadField
         label={t("fields.spEntityId")}
@@ -560,6 +568,20 @@ function SSOConfigForm({
           />
         </FormField>
       </div>
+
+      <FormField
+        label={t("fields.idpCertificateOptional")}
+        hint={t("hints.idpCertificate")}
+      >
+        <textarea
+          disabled={!isOwner || isBusy}
+          value={draft.idp_certificate}
+          onChange={(e) => onFieldChange("idp_certificate", e.target.value)}
+          rows={4}
+          placeholder={"-----BEGIN CERTIFICATE-----"}
+          className="w-full resize-y rounded-lg border border-[#d2cee6] px-3 py-2 font-mono text-xs disabled:opacity-50"
+        />
+      </FormField>
 
       <FormField label={t("fields.changeNoteOptional")}>
         <input

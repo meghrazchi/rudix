@@ -7540,13 +7540,15 @@
       "idpMetadataXml": "IdP-Metadaten-XML",
       "idpSsoUrlOptional": "IdP-SSO-URL (optional)",
       "idpEntityIdOptional": "IdP-Entitäts-ID (optional)",
-      "changeNoteOptional": "Änderungsnotiz (optional)"
+      "changeNoteOptional": "Änderungsnotiz (optional)",
+      "idpCertificateOptional": "IdP-Signaturzertifikat (optional)"
     },
     "hints": {
       "emailDomain": "z. B. company.com",
       "metadataUrl": "URL zum SAML-Metadaten-XML-Endpunkt Ihres IdP",
       "metadataXml": "Fügen Sie den vollständigen XML-Inhalt Ihres IdP ein",
-      "overrideMetadata": "Aus Metadaten gelesenen Wert überschreiben"
+      "overrideMetadata": "Aus Metadaten gelesenen Wert überschreiben",
+      "idpCertificate": "PEM- oder Base64-Zertifikate Ihres IdP. Während eines Zertifikatswechsels mehrere einfügen. Leer lassen, um das aktuelle Zertifikat zu behalten."
     },
     "form": {
       "enableSso": "SSO für diese Domain aktivieren (Benutzer werden zum IdP weitergeleitet)",
@@ -7577,6 +7579,14 @@
       "saveFailed": "SSO-Konfiguration konnte nicht gespeichert werden.",
       "removeFailed": "SSO-Konfiguration konnte nicht entfernt werden.",
       "testFailed": "Verbindungstest fehlgeschlagen."
+    },
+    "certificate": {
+      "label": "Signaturzertifikat",
+      "configured": "{count, plural, one {# Zertifikat konfiguriert} other {# Zertifikate konfiguriert}}",
+      "missing": "fehlt",
+      "invalid": "konnte nicht gelesen werden",
+      "missingGuidance": "SSO-Anmeldungen werden abgelehnt, bis ein Signaturzertifikat konfiguriert ist. Importieren Sie die IdP-Metadaten (XML) oder fügen Sie das Zertifikat ein und speichern Sie.",
+      "errorGuidance": "Wenn Benutzer „Die Anmeldeantwort konnte nicht akzeptiert werden“ sehen, steht der Grund im Audit-Log (auth.sso.callback.failed)."
     }
   },
   "adminScim": {
@@ -7652,6 +7662,10 @@
       "permissionRequired": "Nur Organisationsinhaber und Administratoren können auf die SCIM-Bereitstellung zugreifen.",
       "loadFailed": "SCIM-Konfiguration konnte nicht geladen werden.",
       "ownerOnly": "Nur Inhaber können die SCIM-Bereitstellung konfigurieren."
+    },
+    "support": {
+      "title": "Unterstützte Bereitstellung",
+      "body": "Benutzer: anlegen, aktualisieren, deaktivieren und löschen. Filter: userName, externalId und emails. Beim Deaktivieren wird der Benutzer überall abgemeldet. Gruppen werden nicht unterstützt."
     }
   },
   "adminSystemHealth": {
