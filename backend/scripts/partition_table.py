@@ -23,7 +23,8 @@ drop-legacy (R10-02) is a dry run: it prints every check with its result (counts
 the exact SQL. It drops the legacy table only when --confirm repeats the legacy name exactly
 and every check passes again under the lock. Take a backup first; a drop cannot be undone
 (docs/runbooks/BACKUP_AND_RESTORE.md). Exit codes: 0 dropped or clean dry run, 1 a check
-failed, 2 usage (including a --confirm that does not match).
+failed or the database refused (lock_timeout, for example; nothing dropped), 2 usage
+(including a --confirm that does not match).
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.core.config import settings
@@ -237,16 +239,26 @@ async def _run(args: argparse.Namespace) -> int:
             print(f"swapped: {args.table} is partitioned; old table kept as {legacy}")
             return 0
         if args.command == "drop-legacy":
-            report = await drop_legacy(
-                engine,
-                args.table,
-                args.legacy,
-                confirm=args.confirm,
-                now=now,
-                min_age_days=args.min_age_days,
-                stat_interval_seconds=args.stat_interval_seconds,
-                lock_timeout=args.lock_timeout,
-            )
+            try:
+                report = await drop_legacy(
+                    engine,
+                    args.table,
+                    args.legacy,
+                    confirm=args.confirm,
+                    now=now,
+                    min_age_days=args.min_age_days,
+                    stat_interval_seconds=args.stat_interval_seconds,
+                    lock_timeout=args.lock_timeout,
+                )
+            except DBAPIError as exc:
+                # For example lock_timeout (55P03) or a dependency RESTRICT refuses: the
+                # transaction rolled back. Only the error class and SQLSTATE are printed.
+                sqlstate = getattr(exc.orig, "sqlstate", None) or "unknown"
+                print(
+                    f"ERROR: {type(exc.orig).__name__} (SQLSTATE {sqlstate}); nothing was dropped",
+                    file=sys.stderr,
+                )
+                return 1
             return _print_legacy_report(report)
         other = args.against or shadow_name(args.table)
         mismatches = await verify(engine, args.table, other)

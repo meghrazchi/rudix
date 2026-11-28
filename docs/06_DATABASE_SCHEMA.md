@@ -939,7 +939,9 @@ automatically and no migration does it.
    runs the checks again under that lock, and runs `DROP TABLE ... RESTRICT` in the same
    transaction. It logs `partition.legacy.dropped` with the two table names.
 
-Exit codes: 0 dropped or a clean dry run, 1 a check failed (nothing dropped), 2 usage.
+Exit codes: 0 dropped or a clean dry run, 1 a check failed or the database refused (for
+example `lock_timeout` expired while another session held the legacy table: it prints the
+error class and SQLSTATE, the transaction rolls back, and nothing is dropped), 2 usage.
 
 | Check | Passes when |
 |---|---|
@@ -962,7 +964,8 @@ large table (they read both tables once); run the dry run outside peak hours.
 and swap, then checks that a dry run drops nothing, that a missing or wrong `--confirm`
 refuses, that a row written to the legacy table after the swap fails `freshness`, that a
 month with fewer rows in the replacement fails `month_counts`, that a view blocks the drop,
-and that a confirmed drop removes only the legacy table.
+that a session holding the legacy table makes the drop stop at `lock_timeout` (exit 1,
+nothing dropped), and that a confirmed drop removes only the legacy table.
 
 ## Qdrant payload schema
 

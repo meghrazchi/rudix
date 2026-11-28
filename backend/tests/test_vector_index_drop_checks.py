@@ -155,6 +155,18 @@ def test_dry_run_reports_every_check_and_deletes_nothing(fake: tuple[Store, Fake
     assert "active 1000 points, retired 1000 points" in _by_name(decision)["point_ratio"].detail
 
 
+def test_plan_drop_retired_lists_decisions_and_changes_nothing(
+    fake: tuple[Store, FakeQdrant],
+) -> None:
+    store, qdrant = fake
+    _swapped(store, qdrant, active_points=970)
+    planned = asyncio.run(lifecycle_service.plan_drop_retired(now=NOW))
+    assert [(d.generation, d.allowed, d.failed) for d in planned] == [(1, False, ["point_ratio"])]
+    accepted = asyncio.run(lifecycle_service.plan_drop_retired(now=NOW, min_ratio=0.95))
+    assert [d.allowed for d in accepted] == [True]
+    assert qdrant.deleted == [] and store.rows[0].state == "retired"
+
+
 def test_low_ratio_refuses(fake: tuple[Store, FakeQdrant]) -> None:
     store, qdrant = fake
     _swapped(store, qdrant, active_points=970)

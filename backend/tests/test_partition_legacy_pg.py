@@ -189,6 +189,40 @@ async def test_script_dry_run_and_confirmation(
 
 
 @pytest.mark.asyncio
+async def test_lock_timeout_drops_nothing_and_exits_one(
+    pg_migrated_url: str,
+    pg_engine: AsyncEngine,
+    converted: datetime,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A reader holding the legacy table makes the drop give up after lock_timeout."""
+    script = _load_script()
+    monkeypatch.setattr(script, "_database_url", lambda: pg_migrated_url)
+    argv = [
+        "drop-legacy",
+        PROBE,
+        "--legacy",
+        LEGACY,
+        "--stat-interval-seconds",
+        "0",
+        "--lock-timeout",
+        "200ms",
+        "--confirm",
+        LEGACY,
+    ]
+    async with pg_engine.connect() as holder:
+        await holder.execute(text(f'LOCK TABLE "{LEGACY}" IN ACCESS SHARE MODE'))
+        code = int(await script._run(script._parse_args(argv)))
+        await holder.rollback()
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "55P03" in captured.err and "nothing was dropped" in captured.err
+    assert "dropped:" not in captured.out
+    assert await _exists(pg_engine, LEGACY)
+
+
+@pytest.mark.asyncio
 async def test_wrong_or_missing_confirmation_refuses(
     pg_engine: AsyncEngine, converted: datetime
 ) -> None:

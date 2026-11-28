@@ -5,12 +5,15 @@ No database: the PostgreSQL behaviour is in ``test_partition_legacy_pg.py``.
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db import partition_legacy as pl
 from app.db.partition_migration import legacy_name
@@ -136,6 +139,12 @@ def test_compare_months() -> None:
     # A month missing from the replacement is short; without a cutoff nothing is skipped.
     short, *_ = pl.compare_months({"2026-07": (1, "a")}, {}, cutoff=None, changed=set())
     assert short == ["2026-07"]
+
+
+def test_empty_legacy_table_has_no_changed_months() -> None:
+    # No legacy timestamp (empty table): nothing is queried and no month counts as changed.
+    conn = cast(AsyncConnection, None)
+    assert asyncio.run(pl._changed_months(conn, "t", None, True)) == set()
 
 
 def test_report_printing_and_exit_codes(capsys: pytest.CaptureFixture[str]) -> None:

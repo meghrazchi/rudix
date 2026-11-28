@@ -225,8 +225,11 @@ Each run starts `collect_metrics.py run ... --duration-seconds D --interval-seco
 scrape as it happens (elapsed seconds, pool gauges, whether the scrape answered), and the
 summary JSON gains a `series` block (samples, failed scrapes, seconds covered).
 
-The ingestion run needs real PDFs. Duplicate detection rejects identical bytes, so give it
-distinct files:
+The ingestion run needs real PDFs. Files are uploaded as provided and cycled, so the same bytes
+come back once every file has been used. Duplicate detection flags identical bytes (the
+default `DUPLICATE_DETECTION_ACTION=warn`) or answers `409` to them (`reject`), which Locust
+counts as failures. Give it distinct files, and more of them than the run uploads when the
+environment rejects duplicates:
 
 ```bash
 python3 ci/load/make_ingest_pdf.py --pages 50 --count 20 --out-dir ci/load/results/pdfs
