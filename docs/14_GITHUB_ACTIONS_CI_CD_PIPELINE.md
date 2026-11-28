@@ -296,7 +296,10 @@ Job `E2E against integration stack` (R03-04). It is a reusable workflow:
 
 Steps: write `.env.ci.integration` (the `integration-smoke` keys, with
 `CORS_ORIGINS=http://127.0.0.1:3200` and a placeholder `OPENAI_API_KEY`), start
-`docker-compose.integration.yml` plus the overlay `docker-compose.integration-stub.yml`, run
+`docker-compose.integration.yml` plus the overlays `docker-compose.integration-stub.yml` and
+`docker-compose.integration-email-capture.yml` (0.9.0: `EMAIL_PROVIDER=capture` on api and
+worker, writing mail as JSON into `${RUNNER_TEMP}/rudix-email-capture`, which the suite reads
+as `RUDIX_E2E_EMAIL_CAPTURE_DIR` for `e2e-integration/account-recovery.spec.ts`), run
 `migrate`, and bootstrap an admin with credentials generated per run and masked with
 `::add-mask::`. Then set up Node 24, run `npm ci`, install Playwright Chromium, and run
 `RUDIX_E2E_INTEGRATION=1 npm run test:e2e:integration`. The Playwright report and the compose

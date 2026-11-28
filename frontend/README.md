@@ -1175,13 +1175,14 @@ RUDIX_E2E_INTEGRATION=1 RUDIX_E2E_EMAIL=e2e@example.com RUDIX_E2E_PASSWORD='<sam
 cd .. && $COMPOSE down -v
 ```
 
-| Variable                                | Default                        | Purpose                                     |
-| --------------------------------------- | ------------------------------ | ------------------------------------------- |
-| `RUDIX_E2E_INTEGRATION`                 | unset                          | `1` runs the suite; anything else skips it  |
-| `RUDIX_E2E_EMAIL`, `RUDIX_E2E_PASSWORD` | none                           | real login for the bootstrapped admin       |
-| `RUDIX_E2E_APP_URL`                     | `http://127.0.0.1:3200`        | frontend base URL                           |
-| `RUDIX_E2E_API_URL`                     | `http://localhost:8000/api/v1` | `NEXT_PUBLIC_API_URL` for the build         |
-| `RUDIX_E2E_SKIP_WEBSERVER`              | unset                          | set to reuse a frontend you already started |
+| Variable                                | Default                        | Purpose                                                                                 |
+| --------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| `RUDIX_E2E_INTEGRATION`                 | unset                          | `1` runs the suite; anything else skips it                                              |
+| `RUDIX_E2E_EMAIL`, `RUDIX_E2E_PASSWORD` | none                           | real login for the bootstrapped admin                                                   |
+| `RUDIX_E2E_APP_URL`                     | `http://127.0.0.1:3200`        | frontend base URL                                                                       |
+| `RUDIX_E2E_API_URL`                     | `http://localhost:8000/api/v1` | `NEXT_PUBLIC_API_URL` for the build                                                     |
+| `RUDIX_E2E_SKIP_WEBSERVER`              | unset                          | set to reuse a frontend you already started                                             |
+| `RUDIX_E2E_EMAIL_CAPTURE_DIR`           | unset                          | host directory of the capture mail overlay; `account-recovery.spec.ts` skips without it |
 
 The config runs `npm run build && npm run start -- -p 3200` with `NEXT_PUBLIC_AUTH_PROVIDER=app`
 and every dev-only auth fallback variable empty or `false`, so a local `.env.local` cannot

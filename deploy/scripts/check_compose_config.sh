@@ -79,6 +79,10 @@ check "integration" -f deploy/compose/docker-compose.integration.yml
 check "integration + stub" \
   -f deploy/compose/docker-compose.integration.yml \
   -f deploy/compose/docker-compose.integration-stub.yml
+check "integration + stub + email capture" \
+  -f deploy/compose/docker-compose.integration.yml \
+  -f deploy/compose/docker-compose.integration-stub.yml \
+  -f deploy/compose/docker-compose.integration-email-capture.yml
 
 # Staging and production run five pools and exactly one beat; no single `worker` remains.
 for env_name in staging production; do
