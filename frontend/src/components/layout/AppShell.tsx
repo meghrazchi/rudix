@@ -1068,7 +1068,6 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={openCommandMenu}
-                  aria-label={t("openSearch")}
                   data-testid="header-search-full"
                   className="relative hidden h-11 items-center rounded-xl border border-[#e5e3f1] bg-[#f8f7ff] ps-10 pe-3 text-start text-sm font-medium text-[#4a4662] transition outline-none hover:bg-[#f2f0fb] focus-visible:ring-2 focus-visible:ring-[#3525cd]/20 sm:inline-flex sm:w-72 md:pe-24 lg:w-[26rem]"
                 >
