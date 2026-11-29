@@ -1008,6 +1008,8 @@ describe("webhooks client", () => {
     expect(last()[1]).toEqual({ method: "DELETE", retry: false });
     apiRequest.mockResolvedValue({ id: "w2" });
     expect((await webhooks.rotateWebhookSecret("w/1")).raw_secret).toBe("");
+    apiRequest.mockResolvedValue("junk");
+    expect((await webhooks.rotateWebhookSecret("w/1")).raw_secret).toBe("");
     expect(last()[0]).toBe("/admin/webhooks/w%2F1/rotate-secret");
   });
 
@@ -1072,6 +1074,12 @@ describe("webhooks client", () => {
       error_message: null,
       created_at: "",
       updated_at: "",
+    });
+    apiRequest.mockResolvedValue({ items: [], total: 12, next_cursor: "c2" });
+    expect(await webhooks.listWebhookDeliveries("w1")).toEqual({
+      items: [],
+      total: 12,
+      next_cursor: "c2",
     });
     apiRequest.mockResolvedValue({ items: [{}] });
     const listed = await webhooks.listWebhookDeliveries("w/1");

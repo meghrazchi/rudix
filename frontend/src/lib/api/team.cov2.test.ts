@@ -82,6 +82,13 @@ describe("team client", () => {
     });
   });
 
+  it("treats whitespace-only endpoint values as unconfigured", async () => {
+    env[K.list] = "   ";
+    const err = await team.listTeamMembers().catch((e: unknown) => e);
+    expect(team.isTeamEndpointUnavailableError(err)).toBe(true);
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
   it("throws typed errors for unconfigured endpoints", async () => {
     const cases: Array<[() => Promise<unknown>, string]> = [
       [() => team.listTeamMembers(), "listMembersEnabled"],
@@ -298,6 +305,12 @@ describe("team client", () => {
 });
 
 describe("team invitations client", () => {
+  it("treats a whitespace-only invitations URL as unconfigured", async () => {
+    env[K.invitations] = "  ";
+    expect((await invitations.listInvitations()).items).toEqual([]);
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
   it("returns an empty page when invitations are not configured", async () => {
     expect(await invitations.listInvitations()).toEqual({
       items: [],
