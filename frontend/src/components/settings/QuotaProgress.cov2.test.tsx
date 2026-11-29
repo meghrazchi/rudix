@@ -80,14 +80,19 @@ describe("QuotaProgress", () => {
     expect(screen.getByText("3 / Unlimited")).toBeInTheDocument();
   });
 
-  it("formats a finite total with a unit below 1000", () => {
-    render(<QuotaProgress label="Storage" used={1} total={4} unit="GB" />);
-    expect(screen.getByText("1.0 GB / 4.0 GB GB")).toBeInTheDocument();
+  it("does not repeat a storage unit for an unlimited quota", () => {
+    render(<QuotaProgress label="Storage" used={1} total={null} unit="GB" />);
+    expect(screen.getByText("1.0 GB / Unlimited")).toBeInTheDocument();
   });
 
-  // Bug (QuotaProgress.tsx:59-63): GB/TB values already carry their unit from
-  // formatValue and the unit is appended again, so the total reads "4.0 GB GB".
-  it.fails("does not repeat the unit after a storage total", () => {
+  it("appends a non-storage unit once after a finite total", () => {
+    render(<QuotaProgress label="Calls" used={2500} total={5000} unit="req" />);
+    expect(screen.getByText("2.5K / 5.0K req")).toBeInTheDocument();
+  });
+
+  // Regression: GB/TB values carry their unit from formatValue; the unit used
+  // to be appended again, so the total read "4.0 GB GB".
+  it("does not repeat the unit after a storage total", () => {
     render(<QuotaProgress label="Storage" used={1} total={4} unit="GB" />);
     expect(screen.getByText("1.0 GB / 4.0 GB")).toBeInTheDocument();
   });
@@ -104,10 +109,10 @@ describe("QuotaProgress", () => {
     expect(screen.getByText("2.5B / 5.0M")).toBeInTheDocument();
   });
 
-  it("formats GB values and switches to T above 1000", () => {
+  it("formats GB values and switches to TB above 1000", () => {
     render(
       <QuotaProgress label="Storage" used={12.34} total={2000} unit="GB" />,
     );
-    expect(screen.getByText("12.3 GB / 2.0 T GB")).toBeInTheDocument();
+    expect(screen.getByText("12.3 GB / 2.0 TB")).toBeInTheDocument();
   });
 });
