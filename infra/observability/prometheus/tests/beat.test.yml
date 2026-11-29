@@ -53,6 +53,8 @@ tests:
     - exp_labels:
         severity: warning
         service: beat
+        # absent() copies the equality matcher of its selector onto the alert.
+        source: beat
       exp_annotations:
         summary: Workers are scraped but no beat heartbeat has ever been exported
         description: Worker targets are up, yet rudix_beat_heartbeat_timestamp_seconds does not exist. Beat is not running, the default pool is not scraped, or METRICS_ENABLED is false on the workers (the heartbeat task records nothing then).

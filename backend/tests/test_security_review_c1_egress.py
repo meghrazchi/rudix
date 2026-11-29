@@ -352,9 +352,6 @@ async def _seed_admin(db_session: AsyncSession) -> tuple[Organization, dict[str,
         organization_id=str(org.id),
         role=OrganizationRole.admin.value,
         email=user.email,
-        secret="test-secret",
-        issuer="rudix-test",
-        audience="rudix-test-audience",
         expires_in_seconds=3600,
     )
     return org, {"Authorization": f"Bearer {token}", "X-Organization-ID": str(org.id)}

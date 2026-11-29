@@ -193,7 +193,10 @@ weekly schedule, and manual dispatch, with no `paths` filter. It downloads the g
 The report is written with `--redact` and uploaded as `gitleaks-report`. `.gitleaks.toml`
 extends the default rules and allowlists only exact placeholder values (`ci-placeholder-key`,
 `sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`, and the Playwright e2e
-tokens); it never allowlists paths. To bump gitleaks, update both env values together.
+tokens); it never allowlists paths. Reviewed non-secret findings that are already in pushed
+history are listed by fingerprint (commit, file, rule, line) in `.gitleaksignore`, which gitleaks
+reads from the repository root; see the header of that file. To bump gitleaks, update both env
+values together.
 
 ### `image-scan.yml`
 

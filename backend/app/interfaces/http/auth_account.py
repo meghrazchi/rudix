@@ -162,7 +162,12 @@ def _send_password_changed_email(change: recovery.AccountChange) -> None:
     response_model=ResetPasswordResponse,
     responses={
         **_RESPONSES_INVALID_TOKEN,
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": PasswordPolicyErrorResponse},
+        # Explicit description: the default is the HTTPStatus phrase, which differs
+        # between Python 3.12 ("Unprocessable Entity") and 3.13 ("Unprocessable Content").
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": PasswordPolicyErrorResponse,
+            "description": "Unprocessable Content",
+        },
     },
 )
 async def reset_password(

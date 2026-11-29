@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
 import secrets
 from dataclasses import dataclass
@@ -14,7 +12,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.token_codec import verify_signature_with_rotation
+from app.auth.token_codec import sign_with_current_secret, verify_signature_with_rotation
 from app.core.config import settings
 from app.core.metrics_auth_rotation import record_verified_by_previous_key
 from app.domains.admin.services.audit_service import AuditLogService
@@ -345,12 +343,8 @@ def _decode_state(state: str) -> dict[str, Any]:
 
 
 def _sign(value: str) -> str:
-    digest = hmac.new(
-        settings.app_auth_secret.get_secret_value().encode(),
-        value.encode(),
-        hashlib.sha256,
-    ).digest()
-    return _b64url_encode(digest)
+    # Same key, algorithm and encoding as verify_signature_with_rotation in token_codec.
+    return sign_with_current_secret(value)
 
 
 def _b64url_encode(raw: bytes) -> str:

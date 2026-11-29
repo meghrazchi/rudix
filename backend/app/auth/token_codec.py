@@ -45,6 +45,11 @@ def _previous_secret_value() -> str | None:
     return value if value.strip() else None
 
 
+def sign_with_current_secret(message: str) -> str:
+    """HMAC-SHA256 signature of ``message`` with the current ``APP_AUTH_SECRET`` (base64url)."""
+    return _sign(message, _secret_value())
+
+
 def verify_signature_with_rotation(message: str, signature: str) -> bool | None:
     """Check an HMAC-SHA256 signature against the current, then the previous secret.
 

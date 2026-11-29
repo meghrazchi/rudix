@@ -767,7 +767,9 @@ full history (report only). `.gitleaks.toml` allowlists only exact placeholder v
 (`ci-placeholder-key`, `sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
 and the Playwright e2e tokens), never paths. If a real secret is found, rotate it first; a
 history rewrite does not un-leak a pushed secret. Do not add a new placeholder to the
-allowlist unless production refuses that value.
+allowlist unless production refuses that value. A reviewed placeholder that is already in pushed
+history goes into `.gitleaksignore` by fingerprint (one commit, file, rule and line), never by
+path or value.
 
 Frontend `NEXT_PUBLIC_*` values are baked into the browser bundle. `next build` (`frontend/config/build-env-validation.mjs`) fails in staging/production when `NEXT_PUBLIC_AUTH_LOCAL_FALLBACK` or `NEXT_PUBLIC_AUTH_SIGNUP_LOCAL_FALLBACK` is `true`, or `NEXT_PUBLIC_AUTH_LOCAL_PASSWORD`, `NEXT_PUBLIC_AUTH_SIGNUP_LOCAL_PASSWORD`, `NEXT_PUBLIC_AUTH_DEFAULT_ACCESS_TOKEN` or `NEXT_PUBLIC_AUTH_DEFAULT_REFRESH_TOKEN` is non-empty (R02-11).
 
