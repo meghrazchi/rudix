@@ -1,4 +1,9 @@
+import type { Served } from "@/lib/api/schema-helpers";
+import type { components } from "@/lib/api/generated/schema";
+
 import { apiRequest } from "@/lib/api/request";
+
+type Schemas = components["schemas"];
 
 export type FeatureFlagName =
   | "agents"
@@ -18,7 +23,17 @@ export type FeatureFlagName =
   | "provider_fallback"
   | "external_mcp_connectors"
   | "query_rewrite_preview"
-  | "org_memory";
+  | "org_memory"
+  | "authorization_enforcement"
+  | "query_rewriting"
+  | "tree_search_reasoning"
+  | "hybrid_retrieval"
+  | "context_packing"
+  | "dynamic_retrieval_routing"
+  | "grounded_answer_verification"
+  | "conflict_detection"
+  | "planner_critic_refiner"
+  | "chat_tool_orchestration";
 
 export const ALL_FLAG_NAMES: FeatureFlagName[] = [
   "agents",
@@ -39,6 +54,16 @@ export const ALL_FLAG_NAMES: FeatureFlagName[] = [
   "external_mcp_connectors",
   "query_rewrite_preview",
   "org_memory",
+  "authorization_enforcement",
+  "query_rewriting",
+  "tree_search_reasoning",
+  "hybrid_retrieval",
+  "context_packing",
+  "dynamic_retrieval_routing",
+  "grounded_answer_verification",
+  "conflict_detection",
+  "planner_critic_refiner",
+  "chat_tool_orchestration",
 ];
 
 export const FLAG_LABELS: Record<FeatureFlagName, string> = {
@@ -60,44 +85,38 @@ export const FLAG_LABELS: Record<FeatureFlagName, string> = {
   external_mcp_connectors: "External MCP connectors",
   query_rewrite_preview: "Query rewrite preview",
   org_memory: "Organization memory",
+  authorization_enforcement: "Authorization enforcement",
+  query_rewriting: "Query rewriting",
+  tree_search_reasoning: "Tree-search reasoning",
+  hybrid_retrieval: "Hybrid retrieval",
+  context_packing: "Context packing",
+  dynamic_retrieval_routing: "Dynamic retrieval routing",
+  grounded_answer_verification: "Grounded answer verification",
+  conflict_detection: "Source conflict detection",
+  planner_critic_refiner: "Planner, critic and refiner",
+  chat_tool_orchestration: "Chat tool orchestration",
 };
 
-export type FeatureFlagDetail = {
-  name: string;
-  enabled: boolean;
-  env_default: boolean;
-  has_org_override: boolean;
-  override_enabled: boolean | null;
-  override_reason: string | null;
-  overridden_by_user_id: string | null;
-  overridden_at: string | null;
-};
+/** Flags shown with an "experimental" tag (0.9.0 decision table, docs/03). */
+export const EXPERIMENTAL_FLAGS: ReadonlySet<string> = new Set([
+  "chat_tool_orchestration",
+]);
 
-export type FeatureFlagsResponse = {
-  organization_id: string;
-  flags: FeatureFlagDetail[];
-};
+export type FeatureFlagDetail = Served<Schemas["FeatureFlagDetail"]>;
 
-export type FeatureFlagSetRequest = {
-  enabled: boolean;
-  reason?: string | null;
-};
+export type FeatureFlagsResponse = Served<Schemas["FeatureFlagsResponse"]>;
 
-export type FeatureFlagSetResponse = {
-  organization_id: string;
-  flag: FeatureFlagDetail;
-};
+export type FeatureFlagSetRequest = Schemas["FeatureFlagSetRequest"];
 
-export type FeatureFlagDeleteResponse = {
-  organization_id: string;
-  flag_name: string;
-  reverted_to_env_default: boolean;
-  env_default: boolean;
-};
+export type FeatureFlagSetResponse = Served<Schemas["FeatureFlagSetResponse"]>;
 
-export type PublicFeatureFlagsResponse = {
-  flags: Record<string, boolean>;
-};
+export type FeatureFlagDeleteResponse = Served<
+  Schemas["FeatureFlagDeleteResponse"]
+>;
+
+export type PublicFeatureFlagsResponse = Served<
+  Schemas["PublicFeatureFlagsResponse"]
+>;
 
 export async function listAdminFeatureFlags(): Promise<FeatureFlagsResponse> {
   return apiRequest<FeatureFlagsResponse>("/admin/feature-flags", {

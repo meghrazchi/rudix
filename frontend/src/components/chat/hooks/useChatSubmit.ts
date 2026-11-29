@@ -208,7 +208,6 @@ export function useChatSubmit({
 
     if (shouldUseAgenticChat) {
       const previousThreadKey = activeThreadKey(activeSessionId);
-      let fallbackToStandardQuery = false;
       const payload: AgentRunCreateRequest = {
         agentic_mode: true,
         request: {
@@ -252,7 +251,6 @@ export function useChatSubmit({
           setAgenticMode(false);
           agentRunMutation.reset();
           setSubmitRequestId(null);
-          fallbackToStandardQuery = true;
         } else {
           setSubmitRequestId(extractRequestIdFromError(error));
           if (clearComposerOnSubmit) {
@@ -261,9 +259,6 @@ export function useChatSubmit({
           setPendingQuestion(null);
           return;
         }
-      }
-      if (!fallbackToStandardQuery) {
-        return;
       }
     }
 

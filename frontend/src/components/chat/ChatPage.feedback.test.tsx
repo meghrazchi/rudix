@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ChatPage } from "@/components/chat/ChatPage";
@@ -50,6 +50,7 @@ vi.mock("@/lib/runtime-config", () => ({
       collectionsEnabled: false,
     },
   }),
+  isChatRichAnswersEnabled: () => true,
 }));
 
 vi.mock("@/lib/api/documents", () => ({ listDocuments: vi.fn() }));
@@ -194,7 +195,12 @@ describe("ChatPage feedback", () => {
     });
     mockNavigation.searchParams = new URLSearchParams();
 
-    vi.mocked(listCollections).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(listCollections).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
     vi.mocked(listAvailableConnectorConnections).mockResolvedValue({
       items: [],
       total: 0,
@@ -233,7 +239,7 @@ describe("ChatPage feedback", () => {
         steps_executed: 0,
         tool_calls_executed: 0,
         total_tokens: 0,
-        total_cost_usd: 0,
+        total_cost_usd: "0",
         outcome: {
           answer: "",
           citations: [],
@@ -274,7 +280,7 @@ describe("ChatPage feedback", () => {
       costs: {},
       outcome: {},
       observations: {},
-      total_cost_usd: 0,
+      total_cost_usd: "0",
       trace_request_id: "req-1",
       error_message: null,
       error_details: {},
@@ -304,8 +310,11 @@ describe("ChatPage feedback", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Select scope/i }),
     );
+    // The trigger's own name now contains its visible "All documents" hint, so pick the menu item.
     await userEvent.click(
-      await screen.findByRole("button", { name: /All documents/i }),
+      within(
+        await screen.findByRole("menu", { name: /Select scope/i }),
+      ).getByRole("button", { name: /All documents/i }),
     );
     await userEvent.type(
       screen.getByPlaceholderText("Type a message or use '/' for commands..."),

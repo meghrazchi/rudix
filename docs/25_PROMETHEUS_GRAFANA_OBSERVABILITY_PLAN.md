@@ -3,12 +3,12 @@
 ## Metadata
 
 - `Owner`: `Rudix Platform & Observability Team`
-- `Status`: `Implemented (development overlay); staging and production rollout planned`
-- `Last Updated`: `2026-11-26`
+- `Status`: `Implemented (development overlay and 0.8.0 deploy configuration); staging rollout checks pending`
+- `Last Updated`: `2026-11-28`
 - `Related Docs`: [01_ARCHITECTURE_OVERVIEW.md](./01_ARCHITECTURE_OVERVIEW.md), [10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md), [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md), [12_EVALUATION_AND_MONITORING.md](./12_EVALUATION_AND_MONITORING.md), [18_LANGFUSE_OBSERVABILITY.md](./18_LANGFUSE_OBSERVABILITY.md)
 
 > [!NOTE]
-> **Implementation Status:** Implemented for the development overlay (`make up-observability`): Prometheus, Alertmanager, Grafana (5 pre-provisioned dashboards), the Postgres and Redis exporters, the `/metrics` endpoint, Celery worker metrics hooks, the `METRICS_*` settings in `.env.example` and `app/core/config.py`, CI dashboard JSON validation, and the release `/metrics` smoke check. **Planned:** Prometheus and Grafana services in the staging and production Compose files and deployment, and scrape authentication over untrusted networks.
+> **Implementation Status:** Implemented for the development overlay (`make up-observability`): Prometheus, Alertmanager, Grafana (dashboards `01` to `05` at first; nine are provisioned now, see 4.5), the Postgres and Redis exporters, the `/metrics` endpoint, Celery worker metrics hooks, the `METRICS_*` settings in `.env.example` and `app/core/config.py`, CI dashboard JSON validation, and the release `/metrics` smoke check. **0.8.0 (R08-09):** multiprocess worker metrics (counters from prefork children are exported), bearer-token scrapes of the API and port 9808 (`prometheus/prometheus.deploy.yml`, token from a file), a deploy overlay `infra/observability/docker-compose.deploy.yml` (no host ports except Grafana on `127.0.0.1`, Grafana password required), Alertmanager routes to on-call webhook receivers read from files (`alertmanager/alertmanager.deploy.yml`), the beat heartbeat and its alerts, SLO recording and burn-rate rules from `infra/observability/slo_targets.yml`, dashboard `08-rudix-slo-targets.json`, Helm ServiceMonitors (off by default), and promtool/amtool checks in CI. **Still staging-only:** a synthetic failure paging the on-call receiver, and scraping through the Prometheus Operator.
 
 ---
 
@@ -183,7 +183,7 @@ GRAFANA_ADMIN_PASSWORD=change-me-in-production
 
 ### 4.5 Grafana Dashboard Suite
 
-Provisioned as JSON under `infra/observability/grafana/dashboards/`:
+Provisioned as JSON under `infra/observability/grafana/dashboards/`. Files `01` to `05` are described below; `06-rudix-chat-pipeline.json`, `07-rudix-workers.json`, `08-rudix-slo-targets.json` (0.5.0 to 0.8.0) and `web-vitals.json` (0.7.0) are also provisioned.
 
 1. **`01-rudix-executive-slo.json` (Executive & SLO Overview)**:
    - API availability (99.5% SLO), Chat p95 latency (< 5s SLO), Indexing success rate (> 98% SLO), Failed task rate (< 2% SLO), active alerts, and dependency readiness matrix.
@@ -225,7 +225,7 @@ The observability stack provides zero-config defaults for local development whil
 
 - **`.github/workflows/ci.yml`**:
   - Automatically triggers on changes to `infra/**`.
-  - Runs JSON schema validation on all 5 Grafana dashboards.
+  - Runs JSON validation on every Grafana dashboard under `infra/observability/grafana/dashboards/`.
   - Runs `ci/scripts/validate_env_examples.sh` to ensure `METRICS_ENABLED` is maintained across `.env.example`.
 - **`.github/workflows/release.yml`**:
   - Sets `METRICS_ENABLED=true` and `METRICS_PATH=/metrics` in `.env.ci.integration`.
@@ -235,12 +235,12 @@ The observability stack provides zero-config defaults for local development whil
 
 ### 4.7 Phased Implementation
 
-Phases 1-4 are completed and verified for the development overlay:
+Phases 1-4 are completed and verified for the development overlay; phase 5 is configuration only until staging runs it:
 1. **Phase 1 — Backend Metrics Core & `/metrics` Endpoint** (Completed, development overlay)
 2. **Phase 2 — Domain & Worker Instrumentation** (Completed, development overlay)
 3. **Phase 3 — Compose Stack, Exporters, Dashboards & Alerts** (Completed, development overlay)
 4. **Phase 4 — Verification & CI Validation** (Completed, development overlay)
-5. **Phase 5 — Staging and production rollout** (Planned)
+5. **Phase 5 — Staging and production rollout** (Implemented as configuration in 0.8.0, R08-09: the deploy overlay, bearer-token scrape configuration, alert routes and Helm ServiceMonitors described in the status note above; a synthetic failure paging the on-call receiver and Prometheus Operator scraping stay staging-only operator checks)
 
 ---
 
@@ -281,6 +281,10 @@ Phases 1-4 are completed and verified for the development overlay:
 | `RudixLlmProviderErrorSpike` | `sum(rate(rudix_llm_requests_total{status="error"}[5m])) by (provider) / sum(rate(rudix_llm_requests_total[5m])) by (provider) > 0.05` | `5m` | `warning` |
 | `RudixDependencyUnhealthy` | `rudix_dependency_readiness == 0` | `2m` | `critical` |
 
+Since 0.8.0 the rule files under `infra/observability/prometheus/rules/` add the beat heartbeat
+alerts (`beat.yml`), the SLO recording rules (`slo-recording.yml`), and the multi-window
+burn-rate alerts (`slo-burn-rate.yml`); see docs/12 "SLO rules and burn-rate alerts (0.8.0)".
+
 ---
 
 ## 8. Open Questions
@@ -289,6 +293,7 @@ Phases 1-4 are completed and verified for the development overlay:
    - *Recommendation*: Use `infra/observability/docker-compose.yml` with root `Makefile` helpers (`make up-observability`) so exporters and dashboards remain modular and do not bloat the root `docker-compose.yml`.
 2. **Celery Worker Metrics Strategy**: Should worker metrics use an in-process HTTP server per worker container (`WORKER_METRICS_PORT=9808`) or a standalone `danihodovic/celery-exporter` container listening to Celery events?
    - *Recommendation*: Support both — an in-process Prometheus registry for custom RAG ingestion stage histograms (`rudix_document_indexing_duration_seconds`) plus RabbitMQ native queue metrics.
+   - *Decision (0.8.0, R08-09)*: the in-process server per worker container, in multiprocess mode (`PROMETHEUS_MULTIPROC_DIR` prepared by `app/workers/pools.py`), with the same bearer-token check as the API; no separate Celery exporter.
 
 ---
 
@@ -296,3 +301,5 @@ Phases 1-4 are completed and verified for the development overlay:
 
 - `2026-11-08`: Initial architecture and implementation plan created for Prometheus and Grafana observability integration.
 - `2026-11-26`: Aligned status wording: implemented as a development overlay; staging and production rollout planned (R02-14).
+- `2026-11-28`: Status lines updated for 0.8.0: the deploy overlay and Helm ServiceMonitors exist; only staging verification remains (R10-06).
+- `2026-11-28`: 0.8.0 (R08-09): multiprocess worker metrics, authenticated scrapes, deploy overlay, Alertmanager routing, beat heartbeat, SLO and burn-rate rules, dashboard 08, ServiceMonitors.

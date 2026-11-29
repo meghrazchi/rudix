@@ -27,7 +27,7 @@ class AppSettings(BaseModel):
     log_level: str = Field(default="INFO", pattern=r"^(DEBUG|INFO|WARNING|ERROR|CRITICAL)$")
     log_format: LogFormat = LogFormat.auto
     api_name: str = Field(default="AI Document Q&A Assistant API", min_length=3, max_length=120)
-    api_version: str = Field(default="0.1.0", min_length=1, max_length=32)
+    api_version: str = Field(default="1.0.0", min_length=1, max_length=32)
     api_prefix: str = Field(default="/api/v1", pattern=r"^/[a-zA-Z0-9/_-]*$")
     api_base_url: AnyHttpUrl
     frontend_base_url: AnyHttpUrl

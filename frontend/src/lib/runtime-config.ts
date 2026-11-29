@@ -1,3 +1,5 @@
+import { publicEnv, publicEnvSource } from "@/lib/public-env";
+
 const DEFAULT_API_URL = "http://localhost:8000/api/v1";
 const DEFAULT_APP_URL = "http://localhost:3000";
 const PRODUCTION_LIKE_ENVIRONMENTS = new Set(["staging", "production"]);
@@ -121,12 +123,9 @@ function isLoopbackPublicHost(host: string): boolean {
   );
 }
 
+// `value` comes from parseRequiredHttpUrl, so it always parses.
 function isLoopbackPublicUrl(value: string): boolean {
-  try {
-    return isLoopbackPublicHost(new URL(value).hostname);
-  } catch {
-    return false;
-  }
+  return isLoopbackPublicHost(new URL(value).hostname);
 }
 
 function inferRudixPublicUrlFallback(
@@ -253,7 +252,7 @@ function validateProductionLikeUrl(
 }
 
 export function parseFrontendRuntimeConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = publicEnvSource(),
   options: FrontendRuntimeConfigParseOptions = {},
 ): FrontendRuntimeConfigValidation {
   const errors: string[] = [];
@@ -361,8 +360,26 @@ export function parseFrontendRuntimeConfig(
   };
 }
 
+/**
+ * Default of NEXT_PUBLIC_CHAT_RICH_ANSWERS, set by the four 0.9.0 criteria
+ * (frontend/README "Rich answers"): XSS corpus, citation chips, no layout
+ * shift of closed blocks while streaming, unchanged /chat first load.
+ */
+export const CHAT_RICH_ANSWERS_DEFAULT = true;
+
+/** Markdown answers in chat and shared pages (R05-12); "false" turns it off. */
+export function isChatRichAnswersEnabled(): boolean {
+  return parseBooleanFlag(
+    publicEnv(
+      "NEXT_PUBLIC_CHAT_RICH_ANSWERS",
+      process.env.NEXT_PUBLIC_CHAT_RICH_ANSWERS,
+    ),
+    CHAT_RICH_ANSWERS_DEFAULT,
+  );
+}
+
 export function getFrontendRuntimeConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = publicEnvSource(),
 ): FrontendRuntimeConfig {
   return parseFrontendRuntimeConfig(env, {
     publicOrigin: getBrowserOrigin(),
@@ -370,13 +387,13 @@ export function getFrontendRuntimeConfig(
 }
 
 export function getFrontendRuntimeConfigErrors(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = publicEnvSource(),
 ): string[] {
   return parseFrontendRuntimeConfig(env).errors;
 }
 
 export function assertFrontendRuntimeConfigForBuild(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = publicEnvSource(),
 ): void {
   const errors = getFrontendRuntimeConfigErrors(env);
   if (errors.length === 0) {

@@ -84,7 +84,12 @@ vi.mock("@/lib/forbidden", () => ({
 
 // ── Fixtures ───────────────────────────────────────────────────────────────
 
-const EMPTY_LIST: CollectionListResponse = { items: [], total: 0 };
+const EMPTY_LIST: CollectionListResponse = {
+  items: [],
+  total: 0,
+  limit: 20,
+  offset: 0,
+};
 
 function makeCollection(
   overrides: Partial<CollectionDetailResponse> = {},
@@ -403,11 +408,11 @@ describe("CollectionsPage", () => {
       const params = (options ?? {}) as {
         limit?: number;
         offset?: number;
-        filename_query?: string | undefined;
+        search?: string | undefined;
       };
       const limit = params.limit ?? 10;
       const offset = params.offset ?? 0;
-      const filenameQuery = params.filename_query?.trim().toLowerCase();
+      const filenameQuery = params.search?.trim().toLowerCase();
       const filtered = filenameQuery
         ? documents.filter((document) =>
             document.filename.toLowerCase().includes(filenameQuery),
@@ -422,7 +427,7 @@ describe("CollectionsPage", () => {
         file_type: null,
         sort_by: "updated_at",
         sort_order: "desc",
-        filename_query: params.filename_query ?? null,
+        search: params.search ?? null,
       });
     });
     mockCollectionsApi.addDocumentToCollection.mockResolvedValue({

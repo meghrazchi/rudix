@@ -73,6 +73,7 @@ import {
 } from "@/components/layout/NotificationCenter";
 import { trackPageView } from "@/lib/analytics";
 import { useOverlayFocus } from "@/lib/use-overlay-focus";
+import { RealtimeProvider } from "@/lib/realtime/RealtimeProvider";
 
 const BRAND_LOGO_SRC = "/brand/rudix-mark.svg";
 
@@ -590,7 +591,7 @@ export function AppShell({
   useEffect(() => {
     void trackPageView({
       pageKey: activeRoute.key,
-      route: pathname ?? activeRoute.href ?? "",
+      route: pathname ?? activeRoute.href,
       surface: "app",
       featureArea: routeKeyToFeatureArea(activeRoute.key),
     });
@@ -610,12 +611,7 @@ export function AppShell({
             ? helpMenuRef.current
             : profileMenuRef.current;
 
-      if (!activeMenuContainer) {
-        setOpenMenu(null);
-        return;
-      }
-
-      if (!activeMenuContainer.contains(target)) {
+      if (!activeMenuContainer?.contains(target)) {
         setOpenMenu(null);
       }
     }
@@ -1067,7 +1063,6 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={openCommandMenu}
-                  aria-label={t("openSearch")}
                   data-testid="header-search-full"
                   className="relative hidden h-11 items-center rounded-xl border border-[#e5e3f1] bg-[#f8f7ff] ps-10 pe-3 text-start text-sm font-medium text-[#4a4662] transition outline-none hover:bg-[#f2f0fb] focus-visible:ring-2 focus-visible:ring-[#3525cd]/20 sm:inline-flex sm:w-72 md:pe-24 lg:w-[26rem]"
                 >
@@ -1081,6 +1076,7 @@ export function AppShell({
                   <span className="min-w-0 flex-1 truncate">
                     {t("searchKnowledgeBase")}
                   </span>
+                  <span className="sr-only">{` ${t("openSearch")}`}</span>
                   <span
                     dir="ltr"
                     data-testid="header-command-hint"
@@ -1126,7 +1122,6 @@ export function AppShell({
                   <NotificationCenter
                     isOpen={openMenu === "notifications"}
                     onNavigate={closeMenu}
-                    menuRef={notificationsMenuRef}
                   />
                 </div>
 
@@ -1192,8 +1187,7 @@ export function AppShell({
                                 className="h-4 w-4 shrink-0 text-[#3525cd]"
                                 strokeWidth={2}
                               />
-                              {helpItemLabel["shortcuts"] ??
-                                t("keyboardShortcuts")}
+                              {helpItemLabel.shortcuts}
                             </span>
                             <kbd className="rounded border border-[#d3cff0] bg-[#f7f5ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#5d58a8]">
                               ?
@@ -1241,7 +1235,7 @@ export function AppShell({
                                     className="h-4 w-4 shrink-0 text-[#3525cd]"
                                     strokeWidth={2}
                                   />
-                                  {helpItemLabel[item.id] ?? item.label}
+                                  {helpItemLabel[item.id]}
                                 </Link>
                               </li>
                             );
@@ -1273,7 +1267,7 @@ export function AppShell({
             <HelpCenterContext.Provider
               value={{ openHelpCenter, openKeyboardShortcuts }}
             >
-              {children}
+              <RealtimeProvider>{children}</RealtimeProvider>
             </HelpCenterContext.Provider>
           </main>
         </div>

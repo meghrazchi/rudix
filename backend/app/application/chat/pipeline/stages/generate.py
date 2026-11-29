@@ -14,10 +14,8 @@ model writes it. Deltas carry text only; the verify stage sends ``generation.fin
 from time import perf_counter
 
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
-from app.application.chat.pipeline.controls import (
-    _build_prompt,
-    _resolve_grounded_verification_controls,
-)
+from app.application.chat.pipeline.controls import _build_prompt
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._llm import (
     apply_llm_result,
     generation_error,
@@ -34,7 +32,6 @@ from app.domains.chat.services.llm_service import (
     PermanentLLMServiceError,
     TransientLLMServiceError,
 )
-from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
 
 def policy_can_block_after_generation(policy: EffectivePolicy | None) -> bool:
@@ -54,13 +51,7 @@ def policy_can_block_after_generation(policy: EffectivePolicy | None) -> bool:
 
 
 def strict_verification_applies(ctx: ChatContext) -> bool:
-    cfg = ctx.config
-    enabled, mode, _ = _resolve_grounded_verification_controls(
-        effective_policy=cfg.ai_effective_policy,
-        rag_profile=RagProfileConfig.model_validate(dict(cfg.rag_profile.config))
-        if cfg.rag_profile is not None
-        else None,
-    )
+    enabled, mode, _ = gate_for(ctx).verification
     return enabled and mode == "strict"
 
 

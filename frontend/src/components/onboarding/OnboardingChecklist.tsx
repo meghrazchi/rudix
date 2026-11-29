@@ -22,6 +22,11 @@ import {
 } from "@/lib/onboarding";
 import { trackOnboardingEvent } from "@/lib/analytics";
 
+const ONBOARDING_DOCUMENTS_KEY = queryKeys.documents.list({
+  scope: "onboarding",
+  counts: true,
+});
+
 type OnboardingChecklistProps = {
   session: AuthenticatedSession;
   state: OnboardingState;
@@ -62,9 +67,16 @@ export function OnboardingChecklist({
     (session.role === "owner" || session.role === "admin") &&
     (configQuery.data?.sample_docs_enabled ?? false);
 
+  // Counts from `total` of one-row pages (R07-06) instead of scanning 200 rows.
   const documentsQuery = useQuery({
-    queryKey: queryKeys.documents.list({ scope: "onboarding", limit: 200 }),
-    queryFn: () => listDocuments({ limit: 200 }),
+    queryKey: ONBOARDING_DOCUMENTS_KEY,
+    queryFn: async () => {
+      const [all, indexed] = await Promise.all([
+        listDocuments({ limit: 1, include_total: true }),
+        listDocuments({ limit: 1, status: "indexed", include_total: true }),
+      ]);
+      return { total: all.total ?? 0, indexed: indexed.total ?? 0 };
+    },
     staleTime: 60_000,
   });
 
@@ -78,9 +90,7 @@ export function OnboardingChecklist({
     () => ({
       hasOrganization: Boolean(session.organizationId),
       hasDocuments: (documentsQuery.data?.total ?? 0) > 0,
-      hasIndexedDocuments: (documentsQuery.data?.items ?? []).some(
-        (doc) => doc.status === "indexed",
-      ),
+      hasIndexedDocuments: (documentsQuery.data?.indexed ?? 0) > 0,
       hasChatSessions: (chatQuery.data?.total ?? 0) > 0,
     }),
     [session.organizationId, documentsQuery.data, chatQuery.data],
@@ -101,16 +111,13 @@ export function OnboardingChecklist({
 
   const allComplete = completedCount === visibleSteps.length;
 
-  const progress =
-    visibleSteps.length > 0
-      ? Math.round((completedCount / visibleSteps.length) * 100)
-      : 0;
+  const progress = Math.round((completedCount / visibleSteps.length) * 100);
 
   const sampleMutation = useMutation({
     mutationFn: loadSampleDataset,
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.documents.list({ scope: "onboarding", limit: 200 }),
+        queryKey: ONBOARDING_DOCUMENTS_KEY,
       });
       trackOnboardingEvent("onboarding_sample_docs_loaded", {
         organization_id: session.organizationId ?? "",
@@ -340,7 +347,7 @@ export function OnboardingChecklist({
 
               <div className="min-w-0 flex-1">
                 <p
-                  className={`text-sm font-semibold ${done ? "text-[#7a7693] line-through" : "text-[#2a2640]"}`}
+                  className={`text-sm font-semibold ${done ? "text-[#6a6780] line-through" : "text-[#2a2640]"}`}
                 >
                   {t(`steps.${step.id}.title`)}
                   {done ? (
@@ -376,7 +383,7 @@ export function OnboardingChecklist({
                       <button
                         type="button"
                         onClick={() => markManualDone(step.id)}
-                        className="text-xs text-[#7a7693] hover:text-[#3525cd] hover:underline"
+                        className="text-xs text-[#6a6780] hover:text-[#3525cd] hover:underline"
                       >
                         {t("markDone")}
                       </button>

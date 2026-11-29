@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
 import secrets
 from dataclasses import dataclass
@@ -14,9 +12,12 @@ from uuid import UUID
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.token_codec import sign_with_current_secret, verify_signature_with_rotation
 from app.core.config import settings
+from app.core.metrics_auth_rotation import record_verified_by_previous_key
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.bots.repositories.bots import BotRepository
+from app.domains.bots.repositories.bots import BotInstallationScopeConflictError, BotRepository
+from app.domains.bots.services.channel_scopes import carry_typed_keys
 from app.domains.bots.services.credential_vault import BotCredentialVault
 from app.models.bot import BotInstallation
 
@@ -69,7 +70,11 @@ class BotSlackOAuthService:
     ) -> BotSlackOAuthStart:
         client_id = _require_slack_client_id()
         resolved_scopes = _normalize_scopes(scopes or _configured_slack_scopes())
-        resolved_redirect_uri = redirect_uri or _default_slack_redirect_uri()
+        # The callback always uses the configured callback URL, so the redirect URI is not
+        # carried in the signed state. A caller may still send it, but only that value.
+        resolved_redirect_uri = _default_slack_redirect_uri()
+        if redirect_uri is not None and redirect_uri.strip() != resolved_redirect_uri:
+            raise BotOAuthError("Slack OAuth redirect URI must be the configured callback URL")
         ttl_seconds = settings.connector_oauth_state_ttl_seconds
         state = _encode_state(
             {
@@ -77,7 +82,6 @@ class BotSlackOAuthService:
                 "provider": "slack",
                 "organization_id": str(organization_id),
                 "user_id": str(user_id),
-                "redirect_uri": resolved_redirect_uri,
                 "scopes": resolved_scopes,
                 "nonce": secrets.token_urlsafe(16),
                 "exp": int((datetime.now(tz=UTC) + timedelta(seconds=ttl_seconds)).timestamp()),
@@ -131,9 +135,7 @@ class BotSlackOAuthService:
             user_id = UUID(str(state_payload["user_id"]))
         except (KeyError, ValueError) as exc:
             raise BotOAuthError("Invalid Slack OAuth state") from exc
-        redirect_uri = str(state_payload.get("redirect_uri") or "").strip()
-        if not redirect_uri:
-            raise BotOAuthError("Invalid Slack OAuth state")
+        redirect_uri = _default_slack_redirect_uri()
         requested_scopes = _normalize_scopes(list(state_payload.get("scopes") or []))
         token_payload = await self._exchange_code(code=code.strip(), redirect_uri=redirect_uri)
 
@@ -166,19 +168,25 @@ class BotSlackOAuthService:
             }
         }
         if existing is None:
-            installation = await self._repository.create_installation(
-                session,
-                organization_id=organization_id,
-                provider="slack",
-                external_workspace_id=external_workspace_id,
-                external_tenant_id=external_tenant_id,
-                external_team_id="",
-                display_name=str(team.get("name") or "Rudix Slack"),
-                status="enabled",
-                default_source_scope={},
-                config=safe_config,
-                installed_by_user_id=user_id,
-            )
+            try:
+                installation = await self._repository.create_installation(
+                    session,
+                    organization_id=organization_id,
+                    provider="slack",
+                    external_workspace_id=external_workspace_id,
+                    external_tenant_id=external_tenant_id,
+                    external_team_id="",
+                    display_name=str(team.get("name") or "Rudix Slack"),
+                    status="enabled",
+                    default_source_scope={},
+                    config=safe_config,
+                    installed_by_user_id=user_id,
+                )
+            except BotInstallationScopeConflictError as exc:
+                # Another organisation's row is hidden by tenant isolation (ORM guard / RLS).
+                raise BotOAuthError(
+                    "Slack workspace is already connected to another organization"
+                ) from exc
             audit_action = "bots.installation.created"
         else:
             installation = await self._repository.update_installation(
@@ -186,7 +194,9 @@ class BotSlackOAuthService:
                 installation=existing,
                 display_name=str(team.get("name") or existing.display_name or "Rudix Slack"),
                 status="enabled",
-                config=safe_config,
+                # v090-C1: reinstalling (for example after a disconnect) keeps the channel
+                # scopes, allowed scope modes and require_channel_mapping an admin set.
+                config=carry_typed_keys(existing.config_json, safe_config),
             )
             audit_action = "bots.installation.updated"
 
@@ -316,8 +326,8 @@ def _decode_state(state: str) -> dict[str, Any]:
         encoded_payload, signature = state.split(".", 1)
     except ValueError as exc:
         raise BotOAuthError("Invalid Slack OAuth state") from exc
-    expected = _sign(encoded_payload)
-    if not hmac.compare_digest(expected, signature):
+    verified_by_previous = verify_signature_with_rotation(encoded_payload, signature)
+    if verified_by_previous is None:
         raise BotOAuthError("Invalid Slack OAuth state")
     try:
         payload = json.loads(_b64url_decode(encoded_payload))
@@ -328,16 +338,14 @@ def _decode_state(state: str) -> dict[str, Any]:
     exp = payload.get("exp")
     if not isinstance(exp, int) or datetime.now(tz=UTC).timestamp() >= exp:
         raise BotOAuthError("Slack OAuth state expired")
+    if verified_by_previous:
+        record_verified_by_previous_key("bot_oauth_state")
     return payload
 
 
 def _sign(value: str) -> str:
-    digest = hmac.new(
-        settings.app_auth_secret.get_secret_value().encode(),
-        value.encode(),
-        hashlib.sha256,
-    ).digest()
-    return _b64url_encode(digest)
+    # Same key, algorithm and encoding as verify_signature_with_rotation in token_codec.
+    return sign_with_current_secret(value)
 
 
 def _b64url_encode(raw: bytes) -> str:

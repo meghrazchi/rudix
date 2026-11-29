@@ -42,12 +42,12 @@ function parseAcceptLanguage(header: string): SupportedLocale | undefined {
     .map((entry) => {
       const [tag, q] = entry.trim().split(";q=");
       const quality = q ? parseFloat(q) : 1.0;
-      return { tag: (tag ?? "").trim().toLowerCase(), quality };
+      return { tag: tag.trim().toLowerCase(), quality };
     })
     .sort((a, b) => b.quality - a.quality);
 
   for (const { tag } of entries) {
-    const lang = tag.split("-")[0] ?? tag;
+    const lang = tag.split("-")[0];
     if (isValidLocale(lang)) {
       return lang;
     }

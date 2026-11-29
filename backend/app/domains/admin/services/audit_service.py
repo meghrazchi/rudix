@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.step_up_context import current_step_up_action
 from app.domains.admin.repositories.usage import UsageRepository
 
 _logger = get_logger("services.audit")
@@ -174,6 +175,9 @@ class AuditLogService:
         required: bool = False,
     ) -> bool:
         audit_metadata = sanitize_metadata(metadata)
+        # 0.9.0 (R09-02): rows written by a route guarded by a consumed step-up token.
+        if current_step_up_action() is not None:
+            audit_metadata.setdefault("step_up", True)
         if request_id:
             audit_metadata["request_id"] = request_id
         raw_resource_id = resource_id if isinstance(resource_id, str) else None

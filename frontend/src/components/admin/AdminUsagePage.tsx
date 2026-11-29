@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { StageCostSection } from "@/components/admin/usage/StageCostSection";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -228,14 +229,10 @@ function TopModelsTable({
 
 function FeatureAreaBreakdown({
   breakdown,
-  loading,
 }: {
-  breakdown: Record<string, number> | undefined;
-  loading: boolean;
+  breakdown: Record<string, number>;
 }) {
-  if (loading || !breakdown) return null;
   const entries = Object.entries(breakdown).sort(([, a], [, b]) => b - a);
-  if (entries.length === 0) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
       {entries.map(([area, count]) => (
@@ -722,10 +719,7 @@ export function AdminUsagePage() {
           <p className="mt-1 text-sm text-[#68647b]">
             {t("featureBreakdownDesc")}
           </p>
-          <FeatureAreaBreakdown
-            breakdown={dash.feature_area_breakdown}
-            loading={loading}
-          />
+          <FeatureAreaBreakdown breakdown={dash.feature_area_breakdown} />
         </section>
       ) : null}
 
@@ -742,6 +736,9 @@ export function AdminUsagePage() {
         <p className="mt-1 text-sm text-[#68647b]">{t("sorted")}</p>
         <TopModelsTable models={dash?.top_models ?? []} loading={loading} />
       </section>
+
+      {/* Per-stage cost (R09-09) */}
+      <StageCostSection from={usageRange.from} to={usageRange.to} />
 
       {/* Export */}
       <ExportSection

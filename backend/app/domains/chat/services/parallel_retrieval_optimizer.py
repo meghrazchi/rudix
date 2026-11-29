@@ -147,9 +147,6 @@ class ParallelRetrievalOptimizer:
             token_total = next_tokens
             cost_total = next_cost
 
-        if not admitted_queries and queries:
-            admitted_queries = [queries[0]]
-
         return ParallelRetrievalPlan(
             admitted_queries=admitted_queries,
             max_parallel_calls=budget.max_parallel_calls,

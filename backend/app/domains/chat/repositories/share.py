@@ -1,10 +1,15 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chat_share import ChatShare
+
+
+def _not_expired(now: datetime) -> ColumnElement[bool]:
+    """A share without an expiry, or one that expires after ``now``."""
+    return (ChatShare.expires_at.is_(None)) | (ChatShare.expires_at > now)
 
 
 class ChatShareRepository:
@@ -46,6 +51,7 @@ class ChatShareRepository:
                 ChatShare.organization_id == organization_id,
                 ChatShare.shared_by_user_id == user_id,
                 ChatShare.is_revoked.is_(False),
+                _not_expired(datetime.now(tz=UTC)),
             )
             .order_by(ChatShare.created_at.desc())
         )
@@ -59,14 +65,13 @@ class ChatShareRepository:
         organization_id: UUID,
         user_id: UUID,
     ) -> int:
-        from sqlalchemy import func
-
         result = await session.execute(
             select(func.count(ChatShare.id)).where(
                 ChatShare.chat_session_id == chat_session_id,
                 ChatShare.organization_id == organization_id,
                 ChatShare.shared_by_user_id == user_id,
                 ChatShare.is_revoked.is_(False),
+                _not_expired(datetime.now(tz=UTC)),
             )
         )
         return int(result.scalar_one())
@@ -97,13 +102,12 @@ class ChatShareRepository:
         token: str,
         organization_id: UUID,
     ) -> ChatShare | None:
-        now = datetime.now(tz=UTC)
         result = await session.execute(
             select(ChatShare).where(
                 ChatShare.token == token,
                 ChatShare.organization_id == organization_id,
                 ChatShare.is_revoked.is_(False),
-                (ChatShare.expires_at.is_(None)) | (ChatShare.expires_at > now),
+                _not_expired(datetime.now(tz=UTC)),
             )
         )
         return result.scalar_one_or_none()

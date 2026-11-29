@@ -3,8 +3,8 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Draft
-- `Last Updated`: 2026-11-26
+- `Status`: `0.2.0` to `0.9.0` implemented on `develop` (not tagged); `1.0.0` in progress
+- `Last Updated`: 2026-11-28
 - `Related Docs`: [roadmap/00_AUDIT_BASELINE.md](./roadmap/00_AUDIT_BASELINE.md),
   [01_ARCHITECTURE_OVERVIEW.md](./01_ARCHITECTURE_OVERVIEW.md),
   [03_RAG_WORKFLOW.md](./03_RAG_WORKFLOW.md),
@@ -18,8 +18,11 @@ general availability. It assigns every product area to a version, and it schedul
 correctness, performance, and scalability work found in the November 2026 full-application
 audit. Each version has its own implementation spec under [roadmap/](./roadmap/).
 
-Everything in this document is **planned** unless a section says otherwise. Nothing here
-describes shipped behaviour except the baseline in section 4.2.
+Status (2026-11-28): the work of `0.2.0` to `0.9.0` is implemented on the `develop` branch and
+none of those versions is tagged or deployed. The release train in section 4.3 is the order the
+work was done in; `1.0.0` is in progress. Targets in section 4.6 are targets, not measurements.
+The per-version specs under [roadmap/](./roadmap/) record what each version changed and what is
+left to an operator.
 
 ## 2. Scope
 
@@ -54,10 +57,12 @@ are ordered by dependency, and each work item carries a relative size (S, M, L).
 - Release candidates use `vX.Y.Z-rc.N` and deploy to staging only. `release.yml` runs no
   jobs for an `-rc` tag: staging is deployed from every `main` push, and production skips
   `-rc` tags.
-- Version strings live in seven places: `backend/pyproject.toml`, `frontend/package.json`,
+- Version strings live in nine places: `backend/pyproject.toml`, `frontend/package.json`,
   `frontend/package-lock.json` (top-level and `packages[""]`), the `api_version` default in
   `backend/app/core/settings/app.py`, `API_VERSION` in `.env.example`, and `info.version` in
-  `frontend/openapi.json`. `python3 scripts/bump_version.py X.Y.Z [--changelog] [--dry-run]`
+  `frontend/openapi.json` and in `docs/api/openapi.public.json`, and `version` in
+  `sdk/typescript/package.json` (added in `1.0.0`; the contract baseline
+  `docs/api/contract/openapi.public.v1.json` is never bumped). `python3 scripts/bump_version.py X.Y.Z [--changelog] [--dry-run]`
   rewrites all of them (SemVer with an optional `-rc.N`, downgrades refused), and
   `--changelog` moves the `[Unreleased]` body of `docs/CHANGELOG.md` under
   `## [X.Y.Z] - <date>`. `--check` verifies that they agree and, on a tag, that the tag is
@@ -89,6 +94,10 @@ full catalogue, per-area status, and audit evidence are in
 | `0.8.0` | Production infrastructure | TLS, replicas, HA data stores, backups, zero-downtime deploys, alerting | [V0_8_0](./roadmap/V0_8_0_PRODUCTION_INFRASTRUCTURE.md) |
 | `0.9.0` | Product completeness | Signup, MFA, payments, missing admin UIs, flag graduation | [V0_9_0](./roadmap/V0_9_0_PRODUCT_COMPLETENESS.md) |
 | `1.0.0` | General availability | API frozen, SLOs proven under load, security review passed | [V1_0_0](./roadmap/V1_0_0_GENERAL_AVAILABILITY.md) |
+
+Status: `0.2.0` to `0.9.0` are implemented on `develop` and not tagged. No `0.x` release was
+deployed, so the upgrade guide ([32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md)) is
+cumulative from `0.1.0`. `1.0.0` is in progress (Planned until its tag).
 
 Ordering rationale:
 
@@ -142,16 +151,20 @@ complete, or change the area.
 25 of 44 `FEATURE_*` flags default to off. A flag graduates to on only when the accuracy
 gates (F302, F149) pass with the flag enabled and the latency budget in section 4.6 holds.
 
-| Flag group | Target default | Version | Gate |
-|---|---|---|---|
-| `hybrid_retrieval`, `context_packing` | On | `0.6.0` | Multilingual FTS and index isolation done |
-| `query_rewriting`, `dynamic_retrieval_routing` | On | `0.9.0` | Latency budget met with streaming |
-| `grounded_answer_verification` | On (standard mode) | `0.9.0` | Streaming correction event shipped in `0.5.0` |
-| `conflict_detection`, `planner_critic_refiner` | Per-profile opt-in | `0.9.0` | Cost accounting covers all stages |
-| `chunking_profiles`, `adaptive_chunking` | On | `0.9.0` | Staged ingestion done |
-| `graph_rag` and extraction flags | Opt-in (needs Neo4j) | unchanged | Not applicable |
-| `mcp`, `org_memory`, `chat_tool_orchestration` | Decide at `0.9.0` | `0.9.0` | Product decision |
-| `tree_search_reasoning`, `experimental_profiles` | Off | unchanged | Not applicable |
+| Flag group | Target default | Version | Gate | Decision (0.9.0) |
+|---|---|---|---|---|
+| `hybrid_retrieval`, `context_packing` | On | `0.6.0` | Multilingual FTS and index isolation done | Graduate after staging gates; default off; per-organisation override added |
+| `query_rewriting`, `dynamic_retrieval_routing` | On | `0.9.0` | Latency budget met with streaming | Graduate after staging gates; default off; overrides now honoured (`query_rewriting` overrides that existed take effect) |
+| `grounded_answer_verification` | On (standard mode) | `0.9.0` | Streaming correction event shipped in `0.5.0` | Graduate after staging gates; default off; override added |
+| `conflict_detection`, `planner_critic_refiner` | Per-profile opt-in | `0.9.0` | Cost accounting covers all stages | Graduate after staging gates; per-stage cost accounting shipped (R09-09); overrides added |
+| `chunking_profiles`, `adaptive_chunking` | On | `0.9.0` | Staged ingestion done | `chunking_profiles` graduated (on; ingestion equivalence test); `adaptive_chunking` graduate after staging gates |
+| `graph_rag` and extraction flags | Opt-in (needs Neo4j) | unchanged | Not applicable | Keep opt-in |
+| `mcp`, `org_memory`, `chat_tool_orchestration` | Decide at `0.9.0` | `0.9.0` | Product decision | `mcp`, `org_memory` keep opt-in; `chat_tool_orchestration` experimental (override added) |
+| `tree_search_reasoning`, `experimental_profiles` | Off | unchanged | Not applicable | Unchanged |
+
+No staging accuracy, safety, or latency gate ran for 0.9.0, so no quality-sensitive default
+changed. The full per-setting table, including deprecations (kept in `1.0.0`, removal `1.1.0`), is
+in [docs/03 "Feature flag decisions (0.9.0)"](./03_RAG_WORKFLOW.md#feature-flag-decisions-090).
 
 ### 4.6 Performance and scale targets
 
@@ -207,8 +220,9 @@ issue text.
 ## 7. Observability and Operations
 
 Every performance item names the metric that proves it. Metrics, dashboards, and alert rules
-already exist in `infra/observability/` but are a development overlay. `0.8.0` moves them
-into staging and production and routes alerts to a real receiver.
+exist in `infra/observability/`. `0.8.0` added the deploy overlay and Helm ServiceMonitors
+and alert routes read from files (see [25](./25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md)); a
+real receiver paging from staging is an operator check.
 
 ## 8. Open Questions
 
@@ -225,7 +239,7 @@ Each of these needs an approval before the listed item starts.
 | OpenTelemetry tracing | `R08-10` | Yes | Request IDs and Langfuse only |
 | Official Sentry SDK in the frontend | `R07-11` | Yes | Keep the hand-rolled client |
 | Cross-encoder reranker service | Post-1.0 | Evaluate after `0.5.0` latency data | Keep LLM reranking |
-| Restore or drop the Jira connector | `R09-06` | Product decision | Remove the "coming soon" card |
+| Restore or drop the Jira connector | `R09-06` | Product decision | Remove the placeholder cards. Resolved in `0.9.0`: the cards were removed and Jira was not restored (Dropped for 1.0.0; a post-1.0 candidate) |
 
 ## 9. Change Notes
 

@@ -7,6 +7,7 @@ import { ChatComposerCommands } from "@/components/chat/ChatComposerCommands";
 import { getLocaleDirection } from "@/i18n/direction";
 import {
   SourceScopeSelector,
+  type ScopeListPaging,
   type SourceScopeMode,
 } from "@/components/chat/SourceScopeSelector";
 
@@ -77,6 +78,10 @@ type ChatComposerProps = {
   onToggleConnectorConnection: (connectionId: string) => void;
   onToggleDocument: (documentId: string) => void;
   onToggleProviderSource: (providerSourceId: string) => void;
+  /** Server-side collection search and load-more state for the scope menu. */
+  onCollectionSearchQueryChange?: (value: string) => void;
+  documentsPaging?: ScopeListPaging;
+  collectionsPaging?: ScopeListPaging;
   setAgenticMode: (value: boolean) => void;
   setAnswerLanguage: (value: AnswerLanguageMode) => void;
   setDocumentSearchQuery: (value: string) => void;
@@ -144,6 +149,9 @@ export function ChatComposer({
   onToggleConnectorConnection,
   onToggleDocument,
   onToggleProviderSource,
+  onCollectionSearchQueryChange,
+  documentsPaging,
+  collectionsPaging,
   topK,
   isGenerating = false,
   onStop,
@@ -212,10 +220,8 @@ export function ChatComposer({
   ]);
 
   useLayoutEffect(() => {
-    const textarea = composerTextareaRef.current;
-    if (!textarea) {
-      return;
-    }
+    // The textarea is always rendered, so the ref is set before layout effects.
+    const textarea = composerTextareaRef.current!;
 
     const nextHeight = getComposerTextareaHeight(question);
     textarea.style.height = `${nextHeight}px`;
@@ -286,6 +292,9 @@ export function ChatComposer({
                 onToggleProviderSource={onToggleProviderSource}
                 onToggleDocument={onToggleDocument}
                 onDocumentSearchQueryChange={_setDocumentSearchQuery}
+                onCollectionSearchQueryChange={onCollectionSearchQueryChange}
+                documentsPaging={documentsPaging}
+                collectionsPaging={collectionsPaging}
                 getDocumentSubtitle={(document) =>
                   document.updated_at
                     ? tPage("documentChunks", {
@@ -399,7 +408,7 @@ export function ChatComposer({
       {!agenticChatEnabled && (
         <p className="mt-2 text-xs text-[#8a4762]">{t("agenticDisabled")}</p>
       )}
-      <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-[#777587] uppercase">
+      <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-[#6a6780] uppercase">
         {hasAvailableDocuments || !requiresUploadedDocuments ? (
           t("disclaimer")
         ) : (

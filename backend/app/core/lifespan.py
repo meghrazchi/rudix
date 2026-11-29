@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
@@ -11,10 +12,17 @@ from app.clients.minio_client import close_minio, init_minio
 from app.clients.neo4j_client import close_neo4j, init_neo4j
 from app.clients.qdrant_client import close_async_qdrant_clients, close_qdrant, init_qdrant
 from app.clients.rabbitmq_client import close_rabbitmq, init_rabbitmq
-from app.clients.redis_client import close_redis, init_redis
+from app.clients.redis_client import (
+    close_cache_redis,
+    close_redis,
+    init_cache_redis,
+    init_redis,
+)
 from app.core.langfuse_tracer import init_langfuse, shutdown_langfuse
 from app.core.loop_lag import start_loop_lag_monitor, stop_loop_lag_monitor
+from app.core.metrics_server import warn_if_metrics_auth_disabled
 from app.core.sentry import init_sentry
+from app.core.tracing import init_tracing, shutdown_tracing
 from app.db.session import dispose_engine
 from app.domains.graph.migration_runner import run_graph_migrations
 
@@ -102,19 +110,42 @@ async def _reconcile_vector_index() -> None:
     await reconcile_on_startup()
 
 
-def warn_deprecated_settings() -> None:
-    """Log one warning per deprecated setting that is set but no longer has an effect.
+def warn_removed_settings() -> None:
+    """Log one warning per removed setting that is still set (R10-02).
 
-    ``CHAT_PIPELINE_V2`` (R05-01): since 0.5.0 both chat transports always run the staged
-    pipeline; ``false`` is ignored and the setting is removed in the next milestone.
+    Reads ``os.environ`` and the dotenv files ``Settings`` reads. Only the name and the
+    note are logged, never the value.
     """
-    from app.core.config import settings
+    from app.core.config import ENV_FILES
+    from app.core.settings.removed import REMOVED_SETTINGS, present_removed_settings
 
-    if not settings.chat_pipeline_v2:
+    for name in present_removed_settings(os.environ, ENV_FILES):
         logger.warning(
-            "chat.pipeline_v2_ignored",
-            extra={"setting": "CHAT_PIPELINE_V2", "value": False, "effect": "none"},
+            "settings.removed_setting_present",
+            extra={"setting": name, "note": REMOVED_SETTINGS[name]},
         )
+
+
+async def drain_on_shutdown(drain_seconds: float) -> None:
+    """R08-02: before clients close, let dropped chat runs finish their grace window for up
+    to ``API_SHUTDOWN_DRAIN_SECONDS``, then cancel the rest. 0 keeps the old behaviour."""
+    if drain_seconds <= 0:
+        return
+    from app.application.chat.transports.ws import drain_dropped_runs
+
+    try:
+        finished, cancelled = await drain_dropped_runs(drain_seconds)
+    except Exception as exc:
+        logger.warning("api.shutdown.drain_failed", extra={"error": exc.__class__.__name__})
+        return
+    logger.info(
+        "api.shutdown.drain",
+        extra={
+            "finished": finished,
+            "cancelled": cancelled,
+            "drain_seconds": drain_seconds,
+        },
+    )
 
 
 @asynccontextmanager
@@ -122,10 +153,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     from app.core.config import settings
 
     try:
-        warn_deprecated_settings()
+        warn_removed_settings()
+        warn_if_metrics_auth_disabled(settings, runtime="api")
         init_sentry(runtime="api")
+        init_tracing("api")
         init_langfuse(runtime="api")
         await _init_optional_dependency("redis", init_redis)
+        await _init_optional_dependency("redis_cache", init_cache_redis)
         await _init_optional_dependency("rabbitmq", init_rabbitmq)
         await _init_optional_dependency("qdrant", init_qdrant)
         await _init_optional_dependency("vector_index", _reconcile_vector_index)
@@ -143,6 +177,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         start_loop_lag_monitor()
         yield
     finally:
+        await drain_on_shutdown(settings.api_shutdown_drain_seconds)
+        await close_cache_redis()
         await close_redis()
         close_rabbitmq()
         close_qdrant()
@@ -153,3 +189,4 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await stop_loop_lag_monitor()
         await dispose_engine()
         shutdown_langfuse()
+        shutdown_tracing()

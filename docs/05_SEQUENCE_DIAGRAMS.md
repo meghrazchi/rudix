@@ -1,190 +1,377 @@
 # 05 — Sequence Diagrams
 
-## 1. Upload and indexing sequence
+This document was rewritten from the code for `1.0.0` (R10-06). Each sequence names the files
+it was drawn from. Only behaviour that exists in the code is drawn. The component view is in
+[04_COMPONENT_DIAGRAMS.md](./04_COMPONENT_DIAGRAMS.md).
+
+## 1. Upload to indexed
+
+Drawn from: `app/interfaces/http/documents.py` (`upload_document`),
+`app/application/documents/workflows.py` (`upload_document_workflow`),
+`app/application/documents/task_outbox.py`, `app/application/outbox.py`,
+`app/workers/outbox_tasks.py` (`outbox.relay`), `app/workers/ingestion/chain.py`
+(`CHAIN_ORDER`), `app/workers/ingestion/stage_task.py`, `app/workers/ingestion/stages/`,
+`app/workers/document_reaper_tasks.py`.
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant FE as Next.js Frontend
-    participant API as FastAPI Backend
-    participant Auth as Auth Provider
-    participant DB as PostgreSQL
-    participant MinIO as MinIO
-    participant MQ as RabbitMQ
-    participant Worker as Celery Worker
-    participant OpenAI as OpenAI Embeddings
-    participant Qdrant as Qdrant
-
-    User->>FE: Select PDF/TXT/DOCX
-    FE->>API: POST /documents/upload
-    API->>Auth: Verify access token
-    Auth-->>API: Valid user claims
-    API->>API: Validate file type and size
-    API->>MinIO: Store original file
-    MinIO-->>API: object_key
-    API->>DB: Insert document(status=uploaded)
-    API->>MQ: Enqueue process_document(document_id)
-    API-->>FE: Upload accepted + document_id
-
-    MQ-->>Worker: process_document(document_id)
-    Worker->>DB: Load document metadata
-    Worker->>MinIO: Download original file
-    Worker->>Worker: Extract text
-    Worker->>Worker: Clean text
-    Worker->>Worker: Chunk text
-    Worker->>DB: Insert pages and chunks
-    Worker->>OpenAI: Create chunk embeddings
-    OpenAI-->>Worker: Embeddings
-    Worker->>Qdrant: Upsert vectors with payload
-    Worker->>DB: Update document(status=indexed)
-```
-
-## 2. Real-time question answering sequence
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant FE as Next.js Frontend
-    participant API as FastAPI Backend
-    participant Auth as Auth Provider
-    participant DB as PostgreSQL
-    participant OpenAI as OpenAI
-    participant Qdrant as Qdrant
-    participant Rerank as Reranker
-    participant LLM as LLM
-
-    User->>FE: Ask question
-    FE->>API: POST /chat
-    API->>Auth: Verify token
-    Auth-->>API: User + organization claims
-    API->>DB: Validate document permissions
-    API->>OpenAI: Embed query
-    OpenAI-->>API: Query vector
-    API->>Qdrant: Search top-k with metadata filters
-    Qdrant-->>API: Candidate chunks
-    API->>Rerank: Rerank candidates
-    Rerank-->>API: Final context chunks
-    API->>API: Build grounded prompt
-    API->>LLM: Generate answer
-    LLM-->>API: Answer JSON
-    API->>API: Validate citations
-    API->>API: Compute confidence
-    API->>DB: Store message, answer, citations
-    API-->>FE: Answer + citations + confidence
-    FE-->>User: Display response
-```
-
-## 3. Evaluation run sequence
-
-```mermaid
-sequenceDiagram
-    actor Admin
-    participant FE as Next.js Admin UI
-    participant API as FastAPI Backend
+    autonumber
+    actor U as User
+    participant API as API (documents upload route)
+    participant AV as ClamAV
+    participant S3 as MinIO
     participant DB as PostgreSQL
     participant MQ as RabbitMQ
-    participant Worker as Celery Worker
-    participant Qdrant as Qdrant
-    participant LLM as LLM / RAGAS Judge
+    participant W as Ingest pool worker
+    participant Q as Qdrant
 
-    Admin->>FE: Start evaluation
-    FE->>API: POST /evaluations/run
-    API->>DB: Create evaluation_run(status=queued)
-    API->>MQ: Enqueue run_evaluation(evaluation_run_id)
-    API-->>FE: Evaluation queued
-
-    MQ-->>Worker: run_evaluation
-    Worker->>DB: Load test questions
-    loop For each test question
-        Worker->>Qdrant: Retrieve chunks
-        Qdrant-->>Worker: Retrieved context
-        Worker->>LLM: Generate answer
-        LLM-->>Worker: Answer
-        Worker->>LLM: Judge faithfulness/relevance if needed
-        LLM-->>Worker: Scores
-        Worker->>DB: Store evaluation_result
+    U->>API: POST documents upload (file)
+    API->>API: auth, role and permission, rate limit, size, extension, MIME, magic bytes
+    API->>API: quota check (storage bytes)
+    API->>AV: scan bytes
+    AV-->>API: clean (infected: 422, scan unavailable: reject or bypass by setting)
+    API->>DB: duplicate check (hash)
+    API->>S3: put object (private bucket)
+    API->>DB: insert document row (uploaded) and outbox row, one transaction
+    API->>DB: commit
+    API->>MQ: publish documents.process (after commit)
+    API-->>U: 201 document id
+    Note over API,MQ: A failed publish leaves the outbox row pending
+    MQ->>W: documents.process
+    W->>DB: claim document (processing_task_id), start run
+    loop each stage in CHAIN_ORDER
+        W->>DB: lease stage row, run stage, mark completed
+        W->>MQ: dispatch next stage task before ack
     end
-    Worker->>DB: Update evaluation_run(status=completed)
+    Note over W: extract, clean_detect, dlp, chunk, embed, index, finalize, graph_extract
+    W->>S3: extract reads the original object
+    W->>DB: chunk and metadata rows (with organization_id)
+    W->>Q: index writes vectors with organization-scoped payload
+    W->>DB: finalize: status indexed, claim cleared, usage and audit
 ```
 
-## 4. Document deletion sequence
+Notes:
+
+- Beat task `outbox.relay` publishes pending outbox rows, so a broker outage does not strand
+  an upload in `uploaded`. Consumers are idempotent: a duplicate `documents.process` finds the
+  claim held.
+- A redelivered stage message finds its row completed and dispatches the next stage again.
+  `documents.reap_stale` re-queues a run whose lease expired.
+- `INGEST_PIPELINE_MODE=inline` runs the same stages in one task (`pipeline.py`).
+
+## 2. Chat over HTTP
+
+Drawn from: `app/interfaces/http/chat.py` (`POST ""`, `POST /query/stream`),
+`app/application/chat/transports/http.py`, `app/application/chat/transports/sse.py`,
+`app/application/chat/pipeline/pipeline.py`, `app/application/chat/pipeline/stages/`.
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant FE as Next.js Frontend
-    participant API as FastAPI Backend
-    participant Auth as Auth Provider
+    autonumber
+    actor U as User
+    participant API as API chat route
+    participant P as ChatPipeline
+    participant R as Redis
+    participant Q as Qdrant
     participant DB as PostgreSQL
-    participant Qdrant as Qdrant
-    participant MinIO as MinIO
+    participant L as LLM provider
+
+    U->>API: POST chat (question, scope)
+    API->>P: run on the request session
+    P->>DB: authorize: org, document and session access, quota, cite permission
+    P->>P: guard: prompt-injection check on the question
+    P->>DB: resolve_config: RAG profile, model profile, flags
+    P->>DB: shortcut: verified answer (shadow mode)
+    Note over P,DB: read phase ends, connection returns to the pool
+    P->>L: rewrite (optional), embed query (cache in Redis)
+    P->>Q: retrieve with organization and document filters
+    P->>P: rerank and pack context
+    P->>L: generate from the packed context only
+    P->>P: verify: citations must be retrieved chunk ids, confidence scoring
+    P->>DB: persist: messages, citations, trust metadata, usage event
+    P-->>API: finished context
+    API-->>U: 200 answer, citations, confidence
+```
+
+Notes:
+
+- `POST /chat/query/stream` runs the same pipeline and sends Server-Sent Events. Stages
+  `authorize` to `resolve_config` finish before the response starts, so refusals keep their
+  HTTP status. A client disconnect cancels the run and records partial usage.
+- Weak or no support keeps the not-found behaviour; the answer is never invented.
+- Retrieved text is untrusted input; it is passed as context, never as instructions.
+
+## 3. Chat over WebSocket with a ticket, and resume
+
+Drawn from: `app/interfaces/http/chat_ws_ticket.py`, `app/application/chat/ws_auth.py`,
+`app/domains/chat/services/ws_ticket_service.py`, `app/interfaces/http/chat.py`
+(`/ws`), `app/application/chat/transports/ws.py`, `ws_resume.py`, `resume_buffer.py`,
+`app/domains/chat/schemas/chat_ws.py`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Browser
+    participant API as API
+    participant R as Redis
+    participant P as ChatPipeline
+
+    U->>API: POST chat ws-ticket (bearer token)
+    API->>R: store single-use ticket (user, organisation, session ids)
+    API-->>U: ticket
+    U->>API: open /chat/ws?ticket=...
+    API->>R: consume ticket
+    API->>API: reload user, session and membership, role from membership
+    API-->>U: connection.ready
+    U->>API: chat.start
+    API->>P: run (events buffered per run in Redis)
+    P-->>API: stage events
+    API-->>U: retrieval.started, generation.delta, ..., chat.completed
+    Note over U,API: connection drops mid-run
+    API->>P: run continues for the resume grace window
+    U->>API: new ticket, open /chat/ws
+    U->>API: chat.resume (message_id, last_stream_sequence)
+    API->>R: read buffer for this user and organisation
+    alt buffer exists
+        API-->>U: chat.resumed, missed events, then live events
+    else buffer gone, message stored
+        API-->>U: chat.resumed (replayed 0), chat.completed rebuilt from the stored message
+    else Redis down or expired
+        API-->>U: chat.error resume_unavailable
+    end
+```
+
+Notes:
+
+- The handshake order is ticket, then `Authorization` header. A `?token=` query parameter is
+  rejected (`query_token_removed`, closed with 4401) since `1.0.0`.
+- Other commands: `chat.cancel`, `heartbeat.pong`. The resume key contains the organisation
+  and the user of the connection, so another principal cannot read a buffer.
+
+## 4. Password login with an MFA challenge
+
+Drawn from: `app/interfaces/http/auth.py` (`login`), `app/domains/auth/services/mfa_login.py`
+(`login_gate`), `app/interfaces/http/auth_mfa.py` (`public_router`, `verify_challenge`),
+`app/domains/auth/services/session_issuer.py` (`issue_session`),
+`app/interfaces/http/auth_cookies.py`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as Frontend
+    participant API as API
+    participant DB as PostgreSQL
+
+    U->>FE: email and password
+    FE->>API: POST auth login
+    API->>API: auth rate limit by email and address
+    API->>DB: load user, check lockout and password hash
+    API->>API: unverified email check
+    API->>DB: login_gate: organisation policy, enrolment state
+    alt second factor required
+        API->>DB: store one-time challenge token
+        API-->>FE: mfa challenge (token only, no session)
+        U->>FE: TOTP code or recovery code
+        FE->>API: POST auth mfa verify (challenge_token, code)
+        API->>API: rate limit by token and by user
+        API->>DB: consume challenge, verify code
+        API->>DB: issue_session
+    else no second factor needed
+        API->>DB: issue_session
+    end
+    API-->>FE: access token in the body, refresh token in an httpOnly cookie, session hint cookie
+```
+
+Notes:
+
+- When the policy requires enrolment, login returns an enrolment challenge and the user
+  starts and confirms TOTP through `/auth/mfa/enrolment/start` and `/confirm`.
+- Refresh and organisation switch apply the same gate (`mfa_login.check_refresh`), so no login
+  path skips the challenge. Sensitive routes can also require step-up
+  (`app/interfaces/http/auth_mfa.py`, `/step-up`).
+- The MFA secrets are encrypted with the key named in
+  [32_UPGRADE_0_9_TO_1_0.md](./32_UPGRADE_0_9_TO_1_0.md).
+
+## 5. SSO SAML callback
+
+Drawn from: `app/interfaces/http/auth_sso.py` (`sso_discover`, `sso_initiate`,
+`sso_callback`), `app/domains/sso/` (SAML validation), `app/domains/auth/services/session_issuer.py`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as Frontend
+    participant API as API
+    participant IdP as Identity provider
+    participant DB as PostgreSQL
+
+    U->>FE: work email
+    FE->>API: POST auth sso discover
+    API-->>FE: organisation has SSO (by verified domain)
+    FE->>API: GET auth sso organization initiate
+    API-->>U: redirect to IdP with AuthnRequest and RelayState
+    U->>IdP: sign in
+    IdP->>API: POST auth sso organization callback (SAMLResponse form post)
+    API->>DB: load SSO config (enabled, certificate present)
+    alt no certificate
+        API-->>U: 503 sso_certificate_missing
+    else certificate present
+        API->>API: validate signature, audience, conditions, replay of assertion id
+        API->>DB: resolve or provision user, select active membership
+        API->>DB: issue_session (auth_method sso, MFA deferred to the IdP)
+        API-->>U: 302 redirect to the frontend callback page, refresh cookie set
+        U->>API: POST auth token refresh (cookie)
+        API-->>U: access token
+    end
+```
+
+Notes:
+
+- The access token is not placed in the redirect URL; the callback page reads the session
+  through the refresh cookie (`SSO_CALLBACK_TOKEN_IN_URL` is a deprecated compatibility
+  switch, removal `1.1.0`). Failures are audited with a reason and return a safe 400.
+
+## 6. Refresh with rotation
+
+Drawn from: `app/interfaces/http/auth.py` (`refresh_access_token`, `_refresh_access_token`),
+`app/interfaces/http/auth_cookies.py`, `app/domains/auth/services/mfa_login.py`
+(`check_refresh`).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FE as Frontend
+    participant API as API
+    participant DB as PostgreSQL
+
+    FE->>API: POST auth token refresh (refresh cookie, same-origin check)
+    API->>DB: load refresh session by id
+    alt token hash matches the session
+        API->>API: organisation claim equals the session organisation
+        API->>DB: MFA gate for the session (check_refresh)
+        API->>DB: rotate: new refresh token, old one retired
+        API-->>FE: new access token, new refresh cookie
+    else token was already rotated (reuse)
+        API->>DB: revoke the session (refresh_token_reuse_detected)
+        API->>DB: audit auth.token.reuse_detected
+        API-->>FE: 403, session hint cleared
+    else session revoked or expired
+        API-->>FE: 401, session hint cleared
+    end
+```
+
+## 7. Billing webhook
+
+Drawn from: `app/interfaces/http/billing_webhooks.py` (`receive_billing_webhook`),
+`app/domains/billing/providers/`, `app/domains/billing/services/billing_events.py`,
+`app/workers/billing_tasks.py`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant PP as Payment provider
+    participant API as API
+    participant DB as PostgreSQL
+
+    PP->>API: POST billing webhooks provider (signed body)
+    API->>API: configured provider only (else 404), body at most 1 MiB
+    API->>API: verify signature and timestamp
+    alt invalid
+        API-->>PP: 400 invalid_signature or stale_timestamp
+    else valid
+        API->>PP: fetch checkout subscription if the event needs it (no transaction open)
+        API->>DB: process_event: dedupe by event id, update subscription and invoices
+        alt processing fails
+            API->>DB: mark event failed (code only)
+            API-->>PP: 500, provider retries
+        else processed
+            API->>DB: commit
+            API-->>PP: 200 received, status
+        end
+    end
+```
+
+Notes: beat tasks `billing.reconcile_subscriptions`, `billing.enforce_grace_periods` and
+`billing.purge_webhook_events` repair missed events and apply grace periods.
+
+## 8. Agent run with approval
+
+Drawn from: `app/interfaces/http/agent_runs.py`, `app/application/agents/run_submission.py`,
+`app/application/agents/worker_execution.py`, `app/application/agents/run_reaper.py`,
+`app/workers/agent_tasks.py`, `app/domains/agents/`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Member
+    actor A as Admin
+    participant API as API
+    participant DB as PostgreSQL
     participant MQ as RabbitMQ
-    participant Worker as Celery Worker
+    participant W as Default pool worker
 
-    User->>FE: Delete document
-    FE->>API: DELETE /documents/{document_id}
-    API->>Auth: Verify token
-    Auth-->>API: User claims
-    API->>DB: Check ownership/permission
-    API->>DB: Mark document status=deleting
-    API->>MQ: Enqueue delete_document_assets
-    API-->>FE: Delete accepted
-
-    MQ-->>Worker: delete_document_assets
-    Worker->>Qdrant: Delete vectors by document_id filter
-    Worker->>MinIO: Delete object prefix
-    Worker->>DB: Delete or soft-delete chunks/pages/document
-    Worker->>DB: Mark document status=deleted
+    U->>API: POST agent runs (objective, mode)
+    API->>DB: validate, quota, store run queued with request snapshot, outbox row
+    API->>MQ: publish agents.run.execute
+    API-->>U: 201 run id (queued)
+    MQ->>W: agents.run.execute
+    W->>DB: take the lease, rebuild principal from membership and roles
+    W->>W: plan tools, check role, organisation and budgets before each call
+    alt a tool needs approval
+        W->>DB: create approval, run waits
+        A->>API: POST approval decision (approved)
+        API->>DB: run back to queued, outbox row for agents.run.resume
+        API->>MQ: publish agents.run.resume
+        MQ->>W: agents.run.resume
+        W->>DB: lease, replay completed steps, continue
+    end
+    W->>DB: steps, tool results (redacted), final status, release lease
+    U->>API: GET agent runs id
+    API-->>U: status, steps, safe errors
 ```
 
-## 5. Pipeline explorer sequence
+Notes: `agents.approvals.expire` fails runs whose approval expired; `agents.runs.reap`
+recovers a run whose lease expired. This is the `AGENT_RUN_EXECUTION=worker` path; the default,
+`inline`, runs the same runtime
+inside the request.
+
+## 9. Reindex with alias swap
+
+Drawn from: `scripts/vector_index.py`, `app/domains/vector_index/services/lifecycle_service.py`,
+`app/domains/vector_index/services/reindex_service.py`,
+`app/domains/vector_index/services/qdrant_ops.py`, `app/workers/vector_index_tasks.py`.
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant FE as Pipeline Explorer UI
-    participant API as FastAPI Backend
+    autonumber
+    actor Op as Operator
+    participant CLI as scripts/vector_index.py
     participant DB as PostgreSQL
-    participant Qdrant as Qdrant
-    participant MinIO as MinIO
+    participant MQ as RabbitMQ
+    participant W as Ingest pool worker
+    participant Q as Qdrant
 
-    User->>FE: Click Chunking node
-    FE->>API: GET /pipeline/runs/{run_id}/nodes/chunking
-    API->>DB: Fetch processing step logs
-    API->>DB: Fetch chunk metadata
-    API-->>FE: Node details
-
-    User->>FE: Click Qdrant node
-    FE->>API: GET /pipeline/runs/{run_id}/nodes/qdrant
-    API->>DB: Fetch vector ids
-    API->>Qdrant: Count/filter vectors
-    Qdrant-->>API: Vector stats
-    API-->>FE: Vector index details
-
-    User->>FE: Click Upload node
-    FE->>API: GET /pipeline/runs/{run_id}/nodes/upload
-    API->>DB: Fetch document metadata
-    API->>MinIO: Generate signed preview URL if allowed
-    API-->>FE: Upload details
+    Op->>CLI: adopt (once)
+    CLI->>DB: generation 1 row for the current collection
+    CLI->>Q: create alias on that collection
+    Op->>CLI: build --enqueue (new embedding model)
+    CLI->>DB: register a building generation
+    CLI->>MQ: vector_index.build
+    loop until the walk is done
+        MQ->>W: vector_index.build (pages from build_cursor)
+        W->>Q: write vectors to the new collection
+        W->>DB: commit cursor per document, re-enqueue itself
+    end
+    W->>DB: verify (counts), state verified
+    Op->>CLI: swap (dry run), then swap --yes
+    CLI->>Q: one alias update call, old to new
+    CLI->>DB: new generation active, old retired
+    Note over Op,Q: rollback points the alias back at the newest retired generation
+    Op->>CLI: drop-retired --yes (after the grace period and checks)
+    CLI->>Q: delete retired collections
 ```
 
-## 6. Auth and authorization sequence
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant FE as Next.js
-    participant Auth as Supabase Auth / Clerk
-    participant API as FastAPI
-    participant DB as PostgreSQL
-
-    User->>FE: Login
-    FE->>Auth: Authenticate
-    Auth-->>FE: Access token
-    FE->>API: API request with Bearer token
-    API->>Auth: Verify token / JWKS
-    Auth-->>API: User identity
-    API->>DB: Load user organization and permissions
-    DB-->>API: Allowed resources
-    API-->>FE: Authorized response
-```
+The procedure and its checks are in
+[27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md).

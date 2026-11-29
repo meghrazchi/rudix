@@ -88,7 +88,12 @@ function parseDecimal(value: string): number | null {
   return parsed;
 }
 
-function clonePolicy(policy: GovernancePolicyState): GovernancePolicyState {
+// An editable copy always carries provider security, defaulted when not served.
+type DraftPolicy = GovernancePolicyState & {
+  provider_security: ProviderSecurityPolicy;
+};
+
+function clonePolicy(policy: GovernancePolicyState): DraftPolicy {
   return {
     ...policy,
     allowed_tool_names: [...policy.allowed_tool_names],
@@ -110,9 +115,9 @@ function clonePolicy(policy: GovernancePolicyState): GovernancePolicyState {
 }
 
 function resolveInitialPolicy(
-  currentDraft: GovernancePolicyState | null,
+  currentDraft: DraftPolicy | null,
   response: GovernancePolicyResponse | undefined,
-): GovernancePolicyState | null {
+): DraftPolicy | null {
   if (currentDraft) {
     return currentDraft;
   }
@@ -136,9 +141,7 @@ export function AdminGovernancePage() {
   const queryClient = useQueryClient();
   const role = state.session?.role;
   const isAdminUser = canViewAdminUsage(role);
-  const [draftPolicy, setDraftPolicy] = useState<GovernancePolicyState | null>(
-    null,
-  );
+  const [draftPolicy, setDraftPolicy] = useState<DraftPolicy | null>(null);
   const [sideEffectAck, setSideEffectAck] = useState(false);
   const [cloudFallbackAck, setCloudFallbackAck] = useState(false);
   const [newServer, setNewServer] =
@@ -159,8 +162,6 @@ export function AdminGovernancePage() {
       return updateGovernancePolicy({
         ...policy,
         side_effect_warning_acknowledged: sideEffectAck,
-        provider_security:
-          policy.provider_security ?? DEFAULT_PROVIDER_SECURITY,
         cloud_fallback_warning_acknowledged: cloudFallbackAck,
       });
     },
@@ -188,6 +189,8 @@ export function AdminGovernancePage() {
                 configured_global_external_servers: 0,
               },
               tool_catalog: [],
+              platform_audit_log_retention_days: null,
+              effective_audit_log_retention_days: null,
               policy_updated_at: response.updated_at,
               policy_updated_by_user_id: response.updated_by_user_id,
             } satisfies GovernancePolicyResponse;
@@ -249,18 +252,8 @@ export function AdminGovernancePage() {
     );
   }
 
-  if (governanceQuery.isLoading || !policy) {
-    return (
-      <section className="px-4 py-5 lg:px-8 lg:py-8">
-        <LoadingState
-          title={t("loading")}
-          description={t("loadingDescription")}
-          compact={false}
-        />
-      </section>
-    );
-  }
-
+  // A failed load leaves the policy null, so the error branch must come before the
+  // loading branch or it is never reached.
   if (governanceQuery.isError) {
     return (
       <section className="px-4 py-5 lg:px-8 lg:py-8">
@@ -270,6 +263,18 @@ export function AdminGovernancePage() {
           compact={false}
           requestId={extractRequestIdFromError(governanceQuery.error)}
           onRetry={() => governanceQuery.refetch()}
+        />
+      </section>
+    );
+  }
+
+  if (governanceQuery.isLoading || !policy) {
+    return (
+      <section className="px-4 py-5 lg:px-8 lg:py-8">
+        <LoadingState
+          title={t("loading")}
+          description={t("loadingDescription")}
+          compact={false}
         />
       </section>
     );
@@ -430,7 +435,7 @@ export function AdminGovernancePage() {
       </section>
 
       <ProviderSecuritySection
-        policy={policy.provider_security ?? DEFAULT_PROVIDER_SECURITY}
+        policy={policy.provider_security}
         cloudFallbackAck={cloudFallbackAck}
         onPolicyChange={(next: ProviderSecurityPolicy) =>
           setDraftPolicy({ ...policy, provider_security: next })

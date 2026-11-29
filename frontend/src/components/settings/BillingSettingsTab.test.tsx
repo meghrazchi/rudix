@@ -60,7 +60,18 @@ const mockBillingApi = vi.hoisted(() => ({
   updateBillingContact: vi.fn(),
 }));
 
-vi.mock("@/lib/api/billing", () => ({
+vi.mock("@/lib/api/billing", async (importOriginal) => ({
+  // Pure helpers (redirect checks, live-status checks) stay real.
+  ...(await importOriginal<typeof import("@/lib/api/billing")>()),
+  // 0.9.0: payments are off (BILLING_PROVIDER=none), so the tab looks as before.
+  getBillingSubscription: () =>
+    Promise.resolve({
+      provider: "none",
+      payments_enabled: false,
+      subscription: null,
+    }),
+  getBillingPlans: () =>
+    Promise.resolve({ provider: "none", payments_enabled: false, plans: [] }),
   getBillingCapabilities: () => mockBillingApi.capabilities,
   getBillingPlanInfo: (...args: unknown[]) =>
     mockBillingApi.getBillingPlanInfo(...args),

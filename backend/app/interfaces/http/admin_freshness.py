@@ -55,6 +55,8 @@ class PatchFreshnessThresholdsRequest(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
+_NON_NULLABLE_FLAGS = ("auto_exclude_deprecated", "auto_exclude_expired")
+
 
 def _org_id(principal: AuthenticatedPrincipal) -> UUID:
     if principal.organization_id is None:
@@ -154,6 +156,11 @@ async def patch_freshness_thresholds(
     policy = result.scalar_one_or_none()
 
     updates = payload.model_dump(exclude_unset=True)
+    # The boolean switches are NOT NULL columns: an explicit null means "leave unchanged"
+    # (or the default on first write) rather than an attempt to store null.
+    for flag in _NON_NULLABLE_FLAGS:
+        if flag in updates and updates[flag] is None:
+            del updates[flag]
 
     if policy is None:
         policy = OrgFreshnessPolicy(

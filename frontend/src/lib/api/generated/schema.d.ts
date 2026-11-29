@@ -177,104 +177,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/sso/discover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sso Discover
-         * @description Return SSO redirect URL for a given email address, or indicate no SSO is configured.
-         */
-        post: operations["sso_discover_api_v1_auth_sso_discover_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/sso/{organization_id}/initiate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sso Initiate
-         * @description Redirect user to the IdP for authentication.
-         */
-        get: operations["sso_initiate_api_v1_auth_sso__organization_id__initiate_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/sso/{organization_id}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sso Callback
-         * @description Accept a SAML Response POST from the IdP, validate, provision user, and issue tokens.
-         *     RelayState carries the post-login redirect path encoded as base64.
-         */
-        post: operations["sso_callback_api_v1_auth_sso__organization_id__callback_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/sso/{organization_id}/metadata": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sso Sp Metadata
-         * @description Return SP SAML metadata XML for the given organization.
-         */
-        get: operations["sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scim/v2/ServiceProviderConfig": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Service Provider Config */
-        get: operations["service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/scim/v2/Users": {
         parameters: {
             query?: never;
@@ -307,14 +209,14 @@ export interface paths {
         post?: never;
         /**
          * Delete User
-         * @description SCIM DELETE — deactivates user and removes org membership.
+         * @description SCIM DELETE: deactivates the user, removes the membership, revokes sessions.
          */
         delete: operations["delete_user_api_v1_scim_v2_Users__scim_id__delete"];
         options?: never;
         head?: never;
         /**
          * Patch User
-         * @description Handle SCIM PATCH — supports active toggle and displayName updates.
+         * @description RFC 7644 PATCH: add, replace, remove on the supported User paths.
          */
         patch: operations["patch_user_api_v1_scim_v2_Users__scim_id__patch"];
         trace?: never;
@@ -453,6 +355,364 @@ export interface paths {
         get: operations["get_public_status_api_v1_status_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemetry/web-vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive browser Web Vitals samples */
+        post: operations["ingest_web_vitals_api_v1_telemetry_web_vitals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Verification */
+        post: operations["resend_verification_api_v1_auth_resend_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Email */
+        post: operations["verify_email_api_v1_auth_verify_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Challenge */
+        post: operations["verify_challenge_api_v1_auth_mfa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrolment/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Login Enrolment */
+        post: operations["start_login_enrolment_api_v1_auth_mfa_enrolment_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrolment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Login Enrolment */
+        post: operations["confirm_login_enrolment_api_v1_auth_mfa_enrolment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sso Discover
+         * @description Return SSO redirect URL for a given email address, or indicate no SSO is configured.
+         */
+        post: operations["sso_discover_api_v1_auth_sso_discover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/{organization_id}/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Initiate
+         * @description Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.
+         *
+         *     1.0.0 (B1): limited per client IP before the configuration lookup and per organisation
+         *     before the ``saml_request`` token is written, so a flood answers 429 without writes.
+         */
+        get: operations["sso_initiate_api_v1_auth_sso__organization_id__initiate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/{organization_id}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sso Callback
+         * @description Accept a SAML Response POST from the IdP, validate it, and open an SSO session.
+         *
+         *     Browsers (form POST) are redirected to the frontend callback page, which reads the
+         *     session through the refresh cookie; API clients get the session as JSON.
+         */
+        post: operations["sso_callback_api_v1_auth_sso__organization_id__callback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/{organization_id}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sso Sp Metadata
+         * @description Return SP SAML metadata XML for the given organization.
+         */
+        get: operations["sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/ServiceProviderConfig": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Service Provider Config */
+        get: operations["service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/ResourceTypes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resource Types */
+        get: operations["resource_types_api_v1_scim_v2_ResourceTypes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/ResourceTypes/{resource_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resource Type */
+        get: operations["resource_type_api_v1_scim_v2_ResourceTypes__resource_type__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/Schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schemas */
+        get: operations["schemas_api_v1_scim_v2_Schemas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/Schemas/{schema_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schema */
+        get: operations["schema_api_v1_scim_v2_Schemas__schema_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/Groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Groups */
+        get: operations["list_groups_api_v1_scim_v2_Groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scim/v2/Groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group */
+        get: operations["get_group_api_v1_scim_v2_Groups__group_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/webhooks/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive a signed payment provider event */
+        post: operations["receive_billing_webhook_api_v1_billing_webhooks__provider__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6024,6 +6284,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email provider status and last-24h delivery counts (admin only) */
+        get: operations["get_email_status_api_v1_admin_email_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/email/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the email templates admins may preview or test-send (admin only) */
+        get: operations["list_email_templates_api_v1_admin_email_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/email/preview": {
         parameters: {
             query?: never;
@@ -6050,7 +6344,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test email (non-production only, admin only) */
+        /** Send a test email (admin only; in production only to the caller's own address) */
         post: operations["test_send_email_api_v1_admin_email_test_send_post"];
         delete?: never;
         options?: never;
@@ -6065,7 +6359,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List email delivery logs (admin only) */
+        /** List email delivery logs with filters (admin only) */
         get: operations["list_delivery_logs_api_v1_admin_email_delivery_logs_get"];
         put?: never;
         post?: never;
@@ -6313,57 +6607,6 @@ export interface paths {
         put?: never;
         /** Sign Out All Devices */
         post: operations["sign_out_all_devices_api_v1_me_sign_out_all_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/security/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Sessions */
-        get: operations["get_sessions_api_v1_security_sessions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/security/sessions/{session_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke Session */
-        delete: operations["revoke_session_api_v1_security_sessions__session_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/security/sessions/revoke-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revoke All Other Sessions */
-        post: operations["revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7577,6 +7820,400 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Events */
+        get: operations["stream_events_api_v1_events_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mfa Status */
+        get: operations["mfa_status_api_v1_auth_mfa_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enroll Totp */
+        post: operations["enroll_totp_api_v1_auth_mfa_totp_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Totp */
+        post: operations["confirm_totp_api_v1_auth_mfa_totp_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Step Up */
+        post: operations["step_up_api_v1_auth_mfa_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regenerate Recovery Codes */
+        post: operations["regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disable Totp */
+        delete: operations["disable_totp_api_v1_auth_mfa_totp_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team/members/{member_id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Member Mfa */
+        post: operations["reset_member_mfa_api_v1_team_members__member_id__mfa_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sessions
+         * @description The caller's active sessions (0.9.0: real rows; API keys have none).
+         */
+        get: operations["get_sessions_api_v1_security_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Session */
+        delete: operations["revoke_session_api_v1_security_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sessions/revoke-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke All Other Sessions
+         * @description Revoke every other session of the caller; the current one stays signed in.
+         */
+        post: operations["revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Billing Plans
+         * @description Active catalogue plans; read from the database, never from the provider.
+         */
+        get: operations["list_billing_plans_api_v1_billing_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Subscription */
+        get: operations["get_billing_subscription_api_v1_billing_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/checkout-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Checkout Session
+         * @description Start hosted Checkout; the client redirects to the returned ``https`` URL.
+         */
+        post: operations["create_checkout_session_api_v1_billing_checkout_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/preview-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Plan Change */
+        post: operations["preview_plan_change_api_v1_billing_subscription_preview_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Plan */
+        post: operations["change_plan_api_v1_billing_subscription_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Subscription
+         * @description Cancel at the end of the period (default) or at once (``at_period_end: false``).
+         */
+        post: operations["cancel_subscription_api_v1_billing_subscription_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Subscription */
+        post: operations["resume_subscription_api_v1_billing_subscription_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usage/stage-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage Stage Costs
+         * @description Token and cost totals per ledger stage, and cost per answered question overall and
+         *     per plan key, for chat runs in ``[from, to]`` (UTC days; default the last 30 days).
+         */
+        get: operations["get_usage_stage_costs_api_v1_admin_usage_stage_costs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Channel Scopes */
+        get: operations["get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get"];
+        /** Put Bot Channel Scopes */
+        put: operations["put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bot Usage */
+        get: operations["get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bots/installations/{installation_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Bot Installation */
+        post: operations["disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7732,6 +8369,16 @@ export interface components {
             role: string;
             /** Organization Name */
             organization_name: string | null;
+            /**
+             * Existing Account
+             * @default false
+             */
+            existing_account: boolean;
+            /**
+             * Password Set
+             * @default false
+             */
+            password_set: boolean;
         };
         /** AccessSourceCountRow */
         AccessSourceCountRow: {
@@ -7739,6 +8386,34 @@ export interface components {
             access_source: string;
             /** Count */
             count: number;
+        };
+        /**
+         * AccountErrorBody
+         * @description The shared error envelope's ``error`` object (``docs/07`` "Error format").
+         */
+        AccountErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * AccountRequestAcceptedResponse
+         * @description The same body for every email: known, unknown, inactive, or SSO-only.
+         */
+        AccountRequestAcceptedResponse: {
+            /**
+             * Accepted
+             * @default true
+             * @constant
+             */
+            accepted: true;
         };
         /** ActivationFunnelStepResponse */
         ActivationFunnelStepResponse: {
@@ -7750,6 +8425,12 @@ export interface components {
             users_reached: number;
             /** Drop Off Rate */
             drop_off_rate?: number | null;
+            /**
+             * Group
+             * @default activation
+             * @enum {string}
+             */
+            group: "activation" | "account";
         };
         /** ActiveUsersPoint */
         ActiveUsersPoint: {
@@ -8603,6 +9284,70 @@ export interface components {
              */
             updated_at: string;
         };
+        /** AgentTraceEventResponse */
+        AgentTraceEventResponse: {
+            /** Event Type */
+            event_type: string;
+            /** Run Id */
+            run_id: string;
+            /** Step Id */
+            step_id?: string | null;
+            /** Tool Call Id */
+            tool_call_id?: string | null;
+            /** Approval Id */
+            approval_id?: string | null;
+            /** Timestamp */
+            timestamp: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        /** AgentTraceResponse */
+        AgentTraceResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Status */
+            status: string;
+            /** Objective */
+            objective: string | null;
+            /** Surface */
+            surface: string;
+            /** Started At */
+            started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Total Cost Usd */
+            total_cost_usd: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Trace Request Id */
+            trace_request_id: string | null;
+            /** Redacted */
+            redacted: boolean;
+            /** Timeline */
+            timeline: components["schemas"]["AgentTraceEventResponse"][];
+            /** Total Events */
+            total_events: number;
+            /** Step Count */
+            step_count: number;
+            /** Tool Call Count */
+            tool_call_count: number;
+            /** Approval Count */
+            approval_count: number;
+            /** Policy Snapshot */
+            policy_snapshot: {
+                [key: string]: unknown;
+            } | null;
+            /** Shared Via Token */
+            shared_via_token?: boolean | null;
+        };
         /** AgentTraceRetentionRequest */
         AgentTraceRetentionRequest: {
             /**
@@ -9164,6 +9909,8 @@ export interface components {
             context_injection?: components["schemas"]["ContextInjectionRecord"];
             /** Stage Degradations */
             stage_degradations?: components["schemas"]["StageDegradationRecord"][];
+            /** Stage Skips */
+            stage_skips?: components["schemas"]["StageSkipRecord"][];
             /**
              * Generated At
              * Format: date-time
@@ -9437,6 +10184,29 @@ export interface components {
              */
             success: boolean;
         };
+        /**
+         * AuthMfaChallengeResponse
+         * @description ``POST /auth/login`` when a second factor (or enrolment) is needed (0.9.0, R09-02).
+         */
+        AuthMfaChallengeResponse: {
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+            /** Challenge Token */
+            challenge_token: string;
+            /** Methods */
+            methods?: ("totp" | "recovery_code")[];
+            /** Expires In */
+            expires_in: number;
+            /**
+             * Enrolment Required
+             * @default false
+             */
+            enrolment_required: boolean;
+        };
         /** AuthRefreshRequest */
         AuthRefreshRequest: {
             /** Refresh Token */
@@ -9489,6 +10259,14 @@ export interface components {
             organization_name?: string | null;
             /** Session Id */
             session_id: string;
+            /**
+             * Mfa Required
+             * @default false
+             * @constant
+             */
+            mfa_required: false;
+            /** Mfa Enrolment Due At */
+            mfa_enrolment_due_at?: string | null;
         };
         /** BaselineMetricDelta */
         BaselineMetricDelta: {
@@ -9524,6 +10302,27 @@ export interface components {
             quality_dimension: string;
             /** Case Count */
             case_count: number;
+        };
+        /** BillingCatalogPlan */
+        BillingCatalogPlan: {
+            /** Plan Key */
+            plan_key: string;
+            /** Display Name */
+            display_name: string;
+            /** Prices */
+            prices: components["schemas"]["BillingPlanPrice"][];
+            /** Purchasable Intervals */
+            purchasable_intervals: components["schemas"]["BillingInterval"][];
+            /** Quota Limits */
+            quota_limits: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Stage Limits */
+            stage_limits: {
+                [key: string]: boolean;
+            } | null;
         };
         /** BillingContact */
         BillingContact: {
@@ -9581,6 +10380,11 @@ export interface components {
          * @enum {string}
          */
         BillingDateRange: "7d" | "30d" | "90d" | "billing_period";
+        /**
+         * BillingInterval
+         * @enum {string}
+         */
+        BillingInterval: "month" | "year";
         /** BillingPlanInfo */
         BillingPlanInfo: {
             /** Plan Name */
@@ -9624,11 +10428,28 @@ export interface components {
             /** Can Cancel Plan */
             can_cancel_plan: boolean;
         };
+        /** BillingPlanPrice */
+        BillingPlanPrice: {
+            interval: components["schemas"]["BillingInterval"];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+        };
         /**
          * BillingPlanStatus
          * @enum {string}
          */
         BillingPlanStatus: "active" | "trialing" | "past_due" | "cancelled" | "free" | "self_hosted" | "unknown";
+        /** BillingPlansResponse */
+        BillingPlansResponse: {
+            /** Provider */
+            provider: string;
+            /** Payments Enabled */
+            payments_enabled: boolean;
+            /** Plans */
+            plans: components["schemas"]["BillingCatalogPlan"][];
+        };
         /** BillingPortalSession */
         BillingPortalSession: {
             /** Url */
@@ -9648,6 +10469,32 @@ export interface components {
             limit: number | null;
             /** Unit */
             unit: string;
+        };
+        /** BillingSubscriptionInfo */
+        BillingSubscriptionInfo: {
+            /** Plan Key */
+            plan_key: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Status */
+            status: string;
+            interval: components["schemas"]["BillingInterval"] | null;
+            /** Current Period Start */
+            current_period_start: string | null;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Grace Until */
+            grace_until: string | null;
+        };
+        /** BillingSubscriptionResponse */
+        BillingSubscriptionResponse: {
+            /** Provider */
+            provider: string;
+            /** Payments Enabled */
+            payments_enabled: boolean;
+            subscription: components["schemas"]["BillingSubscriptionInfo"] | null;
         };
         /** BillingUsageSummary */
         BillingUsageSummary: {
@@ -9684,6 +10531,13 @@ export interface components {
             /** Failed Indexing Jobs */
             failed_indexing_jobs: number | null;
         };
+        /** BillingWebhookAck */
+        BillingWebhookAck: {
+            /** Received */
+            received: boolean;
+            /** Status */
+            status: string;
+        };
         /** Body_sso_callback_api_v1_auth_sso__organization_id__callback_post */
         Body_sso_callback_api_v1_auth_sso__organization_id__callback_post: {
             /** Samlresponse */
@@ -9713,6 +10567,23 @@ export interface components {
             /** Tags */
             tags?: string | null;
         };
+        /** BotChannelScope */
+        BotChannelScope: {
+            /** Channel Id */
+            channel_id: string;
+            /** Collection Ids */
+            collection_ids?: string[];
+            /** Document Ids */
+            document_ids?: string[];
+            /** Label */
+            label?: string | null;
+        };
+        /** BotChannelScopesResponse */
+        BotChannelScopesResponse: {
+            /** Installation Id */
+            installation_id: string;
+            config: components["schemas"]["BotInstallationConfig"];
+        };
         /** BotCredentialResponse */
         BotCredentialResponse: {
             /** Configured */
@@ -9739,6 +10610,18 @@ export interface components {
             scopes?: string[];
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** BotInstallationConfig */
+        BotInstallationConfig: {
+            /** Channel Scopes */
+            channel_scopes?: components["schemas"]["BotChannelScope"][];
+            /** Allowed Scope Modes */
+            allowed_scope_modes?: ("all" | "collection" | "documents" | "none")[];
+            /**
+             * Require Channel Mapping
+             * @default false
+             */
+            require_channel_mapping: boolean;
         };
         /** BotInstallationCreateRequest */
         BotInstallationCreateRequest: {
@@ -9853,6 +10736,53 @@ export interface components {
             scopes: string[];
             /** Expires In Seconds */
             expires_in_seconds: number;
+        };
+        /** BotUsageDay */
+        BotUsageDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: number;
+            };
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** BotUsageResponse */
+        BotUsageResponse: {
+            /** Installation Id */
+            installation_id: string;
+            /** Days */
+            days: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            };
+            /**
+             * Total Requests
+             * @default 0
+             */
+            total_requests: number;
+            /**
+             * Distinct Users
+             * @default 0
+             */
+            distinct_users: number;
+            /** Last Activity At */
+            last_activity_at?: string | null;
+            /** Daily */
+            daily?: components["schemas"]["BotUsageDay"][];
         };
         /** BotUserMappingListResponse */
         BotUserMappingListResponse: {
@@ -10091,6 +11021,14 @@ export interface components {
          * @enum {string}
          */
         BundleSourceType: "chat_message" | "document" | "connector_sync" | "evaluation_run" | "failed_job";
+        /** CancelSubscriptionRequest */
+        CancelSubscriptionRequest: {
+            /**
+             * At Period End
+             * @default true
+             */
+            at_period_end: boolean;
+        };
         /** CapabilitySummary */
         CapabilitySummary: {
             /** Context Window */
@@ -10155,7 +11093,18 @@ export interface components {
             /** Confirm New Password */
             confirm_new_password: string;
         };
-        /** ChatCitationResponse */
+        /**
+         * ChatCitationResponse
+         * @example {
+         *       "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *       "citation_id": "1",
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "filename": "employee-handbook.pdf",
+         *       "page_number": 4,
+         *       "score": 0.91,
+         *       "text_snippet": "Employees receive twenty days of annual leave."
+         *     }
+         */
         ChatCitationResponse: {
             /** Citation Id */
             citation_id?: string | null;
@@ -10777,7 +11726,21 @@ export interface components {
              */
             created_at: string;
         };
-        /** ChatQueryRequest */
+        /**
+         * ChatQueryRequest
+         * @example {
+         *       "question": "How many days of annual leave do employees get?"
+         *     }
+         * @example {
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "document_ids": [
+         *         "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"
+         *       ],
+         *       "question": "Summarise the travel policy.",
+         *       "rerank": true,
+         *       "top_k": 5
+         *     }
+         */
         ChatQueryRequest: {
             /** Question */
             question: string;
@@ -10800,7 +11763,61 @@ export interface components {
             /** Retrieval Strategy Override */
             retrieval_strategy_override?: string | null;
         };
-        /** ChatQueryResponse */
+        /**
+         * ChatQueryResponse
+         * @example {
+         *       "answer": "Employees receive twenty days of annual leave [1].",
+         *       "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+         *       "citations": [
+         *         {
+         *           "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+         *           "citation_id": "1",
+         *           "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *           "filename": "employee-handbook.pdf",
+         *           "page_number": 4,
+         *           "score": 0.91,
+         *           "text_snippet": "Employees receive twenty days of annual leave."
+         *         }
+         *       ],
+         *       "confidence_category": "high",
+         *       "confidence_explanation": {
+         *         "average_similarity": 0.84,
+         *         "citation_coverage_score": 1,
+         *         "citation_support_score": 0.9,
+         *         "citation_validation_multiplier": 1,
+         *         "citation_validation_score": 1,
+         *         "no_context": false,
+         *         "not_found_penalty_multiplier": 1,
+         *         "not_found_signal": false,
+         *         "raw_score": 0.86,
+         *         "retrieval_agreement_score": 0.8,
+         *         "thresholds": {
+         *           "high": 0.75,
+         *           "medium": 0.5
+         *         },
+         *         "top_rerank_score": 0.88,
+         *         "top_similarity": 0.91,
+         *         "weights": {
+         *           "citations": 0.6,
+         *           "similarity": 0.4
+         *         }
+         *       },
+         *       "confidence_score": 0.86,
+         *       "created_at": "2026-11-28T10:16:00Z",
+         *       "debug": {
+         *         "latencies_ms": {
+         *           "generation": 910,
+         *           "retrieval": 42,
+         *           "total": 1003
+         *         },
+         *         "rerank_applied": true,
+         *         "retrieval_count": 8,
+         *         "selected_count": 3
+         *       },
+         *       "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+         *       "not_found": false
+         *     }
+         */
         ChatQueryResponse: {
             /** Chat Session Id */
             chat_session_id: string;
@@ -11050,6 +12067,20 @@ export interface components {
             ticket: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** CheckoutSessionRequest */
+        CheckoutSessionRequest: {
+            /** Plan Key */
+            plan_key: string;
+            /** @default month */
+            interval: components["schemas"]["BillingInterval"];
+        };
+        /** CheckoutSessionResponse */
+        CheckoutSessionResponse: {
+            /** Session Id */
+            session_id: string;
+            /** Url */
+            url: string;
         };
         /** ChunkingPreviewChunkMeta */
         ChunkingPreviewChunkMeta: {
@@ -11649,6 +12680,10 @@ export interface components {
             items: components["schemas"]["CollectionDocumentItem"][];
             /** Total */
             total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** CollectionListItemResponse */
         CollectionListItemResponse: {
@@ -11702,6 +12737,10 @@ export interface components {
             items: components["schemas"]["CollectionListItemResponse"][];
             /** Total */
             total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
             freshness?: components["schemas"]["DocumentReviewStatus"] | null;
         };
         /** CollectionOverrideListResponse */
@@ -13063,7 +14102,13 @@ export interface components {
             /** Archived */
             archived: boolean;
         };
-        /** DeleteDocumentResponse */
+        /**
+         * DeleteDocumentResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "delete_requested"
+         *     }
+         */
         DeleteDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -13654,7 +14699,14 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "uploaded" | "processing" | "indexed" | "failed" | "quarantined" | "blocked" | "delete_requested" | "deleting" | "deleted" | "retained_by_policy" | "pending_scan" | "infected" | "extraction_failed" | "ocr_applied" | "skipped" | "unsupported";
-        /** DocumentStatusResponse */
+        /**
+         * DocumentStatusResponse
+         * @example {
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "status": "indexed",
+         *       "updated_at": "2026-11-28T10:15:00Z"
+         *     }
+         */
         DocumentStatusResponse: {
             /** Document Id */
             document_id: string;
@@ -13879,11 +14931,66 @@ export interface components {
             /** Snapshot Recorded At */
             snapshot_recorded_at?: string | null;
         };
+        /** EmailDeliveryCounts */
+        EmailDeliveryCounts: {
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Queued
+             * @default 0
+             */
+            queued: number;
+        };
+        /** EmailDeliveryLogItem */
+        EmailDeliveryLogItem: {
+            /** Id */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /** Subject */
+            subject: string;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Provider Message Id */
+            provider_message_id?: string | null;
+            /** Created At */
+            created_at?: string | null;
+        };
+        /** EmailDeliveryLogListResponse */
+        EmailDeliveryLogListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailDeliveryLogItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * EmailDeliveryStatus
+         * @enum {string}
+         */
+        EmailDeliveryStatus: "queued" | "sent" | "failed" | "bounced" | "unsubscribed";
         /**
          * EmailEventType
          * @enum {string}
          */
-        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder";
+        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder" | "email_verification" | "password_reset";
         /** EmailPreviewRequest */
         EmailPreviewRequest: {
             /** Template Name */
@@ -13899,6 +15006,37 @@ export interface components {
             html: string;
             /** Template Name */
             template_name: string;
+        };
+        /**
+         * EmailStatusResponse
+         * @description Provider status for admins. Never carries a secret value, only whether one is set.
+         */
+        EmailStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Provider */
+            provider: string;
+            /** From Address */
+            from_address: string;
+            /** From Name */
+            from_name: string;
+            /** Reply To Set */
+            reply_to_set: boolean;
+            /** Provider Configured */
+            provider_configured: boolean;
+            /** Test Send Restricted To Self */
+            test_send_restricted_to_self: boolean;
+            deliveries_24h?: components["schemas"]["EmailDeliveryCounts"];
+        };
+        /** EmailTemplateItem */
+        EmailTemplateItem: {
+            /** Name */
+            name: string;
+        };
+        /** EmailTemplateListResponse */
+        EmailTemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["EmailTemplateItem"][];
         };
         /** EntityAliasItem */
         EntityAliasItem: {
@@ -14856,6 +15994,11 @@ export interface components {
              */
             submitted_at: string;
         };
+        /** FilterDocumentsResponse */
+        FilterDocumentsResponse: {
+            /** Document Ids */
+            document_ids: string[];
+        };
         /** ForceFullResyncResponse */
         ForceFullResyncResponse: {
             /** Sync Run Id */
@@ -14864,6 +16007,11 @@ export interface components {
             status: string;
             /** Message */
             message: string;
+        };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Email */
+            email: string;
         };
         /**
          * FreshnessThresholdsResponse
@@ -15803,6 +16951,28 @@ export interface components {
             /** Domain */
             domain: string;
         };
+        /**
+         * InvalidTokenError
+         * @description ``400`` body for every unusable token (unknown, expired, consumed, wrong purpose).
+         */
+        InvalidTokenError: {
+            /**
+             * Code
+             * @default invalid_or_expired_token
+             * @constant
+             */
+            code: "invalid_or_expired_token";
+            /** Message */
+            message: string;
+        };
+        /**
+         * InvalidTokenErrorResponse
+         * @description The ``400`` response as served: the envelope, with the structured body in ``detail``.
+         */
+        InvalidTokenErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["InvalidTokenError"];
+        };
         /** InviteTeamMemberRequest */
         InviteTeamMemberRequest: {
             /** Email */
@@ -16059,6 +17229,13 @@ export interface components {
             invite_only: boolean;
             /** Mfa Required */
             mfa_required: boolean;
+            /**
+             * Mfa Grace Period Days
+             * @default 7
+             */
+            mfa_grace_period_days: number;
+            /** Mfa Required Since */
+            mfa_required_since?: string | null;
         };
         /** LoginPolicyPatch */
         LoginPolicyPatch: {
@@ -16072,6 +17249,8 @@ export interface components {
             invite_only?: boolean | null;
             /** Mfa Required */
             mfa_required?: boolean | null;
+            /** Mfa Grace Period Days */
+            mfa_grace_period_days?: number | null;
         };
         /** MCPAuditEvent */
         MCPAuditEvent: {
@@ -16397,6 +17576,156 @@ export interface components {
              */
             is_improvement: boolean;
         };
+        /** MfaConfirmRequest */
+        MfaConfirmRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaDisableResponse */
+        MfaDisableResponse: {
+            /** Disabled */
+            disabled: boolean;
+        };
+        /** MfaEnrollRequest */
+        MfaEnrollRequest: {
+            /** Password */
+            password: string;
+        };
+        /** MfaEnrollResponse */
+        MfaEnrollResponse: {
+            /** Secret */
+            secret: string;
+            /** Otpauth Uri */
+            otpauth_uri: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /**
+         * MfaEnrolmentCompleteResponse
+         * @description The session opened by enrolment at login, with the recovery codes (shown once).
+         */
+        MfaEnrolmentCompleteResponse: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /** Expires In */
+            expires_in: number;
+            /** User Id */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** Role */
+            role: string;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Organization Name */
+            organization_name?: string | null;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Mfa Required
+             * @default false
+             * @constant
+             */
+            mfa_required: false;
+            /** Mfa Enrolment Due At */
+            mfa_enrolment_due_at?: string | null;
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
+        /** MfaEnrolmentConfirmRequest */
+        MfaEnrolmentConfirmRequest: {
+            /** Challenge Token */
+            challenge_token: string;
+            /** Code */
+            code: string;
+        };
+        /** MfaEnrolmentStartRequest */
+        MfaEnrolmentStartRequest: {
+            /** Challenge Token */
+            challenge_token: string;
+        };
+        /**
+         * MfaErrorResponse
+         * @description Error body (under ``detail``) of MFA and step-up refusals.
+         */
+        MfaErrorResponse: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "mfa_required" | "mfa_enrolment_required" | "step_up_required" | "step_up_requires_mfa" | "invalid_mfa_code" | "invalid_or_expired_token" | "mfa_required_by_policy" | "mfa_already_enrolled" | "mfa_not_enrolled" | "invalid_password" | "password_required" | "enrol_before_requiring" | "mfa_unavailable";
+            /** Message */
+            message: string;
+            /** Action */
+            action?: string | null;
+        };
+        /** MfaRecoveryCodesResponse */
+        MfaRecoveryCodesResponse: {
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
+        /** MfaStatusResponse */
+        MfaStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolled */
+            enrolled: boolean;
+            /** Pending Enrolment */
+            pending_enrolment: boolean;
+            /** Factor Type */
+            factor_type?: "totp" | null;
+            /** Confirmed At */
+            confirmed_at?: string | null;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /**
+             * Recovery Codes Remaining
+             * @default 0
+             */
+            recovery_codes_remaining: number;
+            /**
+             * Organization Mfa Required
+             * @default false
+             */
+            organization_mfa_required: boolean;
+            /** Enrolment Due At */
+            enrolment_due_at?: string | null;
+            /**
+             * Step Up Mode
+             * @enum {string}
+             */
+            step_up_mode: "off" | "mfa_enrolled" | "required";
+            /** Step Up Required */
+            step_up_required: boolean;
+        };
+        /** MfaStepUpRequest */
+        MfaStepUpRequest: {
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
+        };
+        /** MfaStepUpResponse */
+        MfaStepUpResponse: {
+            /** Step Up Token */
+            step_up_token: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** MfaVerifyRequest */
+        MfaVerifyRequest: {
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
+            /** Challenge Token */
+            challenge_token: string;
+        };
         /** MigrateResponse */
         MigrateResponse: {
             /** Success */
@@ -16618,6 +17947,11 @@ export interface components {
             event_type: string;
             /** Email Enabled */
             email_enabled: boolean;
+            /**
+             * Mandatory
+             * @default false
+             */
+            mandatory: boolean;
         };
         /** NotificationPreferencesResponse */
         NotificationPreferencesResponse: {
@@ -16850,6 +18184,10 @@ export interface components {
             limits: {
                 [key: string]: unknown;
             };
+            /** Stage Limits */
+            stage_limits?: {
+                [key: string]: boolean;
+            } | null;
             /** Version */
             version: number;
             /** Updated By Id */
@@ -16997,6 +18335,34 @@ export interface components {
             created_at: string | null;
             /** Plan */
             plan: string | null;
+        };
+        /**
+         * PasswordPolicyError
+         * @description ``422`` body when the new password breaks the policy.
+         */
+        PasswordPolicyError: {
+            /**
+             * Code
+             * @default password_policy_failed
+             * @constant
+             */
+            code: "password_policy_failed";
+            /** Message */
+            message: string;
+            /** Violations */
+            violations: ("too_short" | "too_long" | "missing_character_classes" | "matches_email" | "breached")[];
+            /** Policy */
+            policy?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PasswordPolicyErrorResponse
+         * @description The ``422`` policy response as served: the envelope, with the body in ``detail``.
+         */
+        PasswordPolicyErrorResponse: {
+            error: components["schemas"]["AccountErrorBody"];
+            detail: components["schemas"]["PasswordPolicyError"];
         };
         /** PatchFreshnessThresholdsRequest */
         PatchFreshnessThresholdsRequest: {
@@ -17281,6 +18647,49 @@ export interface components {
         PipelineStepListResponse: {
             /** Steps */
             steps: string[];
+        };
+        /** PlanChangePreviewResponse */
+        PlanChangePreviewResponse: {
+            /** Plan Key */
+            plan_key: string;
+            interval: components["schemas"]["BillingInterval"];
+            /** Currency */
+            currency: string;
+            /** Amount Due Minor */
+            amount_due_minor: number;
+            /** Proration Minor */
+            proration_minor: number;
+            /** Next Billing At */
+            next_billing_at: string | null;
+        };
+        /** PlanChangeRequest */
+        PlanChangeRequest: {
+            /** Plan Key */
+            plan_key: string;
+            /** @default month */
+            interval: components["schemas"]["BillingInterval"];
+        };
+        /**
+         * PlanCostRow
+         * @description Cost per answered question of one plan key (``unrecorded`` before 0.9.0).
+         */
+        PlanCostRow: {
+            /** Plan Key */
+            plan_key: string;
+            /**
+             * Question Count
+             * @default 0
+             */
+            question_count: number;
+            /**
+             * Cancelled Count
+             * @default 0
+             */
+            cancelled_count: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /** Cost Per Question Usd */
+            cost_per_question_usd?: number | null;
         };
         /** PlannedToolSelection */
         PlannedToolSelection: {
@@ -19167,6 +20576,27 @@ export interface components {
             /** Resent */
             resent: boolean;
         };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /** Email */
+            email: string;
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** ResetPasswordResponse */
+        ResetPasswordResponse: {
+            /**
+             * Reset
+             * @default true
+             * @constant
+             */
+            reset: true;
+        };
         /**
          * ResetWindow
          * @enum {string}
@@ -19517,6 +20947,11 @@ export interface components {
             /** Needs Review Count */
             needs_review_count: number;
         };
+        /** RevokeAllSessionsResponse */
+        RevokeAllSessionsResponse: {
+            /** Revoked Count */
+            revoked_count: number;
+        };
         /** RevokeInvitationResponse */
         RevokeInvitationResponse: {
             /** Invitation Id */
@@ -19783,6 +21218,22 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Certificate Status
+             * @default missing
+             * @enum {string}
+             */
+            certificate_status: "missing" | "configured" | "invalid";
+            /**
+             * Certificate Count
+             * @default 0
+             */
+            certificate_count: number;
+            /**
+             * Signature Required
+             * @default true
+             */
+            signature_required: boolean;
         };
         /** SSODiscoverRequest */
         SSODiscoverRequest: {
@@ -20679,6 +22130,36 @@ export interface components {
             count: number;
         };
         /**
+         * StageCostRow
+         * @description Totals of one token-ledger stage over the window (completed and cancelled runs).
+         */
+        StageCostRow: {
+            /** Stage */
+            stage: string;
+            /**
+             * Prompt Tokens
+             * @default 0
+             */
+            prompt_tokens: number;
+            /**
+             * Completion Tokens
+             * @default 0
+             */
+            completion_tokens: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /**
+             * Estimated
+             * @default false
+             */
+            estimated: boolean;
+            /**
+             * Run Count
+             * @default 0
+             */
+            run_count: number;
+        };
+        /**
          * StageDegradationRecord
          * @description An optional pipeline stage that was skipped or degraded (R05-04).
          *
@@ -20697,6 +22178,24 @@ export interface components {
             reason: "deadline" | "budget" | "error";
             /** Action */
             action: string;
+        };
+        /**
+         * StageSkipRecord
+         * @description An optional stage the stage gate did not run (0.9.0, R09-09).
+         *
+         *     ``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over
+         *     flags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is
+         *     off), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,
+         *     not whether the stage would have applied to this question. Names and reasons only.
+         */
+        StageSkipRecord: {
+            /** Stage */
+            stage: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "plan_excluded" | "flag_off" | "profile_off";
         };
         /** StaleByCollection */
         StaleByCollection: {
@@ -20969,6 +22468,22 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** TeamMemberMfaResetRequest */
+        TeamMemberMfaResetRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** TeamMemberMfaResetResponse */
+        TeamMemberMfaResetResponse: {
+            /** Member Id */
+            member_id: string;
+            /** User Id */
+            user_id: string;
+            /** Factors Removed */
+            factors_removed: number;
+            /** Sessions Revoked */
+            sessions_revoked: number;
         };
         /** TeamMemberRemoveResponse */
         TeamMemberRemoveResponse: {
@@ -21723,6 +23238,13 @@ export interface components {
             agent_runs?: components["schemas"]["QuotaLimitConfig"] | null;
             /** Change Note */
             change_note?: string | null;
+            /**
+             * Stage Limits
+             * @description Optional chat stages the plan allows or excludes; omit to keep, null to allow all.
+             */
+            stage_limits?: {
+                [key: string]: boolean;
+            } | null;
         };
         /** UpdatePreferenceRequest */
         UpdatePreferenceRequest: {
@@ -21889,7 +23411,19 @@ export interface components {
             /** Verified Knowledge Card Id */
             verified_knowledge_card_id?: string | null;
         };
-        /** UploadDocumentResponse */
+        /**
+         * UploadDocumentResponse
+         * @example {
+         *       "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+         *       "collection_assigned": false,
+         *       "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+         *       "duplicate_detected": false,
+         *       "filename": "employee-handbook.pdf",
+         *       "message": "Document uploaded and queued for processing.",
+         *       "queue_status": "queued",
+         *       "status": "uploaded"
+         *     }
+         */
         UploadDocumentResponse: {
             /** Document Id */
             document_id: string;
@@ -22061,6 +23595,8 @@ export interface components {
             };
             /** Funnel */
             funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
+            /** Account Funnel */
+            account_funnel?: components["schemas"]["ActivationFunnelStepResponse"][];
             /** Role Adoption Comparison */
             role_adoption_comparison?: components["schemas"]["RoleAdoptionRow"][];
             /** Drop Off Points */
@@ -22301,6 +23837,44 @@ export interface components {
             avg_latency_ms?: number | null;
             /** Latency Score */
             latency_score?: number | null;
+        };
+        /** UsageStageCostsResponse */
+        UsageStageCostsResponse: {
+            /** Organization Id */
+            organization_id: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Question Count
+             * @default 0
+             */
+            question_count: number;
+            /**
+             * Cancelled Count
+             * @default 0
+             */
+            cancelled_count: number;
+            /**
+             * Unrecorded Breakdown Count
+             * @default 0
+             */
+            unrecorded_breakdown_count: number;
+            /** Total Cost Usd */
+            total_cost_usd?: number | null;
+            /** Cost Per Question Usd */
+            cost_per_question_usd?: number | null;
+            /** Stages */
+            stages?: components["schemas"]["StageCostRow"][];
+            /** Plans */
+            plans?: components["schemas"]["PlanCostRow"][];
         };
         /** UsageSummaryPointResponse */
         UsageSummaryPointResponse: {
@@ -22612,6 +24186,20 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** VerifyEmailRequest */
+        VerifyEmailRequest: {
+            /** Token */
+            token: string;
+        };
+        /** VerifyEmailResponse */
+        VerifyEmailResponse: {
+            /**
+             * Verified
+             * @default true
+             * @constant
+             */
+            verified: true;
+        };
         /** VersionResponse */
         VersionResponse: {
             /** Version Id */
@@ -22676,6 +24264,30 @@ export interface components {
              * @default 0
              */
             citation_validation_failed_count: number;
+        };
+        /** WebVitalSample */
+        WebVitalSample: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            /** Value */
+            value: number;
+            /** Route */
+            route: string;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "good" | "needs-improvement" | "poor";
+            /** Navigation Type */
+            navigation_type?: ("navigate" | "reload" | "back-forward" | "back-forward-cache" | "prerender" | "restore") | null;
+        };
+        /** WebVitalsBatchRequest */
+        WebVitalsBatchRequest: {
+            /** Samples */
+            samples: components["schemas"]["WebVitalSample"][];
         };
         /**
          * WebhookCreatedResponse
@@ -23094,7 +24706,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthSessionResponse"];
+                    "application/json": components["schemas"]["AuthSessionResponse"] | components["schemas"]["AuthMfaChallengeResponse"];
                 };
             };
             /** @description Validation Error */
@@ -23262,158 +24874,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthEffectivePermissionsResponse"];
-                };
-            };
-        };
-    };
-    sso_discover_api_v1_auth_sso_discover_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SSODiscoverRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SSODiscoverResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sso_initiate_api_v1_auth_sso__organization_id__initiate_get: {
-        parameters: {
-            query?: {
-                next?: string;
-            };
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sso_callback_api_v1_auth_sso__organization_id__callback_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/x-www-form-urlencoded": components["schemas"]["Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };
@@ -23815,9 +25275,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AgentTraceResponse"];
                 };
             };
             /** @description Validation Error */
@@ -23881,6 +25339,785 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicStatusSnapshot"];
                 };
+            };
+        };
+    };
+    ingest_web_vitals_api_v1_telemetry_web_vitals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebVitalsBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ingest is disabled (WEB_VITALS_INGEST_ENABLED=false). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Per-client rate limit exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_api_v1_auth_resend_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRequestAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordPolicyErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_email_api_v1_auth_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidTokenErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_challenge_api_v1_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSessionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    start_login_enrolment_api_v1_auth_mfa_enrolment_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrolmentStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrollResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_login_enrolment_api_v1_auth_mfa_enrolment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrolmentConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrolmentCompleteResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    sso_discover_api_v1_auth_sso_discover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SSODiscoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SSODiscoverResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_initiate_api_v1_auth_sso__organization_id__initiate_get: {
+        parameters: {
+            query?: {
+                next?: string;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_callback_api_v1_auth_sso__organization_id__callback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    resource_types_api_v1_scim_v2_ResourceTypes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    resource_type_api_v1_scim_v2_ResourceTypes__resource_type__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schemas_api_v1_scim_v2_Schemas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    schema_api_v1_scim_v2_Schemas__schema_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_scim_v2_Groups_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_api_v1_scim_v2_Groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_billing_webhook_api_v1_billing_webhooks__provider__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingWebhookAck"];
+                };
+            };
+            /** @description invalid_signature, stale_timestamp, or invalid_payload. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The provider is not the configured one. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Body larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Processing failed; the event is marked failed for a retry. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -23960,11 +26197,16 @@ export interface operations {
                 quality_state?: components["schemas"]["DocumentQualityState"] | null;
                 sort_by?: "created_at" | "updated_at" | "filename" | "status";
                 sort_order?: "asc" | "desc";
-                filename_query?: string | null;
                 file_type?: string | null;
                 language?: string | null;
                 cursor?: string | null;
                 include_total?: boolean | null;
+                search?: string | null;
+                /**
+                 * @deprecated
+                 * @description Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.
+                 */
+                filename_query?: string | null;
             };
             header?: never;
             path?: never;
@@ -23998,6 +26240,8 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 include_full_text?: boolean;
+                /** @description Return only this chunk when it belongs to the document. */
+                chunk_id?: string | null;
             };
             header?: never;
             path: {
@@ -24338,8 +26582,13 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
-                name_query?: string | null;
                 freshness?: components["schemas"]["DocumentReviewStatus"] | null;
+                search?: string | null;
+                /**
+                 * @deprecated
+                 * @description Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.
+                 */
+                name_query?: string | null;
             };
             header?: never;
             path?: never;
@@ -26716,9 +28965,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AgentTraceResponse"];
                 };
             };
             /** @description Validation Error */
@@ -35740,6 +37987,46 @@ export interface operations {
             };
         };
     };
+    get_email_status_api_v1_admin_email_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatusResponse"];
+                };
+            };
+        };
+    };
+    list_email_templates_api_v1_admin_email_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateListResponse"];
+                };
+            };
+        };
+    };
     preview_email_template_api_v1_admin_email_preview_post: {
         parameters: {
             query?: never;
@@ -35811,6 +38098,11 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                status?: components["schemas"]["EmailDeliveryStatus"] | null;
+                event_type?: components["schemas"]["EmailEventType"] | null;
+                recipient?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -35824,9 +38116,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EmailDeliveryLogListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -36408,77 +38698,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    get_sessions_api_v1_security_sessions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionList"];
-                };
-            };
-        };
-    };
-    revoke_session_api_v1_security_sessions__session_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
         };
     };
@@ -37779,9 +39998,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FilterDocumentsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -39086,6 +41303,1001 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    stream_events_api_v1_events_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-Sent Events for the caller's organisation, filtered to the events the caller may see. Frames: `id: <n>`, `event: <type>`, `data: {type, organization_id, occurred_at, payload}`, plus `: keep-alive` comments. Types: `document.status`, `documents.changed`, `notification.created`, `connector.sync`, `agent.run`, `incident`. Payloads carry ids and statuses only. Send `Last-Event-ID` to replay buffered events after that id. The stream ends after `REALTIME_STREAM_MAX_SECONDS`; reconnect. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Realtime events are not enabled for this deployment. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many open streams for this user (`realtime_connection_limit`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Redis is not reachable (`realtime_unavailable`); keep polling. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mfa_status_api_v1_auth_mfa_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    enroll_totp_api_v1_auth_mfa_totp_enroll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrollRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrollResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_totp_api_v1_auth_mfa_totp_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    step_up_api_v1_auth_mfa_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaStepUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStepUpResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    disable_totp_api_v1_auth_mfa_totp_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaDisableResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_member_mfa_api_v1_team_members__member_id__mfa_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberMfaResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberMfaResetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sessions_api_v1_security_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+        };
+    };
+    revoke_session_api_v1_security_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokeAllSessionsResponse"];
+                };
+            };
+        };
+    };
+    list_billing_plans_api_v1_billing_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingPlansResponse"];
+                };
+            };
+        };
+    };
+    get_billing_subscription_api_v1_billing_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+        };
+    };
+    create_checkout_session_api_v1_billing_checkout_session_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_plan_change_api_v1_billing_subscription_preview_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChangePreviewResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_plan_api_v1_billing_subscription_change_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_subscription_api_v1_billing_subscription_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelSubscriptionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resume_subscription_api_v1_billing_subscription_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSubscriptionResponse"];
+                };
+            };
+            /** @description Missing or invalid Idempotency-Key, or a plan/interval not sold. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks billing:manage. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payments_not_configured, subscription_exists, or no subscription. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The payment provider could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_usage_stage_costs_api_v1_admin_usage_stage_costs_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageStageCostsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotInstallationConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotChannelScopesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotUsageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotInstallationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

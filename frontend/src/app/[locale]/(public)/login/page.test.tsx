@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import LoginPage from "./page";
+import * as authAccount from "@/lib/api/auth-account";
 import * as authLogin from "@/lib/auth-login";
 import type { SessionState } from "@/lib/auth-session";
 
@@ -75,7 +76,7 @@ describe("LoginPage", () => {
   });
 
   it("shows validation errors when email/password are invalid", async () => {
-    const startSpy = vi.spyOn(authLogin, "startLoginSession");
+    const startSpy = vi.spyOn(authLogin, "startLogin");
     render(<LoginPage />);
 
     await userEvent.type(screen.getByLabelText("Email"), "invalid-email");
@@ -91,6 +92,31 @@ describe("LoginPage", () => {
     expect(startSpy).not.toHaveBeenCalled();
   });
 
+  it("shows the second-factor step when login asks for MFA", async () => {
+    vi.spyOn(authLogin, "startLogin").mockResolvedValueOnce({
+      kind: "mfa",
+      challenge: {
+        challengeToken: "challenge-1",
+        methods: ["totp", "recovery_code"],
+        expiresIn: 300,
+        enrolmentRequired: false,
+        email: "user@example.com",
+      },
+    });
+    render(<LoginPage />);
+    await userEvent.type(screen.getByLabelText("Email"), "user@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { name: "Two-step verification" }),
+    ).toBeDefined();
+    expect(mockState.setAuthenticatedSession).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to sign in" }),
+    );
+    expect(screen.getByLabelText("Password")).toBeDefined();
+  });
+
   it("submits valid credentials and redirects to requested page", async () => {
     const session = {
       userId: "user-1",
@@ -101,7 +127,11 @@ describe("LoginPage", () => {
       accessToken: "token-1",
     };
 
-    vi.spyOn(authLogin, "startLoginSession").mockResolvedValueOnce(session);
+    vi.spyOn(authLogin, "startLogin").mockResolvedValueOnce({
+      kind: "session",
+      session,
+      mfaEnrolmentDueAt: null,
+    });
 
     render(<LoginPage />);
 
@@ -110,7 +140,7 @@ describe("LoginPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
-      expect(authLogin.startLoginSession).toHaveBeenCalledWith({
+      expect(authLogin.startLogin).toHaveBeenCalledWith({
         email: "user@example.com",
         password: "password123",
       });
@@ -120,7 +150,7 @@ describe("LoginPage", () => {
   });
 
   it("shows safe error message for failed sign-in", async () => {
-    vi.spyOn(authLogin, "startLoginSession").mockRejectedValueOnce(
+    vi.spyOn(authLogin, "startLogin").mockRejectedValueOnce(
       new authLogin.LoginFlowError(
         "invalid_credentials",
         "Invalid email or password.",
@@ -217,5 +247,53 @@ describe("LoginPage", () => {
     await waitFor(() => {
       expect(mockState.clearBoundaryEvent).toHaveBeenCalled();
     });
+  });
+  it("links to the built-in forgot-password page unless overridden", async () => {
+    const { unmount } = render(<LoginPage />);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", "/forgot-password");
+    unmount();
+
+    vi.spyOn(authLogin, "getForgotPasswordHref").mockReturnValue(
+      "https://idp.example.com/reset",
+    );
+    render(<LoginPage />);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", "https://idp.example.com/reset");
+  });
+
+  it("offers a new confirmation link on email_not_verified", async () => {
+    vi.spyOn(authLogin, "startLogin").mockRejectedValueOnce(
+      new authLogin.LoginFlowError(
+        "email_not_verified",
+        "Confirm your email address before signing in.",
+      ),
+    );
+    const resend = vi
+      .spyOn(authAccount, "resendVerificationEmail")
+      .mockRejectedValueOnce(new Error("rate limited"));
+    render(<LoginPage />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "user@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText(
+        "Confirm your email address before signing in. We can send you a new confirmation link.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Send a new confirmation link" }),
+    );
+    expect(
+      await screen.findByText(
+        "If the address needs confirming, a new link is on its way. Check your inbox.",
+      ),
+    ).toBeInTheDocument();
+    expect(resend).toHaveBeenCalledWith("user@example.com");
+    expect(mockState.replace).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,8 @@ from app.models.enums import ConnectorConnectionStatus, DocumentStatus, Organiza
 _ADMIN_ROLES: frozenset[str] = frozenset(
     {OrganizationRole.owner.value, OrganizationRole.admin.value}
 )
+# Sync statuses that explicitly select connector items which are no longer live.
+_NON_LIVE_SYNC_STATUSES: frozenset[str] = frozenset({"revoked", "deleted"})
 
 
 @dataclass(frozen=True)
@@ -151,12 +153,15 @@ class SourceScopeService:
                 )
             )
             item_filters.append(ExternalItem.organization_id == organization_id)
-            item_filters.append(ExternalItem.deleted_at.is_(None))
             item_filters.append(ConnectorConnection.id == ExternalItem.connection_id)
             item_filters.append(ConnectorConnection.organization_id == organization_id)
-            item_filters.append(
-                ConnectorConnection.status == ConnectorConnectionStatus.active.value
-            )
+            # Only live items match by default. An explicit revoked/deleted sync-status
+            # filter selects non-live items itself, so the live-only guard must not apply.
+            if not normalized_sync_statuses & _NON_LIVE_SYNC_STATUSES:
+                item_filters.append(ExternalItem.deleted_at.is_(None))
+                item_filters.append(
+                    ConnectorConnection.status == ConnectorConnectionStatus.active.value
+                )
             item_filters.append(ConnectorProvider.id == ConnectorConnection.provider_id)
             item_filters.append(ConnectorProvider.key.isnot(None))
             if source_scope.provider_keys:
@@ -349,6 +354,7 @@ class SourceScopeService:
             [
                 source_scope.provider_keys,
                 source_scope.connection_ids,
+                source_scope.provider_source_ids,
                 source_scope.external_source_ids,
                 source_scope.external_item_ids,
                 source_scope.collection_ids,

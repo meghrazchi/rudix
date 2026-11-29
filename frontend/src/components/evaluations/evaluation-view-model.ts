@@ -153,6 +153,30 @@ function normalizeRate(value: number | null): number | null {
   return Math.max(0, Math.min(1, value));
 }
 
+/**
+ * Normalise a signed score delta to a fraction in [-1, 1]. Unlike
+ * `normalizeRate`, a negative delta (a regression) keeps its sign; values
+ * between 1 and 100 in magnitude are treated as percentage points.
+ */
+function normalizeDelta(value: number | null): number | null {
+  if (value == null || !Number.isFinite(value)) {
+    return null;
+  }
+  const magnitude = Math.abs(value);
+  const scaled = magnitude > 1 && magnitude <= 100 ? value / 100 : value;
+  return Math.max(-1, Math.min(1, scaled));
+}
+
+/** Format a signed score delta, e.g. "+5.0%", "-20.0%" or "N/A". */
+export function formatSignedPercent(value: number | null | undefined): string {
+  const normalized = normalizeDelta(value ?? null);
+  if (normalized == null) {
+    return "N/A";
+  }
+  const percent = (normalized * 100).toFixed(1);
+  return normalized > 0 ? `+${percent}%` : `${percent}%`;
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) {
     return "N/A";
@@ -727,7 +751,7 @@ export function buildRunComparison(summaryValue: unknown): RunComparison {
         "quality_score",
       ]),
   );
-  const delta = normalizeRate(
+  const delta = normalizeDelta(
     asNumber(comparison?.score_delta) ??
       resolveSummaryNumber(summary, [
         "score_delta",

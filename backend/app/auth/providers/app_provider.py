@@ -6,9 +6,11 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import AuthenticationError, AuthorizationError
+from app.auth.mfa_policy_check import enforce_org_mfa_policy
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.principal_snapshot import (
     PRINCIPAL_SNAPSHOT_ADAPTER,
+    PRINCIPAL_SNAPSHOT_KEY_VERSION,
     PrincipalSnapshot,
     build_snapshot,
     store_request_snapshot,
@@ -16,6 +18,7 @@ from app.auth.principal_snapshot import (
 from app.auth.providers.base import BaseAuthProvider
 from app.auth.repository import AuthRepository
 from app.auth.session_repository import AuthSessionRepository
+from app.auth.sso_session_scope import enforce_sso_session_organization
 from app.auth.token_codec import decode_app_access_token
 from app.core.cache import NAMESPACE_AUTH_PRINCIPAL, UserScope, get_or_load
 from app.core.config import settings
@@ -144,7 +147,7 @@ class AppAuthProvider(BaseAuthProvider):
         return await get_or_load(
             scope=UserScope(subject_uuid),
             namespace=NAMESPACE_AUTH_PRINCIPAL,
-            key_id=str(session_id),
+            key_id=f"{PRINCIPAL_SNAPSHOT_KEY_VERSION}:{session_id}",
             ttl=settings.cache_ttl_auth_session_seconds,
             adapter=PRINCIPAL_SNAPSHOT_ADAPTER,
             loader=load,
@@ -192,6 +195,16 @@ class AppAuthProvider(BaseAuthProvider):
             default_org=str(snapshot.default_organization_id),
             organization_roles=organization_roles,
         )
+        # 0.9.0 (R09-02): the active organisation (token or x-organization-id) may require MFA.
+        await enforce_org_mfa_policy(
+            session,
+            request=request,
+            session=snapshot.session,
+            organization_id=active_org,
+            user_id=snapshot.user_id,
+        )
+        # 1.0.0 (B2): an SSO session of another organisation's IdP stays in that organisation.
+        enforce_sso_session_organization(snapshot, active_org)
 
         return AuthenticatedPrincipal(
             user_id=str(snapshot.user_id),

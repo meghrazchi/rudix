@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -90,7 +91,11 @@ async def get_role_matrix(
     return RoleMatrixResponse(roles=roles, all_permissions=sorted(_ALL_PERMISSION_KEYS))
 
 
-@router.patch("/role-matrix/{role_name}", response_model=UpdateRolePermissionsResponse)
+@router.patch(
+    "/role-matrix/{role_name}",
+    response_model=UpdateRolePermissionsResponse,
+    dependencies=[Depends(require_step_up("permissions.role_matrix.update"))],
+)
 async def update_role_permissions(
     request: Request,
     role_name: str,

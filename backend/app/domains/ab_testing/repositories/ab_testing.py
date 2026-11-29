@@ -13,6 +13,12 @@ from app.models.ab_experiment import (
     AbExperimentVariantRun,
 )
 
+# Response serialisation reads ``run.variant_runs[*].variant``; load both levels eagerly so
+# nothing lazy-loads inside the async session (MissingGreenlet).
+_VARIANT_RUNS_WITH_VARIANT = selectinload(AbExperimentRun.variant_runs).selectinload(
+    AbExperimentVariantRun.variant
+)
+
 
 class AbTestingRepository:
     # ------------------------------------------------------------------
@@ -48,7 +54,13 @@ class AbTestingRepository:
         *,
         experiment_id: UUID,
         organization_id: UUID,
+        populate_existing: bool = False,
     ) -> AbExperiment | None:
+        """Load an experiment with its variants.
+
+        ``populate_existing`` reloads an instance already in the session (for example right
+        after it was created), so ``variants`` is eagerly loaded instead of lazy-loaded later.
+        """
         stmt = (
             select(AbExperiment)
             .options(selectinload(AbExperiment.variants))
@@ -57,6 +69,8 @@ class AbTestingRepository:
                 AbExperiment.organization_id == organization_id,
             )
         )
+        if populate_existing:
+            stmt = stmt.execution_options(populate_existing=True)
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -219,16 +233,24 @@ class AbTestingRepository:
         *,
         run_id: UUID,
         organization_id: UUID,
+        populate_existing: bool = False,
     ) -> AbExperimentRun | None:
+        """Load a run with its variant runs and each variant run's variant.
+
+        ``populate_existing`` reloads an instance already in the session so the eager loaders
+        apply to it; pending changes must be flushed first (sessions use ``autoflush=False``).
+        """
         stmt = (
             select(AbExperimentRun)
             .join(AbExperiment, AbExperimentRun.experiment_id == AbExperiment.id)
-            .options(selectinload(AbExperimentRun.variant_runs))
+            .options(_VARIANT_RUNS_WITH_VARIANT)
             .where(
                 AbExperimentRun.id == run_id,
                 AbExperiment.organization_id == organization_id,
             )
         )
+        if populate_existing:
+            stmt = stmt.execution_options(populate_existing=True)
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -244,7 +266,7 @@ class AbTestingRepository:
         stmt = (
             select(AbExperimentRun)
             .join(AbExperiment, AbExperimentRun.experiment_id == AbExperiment.id)
-            .options(selectinload(AbExperimentRun.variant_runs))
+            .options(_VARIANT_RUNS_WITH_VARIANT)
             .where(
                 AbExperimentRun.experiment_id == experiment_id,
                 AbExperiment.organization_id == organization_id,

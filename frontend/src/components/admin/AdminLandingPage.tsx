@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { publicEnv } from "@/lib/public-env";
 
 type CardStatus =
   | "available"
@@ -37,6 +38,8 @@ type CardKey =
   | "statusIncidents"
   | "quotasRateLimits"
   | "dataPortability"
+  | "collaborationBots"
+  | "emailAdministration"
   | "teamManagement"
   | "apiAccessKeys"
   | "rolesPermissions"
@@ -54,10 +57,10 @@ type SectionKey =
   | "identityAccess";
 
 const STATUS_CLASS: Record<CardStatus, string> = {
-  available: "text-emerald-600 bg-emerald-50 border border-emerald-100",
-  unavailable: "text-amber-600 bg-amber-50 border border-amber-100",
-  online: "text-emerald-600 bg-emerald-50 border border-emerald-100",
-  active: "text-emerald-600 bg-emerald-50 border border-emerald-100",
+  available: "text-emerald-700 bg-emerald-50 border border-emerald-100",
+  unavailable: "text-amber-700 bg-amber-50 border border-amber-100",
+  online: "text-emerald-700 bg-emerald-50 border border-emerald-100",
+  active: "text-emerald-700 bg-emerald-50 border border-emerald-100",
   configurable: "text-indigo-600 bg-indigo-50 border border-indigo-100",
 };
 
@@ -240,7 +243,10 @@ export function AdminLandingPage() {
   const role = state.session?.role;
 
   const monitoringUrl = trimToNull(
-    process.env.NEXT_PUBLIC_ADMIN_MONITORING_URL,
+    publicEnv(
+      "NEXT_PUBLIC_ADMIN_MONITORING_URL",
+      process.env.NEXT_PUBLIC_ADMIN_MONITORING_URL,
+    ),
   );
 
   if (!canViewAdminUsage(role)) {
@@ -649,6 +655,17 @@ export function AdminLandingPage() {
                 cardKey="dataPortability"
                 href="/admin/portability"
                 status="available"
+              />
+              {/* v090-C1 */}
+              <SmallCard
+                cardKey="collaborationBots"
+                href="/admin/bots"
+                status="configurable"
+              />
+              <SmallCard
+                cardKey="emailAdministration"
+                href="/admin/email"
+                status="configurable"
               />
             </div>
           </div>

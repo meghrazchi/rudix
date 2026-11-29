@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -26,8 +28,11 @@ const QUERY_API_KEYS = ["admin", "api_keys", "list"] as const;
 const SCOPE_KEYS: Record<string, string> = {
   "documents:read": "documentsRead",
   "documents:write": "documentsWrite",
+  "collections:read": "collectionsRead",
+  "collections:write": "collectionsWrite",
   "chat:write": "chatWrite",
   "evaluations:run": "evaluationsRun",
+  "quality_gates:run": "qualityGatesRun",
   "webhooks:manage": "webhooksManage",
   "connectors:manage": "connectorsManage",
 };
@@ -133,19 +138,25 @@ function ApiKeyFormPanel({
   const [error, setError] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const createMutation = useMutation({
     mutationFn: () =>
-      createApiKey({
-        name: name.trim(),
-        description: description.trim() || null,
-        scopes: Array.from(selectedScopes),
-      }),
+      runWithStepUp(() =>
+        createApiKey({
+          name: name.trim(),
+          description: description.trim() || null,
+          scopes: Array.from(selectedScopes),
+        }),
+      ),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_API_KEYS });
       onSaved(result);
     },
-    onError: (err) => setError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setError(getApiErrorMessage(err)),
   });
 
   const updateMutation = useMutation({
@@ -302,9 +313,10 @@ function ApiKeyCard({
 }: {
   apiKey: ApiKey;
   canManage: boolean;
-  onEdit: (key: ApiKey) => void;
-  onRevoke: (key: ApiKey) => void;
-  onRotate: (key: ApiKey) => void;
+  // Revoked keys render no actions, so their cards pass no handlers.
+  onEdit?: (key: ApiKey) => void;
+  onRevoke?: (key: ApiKey) => void;
+  onRotate?: (key: ApiKey) => void;
 }) {
   const t = useTranslations("adminApiKeys");
   const locale = useLocale();
@@ -386,21 +398,21 @@ function ApiKeyCard({
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={() => onEdit(apiKey)}
+            onClick={() => onEdit?.(apiKey)}
             className="text-sm font-medium text-[#3525cd] hover:underline"
           >
             {t("edit")}
           </button>
           <button
             type="button"
-            onClick={() => onRotate(apiKey)}
+            onClick={() => onRotate?.(apiKey)}
             className="text-sm font-medium text-[#3525cd] hover:underline"
           >
             {t("rotate")}
           </button>
           <button
             type="button"
-            onClick={() => onRevoke(apiKey)}
+            onClick={() => onRevoke?.(apiKey)}
             className="text-sm font-medium text-red-600 hover:underline"
           >
             {t("revoke")}
@@ -424,6 +436,7 @@ export function AdminApiKeysPage() {
   const [rotateResult, setRotateResult] = useState<ApiKeyCreated | null>(null);
 
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
 
   const keysQuery = useQuery({
     queryKey: QUERY_API_KEYS,
@@ -438,11 +451,14 @@ export function AdminApiKeysPage() {
       setRevokeTarget(null);
       setRevokeError(null);
     },
-    onError: (err) => setRevokeError(getApiErrorMessage(err)),
+    onError: (err) =>
+      isStepUpCancelledError(err)
+        ? undefined
+        : setRevokeError(getApiErrorMessage(err)),
   });
 
   const rotateMutation = useMutation({
-    mutationFn: (keyId: string) => rotateApiKey(keyId),
+    mutationFn: (keyId: string) => runWithStepUp(() => rotateApiKey(keyId)),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_API_KEYS });
       setRotateResult(result);
@@ -556,14 +572,7 @@ export function AdminApiKeysPage() {
           </h2>
           <div className="space-y-3">
             {revokedKeys.map((key) => (
-              <ApiKeyCard
-                key={key.id}
-                apiKey={key}
-                canManage={canManage}
-                onEdit={() => {}}
-                onRevoke={() => {}}
-                onRotate={() => {}}
-              />
+              <ApiKeyCard key={key.id} apiKey={key} canManage={canManage} />
             ))}
           </div>
         </section>

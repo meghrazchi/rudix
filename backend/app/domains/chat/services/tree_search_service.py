@@ -224,7 +224,6 @@ class TreeSearchService:
         timeout_hit = False
         token_limit_hit = False
         cost_limit_hit = False
-        overall_failed = False
 
         for index, spec in enumerate(effective_specs, start=1):
             if timeout_budget is not None:
@@ -261,10 +260,8 @@ class TreeSearchService:
                     )
             except TimeoutError:
                 timeout_hit = True
-                overall_failed = not candidates
                 break
             except Exception:
-                overall_failed = not candidates
                 continue
 
             candidate = TreeSearchCandidateDraft(
@@ -287,8 +284,6 @@ class TreeSearchService:
                 break
 
         latency_ms = int((perf_counter() - started) * 1000)
-        if not candidates:
-            overall_failed = True
         return TreeSearchGenerationResult(
             candidates=candidates,
             total_tokens=total_tokens,
@@ -297,7 +292,8 @@ class TreeSearchService:
             timeout_hit=timeout_hit,
             cost_limit_hit=cost_limit_hit,
             token_limit_hit=token_limit_hit,
-            failed=overall_failed,
+            # Failed only when no strategy produced a candidate.
+            failed=not candidates,
         )
 
     def score_candidate(

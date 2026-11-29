@@ -8,8 +8,11 @@ VALID_SCOPES = frozenset(
     {
         "documents:read",
         "documents:write",
+        "collections:read",
+        "collections:write",
         "chat:write",
         "evaluations:run",
+        "quality_gates:run",
         "webhooks:manage",
         "connectors:manage",
     }

@@ -27,8 +27,9 @@ import {
 } from "@/lib/dashboard";
 import { resolveNotificationsEndpoint, isExternalHref } from "@/lib/top-bar";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { publicEnv } from "@/lib/public-env";
 
-type MonitoringSeverity = "critical" | "high" | "medium" | "low" | "info";
+type MonitoringSeverity = "critical" | "high" | "medium" | "low";
 
 type MonitoringEvent = {
   id: string;
@@ -36,7 +37,7 @@ type MonitoringEvent = {
   details: string;
   createdAt: string;
   severity: MonitoringSeverity;
-  href?: string | null;
+  href: string;
 };
 
 type MonitoringPanel = {
@@ -99,27 +100,46 @@ function resolveMonitoringPanels(): MonitoringPanel[] {
     {
       key: "monitoring",
       title: "Monitoring dashboard",
-      href: resolveConfiguredHref(process.env.NEXT_PUBLIC_ADMIN_MONITORING_URL),
+      href: resolveConfiguredHref(
+        publicEnv(
+          "NEXT_PUBLIC_ADMIN_MONITORING_URL",
+          process.env.NEXT_PUBLIC_ADMIN_MONITORING_URL,
+        ),
+      ),
     },
     {
       key: "sentry",
       title: "Sentry",
-      href: resolveConfiguredHref(process.env.NEXT_PUBLIC_SENTRY_URL),
+      href: resolveConfiguredHref(
+        publicEnv("NEXT_PUBLIC_SENTRY_URL", process.env.NEXT_PUBLIC_SENTRY_URL),
+      ),
     },
     {
       key: "logs",
       title: "Logs",
-      href: resolveConfiguredHref(process.env.NEXT_PUBLIC_LOGS_URL),
+      href: resolveConfiguredHref(
+        publicEnv("NEXT_PUBLIC_LOGS_URL", process.env.NEXT_PUBLIC_LOGS_URL),
+      ),
     },
     {
       key: "metrics",
       title: "Metrics",
-      href: resolveConfiguredHref(process.env.NEXT_PUBLIC_METRICS_URL),
+      href: resolveConfiguredHref(
+        publicEnv(
+          "NEXT_PUBLIC_METRICS_URL",
+          process.env.NEXT_PUBLIC_METRICS_URL,
+        ),
+      ),
     },
     {
       key: "tracing",
       title: "Tracing",
-      href: resolveConfiguredHref(process.env.NEXT_PUBLIC_TRACING_URL),
+      href: resolveConfiguredHref(
+        publicEnv(
+          "NEXT_PUBLIC_TRACING_URL",
+          process.env.NEXT_PUBLIC_TRACING_URL,
+        ),
+      ),
     },
   ];
 }
@@ -241,10 +261,7 @@ function severityBadgeClass(severity: MonitoringSeverity): string {
   if (severity === "medium") {
     return "bg-orange-100 text-orange-800";
   }
-  if (severity === "low") {
-    return "bg-sky-100 text-sky-800";
-  }
-  return "bg-slate-200 text-slate-700";
+  return "bg-sky-100 text-sky-800";
 }
 
 function severityLabel(severity: MonitoringSeverity): string {
@@ -257,10 +274,7 @@ function severityLabel(severity: MonitoringSeverity): string {
   if (severity === "medium") {
     return "Medium";
   }
-  if (severity === "low") {
-    return "Low";
-  }
-  return "Info";
+  return "Low";
 }
 
 function MetricCard({
@@ -306,11 +320,17 @@ export function AdminMonitoringPage() {
   );
   const usageRange = useMemo(() => resolveUsageDateRange("30d"), []);
   const lowConfidenceThreshold = parseFloatEnv(
-    process.env.NEXT_PUBLIC_MONITORING_LOW_CONFIDENCE_THRESHOLD,
+    publicEnv(
+      "NEXT_PUBLIC_MONITORING_LOW_CONFIDENCE_THRESHOLD",
+      process.env.NEXT_PUBLIC_MONITORING_LOW_CONFIDENCE_THRESHOLD,
+    ),
     0.65,
   );
   const highLatencyThresholdMs = parseIntEnv(
-    process.env.NEXT_PUBLIC_MONITORING_HIGH_LATENCY_MS_THRESHOLD,
+    publicEnv(
+      "NEXT_PUBLIC_MONITORING_HIGH_LATENCY_MS_THRESHOLD",
+      process.env.NEXT_PUBLIC_MONITORING_HIGH_LATENCY_MS_THRESHOLD,
+    ),
     2000,
   );
 
@@ -444,8 +464,6 @@ export function AdminMonitoringPage() {
     notificationsQuery.isError &&
     isApiClientError(notificationsQuery.error) &&
     notificationsQuery.error.status === 404;
-  const notificationsAvailable =
-    Boolean(notificationsEndpoint) && !endpointUnavailable;
 
   return (
     <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
@@ -584,14 +602,12 @@ export function AdminMonitoringPage() {
                   <p className="mt-1 text-[11px] text-rose-700">
                     {formatTimestamp(event.createdAt)}
                   </p>
-                  {event.href ? (
-                    <Link
-                      href={event.href}
-                      className="mt-2 inline-block text-xs font-semibold text-[#3525cd] hover:underline"
-                    >
-                      View document
-                    </Link>
-                  ) : null}
+                  <Link
+                    href={event.href}
+                    className="mt-2 inline-block text-xs font-semibold text-[#3525cd] hover:underline"
+                  >
+                    View document
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -654,14 +670,12 @@ export function AdminMonitoringPage() {
                         <p className="mt-1 text-[11px] text-[#6d6985]">
                           {formatTimestamp(event.createdAt)}
                         </p>
-                        {event.href ? (
-                          <Link
-                            href={event.href}
-                            className="mt-2 inline-block text-xs font-semibold text-[#3525cd] hover:underline"
-                          >
-                            Open related page
-                          </Link>
-                        ) : null}
+                        <Link
+                          href={event.href}
+                          className="mt-2 inline-block text-xs font-semibold text-[#3525cd] hover:underline"
+                        >
+                          Open related page
+                        </Link>
                       </li>
                     ))}
                 </ul>
@@ -751,7 +765,7 @@ export function AdminMonitoringPage() {
               <p className="text-sm text-[#4f4b68]">
                 Feed status:{" "}
                 <span className="font-semibold text-emerald-700">
-                  {notificationsAvailable ? "available" : "unavailable"}
+                  available
                 </span>
               </p>
               {notificationsQuery.data?.items?.length ? (

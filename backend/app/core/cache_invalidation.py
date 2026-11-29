@@ -34,6 +34,7 @@ from app.models.auth_session import AuthRefreshSession
 from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.feature_flags import OrgFeatureFlagOverride
 from app.models.model_profile import OrgModelProfile
+from app.models.org_login_policy import OrgLoginPolicy
 from app.models.organization_member import OrganizationMember
 from app.models.prompt_template import PromptTemplate, PromptTemplateVersion
 from app.models.quotas import OrgQuotaOverride, OrgQuotaPolicy
@@ -128,6 +129,8 @@ _ORG_CONFIG_MODELS: tuple[type[Any], ...] = (
     OrgQuotaPolicy,
     OrgQuotaOverride,
     VerifiedAnswer,
+    # 0.9.0 (R09-02): the MFA requirement read by the principal check.
+    OrgLoginPolicy,
 )
 # Child rows: (model, foreign-key attribute, parent model carrying organization_id).
 _ORG_CONFIG_CHILDREN: tuple[tuple[type[Any], str, type[Any]], ...] = (
@@ -189,6 +192,8 @@ def _after_flush(session: Session, flush_context: UOWTransaction) -> None:
 
 
 async def _bump(client: Any, kind: str, scope_id: str) -> None:
+    # ``client`` is always the state Redis (``redis_client``, REDIS_URL), never the cache
+    # Redis of REDIS_CACHE_URL: an evictable store could drop a version key (R08-05).
     key = cache.version_key(kind, scope_id)
     try:
         # SET NX first so a missing (evicted) key restarts from the clock, never from 1.

@@ -1,0 +1,32 @@
+# Gitleaks ignore list: one fingerprint (<commit>:<file>:<rule>:<line>) per reviewed finding.
+#
+# Only for findings already in pushed history that were reviewed and are not secrets: a new
+# commit cannot remove them from the scanned range, and the .gitleaks.toml allowlist stays
+# limited to exact placeholder values. A fingerprint names one commit, file, rule and line,
+# so the same value anywhere else is still reported. Never add a real secret here: rotate
+# it first (docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md, "Secrets").
+#
+# 2026-11-29: test and example placeholders reported on the 1.0.0 push to develop (test
+# passwords, the Stripe test-mode placeholder in tests and the commented .env.example line,
+# and two keyword-like identifiers in test code), plus the three
+# lines of commit 9503505 that quoted those placeholders in this header and the changelog.
+# The values are not repeated here, because a secret scanner would report them again.
+32560101a6df6fa3fbde1f6ed0b13d996f65d017:backend/tests/test_team_cov2.py:generic-api-key:137
+133987296c7da1f94aadc6c4069a229182a354c2:backend/tests/test_connector_sync_fetcher_cov2.py:generic-api-key:144
+242db54af4025dcb06ded6e1c6e85405e1d046ff:backend/tests/test_team_invitations_http_cov.py:generic-api-key:242
+eeb02f584da5c0cf09b434de4c0482b0f829e241:backend/tests/test_team_http_cov.py:generic-api-key:140
+eeb02f584da5c0cf09b434de4c0482b0f829e241:backend/tests/test_team_http_cov.py:generic-api-key:175
+eeb02f584da5c0cf09b434de4c0482b0f829e241:backend/tests/test_team_http_cov.py:generic-api-key:182
+eb112d00a966ee287c41f5f2f641c1ad88e42ad2:backend/tests/test_load_harness_tools.py:generic-api-key:464
+90ca7df938e91307be0a1d813c74ae0b980b7ec8:frontend/e2e-integration/mfa.spec.ts:generic-api-key:18
+75afbacb500bda8105b14836f23613497fa86a85:backend/tests/test_settings_0_9_0.py:stripe-access-token:49
+4d90f3f7278428457f54f8d0f62d793cdc059a20:backend/tests/test_billing_none_provider.py:stripe-access-token:184
+4d90f3f7278428457f54f8d0f62d793cdc059a20:backend/tests/test_billing_none_provider.py:stripe-access-token:197
+4d90f3f7278428457f54f8d0f62d793cdc059a20:backend/tests/test_billing_stripe_client.py:stripe-access-token:37
+4d90f3f7278428457f54f8d0f62d793cdc059a20:backend/tests/test_billing_stripe_client.py:stripe-access-token:83
+39109113c23ea4792d955d372875fc7084a8f353:backend/tests/test_billing_stripe_signature.py:stripe-access-token:120
+4be99c995d9784c84aa312df6a207139836d4032:frontend/e2e-integration/account-recovery.spec.ts:generic-api-key:18
+cb85d4517bd72c8a1b365bdbc98f7343715b5a1e:.env.example:stripe-access-token:843
+9503505232461db9cb72b8049b0542d7c696f71c:docs/CHANGELOG.md:stripe-access-token:18
+9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:generic-api-key:13
+9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:stripe-access-token:11

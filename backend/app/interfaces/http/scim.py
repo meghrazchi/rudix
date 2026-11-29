@@ -1,42 +1,56 @@
-"""SCIM 2.0 endpoints — authenticated via SCIM bearer token (not JWT session)."""
+"""SCIM 2.0 Users endpoints, authenticated with the organisation's SCIM bearer token.
+
+0.9.0 (R09-10): the SCIM ``id`` is the Rudix user id (``externalId`` still resolves for links
+made before), filters are parsed strictly (``scim_filters``), PATCH follows RFC 7644 forms
+(``scim_patch``), every error uses the SCIM error schema (``ScimRoute``), the tenant is bound
+after authentication, and deactivation revokes the user's sessions. Discovery endpoints live
+in ``scim_discovery.py``.
+"""
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi import APIRouter, Header, Request, Response, status
 from fastapi.params import Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.metrics_auth import ScimOperation, ScimResult, record_scim_request
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.scim.schemas.scim import (
     SCIM2Email,
-    SCIM2ErrorResponse,
     SCIM2ListResponse,
     SCIM2PatchOp,
     SCIM2UserRequest,
     SCIM2UserResponse,
 )
-from app.domains.scim.services.scim_service import SCIMService
+from app.domains.scim.services.scim_filters import ScimFilterError, parse_filter
+from app.domains.scim.services.scim_patch import (
+    ScimPatchError,
+    compose_display_name,
+    interpret_patch,
+)
+from app.domains.scim.services.scim_service import (
+    MAX_PAGE_SIZE,
+    ScimConflict,
+    ScimInvalidValue,
+    SCIMService,
+)
+from app.interfaces.http.scim_common import (
+    ScimError,
+    ScimRoute,
+    authenticate_scim,
+    scim_json,
+)
 from app.models.org_scim_config import OrgSCIMConfig
 from app.models.user import User
 
-router = APIRouter(prefix="/scim/v2", tags=["scim"])
+router = APIRouter(prefix="/scim/v2", tags=["scim"], route_class=ScimRoute)
 
 _scim_service = SCIMService()
 _audit_service = AuditLogService()
-
-_SCIM_CONTENT_TYPE = "application/scim+json"
-
-
-def _scim_error(http_status: int, detail: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=http_status,
-        content=SCIM2ErrorResponse(status=str(http_status), detail=detail).model_dump(),
-        media_type=_SCIM_CONTENT_TYPE,
-    )
 
 
 def _user_to_scim(user: User, base_url: str) -> SCIM2UserResponse:
@@ -58,52 +72,78 @@ def _scim_base_url(request: Request) -> str:
     return str(request.base_url).rstrip("/") + "/api/v1/scim/v2"
 
 
-async def _authenticate(
-    authorization: str | None,
+def _user_json(user: User, request: Request, status_code: int = status.HTTP_200_OK) -> JSONResponse:
+    return scim_json(_user_to_scim(user, _scim_base_url(request)).model_dump(), status_code)
+
+
+def _not_found(operation: ScimOperation) -> ScimError:
+    record_scim_request(operation, "not_found")
+    return ScimError(status.HTTP_404_NOT_FOUND, "User not found.")
+
+
+def _translate(operation: ScimOperation, exc: Exception) -> ScimError:
+    """Service and parser errors to SCIM errors (no exception text from the database)."""
+    result: ScimResult = "client_error"
+    if isinstance(exc, ScimConflict):
+        result = "conflict"
+        error = ScimError(status.HTTP_409_CONFLICT, str(exc), scim_type="uniqueness")
+    elif isinstance(exc, ScimPatchError):
+        error = ScimError(status.HTTP_400_BAD_REQUEST, exc.detail, scim_type=exc.scim_type)  # type: ignore[arg-type]
+    elif isinstance(exc, ScimFilterError):
+        error = ScimError(status.HTTP_400_BAD_REQUEST, str(exc), scim_type="invalidFilter")
+    else:
+        error = ScimError(status.HTTP_400_BAD_REQUEST, str(exc), scim_type="invalidValue")
+    record_scim_request(operation, result)
+    return error
+
+
+async def _load_user(
+    db_session: AsyncSession, config: OrgSCIMConfig, scim_id: str, operation: ScimOperation
+) -> User:
+    user = await _scim_service.get_user(
+        db_session, scim_id=scim_id, organization_id=config.organization_id
+    )
+    if user is None:
+        raise _not_found(operation)
+    return user
+
+
+async def _audit(
     db_session: AsyncSession,
-) -> OrgSCIMConfig:
-    """Validate SCIM bearer token and return the matching OrgSCIMConfig."""
-    token_hash = _scim_service.authenticate_scim_request(authorization)
-    if token_hash is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing or malformed SCIM bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    config = await _scim_service.get_config_by_token_hash(db_session, token_hash=token_hash)
-    if config is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or revoked SCIM bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return config
+    config: OrgSCIMConfig,
+    *,
+    action: str,
+    user: User,
+    metadata: dict[str, Any],
+) -> None:
+    await _audit_service.record(
+        db_session,
+        organization_id=config.organization_id,
+        user_id=None,
+        action=action,
+        resource_type="user",
+        resource_id=user.id,
+        request_id=None,
+        metadata=metadata,
+    )
 
 
-# ── ServiceProviderConfig ─────────────────────────────────────────────────────
+def _display_name_from_request(payload: SCIM2UserRequest) -> str | None:
+    if payload.displayName is not None:
+        return payload.displayName
+    if payload.name is None:
+        return None
+    return payload.name.formatted or (
+        " ".join(p for p in (payload.name.givenName, payload.name.familyName) if p) or None
+    )
 
 
-@router.get("/ServiceProviderConfig")
-async def service_provider_config() -> JSONResponse:
-    payload = {
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
-        "patch": {"supported": True},
-        "bulk": {"supported": False, "maxOperations": 0, "maxPayloadSize": 0},
-        "filter": {"supported": True, "maxResults": 200},
-        "changePassword": {"supported": False},
-        "sort": {"supported": False},
-        "etag": {"supported": False},
-        "authenticationSchemes": [
-            {
-                "name": "OAuth Bearer Token",
-                "description": "Authentication scheme using the OAuth Bearer Token standard.",
-                "specUri": "http://www.rfc-editor.org/info/rfc6750",
-                "type": "oauthbearertoken",
-                "primary": True,
-            }
-        ],
-    }
-    return JSONResponse(content=payload, media_type=_SCIM_CONTENT_TYPE)
+def _email_from_request(payload: SCIM2UserRequest) -> str:
+    if payload.emails:
+        work = next((e for e in payload.emails if e.type == "work"), None)
+        primary = next((e for e in payload.emails if e.primary), None)
+        return (work or primary or payload.emails[0]).value
+    return payload.userName
 
 
 # ── Users ─────────────────────────────────────────────────────────────────────
@@ -118,33 +158,31 @@ async def list_users(
     count: int = 100,
     filter: str | None = None,
 ) -> JSONResponse:
-    config = await _authenticate(authorization, db_session)
-
-    filter_email: str | None = None
-    if filter:
-        # Support minimal SCIM filter: userName eq "user@example.com"
-        import re
-
-        m = re.match(r'userName\s+eq\s+"([^"]+)"', filter, re.IGNORECASE)
-        if m:
-            filter_email = m.group(1)
+    config = await authenticate_scim(authorization, db_session)
+    try:
+        scim_filter = parse_filter(filter)
+    except ScimFilterError as exc:
+        raise _translate("list", exc) from exc
+    start_index = max(1, startIndex)
+    page_size = max(0, min(count, MAX_PAGE_SIZE))
 
     users, total = await _scim_service.list_users(
         db_session,
         organization_id=config.organization_id,
-        start_index=startIndex,
-        count=count,
-        filter_email=filter_email,
+        start_index=start_index,
+        count=page_size,
+        scim_filter=scim_filter,
     )
     base_url = _scim_base_url(request)
     resources = [_user_to_scim(u, base_url) for u in users]
     response = SCIM2ListResponse(
         totalResults=total,
-        startIndex=startIndex,
+        startIndex=start_index,
         itemsPerPage=len(resources),
         Resources=resources,
     )
-    return JSONResponse(content=response.model_dump(), media_type=_SCIM_CONTENT_TYPE)
+    record_scim_request("list", "success")
+    return scim_json(response.model_dump())
 
 
 @router.post("/Users", status_code=status.HTTP_201_CREATED)
@@ -154,53 +192,32 @@ async def create_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    config = await _authenticate(authorization, db_session)
-
-    # Resolve email: prefer emails list, fall back to userName
-    email = payload.userName
-    if payload.emails:
-        primary = next((e for e in payload.emails if e.primary), payload.emails[0])
-        email = primary.value
-
+    config = await authenticate_scim(authorization, db_session)
     scim_id = payload.externalId or payload.userName
-    display_name = payload.displayName
-    if display_name is None and payload.name:
-        display_name = payload.name.formatted or (
-            " ".join(filter(None, [payload.name.givenName, payload.name.familyName])) or None
-        )
-
     try:
         user = await _scim_service.provision_user(
             db_session,
             organization_id=config.organization_id,
             scim_external_id=scim_id,
-            email=email,
-            display_name=display_name,
+            email=_email_from_request(payload),
+            display_name=_display_name_from_request(payload),
             is_active=payload.active,
             config=config,
         )
-    except Exception as exc:
+    except (ScimConflict, ScimInvalidValue) as exc:
         await db_session.rollback()
-        return _scim_error(status.HTTP_409_CONFLICT, f"Could not provision user: {exc}")
+        raise _translate("create", exc) from exc
 
-    await _audit_service.record(
+    await _audit(
         db_session,
-        organization_id=config.organization_id,
-        user_id=None,
+        config,
         action="scim.user.provisioned",
-        resource_type="user",
-        resource_id=user.id,
-        request_id=None,
+        user=user,
         metadata={"email": user.email, "scim_external_id": scim_id, "severity": "info"},
     )
     await db_session.commit()
-
-    base_url = _scim_base_url(request)
-    return JSONResponse(
-        status_code=status.HTTP_201_CREATED,
-        content=_user_to_scim(user, base_url).model_dump(),
-        media_type=_SCIM_CONTENT_TYPE,
-    )
+    record_scim_request("create", "success")
+    return _user_json(user, request, status.HTTP_201_CREATED)
 
 
 @router.get("/Users/{scim_id}")
@@ -210,21 +227,10 @@ async def get_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    config = await _authenticate(authorization, db_session)
-
-    user = await _scim_service.get_user_by_scim_id(
-        db_session,
-        scim_external_id=scim_id,
-        organization_id=config.organization_id,
-    )
-    if user is None:
-        return _scim_error(status.HTTP_404_NOT_FOUND, f"User {scim_id!r} not found.")
-
-    base_url = _scim_base_url(request)
-    return JSONResponse(
-        content=_user_to_scim(user, base_url).model_dump(),
-        media_type=_SCIM_CONTENT_TYPE,
-    )
+    config = await authenticate_scim(authorization, db_session)
+    user = await _load_user(db_session, config, scim_id, "get")
+    record_scim_request("get", "success")
+    return _user_json(user, request)
 
 
 @router.put("/Users/{scim_id}")
@@ -235,48 +241,37 @@ async def replace_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    config = await _authenticate(authorization, db_session)
-
-    user = await _scim_service.get_user_by_scim_id(
+    config = await authenticate_scim(authorization, db_session)
+    user = await _load_user(db_session, config, scim_id, "replace")
+    was_active = user.is_active
+    try:
+        user = await _scim_service.update_user(
+            db_session,
+            user=user,
+            display_name=_display_name_from_request(payload),
+            is_active=payload.active,
+            config=config,
+            email=_email_from_request(payload),
+            external_id=payload.externalId,
+        )
+    except (ScimConflict, ScimInvalidValue) as exc:
+        await db_session.rollback()
+        raise _translate("replace", exc) from exc
+    await _audit(
         db_session,
-        scim_external_id=scim_id,
-        organization_id=config.organization_id,
-    )
-    if user is None:
-        return _scim_error(status.HTTP_404_NOT_FOUND, f"User {scim_id!r} not found.")
-
-    display_name = payload.displayName
-    if display_name is None and payload.name:
-        display_name = payload.name.formatted
-
-    user = await _scim_service.update_user(
-        db_session,
-        user=user,
-        display_name=display_name,
-        is_active=payload.active,
-        config=config,
-    )
-    await _audit_service.record(
-        db_session,
-        organization_id=config.organization_id,
-        user_id=None,
+        config,
         action="scim.user.updated",
-        resource_type="user",
-        resource_id=user.id,
-        request_id=None,
+        user=user,
         metadata={
-            "scim_external_id": scim_id,
+            "scim_id": scim_id,
             "active": payload.active,
+            "sessions_revoked": was_active and not payload.active,
             "severity": "info",
         },
     )
     await db_session.commit()
-
-    base_url = _scim_base_url(request)
-    return JSONResponse(
-        content=_user_to_scim(user, base_url).model_dump(),
-        media_type=_SCIM_CONTENT_TYPE,
-    )
+    record_scim_request("replace", "success")
+    return _user_json(user, request)
 
 
 @router.patch("/Users/{scim_id}")
@@ -287,65 +282,50 @@ async def patch_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    """Handle SCIM PATCH — supports active toggle and displayName updates."""
-    config = await _authenticate(authorization, db_session)
+    """RFC 7644 PATCH: add, replace, remove on the supported User paths."""
+    config = await authenticate_scim(authorization, db_session)
+    user = await _load_user(db_session, config, scim_id, "patch")
+    try:
+        changes = interpret_patch(payload.Operations)
+    except ScimPatchError as exc:
+        raise _translate("patch", exc) from exc
 
-    user = await _scim_service.get_user_by_scim_id(
+    was_active = user.is_active
+    is_active = changes.active if changes.is_set("active") else user.is_active
+    name_changed, display_name = compose_display_name(user.display_name, changes)
+    try:
+        user = await _scim_service.update_user(
+            db_session,
+            user=user,
+            display_name=display_name,
+            is_active=is_active,
+            config=config,
+            email=changes.email if changes.is_set("email") and changes.email else None,
+            external_id=changes.external_id if changes.is_set("external_id") else None,
+            set_display_name=name_changed,
+        )
+    except (ScimConflict, ScimInvalidValue) as exc:
+        await db_session.rollback()
+        raise _translate("patch", exc) from exc
+    if changes.is_set("external_id") and changes.external_id is None:
+        user.scim_external_id = None
+        await db_session.flush()
+    await _audit(
         db_session,
-        scim_external_id=scim_id,
-        organization_id=config.organization_id,
-    )
-    if user is None:
-        return _scim_error(status.HTTP_404_NOT_FOUND, f"User {scim_id!r} not found.")
-
-    is_active = user.is_active
-    display_name = user.display_name
-
-    for op in payload.Operations:
-        op_name = str(op.get("op", "")).lower()
-        path = str(op.get("path", "")).lower()
-        value = op.get("value")
-
-        if op_name == "replace":
-            if path == "active" or path == "":
-                if isinstance(value, dict):
-                    if "active" in value:
-                        is_active = bool(value["active"])
-                    if "displayName" in value:
-                        display_name = value["displayName"]
-                elif path == "active":
-                    is_active = bool(value)
-            elif path == "displayname":
-                display_name = str(value) if value is not None else None
-
-    user = await _scim_service.update_user(
-        db_session,
-        user=user,
-        display_name=display_name,
-        is_active=is_active,
-        config=config,
-    )
-    await _audit_service.record(
-        db_session,
-        organization_id=config.organization_id,
-        user_id=None,
+        config,
         action="scim.user.patched",
-        resource_type="user",
-        resource_id=user.id,
-        request_id=None,
+        user=user,
         metadata={
-            "scim_external_id": scim_id,
+            "scim_id": scim_id,
             "active": is_active,
+            "sessions_revoked": was_active and not is_active,
+            "ignored_paths": len(changes.ignored),
             "severity": "info",
         },
     )
     await db_session.commit()
-
-    base_url = _scim_base_url(request)
-    return JSONResponse(
-        content=_user_to_scim(user, base_url).model_dump(),
-        media_type=_SCIM_CONTENT_TYPE,
-    )
+    record_scim_request("patch", "success")
+    return _user_json(user, request)
 
 
 @router.delete("/Users/{scim_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -353,34 +333,26 @@ async def delete_user(
     scim_id: str,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
-) -> None:
-    """SCIM DELETE — deactivates user and removes org membership."""
-    config = await _authenticate(authorization, db_session)
-
-    user = await _scim_service.get_user_by_scim_id(
-        db_session,
-        scim_external_id=scim_id,
-        organization_id=config.organization_id,
-    )
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User {scim_id!r} not found.",
-        )
-
+) -> Response:
+    """SCIM DELETE: deactivates the user, removes the membership, revokes sessions."""
+    config = await authenticate_scim(authorization, db_session)
+    user = await _load_user(db_session, config, scim_id, "delete")
     await _scim_service.deprovision_user(db_session, user=user, config=config)
-    await _audit_service.record(
+    await _audit(
         db_session,
-        organization_id=config.organization_id,
-        user_id=None,
+        config,
         action="scim.user.deprovisioned",
-        resource_type="user",
-        resource_id=user.id,
-        request_id=None,
+        user=user,
         metadata={
-            "scim_external_id": scim_id,
+            "scim_id": scim_id,
             "email": user.email,
+            "sessions_revoked": True,
             "severity": "warning",
         },
     )
     await db_session.commit()
+    record_scim_request("delete", "success")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+__all__ = ["router"]

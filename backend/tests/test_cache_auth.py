@@ -373,7 +373,13 @@ async def test_scim_deprovisioning_rejects_next_request(ctx: Ctx) -> None:
 
     rejected = await ctx.probe.get("/probe", headers=headers)
     assert rejected.status_code == 401
-    assert rejected.json()["detail"] == "Account has been deprovisioned"
+    # 0.9.0 (R09-10): deprovisioning also revokes every session, so the cached snapshot's
+    # session check rejects first.
+    assert rejected.json()["detail"] == "Session has been revoked"
+    revoked = await AuthSessionRepository().get_session_by_id(ctx.db, session_id=s.session_id)
+    assert revoked is not None
+    await ctx.db.refresh(revoked)
+    assert revoked.revoked_reason == "scim_deprovisioned"
 
 
 async def test_custom_role_permission_change_applies_on_next_request(ctx: Ctx) -> None:

@@ -45,7 +45,9 @@ export function resolveDocumentCapabilities(
       canEditQuality: true,
     };
   }
-  if (role === "member") {
+  // developer holds documents:upload like member (backend ROLE_PERMISSIONS);
+  // delete covers only the uploader's own documents (policy rule 6b).
+  if (role === "member" || role === "developer") {
     return {
       canUpload: true,
       canDelete: true,

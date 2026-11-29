@@ -58,6 +58,9 @@ def _relative_folder_path(item: dict[str, Any]) -> str | None:
     if ":/" in path:
         _, relative = path.split(":/", 1)
         return relative.strip("/") or None
+    if path.rstrip("/").endswith(":"):
+        # Graph's drive-root reference ("/drives/{id}/root:") has no folder below the root.
+        return None
     return path.strip("/") or None
 
 

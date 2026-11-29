@@ -42,7 +42,7 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
 
 export function getFileIcon(filename: string | null | undefined): string {
   if (!filename) return "draft";
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
   if (ext === "pdf") return "picture_as_pdf";
   if (["doc", "docx"].includes(ext)) return "description";
   if (["md", "txt"].includes(ext)) return "text_snippet";
@@ -62,14 +62,14 @@ export function getFileIcon(filename: string | null | undefined): string {
 
 export function getFileTypeLabel(filename: string | null | undefined): string {
   if (!filename) return "FILE";
-  return filename.split(".").pop()?.toUpperCase() ?? "FILE";
+  return filename.slice(filename.lastIndexOf(".") + 1).toUpperCase();
 }
 
 export function getFileTypeColorClass(
   filename: string | null | undefined,
 ): string {
   if (!filename) return "text-[#464555]";
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
   if (ext === "pdf") return "text-[#3525cd]";
   if (["md", "txt", "doc", "docx"].includes(ext)) return "text-emerald-600";
   if (["xlsx", "xls", "csv"].includes(ext)) return "text-amber-600";
@@ -80,6 +80,6 @@ export function isPreviewableFile(
   filename: string | null | undefined,
 ): boolean {
   if (!filename) return false;
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
   return ext === "pdf" || ext === "docx" || ext === "doc";
 }

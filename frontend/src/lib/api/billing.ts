@@ -1,5 +1,11 @@
+import type { Served, WithRequired } from "@/lib/api/schema-helpers";
+import type { components } from "@/lib/api/generated/schema";
+
 import { apiRequest } from "@/lib/api/request";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
+import { publicEnv } from "@/lib/public-env";
+
+type Schemas = components["schemas"];
 
 function trimToNull(value: string | undefined): string | null {
   const trimmed = value?.trim();
@@ -20,16 +26,47 @@ export type BillingCapabilities = {
 
 function getBillingEndpoints() {
   return {
-    planUrl: trimToNull(process.env.NEXT_PUBLIC_BILLING_PLAN_URL),
-    usageUrl: trimToNull(process.env.NEXT_PUBLIC_BILLING_USAGE_URL),
-    quotasUrl: trimToNull(process.env.NEXT_PUBLIC_BILLING_QUOTAS_URL),
-    invoicesUrl: trimToNull(process.env.NEXT_PUBLIC_BILLING_INVOICES_URL),
-    billingContactUrl: trimToNull(process.env.NEXT_PUBLIC_BILLING_CONTACT_URL),
+    planUrl: trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_PLAN_URL",
+        process.env.NEXT_PUBLIC_BILLING_PLAN_URL,
+      ),
+    ),
+    usageUrl: trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_USAGE_URL",
+        process.env.NEXT_PUBLIC_BILLING_USAGE_URL,
+      ),
+    ),
+    quotasUrl: trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_QUOTAS_URL",
+        process.env.NEXT_PUBLIC_BILLING_QUOTAS_URL,
+      ),
+    ),
+    invoicesUrl: trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_INVOICES_URL",
+        process.env.NEXT_PUBLIC_BILLING_INVOICES_URL,
+      ),
+    ),
+    billingContactUrl: trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_CONTACT_URL",
+        process.env.NEXT_PUBLIC_BILLING_CONTACT_URL,
+      ),
+    ),
     updateBillingContactUrl: trimToNull(
-      process.env.NEXT_PUBLIC_BILLING_CONTACT_UPDATE_URL,
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_CONTACT_UPDATE_URL",
+        process.env.NEXT_PUBLIC_BILLING_CONTACT_UPDATE_URL,
+      ),
     ),
     portalSessionUrl: trimToNull(
-      process.env.NEXT_PUBLIC_BILLING_PORTAL_SESSION_URL,
+      publicEnv(
+        "NEXT_PUBLIC_BILLING_PORTAL_SESSION_URL",
+        process.env.NEXT_PUBLIC_BILLING_PORTAL_SESSION_URL,
+      ),
     ),
   };
 }
@@ -81,91 +118,23 @@ export function isBillingEndpointUnavailableError(
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export type BillingPlanStatus =
-  | "active"
-  | "trialing"
-  | "past_due"
-  | "cancelled"
-  | "free"
-  | "self_hosted"
-  | "unknown";
+export type BillingPlanStatus = Served<Schemas["BillingPlanStatus"]>;
 
-export type BillingCycle = "monthly" | "annual" | null;
+export type BillingCycle = Served<Schemas["BillingCycle"]>;
 
-export type BillingPlanInfo = {
-  plan_name: string;
-  status: BillingPlanStatus;
-  billing_cycle: BillingCycle;
-  renewal_date: string | null;
-  trial_end_date: string | null;
-  seats_used: number | null;
-  seats_included: number | null;
-  storage_used_gb: number | null;
-  storage_included_gb: number | null;
-  monthly_questions_used: number | null;
-  monthly_questions_included: number | null;
-  token_allowance_used: number | null;
-  token_allowance_included: number | null;
-  evaluation_allowance_used: number | null;
-  evaluation_allowance_included: number | null;
-  agent_allowance_used: number | null;
-  agent_allowance_included: number | null;
-  connector_allowance_used: number | null;
-  connector_allowance_included: number | null;
-  can_manage_subscription: boolean;
-  can_cancel_plan: boolean;
-};
+export type BillingPlanInfo = Served<Schemas["BillingPlanInfo"]>;
 
-export type BillingDateRange = "7d" | "30d" | "90d" | "billing_period";
+export type BillingDateRange = Served<Schemas["BillingDateRange"]>;
 
-export type BillingUsageSummary = {
-  range: { from: string; to: string };
-  documents_uploaded: number | null;
-  indexed_documents: number | null;
-  storage_used_gb: number | null;
-  total_chunks: number | null;
-  questions_asked: number | null;
-  avg_confidence: number | null;
-  avg_latency_ms: number | null;
-  input_tokens: number | null;
-  output_tokens: number | null;
-  estimated_llm_cost_usd: number | null;
-  evaluation_runs: number | null;
-  agent_runs: number | null;
-  connector_sync_jobs: number | null;
-  failed_indexing_jobs: number | null;
-};
+export type BillingUsageSummary = Served<Schemas["BillingUsageSummary"]>;
 
-export type BillingQuota = {
-  resource: string;
-  label: string;
-  used: number;
-  limit: number | null;
-  unit: string;
-};
+export type BillingQuota = Served<Schemas["BillingQuota"]>;
 
-export type InvoiceStatus = "paid" | "open" | "void" | "uncollectible";
+export type InvoiceStatus = Served<Schemas["InvoiceStatus"]>;
 
-export type Invoice = {
-  id: string;
-  date: string;
-  amount_usd: number;
-  status: InvoiceStatus;
-  download_url: string | null;
-};
+export type Invoice = Served<Schemas["Invoice"]>;
 
-export type BillingContact = {
-  email: string | null;
-  name: string | null;
-  address_line1: string | null;
-  address_line2: string | null;
-  city: string | null;
-  state: string | null;
-  postal_code: string | null;
-  country: string | null;
-  tax_id: string | null;
-  payment_method_summary: string | null;
-};
+export type BillingContact = Served<Schemas["BillingContact"]>;
 
 // ── Normalization ─────────────────────────────────────────────────────────────
 
@@ -212,7 +181,7 @@ function asPlanStatus(v: unknown): BillingPlanStatus {
     : "unknown";
 }
 
-function asBillingCycle(v: unknown): BillingCycle {
+function asBillingCycle(v: unknown): BillingCycle | null {
   if (v === "monthly" || v === "annual") return v;
   return null;
 }
@@ -403,10 +372,7 @@ export async function updateBillingContact(
   return normalizeBillingContact(payload);
 }
 
-export type BillingPortalSession = {
-  url: string;
-  expires_at: string | null;
-};
+export type BillingPortalSession = Served<Schemas["BillingPortalSession"]>;
 
 export async function createBillingPortalSession(): Promise<BillingPortalSession> {
   const { portalSessionUrl } = getBillingEndpoints();
@@ -421,4 +387,148 @@ export async function createBillingPortalSession(): Promise<BillingPortalSession
     url: asString(r.url),
     expires_at: asStringOrNull(r.expires_at),
   };
+}
+
+// ── Payments (0.9.0, R09-03) ──────────────────────────────────────────────────
+//
+// Fixed backend paths (no deployment URL needed). With BILLING_PROVIDER=none the commands
+// answer 409 {code: "payments_not_configured"} and `payments_enabled` is false, so the tab
+// keeps its earlier look.
+
+export type BillingInterval = Served<Schemas["BillingInterval"]>;
+export type BillingCatalogPlan = Served<Schemas["BillingCatalogPlan"]>;
+export type BillingPlansResponse = Served<Schemas["BillingPlansResponse"]>;
+export type BillingSubscriptionInfo = Served<
+  Schemas["BillingSubscriptionInfo"]
+>;
+export type BillingSubscriptionResponse = Served<
+  Schemas["BillingSubscriptionResponse"]
+>;
+export type CheckoutSessionResponse = Served<
+  Schemas["CheckoutSessionResponse"]
+>;
+export type PlanChangePreview = Served<Schemas["PlanChangePreviewResponse"]>;
+export type PlanChangeRequest = WithRequired<
+  Schemas["PlanChangeRequest"],
+  "interval"
+>;
+
+const LIVE_SUBSCRIPTION_STATUSES = new Set([
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+]);
+
+export function isLiveSubscription(
+  subscription: BillingSubscriptionInfo | null | undefined,
+): subscription is BillingSubscriptionInfo {
+  return Boolean(
+    subscription && LIVE_SUBSCRIPTION_STATUSES.has(subscription.status),
+  );
+}
+
+/** A fresh key per user action; a retry of the same action reuses it. */
+export function newIdempotencyKey(): string {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+  return `ui-${random}`;
+}
+
+/** Checkout and portal redirects go only to absolute https URLs. */
+export function isSafeRedirectUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export async function getBillingPlans(): Promise<BillingPlansResponse> {
+  return apiRequest<BillingPlansResponse>("/billing/plans", {
+    method: "GET",
+    retry: false,
+  });
+}
+
+export async function getBillingSubscription(): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>("/billing/subscription", {
+    method: "GET",
+    retry: false,
+  });
+}
+
+export async function createCheckoutSession(
+  body: PlanChangeRequest,
+  idempotencyKey: string,
+): Promise<CheckoutSessionResponse> {
+  return apiRequest<CheckoutSessionResponse>("/billing/checkout-session", {
+    method: "POST",
+    json: body,
+    headers: { "Idempotency-Key": idempotencyKey },
+    retry: false,
+  });
+}
+
+export async function previewPlanChange(
+  body: PlanChangeRequest,
+): Promise<PlanChangePreview> {
+  return apiRequest<PlanChangePreview>("/billing/subscription/preview-change", {
+    method: "POST",
+    json: body,
+    retry: false,
+  });
+}
+
+export async function changePlan(
+  body: PlanChangeRequest,
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/change",
+    {
+      method: "POST",
+      json: body,
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
+}
+
+export async function cancelSubscription(
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/cancel",
+    {
+      method: "POST",
+      json: { at_period_end: true },
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
+}
+
+export async function resumeSubscription(
+  idempotencyKey: string,
+): Promise<BillingSubscriptionResponse> {
+  return apiRequest<BillingSubscriptionResponse>(
+    "/billing/subscription/resume",
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      retry: false,
+    },
+  );
+}
+
+/** The provider's hosted Customer Portal (payment method, invoices, cancellation). */
+export async function createPaymentsPortalSession(): Promise<BillingPortalSession> {
+  return apiRequest<BillingPortalSession>("/billing/portal-session", {
+    method: "POST",
+    retry: false,
+  });
 }

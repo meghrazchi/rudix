@@ -639,6 +639,8 @@ async def test_post_chat_uses_graph_context_when_enabled(
         answer='{"answer":"Employees receive twenty days of annual leave.","not_found":false,"citations":[]}',
     )
     monkeypatch.setattr(chat_api._feature_flag_service, "is_enabled", AsyncMock(return_value=True))
+    # R09-09: the chat stage gate resolves graph_rag from the org override map and env.
+    monkeypatch.setattr(settings, "feature_enable_graph_rag", True)
     monkeypatch.setattr(
         chat_api._graph_retrieval_service,
         "expand",
@@ -740,6 +742,8 @@ async def test_post_chat_falls_back_when_graph_never_available(
         answer='{"answer":"Employees receive twenty days of annual leave.","not_found":false,"citations":[]}',
     )
     monkeypatch.setattr(chat_api._feature_flag_service, "is_enabled", AsyncMock(return_value=True))
+    # R09-09: the chat stage gate resolves graph_rag from the org override map and env.
+    monkeypatch.setattr(settings, "feature_enable_graph_rag", True)
     monkeypatch.setattr(
         chat_api._graph_retrieval_service,
         "expand",

@@ -1,0 +1,45 @@
+{
+  "object": "invoice",
+  "amount_due": 13427,
+  "currency": "usd",
+  "customer": "cus_PfakeCustomer",
+  "lines": {
+    "object": "list",
+    "data": [
+      {
+        "id": "il_tmp_unused",
+        "object": "line_item",
+        "amount": -2450,
+        "currency": "usd",
+        "description": "Unused time on Team after 16 Jan 2026",
+        "proration": true,
+        "type": "invoiceitem"
+      },
+      {
+        "id": "il_tmp_remaining",
+        "object": "line_item",
+        "amount": 9950,
+        "currency": "usd",
+        "description": "Remaining time on Business after 16 Jan 2026",
+        "proration": true,
+        "type": "invoiceitem"
+      },
+      {
+        "id": "il_tmp_next",
+        "object": "line_item",
+        "amount": 19900,
+        "currency": "usd",
+        "description": "1 x Business (at $199.00 / month)",
+        "proration": false,
+        "type": "subscription"
+      }
+    ],
+    "has_more": false
+  },
+  "next_payment_attempt": 1769907600,
+  "period_end": 1769904000,
+  "period_start": 1767225600,
+  "subscription": "sub_1PfakeSubscription",
+  "subtotal": 27400,
+  "total": 27400
+}

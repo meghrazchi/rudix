@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ConnectorOAuthClientSettings, settings
 from app.core.logging import get_logger
+from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService, sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import ConnectorRepository
@@ -252,6 +253,11 @@ class ConnectorOAuthLifecycleService:
             session,
             state=state,
             now=current_time,
+        )
+        # C1 (R10-04): the browser callback has no principal; bind the state's organisation
+        # before the connection and credential writes (strict tables).
+        await bind_resolved_tenant(
+            session, oauth_state.organization_id, path="connector_oauth_callback"
         )
         return await self._complete_callback_for_state(
             session,

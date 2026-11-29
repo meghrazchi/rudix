@@ -84,23 +84,12 @@ function signalBadgeLabel(
   return t("noData");
 }
 
-function MetricRow({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
+function MetricRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-3 py-2 text-sm">
       <dt className="text-[#4f4b68]">{label}</dt>
       <dd className="text-right">
         <span className="font-semibold text-[#2f2a46]">{value}</span>
-        {note ? (
-          <span className="ml-2 text-[11px] text-[#6d6985]">{note}</span>
-        ) : null}
       </dd>
     </div>
   );
@@ -113,21 +102,19 @@ function SectionCard({
   children,
 }: {
   title: string;
-  badge?: string;
-  badgeClass?: string;
+  badge: string;
+  badgeClass: string;
   children: React.ReactNode;
 }) {
   return (
     <article className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-start justify-between gap-2">
         <h2 className="text-lg font-bold text-[#2a2640]">{title}</h2>
-        {badge ? (
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${badgeClass ?? "bg-slate-200 text-slate-700"}`}
-          >
-            {badge}
-          </span>
-        ) : null}
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${badgeClass}`}
+        >
+          {badge}
+        </span>
       </div>
       {children}
     </article>

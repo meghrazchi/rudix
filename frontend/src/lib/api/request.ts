@@ -1,5 +1,6 @@
 import {
   clearSessionStorage,
+  discardLegacySessionStorage,
   emitAuthBoundaryEvent,
   readSessionFromStorage,
   writeSessionToStorage,
@@ -23,6 +24,7 @@ import {
   captureFrontendException,
 } from "@/lib/observability";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
+import { publicEnv } from "@/lib/public-env";
 
 const DEFAULT_RETRYABLE_STATUS_CODES = new Set([429, 503]);
 const DEFAULT_RETRY_DELAY_MS = 250;
@@ -101,13 +103,7 @@ function trimToNull(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function shouldAttachOrganizationHeader(
-  organizationId: string | null,
-): boolean {
-  if (!organizationId) {
-    return false;
-  }
-
+function shouldAttachOrganizationHeader(organizationId: string): boolean {
   const provider = getFrontendRuntimeConfig().authProvider;
   if (provider !== "app") {
     return true;
@@ -182,18 +178,33 @@ function parseIntegerEnv(value: string | undefined, fallback: number): number {
 
 function getRefreshLeadTimeMs(): number {
   const seconds = parseIntegerEnv(
-    process.env.NEXT_PUBLIC_AUTH_REFRESH_SKEW_SECONDS,
+    publicEnv(
+      "NEXT_PUBLIC_AUTH_REFRESH_SKEW_SECONDS",
+      process.env.NEXT_PUBLIC_AUTH_REFRESH_SKEW_SECONDS,
+    ),
     60,
   );
   return Math.max(0, seconds * 1_000);
 }
 
 function isBackendRefreshConfigured(): boolean {
-  return trimToNull(process.env.NEXT_PUBLIC_AUTH_REFRESH_URL) !== null;
+  return (
+    trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_AUTH_REFRESH_URL",
+        process.env.NEXT_PUBLIC_AUTH_REFRESH_URL,
+      ),
+    ) !== null
+  );
 }
 
 function resolveRefreshUrl(apiBaseUrl?: string): string {
-  const configured = trimToNull(process.env.NEXT_PUBLIC_AUTH_REFRESH_URL);
+  const configured = trimToNull(
+    publicEnv(
+      "NEXT_PUBLIC_AUTH_REFRESH_URL",
+      process.env.NEXT_PUBLIC_AUTH_REFRESH_URL,
+    ),
+  );
   if (configured) {
     return toAbsoluteUrl(configured, apiBaseUrl);
   }
@@ -202,7 +213,12 @@ function resolveRefreshUrl(apiBaseUrl?: string): string {
 }
 
 function resolveLogoutUrl(apiBaseUrl?: string): string | null {
-  const configured = trimToNull(process.env.NEXT_PUBLIC_AUTH_LOGOUT_URL);
+  const configured = trimToNull(
+    publicEnv(
+      "NEXT_PUBLIC_AUTH_LOGOUT_URL",
+      process.env.NEXT_PUBLIC_AUTH_LOGOUT_URL,
+    ),
+  );
   if (configured) {
     return toAbsoluteUrl(configured, apiBaseUrl);
   }
@@ -514,7 +530,7 @@ async function parseJsonOrText(response: Response): Promise<unknown> {
 }
 
 function shouldRetryError(
-  error: unknown,
+  error: ApiClientError,
   context: {
     retryableStatusCodes: Set<number>;
     method: string;
@@ -527,11 +543,7 @@ function shouldRetryError(
     return false;
   }
 
-  if (error instanceof ApiClientError) {
-    return error.retryable && retryableStatusCodes.has(error.status);
-  }
-
-  return true;
+  return error.retryable && retryableStatusCodes.has(error.status);
 }
 
 function resolveRetryPolicy(
@@ -553,7 +565,13 @@ function resolveRetryPolicy(
   const maxRetries =
     retry?.maxRetries ??
     (isSafeMethod(method)
-      ? Number.parseInt(process.env.NEXT_PUBLIC_API_SAFE_RETRIES ?? "1", 10)
+      ? Number.parseInt(
+          publicEnv(
+            "NEXT_PUBLIC_API_SAFE_RETRIES",
+            process.env.NEXT_PUBLIC_API_SAFE_RETRIES,
+          ) ?? "1",
+          10,
+        )
       : 0);
 
   const baseDelayMs = retry?.baseDelayMs ?? DEFAULT_RETRY_DELAY_MS;
@@ -583,9 +601,8 @@ function retryDelay(baseDelayMs: number, attempt: number): number {
   return Math.min(baseDelayMs * 2 ** Math.max(0, attempt - 1), 2_000);
 }
 
-function buildHeaders(options: ApiRequestOptions): Headers {
+function buildHeaders(options: ApiRequestOptions, method: string): Headers {
   const headers = new Headers(options.headers);
-  const method = (options.method ?? "GET").toUpperCase();
 
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
@@ -765,7 +782,31 @@ async function executeRefreshRequest(params: {
     params.currentSession,
   );
   persistSessionWithRefreshState(refreshedSession);
+  discardLegacySessionStorage();
   return refreshedSession;
+}
+
+/**
+ * A new tab starts with an empty in-memory session (R07-09) and restores it
+ * from the HttpOnly refresh cookie. No cookie (401/403) means signed out: it
+ * resolves `null` without an auth-boundary event.
+ */
+async function restoreSessionFromRefreshCookie(
+  apiBaseUrl?: string,
+): Promise<AuthenticatedSession | null> {
+  try {
+    return await refreshWithCrossTabLease(null, () =>
+      executeRefreshRequest({ currentSession: null, apiBaseUrl }),
+    );
+  } catch (error) {
+    if (
+      isApiClientError(error) &&
+      (error.status === 401 || error.status === 403)
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function refreshAccessToken(params?: {
@@ -777,13 +818,23 @@ export async function refreshAccessToken(params?: {
   if (!isBackendRefreshConfigured()) {
     return currentSession;
   }
+  if (trigger === "startup" && !currentSession) {
+    if (!refreshInFlight) {
+      refreshInFlight = restoreSessionFromRefreshCookie(
+        params?.apiBaseUrl,
+      ).finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    return refreshInFlight;
+  }
   if (
     trigger === "startup" &&
     !getJwtExpirationTimeMs(currentSession?.accessToken ?? null)
   ) {
     return currentSession;
   }
-  if (!currentSession && trigger !== "startup") {
+  if (!currentSession) {
     return null;
   }
 
@@ -880,10 +931,36 @@ export async function performLogout(params?: {
   });
 }
 
+// 0.9.0 (R09-02): step-up token for requests started inside runWithStepUpToken.
+export const STEP_UP_HEADER = "X-Rudix-Step-Up";
+let activeStepUpToken: string | null = null;
+
+/** Run `fn` with X-Rudix-Step-Up on the request it starts synchronously. */
+export function runWithStepUpToken<T>(
+  token: string | null,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const previous = activeStepUpToken;
+  activeStepUpToken = token;
+  try {
+    return fn();
+  } finally {
+    activeStepUpToken = previous;
+  }
+}
+
+/** The token a request started now would carry (tests). */
+export function currentStepUpToken(): string | null {
+  return activeStepUpToken;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
+  // 0.9.0 (R09-02): read before the first await, so only the request started
+  // inside runWithStepUpToken carries the token.
+  const stepUp = activeStepUpToken;
   const method = (options.method ?? "GET").toUpperCase();
   const policy = resolveRetryPolicy(method, options.retry);
   const url = appendQueryParams(
@@ -934,10 +1011,10 @@ export async function apiRequest<T>(
         }
       }
 
-      const headers = buildHeaders({
-        ...options,
-        method: method as ApiRequestOptions["method"],
-      });
+      const headers = buildHeaders(options, method);
+      if (stepUp && !headers.has(STEP_UP_HEADER)) {
+        headers.set(STEP_UP_HEADER, stepUp);
+      }
 
       try {
         const response = await fetch(url, {
@@ -1026,6 +1103,11 @@ export async function apiRequest<T>(
             pathname,
           });
           throw error;
+        }
+
+        if (headers.has("Authorization")) {
+          // The token was accepted, so the 0.6.x localStorage copy can go.
+          discardLegacySessionStorage();
         }
 
         if (options.responseType === "blob") {

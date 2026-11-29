@@ -41,8 +41,11 @@ vi.mock("@/lib/api/api-keys", () => ({
   VALID_SCOPES: [
     "documents:read",
     "documents:write",
+    "collections:read",
+    "collections:write",
     "chat:write",
     "evaluations:run",
+    "quality_gates:run",
     "webhooks:manage",
     "connectors:manage",
   ],
@@ -179,6 +182,9 @@ describe("AdminApiKeysPage", () => {
     await userEvent.click(screen.getByRole("button", { name: /Create key/i }));
     expect(screen.getByLabelText(/Documents — read/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Chat — write/i)).toBeInTheDocument();
+    // 1.0.0 (v100-A2): collection scopes for the public collection operations.
+    expect(screen.getByLabelText(/Collections — read/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Collections — write/i)).toBeInTheDocument();
   });
 
   it("creates a key and shows the copy-once banner", async () => {

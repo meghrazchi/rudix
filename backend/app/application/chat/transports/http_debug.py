@@ -7,7 +7,7 @@ is not passed; the response is unchanged.
 from typing import cast
 
 from app.application.chat.pipeline.context import ChatContext
-from app.core.config import settings
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.domains.chat.schemas.chat import ChatDebugResponse
 from app.domains.chat.services.chat_values import _decimal_to_float_or_none, _list_or_empty
 from app.models.enums import PromptTemplateKey
@@ -74,7 +74,8 @@ def build_debug_response(ctx: ChatContext) -> ChatDebugResponse:
         hybrid_vector_hit_count=ret.hybrid_vector_hit_count,
         hybrid_keyword_hit_count=ret.hybrid_keyword_hit_count,
         hybrid_exact_match_tokens=ret.hybrid_exact_match_tokens,
-        query_rewriting_enabled=settings.feature_enable_query_rewriting,
+        # R09-08/R09-09: the org-resolved flag, off when the plan excludes rewriting.
+        query_rewriting_enabled=gate_for(ctx).system_enabled("query_rewriting", "query_rewriting"),
         query_rewriting_applied=rewrite.rewriting_applied if rewrite is not None else False,
         query_decomposed=rewrite.decomposition_applied if rewrite is not None else False,
         original_query=rewrite.original_query if rewrite is not None else None,

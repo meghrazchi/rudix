@@ -125,6 +125,16 @@ The `feature_entitlement` rule (rule 10) blocks access when `ResourceContext.fea
 
 > **Important:** `owner` and `admin` bypass the feature entitlement gate (rule 5 fires before rule 10). Feature flags block non-admin users only.
 
+> **Billing (0.9.0, R09-03):** `billing:manage` (owner and `billing_admin`) is required for every payment command: `POST /billing/checkout-session`, `/billing/subscription/preview-change`, `/change`, `/cancel`, `/resume`, plus the existing contact update and portal session. `GET /billing/plans` and `GET /billing/subscription` need `billing:view`. Every route acts on the caller's organisation only; the public webhook route has no principal and resolves the organisation from the stored provider customer mapping (docs/07 "Billing and payments").
+
+**Collaboration bots (0.9.0, R09-04).** Bot administration (`/admin/bots/*`, including
+channel scopes, usage, and disconnect) is owner/admin only. A channel scope mapping only
+narrows what an ask may search; it is never a grant. Every ask runs as the mapped Rudix
+user through the normal chat pipeline, so that user's roles, collection policies, resource
+grants and denies, and document access still decide what is retrieved and cited. A
+document listed in a channel mapping that the mapped user cannot see is dropped like any
+other inaccessible document.
+
 ---
 
 ## 4. Resource Grants and Denies
@@ -330,6 +340,37 @@ PUT /admin/feature-flags/authorization_enforcement
 
 Requires: `admin:access` permission. All changes are audit-logged.
 
+### Multi-factor authentication and step-up
+
+MFA does not change roles or permissions; it adds two checks before them (0.9.0, R09-02):
+
+- **Organisation policy.** With `mfa_required` on and the grace period over, the principal check
+  (`app/auth/mfa_policy_check.py`) refuses members whose session is not MFA-verified with 403
+  `mfa_enrolment_required` in that organisation, including when it is chosen with
+  `x-organization-id`. The policy is cached per organisation (namespace `org_login_policy`), so a
+  warm request adds no query. SSO sessions, API keys, and service accounts are not affected.
+  Since 1.0.0 an SSO session is exempt only in the organisation whose SSO configuration opened
+  it (`sso_organization_id` on the session row; a row without it, written by a 0.9.0 process
+  during a rolling deploy, uses the session's own organisation); in any other organisation it is
+  checked like a password session.
+- **SSO sessions of another organisation's identity (1.0.0, B2).** When an organisation's IdP
+  signs in a member whose account belongs to another organisation (`users.organization_id`),
+  the principal check refuses that session in every organisation but the SSO one, and
+  `require_identity_authority` refuses it on MFA enrolment and removal, recovery codes, and
+  account deletion (403 `sso_session_scope`; `app/auth/sso_session_scope.py`,
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true).
+- **Admin password set for another organisation's identity (1.0.0, B2-13).**
+  `POST /team/members/{member_id}/set-password` needs `team_manage` and, in addition, that the
+  member's account belongs to the caller's organisation (`users.organization_id`); otherwise it
+  answers 403 `foreign_identity` (`app/auth/foreign_identity.py`,
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
+- **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
+  token creation, role changes, custom roles, the role matrix, SSO configuration, the login
+  policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission
+  dependency; a principal that lacks the permission is still refused by that dependency.
+- **Owner reset.** Only owners reset another member's MFA, never their own, and only for members
+  of the active organisation (404 otherwise).
+
 ---
 
 ## 8. Rollout Plan
@@ -429,6 +470,18 @@ AuditLogService.record(
 )
 ```
 Audit records are immutable and retained per org data-retention policy.
+
+**SSO and SCIM audit events (0.9.0, R09-10).** Every refused SAML callback writes
+`auth.sso.callback.failed` with a `reason` code (for example `saml_signature_invalid`,
+`saml_audience_mismatch`, `saml_replay`, `sso_certificate_missing`, `membership_missing`) and
+never the raw XML; a sign-in writes `auth.sso.login.succeeded` with `sp_initiated`, `signed`,
+and the assertion ID. The same reasons feed `rudix_auth_sso_events_total{result,reason}`.
+SCIM writes `scim.user.provisioned`, `scim.user.updated`, `scim.user.patched`, and
+`scim.user.deprovisioned` in the token's organisation (bound as the tenant after
+authentication, so strict RLS applies) with `sessions_revoked` when a deactivation revoked
+the user's sessions; `rudix_scim_requests_total{operation,result}` counts requests, including
+refused tokens (`operation="auth"`). A refresh refused for a deactivated user writes
+`auth.token.refresh.failed` with `reason = "user_inactive"`.
 
 ---
 
@@ -563,12 +616,14 @@ queueing traffic behind a long-running query. Re-run them at a quieter time if t
 ### Known gaps before `strict`
 
 - Celery tasks other than the maintenance tasks do not bind a tenant (`R06-01`).
-- Still unbound unauthenticated paths that write strict tables (found in the S3 review, not
-  yet bound): SCIM provisioning (`/scim/v2/*`, `audit_logs` after the bearer-token lookup),
-  invitation acceptance (`POST /team/invitations/accept`, `audit_logs`), and the browser
-  OAuth callback (`GET /connectors/oauth/callback`, `connector_connections` and
-  `connector_credentials`). Each must call `bind_resolved_tenant` with the organisation of
-  the SCIM configuration, invitation, or OAuth state before `strict` is turned on in staging.
+- Closed in 1.0.0 (C1, R10-04): the three unauthenticated paths the S3 review found writing
+  strict tables unbound now call `bind_resolved_tenant`: SCIM provisioning (`scim`, since
+  0.9.0, the SCIM configuration's organisation), invitation acceptance
+  (`invitation_accept`, `POST /team/invitations/accept`, the invitation's organisation), and
+  the browser OAuth callback (`connector_oauth_callback`, `GET /connectors/oauth/callback`,
+  the OAuth state's organisation). `tests/test_security_review_c1_isolation_pg.py` runs the
+  last two as the probe role under `strict`, with a control run that has the binding
+  removed.
 - Closed in 0.5.0: the chat WebSocket and HTTP pipeline (R05-02: every session the pipeline
   opens goes through `bind_pipeline_session`, and the run binds the tenant context variable
   so parallel retrieval branches inherit it; the legacy bodies are gone since S3). Paths that

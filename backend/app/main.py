@@ -6,11 +6,13 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from app.api.router import api_router
 from app.core.config import Environment, settings
+from app.core.deprecation import DeprecationHeadersMiddleware
 from app.core.errors import register_exception_handlers
 from app.core.lifespan import lifespan
 from app.core.logging import attach_access_log_middleware, configure_logging
 from app.core.metrics import attach_metrics_middleware
 from app.core.security_headers import SecurityHeadersMiddleware
+from app.core.tracing import instrument_fastapi_app
 from app.interfaces.http import metrics
 
 configure_logging(
@@ -62,9 +64,13 @@ def attach_gzip_middleware(target: FastAPI, minimum_bytes: int) -> None:
 attach_gzip_middleware(app, settings.http_gzip_minimum_bytes)
 attach_access_log_middleware(app)
 attach_metrics_middleware(app)
+# R09-07: Deprecation, Sunset, and Link headers stored by deprecated routes' dependency.
+app.add_middleware(DeprecationHeadersMiddleware)
 app.add_middleware(
     SecurityHeadersMiddleware,
     hsts_enabled=settings.environment in {Environment.production, Environment.staging},
 )
 app.include_router(metrics.router)
 app.include_router(api_router, prefix=settings.api_prefix)
+# R08-10: outermost ASGI layer when TRACING_ENABLED=true; nothing is added otherwise.
+instrument_fastapi_app(app, settings)

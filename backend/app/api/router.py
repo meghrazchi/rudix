@@ -43,7 +43,10 @@ from app.interfaces.http import (
     agent_workflows,
     analytics,
     auth,
+    auth_account,
     billing,
+    billing_subscription,
+    billing_webhooks,
     bots,
     chat,
     chat_ws_ticket,
@@ -55,6 +58,7 @@ from app.interfaces.http import (
     documents,
     evaluation_sets,
     evaluations,
+    events,
     failed_jobs,
     feature_flags,
     feedback_review,
@@ -86,6 +90,7 @@ from app.interfaces.http import (
     team,
     team_invitations,
     verified_answers,
+    web_vitals,
 )
 
 from . import health
@@ -110,6 +115,25 @@ api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)
 api_router.include_router(public_contact.router)
 api_router.include_router(public_status.router)
+api_router.include_router(web_vitals.router)
+# Product completeness (0.9.0): public routers, one anchor per task.
+# anchor: v090-A1
+api_router.include_router(auth_account.router)
+# anchor: v090-A2
+from app.interfaces.http import auth_mfa, security_sessions, team_mfa  # noqa: E402
+
+api_router.include_router(auth_mfa.public_router)
+# anchor: v090-A3
+from app.interfaces.http import auth_sso, scim_discovery  # noqa: E402
+
+api_router.include_router(auth_sso.router)
+api_router.include_router(scim_discovery.router)
+# anchor: v090-B1
+api_router.include_router(billing_webhooks.router)
+# anchor: v090-B2
+# anchor: v090-C1
+# anchor: v090-C2
+# anchor: v090-D1
 protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
 protected_router.include_router(connectors.router)
@@ -189,5 +213,25 @@ protected_router.include_router(admin_chat_tools.router)
 protected_router.include_router(admin_org_memory.router)
 protected_router.include_router(agent_workflows.router)
 protected_router.include_router(org_memory.router)
+protected_router.include_router(events.router)
+# Product completeness (0.9.0): protected routers, one anchor per task.
+# anchor: v090-A1
+# anchor: v090-A2
+protected_router.include_router(auth_mfa.router)
+protected_router.include_router(team_mfa.router)
+protected_router.include_router(security_sessions.router)
+# anchor: v090-A3
+# anchor: v090-B1
+protected_router.include_router(billing_subscription.router)
+# anchor: v090-B2
+from app.interfaces.http import admin_usage_stage_costs  # noqa: E402
+
+protected_router.include_router(admin_usage_stage_costs.router)
+# anchor: v090-C1
+from app.interfaces.http import bots_admin_scopes  # noqa: E402
+
+protected_router.include_router(bots_admin_scopes.router)
+# anchor: v090-C2
+# anchor: v090-D1
 
 api_router.include_router(protected_router)

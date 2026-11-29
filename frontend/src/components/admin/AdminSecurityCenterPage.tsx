@@ -52,6 +52,7 @@ import { canViewAdminUsage, resolveUsageDateRange } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { publicEnv } from "@/lib/public-env";
 
 type WarningSeverity = "high" | "medium" | "low";
 
@@ -355,14 +356,12 @@ function buildRecommendations(
     });
   }
 
-  if (!recommendations.has("audit-review")) {
-    recommendations.set("audit-review", {
-      id: "audit-review",
-      title: t("recommendations.auditReview.title"),
-      description: t("recommendations.auditReview.description"),
-      href: "/admin/audit-logs",
-    });
-  }
+  recommendations.set("audit-review", {
+    id: "audit-review",
+    title: t("recommendations.auditReview.title"),
+    description: t("recommendations.auditReview.description"),
+    href: "/admin/audit-logs",
+  });
 
   return [...recommendations.values()];
 }
@@ -382,14 +381,6 @@ function ActionLink({
       : variant === "link"
         ? "inline-flex px-2 py-1 text-sm font-bold text-[#3525cd] hover:underline"
         : "inline-flex rounded-lg border border-[#d2cee6] px-3 py-1.5 text-xs font-semibold text-[#3525cd] hover:bg-[#f8f6ff]";
-
-  if (isExternalHref(href)) {
-    return (
-      <a href={href} target="_blank" rel="noreferrer" className={cls}>
-        {label}
-      </a>
-    );
-  }
 
   return (
     <Link href={href} className={cls}>
@@ -460,9 +451,8 @@ function getWarningCategory(
     id.includes("validation")
   )
     return t("categories.aiSafety");
-  if (id.includes("api") || id.includes("webhook"))
-    return t("categories.integrations");
-  return t("categories.security");
+  // What is left are the API key and webhook items.
+  return t("categories.integrations");
 }
 
 function getControlIcon(id: string) {
@@ -483,10 +473,8 @@ function getControlIcon(id: string) {
       return Webhook;
     case "sso":
       return LogIn;
-    case "billing":
+    default: // billing
       return CreditCard;
-    default:
-      return ShieldCheck;
   }
 }
 
@@ -505,15 +493,31 @@ export function AdminSecurityCenterPage() {
   const teamCapabilities = useMemo(() => getTeamCapabilities(), []);
 
   const billingControlsHref =
-    trimToNull(process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL) ??
-    "/settings?tab=billing";
-  const apiKeysHref = trimToNull(process.env.NEXT_PUBLIC_SETTINGS_API_KEYS_URL);
+    trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_SETTINGS_BILLING_URL",
+        process.env.NEXT_PUBLIC_SETTINGS_BILLING_URL,
+      ),
+    ) ?? "/settings?tab=billing";
+  const apiKeysHref = trimToNull(
+    publicEnv(
+      "NEXT_PUBLIC_SETTINGS_API_KEYS_URL",
+      process.env.NEXT_PUBLIC_SETTINGS_API_KEYS_URL,
+    ),
+  );
   const webhooksHref = trimToNull(
-    process.env.NEXT_PUBLIC_SETTINGS_WEBHOOKS_URL,
+    publicEnv(
+      "NEXT_PUBLIC_SETTINGS_WEBHOOKS_URL",
+      process.env.NEXT_PUBLIC_SETTINGS_WEBHOOKS_URL,
+    ),
   );
   const ssoHref =
-    trimToNull(process.env.NEXT_PUBLIC_AUTH_SSO_URL) ??
-    "/settings?tab=security";
+    trimToNull(
+      publicEnv(
+        "NEXT_PUBLIC_AUTH_SSO_URL",
+        process.env.NEXT_PUBLIC_AUTH_SSO_URL,
+      ),
+    ) ?? "/settings?tab=security";
 
   const auditRange = useMemo(() => resolveUsageDateRange("30d"), []);
 
@@ -552,9 +556,18 @@ export function AdminSecurityCenterPage() {
     retry: false,
   });
 
+  // Member counts come from `total` of one-row pages (R07-06), so they are
+  // exact for any team size instead of counting the first 200 rows.
   const teamQuery = useQuery({
-    queryKey: ["security-center", "team-members"],
-    queryFn: () => listTeamMembers({ limit: 200, offset: 0 }),
+    queryKey: ["security-center", "team-members", "counts"],
+    queryFn: async () => {
+      const [all, admins, owners] = await Promise.all([
+        listTeamMembers({ limit: 1, offset: 0 }),
+        listTeamMembers({ limit: 1, offset: 0, role: "admin" }),
+        listTeamMembers({ limit: 1, offset: 0, role: "owner" }),
+      ]);
+      return { total: all.total, admins: admins.total, owners: owners.total };
+    },
     enabled: isAdminUser && teamCapabilities.listMembersEnabled,
     retry: false,
   });
@@ -660,7 +673,6 @@ export function AdminSecurityCenterPage() {
   }
   const allowedDomainList = [...allowedDomains];
 
-  const teamMembers = teamQuery.data?.items ?? [];
   const auditItems = auditQuery.data?.items ?? [];
   const auditHealth = summarizeAuditHealth(auditItems);
   const warnings = buildWarnings(
@@ -678,10 +690,10 @@ export function AdminSecurityCenterPage() {
   );
   const recommendations = buildRecommendations(warnings, t);
 
-  const adminCount = teamMembers.filter((m) => m.role === "admin").length;
-  const ownerCount = teamMembers.filter((m) => m.role === "owner").length;
+  const adminCount = teamQuery.data?.admins ?? 0;
+  const ownerCount = teamQuery.data?.owners ?? 0;
   const elevatedCount = adminCount + ownerCount;
-  const totalMembers = teamMembers.length;
+  const totalMembers = teamQuery.data?.total ?? 0;
   const elevatedRatio = totalMembers > 0 ? elevatedCount / totalMembers : 0;
   const isAuditHealthy =
     auditHealth.failedCount === 0 && auditHealth.severeCount === 0;

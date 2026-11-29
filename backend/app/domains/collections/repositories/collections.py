@@ -266,7 +266,9 @@ class CollectionRepository:
         elif clear_rule_schema:
             collection.rule_schema = None
         await session.flush()
-        await session.refresh(collection, ["owner"])
+        # ``updated_at`` is set by the database (``onupdate``) and expired by the flush;
+        # load it here so the response does not lazy-load it outside the async context.
+        await session.refresh(collection, ["owner", "updated_at"])
         return collection
 
     async def set_rules(

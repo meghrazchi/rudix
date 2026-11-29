@@ -259,10 +259,17 @@ describe("ChatPage", () => {
       sort_by: "updated_at",
       sort_order: "desc",
     });
-    vi.mocked(listCollections).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(listCollections).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [],
       total: 0,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listAvailableConnectorConnections).mockResolvedValue({
       items: [],
@@ -302,7 +309,7 @@ describe("ChatPage", () => {
         steps_executed: 1,
         tool_calls_executed: 1,
         total_tokens: 20,
-        total_cost_usd: 0.0004,
+        total_cost_usd: "0.0004",
         outcome: {
           answer: "Agent answer",
           citations: [],
@@ -349,7 +356,7 @@ describe("ChatPage", () => {
       costs: {},
       outcome: {},
       observations: {},
-      total_cost_usd: 0.0004,
+      total_cost_usd: "0.0004",
       trace_request_id: "req-1",
       error_message: null,
       error_details: {},
@@ -1110,10 +1117,14 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [collectionDocument],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(
       createChatQueryResponse({ answer: "Collection answer." }),
@@ -1681,7 +1692,7 @@ describe("ChatPage", () => {
         steps_executed: 3,
         tool_calls_executed: 2,
         total_tokens: 180,
-        total_cost_usd: 0.0022,
+        total_cost_usd: "0.0022",
         outcome: {
           answer: "Agent generated grounded answer.",
           citations: [
@@ -1723,7 +1734,7 @@ describe("ChatPage", () => {
       costs: {},
       outcome: {},
       observations: {},
-      total_cost_usd: 0.0022,
+      total_cost_usd: "0.0022",
       trace_request_id: "trace-agent",
       error_message: null,
       error_details: {},
@@ -1790,6 +1801,7 @@ describe("ChatPage", () => {
     expect(
       await screen.findByText("1. discover_documents"),
     ).toBeInTheDocument();
+    expect(screen.getByText("run run-agen…")).toBeInTheDocument();
   });
 
   it("shows safe agentic error state with trace id and no secret leakage", async () => {
@@ -1973,7 +1985,7 @@ describe("ChatPage", () => {
         steps_executed: 1,
         tool_calls_executed: 1,
         total_tokens: 20,
-        total_cost_usd: 0.0002,
+        total_cost_usd: "0.0002",
         outcome: null,
         error: {
           code: "approval_required",
@@ -2002,7 +2014,7 @@ describe("ChatPage", () => {
       costs: {},
       outcome: {},
       observations: {},
-      total_cost_usd: 0.0002,
+      total_cost_usd: "0.0002",
       trace_request_id: "trace-approval",
       error_message: "Tool execution requires human approval.",
       error_details: {},
@@ -3300,7 +3312,7 @@ describe("ChatPage", () => {
     const listDocumentsMock = vi.mocked(listDocuments);
     listDocumentsMock.mockImplementation(async (params) => {
       const filtered = docs.filter((doc) => {
-        const query = params?.filename_query?.trim().toLowerCase();
+        const query = params?.search?.trim().toLowerCase();
         return !query || doc.filename.toLowerCase().includes(query);
       });
       const limit = params?.limit ?? 200;
@@ -3348,7 +3360,7 @@ describe("ChatPage", () => {
       expect(listDocumentsMock).toHaveBeenCalledWith(
         expect.objectContaining({
           limit: 30,
-          filename_query: "special",
+          search: "special",
         }),
       );
     });
@@ -3399,6 +3411,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
 
     renderPage();
@@ -3773,10 +3787,14 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: [],
       total: 0,
+      limit: 20,
+      offset: 0,
     });
 
     renderPage();
@@ -3809,6 +3827,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: Array.from({ length: 159 }, (_, index) => ({
@@ -3824,6 +3844,8 @@ describe("ChatPage", () => {
         updated_at: "2026-05-14T10:05:00Z",
       })),
       total: 159,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(createChatQueryResponse());
 
@@ -3894,6 +3916,8 @@ describe("ChatPage", () => {
         },
       ],
       total: 1,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(listCollectionDocuments).mockResolvedValue({
       items: Array.from({ length: 159 }, (_, index) => ({
@@ -3909,6 +3933,8 @@ describe("ChatPage", () => {
         updated_at: "2026-05-14T10:05:00Z",
       })),
       total: 159,
+      limit: 20,
+      offset: 0,
     });
     vi.mocked(queryChat).mockResolvedValue(createChatQueryResponse());
 

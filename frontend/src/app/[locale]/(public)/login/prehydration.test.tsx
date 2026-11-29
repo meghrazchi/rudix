@@ -42,16 +42,18 @@ describe("LoginPage before hydration (R07-01)", () => {
   it("keeps credentials typed into the server-rendered form", async () => {
     vi.spyOn(authLogin, "getSsoStartHref").mockReturnValue(null);
     vi.spyOn(authLogin, "getForgotPasswordHref").mockReturnValue(null);
-    const startSpy = vi
-      .spyOn(authLogin, "startLoginSession")
-      .mockResolvedValue({
+    const startSpy = vi.spyOn(authLogin, "startLogin").mockResolvedValue({
+      kind: "session",
+      mfaEnrolmentDueAt: null,
+      session: {
         userId: "user-1",
         email: "user@example.com",
         role: "member",
         organizationId: "org-1",
         organizationName: "Org One",
         accessToken: "token-1",
-      });
+      },
+    });
 
     const container = document.createElement("div");
     container.innerHTML = renderToString(<LoginPage />);

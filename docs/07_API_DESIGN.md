@@ -100,7 +100,214 @@ Returns the active refresh sessions for the authenticated user.
 
 #### SSO callback redirects
 
-When the SAML callback is received as a browser form post, the backend issues the refresh cookie and redirects to the frontend callback route with access-token/session metadata in the query string. API clients can still receive JSON when they do not send a browser-form payload.
+When the SAML callback is received as a browser form post, the backend issues the refresh
+cookie and redirects to `{FRONTEND_BASE_URL}/sso/callback?next=<path>&status=ok`. Since
+`0.9.0` (R09-10) the URL carries no access token or session data: the callback page restores
+the session with `POST /auth/token/refresh` (refresh cookie) through the refresh coordinator.
+`next` comes from the RelayState and is accepted only as a relative path (starts with `/`,
+not `//`, no backslash, scheme, or control character); anything else becomes `/dashboard`.
+The page validates `next` the same way. API clients still receive the session as JSON when
+they do not send a browser-form payload.
+
+Legacy: `SSO_CALLBACK_TOKEN_IN_URL=true` (deprecated `0.9.0`, kept in `1.0.0`, removal `1.1.0`)
+adds the old
+`access_token`, `user_id`, `email`, `role`, `organization_id`, `organization_name`, and
+`session_id` parameters; the page still parses them, moves the token into memory, and
+replaces the URL so the token leaves the address bar and the history entry (R07-09).
+
+#### Session hint cookie
+
+Additive and off by default (`APP_AUTH_SESSION_HINT_COOKIE_ENABLED=false`, R07-09). When
+enabled, every response that sets the refresh cookie (login, refresh, SSO JSON and redirect
+paths) also sets `rudix_session_hint=1` (`APP_AUTH_SESSION_HINT_COOKIE_NAME`) with
+`HttpOnly`, the refresh cookie's `Secure` and `SameSite`, `Path=/`,
+`Domain=APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` and `Max-Age=APP_AUTH_REFRESH_TOKEN_TTL_SECONDS`.
+Logout, logout-all and every `401` or `403` from `/auth/token/refresh` (missing, invalid or
+revoked token `401`; reused token or cross-organisation `403`) clear it; a `429` or the
+Origin-check `403` leaves it. The value carries no secret, claim or role and authorises nothing; the frontend
+route gate (`RUDIX_ROUTE_GATE=enforce`) only checks that it exists. Response bodies and the
+refresh cookie are unchanged.
+
+With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout`
+return `403` with `error.code = "csrf_origin_rejected"` when the `Origin` header is missing or
+not in `CORS_ORIGINS`. With `lax` or `strict` nothing changes.
+
+### Account verification and password reset (0.9.0)
+
+No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps redirecting to
+`/login`. Accounts come from invitations, SCIM, and SSO. All four routes are public (router
+`auth_account.py`, tag `auth-account`):
+
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `POST /auth/forgot-password` | `{email}` | `202 {"accepted": true}` | `422` malformed address, `429` rate limit |
+| `POST /auth/resend-verification` | `{email}` | `202 {"accepted": true}` | `422`, `429` |
+| `POST /auth/reset-password` | `{token, new_password}` | `200 {"reset": true}` | `400`, `422 password_policy_failed` |
+| `POST /auth/verify-email` | `{token}` | `200 {"verified": true}` | `400` |
+
+- The two mail routes answer the same `202` body for every address (known, unknown, inactive,
+  SSO-only, capped in the worker); they only rate-limit (per IP and per SHA-256 of the address)
+  and enqueue `auth.account.send_password_reset` / `auth.account.send_verification`. A broker
+  failure is logged and still answers `202`. `429` comes only from the limiter and is keyed the
+  same way for existing and unknown addresses (`error.code = "rate_limit_exceeded"`,
+  `Retry-After`, `details.retry_after_seconds`).
+- The worker sends a reset link only to active users with a password, and a verification link
+  only to active Rudix-provisioned users (`provisioned_by = manual`) whose address is not yet
+  verified; SSO and SCIM users count as verified. Links put the token in the fragment:
+  `{FRONTEND_BASE_URL}/reset-password#token=...` and `/verify-email#token=...`.
+- Every unusable token (unknown, expired, consumed, wrong purpose, deactivated user) answers
+  `400` with `detail = {"code": "invalid_or_expired_token", "message": ...}`.
+- `reset-password` checks the password policy before it consumes the token, so a rejected
+  password keeps the link usable: `422` with `detail = {"code": "password_policy_failed",
+  "violations": [...], "policy": {...}}`; codes `too_short`, `too_long`,
+  `missing_character_classes`, `matches_email`, `breached`. On success it sets the password,
+  clears the lockout counters, revokes every refresh session of the user (old access tokens
+  answer `401` too), revokes the user's other reset tokens, writes the audit event
+  `auth.password.reset.completed`, and queues the "password changed" security email.
+- `verify-email` sets `users.email_verified_at` and writes `auth.email.verified`.
+- Login: with `AUTH_EMAIL_VERIFICATION_REQUIRED=true`, a correct password for a manual user
+  created at or after `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` without a verified address answers
+  `403` with `detail.code = "email_not_verified"` (audit `auth.login.blocked`). Off by default.
+- `POST /team/invitations/accept` is rate-limited per IP
+  (`RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`), applies
+  the password policy (`422 password_policy_failed`), sets `email_verified_at`, and never
+  overwrites an existing password: the response adds `existing_account` and `password_set`.
+- `POST /security/change-password` applies the same policy; its messages for the length checks
+  are unchanged, other violations answer `422 password_policy_failed`.
+- `GET /admin/usage-adoption/funnel` appends the account steps `invited`,
+  `accepted_invitation`, `verified_email`, `first_login` with `group = "account"` (existing
+  steps carry `group = "activation"`); `GET /admin/usage-adoption/charts` adds
+  `account_funnel`. `verified_email` counts users with `email_verified_at` and every SSO- or
+  SCIM-provisioned user. The OpenAPI `400`/`422` models of these routes describe the served
+  envelope (`error` plus the structured body in `detail`).
+
+### Multi-factor authentication (0.9.0)
+
+TOTP (RFC 6238: SHA-1, 6 digits, 30 s, `AUTH_MFA_TOTP_WINDOW_STEPS` steps of drift) with
+single-use recovery codes. Users without a factor, API keys, service accounts, and SSO sessions
+keep today's behaviour; `mfa_required` stays false unless an admin turns it on.
+
+**Login union.** `POST /auth/login` answers `AuthSessionResponse` (unchanged, plus
+`mfa_required: false`, and `mfa_enrolment_due_at` only during an organisation's grace period) or
+`AuthMfaChallengeResponse` `{mfa_required: true, challenge_token, methods, expires_in,
+enrolment_required}` without a cookie. `enrolment_required: true` means the organisation requires
+MFA past its grace period and the user has no factor: the token only opens enrolment.
+
+| Method and path | Auth | Body | Answer |
+|---|---|---|---|
+| `GET /auth/mfa/status` | session | | `enrolled`, `pending_enrolment`, `recovery_codes_remaining`, `organization_mfa_required`, `enrolment_due_at`, `step_up_mode`, `step_up_required` |
+| `POST /auth/mfa/totp/enroll` | session | `{password}` | `{secret, otpauth_uri, expires_in}` (pending factor; replaces an older pending one) |
+| `POST /auth/mfa/totp/confirm` | session | `{code}` | `{recovery_codes}` once; marks the current session MFA-verified and revokes the user's other sessions |
+| `POST /auth/mfa/verify` | challenge token | `{challenge_token, code}` or `{challenge_token, recovery_code}` | `AuthSessionResponse` and the refresh cookie |
+| `POST /auth/mfa/enrolment/start` | enrolment token | `{challenge_token}` | `{secret, otpauth_uri, expires_in}` |
+| `POST /auth/mfa/enrolment/confirm` | enrolment token | `{challenge_token, code}` | `AuthSessionResponse` plus `recovery_codes` and the cookie |
+| `POST /auth/mfa/step-up` | session | `{code}` or `{recovery_code}` | `{step_up_token, expires_in}` |
+| `POST /auth/mfa/recovery-codes/regenerate` | session, step-up | | `{recovery_codes}` |
+| `DELETE /auth/mfa/totp` | session, step-up | | `{disabled}`; 409 `mfa_required_by_policy` while any of the user's organisations requires MFA |
+| `POST /team/members/{member_id}/mfa/reset` | owner, step-up | `{reason}` | `{member_id, user_id, factors_removed, sessions_revoked}`; 404 outside the organisation, 409 for yourself |
+| `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
+| `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
+
+**Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
+that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except
+`/auth/mfa/*`, `/auth/session`, `/auth/logout`, `/auth/logout-all` once the grace period ended,
+also when switching into that organisation with `x-organization-id`), `step_up_required`,
+`step_up_requires_mfa`, `invalid_mfa_code` (400), `invalid_or_expired_token` (400). A challenge
+token allows `AUTH_MFA_MAX_ATTEMPTS` wrong codes; each wrong code also counts towards the account
+lockout (five failures lock it for 15 minutes). A correct password does not clear that count
+while the second factor is still pending (only a completed challenge does), and
+`POST /auth/mfa/step-up` answers `423` `account_locked` while the account is locked.
+1.0.0: when a stored MFA secret cannot be used (encryption key id changed, other key, or no key),
+`/auth/mfa/verify`, `/auth/mfa/step-up`, enrolment (start and confirm, at login and signed in),
+and recovery-code regeneration answer `503` `mfa_unavailable` with a fixed message (no key id or
+error text); the attempt does not count towards the lockout and the challenge stays usable.
+
+**Step-up.** Send the token from `POST /auth/mfa/step-up` as `X-Rudix-Step-Up`. It is single-use,
+lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
+key create and rotate, service-account token create and rotate, `PATCH /team/members/{id}/role`,
+custom role create/update/delete, role-matrix writes, SSO configuration writes and removal,
+`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset. With
+`AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
+users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
+`step_up: true`.
+
+### SAML and SCIM (0.9.0)
+
+R09-10. SSO routes moved to `app/interfaces/http/auth_sso.py`; paths and operations are
+unchanged.
+
+`GET /auth/sso/{organization_id}/initiate?next=/path` stores the AuthnRequest ID (single-use,
+`SSO_SAML_REQUEST_TTL_SECONDS`, default 600) and redirects to the IdP with the HTTP-Redirect
+binding (the request is now DEFLATE-compressed as the binding requires). `next` is reduced to
+a safe relative path. 1.0.0: it is limited per client IP (before the configuration lookup) and
+per organisation (before the request is stored), `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE`
+(20) and `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300); a refusal answers `429`
+`rate_limit_exceeded` with `Retry-After` and writes nothing.
+
+`POST /auth/sso/{organization_id}/callback` validates the response before any user lookup:
+signature by the organisation's configured IdP certificate (a certificate inside the
+response is never trusted), exactly one unencrypted assertion, no duplicate IDs, success
+status, issuer, destination, time window (`SSO_SAML_CLOCK_SKEW_SECONDS`, default 120),
+audience, bearer recipient, `InResponseTo` (must answer a stored, unused request; without it
+the response is IdP-initiated and allowed only with `SSO_SAML_ALLOW_IDP_INITIATED`), and
+assertion replay. Answers:
+
+| Case | Status | Body |
+|---|---|---|
+| Configuration missing or disabled | `404` | unchanged |
+| Signatures required and no readable IdP certificate | `503` | `detail.code = "sso_certificate_missing"` |
+| Any validation failure (including a missing or unreadable `SAMLResponse`) | `400` | `detail.code = "invalid_saml_response"`, generic message |
+| Unknown user with auto-provisioning off | `403` | unchanged |
+| Deactivated user | `403` | `detail.code = "sso_user_inactive"` |
+| User not a member of the organisation | `403` | unchanged |
+| Success (browser) | `302` | redirect without token (see *SSO callback redirects*) |
+| Success (API client) | `200` | `AuthSessionResponse` |
+
+The specific reason (for example `saml_audience_mismatch`, `saml_replay`) is only in the
+`auth.sso.callback.failed` audit row and the `rudix_auth_sso_events_total{result,reason}`
+metric; raw XML is never logged or returned. Sessions are opened with `auth_method=sso`
+(never MFA-challenged) and users provisioned or signing in by SSO get `email_verified_at`.
+1.0.0: the session records the SSO configuration's organisation and satisfies MFA only there;
+after switching (`x-organization-id`) to another organisation that requires MFA past its grace
+period, requests answer `403 mfa_enrolment_required`. Just-in-time users get
+`provisioned_by = "sso"`. 1.0.0 (B2): signatures are verified with `signxml` and a
+`ds:Signature` outside the Response or the Assertion is refused (`saml_signature_unexpected`);
+when the user's account belongs to another organisation, the session answers
+`403 sso_session_scope` in any organisation but the SSO one and on MFA enrolment, MFA removal,
+recovery-code regeneration and `DELETE /me` (`SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`).
+`POST /team/members/{member_id}/set-password` answers `403` with
+`{"code": "foreign_identity"}` when the member's account belongs to another organisation
+(1.0.0, B2-13; `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`).
+
+`GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
+`invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
+`idp_certificate` with `422 detail.code = "sso_certificate_invalid"` and keeps the stored
+certificate when the request carries none (the certificate is never returned). Metadata
+import keeps every signing certificate.
+
+SCIM (`/scim/v2`, SCIM bearer token):
+
+- `id` is the Rudix user id; `GET/PUT/PATCH/DELETE /Users/{id}` also resolve an `externalId`
+  for older links. Lookups are scoped to users whose home organisation is the token's
+  organisation and who hold a membership there; any other user answers `404`.
+- `GET /Users?filter=` supports `userName eq`, `externalId eq`, `emails.value eq`, and
+  `emails[type eq "work"].value eq` (attribute and operator case-insensitive); anything else
+  answers `400 scimType: invalidFilter` (before, it listed every user). `startIndex` is at
+  least 1, `count` at most 200, `totalResults` counts the filtered set.
+- `PATCH` supports `add`, `replace`, `remove` (any case), string booleans, the paths
+  `active`, `displayName`, `name.givenName`, `name.familyName`, `userName`, `externalId`,
+  `emails[type eq "work"].value`, and operations without a path; unknown paths answer
+  `400 invalidPath`, removing a required attribute `400 mutability`.
+- An address used by another user answers `409 scimType: uniqueness`, also when two concurrent
+  requests claim the same address (1.0.0: the unique index decides; before, the second answered
+  500).
+- Every error, including `401`, uses `urn:ietf:params:scim:api:messages:2.0:Error` with
+  `application/scim+json`; request bodies may be sent as `application/scim+json`.
+- Discovery: `GET /ServiceProviderConfig`, `/ResourceTypes`, `/ResourceTypes/User`,
+  `/Schemas`, `/Schemas/{id}` (User only). `GET /Groups` answers a SCIM `404`.
+- Deactivation (`DELETE`, or `active=false` by PATCH or PUT) revokes every session of the
+  user (`revoked_reason = "scim_deprovisioned"`); `POST /auth/token/refresh` refuses inactive
+  users with `401` and revokes their sessions.
 
 ## Error format
 
@@ -132,8 +339,9 @@ one envelope:
 - `error.details` carries structured detail: the validation error list for `422`, the structured
   object for dict details, otherwise `null`.
 - `detail` is a compatibility alias with exactly the value the API returned before the envelope
-  existed (string, validation list, or structured object). It is kept until `1.0.0`; new clients
-  should read `error`.
+  existed (string, validation list, or structured object). It is deprecated (`deprecated: true`
+  in the public document) and kept for all of `/api/v1`; it is removed only in `/api/v2`. New
+  clients should read `error`.
 - Response headers set by the failing handler (`WWW-Authenticate`, `Retry-After`,
   `X-RateLimit-*`) are preserved.
 - Unhandled exceptions return `500` with `INTERNAL_ERROR` and a generic message. Exception text and
@@ -209,6 +417,9 @@ Contract:
   moves to the top, so a cursor walk can skip or repeat it.
 - On `GET /documents`, non-admin results are filtered by document policy after the page is
   read, so a page can hold fewer than `limit` items while `next_cursor` is still set.
+- Since `1.0.0` (R10-01) `GET /collections` and `GET /collections/{collection_id}/documents`
+  also echo the request's `limit` and `offset`, as the documents and chat session lists do.
+  They stay offset-only (no cursor).
 
 Errors (HTTP `400`):
 
@@ -235,11 +446,109 @@ error status; the failure is logged as `admin.export.streamed` with `status=fail
   reset the same window twice. Quotas with `reset_window: none` are permanent caps and never reset.
 - Known limit: the quota check and the usage increment are separate steps in a request, so a
   burst of concurrent requests can overshoot a hard limit by the number of requests in flight.
-  Closing this gap is planned for a later release.
+  Closing this gap is Planned (not implemented); no version is assigned.
 - When a hard limit would be exceeded, the API returns HTTP `403` with
   `detail.code = "plan_limit_exceeded"` and safe metadata: `quota_type`, `current_value`,
   `requested_amount`, `soft_limit`, `hard_limit`, `reset_window`, `next_reset_at`, `retryable`,
   and `action`.
+
+Plan stage limits (0.9.0, R09-09). `PATCH /admin/quotas/policy` takes an additive
+`stage_limits` field (owner or admin): a mapping of optional chat stages that call a model
+(`query_rewriting`, `rerank`, `conflict_detection`, `grounded_verification`,
+`planner_critic_refiner`, `tree_search`, `graph_rag`, `chat_tool_orchestration`) to `true`
+(allowed) or `false` (excluded). Omitting the field keeps the stored value, `null` allows every
+stage (the default and the behaviour before 0.9.0), a missing key means allowed, and a mapping
+replaces the stored one. An unknown stage answers `422` with `error.code = "unknown_stage"`
+and `details.unknown_stages` / `details.allowed_stages`; a non-boolean value answers
+`422 VALIDATION_ERROR`. `GET` and `PATCH` return `stage_limits` (`null` when unset) and the
+change log snapshots it. Billing plan changes write the plan's `stage_limits` the same way. An
+excluded stage never runs and never incurs its cost, whatever feature flags, RAG profiles, or
+AI response policies say (an AI policy that forces grounded verification included); the
+answer lists it in `trust_metadata.stage_skips` with reason `plan_excluded`.
+
+## Billing and payments
+
+0.9.0 (B1, R09-03). One payment provider, Stripe, sits behind a provider-neutral port
+(`app/domains/billing/providers/`). `BILLING_PROVIDER=none` (the default) keeps the earlier
+behaviour exactly: plans are assigned by hand through the quota policy, invoices are derived
+from usage, and `POST /billing/portal-session` returns the app's own settings URL. Rudix never
+handles card data: customers pay on Stripe's hosted Checkout and manage payment methods in the
+hosted Customer Portal.
+
+Pinned Stripe API version: `STRIPE_API_VERSION=2024-06-20` (sent as `Stripe-Version` on every
+call). The proration preview uses `GET /v1/invoices/upcoming` and the subscription's
+`current_period_start`/`current_period_end`, both documented for that version; changing the
+pinned version needs those calls re-checked.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| `GET` | `/billing/plans` | `billing:view` | Active catalogue plans (`billing_plans`), display prices, `purchasable_intervals` for the configured provider; never calls the provider. |
+| `GET` | `/billing/subscription` | `billing:view` | `{provider, payments_enabled, subscription}`; `subscription` is `null` without a provider or a subscription. |
+| `POST` | `/billing/checkout-session` | `billing:manage` | Body `{plan_key, interval: "month"\|"year"}`; `Idempotency-Key` required. Returns `{session_id, url}`; `url` is always `https` (hosted Checkout). |
+| `POST` | `/billing/subscription/preview-change` | `billing:manage` | Body `{plan_key, interval}`; returns `currency`, `amount_due_minor`, `proration_minor`, `next_billing_at` (amounts in the currency's minor unit). |
+| `POST` | `/billing/subscription/change` | `billing:manage` | Body `{plan_key, interval}`; `Idempotency-Key` required; proration by `BILLING_PRORATION_BEHAVIOR`. Returns the subscription. |
+| `POST` | `/billing/subscription/cancel` | `billing:manage` | Optional body `{at_period_end: true}` (default); `false` cancels at once. Optional `Idempotency-Key`. |
+| `POST` | `/billing/subscription/resume` | `billing:manage` | Undo a cancel at period end. Optional `Idempotency-Key`. |
+| `POST` | `/billing/webhooks/{provider}` | none (signature) | Public; see the webhook contract below. |
+
+With a provider configured and a provider customer for the organisation, the existing routes
+change source: `GET /billing/plan` reports the subscription's plan, status, interval, and
+renewal date; `GET /billing/invoices` lists `billing_invoices` (amounts converted from minor
+units, `download_url` is the hosted invoice URL; drafts are hidden); `GET/PATCH /billing/contact`
+read and update the provider customer (name, email, address; `tax_id` and payment fields are
+never sent); `POST /billing/portal-session` returns a Customer Portal URL (the settings tab's
+**Manage payment method** action). Usage and quotas are
+always usage-derived.
+
+**Idempotency-Key.** 8-128 characters from `A-Z a-z 0-9 _ . : -`. Missing on checkout or change:
+`400 {"code": "idempotency_key_required"}`; malformed: `400 {"code": "invalid_idempotency_key"}`.
+The key is namespaced by organisation before it reaches the provider, so a retried request
+never creates a second checkout session or plan change.
+
+**Error codes.** `409 payments_not_configured` (provider `none`; never `501`),
+`409 subscription_exists` (checkout while a live subscription exists),
+`409 no_active_subscription`, `409 plan_unchanged`, `409 subscription_not_canceling`,
+`409 no_billing_customer`, `404 billing_plan_not_found` (unknown or inactive plan),
+`400 plan_interval_unavailable`, `400 provider_rejected`, `502 provider_unavailable`,
+`503 provider_rate_limited`. Provider response bodies are never returned or logged.
+
+**Webhook contract** (`POST /billing/webhooks/stripe`):
+
+- `404 unknown_billing_provider` unless the path names the configured provider.
+- The raw body (at most 1 MiB, else `413 payload_too_large`) is verified before it is parsed:
+  `Stripe-Signature` `t` and every `v1`, HMAC-SHA256 of `"{t}." + body` under
+  `STRIPE_WEBHOOK_SECRET` or `STRIPE_WEBHOOK_SECRET_PREVIOUS`, constant-time compare.
+  Failures answer `400 invalid_signature`; a timestamp more than
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300) away from now answers `400 stale_timestamp`; a signed
+  body that is not a readable event answers `400 invalid_payload`.
+- Every event is recorded once in `billing_webhook_events` (unique `provider, event_id`, payload
+  SHA-256 only). Answer `200 {"received": true, "status": ...}` with status `processed`,
+  `ignored` (unknown type, unresolved organisation, or older than the stored state),
+  `duplicate`, or `rejected` (the event names another organisation than the stored customer
+  mapping: recorded `failed` with `org_mismatch`).
+- `500 webhook_processing_failed` when processing fails; the event is marked `failed` and the
+  provider's retry processes it again. Concurrent retries of a `failed` event serialise on its row
+  (`SELECT ... FOR UPDATE`): one applies it, the other answers `duplicate`. A failure that
+  loses a race to a delivery that already finished the event leaves it `processed`.
+- Handled types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`,
+  `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
+
+**Effects.** An `active` or `trialing` subscription writes its plan's `quota_limits` and
+`stage_limits` to the organisation's quota policy with change note `billing:<plan_key>`
+(overrides are untouched; nothing is written when the policy already matches). A failed payment
+sets `past_due` and `grace_until = now + BILLING_GRACE_PERIOD_DAYS`; a paid invoice clears it.
+After the grace period, or when a subscription ends, `BILLING_FALLBACK_PLAN_KEY`'s limits apply
+(unset: limits stay). Invoice events on a `canceled` subscription only record the invoice; the
+subscription stays `canceled`. Beat task `billing.reconcile_subscriptions` re-reads
+subscriptions not synced within `BILLING_RECONCILE_INTERVAL_SECONDS` and repairs missed
+webhooks for subscriptions Rudix already knows (a subscription whose every webhook was lost has
+no local row and is not discovered). For `checkout.session.completed` the subscription is
+fetched from the provider before any database work, so a duplicate delivery repeats that read.
+1.0.0: a failed reconcile attempt keeps the subscription out of the queue for one interval
+(`reconcile_attempted_at`), so failing subscriptions no longer starve the rest. Event rows in
+`billing_webhook_events` older than `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (default 90, minimum
+7) are deleted daily by `billing.purge_webhook_events`; a replay of a purged event that is older
+than the stored subscription state is still answered `ignored`.
 
 ## Health
 
@@ -344,6 +653,16 @@ Response:
   "failed_dependencies": ["postgres"]
 }
 ```
+
+**Status page probes (1.0.0, off by default).** With `STATUS_PAGE_PROBES_ENABLED=true`, the beat
+task `ops.status_page.probe` stores the result of the `GET /ready` dependency checks in Redis,
+and `GET /status` shows each mapped component as the worse of its incident-derived state and the
+probe-derived state while that result is younger than `STATUS_PAGE_PROBE_STALE_SECONDS`.
+`api` follows the database; `documents` follows the database, object storage, queue, and vector
+store; `answering` (Retrieval and chat) follows the database and the vector store. `web_app` and
+`integrations` follow incidents only. A stale or missing result changes nothing, and a
+maintenance incident keeps its precedence. The response shape is unchanged and still carries no
+dependency names or details. See docs/12, "Status page probes (1.0.0)".
 
 ### POST `/contact`
 
@@ -726,7 +1045,20 @@ Query params:
 limit=20
 offset=0
 include_full_text=false
+chunk_id=<uuid>   # optional (R07-06)
 ```
+
+`chunk_id` (optional UUID, R07-06) returns only that chunk when it belongs to this
+document and the active `index_version`: `items` holds at most one chunk and `total`
+is `1`, or `items` is empty and `total` is `0` when the chunk belongs to another
+document. Access checks are unchanged (another organisation's document is still
+`404`), and a malformed UUID is `422`. Without `chunk_id` the listing is unchanged.
+The chat citation preview uses it instead of loading 200 chunks to find one.
+
+Lists that page with `limit`, `offset` and `total` (collections, collection documents,
+team members, verified answers, and documents sorted by anything but `created_at`) are
+enough for a count and "Load more" in the UI; documents sorted by `created_at` use the
+keyset `cursor` / `next_cursor` pages with `include_total=true` on the first page.
 
 Response:
 
@@ -917,6 +1249,42 @@ Notes:
 - Re-index worker uses index-version scoped cleanup before upsert to keep retries idempotent:
   - Deletes prior Qdrant points for `{organization_id, document_id, index_version}`.
   - Rebuilds chunks/vectors for the active `index_version`.
+
+## Collections
+
+Public operations (docs/29): `GET /collections`, `POST /collections`,
+`GET /collections/{collection_id}`, `PATCH /collections/{collection_id}`,
+`DELETE /collections/{collection_id}`, `GET /collections/{collection_id}/documents`,
+`POST /collections/{collection_id}/documents`, and
+`DELETE /collections/{collection_id}/documents/{document_id}`.
+
+- Search: since `1.0.0` (R10-01) `GET /collections?search=<text>` (at most 120 characters)
+  matches collection names, and `GET /documents?search=<text>` (at most 255) matches file
+  names, as `search` does on `GET /chat/sessions`. The old names `name_query` and
+  `filename_query` keep working as deprecated aliases (`deprecated: true` in OpenAPI): a
+  request that uses one answers with `Deprecation: @<unix seconds>` and
+  `Link: <docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-parameters>; rel="deprecation"`
+  (no `Sunset`: removal only in `/api/v2`) and is counted in
+  `rudix_deprecated_parameter_requests_total{route,parameter}`. Sending both names with
+  different values answers `422 VALIDATION_ERROR` with one `error.details` item of type
+  `conflicting_parameters`; equal values are accepted. The helper is
+  `deprecated_query_alias()` in `app/core/deprecation.py`.
+- Lists return `items`, `total`, `limit`, `offset` (and `freshness` on `GET /collections`).
+- Credentials (1.0.0): API keys and service-account tokens with `collections:read` can list
+  and read collections and their documents; `collections:write` adds create, update,
+  delete, and membership changes. Writes record the acting user, so service-account tokens
+  and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`. A
+  credential without the scope answers `403` (`API key does not have the required scopes`).
+  Users keep exactly the earlier checks (`require_permission` on the reads and writes that
+  had it, visibility rules on the lists). A key acts for its creator without an organisation
+  role, so access policies (`admin_only`, `selected_roles`) apply to it as to a member, and
+  another organisation's collection is `404 COLLECTION_NOT_FOUND`
+  (`app/auth/credential_scopes.py`, `tests/test_collections_api_key_scopes.py`).
+- `DELETE /collections/{collection_id}` archives the collection and answers `200` with
+  `{"collection_id", "archived": true}`; removing a document from a collection answers
+  `204` without a body (see the contract review below).
+- `PATCH /collections/{collection_id}` answered `500` (the response read the
+  database-set `updated_at` lazily after the flush) before `1.0.0`; it answers `200` now.
 
 ## Chat
 
@@ -1218,13 +1586,22 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
+- `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one
+  `{"stage", "reason"}` entry per optional stage the stage gate did not run, `reason` one of
+  `plan_excluded` (the organisation's plan excludes it), `flag_off` (the
+  organisation-resolved feature flag is off), or `profile_off` (the RAG profile turns it off).
+  It records the gate decision, not whether the stage would have applied to the question.
+  The usage event of the run also gains `metadata.stage_costs` (per ledger stage:
+  `prompt_tokens`, `completion_tokens`, `cost_usd`, `estimated`) and `metadata.plan_key`;
+  cancelled runs add `cost_usd` to each `token_ledger` entry and record `plan_key`.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
   unchanged (shadow mode): the answer is still generated. Returning the card needs a
   contract decision first, because `confidence_score` is a required number and the API does
-  not invent one for a verified answer. The planned additive trust fields `answer_source`
-  (`"verified_answer"`) and `verified_answer_id` are therefore **not** in the schema yet.
+  not invent one for a verified answer. The additive trust fields `answer_source`
+  (`"verified_answer"`) and `verified_answer_id` are Planned (not implemented) and are not
+  in the schema.
 - Repeated questions reuse the organisation's cached query embedding; the response and
   `debug` fields are the same as on a cache miss, except that the token ledger in the usage
   event records zero embedding tokens for a cached query.
@@ -1258,7 +1635,7 @@ Events include `chat.request.received`, `activity.step.update`, `retrieval.start
 Parity with `POST /chat` (shared code in `backend/app/application/chat/`):
 
 - The WebSocket always runs the same pipeline stages as `POST /chat` (since 0.5.0;
-  `CHAT_PIPELINE_V2` is deprecated and ignored): query rewriting, context packing, the grounded verifier (strict-mode refusals
+  `CHAT_PIPELINE_V2` was removed in 1.0.0): query rewriting, context packing, the grounded verifier (strict-mode refusals
   apply), tree search, freshness, OCR, table, and extraction-quality signals, and the AI
   response policy checks. The prompt template is resolved by the same rule (grounded
   questions only). `chat.completed` carries the same `ChatQueryResponse` as `POST /chat`.
@@ -1308,10 +1685,11 @@ The handshake is authenticated in this order (`backend/app/application/chat/ws_a
    HTTP (JWTs, `rudix_` API keys, `svc_` service-account tokens), and `X-Organization-Id` is
    honoured. API-key and service-account principals carry no role, so they still fail the role
    check (`4403`), the same as `POST /chat`.
-3. `?token=<access token>`: deprecated and off by default. Accepted only while
-   `CHAT_WS_ALLOW_QUERY_TOKEN=true` (default `true` in 0.2.0, `false` since 0.5.0, removed in
-   1.0.0). Each use logs `chat.ws.query_token_used` with the user and organisation ids only.
-   With the default, a `?token=` handshake closes with `4401`; clients use a ticket instead.
+
+`?token=<access token>` was removed in 1.0.0 (deprecated in 0.2.0, off by default since 0.5.0;
+`CHAT_WS_ALLOW_QUERY_TOKEN` no longer exists and a set value only logs a startup warning). A
+handshake that carries only `?token=` closes with `4401` and failure `query_token_removed`; the
+token is never validated. Browsers use `?ticket=`, other clients the `Authorization` header.
 
 Close codes: `4401` for any authentication failure (`Unauthorized`, or `Missing auth credentials`
 when nothing was sent), `4403` for a role that may not chat, `4429` for too many connections per
@@ -1491,7 +1869,7 @@ data: {"event":"generation.delta","request_id":"…","conversation_id":"…","me
 
 ### POST `/chat/sessions/{session_id}/messages`
 
-Deprecated (returns 501; removed in 1.0.0)
+Deprecated (returns 501; kept until its Sunset 2027-03-01, removal 1.1.0)
 
 Legacy ask-a-question contract. Use `POST /chat` instead; the shapes below are kept for reference only.
 
@@ -1528,7 +1906,7 @@ Response:
 
 Current behavior:
 
-- Endpoint validates authz and document access, then returns `501`. It is marked `deprecated` in OpenAPI and will be removed in `1.0.0`.
+- Endpoint validates authz and document access, then returns `501`. It is marked `deprecated` in OpenAPI and is removed in the first release after its Sunset (2027-03-01), planned as `1.1.0`.
 
 ## Prompt templates
 
@@ -1728,7 +2106,8 @@ Configuration:
 
 Admin setup endpoints require `owner|admin`:
 
-- `POST /admin/bots/slack/oauth/start`
+- `POST /admin/bots/slack/oauth/start` (optional `scopes`; `redirect_uri` is accepted only
+  when it equals the configured callback URL, otherwise `400`)
 - `GET /admin/bots/installations`
 - `POST /admin/bots/installations`
 - `PATCH /admin/bots/installations/{installation_id}`
@@ -1862,6 +2241,70 @@ ask event to the same backend service; Rudix authorization, scope resolution,
 retrieval, citation rendering, audit, and rate limiting must remain in the core
 backend.
 
+### Channel scopes, usage, and disconnect (0.9.0, R09-04)
+
+Owner/admin only, organisation-scoped, under `/admin/bots/installations/{id}`:
+
+- `GET /channel-scopes` and `PUT /channel-scopes` read and replace the typed part of
+  `config_json`: `channel_scopes` (at most 500, unique `channel_id`; each with
+  `channel_id`, `collection_ids` (at most 50), `document_ids` (at most 200), optional
+  `label`, and at least one collection or document), `allowed_scope_modes` (a non-empty
+  subset of `all`, `collection`, `documents`, `none`; default all four), and
+  `require_channel_mapping` (default `false`). Free-form config keys are kept. A collection
+  or document outside the installation's organisation answers `422` with code
+  `unknown_collection` or `unknown_document` and the offending ids. The same typed keys
+  sent through `POST`/`PATCH /admin/bots/installations` are validated the same way, and a
+  generic config write that omits them keeps the stored ones, and so does a Slack OAuth
+  reinstall of the same workspace (for example after a disconnect). Audit:
+  `bots.channel_scopes.updated`.
+- `GET /usage?days=30` (1 to 90) returns per-day counts by outcome from the `bots.ask.*`
+  audit rows of that installation (`requested`, `completed`, `failed`, `rejected_*`),
+  totals, `total_requests`, `distinct_users` (mapped Rudix users), and `last_activity_at`.
+- `POST /disconnect` disables the installation and clears its stored credential in one
+  call. Audit: `bots.installation.disconnected`.
+
+Scope resolution for an ask: when the event's channel has a mapping, the mapping is the
+scope; a scope the user supplies (`--collection`, `--document`, `source_scope`) must be a
+subset of it (a document is allowed when it is listed or belongs to an allowed
+collection), otherwise the bot answers error code `scope_not_allowed`. Without a mapping
+and with `require_channel_mapping`, the answer is `channel_not_mapped`. Otherwise the
+default scope applies as before. The resulting mode (`collection`, `documents`, or `all`)
+must be in `allowed_scope_modes`, otherwise `scope_mode_not_allowed`. A user may name at
+most 50 documents in one ask (`too_many_documents`, the chat request cap); only a channel
+mapping may list more. Mapped documents that were deleted after the mapping was saved are
+dropped; when a mapping has no collections and none of its documents remain, the bot
+answers `channel_sources_unavailable` instead of searching everything. Rejections are
+audited as `bots.ask.rejected_scope` with the code and counted in `rudix_bot_asks_total`
+(outcome label = the action suffix). The mapped Rudix user's own permissions still apply
+in the chat pipeline, so a mapping never widens access. The defaults keep the 0.8.0
+behaviour.
+
+## Email administration
+
+Owner/admin only unless noted; all organisation-scoped. Secret values are never returned.
+
+- `GET /admin/email/status` returns `enabled`, `provider`, `from_address`, `from_name`,
+  `reply_to_set`, `provider_configured` (whether the selected provider has its connection
+  settings), `test_send_restricted_to_self`, and `deliveries_24h` (`sent`, `failed`,
+  `queued`).
+- `GET /admin/email/templates` lists the templates admins may preview or test-send
+  (allowlisted; the `base.html` layout is excluded). `POST /admin/email/preview` and
+  `POST /admin/email/test-send` refuse any other name with `422` `unknown_template`; a
+  render failure answers `422` `template_render_failed` without internal detail.
+- `POST /admin/email/test-send` is rate limited per user (the `admin` scope,
+  `RATE_LIMIT_ADMIN_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`, `429` with `Retry-After`).
+  In production it sends only to the caller's own address (`403`
+  `test_send_recipient_restricted` otherwise); outside production any recipient is
+  allowed, as before.
+- `GET /admin/email/delivery-logs` has a typed response (`items`, `total`, `limit`,
+  `offset`; each item `id`, `event_type`, `recipient_email`, `subject`, `provider`,
+  `status`, `attempt_count`, `provider_message_id`, `created_at`) and filters `status`,
+  `event_type`, `recipient` (exact match, case-insensitive), `from`, `to` (ISO
+  timestamps), `limit` (larger values are clamped to 200) and `offset`.
+- `GET /admin/email/preferences/me` and `PUT /admin/email/preferences/me` stay open to
+  every role. Each item now carries `mandatory`; mandatory types (invitations, security
+  alerts) always read as enabled and cannot be turned off.
+
 ## Search/debug endpoints
 
 ### POST `/retrieval/search`
@@ -1895,6 +2338,22 @@ Response:
 ```
 
 ## Evaluation
+
+### Machine access for the CI quality gate
+
+Three routes also accept service-account (`svc_`) and API-key (`rudix_`) tokens, checked by
+scope instead of role. Logged-in users keep the role checks listed for each route.
+
+| Route                                     | Users                         | Tokens need                                 |
+| ----------------------------------------- | ----------------------------- | ------------------------------------------- |
+| `GET /evaluations/runs`                   | owner, admin, member, viewer  | `evaluations:run` or `quality_gates:run`    |
+| `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
+| `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
+
+A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
+quality-gate route, including override, stays human-only. A gate run triggered by a service
+account stores `triggered_by_id = null`; the audit entry carries `actor_type`,
+`service_account_id` and `credential_id` instead.
 
 ### POST `/evaluation-sets`
 
@@ -2356,6 +2815,49 @@ Response:
 }
 ```
 
+## Realtime events
+
+`GET /api/v1/events/stream` (R07-07) is a per-user Server-Sent Events stream of
+invalidation hints. It is off unless `REALTIME_EVENTS_ENABLED=true`; the frontend reads it
+only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
+
+- Auth: bearer token in the `Authorization` header (read with `fetch`, not
+  `EventSource`), any organisation role, an active organisation (`X-Organization-ID` as
+  for every route). A token in the URL is never read.
+- Frames: `id: <n>`, `event: <type>`, `data: {"type","organization_id","occurred_at",
+  "payload"}`, and `: keep-alive` comments after `REALTIME_STREAM_KEEPALIVE_SECONDS` of
+  silence. Ids increase per organisation. Send `Last-Event-ID` to replay buffered events
+  after that id (the buffer keeps `REALTIME_BUFFER_MAX_EVENTS` events for
+  `REALTIME_BUFFER_TTL_SECONDS`; a `Last-Event-ID` above the current sequence replays the
+  whole buffer). The server ends the stream after `REALTIME_STREAM_MAX_SECONDS`; the client
+  reconnects, so role changes and token expiry apply.
+- Events are hints: the client refetches through the normal endpoints. A worker retry may
+  publish the same transition twice, and a Redis failure drops events.
+
+| Type | Payload | Audience |
+|---|---|---|
+| `document.status` | `document_id`, `status` | the uploader, owners, admins |
+| `documents.changed` | none | every member |
+| `notification.created` | `notification_id` | the recipient |
+| `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
+| `agent.run` | `run_id`, `status` | the run's user, owners, admins |
+| `incident` | `incident_id`, `status` | every member |
+
+`document.status` is also sent when `graph_extraction_status` changes (the payload carries
+the document status). Payloads carry ids and statuses only, never filenames, text, or
+error messages. An event is delivered only when its `organization_id` equals the caller's
+organisation and the audience matches the caller's user id or a role held when the stream
+opened.
+
+| Status | Code | When |
+|---|---|---|
+| `200` | | `text/event-stream`, `Cache-Control: no-store`, never gzip-compressed |
+| `401` | `UNAUTHENTICATED` | missing or invalid token |
+| `403` | `NO_ACTIVE_ORGANIZATION_CONTEXT_FOR_PRINCIPAL` | no organisation context |
+| `404` | `feature_not_available` | `REALTIME_EVENTS_ENABLED=false` |
+| `429` | `realtime_connection_limit` | more than `REALTIME_MAX_CONNECTIONS_PER_USER` open streams |
+| `503` | `realtime_unavailable` | Redis missing or unreachable; keep polling |
+
 ## Agent runs
 
 ### POST `/agent/runs`
@@ -2611,6 +3113,59 @@ Notes:
 - `avg_latency_ms` is derived from usage-event latency metadata fields when present.
 - `latency_score` is computed server-side from average latency (0-100, higher is better).
 
+### GET `/admin/usage/stage-costs`
+
+0.9.0 (B2, R09-09). Per-stage chat cost and cost per question for the caller's organisation.
+Owner and admin only (member, viewer: `403`), admin rate limit, served from the reporting
+session (read replica when it is configured and fresh).
+
+Query: `from`, `to` (UTC dates, `YYYY-MM-DD`, inclusive). Defaults: the last 30 days ending
+today. A reversed window or one longer than 90 days answers `422` with
+`error.code = "invalid_date_range"` (`details.max_days = 90`); a malformed date answers the
+usual `422 VALIDATION_ERROR`.
+
+Response `200`:
+
+```json
+{
+  "organization_id": "<uuid>",
+  "from_date": "2026-10-30",
+  "to_date": "2026-11-28",
+  "question_count": 120,
+  "cancelled_count": 3,
+  "unrecorded_breakdown_count": 0,
+  "total_cost_usd": 1.84,
+  "cost_per_question_usd": 0.0153,
+  "stages": [
+    {"stage": "generate", "prompt_tokens": 98000, "completion_tokens": 21000,
+     "cost_usd": 1.2, "estimated": false, "run_count": 123},
+    {"stage": "verifier", "prompt_tokens": 30000, "completion_tokens": 4000,
+     "cost_usd": 0.4, "estimated": false, "run_count": 118}
+  ],
+  "plans": [
+    {"plan_key": "business", "question_count": 120, "cancelled_count": 3,
+     "cost_usd": 1.84, "cost_per_question_usd": 0.0153}
+  ]
+}
+```
+
+Notes:
+
+- Rows are `usage_events` of type `chat.completion` (questions) and
+  `chat.completion.cancelled` (cancelled runs, counted in `cancelled_count`). Every cost,
+  including `cost_per_question_usd`, includes the spend of cancelled runs; questions are
+  completed runs only.
+- `stages` are token-ledger labels (`rewrite`, `retrieve`, `rerank`, `conflict`, `generate`,
+  `verifier`, `refiner`), most expensive first; a label that is not a short lower-case slug
+  is reported as `other`. `cost_usd` is `null` when no call of the stage reported a cost
+  (local models), `estimated` is true when a provider stream reported no usage.
+- Completed runs carry `metadata.stage_costs` from 0.9.0; older runs are read from the
+  per-call `token_ledger` (0.5.0 and later). Runs older than the ledger are counted in
+  `unrecorded_breakdown_count` without a stage breakdown.
+- `plan_key` is the plan recorded with the run (`manual` without payments); runs before
+  0.9.0 are grouped as `unrecorded`.
+- Organisation-scoped: another organisation's events never count.
+
 ### GET `/admin/audit-logs`
 
 Returns paginated organization-scoped audit events for compliance review.
@@ -2845,6 +3400,125 @@ commands (`scripts/vector_index.py`); there is no write endpoint.
   and point counts are never returned (cross-tenant progress is the metric
   `rudix_reindex_progress`).
 
+## Response schemas for formerly untyped routes (R07-05)
+
+Four routes the frontend consumes had no `response_model`, so OpenAPI described their 2xx body
+as an open object. They now declare one; the JSON they return is unchanged (same keys, same
+values, same visibility rules), and the generated frontend types follow the schema names:
+
+| Route | Response schema |
+| ----- | --------------- |
+| `GET /agent/runs/{run_id}/trace` | `AgentTraceResponse` (events: `AgentTraceEventResponse`) |
+| `GET /agent/traces/shared/{token}` | `AgentTraceResponse` |
+| `GET /admin/metadata/filter-documents` | `FilterDocumentsResponse` |
+| `POST /security/sessions/revoke-all` | `RevokeAllSessionsResponse` |
+
+The two trace routes use `response_model_exclude_unset`, so optional event keys the trace
+service leaves out stay out. Free-form payloads (`metadata`, event details) are
+`dict[str, Any]`. Other operations still have no typed 2xx schema; where a frontend client
+module calls one, it keeps a hand-written type listed in
+`frontend/config/api-handwritten-allowlist.json`.
+
+## API contract review (1.0.0)
+
+Before the 1.0 freeze (R10-01) every public operation (`AUDIENCE_BY_ROUTE` entries with
+`public` in `backend/app/api/openapi_surface.py`, 21 operations) was compared with this
+document and docs/29 for parameter and field names, list envelopes, status codes, error
+codes, id formats, and timestamps. A finding is either fixed additively (the old form keeps
+working) or documented here as frozen: after `1.0.0` changing it would break the contract
+check (`backend/scripts/check_api_compat.py`). The operations:
+
+| Operation | Success | Notes |
+|---|---|---|
+| `GET /health`, `GET /ready`, `GET /status` | `200` | `/ready` answers `503` when a dependency check fails |
+| `POST /documents/upload` | `201` | `UploadDocumentResponse` |
+| `GET /documents` | `200` | `search` (alias `filename_query`), offset or cursor |
+| `GET /documents/{document_id}`, `GET /documents/{document_id}/status` | `200` | |
+| `DELETE /documents/{document_id}` | `202` | Deletion runs in the background |
+| `GET /collections` | `200` | `search` (alias `name_query`), offset only |
+| `POST /collections` | `201` | `CollectionDetailResponse` |
+| `GET /collections/{collection_id}`, `PATCH /collections/{collection_id}` | `200` | |
+| `DELETE /collections/{collection_id}` | `200` | Body `{"collection_id", "archived": true}` |
+| `GET /collections/{collection_id}/documents` | `200` | Offset only |
+| `POST /collections/{collection_id}/documents` | `201` | Idempotent for a document already in the collection |
+| `DELETE /collections/{collection_id}/documents/{document_id}` | `204` | No body |
+| `POST /chat` | `200` | `ChatQueryResponse` |
+| `POST /chat/sessions` | `201` | `ChatSessionResponse` |
+| `GET /chat/sessions` | `200` | `search`, offset or cursor |
+| `GET /chat/sessions/{session_id}`, `GET /chat/sessions/{session_id}/messages` | `200` | Messages: offset or cursor, `order` |
+
+| Item | Finding | Decision | Where |
+|---|---|---|---|
+| Search parameter | Three names for one idea: `filename_query` (`GET /documents`), `name_query` (`GET /collections`), `search` (`GET /chat/sessions`) | Fixed with alias: `search` on all three; `filename_query` and `name_query` are deprecated aliases (headers, counter, `422 conflicting_parameters` on two different values), kept for all of `/api/v1` | `app/core/deprecation.py`, `interfaces/http/documents.py`, `interfaces/http/collections.py`; [Collections](#collections) |
+| Collection list envelope | `GET /collections` and `GET /collections/{collection_id}/documents` returned `items` and `total` only; the documents and chat session lists also echo `limit` and `offset` | Fixed additively: both return `limit` and `offset`. No cursor (the lists are short and offset pages stay) | `domains/collections/schemas/collections.py`; [Pagination](#pagination) |
+| Collection access for credentials | No API-key scope granted `collections:*`, so the role-checked collection operations refused every credential, while the two lists checked no scope at all | Fixed: scopes `collections:read` and `collections:write`; the lists now need `collections:read` from a credential (no scope granted collections before, so docs/29 told integrators to use a user token); users unchanged | `auth/credential_scopes.py`, `domains/api_keys/services/api_keys_service.py`; docs/29 scopes |
+| `PATCH /collections/{collection_id}` | Answered `500` (lazy load of the database-set `updated_at` after the flush) | Fixed (bug); the response shape is unchanged | `domains/collections/repositories/collections.py` |
+| DELETE status codes | Three forms: `DELETE /documents/{document_id}` `202` with a body (background deletion), `DELETE /collections/{collection_id}` `200` with a body (archive), `DELETE /collections/{collection_id}/documents/{document_id}` `204` without a body | Documented as frozen: each matches what the operation does, and a status change is breaking (`success_status_removed`) | This table |
+| Create status codes | Creates answer `201`; `POST /chat` answers `200` (it returns an answer and may create a session as a side effect) | Documented as frozen | This table |
+| Error codes | Upper-case codes from `app/core/error_codes.py` (`DOCUMENT_NOT_FOUND`, ...) next to structured lower-case codes (`rate_limit_exceeded`, `plan_limit_exceeded`, and chat codes such as `document_not_found` in `POST /chat`) | Documented as frozen: codes are added, never renamed (R04-10); clients treat an unknown code by its HTTP status | [Error format](#error-format); docs/29 Errors |
+| Operation ids | FastAPI defaults (`list_documents_api_v1_documents_get`, ...), not hand-picked names | Documented as frozen: the SDK types key on them and `operation_id_changed` is breaking | `docs/api/openapi.public.json` |
+| Id fields and formats | Ids are UUID strings named after their resource (`document_id`, `collection_id`, `session_id`, `chat_session_id`, `message_id`); no generic `id` field; schemas declare `type: string` without `format: uuid` | Documented as frozen (adding `format: uuid` to a response is a format change the check reports as breaking) | Public schemas |
+| Malformed ids in paths | A path id that is not a UUID answers `404` with the resource's code (`DOCUMENT_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `CHAT_SESSION_NOT_FOUND`), never `422`; membership removal parses the document id first | Documented as frozen | `interfaces/http/*` |
+| Timestamps | `created_at` and `updated_at` are ISO 8601 `date-time` in UTC on every public schema | Consistent; no change | Public schemas |
+| Filter naming | The review-state filter is `freshness` (query) while the field is `review_status`; `status` filters document processing status | Documented as frozen | `GET /documents`, `GET /collections` |
+| Sorting | Only `GET /documents` takes `sort_by` and `sort_order`; collections list newest first (`created_at`), chat sessions by `updated_at` | Documented as frozen; sorting can be added later as optional parameters | [Pagination](#pagination) |
+
+The route index `docs/api/ROUTE_INDEX.md` (generated by
+`backend/scripts/export_route_index.py`, checked in CI) lists every route with its audience,
+and `backend/tests/test_api_design_doc_coverage.py` fails when a public operation is missing
+from this document or docs/29.
+
+## Behaviour fixes after 1.0.0 (coverage round 1)
+
+Response shapes are unchanged; these routes now answer as documented here:
+
+| Route | Change |
+| ----- | ------ |
+| `PATCH /organization` | Owner or admin role required; other roles get `403` (`Insufficient role for requested operation`). `GET /organization` stays open to every member. |
+| `PATCH /organization/settings` | Owner or admin role required (`403` as above). `GET /organization/settings` stays open to every member. |
+| `PUT /documents/{document_id}/metadata` | A document that is unknown or belongs to another organisation answers `404` (`Document not found`) before anything is written, like the other document routes. |
+| `POST /admin/metadata/bulk-set` | Such documents are counted in `skipped` with the error `[<document_id>] Document not found`; no value or audit row is written for them. |
+| `POST /admin/bots/installations` | A workspace already connected to another organisation answers `409` (`Bot workspace is already connected to another organization`) even when that organisation's row is hidden by tenant isolation; the response never names the organisation. |
+| `PATCH /admin/settings/freshness-thresholds` | `null` for `auto_exclude_deprecated` or `auto_exclude_expired` leaves the value unchanged (the default `true` on the first write) instead of failing. |
+| `GET /auth/session` | `session_id` is the token's `session_id` claim (the id `POST /auth/login` returned), not the per-token `jti`; tokens without the claim fall back to the `jti`. |
+| `GET /chat/sessions/{session_id}/shares` | Expired links are no longer listed, and they no longer count toward the 10 active links per session. |
+| `POST /admin/ai-response-policy/preview` | Previewing a draft policy evaluates it as active without activating it. |
+| A/B experiment create, run start, run get, run list, finalize | No longer answer `500` after the change was committed. |
+
+
+Since `0.9.0` (R09-07) every route has an audience in `backend/app/api/openapi_surface.py`:
+`public`, `internal`, or `admin` (everything under `/api/v1/admin`). An unclassified route
+fails `tests/test_openapi_surface.py`; a package that adds routes classifies them there.
+Public operations are exported to `docs/api/openapi.public.json`
+(`scripts/export_openapi.py --public`) and documented for integrators in
+`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`, with TypeScript types in `sdk/typescript/`.
+
+- `/api/v1` changes additively for public operations. A deprecated field or route keeps
+  working for at least one minor release, is not removed before its `Sunset`, is announced in
+  `docs/CHANGELOG.md`, and its `Sunset` date is at least 90 days after the announcement.
+- A deprecated route uses `app/core/deprecation.py`
+  (`**deprecated(since=..., sunset=..., link=...).route_kwargs()` on the decorator): OpenAPI
+  marks it `deprecated` with `x-deprecated-since` and `x-sunset`, every response (errors
+  included) carries `Deprecation: @<unix seconds>` (RFC 9745), `Sunset: <HTTP date>`
+  (RFC 8594) and `Link: <notes>; rel="deprecation"`, and
+  `rudix_deprecated_route_requests_total{route}` counts its use by route template.
+- Deprecated in `0.9.0`: `POST /documents/upload-url` and
+  `POST /chat/sessions/{session_id}/messages` (both scaffolds keep answering `501`; sunset
+  2027-03-01; kept in `1.0.0`, removal `1.1.0`).
+- API keys (`rudix_...`) with the matching scope can call `POST /documents/upload`
+  (`documents:write`), `POST /chat` and `POST /chat/query/stream` (`chat:write`), and the
+  chat session routes (`chat:write`), acting for the member who created the key; before
+  `0.9.0` those role-checked routes answered `403` to every credential
+  (`app/auth/credential_scopes.py`). User tokens keep the role check. These routes and
+  `DELETE /documents/{document_id}` record the acting user, so service-account tokens
+  (`svc_...`) and API keys whose creator is gone answer `403 CREDENTIAL_NOT_LINKED_TO_USER`
+  (a service-account delete failed with `500` before); service accounts can still read
+  documents and their status.
+- Since `1.0.0` (R10-01) the collection operations accept credentials with
+  `collections:read` or `collections:write` (see [Collections](#collections)), and a renamed
+  query parameter keeps its old name as an alias with `deprecated_query_alias()`
+  (`Deprecation` and `Link`, no `Sunset`, `rudix_deprecated_parameter_requests_total`).
+
 ## Rate limits
 
 Recommended:
@@ -2866,6 +3540,46 @@ endpoint), and honours `RATE_LIMIT_REDIS_FAILURE_MODE` through the same limiter 
 started; the connection stays open. In `open` mode the command proceeds and the degradation is
 logged. Decisions are counted in `rudix_rate_limit_decisions_total{scope,decision,failure_mode}`.
 
+## Frontend telemetry
+
+### `POST /api/v1/telemetry/web-vitals` (R07-11)
+
+First-party browser Web Vitals ingest. Unauthenticated (like the public contact form), CORS
+as for every route, and **off by default**: with `WEB_VITALS_INGEST_ENABLED=false` it answers
+`404`. Samples are aggregated into Prometheus histograms only; nothing is stored in the
+database and neither IP addresses nor values are logged.
+
+Request body (`extra` fields are rejected):
+
+```json
+{
+  "samples": [
+    {
+      "name": "LCP",
+      "value": 1834.2,
+      "route": "/[locale]/pricing",
+      "rating": "good",
+      "navigation_type": "navigate"
+    }
+  ]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `samples` | 1 to 10 items |
+| `name` | `LCP`, `INP`, `CLS`, `FCP` or `TTFB` |
+| `value` | number, 0 or more; at most 60000 (CLS at most 10) |
+| `route` | route pattern matching `^/[A-Za-z0-9\[\]_/-]{0,120}$`, never a concrete URL (the client sends `[locale]` and `[id]` placeholders) |
+| `rating` | `good`, `needs-improvement`, `poor` |
+| `navigation_type` | optional: `navigate`, `reload`, `back-forward`, `back-forward-cache`, `prerender`, `restore` |
+
+Responses: `204` accepted; `404` disabled; `422` invalid body; `429` more than
+`WEB_VITALS_RATE_LIMIT_PER_MINUTE` requests per minute from one client IP (the same limiter
+and `RATE_LIMIT_REDIS_FAILURE_MODE` behaviour as the contact form: `closed` answers `503` when
+Redis is unavailable, `open` lets the request through). Metrics and dashboards:
+`docs/12_EVALUATION_AND_MONITORING.md` "Frontend Web Vitals (R07-11)".
+
 ## Status codes
 
 | Code | Meaning                       |
@@ -2882,3 +3596,5 @@ logged. Decisions are counted in `rudix_rate_limit_decisions_total{scope,decisio
 | 415  | Unsupported file type         |
 | 429  | Rate limit exceeded           |
 | 500  | Internal error                |
+| 501  | Only deprecated scaffold routes (`Deprecation` and `Sunset` headers); `tests/test_no_501_outside_deprecated.py` fails on any other |
+| 503  | A dependency is unavailable (for example `object_storage_unavailable` for avatar upload without object storage, `501` before `0.9.0`) |

@@ -80,4 +80,53 @@ describe("SharedAnswerPage", () => {
       "/documents/doc-1?chunk_id=chunk-1&page=3&back=%2Fchat",
     );
   });
+
+  it("renders a Markdown answer safely with inline citation chips (R05-12)", async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/chat/answer-shared/:token`, () =>
+        HttpResponse.json({
+          question: "What is the policy?",
+          answer:
+            "**Employees** receive 20 days [1].\n\n<script>alert(1)</script>\n\n" +
+            "[Open](javascript:alert(1)) or [the portal](https://hr.example/leave).",
+          shared_at: "2026-06-23T10:00:00Z",
+          expires_at: null,
+          access_mode: "org_only",
+          confidence_score: 0.92,
+          confidence_category: "high",
+          citations: [
+            {
+              document_id: "doc-1",
+              chunk_id: "chunk-1",
+              filename: "Employee-Handbook.pdf",
+              page_number: 3,
+              text_snippet: "Employees receive 20 days of annual leave.",
+              source_title: "Leave policy",
+              source_freshness_warning: false,
+            },
+          ],
+        }),
+      ),
+    );
+    const { container } = renderWithProviders(
+      <SharedAnswerPage token="share-token" />,
+    );
+
+    const chip = await screen.findByRole("button", {
+      name: "Source 1: Leave policy",
+    });
+    expect(chip).toHaveTextContent("1");
+    expect(container.querySelector("strong")).toHaveTextContent("Employees");
+    expect(container.querySelector("script")).toBeNull();
+    expect(screen.getByText("Open").closest("a")).toBeNull();
+    expect(screen.getByRole("link", { name: "the portal" })).toHaveAttribute(
+      "rel",
+      "noopener noreferrer nofollow",
+    );
+
+    await userEvent.click(chip);
+    expect(
+      await screen.findByRole("dialog", { name: /citation preview/i }),
+    ).toBeInTheDocument();
+  });
 });

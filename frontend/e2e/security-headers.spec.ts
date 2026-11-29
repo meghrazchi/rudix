@@ -18,3 +18,25 @@ for (const path of ["/en", "/login", "/dashboard"]) {
     expect(headers["strict-transport-security"]).toBeUndefined();
   });
 }
+
+// R07-11: without NEXT_PUBLIC_SENTRY_DSN (the e2e servers set none) no Sentry
+// client is downloaded or contacted. The SDK registers a global carrier
+// (__SENTRY__) when it loads, so its absence shows it never loaded.
+test("loads no Sentry client and sends nothing when the DSN is unset", async ({
+  page,
+}) => {
+  const sentryRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (/sentry|\/envelope\/?(\?|$)/i.test(url)) sentryRequests.push(url);
+  });
+
+  for (const path of ["/en", "/login", "/dashboard"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  await page.waitForTimeout(500);
+
+  expect(sentryRequests).toEqual([]);
+  expect(await page.evaluate(() => "__SENTRY__" in globalThis)).toBe(false);
+});

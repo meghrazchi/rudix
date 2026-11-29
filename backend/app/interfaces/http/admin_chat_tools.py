@@ -18,6 +18,7 @@ from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.db.session import get_db_session
+from app.domains.admin.services.feature_flag_service import FeatureFlagService, _env_default
 from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.chat.services.tool_orchestrator import CHAT_TOOL_CAPABILITIES
 from app.models.enums import OrganizationRole
@@ -26,6 +27,7 @@ from app.rate_limit import RateLimitScope, enforce_rate_limit
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 _tool_policy_repo = AgentToolPolicyRepository()
+_feature_flag_service = FeatureFlagService()
 
 
 # ---------------------------------------------------------------------------
@@ -85,9 +87,18 @@ async def get_chat_tools_availability(
     )
     disabled_by_policy: set[str] = {o.tool_name for o in overrides if not o.enabled}
 
+    # R09-08: graph retrieval and tool orchestration are organisation-resolved (override,
+    # else environment), as the chat pipeline's stage gate reads them.
+    flag_overrides = await _feature_flag_service.cached_override_map(
+        db_session, organization_id=organization_id
+    )
+
+    def _org_flag(name: str) -> bool:
+        return flag_overrides.get(name, _env_default(name))
+
     feature_availability: dict[str, bool] = {
         "feature_enable_connectors": settings.feature_enable_connectors,
-        "feature_enable_graph_rag": settings.feature_enable_graph_rag,
+        "feature_enable_graph_rag": _org_flag("graph_rag"),
     }
 
     tools: list[ChatToolAvailabilityEntry] = []
@@ -113,6 +124,6 @@ async def get_chat_tools_availability(
 
     return ChatToolsAvailabilityResponse(
         organization_id=principal.organization_id,
-        feature_enabled=settings.feature_enable_chat_tool_orchestration,
+        feature_enabled=_org_flag("chat_tool_orchestration"),
         tools=tools,
     )

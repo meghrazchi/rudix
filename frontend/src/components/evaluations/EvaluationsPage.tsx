@@ -68,6 +68,7 @@ import { listDocuments } from "@/lib/api/documents";
 import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { listModelProfiles } from "@/lib/api/model-profiles";
 import { queryKeys } from "@/lib/api/query";
+import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useOverlayFocus } from "@/lib/use-overlay-focus";
 import { useAuthSession } from "@/lib/use-auth-session";
@@ -292,9 +293,6 @@ function metricFromSummary(
 function setStatusToneFromScore(
   score: number | null,
 ): EvaluationSetOverviewRow["statusTone"] {
-  if (score == null || !Number.isFinite(score)) {
-    return "muted";
-  }
   const normalized = normalizeRate(score);
   if (normalized == null) {
     return "muted";
@@ -545,22 +543,9 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
     enabled: canRun,
   });
 
-  const runDetailQuery = useQuery({
-    queryKey: queryKeys.evaluations.run(activeRunId ?? "", {
-      limit: EVALUATION_RESULTS_PAGE_SIZE,
-      offset: resultOffset,
-    }),
-    queryFn: () => {
-      if (!activeRunId) {
-        throw new Error("Evaluation run is required.");
-      }
-      return getEvaluationRun(activeRunId, {
-        limit: EVALUATION_RESULTS_PAGE_SIZE,
-        offset: resultOffset,
-      });
-    },
-    enabled: Boolean(activeRunId),
-    refetchInterval: (query) => {
+  // Evaluation progress has no realtime event (R07-07): keep polling while visible.
+  const runDetailInterval = useRealtimeAwareInterval(
+    (query: { state: { data?: { status?: string } } }) => {
       const run = query.state.data;
       if (!run) {
         return RUN_POLL_INTERVAL_MS;
@@ -569,6 +554,22 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
         ? RUN_POLL_INTERVAL_MS
         : false;
     },
+    { covered: false },
+  );
+  const runDetailQuery = useQuery({
+    queryKey: queryKeys.evaluations.run(activeRunId ?? "", {
+      limit: EVALUATION_RESULTS_PAGE_SIZE,
+      offset: resultOffset,
+    }),
+    // Only runs while enabled, which requires a run id.
+    queryFn: () =>
+      getEvaluationRun(activeRunId!, {
+        limit: EVALUATION_RESULTS_PAGE_SIZE,
+        offset: resultOffset,
+      }),
+    enabled: Boolean(activeRunId),
+    refetchInterval: runDetailInterval,
+    refetchIntervalInBackground: false,
   });
 
   const createSetMutation = useMutation({
@@ -610,11 +611,10 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
       setAddQuestionDraft(questionDraftDefaults());
       setAddQuestionError(null);
       if (selectedSetId) {
+        // No params: refreshes every list of the set, including the dataset
+        // builder's paged case list (R07-06).
         await queryClient.invalidateQueries({
-          queryKey: queryKeys.evaluations.setQuestions(selectedSetId, {
-            limit: EVALUATION_QUESTION_LIMIT,
-            offset: 0,
-          }),
+          queryKey: queryKeys.evaluations.setQuestions(selectedSetId),
         });
       }
       await queryClient.invalidateQueries({
@@ -874,10 +874,6 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
     previousRunForActiveSet?.passRate != null
       ? activeRunSummaryItem.passRate - previousRunForActiveSet.passRate
       : null;
-  const faithfulnessDelta =
-    runDetail?.summary != null && previousRunForActiveSet?.runId != null
-      ? null
-      : null;
 
   const kpiItems: EvaluationKpiItem[] = [
     {
@@ -953,7 +949,8 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
           ? `${((normalizeRate(metricFromSummary(runDetail.summary, ["faithfulness_score"])) ?? 0) * 100).toFixed(1)}%`
           : "N/A",
       helper: t("kpis.faithfulnessHelper"),
-      trendLabel: resolveKpiTrendLabel(faithfulnessDelta),
+      // Run list items carry no faithfulness score, so there is no delta.
+      trendLabel: resolveKpiTrendLabel(null),
       trendTone: "muted",
       sparkline: "wave",
       tone: kpiToneFromScore(
@@ -1390,7 +1387,6 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
             void queryClient.invalidateQueries({
               queryKey: queryKeys.evaluations.setQuestions(
                 selectedSet.evaluation_set_id,
-                { limit: EVALUATION_QUESTION_LIMIT, offset: 0 },
               ),
             })
           }

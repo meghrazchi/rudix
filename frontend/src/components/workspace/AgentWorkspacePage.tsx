@@ -21,7 +21,7 @@ import {
   type AgentRunListItem,
   type AgentRuntimeMode,
 } from "@/lib/api/agent";
-import { listCollections } from "@/lib/api/collections";
+import { useCollectionSearchList } from "@/components/collections/useCollectionSearchList";
 import { listAvailableConnectorConnections } from "@/lib/api/connectors";
 import { listDocuments } from "@/lib/api/documents";
 import {
@@ -32,6 +32,7 @@ import {
 import type { ChatSourceScopeRequest } from "@/lib/api/chat";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { invalidateAfterMutation, queryKeys } from "@/lib/api/query";
+import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { SourceScopeSelector } from "@/components/chat/SourceScopeSelector";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -128,8 +129,7 @@ function formatTs(value: string | null | undefined, locale: string): string {
   }
 }
 
-function formatDurationMs(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+function formatDurationMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
   const minutes = Math.floor(ms / 60_000);
@@ -142,11 +142,11 @@ function formatCost(value: number | null | undefined): string {
   return `$${value.toFixed(6)}`;
 }
 
+// WORKFLOW_PRESETS has one entry for every WorkflowType.
 function findWorkflowPreset(workflowType: WorkflowType) {
-  return (
-    WORKFLOW_PRESETS.find((preset) => preset.workflowType === workflowType) ??
-    WORKFLOW_PRESETS[0]
-  );
+  return WORKFLOW_PRESETS.find(
+    (preset) => preset.workflowType === workflowType,
+  )!;
 }
 
 function safeObjectEntries(
@@ -161,8 +161,7 @@ function safeObjectEntries(
     ]);
 }
 
-function formatMoney(value: number | null | undefined): string {
-  if (value == null) return "—";
+function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
@@ -180,8 +179,6 @@ function getWorkflowPresetIcon(workflowType: WorkflowType): string {
       return "hub";
     case "low_confidence_answer_investigation":
       return "verified";
-    default:
-      return "smart_toy";
   }
 }
 
@@ -416,7 +413,8 @@ function ApprovalRow({
 }: {
   approval: AgentRunDetailResponse["approvals"][number];
   runId: string;
-  onDecided: () => void;
+  // Only pending approvals can be decided; history rows pass nothing.
+  onDecided?: () => void;
 }) {
   const t = useTranslations("agentWorkspace");
   const [reason, setReason] = useState("");
@@ -430,7 +428,7 @@ function ApprovalRow({
       }),
     onSuccess: () => {
       setError(null);
-      onDecided();
+      onDecided?.();
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });
@@ -503,14 +501,20 @@ function RunDetailPane({ runId }: { runId: string }) {
     "reasoning",
   );
 
-  const runQuery = useQuery({
-    queryKey: queryKeys.agent.run(runId),
-    queryFn: () => getAgentRun(runId),
-    refetchInterval: (query) => {
+  // Step progress has no realtime event (only run-level status): keep polling.
+  const runInterval = useRealtimeAwareInterval(
+    (query: { state: { data?: { status: string } } }) => {
       const data = query.state.data;
       if (!data) return POLL_INTERVAL_MS;
       return isTerminal(data.status) ? false : POLL_INTERVAL_MS;
     },
+    { covered: false },
+  );
+  const runQuery = useQuery({
+    queryKey: queryKeys.agent.run(runId),
+    queryFn: () => getAgentRun(runId),
+    refetchInterval: runInterval,
+    refetchIntervalInBackground: false,
   });
 
   const cancelMutation = useMutation({
@@ -864,12 +868,7 @@ function RunDetailPane({ runId }: { runId: string }) {
           </h3>
           <div className="space-y-1.5">
             {historicalApprovals.map((a) => (
-              <ApprovalRow
-                key={a.approval_id}
-                approval={a}
-                runId={runId}
-                onDecided={() => {}}
-              />
+              <ApprovalRow key={a.approval_id} approval={a} runId={runId} />
             ))}
           </div>
         </section>
@@ -976,10 +975,11 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
         sort_order: "desc",
       }),
   });
-  const collectionsQuery = useQuery({
-    queryKey: [...queryKeys.collections.all, "workspace-workflow-scope"],
-    queryFn: () => listCollections({ limit: 200 }),
+  // Server-side name search with load more instead of one 200-row page.
+  const collectionsSearch = useCollectionSearchList({
+    scope: "workspace-workflow-scope",
   });
+  const collectionsQuery = collectionsSearch.query;
   const connectorConnectionsQuery = useQuery({
     queryKey: [...queryKeys.connectorConnections, "workspace-workflow-scope"],
     queryFn: () => listAvailableConnectorConnections(),
@@ -988,10 +988,7 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
     () => indexedDocumentsQuery.data?.items ?? [],
     [indexedDocumentsQuery.data?.items],
   );
-  const collections = useMemo(
-    () => collectionsQuery.data?.items ?? [],
-    [collectionsQuery.data?.items],
-  );
+  const collections = collectionsSearch.items;
   const connectorConnections = useMemo(
     () => connectorConnectionsQuery.data?.items ?? [],
     [connectorConnectionsQuery.data?.items],
@@ -1176,6 +1173,13 @@ function NewRunForm({ onRunCreated }: NewRunFormProps) {
         connectorConnections={connectorConnections}
         indexedDocuments={indexedDocuments}
         isCollectionsLoading={collectionsQuery.isLoading}
+        onCollectionSearchQueryChange={collectionsSearch.setSearch}
+        collectionsPaging={{
+          total: collectionsSearch.total,
+          hasMore: collectionsSearch.hasMore,
+          isLoadingMore: collectionsSearch.isLoadingMore,
+          onLoadMore: collectionsSearch.loadMore,
+        }}
         isConnectorsLoading={connectorConnectionsQuery.isLoading}
         isDocumentsLoading={indexedDocumentsQuery.isLoading}
         onToggleCollection={(collectionId) => {
@@ -1548,10 +1552,12 @@ export function AgentWorkspacePage() {
   >(null);
   const detailRef = useRef<HTMLDivElement>(null);
 
+  const runsInterval = useRealtimeAwareInterval(POLL_INTERVAL_MS);
   const runsQuery = useQuery({
     queryKey: queryKeys.agent.runs({ limit: RUN_LIST_LIMIT }),
     queryFn: () => listAgentRuns({ limit: RUN_LIST_LIMIT }),
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: runsInterval,
+    refetchIntervalInBackground: false,
   });
 
   const handleRunCreated = useCallback((runId: string) => {

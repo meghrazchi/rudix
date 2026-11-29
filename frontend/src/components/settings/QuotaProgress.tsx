@@ -10,20 +10,20 @@ type QuotaProgressProps = {
   criticalAt?: number;
 };
 
+// Storage units are rendered inside each formatted value, so they are not
+// appended again after the "used / total" pair.
+const STORAGE_UNIT_STEP: Record<string, string> = { GB: "TB", TB: "PB" };
+
 function formatValue(value: number, unit: string): string {
-  if (unit === "GB" || unit === "TB") {
-    if (value >= 1000) return `${(value / 1000).toFixed(1)} T`;
+  const largerUnit = STORAGE_UNIT_STEP[unit];
+  if (largerUnit) {
+    if (value >= 1000) return `${(value / 1000).toFixed(1)} ${largerUnit}`;
     return `${value.toFixed(1)} ${unit}`;
   }
   if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
   return String(Math.round(value));
-}
-
-function formatTotal(total: number | null, unit: string): string {
-  if (total === null) return "Unlimited";
-  return formatValue(total, unit);
 }
 
 export function QuotaProgress({
@@ -38,6 +38,7 @@ export function QuotaProgress({
   const pct =
     total !== null && total > 0 ? Math.min((used / total) * 100, 100) : 0;
   const isUnlimited = total === null;
+  const unitSuffix = unit && !STORAGE_UNIT_STEP[unit] ? ` ${unit}` : "";
 
   const barColor =
     pct >= 100
@@ -67,15 +68,15 @@ export function QuotaProgress({
           )}
         </div>
         <p className="ml-4 shrink-0 font-mono text-xs text-[#464555]">
-          {isUnlimited ? (
+          {total === null ? (
             <span>
               {formatValue(used, unit)}
-              {unit ? ` ${unit}` : ""} / Unlimited
+              {unitSuffix} / Unlimited
             </span>
           ) : (
             <span>
-              {formatValue(used, unit)} / {formatTotal(total, unit)}
-              {unit ? ` ${unit}` : ""}
+              {formatValue(used, unit)} / {formatValue(total, unit)}
+              {unitSuffix}
             </span>
           )}
         </p>

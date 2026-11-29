@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.metadata.repositories.metadata import (
     DocumentMetadataRepository,
     MetadataFieldRepository,
@@ -16,6 +17,7 @@ from app.models.metadata import DocumentMetadata, MetadataField
 
 _field_repo = MetadataFieldRepository()
 _doc_repo = DocumentMetadataRepository()
+_document_repo = DocumentRepository()
 
 # ─── Field type ↔ value coercions ────────────────────────────────────────────
 
@@ -107,8 +109,16 @@ class MetadataService:
         """Validate and upsert metadata values for a document.
 
         `values` is a list of {"field_id": str, "value": Any}.
-        Raises HTTPException on validation failure.
+        Raises HTTPException on validation failure. A document that does not exist in
+        ``organization_id`` is refused with the same safe 404 as the document routes, before
+        anything is written, so callers cannot attach metadata to (or probe) foreign documents.
         """
+        document = await _document_repo.get_document(
+            db, document_id=document_id, organization_id=organization_id
+        )
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+
         results: list[DocumentMetadata] = []
         for entry in values:
             field_id = UUID(entry["field_id"])

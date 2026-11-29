@@ -16,7 +16,7 @@ import { getMe, getProfileCapabilities } from "@/lib/api/profile";
 
 function profileDisplayName(session: AuthenticatedSession): string {
   if (session.email && session.email.includes("@")) {
-    return session.email.split("@")[0] ?? "User";
+    return session.email.split("@")[0];
   }
   return session.email ?? session.userId;
 }
@@ -38,6 +38,10 @@ function useRoleLabel() {
     if (role === "owner") return t("owner");
     if (role === "admin") return t("admin");
     if (role === "member") return t("member");
+    if (role === "reviewer") return t("reviewer");
+    if (role === "developer") return t("developer");
+    if (role === "security_admin") return t("securityAdmin");
+    if (role === "billing_admin") return t("billingAdmin");
     return t("viewer");
   };
 }
@@ -91,7 +95,6 @@ export function ProfileMenu({
         onClick={onToggle}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={t("profileMenu")}
         className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#ded9ef] bg-white text-[#4a4662] shadow-sm transition hover:border-[#c9c2e3] hover:bg-[#f7f5ff] focus-visible:ring-2 focus-visible:ring-[#3525cd]/40 focus-visible:outline-none"
       >
         {avatarUrl ? (
@@ -106,6 +109,8 @@ export function ProfileMenu({
             {initials}
           </span>
         )}
+        {/* Visible initials plus a hidden label: the name contains the visible text. */}
+        <span className="sr-only">{` ${t("profileMenu")}`}</span>
       </button>
 
       {isOpen ? (

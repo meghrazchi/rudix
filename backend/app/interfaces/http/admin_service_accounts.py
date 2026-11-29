@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -346,6 +347,7 @@ async def list_tokens(
     "/{account_id}/tokens",
     response_model=ServiceAccountTokenCreatedResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_step_up("service_account.token.create"))],
 )
 async def create_token(
     request: Request,
@@ -476,6 +478,7 @@ async def revoke_token(
     "/{account_id}/tokens/{token_id}/rotate",
     response_model=ServiceAccountTokenCreatedResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_step_up("service_account.token.rotate"))],
 )
 async def rotate_token(
     request: Request,

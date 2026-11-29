@@ -216,7 +216,7 @@ export function ConnectorConflictPanel({ connectionId }: Props) {
 
   function invalidate() {
     queryClient.invalidateQueries({
-      queryKey: queryKeys.connectorConflicts(connectionId),
+      queryKey: queryKeys.connectorConflictsRoot(connectionId),
     });
   }
 

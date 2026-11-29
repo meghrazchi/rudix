@@ -30,12 +30,13 @@ _ALLOWED_SCHEMES = frozenset({"http", "https"})
 _USER_AGENT = "Rudix-SSO/1.0"
 
 
-def parse_untrusted_xml(xml_bytes: bytes) -> Any:
-    """Parse XML with DTDs, entities and network access disabled.
+def hardened_xml_parser() -> Any:
+    """An lxml parser with DTDs, entity expansion, network access, comments and PIs off.
 
-    Raises ``ValueError`` for malformed XML or any document with a DOCTYPE.
+    Used for the first parse and handed to the XML-DSig verifier for its own re-parses,
+    so no code path parses SAML with looser settings.
     """
-    parser = etree.XMLParser(
+    return etree.XMLParser(
         resolve_entities=False,
         no_network=True,
         load_dtd=False,
@@ -44,8 +45,15 @@ def parse_untrusted_xml(xml_bytes: bytes) -> Any:
         remove_comments=True,
         remove_pis=True,
     )
+
+
+def parse_untrusted_xml(xml_bytes: bytes) -> Any:
+    """Parse XML with DTDs, entities and network access disabled.
+
+    Raises ``ValueError`` for malformed XML or any document with a DOCTYPE.
+    """
     try:
-        root = etree.fromstring(xml_bytes, parser=parser)
+        root = etree.fromstring(xml_bytes, parser=hardened_xml_parser())
     except etree.XMLSyntaxError as exc:
         raise ValueError(f"Invalid XML: {exc}") from exc
     if root is None:
@@ -188,6 +196,7 @@ def open_idp_url(url: str, *, method: str, timeout: float) -> IdpResponse:
 __all__ = [
     "IdpResponse",
     "OutboundTarget",
+    "hardened_xml_parser",
     "open_idp_url",
     "parse_untrusted_xml",
     "resolve_outbound_target",

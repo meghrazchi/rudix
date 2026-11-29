@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -20,6 +22,7 @@ import { useAuthSession } from "@/lib/use-auth-session";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { CertificateStatus } from "@/components/admin/SSOCertificateStatus";
 
 type InputMode = "url" | "xml";
 
@@ -31,6 +34,7 @@ type Draft = {
   idp_metadata_xml: string;
   idp_sso_url: string;
   idp_entity_id: string;
+  idp_certificate: string;
   change_note: string;
   input_mode: InputMode;
 };
@@ -43,6 +47,7 @@ const EMPTY_DRAFT: Draft = {
   idp_metadata_xml: "",
   idp_sso_url: "",
   idp_entity_id: "",
+  idp_certificate: "",
   change_note: "",
   input_mode: "url",
 };
@@ -56,6 +61,8 @@ function configToDraft(config: SSOConfig): Draft {
     idp_metadata_xml: "",
     idp_sso_url: config.idp_sso_url ?? "",
     idp_entity_id: config.idp_entity_id ?? "",
+    // The stored certificate is never sent back; empty keeps it on save.
+    idp_certificate: "",
     change_note: "",
     input_mode: config.idp_metadata_url ? "url" : "xml",
   };
@@ -77,6 +84,7 @@ export function AdminSSOPage() {
   const t = useTranslations("adminSso");
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
+  const { runWithStepUp } = useStepUp();
   const role = state.session?.role;
   const isAdmin = canViewAdminUsage(role);
   const isOwner = role === "owner";
@@ -98,25 +106,28 @@ export function AdminSSOPage() {
   });
 
   const upsertMutation = useMutation({
-    mutationFn: (payload: UpsertSSOConfigRequest) => upsertSSOConfig(payload),
+    mutationFn: (payload: UpsertSSOConfigRequest) =>
+      runWithStepUp(() => upsertSSOConfig(payload)),
     onSuccess: (updated) => {
       queryClient.setQueryData(ssoKey, updated);
       setDraft(null);
       setSubmitError(null);
     },
     onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
       setSubmitError(getFallbackErrorMessage(err, t("errors.saveFailed")));
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteSSOConfig,
+    mutationFn: () => runWithStepUp(() => deleteSSOConfig()),
     onSuccess: () => {
       queryClient.setQueryData(ssoKey, null);
       setShowDeleteConfirm(false);
       setDraft(null);
     },
     onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
       setSubmitError(getFallbackErrorMessage(err, t("errors.removeFailed")));
     },
   });
@@ -127,7 +138,7 @@ export function AdminSSOPage() {
         idp_metadata_url: trimOrNull(draft?.idp_metadata_url ?? ""),
         idp_metadata_xml:
           draft?.input_mode === "xml"
-            ? trimOrNull(draft?.idp_metadata_xml ?? "")
+            ? trimOrNull(draft.idp_metadata_xml)
             : null,
         idp_sso_url: trimOrNull(draft?.idp_sso_url ?? ""),
       }),
@@ -168,8 +179,8 @@ export function AdminSSOPage() {
   const activeDraft = draft ?? (config ? configToDraft(config) : EMPTY_DRAFT);
   const isEditing = draft !== null;
 
-  function handleEdit() {
-    setDraft(config ? configToDraft(config) : { ...EMPTY_DRAFT });
+  function handleEdit(current: SSOConfig) {
+    setDraft(configToDraft(current));
     setSubmitError(null);
     setTestResult(null);
   }
@@ -184,19 +195,24 @@ export function AdminSSOPage() {
     setDraft((prev) => ({ ...(prev ?? EMPTY_DRAFT), [key]: value }));
   }
 
+  // Save is only enabled on an edited draft (an untouched form has no domain).
   function handleSave() {
-    if (!draft) return;
     const payload: UpsertSSOConfigRequest = {
-      domain: draft.domain,
-      sso_type: draft.sso_type,
-      enabled: draft.enabled,
+      domain: activeDraft.domain,
+      sso_type: activeDraft.sso_type,
+      enabled: activeDraft.enabled,
       idp_metadata_url:
-        draft.input_mode === "url" ? trimOrNull(draft.idp_metadata_url) : null,
+        activeDraft.input_mode === "url"
+          ? trimOrNull(activeDraft.idp_metadata_url)
+          : null,
       idp_metadata_xml:
-        draft.input_mode === "xml" ? trimOrNull(draft.idp_metadata_xml) : null,
-      idp_sso_url: trimOrNull(draft.idp_sso_url),
-      idp_entity_id: trimOrNull(draft.idp_entity_id),
-      change_note: trimOrNull(draft.change_note),
+        activeDraft.input_mode === "xml"
+          ? trimOrNull(activeDraft.idp_metadata_xml)
+          : null,
+      idp_sso_url: trimOrNull(activeDraft.idp_sso_url),
+      idp_entity_id: trimOrNull(activeDraft.idp_entity_id),
+      idp_certificate: trimOrNull(activeDraft.idp_certificate),
+      change_note: trimOrNull(activeDraft.change_note),
     };
     upsertMutation.mutate(payload);
   }
@@ -217,7 +233,7 @@ export function AdminSSOPage() {
         <SSOConfigReadView
           config={config}
           isOwner={isOwner}
-          onEdit={handleEdit}
+          onEdit={() => handleEdit(config)}
           onDeleteClick={() => setShowDeleteConfirm(true)}
         />
       ) : (
@@ -299,31 +315,23 @@ function SSOConfigReadView({
         ) : null}
       </div>
 
-      <ReadField
-        label={t("fields.spEntityId")}
-        value={config.sp_entity_id}
-        mono
-      />
-      <ReadField label={t("fields.acsUrl")} value={config.sp_acs_url} mono />
+      <CertificateStatus config={config} />
+
+      <ReadField label={t("fields.spEntityId")} value={config.sp_entity_id} />
+      <ReadField label={t("fields.acsUrl")} value={config.sp_acs_url} />
       {config.idp_metadata_url ? (
         <ReadField
           label={t("fields.idpMetadataUrl")}
           value={config.idp_metadata_url}
-          mono
         />
       ) : null}
       {config.idp_sso_url ? (
-        <ReadField
-          label={t("fields.idpSsoUrl")}
-          value={config.idp_sso_url}
-          mono
-        />
+        <ReadField label={t("fields.idpSsoUrl")} value={config.idp_sso_url} />
       ) : null}
       {config.idp_entity_id ? (
         <ReadField
           label={t("fields.idpEntityId")}
           value={config.idp_entity_id}
-          mono
         />
       ) : null}
 
@@ -352,15 +360,7 @@ function SSOConfigReadView({
   );
 }
 
-function ReadField({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+function ReadField({ label, value }: { label: string; value: string }) {
   const t = useTranslations("adminSso");
   const [copied, setCopied] = useState(false);
 
@@ -377,11 +377,7 @@ function ReadField({
         {label}
       </p>
       <div className="flex items-center gap-2">
-        <p
-          className={`flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 text-sm break-all text-[#2a2640] ${
-            mono ? "font-mono text-xs" : ""
-          }`}
-        >
+        <p className="flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 font-mono text-sm text-xs break-all text-[#2a2640]">
           {value}
         </p>
         <button
@@ -554,6 +550,20 @@ function SSOConfigForm({
           />
         </FormField>
       </div>
+
+      <FormField
+        label={t("fields.idpCertificateOptional")}
+        hint={t("hints.idpCertificate")}
+      >
+        <textarea
+          disabled={!isOwner || isBusy}
+          value={draft.idp_certificate}
+          onChange={(e) => onFieldChange("idp_certificate", e.target.value)}
+          rows={4}
+          placeholder={"-----BEGIN CERTIFICATE-----"}
+          className="w-full resize-y rounded-lg border border-[#d2cee6] px-3 py-2 font-mono text-xs disabled:opacity-50"
+        />
+      </FormField>
 
       <FormField label={t("fields.changeNoteOptional")}>
         <input

@@ -189,7 +189,6 @@ class LLMService:
         """
         supports_json_mode = True
         retries = 0
-        last_error: Exception | None = None
 
         attempt = 1
         first_call = True
@@ -221,7 +220,6 @@ class LLMService:
             except ProviderBusyError as exc:
                 raise ProviderBusyLLMServiceError("LLM organisation concurrency limit") from exc
             except _TRANSIENT_PROVIDER_ERRORS as exc:
-                last_error = exc
                 if attempt >= max_attempts:
                     raise TransientLLMServiceError("LLM request failed after retries") from exc
                 retries += 1
@@ -236,7 +234,6 @@ class LLMService:
 
             raw_text = response.content
             if not raw_text:
-                last_error = RuntimeError("LLM response contained no content")
                 if attempt >= max_attempts:
                     raise PermanentLLMServiceError("LLM response contained no content")
                 retries += 1
@@ -268,8 +265,6 @@ class LLMService:
 
             return response, parsed, used_fallback_parser, retries
 
-        if last_error is not None:
-            raise TransientLLMServiceError("LLM request failed after retries") from last_error
         raise TransientLLMServiceError("LLM request failed after retries")
 
     def _normalise_answer(self, parsed: ParsedLLMOutput) -> tuple[str, bool, list[ParsedCitation]]:

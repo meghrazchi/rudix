@@ -651,11 +651,12 @@ export function AdminWebhooksPage() {
 
   const rotateMutation = useMutation({
     mutationFn: (webhookId: string) => rotateWebhookSecret(webhookId),
+    onMutate: () => setTestResult(null),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_WEBHOOKS });
       setSecretResult(result);
     },
-    onError: (err) => setDeleteError(getApiErrorMessage(err)),
+    onError: (err) => setTestResult(`Error: ${getApiErrorMessage(err)}`),
   });
 
   const testMutation = useMutation({
@@ -673,6 +674,8 @@ export function AdminWebhooksPage() {
     },
     onError: (err) => setTestResult(`Error: ${getApiErrorMessage(err)}`),
   });
+
+  const sendTest = (webhook: Webhook) => testMutation.mutate(webhook.id);
 
   if (!canList) {
     return (
@@ -783,7 +786,7 @@ export function AdminWebhooksPage() {
                   setDeleteError(null);
                 }}
                 onRotate={(wh) => rotateMutation.mutate(wh.id)}
-                onTest={(wh) => testMutation.mutate(wh.id)}
+                onTest={sendTest}
                 onViewLog={(wh) => setLogTarget(wh)}
               />
             ))}
@@ -811,7 +814,7 @@ export function AdminWebhooksPage() {
                   setDeleteError(null);
                 }}
                 onRotate={(wh) => rotateMutation.mutate(wh.id)}
-                onTest={() => {}}
+                onTest={sendTest}
                 onViewLog={(wh) => setLogTarget(wh)}
               />
             ))}

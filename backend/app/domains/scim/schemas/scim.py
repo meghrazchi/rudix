@@ -117,7 +117,25 @@ class SCIM2ListResponse(BaseModel):
     Resources: list[SCIM2UserResponse]
 
 
+SCIM_ERROR_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:Error"
+ScimType = Literal[
+    "invalidFilter",
+    "tooMany",
+    "uniqueness",
+    "mutability",
+    "invalidSyntax",
+    "invalidPath",
+    "noTarget",
+    "invalidValue",
+    "invalidVers",
+    "sensitive",
+]
+
+
 class SCIM2ErrorResponse(BaseModel):
-    schemas: list[str] = ["urn:ietf:params:scim:api:messages:2.0:Error"]
+    """RFC 7644 section 3.12 error body (``scimType`` only for the 400/409 kinds)."""
+
+    schemas: list[str] = [SCIM_ERROR_SCHEMA]
     status: str
     detail: str
+    scimType: ScimType | None = None

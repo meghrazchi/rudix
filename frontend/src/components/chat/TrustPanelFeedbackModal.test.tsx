@@ -223,4 +223,23 @@ describe("TrustPanelFeedbackModal", () => {
     fireEvent.change(textarea, { target: { value: "abc" } });
     expect(screen.getByText(/3\/1000/)).toBeInTheDocument();
   });
+
+  it("closes on a backdrop click but not on a click inside the dialog", async () => {
+    renderModal();
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(dialog.parentElement as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the chosen category when 'other' is selected", async () => {
+    renderModal();
+    await userEvent.click(screen.getByLabelText(/wrong answer/i));
+    expect(screen.getByLabelText(/wrong answer/i)).toBeChecked();
+    const other = screen.getByRole("radio", { name: /not listed|other/i });
+    await userEvent.click(other);
+    expect(other).toBeChecked();
+    expect(screen.getByLabelText(/wrong answer/i)).not.toBeChecked();
+  });
 });

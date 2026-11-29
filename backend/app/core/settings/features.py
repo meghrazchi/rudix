@@ -57,8 +57,8 @@ class FeaturesSettings(BaseModel):
     # verification, blocking AI-policy rules, and tree search always buffer.
     chat_stream_mode: Literal["live", "buffered"] = "live"
     # WebSocket chat auth (R02-10): single-use handshake tickets from POST /chat/ws-ticket.
-    # chat_ws_allow_query_token keeps the legacy ?token= handshake working; it defaults
-    # to true in 0.2.0, false since 0.5.0, and is removed in 1.0.0.
+    # The legacy ?token= handshake and CHAT_WS_ALLOW_QUERY_TOKEN were removed in 1.0.0
+    # (app/core/settings/removed.py warns when the variable is still set).
     chat_ws_ticket_ttl_seconds: int = Field(default=30, ge=5, le=300)
     # R05-13: resumable chat runs. Every WebSocket run event is buffered in Redis for
     # chat_resume_buffer_ttl_seconds (at most chat_resume_buffer_max_events entries; beyond
@@ -69,21 +69,24 @@ class FeaturesSettings(BaseModel):
     chat_resume_buffer_ttl_seconds: int = Field(default=300, ge=10, le=3600)
     chat_resume_buffer_max_events: int = Field(default=2000, ge=10, le=100000)
     chat_resume_poll_ms: int = Field(default=200, ge=10, le=5000)
-    chat_ws_allow_query_token: bool = False
-    # R05-01/R05-02: deprecated in 0.5.0. POST /chat and the chat WebSocket always run the
-    # staged chat pipeline (the legacy bodies are gone); false only logs the startup warning
-    # chat.pipeline_v2_ignored. Kept for one milestone, removed in 0.6.0.
-    chat_pipeline_v2: bool = True
+    # R05-01/R05-02: CHAT_PIPELINE_V2 (deprecated 0.5.0) was removed in 1.0.0; POST /chat and
+    # the chat WebSocket always run the staged pipeline.
     # Table-aware retrieval (F298): boost table chunks when the query looks tabular.
     # feature_enable_table_aware_retrieval gates the entire feature.
     # table_retrieval_boost_multiplier: score multiplier applied to table chunks on table-like queries.
+    # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_table_aware_retrieval: bool = True
     table_retrieval_boost_multiplier: float = Field(default=1.25, ge=1.0, le=5.0)
     # OCR quality downranking (F299): penalise retrieval scores for low-confidence OCR chunks.
+    # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_ocr_quality_downranking: bool = True
     # Parent-context expansion (F300): replace child-chunk text with parent section text in the
     # LLM prompt while keeping citations on the precise child chunk.
     # parent_context_max_tokens_per_chunk: estimated-token cap per expanded parent text.
+    # 0.9.0 (R09-08): deprecated, on by default since 0.1.0 with no per-organisation use;
+    # kept in 1.0.0 (not one release old), removal 1.1.0 (docs/29).
     feature_enable_parent_context_expansion: bool = True
     parent_context_max_tokens_per_chunk: int = Field(default=512, ge=64, le=8192)
     # Strict context packing (F340): priority scoring, rejection rules, and global token budget

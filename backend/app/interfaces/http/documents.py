@@ -30,6 +30,7 @@ from app.application.documents.workflows import (
     upload_document_workflow,
 )
 from app.auth.authorization_service import AuthorizationService
+from app.auth.credential_scopes import require_roles_or_scopes, require_user_linked_credential
 from app.auth.dependencies import (
     get_current_principal,
     require_document_policy_access,
@@ -45,6 +46,11 @@ from app.clients import clamav_client as clamav_module
 from app.clients import minio_client as minio_module
 from app.clients import object_storage
 from app.core.config import settings
+from app.core.deprecation import (
+    SCAFFOLD_ROUTE_DEPRECATION,
+    SEARCH_ALIASES_DEPRECATED_SINCE,
+    deprecated_query_alias,
+)
 from app.core.document_errors import decode_document_error
 from app.core.logging import log_document_event
 from app.db.session import get_db_session
@@ -105,6 +111,7 @@ from app.models.enums import (
     DocumentStatus,
     OrganizationRole,
 )
+from app.models.permissions import PermissionType
 from app.models.pipeline import PipelineEvent, PipelineRun
 from app.models.user import User
 from app.rate_limit import RateLimitScope, enforce_rate_limit
@@ -123,6 +130,9 @@ from app.workers.document_tasks import (
 )
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+DOCUMENTS_SEARCH_ALIAS = deprecated_query_alias(
+    old="filename_query", new="search", since=SEARCH_ALIASES_DEPRECATED_SINCE, max_length=255
+)
 document_lookup_repository = DocumentLookupRepository()
 document_repository = DocumentRepository()
 chat_repository = ChatRepository()
@@ -672,10 +682,13 @@ async def upload_document(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
+            require_roles_or_scopes(
+                (
+                    OrganizationRole.owner.value,
+                    OrganizationRole.admin.value,
+                    OrganizationRole.member.value,
+                ),
+                (PermissionType.documents_upload,),
             )
         ),
     ],
@@ -722,7 +735,11 @@ async def upload_document(
     )
 
 
-@router.post("/upload-url", response_model=CreateUploadUrlResponse, deprecated=True)
+@router.post(
+    "/upload-url",
+    response_model=CreateUploadUrlResponse,
+    **SCAFFOLD_ROUTE_DEPRECATION.route_kwargs(),
+)
 async def create_upload_url(
     payload: CreateUploadUrlRequest,
     principal: Annotated[
@@ -754,6 +771,8 @@ async def create_upload_url(
 async def list_documents(
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
+    # 1.0.0 (R10-01): ``search``, with ``filename_query`` as a deprecated alias.
+    filename_query: Annotated[str | None, Depends(DOCUMENTS_SEARCH_ALIAS.dependency())],
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     status_filter: Annotated[DocumentStatus | None, Query(alias="status")] = None,
@@ -763,7 +782,6 @@ async def list_documents(
     ] = None,
     sort_by: DocumentSortBy = "created_at",
     sort_order: SortOrder = "desc",
-    filename_query: Annotated[str | None, Query(max_length=255)] = None,
     file_type: Annotated[str | None, Query(pattern="^(pdf|docx|txt)$")] = None,
     language: Annotated[str | None, Query(max_length=32)] = None,
     cursor: Annotated[str | None, Query(max_length=1024)] = None,
@@ -953,6 +971,10 @@ async def get_document_chunks(
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     include_full_text: bool = False,
+    chunk_id: Annotated[
+        UUID | None,
+        Query(description="Return only this chunk when it belongs to the document."),
+    ] = None,
 ) -> DocumentChunksResponse:
     del document_id
     chunks = await document_repository.list_document_chunks_paginated(
@@ -961,11 +983,13 @@ async def get_document_chunks(
         index_version=settings.document_index_version,
         limit=limit,
         offset=offset,
+        chunk_id=chunk_id,
     )
     total = await document_repository.count_document_chunks(
         db_session,
         document_id=document.id,
         index_version=settings.document_index_version,
+        chunk_id=chunk_id,
     )
 
     items = [
@@ -1000,6 +1024,7 @@ async def get_document_chunks(
         total=total,
         returned=len(items),
         include_full_text=include_full_text,
+        chunk_id_filter=chunk_id is not None,
     )
     return DocumentChunksResponse(
         document_id=str(document.id),
@@ -1614,7 +1639,11 @@ async def download_document(
 
 
 @router.delete(
-    "/{document_id}", response_model=DeleteDocumentResponse, status_code=status.HTTP_202_ACCEPTED
+    "/{document_id}",
+    response_model=DeleteDocumentResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    # R09-07: the audit row needs a users.id; service-account tokens answer 403, not 500.
+    dependencies=[Depends(require_user_linked_credential)],
 )
 async def delete_document_endpoint(
     request: Request,

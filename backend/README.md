@@ -60,6 +60,8 @@ make seed-dev
 - The API and worker fail at startup if required configuration is missing or malformed.
 - URL-like settings are strictly validated (database, Qdrant, MinIO, RabbitMQ, Redis, auth provider URLs when applicable, and service base URLs).
 - App-managed auth is enabled by default (`AUTH_PROVIDER=app`) and uses a signed bearer token.
+- Session-hint cookie (R07-09): `APP_AUTH_SESSION_HINT_COOKIE_ENABLED` (default `false`), `APP_AUTH_SESSION_HINT_COOKIE_NAME` (default `rudix_session_hint`) and `APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` (default host-only) add a non-secret `"1"` cookie (`HttpOnly`, refresh-cookie `Secure`/`SameSite`, `Path=/`) set with the refresh cookie on login, refresh and SSO, and cleared on logout, logout-all and refresh `401`/`403` rejections (invalid, revoked or reused token). It grants nothing; the frontend route gate only checks it exists. Code: `app/interfaces/http/auth_cookies.py`.
+- With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout` reject a missing or foreign `Origin` (not in `CORS_ORIGINS`) with `403 csrf_origin_rejected`; metric `rudix_auth_csrf_origin_rejections_total{endpoint,reason}`. With `lax`/`strict` nothing changes.
 - `clerk` auth provider is implemented with JWKS-based JWT verification (signature, issuer, audience, expiry, subject).
 - `supabase` provider wiring exists and uses the same JWKS verifier contract, but requires provider-specific JWT settings and full integration validation.
 - Dependency clients are initialized through centralized factories (`app/clients/factory.py`) for consistent timeout/retry handling.
@@ -69,7 +71,7 @@ make seed-dev
 - Celery uses explicit queues/routes for document processing, deletion, re-indexing, and evaluations.
 - Celery tasks use a shared retry policy (`CELERY_TASK_MAX_RETRIES`, backoff, jitter) and structured failure logging.
 - Task terminal failures mark related document/evaluation rows as `failed` where applicable.
-- Document processing uses an atomic claim (`documents.processing_task_id`), so retries and redeliveries resume instead of skipping; a terminal failure from a task whose claim was taken over does not mark the document `failed`. `documents.process` skips (`status_not_claimable`) documents in `indexed`, `deleted`, `deleting`, `delete_requested`, `quarantined`, `blocked`, or `retained_by_policy` unless `force=True`, and a terminal failure never overwrites a deletion, retention, or DLP-quarantine status with `failed` (it logs `document.processing.failure_status_preserved` and audits `document.task.failure_ignored`). The beat-scheduled `documents.reap_stale` task re-queues documents stuck in `processing` (`DOCUMENT_PROCESSING_STALE_SECONDS`, `DOCUMENT_REAPER_INTERVAL_SECONDS`, `DOCUMENT_REAPER_MAX_ATTEMPTS`, `DOCUMENT_REAPER_BATCH_SIZE`). Its `rudix_documents_reaped_total` counter is emitted in prefork children and is not scraped yet (see the beat-heartbeat note under Scheduled tasks).
+- Document processing uses an atomic claim (`documents.processing_task_id`), so retries and redeliveries resume instead of skipping; a terminal failure from a task whose claim was taken over does not mark the document `failed`. `documents.process` skips (`status_not_claimable`) documents in `indexed`, `deleted`, `deleting`, `delete_requested`, `quarantined`, `blocked`, or `retained_by_policy` unless `force=True`, and a terminal failure never overwrites a deletion, retention, or DLP-quarantine status with `failed` (it logs `document.processing.failure_status_preserved` and audits `document.task.failure_ignored`). The beat-scheduled `documents.reap_stale` task re-queues documents stuck in `processing` (`DOCUMENT_PROCESSING_STALE_SECONDS`, `DOCUMENT_REAPER_INTERVAL_SECONDS`, `DOCUMENT_REAPER_MAX_ATTEMPTS`, `DOCUMENT_REAPER_BATCH_SIZE`). Its `rudix_documents_reaped_total` counter is emitted in prefork children; since 0.8.0 it is scraped when the pool collects in multiprocess mode (see Prometheus & Grafana Observability).
 - Redis-backed endpoint rate limiting is configurable and disabled by default in development/test (`RATE_LIMIT_DISABLE_IN_DEVELOPMENT`, `RATE_LIMIT_DISABLE_IN_TEST`).
 - Connector sync endpoints use connector-specific Redis rate limits (`RATE_LIMIT_CONNECTOR_REQUESTS`) in addition to the shared admin/document scopes.
 - The public contact form uses `POST /api/v1/contact`, persists valid
@@ -88,6 +90,84 @@ make seed-dev
 - Database engine settings (R04-01): `DB_POOL_SIZE` (5), `DB_MAX_OVERFLOW` (10), `DB_POOL_TIMEOUT` (30 s), `DB_STATEMENT_TIMEOUT_MS` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` (0 = off), `DB_PGBOUNCER_MODE` (false). The defaults keep the previous behaviour. Alembic uses `DATABASE_MIGRATION_URL` when set; `maintenance_session()` (cross-tenant beat tasks) uses `DATABASE_MAINTENANCE_URL` when set. The engine is disposed on API shutdown. Pool metrics: `rudix_db_pool_wait_seconds`, `rudix_db_pool_timeouts_total`.
 - Handlers that make a slow network call inside a request (`POST /admin/model-providers/test`, `POST /admin/webhooks/{id}/test`, `POST /admin/sso/test-connection`) commit before the call so the pooled connection is returned while it runs.
 - Row-level security (R04-08): `RLS_ENFORCEMENT` is `off`, `soft` (default in staging/production), or `strict` (default in development/test since 0.5.0). `FORCE ROW LEVEL SECURITY` is operator SQL (`deploy/sql/force_rls.sql`, rollback `unforce_rls.sql`, rendered by `scripts/render_force_rls_sql.py`), applied after the role split. Migration `20261127_0004` covers every table with `organization_id` except the user-scoped identity tables (`users`, `organization_members`, `auth_refresh_sessions`); `deploy/sql/provision_roles.sql` creates the `rudix_app` and `rudix_maintenance` roles. PostgreSQL tests prove isolation with a non-owner probe role (`rls_probe_session` fixture, `tests/test_rls_enforcement_pg.py`); set `TEST_MIGRATIONS_DATABASE_URL` to a database that may be downgraded to also run the migration round trip. See `docs/22_AUTHORIZATION_SYSTEM.md` section 11.
+- Realtime events (R07-07): `REALTIME_EVENTS_ENABLED` (default `false`) enables
+  `GET /events/stream`. `REALTIME_BUFFER_TTL_SECONDS` (120), `REALTIME_BUFFER_MAX_EVENTS`
+  (500), `REALTIME_STREAM_KEEPALIVE_SECONDS` (15), `REALTIME_STREAM_MAX_SECONDS` (300),
+  `REALTIME_MAX_CONNECTIONS_PER_USER` (5). Events are recorded on the session by an ORM
+  `after_flush` observer (`app/application/realtime/observers.py`) plus explicit calls at
+  Core `UPDATE` sites, and published to Redis in `after_commit`
+  (`app/application/realtime/publisher.py`); workers use a process-local client. The
+  per-user cap is an atomic lease semaphore (leases expire a minute after the longest
+  stream), and the endpoint commits the request session before streaming so a stream
+  holds no database connection. `documents.changed` is recorded once per organisation and
+  transaction, so a bulk change publishes one hint.
+- Read replica for reports (0.8.0, R08-04): `DATABASE_REPLICA_URL` (unset: everything on the
+  primary), `DB_REPLICA_MAX_LAG_SECONDS` (30), `DB_REPLICA_LAG_CHECK_INTERVAL_SECONDS` (10),
+  `DB_REPLICA_LAG_QUERY_TIMEOUT_MS` (500), `DB_REPLICA_POOL_SIZE` (5),
+  `DB_REPLICA_MAX_OVERFLOW` (10). `get_reporting_db_session` (`app/auth/dependencies.py`)
+  serves `GET /admin/usage/dashboard`, `GET /admin/usage-adoption/{summary,charts,funnel,users,export}`,
+  `GET /reports`, and `GET /reports/answer-quality` from a read-only replica session
+  (`app/db/replica.py`) bound to the request's tenant while the lag sampled on demand is
+  within the limit; otherwise it yields the primary session itself, so tests that override
+  `get_db_session` are unaffected. Metrics `rudix_db_replica_lag_seconds` and
+  `rudix_db_replica_routed_total{target,reason}`; details in docs/28.
+- Migration safety (0.8.0, R08-08): `make check-migration-safety` runs
+  `scripts/check_migration_safety.py --all`; CI also runs `--base-ref origin/<base>`. Rules,
+  the `# migration-safety: allow=<rule> reason="..."` marker, and
+  `scripts/migration_safety_allowlist.json` are described in docs/CONTRIBUTING.md.
+
+- Signing-key rotation (R08-11): `APP_AUTH_SECRET_PREVIOUS` (unset by default) is tried after
+  `APP_AUTH_SECRET` when verifying access and refresh tokens and the Slack OAuth state; signing
+  always uses `APP_AUTH_SECRET`. Startup refuses an empty previous secret or one equal to the
+  current. `rudix_auth_token_verified_by_previous_key_total{kind}` counts verifications that
+  needed it; remove it when the counter stops growing (at least the access-token TTL, the
+  refresh TTL to keep sessions signed in). It is never used for connector credential
+  encryption. The snapshot shows only `infrastructure.app_auth_secret_previous_set`. Runbook:
+  `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` `### Rotation`.
+
+- Stateless API replicas (0.8.0, R08-03, R08-02, R08-05; details in
+  `docs/28_KUBERNETES_HELM_DEPLOYMENT.md`, "Stateless replicas and shutdown"):
+  - `WS_CHAT_CONNECTION_LIMIT_BACKEND` (`memory`, default; or `redis`): `redis` counts
+    `WS_CHAT_MAX_CONNECTIONS_PER_USER` across replicas with one lease per connection
+    (`app/application/chat/ws_connection_limit.py`), refreshed on each heartbeat and expiring
+    after `WS_CHAT_CONNECTION_LEASE_SECONDS` (90; with `redis`, must exceed two heartbeat
+    intervals). Redis
+    errors follow `RATE_LIMIT_REDIS_FAILURE_MODE` (open: in-process count; closed: `4429`).
+  - `API_SHUTDOWN_DRAIN_SECONDS` (0 = off, at most 120): lifespan shutdown waits that long
+    for chat runs whose socket dropped (uvicorn closes sockets with `1012`) before closing
+    clients, then cancels the rest (`drain_dropped_runs` in
+    `app/application/chat/transports/ws.py`).
+  - `READINESS_REQUIRED_DEPENDENCIES` (comma list, unset = all): only these failures make
+    `/api/v1/ready` answer `503`; the body still reports every dependency.
+  - `REDIS_CACHE_URL` (unset = `REDIS_URL`): cached values only; version keys and every
+    other state key stay on `REDIS_URL`. `CELERY_RESULT_BACKEND_URL` (unset = `REDIS_URL`):
+    Celery results. `/ready` adds `redis_cache` when the cache URL is set.
+- Backups, freshness, and restore verification (0.8.0, R08-06, R08-04, R08-05; details in
+  `docs/10_DEPLOYMENT_DOCKER.md` "Backup strategy" and `docs/runbooks/BACKUP_AND_RESTORE.md`):
+  - `BACKUP_ENABLED` (false): the runner `scripts/backup_run.py --kind postgres|qdrant|objects`
+    refuses to run while false. It encrypts with AES-256-GCM (`app/ops/backup/crypto.py`,
+    format `RUDIXBK1`), uploads to `BACKUP_BUCKET` under `BACKUP_PREFIX` (`rudix`), and
+    writes `<prefix>/<kind>/latest.json`. In staging and production an enabled runner needs
+    `BACKUP_BUCKET` and `BACKUP_ENCRYPTION_KEY_FILE` (base64 of 32 bytes, a mounted file), and
+    `BACKUP_S3_SSE` (`AES256`, `aws:kms`, or `none` only with `BACKUP_S3_SSE_NONE_ALLOWED=true`).
+  - `BACKUP_S3_ENDPOINT` (unset = AWS; set = path-style), `BACKUP_S3_REGION`,
+    `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` (unset = default credential chain),
+    `BACKUP_S3_KMS_KEY_ID`, `BACKUP_WORK_DIR` (`/tmp/rudix-backup`; the postgres kind reads
+    `postgres.dump` from it, produced by `pg_dump -Fc` in the `postgres:16` image),
+    `BACKUP_QDRANT_TIMEOUT_SECONDS` (1800; the qdrant kind's snapshot calls block until done,
+    so they never use the request-path `QDRANT_TIMEOUT_SECONDS`).
+  - `BACKUP_FRESHNESS_CHECK_ENABLED` (false), `BACKUP_FRESHNESS_INTERVAL_SECONDS` (900),
+    `BACKUP_MAX_AGE_HOURS` (26), `BACKUP_KINDS` (`postgres,qdrant,objects`): beat task
+    `ops.backups.check_freshness` sets `rudix_backup_last_success_timestamp_seconds{kind}` and
+    `rudix_backup_freshness_checks_total{outcome}`; `scripts/check_backup_freshness.py` exits 1
+    when a kind is missing or stale (deploy gate `DEPLOY_BACKUP_GATE=marker`).
+  - `scripts/backup_restore.py --kind ... (--latest | --object-key K) --out PATH
+    [--key-file OLD]` downloads, checks the SHA-256, and decrypts.
+    `scripts/verify_postgres_restore.py --database-url URL [--expect-revision R]
+    [--manifest floors.json]` exits 0 only when the revision, tables, RLS policies, primary
+    keys, key indexes, and row-count floors hold (`--write-manifest` records floors).
+  - `QDRANT_WRITE_CONSISTENCY_FACTOR` (unset = server default): replicas that must
+    acknowledge a write, applied when a collection is created (`app/clients/qdrant_tuning.py`).
 
 ## Settings layout and startup behavior
 
@@ -95,6 +175,7 @@ make seed-dev
 - Redis, RabbitMQ, and Qdrant are optional at boot: if their init fails the API logs `startup.dependency_unavailable` (dependency and error class) and keeps starting; `/api/v1/ready` reports them down and retries the Redis and Qdrant connection on each probe, so the API recovers without a restart.
 - `GRAPH_MIGRATIONS_ON_STARTUP` controls Neo4j graph migrations at API startup. Unset means on in development/test and off in staging/production. In staging/production run `make migrate-graph` (or `python scripts/run_graph_migrations.py`) as part of the migrate step; it is a no-op unless `ENTERPRISE_GRAPH_ENABLED=true` and exits non-zero on failure.
 - API errors use one envelope (`error.code`, `error.message`, `error.request_id`, `error.details`) with the legacy `detail` alias; see `docs/07_API_DESIGN.md`.
+- 0.9.0 adds two settings modules, both registered on `Settings` and validated from its model validator (`validate_account_security`, `validate_billing`): `app/core/settings/account_security.py` (`AccountSecuritySettings`; verification, recovery, MFA, SAML and SCIM fields land there, plus `AUTH_ONE_TIME_TOKEN_RETENTION_HOURS`, default 24, the age after which the daily `auth.tokens.purge_expired` task deletes expired or consumed single-use tokens) and `app/core/settings/billing.py` (`BillingSettings`; `BILLING_PROVIDER=none` by default, which keeps manual plans and usage-derived invoices). The sanitized snapshot has a `product_completeness` section (booleans and sanitized values only).
 
 ## Authentication quick check
 
@@ -146,6 +227,64 @@ Current endpoint authorization:
 - `bots/slack/events` and `bots/teams/events`: public transport endpoints guarded by Slack signatures or Teams bearer secret when configured.
 - `documents/{document_id}`, `chat` `document_ids`, and `evaluations.document_id` are org-scoped; cross-org lookups return `404`.
 - Retrieval-side qdrant filters must include `organization_id` (see `app/domains/documents/services/qdrant_filters.py`).
+- Account recovery (0.9.0, A1): `POST /auth/forgot-password`, `POST /auth/resend-verification`
+  (always `202 {"accepted": true}`; the `auth.account.*` worker tasks mint the token and send the
+  mail), `POST /auth/reset-password`, `POST /auth/verify-email` (one `400
+  invalid_or_expired_token` for every unusable token). Settings in
+  `app/core/settings/account_security.py`: `AUTH_EMAIL_VERIFICATION_REQUIRED` (default `false`)
+  with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
+  `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
+- `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
+  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  development and test.
+- Multi-factor authentication (0.9.0, A2): TOTP and recovery codes under `/auth/mfa/*`
+  (`app/interfaces/http/auth_mfa.py`, services in `app/domains/auth/services/` `totp.py`,
+  `mfa_service.py`, `mfa_challenge.py`, `mfa_login.py`, `session_issuer.py`). `POST /auth/login`
+  answers a session or `{mfa_required: true, challenge_token, ...}`. Settings
+  `AUTH_MFA_ENABLED`, `AUTH_MFA_ISSUER`, `AUTH_MFA_TOTP_WINDOW_STEPS`,
+  `AUTH_MFA_CHALLENGE_TTL_SECONDS`, `AUTH_MFA_MAX_ATTEMPTS`, `AUTH_MFA_ENCRYPTION_KEY` (or the
+  connector key; one is required in staging and production), `AUTH_MFA_ENCRYPTION_KEY_ID`,
+  `AUTH_MFA_RECOVERY_CODE_COUNT`, `AUTH_STEP_UP_MODE` (`off`, `mfa_enrolled` default,
+  `required`), `AUTH_STEP_UP_TTL_SECONDS`.
+- Organisation MFA policy: `GET/PATCH /security/login-policy` (`mfa_required`,
+  `mfa_grace_period_days`); after the grace period the principal check
+  (`app/auth/mfa_policy_check.py`) blocks members without a factor. Step-up
+  (`app/auth/step_up.py`, header `X-Rudix-Step-Up`) guards API keys, service-account tokens,
+  roles, SSO, the login policy, and MFA changes. `/security/sessions` lists and revokes the
+  caller's real sessions (`app/interfaces/http/security_sessions.py`).
+- Owner MFA reset: `POST /team/members/{member_id}/mfa/reset` (`team_mfa.py`); for a sole owner,
+  `.venv/bin/python scripts/reset_user_mfa.py --email owner@example.com --reason "..." --confirm`
+  (dry run without `--confirm`).
+- SAML and SCIM (0.9.0, A3, R09-10): SSO routes in `app/interfaces/http/auth_sso.py`;
+  validation in `app/domains/sso/services/saml_signature.py` (XML signature),
+  `saml_validation.py` (structure, conditions, audience, recipient), and `saml_state.py`
+  (`InResponseTo` and replay through the one-time token store). Settings
+  `SSO_SAML_REQUIRE_SIGNATURE` (true; false only in development and test),
+  `SSO_SAML_ALLOW_SHA1` (false), `SSO_SAML_ALLOW_IDP_INITIATED` (true; prefer false),
+  `SSO_SAML_CLOCK_SKEW_SECONDS` (120), `SSO_SAML_REQUEST_TTL_SECONDS` (600),
+  `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, deprecated 0.9.0, removal 1.1.0). SSO organisations
+  need the IdP
+  signing certificate (re-import the metadata before upgrading; without it the callback
+  answers `503`). SCIM: `scim.py` (Users), `scim_discovery.py` (ServiceProviderConfig,
+  ResourceTypes, Schemas, Groups 404), `scim_common.py` (SCIM error schema, token auth and
+  tenant binding), services `scim_filters.py` and `scim_patch.py`. Test fixtures that sign
+  IdP-shaped responses: `tests/saml_support.py`. Supported IdPs:
+  [docs/30](../docs/30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md).
+- 1.0.0 (B1) identity fixes: `SSO_INITIATE_RATE_LIMIT_PER_IP_PER_MINUTE` (20) and
+  `SSO_INITIATE_RATE_LIMIT_PER_ORG_PER_MINUTE` (300) limit SSO initiate (`429`, nothing
+  written). SSO sessions store `sso_organization_id` and satisfy MFA only in that organisation
+  (`app/auth/mfa_policy_check.py` `sso_exempts`). An unusable MFA secret answers
+  `503 mfa_unavailable` (`mfa_service._secret_guard`). Concurrent SCIM claims of one email
+  answer `409 uniqueness`. Just-in-time SSO users get `provisioned_by = "sso"`.
+- 1.0.0 (B2) SAML and session scope: `saml_signature.py` keeps the structure checks and
+  verifies with `signxml` (`5.3.0`, the only new dependency; run `make install`), and
+  `saml_validation.py` reads only the verified subtree. An SSO session for a member whose
+  account belongs to another organisation serves only its SSO organisation and cannot change
+  MFA or delete the account (`app/auth/sso_session_scope.py`, `app/auth/identity_authority.py`;
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true; `403 sso_session_scope`). A refresh
+  that loses a concurrent rotation counts as reuse. `POST /team/members/{id}/set-password`
+  answers `403 foreign_identity` for a member whose account belongs to another organisation
+  (`app/auth/foreign_identity.py`, `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
 
 ## DDD layout
 
@@ -417,6 +556,13 @@ The script `scripts/export_openapi.py` dumps the FastAPI OpenAPI schema to JSON 
 
 To refresh the committed schema and types, run `npm run api:update-schema` in `frontend/`.
 
+Public document (R09-07, D1):
+
+- `--public [output]` exports only the operations `app/api/openapi_surface.py` classifies as `public`, with unreferenced components pruned and the integrator guide in `info.description` (authentication, pagination, errors, rate limits), the `ApiKey` (`rudix_...`) and `ServiceAccountToken` (`svc_...`) security schemes, a server template, the error envelope, and common error responses (`app/api/openapi_public.py`).
+- `--public --check PATH` compares the committed `docs/api/openapi.public.json`; CI runs it in the OpenAPI contract workflow. Regenerate with `.venv/bin/python scripts/export_openapi.py --public ../docs/api/openapi.public.json`, then the SDK types with `node scripts/generate-sdk-types.mjs` in `frontend/`.
+- Every route needs an audience (`public`, `internal`, `admin`; everything under `/api/v1/admin` is `admin`). A new route without one fails `tests/test_openapi_surface.py`: add it to `AUDIENCE_BY_ROUTE` (public routes are listed one by one) or rely on its tag in `AUDIENCE_BY_TAG`.
+- Deprecate a route with `**deprecated(since=..., sunset=..., link=...).route_kwargs()` from `app/core/deprecation.py` (headers, OpenAPI flag, metric). Only deprecated routes may answer `501` (`tests/test_no_501_outside_deprecated.py`). Policy: docs/29.
+
 ## Development commands
 
 ```bash
@@ -512,6 +658,28 @@ CI runs the lane in `.github/workflows/backend-postgres.yml` (check name
 `Backend PostgreSQL tests`) with PostgreSQL and Redis service containers, on every push and
 pull request. The `backend-alembic` job in `ci.yml` keeps only the migration round trip.
 
+- Hermetic tests (0.9.0): `tests/conftest.py` pins the environment before any application
+  import (`tests/hermetic.py`), so the suite behaves as in CI whatever `.env` or the shell
+  holds. It applies the CI job environment as defaults, pins `ENVIRONMENT=test`, the
+  provider selectors (`EMAIL_PROVIDER=console`, `EMAIL_ENABLED=false`, `BILLING_PROVIDER=none`,
+  `TRACING_ENABLED=false`, `LANGFUSE_ENABLED=false`, `OPENAI_API_KEY=test-placeholder-key`),
+  rebuilds the settings singleton without reading `.env`, and clears every provider
+  credential (Resend, Postmark, SMTP, Stripe, Langfuse, Slack, Teams, local model keys,
+  OTLP headers, backup S3 keys, `SENTRY_DSN`). Tests that need other values keep using
+  `monkeypatch` on `settings`.
+- An autouse session guard makes `socket.connect`/`connect_ex` raise
+  `RuntimeError: tests must not open network connections to <host>:<port>; use the fakes`
+  for any IPv4 or IPv6 address that is not loopback and not the host of `TEST_DATABASE_URL`,
+  `TEST_MIGRATIONS_DATABASE_URL`, or `TEST_REDIS_URL`. Unix sockets and name resolution are
+  allowed. Running the suite against live providers on purpose is not supported: use the
+  fakes, or a separate script outside `tests/`.
+- The chunker's `tiktoken` encodings (`cl100k_base`, `o200k_base`) are downloaded on first
+  use, which the guard blocks. Run `make warm-tiktoken` once after a fresh install (CI runs it
+  before pytest); otherwise ingestion tests fail with the guard error for an Azure blob host.
+- `tests/test_migrations_0_9_0_pg.py` runs the 0.9.0 migrations up, down to
+  `20261128_0003`, and up again on `TEST_MIGRATIONS_DATABASE_URL` (a database that is safe to
+  downgrade); it is skipped when the variable is unset.
+
 ## Test speed and coverage
 
 Wall time of `make test`, measured locally (the "before" runs used a copy of the tree with only
@@ -556,8 +724,9 @@ the stages it lacked (rewriting, packing, grounded verifier, tree search, freshn
 table, and extraction quality, AI policy checks). Slack/Teams bots answer through
 `transports/internal.py` (`run_internal_query`), which binds the installation's tenant first.
 
-`CHAT_PIPELINE_V2` is deprecated: it has no effect, `false` logs one startup warning
-(`chat.pipeline_v2_ignored`), and the setting is removed in 0.6.0. Remove it from your `.env`.
+`CHAT_PIPELINE_V2` was removed in 1.0.0 (deprecated since 0.5.0, no effect). If it is still in
+the environment or a dotenv file, startup logs `settings.removed_setting_present` with the
+name only (`app/core/settings/removed.py`). Remove it from your `.env`.
 
 Chat routes (`app/interfaces/http/`): `chat.py` keeps `router`, `ws_router`, `POST /chat`
 (`query_chat`), `/chat/ws` (`chat_websocket`), and the compatibility names; the other routes are
@@ -667,7 +836,9 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   `tests/test_chat_resume_buffer.py` (cap, coalescing, replay edge cases); the breaker and
   semaphore in `tests/test_llm_breaker.py`, `tests/test_llm_cached_tokens.py`, and
   `tests/test_llm_org_concurrency.py`.
-  `CHAT_WS_ALLOW_QUERY_TOKEN` defaults to `false`; tests of `?token=` set it in their fixture.
+  The `?token=` handshake and `CHAT_WS_ALLOW_QUERY_TOKEN` were removed in 1.0.0;
+  `tests/test_chat_ws_ticket.py` proves a valid access token in `?token=` is rejected
+  (`query_token_removed`) even with the old variable set.
 - `requires_redis` lane: `TEST_REDIS_URL=redis://... make test-postgres` also runs the
   semaphore and resume-buffer Lua scripts against a real Redis and compares them with the
   Python reference implementations in `tests/redis_fakes.py`.
@@ -693,6 +864,20 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   the read-phase connection is checked out.
 - A warm-cache grounded question sends 30 SQL statements (`tests/test_chat_query_count.py`);
   the 12-statement target is not met yet.
+- Plan stage limits (0.9.0, R09-09): `org_quota_policy.stage_limits` (`null` = all allowed)
+  is resolved with the organisation's feature-flag overrides into a stage gate in stage 2
+  (`app/application/chat/pipeline/stage_gates.py`); an excluded stage never runs, whatever
+  flags, RAG profile, or AI policy say. The token ledger refuses entries for excluded stages
+  (`StageNotAllowedError`). Trust metadata lists `stage_skips`; usage metadata records
+  `stage_costs` and `plan_key`; `GET /admin/usage/stage-costs` reports cost per stage and per
+  question. Metrics: `rudix_chat_stage_cost_usd_total{stage,plan}`,
+  `rudix_chat_cost_questions_total{plan}`, `rudix_chat_stage_blocked_total{stage}`.
+- Flag overrides (0.9.0, R09-08): organisation overrides of `query_rewriting` (existing ones
+  now take effect), `hybrid_retrieval`, `context_packing`, `dynamic_retrieval_routing`,
+  `grounded_answer_verification`, `conflict_detection`, `planner_critic_refiner`, and
+  `chat_tool_orchestration` are read by the chat pipeline; env defaults are unchanged.
+  `FEATURE_ENABLE_CHUNKING_PROFILES` now defaults to `true`. Decisions and deprecations: docs/03
+  "Feature flag decisions (0.9.0)".
 
 ## Ingestion pipeline
 
@@ -1160,8 +1345,8 @@ recovery, stale connector-sync recovery, and agent run recovery never run.
 Worker platform (0.6.0, R06-03 to R06-05): beat schedules nothing new for it. The queue depth
 gauges come from a sampler in `worker-default`'s main process
 (`WORKER_SAMPLE_QUEUE_DEPTH`, every `WORKER_QUEUE_SAMPLE_INTERVAL_SECONDS`, default 30), not
-from a beat task, because a task in a prefork child cannot export metrics on the worker's
-metrics port. Beat itself stays a single process outside the pools; its tasks run on the
+from a beat task, because before 0.8.0 a task in a prefork child could not export metrics on
+the worker's metrics port (multiprocess mode exports them since R08-09). Beat itself stays a single process outside the pools; its tasks run on the
 `default` queue, so `worker-default` must be running for them. Every task, beat tasks
 included, now has a soft and a hard time limit (defaults 300 s / 360 s unless
 `CELERY_TASK_TIME_LIMITS` names it; `maintenance.retention.purge` 1500 s / 1620 s).
@@ -1208,8 +1393,12 @@ Verify with `docker compose logs beat`. You should see `beat: Starting...` and, 
 interval, `Scheduler: Sending due task connector-sync-schedule-poll`. Interval entries first
 fire one interval after startup.
 
-A beat heartbeat alert is planned for `0.8.0`. It depends on worker task counters being
-exported from prefork child processes, which is not the case yet.
+Beat heartbeat (0.8.0, R08-09): beat schedules `ops-beat-heartbeat` (`ops.beat.heartbeat`,
+default queue) every `BEAT_HEARTBEAT_INTERVAL_SECONDS` (default 60, range 10 to 3600; the
+message expires after one interval). Each run sets `rudix_beat_heartbeat_timestamp_seconds`
+and increments `rudix_beat_heartbeats_total` (with `METRICS_ENABLED=true` on the worker).
+`RudixBeatHeartbeatStale` and `RudixBeatHeartbeatMissing`
+(`infra/observability/prometheus/rules/beat.yml`) alert when it stops.
 
 Credential usage flush (R04-06): beat also schedules `usage-touch-flush`
 (`usage.touch.flush`, default queue) every `USAGE_TOUCH_FLUSH_INTERVAL_SECONDS` seconds
@@ -1252,6 +1441,51 @@ session). Every retention window defaults to keep. Details are in
 partitions. It is an operator tool that is never run automatically. Rehearse every
 conversion on staging volume first.
 
+## Billing and payments (0.9.0, R09-03)
+
+Off by default: `BILLING_PROVIDER=none` keeps manual plans (quota policy) and usage-derived
+invoices exactly as before. `stripe` turns on one adapter behind the provider-neutral port in
+`app/domains/billing/providers/` (HTTPS calls with `httpx`, webhook signatures with
+`hmac`/`hashlib`, no SDK). API contract: docs/07 "Billing and payments"; security: docs/11
+"Payments"; metrics: docs/12 "Payments and webhooks (0.9.0)".
+
+- Layout: `providers/base.py` (port and dataclasses), `none_provider.py`, `stripe/client.py`
+  (Bearer key, pinned `Stripe-Version`, nested form encoding, `Idempotency-Key` on every POST,
+  `tenacity` retries for 429/5xx only, typed `PaymentProviderError`), `stripe/adapter.py`,
+  `stripe/webhook_signature.py` (pure), `factory.py`; services `usage_billing.py` (the earlier
+  behaviour), `plan_catalog.py`, `subscription_service.py` (commands), `billing_events.py`
+  (webhook and synthetic events), `plan_apply.py` (quota policy writes with change note
+  `billing:<plan_key>`), `plan_lookup.py` (`current_plan_key`, cached, `manual` without a
+  subscription); routes `interfaces/http/billing_subscription.py` and the public
+  `billing_webhooks.py`; beat tasks in `app/workers/billing_tasks.py`.
+- Settings (`app/core/settings/billing.py`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` (rotation), `STRIPE_API_BASE` (https in staging and
+  production), `STRIPE_API_VERSION` (`2024-06-20`), `BILLING_WEBHOOK_TOLERANCE_SECONDS` (300,
+  30-900), `BILLING_GRACE_PERIOD_DAYS` (7, 0-60), `BILLING_FALLBACK_PLAN_KEY` (unset keeps
+  limits), `BILLING_RECONCILE_INTERVAL_SECONDS` (3600, 300-86400),
+  `BILLING_CHECKOUT_SUCCESS_PATH` / `_CANCEL_PATH` (paths on `FRONTEND_BASE_URL`),
+  `BILLING_PRORATION_BEHAVIOR` (`create_prorations`, `always_invoice`, `none`),
+  `BILLING_PROVIDER_TIMEOUT_SECONDS` (10). `stripe` refuses to start without the secret key and
+  webhook secret.
+- Plan catalogue: `python scripts/billing_plans.py import --file plans.json` (validates every
+  plan first: quota types, `stage_limits` booleans, price shapes; exit 2 on error, nothing
+  written), `export --file out.json`, `list`. Example: `scripts/billing_plans.example.json`.
+- Beat: `billing.reconcile_subscriptions` every `BILLING_RECONCILE_INTERVAL_SECONDS` (no-op
+  without a provider; synthetic event id `reconcile:<subscription>:<unix seconds>`, also syncs
+  the last 10 invoices) and `billing.enforce_grace_periods` hourly at minute 10 (fallback plan,
+  one `billing.grace_expired` audit record and one `billing_warning` email to owners and
+  billing admins per grace period; expired rows are read in keyset pages, so enforced rows
+  that stay `past_due` never hide newer expiries). 1.0.0 (B1): the reconcile batch's
+  `reconcile_attempted_at` is written before any provider call and rows attempted within the
+  interval are skipped, so failing subscriptions do not starve the rest.
+- Retention (1.0.0, B1): `billing.purge_webhook_events` (`app/workers/billing_retention_tasks.py`,
+  daily 03:40 UTC) deletes `billing_webhook_events` rows older than
+  `BILLING_WEBHOOK_EVENT_RETENTION_DAYS` (90, 7-3650, must exceed the webhook tolerance) in
+  batches of 1,000.
+- Tests run without a Stripe account: `tests/billing_support.py` has `FakeStripe` on
+  `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
+  adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
+
 ## Prometheus & Grafana Observability
 
 - Enable application metrics with `METRICS_ENABLED=true` in `.env`.
@@ -1259,6 +1493,22 @@ conversion on staging volume first.
 - Optional bearer authentication: set `METRICS_REQUIRE_AUTH=true` and `METRICS_BEARER_TOKEN=<token>`.
 - Celery worker metrics: set `WORKER_METRICS_ENABLED=true` to expose Celery task metrics on `WORKER_METRICS_PORT=9808`.
 - Start Prometheus, Alertmanager, Grafana, and infrastructure exporters with `make up-observability` from repository root.
+- Browser Web Vitals (R07-11): set `WEB_VITALS_INGEST_ENABLED=true` to accept `POST /api/v1/telemetry/web-vitals` (404 otherwise). Samples go to `rudix_web_vitals_value_ms`, `rudix_web_vitals_cls` and `rudix_web_vitals_samples_total` only (nothing stored or logged); `WEB_VITALS_MAX_ROUTES` (200) bounds the `route` label and `WEB_VITALS_RATE_LIMIT_PER_MINUTE` (60) limits each client IP. Dashboard: `infra/observability/grafana/dashboards/web-vitals.json`.
+- Production metrics and alerting (0.8.0, B2, R08-09):
+  - `WORKER_METRICS_MULTIPROCESS` (default `true`, effective with `WORKER_METRICS_ENABLED`): pools started with `python -m app.workers.pools <pool>` prepare `PROMETHEUS_MULTIPROC_DIR` (default `/tmp/rudix-prometheus`, overridable by the environment; stale `*.db` files are removed at start) so counters from every prefork child are exported. The development `celery ... worker` command stays single-process. Metric names and labels are unchanged; every gauge has an explicit `multiprocess_mode`.
+  - The worker metrics server (`app/core/metrics_server.py`) serves `/metrics` on `WORKER_METRICS_PORT` with the same `METRICS_REQUIRE_AUTH` / `METRICS_BEARER_TOKEN` check as the API (401 missing or unconfigured token, 403 wrong token). API and workers log `metrics.auth_disabled` at startup when metrics run without auth in staging or production.
+  - `BEAT_HEARTBEAT_INTERVAL_SECONDS` (default 60): period of the `ops.beat.heartbeat` beat task.
+  - SLO targets, recording rules, burn-rate alerts, Alertmanager routing, and the deploy overlay: docs/12 "SLO rules and burn-rate alerts (0.8.0)"; Kubernetes ServiceMonitors: docs/28 "Metrics and alerting".
+
+## OpenTelemetry tracing (0.8.0, R08-10)
+
+- Off by default: with `TRACING_ENABLED=false`, `init_tracing` (`app/core/tracing.py`) installs no tracer provider, exporter, or instrumentation and no span exists.
+- Enable with `TRACING_ENABLED=true` and `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP/HTTP collector base URL; `https://` in staging and production unless `TRACING_ALLOW_INSECURE_ENDPOINT=true`). Collector auth headers go in `OTEL_EXPORTER_OTLP_HEADERS` (`name=value,...`, secret store only). No collector or vendor is assumed.
+- Setup points: `init_tracing("api")` right after Sentry in the lifespan and `shutdown_tracing()` (flush, 5 s limit) last in its `finally`; `instrument_fastapi_app` in `app/main.py`; `init_tracing("worker")` in each worker child (`worker_process_init`) and `shutdown_tracing()` in `worker_process_shutdown`; `init_tracing("mcp")` in `app/mcp/main.py`. `service.name` is `<TRACING_SERVICE_NAME_PREFIX>-<runtime>`.
+- Instrumented: FastAPI server spans (`TRACING_EXCLUDED_PATHS`, default `health,ready,metrics`; requests on those paths run under an unsampled parent, `UnsampledExcludedPaths`, so their dependency calls export no spans either), SQLAlchemy (commenter off; engines created later in `app/db/session.py`, such as the replica and maintenance engines, are instrumented through a creation hook), Redis, httpx, and Celery (publish and run linked through `traceparent`). `TRACING_INSTRUMENT_SQLALCHEMY|REDIS|HTTPX|CELERY=false` turns one off. Manual spans: `rudix.qdrant.search` (`QueryRetrievalService.aretrieve_candidates`), `rudix.qdrant.<operation>` (`QdrantService._request`), and `rudix.llm.call` (`ResilientChatProvider`), with provider, model, collection, and outcome only (`app/core/tracing_context.py`).
+- Redaction: `RedactingSpanExporter` (`app/core/tracing_redaction.py`) keeps allowlisted attributes only and strips exception messages and stack traces (docs/11 "Tracing"). Sampling: `TRACING_SAMPLE_RATIO` (0.05); `TRACING_TRUST_INBOUND_CONTEXT=false` keeps an inbound trace id but ignores its sampled flag (`app/core/tracing_sampling.py`).
+- Correlation: structured log lines get `trace_id` and `span_id`, the server span gets `rudix.request_id` (and `rudix.organization_id` once authenticated), and Langfuse chat traces get `otel_trace_id`.
+- Tests: `tests/test_tracing.py`, `tests/test_tracing_redaction.py`, `tests/test_tracing_celery.py` (in-memory exporter, kombu `memory://` broker), and `tests/test_helm_chart_tracing.py`.
 
 ## Directory overview
 

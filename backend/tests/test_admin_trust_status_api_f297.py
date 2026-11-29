@@ -51,9 +51,6 @@ def _make_token(user_id: str, org_id: str, role: str) -> str:
         user_id=user_id,
         organization_id=org_id,
         roles=[role],
-        secret="test-secret",
-        issuer="rudix-app",
-        audience="rudix-api",
         ttl_seconds=3600,
     )
 

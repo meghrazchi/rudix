@@ -93,6 +93,7 @@ class FakeAsyncHttpClient:
         json: dict[str, object] | None = None,
         headers: dict[str, str] | None = None,
         data: dict[str, str] | None = None,
+        extensions: dict[str, object] | None = None,
     ) -> Response:
         self.posts.append(
             {
@@ -100,6 +101,7 @@ class FakeAsyncHttpClient:
                 "json": json,
                 "headers": headers or {},
                 "data": data,
+                "extensions": extensions or {},
             }
         )
         return Response(200, json=self.response_json, request=HttpxRequest("POST", url))
@@ -792,6 +794,13 @@ async def test_teams_event_acknowledges_then_posts_final_response(
         FakeAsyncHttpClient,
     )
 
+    async def _public_resolver(host: str, port: int) -> list[str]:
+        assert (host, port) == ("smba.trafficmanager.test", 443)
+        return ["52.112.0.10"]
+
+    # C1 (R10-04): the serviceUrl is resolved, checked, and pinned before the reply.
+    monkeypatch.setattr("app.core.egress_guard._resolver", _public_resolver)
+
     response = await bot_client.post(
         "/api/v1/bots/teams/events",
         json={
@@ -814,11 +823,13 @@ async def test_teams_event_acknowledges_then_posts_final_response(
     final_post = FakeAsyncHttpClient.posts[-1]
     assert (
         final_post["url"]
-        == "https://smba.trafficmanager.test/emea/v3/conversations/CONVERSATION-BOT/activities/ACTIVITY-BOT"
+        == "https://52.112.0.10:443/emea/v3/conversations/CONVERSATION-BOT/activities/ACTIVITY-BOT"
     )
     headers = final_post["headers"]
     assert isinstance(headers, dict)
     assert headers["Authorization"] == "Bearer teams-bearer-token"
+    assert headers["Host"] == "smba.trafficmanager.test"
+    assert final_post["extensions"] == {"sni_hostname": "smba.trafficmanager.test"}
     final_payload = final_post["json"]
     assert isinstance(final_payload, dict)
     assert "thirty days" in str(final_payload["text"])

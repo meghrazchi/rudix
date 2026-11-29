@@ -118,9 +118,6 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("buttonAriaLabel", {
-          organization: orgName ?? t("unknownWorkspace"),
-        })}
         className={`w-full rounded-xl border p-3 text-left transition ${
           open
             ? "border-[#3525cd] bg-[#f8f6ff]"
@@ -167,6 +164,7 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
                 </span>
               ) : null}
             </div>
+            <span className="sr-only">{t("openMenuHint")}</span>
           </div>
 
           <ChevronsUpDownSvg
@@ -188,11 +186,9 @@ export function WorkspaceSwitcherCard({ session }: WorkspaceSwitcherCardProps) {
             <p className="mt-0.5 truncate text-sm font-semibold text-[#2a2640]">
               {orgName}
             </p>
-            {session.organizationId ? (
-              <p className="truncate font-mono text-[10px] text-[#7a7693]">
-                {session.organizationId}
-              </p>
-            ) : null}
+            <p className="truncate font-mono text-[10px] text-[#7a7693]">
+              {session.organizationId}
+            </p>
             {isForbiddenOrg ? (
               <p className="mt-1 text-[11px] text-amber-600">
                 {getApiErrorMessage(profileQuery.error) ||

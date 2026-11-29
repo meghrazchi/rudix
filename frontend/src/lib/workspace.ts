@@ -5,9 +5,9 @@ export function orgInitials(name: string): string {
   if (!trimmed) return "W";
   const words = trimmed.split(/\s+/).filter(Boolean);
   if (words.length === 1) {
-    return (words[0] ?? "W").slice(0, 2).toUpperCase();
+    return words[0]!.slice(0, 2).toUpperCase();
   }
-  return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
+  return `${words[0]!.charAt(0)}${words[1]!.charAt(0)}`.toUpperCase();
 }
 
 const AVATAR_PALETTE = [
@@ -26,7 +26,7 @@ export function orgAvatarColor(name: string): { bg: string; text: string } {
   const hash = name
     .split("")
     .reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 0);
-  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length] ?? AVATAR_PALETTE[0];
+  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length]!;
 }
 
 export function orgPlanLabel(plan: string | null | undefined): string | null {

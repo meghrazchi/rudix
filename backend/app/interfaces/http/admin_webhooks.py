@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.core.egress_guard import EgressBlockedError, guarded_post
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -424,13 +425,19 @@ async def test_webhook(
     await db_session.commit()
 
     try:
-        async with httpx.AsyncClient(
-            timeout=_TEST_DELIVERY_TIMEOUT, follow_redirects=False
-        ) as client:
-            resp = await client.post(webhook.url, content=body_bytes, headers=headers)
-            http_status_code = resp.status_code
-            response_body = resp.text[:4096]
-            final_status = "delivered" if 200 <= resp.status_code < 300 else "failed"
+        # C1 (R10-04): resolve, check, and pin the receiver address; no redirects.
+        resp = await guarded_post(
+            webhook.url,
+            target="webhook",
+            timeout=_TEST_DELIVERY_TIMEOUT,
+            content=body_bytes,
+            headers=headers,
+        )
+        http_status_code = resp.status_code
+        response_body = resp.text[:4096]
+        final_status = "delivered" if 200 <= resp.status_code < 300 else "failed"
+    except EgressBlockedError as exc:
+        error_message = f"Delivery blocked: {exc}"
     except httpx.TimeoutException:
         error_message = "Request timed out"
     except Exception as exc:

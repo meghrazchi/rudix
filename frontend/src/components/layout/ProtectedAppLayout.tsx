@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { Suspense, lazy, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,9 +12,15 @@ import {
   findRouteMeta,
   resolveProtectedRouteRedirect,
 } from "@/lib/app-routes";
+import { StepUpHost } from "@/lib/auth/use-step-up";
 import { addFrontendBreadcrumb } from "@/lib/observability";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { useEffectivePermissions } from "@/lib/use-permissions";
+
+// 0.9.0 (R09-02): grace-period reminder, loaded apart from the shell chunk.
+const MfaEnrolmentBanner = lazy(
+  () => import("@/components/layout/MfaEnrolmentBanner"),
+);
 
 type ProtectedAppLayoutProps = {
   children: React.ReactNode;
@@ -137,6 +143,10 @@ export function ProtectedAppLayout({ children }: ProtectedAppLayoutProps) {
         });
       }}
     >
+      <Suspense fallback={null}>
+        <MfaEnrolmentBanner />
+      </Suspense>
+      <StepUpHost />
       {children}
     </AppShell>
   );

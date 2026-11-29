@@ -29,6 +29,7 @@ import {
   type SyncRun,
 } from "@/lib/api/connector-sync";
 import { queryKeys } from "@/lib/api/query";
+import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -52,10 +53,10 @@ const RUN_STATUS_BADGE: Record<string, string> = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function relativeTimeValue(
-  date: string | null,
-): { value: number; unit: "minute" | "hour" | "day" } | null {
-  if (!date) return null;
+function relativeTimeValue(date: string): {
+  value: number;
+  unit: "minute" | "hour" | "day";
+} {
   const diff = Date.now() - new Date(date).getTime();
   const mins = Math.floor(diff / 60_000);
   if (mins < 1) return { value: 0, unit: "minute" };
@@ -186,12 +187,10 @@ function StatCard({
   label,
   value,
   icon,
-  accent,
 }: {
   label: string;
   value: string | number;
   icon: string;
-  accent?: boolean;
 }) {
   return (
     <div className="rounded-xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
@@ -199,11 +198,7 @@ function StatCard({
         {label}
       </p>
       <div className="flex items-end justify-between">
-        <p
-          className={`text-2xl font-extrabold ${accent ? "text-rose-600" : "text-[#2a2640]"}`}
-        >
-          {value}
-        </p>
+        <p className="text-2xl font-extrabold text-[#2a2640]">{value}</p>
         <span className="material-symbols-outlined text-[24px] text-[#3525cd]/30">
           {icon}
         </span>
@@ -838,16 +833,21 @@ export function ConnectorConnectionDetailPage({ connectionId }: Props) {
     queryFn: () => listSyncJobs(connectionId),
   });
 
-  const runsQuery = useQuery({
-    queryKey: queryKeys.connectorSyncRuns(connectionId),
-    queryFn: () => listSyncRuns(connectionId, 20),
-    refetchInterval: (data) => {
-      const items = data?.state?.data?.items;
+  const runsInterval = useRealtimeAwareInterval(
+    (query: { state: { data?: { items?: { status: string }[] } } }) => {
+      const items = query.state.data?.items;
       const hasActive =
         Array.isArray(items) &&
         items.some((r) => r.status === "queued" || r.status === "running");
       return hasActive ? 4000 : false;
     },
+  );
+
+  const runsQuery = useQuery({
+    queryKey: queryKeys.connectorSyncRuns(connectionId),
+    queryFn: () => listSyncRuns(connectionId, 20),
+    refetchInterval: runsInterval,
+    refetchIntervalInBackground: false,
   });
 
   const syncMutation = useMutation({
@@ -957,9 +957,8 @@ export function ConnectorConnectionDetailPage({ connectionId }: Props) {
     const nextDate = new Date(base + intervalMinutes * 60_000);
     return nextDate.toLocaleString(locale);
   })();
-  const formatPastTime = (date: string | null): string => {
+  const formatPastTime = (date: string): string => {
     const relative = relativeTimeValue(date);
-    if (!relative) return t("time.never");
     if (relative.value === 0) return t("time.justNow");
     return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
       relative.value,
@@ -976,13 +975,24 @@ export function ConnectorConnectionDetailPage({ connectionId }: Props) {
 
   // Poll the individual run at 2 s when active — gives finer-grained item-count updates
   // than the 4 s list poll, and is the source of truth for the live log.
+  // Item counts change inside a running sync without a realtime event (R07-07).
+  const activeRunInterval = useRealtimeAwareInterval(2000, { covered: false });
   const activeRunDetailQuery = useQuery({
     queryKey: queryKeys.connectorSyncRun(activeRun?.id ?? ""),
     queryFn: () => getSyncRun(activeRun!.id),
     enabled: Boolean(activeRun?.id),
-    refetchInterval: 2000,
+    refetchInterval: activeRunInterval,
+    refetchIntervalInBackground: false,
   });
-  const liveRun = activeRunDetailQuery.data ?? activeRun;
+  // Keep following the run after it stops being active: the list poll can report
+  // the final status before the detail poll does, and the log must record it.
+  const [followedRunId, setFollowedRunId] = useState<string | undefined>();
+  if (activeRun && activeRun.id !== followedRunId) {
+    setFollowedRunId(activeRun.id);
+  }
+  const liveRun = activeRun
+    ? (activeRunDetailQuery.data ?? activeRun)
+    : runs.find((r) => r.id === followedRunId);
 
   const hasActiveRun = Boolean(activeRun);
 

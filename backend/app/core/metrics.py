@@ -46,6 +46,24 @@ HTTP_REQUESTS_IN_PROGRESS = Gauge(
     "Concurrent in-flight HTTP requests",
     ["method", "route"],
     registry=registry,
+    multiprocess_mode="livesum",
+)
+
+# R09-07: requests to routes marked deprecated (app/core/deprecation.py), by route template.
+DEPRECATED_ROUTE_REQUESTS_TOTAL = Counter(
+    "rudix_deprecated_route_requests_total",
+    "Requests to deprecated API routes by route template",
+    ["route"],
+    registry=registry,
+)
+
+# 1.0.0 (R10-01): requests that used a deprecated query-parameter alias, by route template
+# and the deprecated parameter's name (never its value).
+DEPRECATED_PARAMETER_REQUESTS_TOTAL = Counter(
+    "rudix_deprecated_parameter_requests_total",
+    "Requests that used a deprecated query parameter alias by route template and parameter",
+    ["route", "parameter"],
+    registry=registry,
 )
 
 RATE_LIMIT_DECISIONS_TOTAL = Counter(
@@ -287,7 +305,7 @@ CHAT_QUOTA_DENIED_TOTAL = Counter(
     registry=registry,
 )
 
-# R05-01: one observation per chat pipeline stage run (CHAT_PIPELINE_V2); labels are the
+# R05-01: one observation per chat pipeline stage run (both transports); labels are the
 # fixed stage names, never request data.
 CHAT_STAGE_SECONDS = Histogram(
     "rudix_chat_stage_seconds",
@@ -337,6 +355,7 @@ LLM_BREAKER_STATE = Gauge(
     "LLM provider circuit breaker state (0 closed, 1 half-open, 2 open)",
     ["provider", "model"],
     registry=registry,
+    multiprocess_mode="livemax",
 )
 
 LLM_BREAKER_TRANSITIONS_TOTAL = Counter(
@@ -393,6 +412,7 @@ DEPENDENCY_READINESS = Gauge(
     "Health and readiness status of backing dependencies (1 = healthy, 0 = degraded)",
     ["dependency"],
     registry=registry,
+    multiprocess_mode="mostrecent",
 )
 
 
@@ -403,6 +423,24 @@ DEPENDENCY_READINESS = Gauge(
 
 def is_metrics_enabled() -> bool:
     return bool(settings.metrics_enabled)
+
+
+def record_deprecated_route_request(route: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        DEPRECATED_ROUTE_REQUESTS_TOTAL.labels(route=route).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_deprecated_route_request_failed: %s", exc)
+
+
+def record_deprecated_parameter_request(route: str, parameter: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        DEPRECATED_PARAMETER_REQUESTS_TOTAL.labels(route=route, parameter=parameter).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_deprecated_parameter_request_failed: %s", exc)
 
 
 def record_rate_limit(scope: str, decision: str, failure_mode: str = "none") -> None:
@@ -611,6 +649,22 @@ def record_document_indexing_job(
         logger.debug("metrics.record_document_indexing_job_failed: %s", exc)
 
 
+def observe_document_indexing_stage(*, stage: str, file_type: str, seconds: float) -> None:
+    """D1 (0.9.0): one completed ingestion stage in ``rudix_document_indexing_duration_seconds``.
+
+    Only the histogram; ``rudix_document_indexing_jobs_total`` counts terminal outcomes
+    (``record_document_indexing_job``), never stages.
+    """
+    if not is_metrics_enabled():
+        return
+    try:
+        DOCUMENT_INDEXING_DURATION_SECONDS.labels(stage=stage, file_type=file_type).observe(
+            max(seconds, 0.0)
+        )
+    except Exception as exc:
+        logger.debug("metrics.observe_document_indexing_stage_failed: %s", exc)
+
+
 def record_document_reaped(outcome: str) -> None:
     if not is_metrics_enabled():
         return
@@ -707,6 +761,24 @@ def record_chat_ws_auth(method: str, outcome: str) -> None:
         CHAT_WS_AUTH_TOTAL.labels(method=method, outcome=outcome).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_ws_auth_failed: %s", exc)
+
+
+STATUS_PROBE_UP = Gauge(
+    "rudix_status_probe_up",
+    "Last status page probe result per dependency (1 = up, 0 = down), R10-05",
+    ["dependency"],
+    registry=registry,
+    multiprocess_mode="mostrecent",
+)
+
+
+def set_status_probe_up(dependency: str, is_up: bool) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        STATUS_PROBE_UP.labels(dependency=dependency).set(1.0 if is_up else 0.0)
+    except Exception as exc:
+        logger.debug("metrics.set_status_probe_up_failed: %s", exc)
 
 
 def set_dependency_readiness(dependency: str, is_ready: bool) -> None:

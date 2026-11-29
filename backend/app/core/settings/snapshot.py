@@ -333,4 +333,126 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
                 for server in settings.mcp_external_servers
             ],
         },
+        # Production infrastructure (0.8.0): booleans (``*_set``) and sanitized values only,
+        # never URLs with credentials. Each task adds its keys after its anchor.
+        "infrastructure": {
+            # anchor: v080-A2
+            "backup_bucket": settings.backup_bucket,
+            "backup_prefix": settings.backup_prefix,
+            "backup_s3_endpoint_set": settings.backup_s3_endpoint is not None,
+            "backup_s3_credentials_set": settings.backup_s3_access_key is not None
+            and settings.backup_s3_secret_key is not None,
+            "backup_s3_kms_key_id_set": settings.backup_s3_kms_key_id is not None,
+            "backup_encryption_key_file_set": settings.backup_encryption_key_file is not None,
+            # anchor: v080-B1
+            "redis_cache_url_set": settings.redis_cache_url is not None,
+            "celery_result_backend_url_set": settings.celery_result_backend_url is not None,
+            "ws_chat_connection_limit_backend": settings.ws_chat_connection_limit_backend,
+            "api_shutdown_drain_seconds": settings.api_shutdown_drain_seconds,
+            # anchor: v080-B2
+            "worker_metrics_multiprocess": settings.worker_metrics_multiprocess,
+            "beat_heartbeat_interval_seconds": settings.beat_heartbeat_interval_seconds,
+            # anchor: v080-B3
+            "tracing_enabled": settings.tracing_enabled,
+            "tracing_sample_ratio": settings.tracing_sample_ratio,
+            "otel_exporter_otlp_endpoint_set": settings.otel_exporter_otlp_endpoint is not None,
+            # anchor: v080-C2
+            "database_replica_url_set": settings.database_replica_url is not None,
+            "db_replica_max_lag_seconds": settings.db_replica_max_lag_seconds,
+            # anchor: v080-D1
+            "app_auth_secret_previous_set": settings.app_auth_secret_previous is not None,
+        },
+        # Product completeness (0.9.0): booleans (``*_set``) and sanitized values only, never
+        # secrets, keys, or URLs with credentials. Each task adds its keys after its anchor.
+        "product_completeness": {
+            "billing_provider": settings.billing_provider,
+            "auth_one_time_token_retention_hours": settings.auth_one_time_token_retention_hours,
+            # anchor: v090-A1
+            "auth_email_verification_required": settings.auth_email_verification_required,
+            "auth_email_verification_enforced_from_set": (
+                settings.auth_email_verification_enforced_from is not None
+            ),
+            "auth_email_verification_token_ttl_seconds": (
+                settings.auth_email_verification_token_ttl_seconds
+            ),
+            "auth_password_reset_token_ttl_seconds": settings.auth_password_reset_token_ttl_seconds,
+            "auth_password_min_length": settings.auth_password_min_length,
+            "auth_password_max_length": settings.auth_password_max_length,
+            "auth_password_required_character_classes": (
+                settings.auth_password_required_character_classes
+            ),
+            "auth_password_breach_check": settings.auth_password_breach_check,
+            "auth_password_breach_list_path_set": settings.auth_password_breach_list_path
+            is not None,
+            "rate_limit_auth_recovery_ip_requests": settings.rate_limit_auth_recovery_ip_requests,
+            "rate_limit_auth_recovery_email_requests": (
+                settings.rate_limit_auth_recovery_email_requests
+            ),
+            "rate_limit_auth_recovery_window_seconds": (
+                settings.rate_limit_auth_recovery_window_seconds
+            ),
+            "rate_limit_auth_invitation_accept_ip_requests": (
+                settings.rate_limit_auth_invitation_accept_ip_requests
+            ),
+            "email_capture_dir_set": settings.email_capture_dir is not None,
+            # anchor: v090-A2
+            "auth_mfa_enabled": settings.auth_mfa_enabled,
+            "auth_mfa_issuer": settings.auth_mfa_issuer,
+            "auth_mfa_totp_window_steps": settings.auth_mfa_totp_window_steps,
+            "auth_mfa_challenge_ttl_seconds": settings.auth_mfa_challenge_ttl_seconds,
+            "auth_mfa_max_attempts": settings.auth_mfa_max_attempts,
+            "auth_mfa_encryption_key_set": settings.auth_mfa_encryption_key is not None,
+            "auth_mfa_encryption_key_id": settings.auth_mfa_encryption_key_id,
+            "auth_mfa_recovery_code_count": settings.auth_mfa_recovery_code_count,
+            "auth_step_up_mode": settings.auth_step_up_mode,
+            "auth_step_up_ttl_seconds": settings.auth_step_up_ttl_seconds,
+            # anchor: v090-A3
+            "sso_saml_require_signature": settings.sso_saml_require_signature,
+            "sso_saml_allow_sha1": settings.sso_saml_allow_sha1,
+            "sso_saml_allow_idp_initiated": settings.sso_saml_allow_idp_initiated,
+            "sso_saml_clock_skew_seconds": settings.sso_saml_clock_skew_seconds,
+            "sso_saml_request_ttl_seconds": settings.sso_saml_request_ttl_seconds,
+            "sso_callback_token_in_url": settings.sso_callback_token_in_url,
+            # anchor: v090-B1
+            "stripe_secret_key_set": settings.stripe_secret_key is not None,
+            "stripe_webhook_secret_set": settings.stripe_webhook_secret is not None,
+            "stripe_webhook_secret_previous_set": (
+                settings.stripe_webhook_secret_previous is not None
+            ),
+            "stripe_api_version": settings.stripe_api_version,
+            "billing_webhook_tolerance_seconds": settings.billing_webhook_tolerance_seconds,
+            "billing_grace_period_days": settings.billing_grace_period_days,
+            "billing_fallback_plan_key_set": settings.billing_fallback_plan_key is not None,
+            "billing_reconcile_interval_seconds": settings.billing_reconcile_interval_seconds,
+            "billing_proration_behavior": settings.billing_proration_behavior,
+            # anchor: v090-B2
+            # anchor: v090-C1
+            # anchor: v090-C2
+            # anchor: v090-D1
+            "tracing_propagate_to_hosts_set": bool(settings.tracing_propagate_to_hosts.strip()),
+            "worker_metrics_compact_dead_files": settings.worker_metrics_compact_dead_files,
+        },
+        # General availability (1.0.0): booleans (``*_set``) and sanitized values only, never
+        # secrets, keys, or URLs with credentials. Each task adds its keys after its anchor.
+        "general_availability": {
+            # anchor: v100-B1
+            "sso_initiate_rate_limit_per_ip_per_minute": (
+                settings.sso_initiate_rate_limit_per_ip_per_minute
+            ),
+            "sso_initiate_rate_limit_per_org_per_minute": (
+                settings.sso_initiate_rate_limit_per_org_per_minute
+            ),
+            "billing_webhook_event_retention_days": settings.billing_webhook_event_retention_days,
+            # v100-B2
+            "sso_restrict_foreign_identity_sessions": (
+                settings.sso_restrict_foreign_identity_sessions
+            ),
+            "team_restrict_foreign_identity_password_set": (
+                settings.team_restrict_foreign_identity_password_set
+            ),
+            # anchor: v100-D2
+            "status_page_probes_enabled": settings.status_page_probes_enabled,
+            "status_page_probe_interval_seconds": settings.status_page_probe_interval_seconds,
+            "status_page_probe_stale_seconds": settings.status_page_probe_stale_seconds,
+        },
     }

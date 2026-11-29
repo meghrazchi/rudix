@@ -88,6 +88,8 @@ const LOGIN_POLICY_FIXTURE: LoginPolicy = {
   sso_required: false,
   invite_only: true,
   mfa_required: false,
+  mfa_grace_period_days: 7,
+  mfa_required_since: null,
 };
 
 const POSTURE_FIXTURE: SecurityPosture = {
@@ -197,6 +199,7 @@ const AUDIT_FIXTURE: AuditLogListResponse = {
     },
   ],
   total: 1,
+  next_cursor: null,
   limit: 100,
   offset: 0,
   range: { from: "2026-05-01", to: "2026-05-30" },

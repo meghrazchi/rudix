@@ -465,6 +465,7 @@ async def simulate_access(
     explicit_deny_user_ids: list[str] = []
 
     resource_id_str = payload.resource_id
+    resource_uuid: UUID | None = None
 
     if resource_id_str:
         try:
@@ -519,7 +520,7 @@ async def simulate_access(
         user_id=actor_id,
         action="access_debugger.simulate",
         resource_type=payload.resource_type,
-        resource_id=UUID(resource_id_str) if resource_id_str else None,
+        resource_id=resource_uuid,
         request_id=rid,
         metadata={
             "subject_user_id": payload.subject_user_id,

@@ -146,6 +146,24 @@ export function reportDateRange(
   };
 }
 
+/**
+ * The overview's data sources, in the order of its API calls. Each needs a label under
+ * `reports.overview.dataSources` in every locale; it is named when that call fails.
+ */
+export const REPORT_OVERVIEW_SOURCES = [
+  "usage",
+  "answerAnalytics",
+  "trends",
+  "trust",
+  "indexing",
+  "permissions",
+  "knowledgeGaps",
+  "feedbackMetrics",
+  "feedbackQueue",
+  "connectors",
+  "answerQuality",
+] as const;
+
 export async function getReportsOverview(
   filters: ReportFilters,
 ): Promise<ReportsOverviewData> {
@@ -173,19 +191,7 @@ export async function getReportsOverview(
     }),
   ] as const;
   const results = await Promise.allSettled(calls);
-  const names = [
-    "usage",
-    "answerAnalytics",
-    "trends",
-    "trust",
-    "indexing",
-    "permissions",
-    "knowledgeGaps",
-    "feedbackMetrics",
-    "feedbackQueue",
-    "connectors",
-    "answerQuality",
-  ];
+  const names = REPORT_OVERVIEW_SOURCES;
   const value = <T>(index: number): T | null =>
     results[index]?.status === "fulfilled" ? (results[index].value as T) : null;
   return {

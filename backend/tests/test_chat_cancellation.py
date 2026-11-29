@@ -184,6 +184,8 @@ def _fake_ctx(
             transport="ws",
         ),
         ids=SimpleNamespace(chat_session_id=uuid4(), new_chat_session=False),
+        # R09-09: the cancelled row carries the organisation's plan key.
+        config=SimpleNamespace(plan_key="manual"),
         persist=SimpleNamespace(assistant_message=assistant_message),
         ledger=TokenLedger(),
         stream=StreamState(mode="live"),
@@ -222,6 +224,15 @@ async def test_reported_usage_is_used_when_the_provider_sent_it() -> None:
     assert meta["usage_estimated"] is False
     assert meta["chat_session_id"] == str(ctx.ids.chat_session_id)
     assert meta["streamed_chars"] == len("partial")
+    # R09-09: the per-stage entries keep their keys and gain the stage cost; plan key.
+    assert meta["token_ledger"]["retrieve"] == {
+        "prompt_tokens": 7,
+        "completion_tokens": 0,
+        "estimated": False,
+        "cost_usd": None,
+    }
+    assert meta["token_ledger"]["generate"]["cost_usd"] == pytest.approx(940 / 1_000_000)
+    assert meta["plan_key"] == "manual"
 
 
 async def test_completed_generation_is_not_counted_twice() -> None:

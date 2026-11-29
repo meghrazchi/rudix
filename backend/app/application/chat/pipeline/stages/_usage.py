@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import status
 
 from app.application.chat.pipeline.context import ChatContext
+from app.application.chat.pipeline.stages._ledger import stage_costs
 from app.core.langfuse_tracer import ChatTraceMetadata
 from app.domains.chat.services.chat_values import _decimal_to_float_or_none, _list_or_empty
 from app.models.enums import PromptTemplateKey
@@ -102,6 +103,9 @@ def usage_metadata(ctx: ChatContext) -> dict[str, Any]:
         "fallback_to": gen.llm_fallback_to,
         "fallback_reason": gen.llm_fallback_reason,
         "prompt_template": _prompt_template_meta(ctx),
+        # R09-09: per-stage tokens and cost from the ledger, and the organisation's plan.
+        "stage_costs": stage_costs(ctx.ledger),
+        "plan_key": ctx.config.plan_key,
         # R05-03: only present when a provider stream reported no usage (chars / 4).
         **({"usage_estimated": True} if ctx.ledger.totals().estimated else {}),
         **transport_fields(ctx),

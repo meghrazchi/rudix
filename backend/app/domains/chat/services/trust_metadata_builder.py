@@ -21,6 +21,7 @@ from app.domains.chat.schemas.trust_metadata import (
     RetrievalDiagnosticsRecord,
     SourceFreshnessRecord,
     StageDegradationRecord,
+    StageSkipRecord,
 )
 from app.domains.chat.services.answer_critic_service import CriticResult
 from app.domains.chat.services.answer_mode_service import (
@@ -114,6 +115,8 @@ def _build_trust_metadata(
     orchestration_result: "ToolOrchestrationResult | None" = None,
     context_injection: ContextInjectionScanResult | None = None,
     stage_degradations: Sequence[StageDegradationRecord] = (),
+    stage_skips: Sequence[StageSkipRecord] = (),
+    hybrid_retrieval_enabled: bool | None = None,
 ) -> AnswerTrustMetadataResponse:
     """Build the versioned trust metadata contract from pipeline state.
 
@@ -241,7 +244,12 @@ def _build_trust_metadata(
         citations=citation_records,
         retrieval=RetrievalDiagnosticsRecord(
             **retrieval_diagnostics_payload,
-            hybrid_retrieval_enabled=settings.feature_enable_hybrid_retrieval,
+            # R09-08: the organisation-resolved flag when the pipeline passes it.
+            hybrid_retrieval_enabled=(
+                settings.feature_enable_hybrid_retrieval
+                if hybrid_retrieval_enabled is None
+                else hybrid_retrieval_enabled
+            ),
             hybrid_vector_hit_count=hybrid_vector_hit_count,
             hybrid_keyword_hit_count=hybrid_keyword_hit_count,
             query_rewriting_applied=query_rewrite_result is not None
@@ -364,6 +372,7 @@ def _build_trust_metadata(
         tool_orchestration=_build_tool_orchestration_record(orchestration_result),
         context_injection=_build_context_injection_record(context_injection),
         stage_degradations=[record.model_copy() for record in stage_degradations],
+        stage_skips=[record.model_copy() for record in stage_skips],
         generated_at=generated_at,
     )
 

@@ -30,6 +30,9 @@ class AuthSessionRepository:
         user_agent: str | None,
         ip_address: str | None,
         expires_at: datetime,
+        auth_method: str = "password",
+        mfa_verified_at: datetime | None = None,
+        sso_organization_id: UUID | None = None,
     ) -> AuthRefreshSession:
         record = AuthRefreshSession(
             organization_id=organization_id,
@@ -41,6 +44,9 @@ class AuthSessionRepository:
             user_agent=user_agent,
             ip_address=ip_address,
             expires_at=expires_at,
+            auth_method=auth_method,
+            mfa_verified_at=mfa_verified_at,
+            sso_organization_id=sso_organization_id,
         )
         session.add(record)
         await session.flush()
@@ -172,6 +178,65 @@ class AuthSessionRepository:
             .returning(AuthRefreshSession.user_id)
         )
         return _mark_revoked_owners(session, list(result.scalars()))
+
+    # 0.9.0 (R09-02): MFA marks, revocation that keeps the caller's session, owned lookups.
+    async def mark_session_mfa_verified(
+        self,
+        session: AsyncSession,
+        *,
+        session_id: UUID,
+        verified_at: datetime,
+    ) -> int:
+        result = await session.execute(
+            update(AuthRefreshSession)
+            .where(AuthRefreshSession.session_id == session_id)
+            .where(AuthRefreshSession.revoked_at.is_(None))
+            .values(mfa_verified_at=verified_at)
+            .returning(AuthRefreshSession.user_id)
+        )
+        # The principal snapshot caches mfa_verified_at: drop it on commit.
+        return _mark_revoked_owners(session, list(result.scalars()))
+
+    async def mark_user_sessions_revoked_except(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        keep_session_id: UUID | None,
+        revoked_at: datetime,
+        reason: str,
+    ) -> int:
+        """Revoke every active session of the user except ``keep_session_id``."""
+        statement = (
+            update(AuthRefreshSession)
+            .where(AuthRefreshSession.user_id == user_id)
+            .where(AuthRefreshSession.revoked_at.is_(None))
+            .values(revoked_at=revoked_at, revoked_reason=reason)
+            .returning(AuthRefreshSession.session_id)
+        )
+        if keep_session_id is not None:
+            statement = statement.where(AuthRefreshSession.session_id != keep_session_id)
+        result = await session.execute(statement)
+        revoked = {row for row in result.scalars()}
+        mark_dirty(session, user_ids=[user_id])
+        return len(revoked)
+
+    async def get_active_session_for_user(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        session_id: UUID,
+    ) -> AuthRefreshSession | None:
+        result = await session.execute(
+            select(AuthRefreshSession)
+            .where(AuthRefreshSession.user_id == user_id)
+            .where(AuthRefreshSession.session_id == session_id)
+            .where(AuthRefreshSession.revoked_at.is_(None))
+            .where(AuthRefreshSession.expires_at > func.now())
+            .order_by(AuthRefreshSession.created_at.desc())
+        )
+        return result.scalars().first()
 
     async def update_last_used(
         self,

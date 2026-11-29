@@ -238,8 +238,6 @@ class DocumentMetadataRepository:
             result = await db.execute(stmt)
             doc_sets.append({r[0] for r in result.all()})
 
-        if not doc_sets:
-            return []
         intersection = doc_sets[0]
         for s in doc_sets[1:]:
             intersection &= s

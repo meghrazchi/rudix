@@ -26,7 +26,6 @@ const stepFieldNames: Array<Array<keyof OrganizationOnboardingFormValues>> = [
   ["workspaceName"],
   ["domainAllowlistText", "defaultAccessRole", "allowSelfServeJoin"],
   ["invites"],
-  [],
 ];
 
 function safeErrorMessage(error: unknown): string {
@@ -82,7 +81,7 @@ export default function OrganizationOnboardingPage() {
 
   const reviewInvites = useMemo(
     () =>
-      (watchedInvites ?? [])
+      watchedInvites
         .map((invite) => ({
           email: invite.email.trim().toLowerCase(),
           role: invite.role,
@@ -190,13 +189,10 @@ export default function OrganizationOnboardingPage() {
   }
 
   async function goToNextStep() {
-    const fieldsToValidate = stepFieldNames[currentStep];
-
-    if (fieldsToValidate.length > 0) {
-      const valid = await form.trigger(fieldsToValidate);
-      if (!valid) {
-        return;
-      }
+    // "Next" is only offered on steps that have fields to validate.
+    const valid = await form.trigger(stepFieldNames[currentStep]);
+    if (!valid) {
+      return;
     }
 
     setCurrentStep((step) => Math.min(step + 1, stepLabels.length - 1));

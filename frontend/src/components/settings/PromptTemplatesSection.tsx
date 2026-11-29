@@ -223,6 +223,12 @@ function VersionTimeline({
   );
 }
 
+type ActionTarget = {
+  key: PromptTemplateKey;
+  versionNumber: number;
+  changeNote: string | null;
+};
+
 export function PromptTemplatesSection() {
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
@@ -282,7 +288,8 @@ export function PromptTemplatesSection() {
     setContextJson(formatJson(selectedVersion.preview_context));
     setChangeNote(selectedVersion.change_note ?? "");
     setPreview(null);
-    setFeedback(null);
+    // Feedback is cleared by the user's own selection handlers, not here: a
+    // mutation that selects or refetches a version must keep its message.
   }, [selectedVersion]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -297,7 +304,7 @@ export function PromptTemplatesSection() {
     queryFn: () =>
       listPromptTemplateEvalResults(
         selectedKey as PromptTemplateKey,
-        selectedVersion?.version_number ?? 1,
+        (selectedVersion as PromptTemplateVersion).version_number,
       ),
     enabled: isAdmin && selectedKey !== null && selectedVersion !== null,
     retry: false,
@@ -309,11 +316,19 @@ export function PromptTemplatesSection() {
     });
   }
 
+  const actionTarget = (version: PromptTemplateVersion): ActionTarget => ({
+    key: selectedKey as PromptTemplateKey,
+    versionNumber: version.version_number,
+    changeNote: changeNote || null,
+  });
+
   const createDraftMutation = useMutation({
-    mutationFn: () =>
-      createPromptTemplateDraft(selectedKey as PromptTemplateKey, {
-        source_version_number: selectedVersion?.version_number ?? null,
-        change_note: changeNote || null,
+    // Every action receives the clicked selection as variables: a mutation paused
+    // while offline must not run against whatever is selected when it resumes.
+    mutationFn: (target: ActionTarget) =>
+      createPromptTemplateDraft(target.key, {
+        source_version_number: target.versionNumber,
+        change_note: target.changeNote,
       }),
     onSuccess: async (version) => {
       setFeedback({ tone: "success", message: "Draft version created." });
@@ -325,27 +340,30 @@ export function PromptTemplatesSection() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: () => {
-      const variables = parseVariables(variablesJson, "Variables");
+    mutationFn: (
+      target: ActionTarget & {
+        content: string;
+        variablesJson: string;
+        schemaJson: string;
+        contextJson: string;
+      },
+    ) => {
+      const variables = parseVariables(target.variablesJson, "Variables");
       const variableSchema = parseJson<Record<string, unknown>>(
-        schemaJson,
+        target.schemaJson,
         "Variable schema",
       );
       const previewContext = parseJson<Record<string, unknown>>(
-        contextJson,
+        target.contextJson,
         "Preview context",
       );
-      return updatePromptTemplateVersion(
-        selectedKey as PromptTemplateKey,
-        selectedVersion?.version_number ?? 1,
-        {
-          content,
-          variables,
-          variable_schema: variableSchema,
-          preview_context: previewContext,
-          change_note: changeNote || null,
-        },
-      );
+      return updatePromptTemplateVersion(target.key, target.versionNumber, {
+        content: target.content,
+        variables,
+        variable_schema: variableSchema,
+        preview_context: previewContext,
+        change_note: target.changeNote,
+      });
     },
     onSuccess: async () => {
       setFeedback({ tone: "success", message: "Prompt version saved." });
@@ -360,11 +378,8 @@ export function PromptTemplatesSection() {
   });
 
   const reviewMutation = useMutation({
-    mutationFn: () =>
-      submitPromptTemplateVersionForReview(
-        selectedKey as PromptTemplateKey,
-        selectedVersion?.version_number ?? 1,
-      ),
+    mutationFn: (target: ActionTarget) =>
+      submitPromptTemplateVersionForReview(target.key, target.versionNumber),
     onSuccess: async () => {
       setFeedback({ tone: "success", message: "Version moved to review." });
       await invalidatePromptQueries();
@@ -374,12 +389,10 @@ export function PromptTemplatesSection() {
   });
 
   const publishMutation = useMutation({
-    mutationFn: () =>
-      publishPromptTemplateVersion(
-        selectedKey as PromptTemplateKey,
-        selectedVersion?.version_number ?? 1,
-        { change_note: changeNote || null },
-      ),
+    mutationFn: (target: ActionTarget) =>
+      publishPromptTemplateVersion(target.key, target.versionNumber, {
+        change_note: target.changeNote,
+      }),
     onSuccess: async () => {
       setFeedback({ tone: "success", message: "Prompt version published." });
       await invalidatePromptQueries();
@@ -389,10 +402,10 @@ export function PromptTemplatesSection() {
   });
 
   const rollbackMutation = useMutation({
-    mutationFn: (versionNumber: number) =>
-      rollbackPromptTemplate(selectedKey as PromptTemplateKey, {
-        version_number: versionNumber,
-        change_note: `Rollback to version ${versionNumber}`,
+    mutationFn: (target: { key: PromptTemplateKey; versionNumber: number }) =>
+      rollbackPromptTemplate(target.key, {
+        version_number: target.versionNumber,
+        change_note: `Rollback to version ${target.versionNumber}`,
       }),
     onSuccess: async (version) => {
       setFeedback({ tone: "success", message: "Prompt rolled back." });
@@ -510,6 +523,7 @@ export function PromptTemplatesSection() {
                 onSelect={() => {
                   setSelectedKeyOverride(template.template_key);
                   setSelectedVersionNumber(null);
+                  setFeedback(null);
                 }}
               />
             ))}
@@ -547,7 +561,11 @@ export function PromptTemplatesSection() {
                       <button
                         type="button"
                         disabled={createDraftMutation.isPending}
-                        onClick={() => createDraftMutation.mutate()}
+                        onClick={() =>
+                          createDraftMutation.mutate(
+                            actionTarget(selectedVersion),
+                          )
+                        }
                         className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] px-3 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <GitBranch size={14} aria-hidden="true" />
@@ -674,7 +692,15 @@ export function PromptTemplatesSection() {
                           <button
                             type="button"
                             disabled={updateMutation.isPending}
-                            onClick={() => updateMutation.mutate()}
+                            onClick={() =>
+                              updateMutation.mutate({
+                                ...actionTarget(selectedVersion),
+                                content,
+                                variablesJson,
+                                schemaJson,
+                                contextJson,
+                              })
+                            }
                             className="inline-flex items-center gap-2 rounded-xl bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Save size={14} aria-hidden="true" />
@@ -685,7 +711,11 @@ export function PromptTemplatesSection() {
                           <button
                             type="button"
                             disabled={reviewMutation.isPending}
-                            onClick={() => reviewMutation.mutate()}
+                            onClick={() =>
+                              reviewMutation.mutate(
+                                actionTarget(selectedVersion),
+                              )
+                            }
                             className="inline-flex items-center gap-2 rounded-xl border border-[#cbc5e6] px-4 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Send size={14} aria-hidden="true" />
@@ -696,7 +726,11 @@ export function PromptTemplatesSection() {
                           <button
                             type="button"
                             disabled={publishMutation.isPending}
-                            onClick={() => publishMutation.mutate()}
+                            onClick={() =>
+                              publishMutation.mutate(
+                                actionTarget(selectedVersion),
+                              )
+                            }
                             className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             <Play size={14} aria-hidden="true" />
@@ -733,9 +767,15 @@ export function PromptTemplatesSection() {
                       <VersionTimeline
                         versions={versions}
                         selectedVersionNumber={selectedVersion.version_number}
-                        onSelect={setSelectedVersionNumber}
+                        onSelect={(versionNumber) => {
+                          setSelectedVersionNumber(versionNumber);
+                          setFeedback(null);
+                        }}
                         onRollback={(versionNumber) =>
-                          rollbackMutation.mutate(versionNumber)
+                          rollbackMutation.mutate({
+                            key: selectedKey as PromptTemplateKey,
+                            versionNumber,
+                          })
                         }
                         isRollingBack={rollbackMutation.isPending}
                       />

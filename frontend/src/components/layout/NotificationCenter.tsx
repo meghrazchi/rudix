@@ -17,6 +17,8 @@ import {
   type NotificationSeverity,
 } from "@/lib/api/notification-center";
 import { queryKeys } from "@/lib/api/query";
+import { NotificationPreferences } from "@/components/layout/NotificationPreferences";
+import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { isExternalHref } from "@/lib/public-site/links";
 
 // ---------------------------------------------------------------------------
@@ -197,76 +199,6 @@ function NotificationItem({
 }
 
 // ---------------------------------------------------------------------------
-// Preferences placeholder
-// ---------------------------------------------------------------------------
-
-const PREFERENCE_GROUPS = [
-  { labelKey: "documents", keys: ["upload_indexed", "upload_failed"] },
-  {
-    labelKey: "evaluations",
-    keys: ["evaluation_complete", "evaluation_failed"],
-  },
-  {
-    labelKey: "teamSecurity",
-    keys: [
-      "invite_received",
-      "security_warning",
-      "quota_warning",
-      "connector_sync_issue",
-    ],
-  },
-] as const;
-
-function NotificationPreferences({ onClose }: { onClose: () => void }) {
-  const t = useTranslations("notificationCenter");
-
-  return (
-    <div className="space-y-3 p-1">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-[#2f2a46]">
-          {t("preferences")}
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded p-0.5 text-[#7c78a0] hover:bg-[#ede9ff]"
-          aria-label={t("closePreferences")}
-        >
-          <span className="material-symbols-outlined text-[16px]">close</span>
-        </button>
-      </div>
-      <p className="text-xs text-[#7c78a0]">{t("preferencesDescription")}</p>
-      {PREFERENCE_GROUPS.map((group) => (
-        <div key={group.labelKey}>
-          <p className="mb-1 text-[10px] font-bold tracking-[0.12em] text-[#5d58a8] uppercase">
-            {t(`groups.${group.labelKey}`)}
-          </p>
-          <div className="space-y-1">
-            {group.keys.map((key) => (
-              <label
-                key={key}
-                className="flex cursor-not-allowed items-center gap-2 rounded px-2 py-1 text-xs text-[#68647b] opacity-60"
-              >
-                <input
-                  type="checkbox"
-                  defaultChecked
-                  disabled
-                  className="accent-[#3525cd]"
-                />
-                {t(`events.${key}`)}
-              </label>
-            ))}
-          </div>
-        </div>
-      ))}
-      <p className="rounded-md bg-[#faf9ff] px-3 py-2 text-[10px] text-[#7c78a0]">
-        {t("preferencesComingSoon")}
-      </p>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Main NotificationCenter
 // ---------------------------------------------------------------------------
 
@@ -279,22 +211,22 @@ export type NotificationCenterHandle = {
 export function NotificationCenter({
   isOpen,
   onNavigate,
-  menuRef,
 }: {
   isOpen: boolean;
   onNavigate: () => void;
-  menuRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const t = useTranslations("notificationCenter");
   const queryClient = useQueryClient();
   const [showPreferences, setShowPreferences] = useState(false);
   const [offset, setOffset] = useState(0);
 
+  const listInterval = useRealtimeAwareInterval(isOpen ? 30_000 : false);
   const notificationsQuery = useQuery({
     queryKey: queryKeys.notifications.list({ limit: PAGE_SIZE, offset }),
     queryFn: () => listNotifications({ limit: PAGE_SIZE, offset }),
     enabled: isOpen,
-    refetchInterval: isOpen ? 30_000 : false,
+    refetchInterval: listInterval,
+    refetchIntervalInBackground: false,
   });
 
   const markReadMutation = useMutation({
@@ -325,14 +257,14 @@ export function NotificationCenter({
   });
 
   const data = notificationsQuery.data;
-  const hasMore = data ? offset + PAGE_SIZE < (data.total ?? 0) : false;
+  const total = data?.total ?? 0;
+  const hasMore = offset + PAGE_SIZE < total;
   const hasPrev = offset > 0;
 
   if (!isOpen) return null;
 
   return (
     <div
-      ref={menuRef}
       role="menu"
       aria-label={t("menuAriaLabel")}
       className="absolute end-0 z-50 mt-2 w-[min(380px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] rounded-xl border border-[#d7d4e8] bg-white shadow-xl"
@@ -421,7 +353,7 @@ export function NotificationCenter({
       </div>
 
       {/* Pagination */}
-      {data && (data.total ?? 0) > PAGE_SIZE ? (
+      {total > PAGE_SIZE ? (
         <div className="flex items-center justify-between border-t border-[#ebe8f4] px-4 py-2">
           <button
             type="button"
@@ -434,8 +366,8 @@ export function NotificationCenter({
           <span className="text-[11px] text-[#9c98b0]">
             {t("paginationRange", {
               start: offset + 1,
-              end: Math.min(offset + PAGE_SIZE, data.total ?? 0),
-              total: data.total ?? 0,
+              end: Math.min(offset + PAGE_SIZE, total),
+              total,
             })}
           </span>
           <button
@@ -457,10 +389,12 @@ export function NotificationCenter({
 // ---------------------------------------------------------------------------
 
 export function useNotificationUnreadCount(): number {
+  const refetchInterval = useRealtimeAwareInterval(30_000);
   const query = useQuery({
     queryKey: queryKeys.notifications.unreadCount,
     queryFn: getUnreadCount,
-    refetchInterval: 30_000,
+    refetchInterval,
+    refetchIntervalInBackground: false,
     staleTime: 15_000,
   });
   return query.data?.unread_count ?? 0;

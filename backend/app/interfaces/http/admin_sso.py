@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
+from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.sso.schemas.sso import (
@@ -16,8 +18,10 @@ from app.domains.sso.schemas.sso import (
     TestConnectionResponse,
     UpsertSSOConfigRequest,
 )
+from app.domains.sso.services.saml_signature import certificate_count
 from app.domains.sso.services.sso_service import SSOService
 from app.models.enums import OrganizationRole
+from app.models.org_sso_config import OrgSSOConfig
 
 router = APIRouter(prefix="/admin/sso", tags=["admin-sso"])
 
@@ -53,7 +57,15 @@ def _principal_user_id(principal: AuthenticatedPrincipal) -> UUID:
         ) from exc
 
 
-def _config_to_response(config) -> SSOConfigResponse:
+def _certificate_status(raw: str | None) -> tuple[Literal["missing", "configured", "invalid"], int]:
+    count = certificate_count(raw)
+    if count is None:
+        return "invalid", 0
+    return ("configured" if count else "missing"), count
+
+
+def _config_to_response(config: OrgSSOConfig) -> SSOConfigResponse:
+    cert_status, cert_count = _certificate_status(config.idp_certificate)
     return SSOConfigResponse(
         id=str(config.id),
         organization_id=str(config.organization_id),
@@ -70,6 +82,9 @@ def _config_to_response(config) -> SSOConfigResponse:
         last_test_result=config.last_test_result,
         created_at=config.created_at,
         updated_at=config.updated_at,
+        certificate_status=cert_status,
+        certificate_count=cert_count,
+        signature_required=settings.sso_saml_require_signature,
     )
 
 
@@ -85,7 +100,11 @@ async def get_sso_config(
     return _config_to_response(config)
 
 
-@router.put("", response_model=SSOConfigResponse)
+@router.put(
+    "",
+    response_model=SSOConfigResponse,
+    dependencies=[Depends(require_step_up("sso.config.update"))],
+)
 async def upsert_sso_config(
     payload: UpsertSSOConfigRequest,
     request: Request,
@@ -94,6 +113,15 @@ async def upsert_sso_config(
 ) -> SSOConfigResponse:
     organization_id = _principal_organization_id(principal)
     user_id = _principal_user_id(principal)
+    if payload.idp_certificate and certificate_count(payload.idp_certificate) is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "sso_certificate_invalid",
+                "message": "The IdP certificate could not be read. Paste PEM or base64 DER "
+                "certificates, or import the IdP metadata.",
+            },
+        )
     config = await _sso_service.upsert_config(
         db_session,
         organization_id=organization_id,
@@ -112,6 +140,7 @@ async def upsert_sso_config(
             "domain": config.domain,
             "enabled": config.enabled,
             "sso_type": config.sso_type,
+            "certificate_count": certificate_count(config.idp_certificate) or 0,
             "note": payload.change_note,
             "severity": "info",
         },
@@ -120,7 +149,11 @@ async def upsert_sso_config(
     return _config_to_response(config)
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_step_up("sso.config.delete"))],
+)
 async def delete_sso_config(
     request: Request,
     principal: Annotated[AuthenticatedPrincipal, Depends(_require_owner)],

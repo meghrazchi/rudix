@@ -4,56 +4,24 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.egress_guard import EgressBlockedError, check_url_syntax
 from app.models.webhook import WEBHOOK_EVENT_TYPES
 
 DEFAULT_RETRY_POLICY = {"max_attempts": 5, "backoff_seconds": 60}
 
-_ALLOWED_SCHEMES = frozenset({"http", "https"})
-_BLOCKED_HOSTS = frozenset(
-    {
-        "localhost",
-        "localhost.",
-        "0.0.0.0",
-        "::1",
-        "[::1]",
-    }
-)
-_BLOCKED_HOST_PREFIXES = (
-    "127.",
-    "10.",
-    "169.254.",
-    "192.168.",
-)
-_BLOCKED_HOST_RANGES_172 = range(16, 32)
-
 
 def _is_ssrf_risk(url: str) -> bool:
-    from urllib.parse import urlparse
+    """True when ``url`` is not an allowed webhook target (C1, R10-04).
 
+    The syntax check here (scheme, credentials, port, literal IP addresses in every private,
+    loopback, link-local, metadata, unique-local, and IPv4-in-IPv6 form) runs on create and
+    update. Host names are resolved and checked again, and pinned, when a delivery is sent
+    (``app.core.egress_guard.guarded_post``).
+    """
     try:
-        parsed = urlparse(url)
-    except Exception:
+        check_url_syntax(url, target="webhook")
+    except EgressBlockedError:
         return True
-    if parsed.scheme not in _ALLOWED_SCHEMES:
-        return True
-    host = (parsed.hostname or "").lower().strip("[]")
-    if not host:
-        return True
-    if host in _BLOCKED_HOSTS:
-        return True
-    for prefix in _BLOCKED_HOST_PREFIXES:
-        if host.startswith(prefix):
-            return True
-    # 172.16.0.0–172.31.0.0
-    if host.startswith("172."):
-        parts = host.split(".")
-        if len(parts) >= 2:
-            try:
-                second = int(parts[1])
-                if second in _BLOCKED_HOST_RANGES_172:
-                    return True
-            except ValueError:
-                pass
     return False
 
 

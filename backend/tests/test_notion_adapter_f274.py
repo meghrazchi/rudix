@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
@@ -548,7 +549,7 @@ class TestNormalizeFileBlock:
 
     def test_source_url_is_file_url(self) -> None:
         url = self._normalize().source_url
-        assert "s3.amazonaws.com" in url
+        assert urlsplit(url).hostname == "prod-files-secure.s3.amazonaws.com"
 
 
 class TestRenderBlocksToText:
@@ -1148,7 +1149,7 @@ class TestRegistration:
 
         provider = default_provider_registry.require("notion")
         assert provider.oauth is not None
-        assert "notion.com" in provider.oauth.authorization_endpoint
+        assert urlsplit(provider.oauth.authorization_endpoint).hostname == "api.notion.com"
 
     def test_notion_provider_capabilities(self) -> None:
         from app.domains.connectors.services.provider_registry import default_provider_registry

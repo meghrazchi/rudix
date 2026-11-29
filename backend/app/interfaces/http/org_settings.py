@@ -8,12 +8,17 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_principal
+from app.auth.dependencies import get_current_principal, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
+from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 
 router = APIRouter(prefix="/organization", tags=["organization"])
+
+# 1.0.0: writes to the organisation profile and settings are owner/admin only (reads stay
+# open to every member), matching the admin settings routes and the settings UI.
+_ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
 
 
 # ── Response schema ───────────────────────────────────────────────────────────
@@ -75,7 +80,7 @@ class OrganizationPatch(BaseModel):
 @router.patch("", response_model=OrganizationProfile)
 async def update_organization(
     body: OrganizationPatch,
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMIN_ROLES))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> OrganizationProfile:
     if not principal.organization_id:
@@ -176,7 +181,7 @@ async def get_organization_settings(
 @router.patch("/settings", response_model=OrgSettings)
 async def update_organization_settings(
     body: OrgSettingsPatch,
-    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_roles(*_ADMIN_ROLES))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> OrgSettings:
     org = await _load_org(db, principal)

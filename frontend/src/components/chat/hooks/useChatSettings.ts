@@ -148,9 +148,8 @@ export function useChatSettings(
     if (typeof window === "undefined" || !storageKey) {
       return;
     }
-    if (storageKey !== loadedKey) {
-      return;
-    }
+    // The render-phase load above re-renders before commit, so these values
+    // always belong to `storageKey`.
     const payload: PersistedChatSettings = {
       topK,
       rerank,
@@ -162,7 +161,7 @@ export function useChatSettings(
     } catch {
       // Storage full or blocked: settings stay for this page only.
     }
-  }, [agenticMode, answerLanguage, loadedKey, rerank, storageKey, topK]);
+  }, [agenticMode, answerLanguage, rerank, storageKey, topK]);
 
   return {
     persistedSettings,

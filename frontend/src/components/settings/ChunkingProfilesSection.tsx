@@ -311,7 +311,9 @@ export function ChunkingProfilesSection() {
         ) : null}
       </div>
 
-      {!isAdmin ? (
+      {state.status === "loading" ? (
+        <LoadingState compact title="Loading session..." />
+      ) : !isAdmin ? (
         <ForbiddenState
           compact
           title="Chunking profiles restricted"
@@ -419,8 +421,10 @@ export function ChunkingProfilesSection() {
                   onSubmit={(event) => {
                     event.preventDefault();
                     setSaveFeedback(null);
-                    void editorForm.handleSubmit(async (values) => {
-                      await saveMutation.mutateAsync(values);
+                    // mutate (not mutateAsync): failures are reported via
+                    // onError and must not escape as unhandled rejections.
+                    void editorForm.handleSubmit((values) => {
+                      saveMutation.mutate(values);
                     })(event);
                   }}
                 >
@@ -594,7 +598,7 @@ export function ChunkingProfilesSection() {
                                   type="button"
                                   disabled={setDefaultMutation.isPending}
                                   onClick={() => {
-                                    void setDefaultMutation.mutateAsync(
+                                    setDefaultMutation.mutate(
                                       profile.profile_id,
                                     );
                                   }}
@@ -658,8 +662,8 @@ export function ChunkingProfilesSection() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   setPreviewFeedback(null);
-                  void previewForm.handleSubmit(async (values) => {
-                    await previewMutation.mutateAsync(values);
+                  void previewForm.handleSubmit((values) => {
+                    previewMutation.mutate(values);
                   })(event);
                 }}
               >

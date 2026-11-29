@@ -4,7 +4,10 @@ import {
   isProductionLikeEnvironment,
   resolveDeploymentEnvironment,
 } from "./deployment-env.mjs";
-import { buildSecurityHeaders } from "./security-headers.mjs";
+import {
+  buildSecurityHeaders,
+  isContentSecurityPolicyHeader,
+} from "./security-headers.mjs";
 
 type Env = Record<string, string | undefined>;
 
@@ -65,8 +68,10 @@ describe("buildSecurityHeaders", () => {
     expect(policy).toContain("object-src 'none'");
     expect(policy).toContain("base-uri 'self'");
     expect(policy).toContain("form-action 'self'");
-    expect(policy).toContain("fonts.googleapis.com");
-    expect(policy).toContain("fonts.gstatic.com");
+    // Icons and fonts are self-hosted (R07-04): no Google Fonts allowance.
+    expect(policy).not.toContain("fonts.googleapis.com");
+    expect(policy).not.toContain("fonts.gstatic.com");
+    expect(policy).toContain("font-src 'self' data:");
   });
 
   it("adds HSTS only when production-like", () => {
@@ -135,6 +140,40 @@ describe("buildSecurityHeaders", () => {
     );
     expect(connect).toContain("http://sentry.internal:9000");
     expect(connect).not.toContain("https://sentry.internal");
+  });
+
+  it("leaves the Sentry host out when the SDK posts to a same-origin tunnel", () => {
+    const dsn = "https://key@o1.ingest.sentry.io/42";
+    const tunnelled = directive(
+      csp({
+        NEXT_PUBLIC_SENTRY_DSN: dsn,
+        NEXT_PUBLIC_SENTRY_TUNNEL: "/monitoring/sentry",
+      }),
+      "connect-src",
+    );
+    expect(tunnelled).toContain("'self'");
+    expect(tunnelled).not.toContain("sentry.io");
+
+    // The legacy client ignores the tunnel and posts to the DSN host.
+    const legacy = directive(
+      csp({
+        NEXT_PUBLIC_SENTRY_DSN: dsn,
+        NEXT_PUBLIC_SENTRY_TUNNEL: "/monitoring/sentry",
+        NEXT_PUBLIC_SENTRY_CLIENT: "legacy",
+      }),
+      "connect-src",
+    );
+    expect(legacy).toContain("https://o1.ingest.sentry.io");
+
+    // An unusable tunnel value is ignored by the client, so the host stays.
+    for (const tunnel of ["https://evil.example/t", "//evil.example/t"]) {
+      const connect = directive(
+        csp({ NEXT_PUBLIC_SENTRY_DSN: dsn, NEXT_PUBLIC_SENTRY_TUNNEL: tunnel }),
+        "connect-src",
+      );
+      expect(connect).toContain("https://o1.ingest.sentry.io");
+      expect(connect).not.toContain("evil.example");
+    }
   });
 
   it("uses ws:// for an http API origin and deduplicates sources", () => {
@@ -247,5 +286,35 @@ describe("buildSecurityHeaders", () => {
     expect(enforced["Content-Security-Policy"]).toBe(
       def["Content-Security-Policy-Report-Only"],
     );
+  });
+});
+
+describe("CDN asset origin in the CSP (R08-12)", () => {
+  it("adds the asset prefix origin to script, style, font and img sources", () => {
+    const policy = csp({
+      NEXT_PUBLIC_ASSET_PREFIX: "https://cdn.example.com/rudix/",
+    });
+    for (const name of ["script-src", "style-src", "font-src", "img-src"]) {
+      expect(directive(policy, name)).toContain("https://cdn.example.com");
+    }
+    expect(directive(policy, "connect-src")).not.toContain("cdn.example.com");
+    expect(directive(policy, "font-src")).toBe(
+      "font-src 'self' data: https://cdn.example.com",
+    );
+  });
+
+  it("leaves the policy unchanged without a valid asset prefix", () => {
+    const base = csp({});
+    expect(csp({ NEXT_PUBLIC_ASSET_PREFIX: "" })).toBe(base);
+    expect(csp({ NEXT_PUBLIC_ASSET_PREFIX: "not a url" })).toBe(base);
+    expect(directive(base, "font-src")).toBe("font-src 'self' data:");
+  });
+
+  it("names both CSP header keys", () => {
+    expect(isContentSecurityPolicyHeader("Content-Security-Policy")).toBe(true);
+    expect(
+      isContentSecurityPolicyHeader("Content-Security-Policy-Report-Only"),
+    ).toBe(true);
+    expect(isContentSecurityPolicyHeader("X-Frame-Options")).toBe(false);
   });
 });

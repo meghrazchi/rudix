@@ -37,7 +37,7 @@ jobs:
     env:
       RUDIX_API_IMAGE: ${{ inputs.api_image || 'rudix-local-api:e2e' }}
       RUDIX_WORKER_IMAGE: ${{ inputs.worker_image || 'rudix-local-worker:e2e' }}
-      COMPOSE_FILES: -f deploy/compose/docker-compose.integration.yml -f deploy/compose/docker-compose.integration-stub.yml --env-file .env.ci.integration
+      COMPOSE_FILES: -f deploy/compose/docker-compose.integration.yml -f deploy/compose/docker-compose.integration-stub.yml -f deploy/compose/docker-compose.integration-email-capture.yml --env-file .env.ci.integration
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -98,6 +98,20 @@ jobs:
           METRICS_PATH=/metrics
           STUB_EMBEDDING_DIM=1536
           EOF
+
+      # 0.9.0 (R09-01): api and worker write mail as JSON here (capture provider, overlay
+      # docker-compose.integration-email-capture.yml); e2e-integration/account-recovery.spec.ts
+      # reads the links from the same directory. The containers run as uid 10001.
+      - name: Prepare email capture directory
+        run: |
+          set -euo pipefail
+          capture_dir="${RUNNER_TEMP}/rudix-email-capture"
+          mkdir -p "${capture_dir}"
+          chmod 0777 "${capture_dir}"
+          {
+            echo "RUDIX_EMAIL_CAPTURE_HOST_DIR=${capture_dir}"
+            echo "RUDIX_E2E_EMAIL_CAPTURE_DIR=${capture_dir}"
+          } >> "${GITHUB_ENV}"
 
       - name: Start integration stack with LLM stub
         run: docker compose ${COMPOSE_FILES} up -d --remove-orphans

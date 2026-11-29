@@ -183,7 +183,7 @@ class SlackBotAdapter:
             challenge = _clean_text(payload.get("challenge"))
             return {"challenge": challenge}
 
-        event = payload.get("event") if isinstance(payload.get("event"), dict) else payload
+        event = payload.get("event")
         if not isinstance(event, dict):
             event = payload
 

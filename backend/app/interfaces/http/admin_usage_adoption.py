@@ -4,7 +4,7 @@ GET  /admin/usage-adoption/summary — top-level adoption metric counters
 GET  /admin/usage-adoption/charts  — active-user trend, questions-per-user,
                                       feature usage, activation funnel,
                                       role adoption comparison, drop-off points
-GET  /admin/usage-adoption/funnel  — activation funnel only
+GET  /admin/usage-adoption/funnel  — activation funnel, then the account steps (0.9.0)
 GET  /admin/usage-adoption/users   — filterable, paginated per-user table
 GET  /admin/usage-adoption/export  — CSV export of the filtered user table
 POST /admin/usage-adoption/users/{user_id}/onboarding-reminder — nudge email
@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import get_reporting_db_session, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.db.session import get_db_session
 from app.domains.admin.schemas.usage_adoption import (
@@ -57,6 +57,8 @@ _AdminRoles = Annotated[
 ]
 _RateLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))]
 _DB = Annotated[AsyncSession, Depends(get_db_session)]
+# Staleness-tolerant reads: the read replica when configured and fresh (R08-04).
+_ReportingDB = Annotated[AsyncSession, Depends(get_reporting_db_session)]
 
 
 def _org_id(principal: AuthenticatedPrincipal) -> UUID:
@@ -80,7 +82,7 @@ def _build_filters(*, from_date, to_date, role: str | None) -> UsageAdoptionFilt
 async def get_usage_adoption_summary(
     principal: _AdminRoles,
     _: _RateLimit,
-    db_session: _DB,
+    db_session: _ReportingDB,
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
     role: Annotated[str | None, Query()] = None,
@@ -97,7 +99,7 @@ async def get_usage_adoption_summary(
 async def get_usage_adoption_charts(
     principal: _AdminRoles,
     _: _RateLimit,
-    db_session: _DB,
+    db_session: _ReportingDB,
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
     role: Annotated[str | None, Query()] = None,
@@ -114,7 +116,7 @@ async def get_usage_adoption_charts(
 async def get_usage_adoption_funnel(
     principal: _AdminRoles,
     _: _RateLimit,
-    db_session: _DB,
+    db_session: _ReportingDB,
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
     role: Annotated[str | None, Query()] = None,
@@ -122,16 +124,21 @@ async def get_usage_adoption_funnel(
     filters = _build_filters(
         from_date=_parse_date(from_date), to_date=_parse_date(to_date), role=role
     )
-    return await _service.get_activation_funnel(
+    activation = await _service.get_activation_funnel(
         db_session, organization_id=_org_id(principal), filters=filters
     )
+    # 0.9.0 (A1), additive: the account steps follow, marked ``group="account"``.
+    account = await _service.get_account_funnel(
+        db_session, organization_id=_org_id(principal), filters=filters
+    )
+    return [*activation, *account]
 
 
 @router.get("/users", response_model=UsageAdoptionUserListResponse)
 async def list_usage_adoption_users(
     principal: _AdminRoles,
     _: _RateLimit,
-    db_session: _DB,
+    db_session: _ReportingDB,
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
     role: Annotated[str | None, Query()] = None,
@@ -154,7 +161,7 @@ async def list_usage_adoption_users(
 async def export_usage_adoption(
     principal: _AdminRoles,
     _: _RateLimit,
-    db_session: _DB,
+    db_session: _ReportingDB,
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
     role: Annotated[str | None, Query()] = None,

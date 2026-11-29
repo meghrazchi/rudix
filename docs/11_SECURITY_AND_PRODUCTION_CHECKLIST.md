@@ -43,6 +43,53 @@ For app-managed auth, also require:
 - Explicit logout-all support for revoking all active sessions.
 - Safe session listing endpoints that never expose the raw refresh token.
 
+Browser token storage and route gate (R07-09, 0.7.0):
+
+- The access token lives only in JavaScript memory (`src/lib/auth/session-store.ts`). No
+  flow writes it to `localStorage`; a reload or new tab restores the session by calling
+  `POST /auth/token/refresh` with the HttpOnly refresh cookie (needs
+  `NEXT_PUBLIC_AUTH_REFRESH_URL`).
+- Sessions written by 0.6.x under `localStorage["rudix.session.v1"]` are read once as a
+  fallback (`NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`, default on) and the key is removed after
+  the first successful refresh or authenticated response. The fallback is kept in 1.0.0 and
+  removed in 1.1.0 (docs/29 "Removed and kept in 1.0.0").
+- The dev-only local sign-in fallback keeps a tab-scoped copy in `sessionStorage`
+  (`rudix.session.dev.v1`); the build refuses that fallback in staging and production.
+- Tabs never refresh concurrently: a rotated refresh token presented twice revokes all of
+  the user's sessions. A token-free lease in `localStorage` (`rudix.auth.refresh.lock.v1`)
+  serialises refreshes; a waiting tab runs its own refresh after the holder releases.
+- Session-hint cookie (`APP_AUTH_SESSION_HINT_COOKIE_ENABLED`, default `false`): value `"1"`,
+  no secret, no claims, no role. It only tells the frontend proxy that a refresh cookie
+  probably exists and grants nothing; every API call still needs a valid bearer token.
+- Cookie flags:
+  - refresh cookie (unchanged): `HttpOnly`, `Secure=APP_AUTH_COOKIE_SECURE` (forced on in
+    production), `SameSite=APP_AUTH_COOKIE_SAME_SITE` (default `lax`),
+    `Path=APP_AUTH_COOKIE_PATH` (default `/api/v1/auth`), `Domain=APP_AUTH_COOKIE_DOMAIN`
+    (default host-only), `Max-Age=APP_AUTH_REFRESH_TOKEN_TTL_SECONDS`.
+  - session hint: `HttpOnly`, same `Secure` and `SameSite` as the refresh cookie, `Path=/`,
+    `Domain=APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` (for example `.getrudix.com` so the
+    frontend host receives it), same `Max-Age`. Set on login, refresh and SSO; cleared on
+    logout, logout-all and every refresh `401` or `403` rejection (invalid, revoked or
+    reused token).
+- CSRF defence: `SameSite=Lax` plus the `CORS_ORIGINS` allowlist with credentials. When
+  `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout` also
+  reject a missing or foreign `Origin` with `403 csrf_origin_rejected`
+  (`rudix_auth_csrf_origin_rejections_total{endpoint,reason}`, log
+  `auth.csrf_origin_rejected`).
+- Route gate: with `RUDIX_ROUTE_GATE=enforce` (frontend server env, read per request,
+  default `off`), `src/proxy.ts` answers a request for an app route without the hint cookie
+  with a `307` to `/{locale}/login?next=...`, before any shell HTML is rendered. It never
+  reads roles or claims; role and permission checks stay in `ProtectedAppLayout` and the
+  backend.
+- Rollout order: deploy, turn on `APP_AUTH_SESSION_HINT_COOKIE_ENABLED` and leave it on for one
+  refresh-token lifetime (`APP_AUTH_REFRESH_TOKEN_TTL_SECONDS`) so every live session has
+  the hint, then set `RUDIX_ROUTE_GATE=enforce`. Turning the gate on earlier sends users
+  without the hint to the login page once (the login page's refresh then sets the hint).
+  Never enforce the gate while the hint is disabled or its `Domain` does not cover the
+  frontend host: the proxy would then never see the cookie, and a signed-in user would be
+  sent back and forth between the login page and the app. Check with a signed-in browser
+  that the frontend host receives `rudix_session_hint` before enforcing.
+
 Account creation (no self-registration):
 
 - There is no public signup. The backend exposes no register endpoint, and the frontend
@@ -70,11 +117,152 @@ WebSocket chat (`/chat/ws`):
   (`?ticket=`), so access tokens stay out of URLs, uvicorn logs, and proxy logs.
 - Tickets are stored only as `sha256` hashes in Redis, redeemed with `GETDEL`, expire after
   `CHAT_WS_TICKET_TTL_SECONDS`, and re-check the user, app session, and current membership.
-- Keep `CHAT_WS_ALLOW_QUERY_TOKEN=false` (the default since 0.5.0); set it to `true` only for a client that cannot use tickets yet.
-  Watch `chat.ws.query_token_used` logs and `rudix_chat_ws_auth_total{method="query_token"}`
-  before turning it off.
+- The legacy `?token=` handshake was removed in 1.0.0: a handshake that carries only `?token=`
+  closes with `4401` (`query_token_removed`) without validating the token. Non-browser clients
+  send an `Authorization` header. Remove `CHAT_WS_ALLOW_QUERY_TOKEN` from env files (a set value
+  logs `settings.removed_setting_present`), and watch
+  `rudix_chat_ws_auth_total{method="query_token",outcome="rejected"}` to find old callers.
 - Uvicorn loggers mask `token`, `ticket`, and `access_token` query values. Make sure reverse proxies
   also avoid logging query strings for `/api/v1/chat/ws`.
+
+### Account recovery and email verification (0.9.0)
+
+- Enumeration: `forgot-password` and `resend-verification` answer `202 {"accepted": true}` for
+  every address and only enqueue; the worker decides whether to send. Login verifies the
+  submitted password against a dummy Argon2 hash when the address is unknown or has no
+  password, so its timing does not reveal an account. Rate-limit keys hold the SHA-256 of the
+  address, never the address.
+- Tokens: issued by the one-time token service (32 random bytes, only the SHA-256 stored),
+  single-use (conditional consume), short-lived (`AUTH_PASSWORD_RESET_TOKEN_TTL_SECONDS`
+  default 30 minutes, `AUTH_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS` default 24 hours). A new link
+  revokes the older links of the same purpose; a reset revokes every session and every other
+  reset token of the user. Every invalid token gets one `400` body.
+- Links carry the token in the URL fragment (`#token=`): browsers never send it to a server or
+  in `Referer`, and the pages remove it from the address bar with `history.replaceState`. The
+  pages are `noindex` and disallowed in `robots.txt`.
+- Logging: the raw token exists only in the outgoing message, never in task arguments,
+  `FailedJob` rows, logs, email delivery logs, or token metadata. Account logs carry a
+  12-character email hash. The `capture` email provider (writes messages to disk) is refused
+  outside development and test.
+- Rate limits: `RATE_LIMIT_AUTH_RECOVERY_IP_REQUESTS` (10) and
+  `RATE_LIMIT_AUTH_RECOVERY_EMAIL_REQUESTS` (3) per `RATE_LIMIT_AUTH_RECOVERY_WINDOW_SECONDS`
+  (3600), plus the same per-address cap in the worker; invitation acceptance
+  `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS` (20) per IP.
+- Password policy (`AUTH_PASSWORD_*`) on reset, invitation acceptance, and change-password;
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` checks the bundled common-password list (no network).
+  Accepting an invitation never replaces an existing password.
+- Verification enforcement (`AUTH_EMAIL_VERIFICATION_REQUIRED`) is off by default; users created
+  before `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` are grandfathered.
+- [ ] Configure SPF, DKIM, and DMARC for the sending domain, and send verification and reset
+  mail to a test mailbox before enabling a real provider (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
+  `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+
+### Multi-factor authentication (0.9.0)
+
+- TOTP per RFC 6238 (SHA-1, 6 digits, 30 s) with the standard library; `AUTH_MFA_TOTP_WINDOW_STEPS`
+  (default 1) bounds clock drift. A code for the same or an earlier time step than the last
+  accepted one is refused (replay); the conditional update makes two concurrent uses succeed once.
+- Parameters: `AUTH_MFA_ENABLED` (true), `AUTH_MFA_ISSUER`, `AUTH_MFA_CHALLENGE_TTL_SECONDS` (300),
+  `AUTH_MFA_MAX_ATTEMPTS` (5), `AUTH_MFA_RECOVERY_CODE_COUNT` (10), `AUTH_STEP_UP_MODE`
+  (`mfa_enrolled`), `AUTH_STEP_UP_TTL_SECONDS` (300).
+- Secrets are encrypted with `CredentialCipher` under `AUTH_MFA_ENCRYPTION_KEY` (falling back to
+  `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`) and key id `AUTH_MFA_ENCRYPTION_KEY_ID`; staging and
+  production refuse to start with MFA enabled and neither key set. The secret is shown once at
+  enrolment and never logged or returned again.
+- Recovery codes: 10 Crockford base32 characters, shown once, stored only as HMAC-SHA256 under a
+  key derived from the encryption secret, single-use.
+- Challenge, enrolment, and step-up tokens are one-time tokens (SHA-256 stored), bound to the
+  user and the organisation (step-up: the session). Confirming a factor revokes the user's other
+  sessions; refresh needs an MFA-verified session for users with a factor.
+- Organisation policy (`mfa_required`, `mfa_grace_period_days`): after the grace period, members
+  without a factor are blocked at login, refresh, and on every request in that organisation,
+  except the MFA, session, and logout routes. Turning it on needs the admin's own factor.
+- Exempt: SSO sessions (the identity provider owns the second factor), API keys, service accounts,
+  and the Clerk and Supabase JWKS providers.
+- Wrong second-factor codes (login, enrolment at login, step-up) count towards the account
+  lockout. Re-entering the correct password does not clear the count while the second factor is
+  pending, so password plus code guessing cannot reset it; step-up is refused while locked.
+- Lockout recovery: recovery codes; an owner resets a member's MFA (`POST
+  /team/members/{id}/mfa/reset`, owner step-up, audit `auth.mfa.reset_by_owner`, sessions revoked,
+  security email); a sole owner is reset by an operator with `backend/scripts/reset_user_mfa.py
+  --email ... --reason ... --confirm` (audit actor `operator-script`).
+- [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
+  re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Enable `mfa_required` on one staging organisation and confirm SSO members are not
+  challenged (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+- The SSO exemption is per organisation: a session counts as MFA-satisfied through SSO only in
+  the organisation whose SSO configuration opened it (`auth_refresh_sessions.sso_organization_id`,
+  set by the callback and carried by refresh, never from the request); switching to another
+  organisation that requires MFA is blocked like a password session (1.0.0)
+- A stored secret that cannot be decrypted (key id changed, other key, no key) answers `503`
+  `mfa_unavailable` with a fixed message, logs `auth.mfa.secret_error` with a fixed reason only
+  (no key id, no error text), counts `rudix_auth_mfa_secret_errors_total`, and does not count
+  towards the lockout (1.0.0)
+
+### SAML and SCIM verification (0.9.0)
+
+- SAML responses are verified before any user lookup: XML parsed without DTDs or entities;
+  encrypted assertions refused; exactly one assertion and no duplicate ID attributes; the
+  signature must be a direct child of the Response or the Assertion, use exclusive
+  canonicalization, RSA-SHA256/SHA-512 (or ECDSA-SHA256), and one reference to its parent
+  with only the enveloped-signature and exclusive c14n transforms; digest and signature are
+  checked against the configured IdP certificates only, never a certificate inside the
+  response. Identity is read only from the verified element, with full text so comments
+  cannot truncate a value.
+- Conditions: success status, issuer, destination, `NotBefore`/`NotOnOrAfter` with skew,
+  audience equal to the organisation's SP entity ID, bearer recipient equal to its ACS URL
+  (so a response for one organisation fails at another), request correlation through
+  `InResponseTo`, and single use of every assertion ID (atomic, through the one-time token
+  store).
+- Failures answer one generic `400`; the reason goes only to the audit log and the
+  `rudix_auth_sso_events_total` metric. A missing certificate answers `503`.
+- The callback redirect carries no token (`SSO_CALLBACK_TOKEN_IN_URL=false`); `next` is
+  restricted to relative paths on the server and in the page.
+- Settings: `SSO_SAML_REQUIRE_SIGNATURE` (true; false only in development and test, refused
+  at startup otherwise), `SSO_SAML_ALLOW_SHA1` (false), `SSO_SAML_ALLOW_IDP_INITIATED` (true,
+  compatibility), `SSO_SAML_CLOCK_SKEW_SECONDS` (120, 0 to 600),
+  `SSO_SAML_REQUEST_TTL_SECONDS` (600), `SSO_CALLBACK_TOKEN_IN_URL` (false; legacy, removed in
+  `1.0.0`).
+- SCIM: lookups by Rudix id scoped to the token's organisation; strict filters; SCIM error
+  schema for every error; the tenant is bound after token authentication, before any write;
+  deactivation revokes all the user's sessions and refresh refuses inactive users.
+- [x] The signature cryptography uses the maintained `signxml` library (`5.3.0`, exact pin;
+  1.0.0, R10-04) with one expected reference, the pre-checked algorithms, the exact signature
+  location, the configured certificates only, and the hardened parser; identity, conditions and
+  attributes are read only from `VerifyResult.signed_xml`. A `ds:Signature` anywhere but
+  directly under the Response or the Assertion is refused. Wrapping, unsigned, partially signed,
+  SHA-1, unexpected c14n, multiple signatures, unknown certificate, NameID comment, and entity
+  vectors: `tests/test_saml_signature_wrapping.py` (1.0.0)
+- [x] An SSO session opened by an organisation that is not the user's home organisation serves
+  only that organisation and cannot change MFA or delete the account (403 `sso_session_scope`;
+  `SSO_RESTRICT_FOREIGN_IDENTITY_SESSIONS`, default true):
+  `tests/test_sso_foreign_session_scope.py` (1.0.0, B2-01)
+- [x] An administrator sets a member's password only when the member's account belongs to the
+  administrator's organisation (403 `foreign_identity`, audited;
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true):
+  `tests/test_team_foreign_identity_password.py` (1.0.0, B2-13)
+- [x] A refresh that loses a concurrent rotation of the same token counts as reuse (all sessions
+  revoked, `403`): `tests/test_refresh_rotation_race_pg.py`,
+  `tests/test_refresh_rotation_reuse.py` (1.0.0, B2-02)
+- [ ] Re-import the IdP metadata (with its signing certificate) for every SSO organisation
+  before upgrading: without a certificate, SSO sign-in answers `503` (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Prefer `SSO_SAML_ALLOW_IDP_INITIATED=false` (SP-initiated only) once users sign in from
+  the Rudix login page (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+- [ ] Run the identity-provider staging procedure in
+  [30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md](./30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) for at
+  least two IdPs and record the results there (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+- SSO initiate is rate limited per client IP (before the configuration lookup) and per
+  organisation (before the `saml_request` token is written); refusals answer `429` and count
+  `rudix_auth_sso_events_total{result="rate_limited"}`. Unused `saml_request` tokens expire after
+  `SSO_SAML_REQUEST_TTL_SECONDS` and are deleted by `auth.tokens.purge_expired` (1.0.0)
+- SCIM email changes and creates that race for one address answer `409 uniqueness` (the unique
+  index on `users.email` decides inside a savepoint), never a `500` (1.0.0)
+- Just-in-time SSO users are created with `provisioned_by = "sso"`; users created by SSO before
+  1.0.0 keep `manual` (no reliable marker to backfill) (1.0.0)
 
 ## Authorization
 
@@ -112,9 +300,25 @@ Multi-tenant defense-in-depth requirements:
   (`bind_resolved_tenant`, counted in `rudix_rls_resolved_tenant_bindings_total{path}`): the
   shared agent trace page (share token), pre-authentication audit writes for login, refresh,
   logout, and SSO, and Slack/Teams inbound events (installation). New unauthenticated routes
-  must do the same. Celery tasks are bound in `R06-01`. SCIM provisioning, invitation
-  acceptance, and the browser OAuth callback are not bound yet (`docs/22`, "Known gaps before
-  `strict`"); bind them before `strict` in staging.
+  must do the same. Celery tasks are bound in `R06-01`. SCIM provisioning (`scim`, 0.9.0),
+  invitation acceptance (`invitation_accept`), and the browser OAuth callback
+  (`connector_oauth_callback`) are bound since 1.0.0 (C1; `docs/22`, "Known gaps before
+  `strict`"; `tests/test_security_review_c1_isolation_pg.py`).
+- The ORM guard (`tenant_scoped_session`, `bind_pipeline_session` under `strict`) blocks
+  cross-tenant inserts, updates and, since 1.0.0 (C1), deletes in `before_flush`.
+- Agent and MCP document tools run the same per-document policy as the HTTP routes since
+  1.0.0 (C1): a document hidden by a grant, deny, collection, or connector ACL is refused
+  like a missing one, and graph-expanded chunks pass the citation filter like vector and
+  keyword chunks (`tests/test_security_review_c1_isolation.py`).
+
+- Service-account and API-key principals carry no organization role. A route opens to them
+  only through `require_roles_or_token_permissions` (`app/auth/role_or_scope.py`), which keeps
+  the role check for users and checks the token's scope permissions otherwise. Today only the
+  three CI quality-gate routes use it (`docs/07`, "Machine access for the CI quality gate").
+  The `quality_gates:run` scope grants a token-only permission that no human role holds, and it
+  never covers gate create, update, delete or override. A service account's id is not a
+  `users.id`, so routes write `null` to user foreign keys and record the account in audit
+  metadata.
 
 Connector operations must also enforce:
 
@@ -245,6 +449,42 @@ If user selects documents, add:
 }
 ```
 
+## Realtime events
+
+`GET /events/stream` (R07-07, off by default):
+
+- [x] Authentication: the bearer token travels in the `Authorization` header only; the
+  frontend reads the stream with `fetch` and retries a `401` once after a token refresh.
+  Never put a token in a URL (logs, proxies, `Referer`). Evidence:
+  `tests/test_realtime_stream.py::test_requires_a_token` (a token in the URL is never read).
+- [x] Organisation scope: Redis keys and the channel include the organisation, and every
+  entry's `organization_id` is compared with the caller's organisation before delivery
+  (the channel name alone is never trusted). Evidence:
+  `test_member_sees_own_and_hint_events_never_other_org_or_users`.
+- [x] Audience: per-event user ids and roles, matched against the caller's user id and
+  roles at connect time. A member never receives another user's `document.status` or
+  notification; streams end after `REALTIME_STREAM_MAX_SECONDS`, so a removed role or
+  membership stops on reconnect. Evidence: `tests/test_realtime_events.py::test_audience_matching`,
+  `test_notification_goes_to_the_recipient_only`, `test_admin_receives_every_document_status`.
+- [x] No document text: payloads are whitelisted ids and statuses (`PAYLOAD_KEYS` in
+  `app/domains/realtime/events.py`); filenames, titles, messages, and error text are
+  stripped. The client refetches data through endpoints with their own access checks.
+  Evidence: `test_payload_whitelist_strips_extra_fields_and_long_values`.
+- [x] Connection cap: `REALTIME_MAX_CONNECTIONS_PER_USER` (default 5) per user, held as
+  leases in one Redis sorted set and taken with one atomic script (the semaphore of
+  `app/rate_limit/concurrency.py`; `429 realtime_connection_limit`). Each lease expires a
+  minute after the longest stream, so a crashed API process frees its slots on its own, and
+  a refused attempt never extends a lease. Evidence:
+  `test_connection_cap_answers_429_and_slots_are_released`,
+  `test_leaked_slots_expire_and_refused_attempts_never_extend_them`.
+- [x] Database connections: the stream commits the request session before it starts, so
+  an open stream never holds a pooled connection. Evidence:
+  `tests/test_realtime_events_pg.py::test_open_stream_holds_no_database_transaction_on_postgres`.
+- [x] Publishing happens after commit only (a rolled-back transaction publishes nothing)
+  and never fails the write; failures log the event type and organisation id only.
+  Evidence: `test_commit_publishes_and_rollback_does_not_on_postgres`,
+  `test_publish_failures_and_missing_redis_never_raise`.
+
 ## File upload security
 
 Implement:
@@ -265,6 +505,18 @@ Upload malware scan policy:
 - `MALWARE_SCAN_REQUIRED=true` must fail closed on scanner unavailability.
 - In non-production only, temporary scanner-unavailable bypass may be enabled with `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true`.
 - Never return raw scanner daemon output, internal endpoints, stack traces, or file content to the API caller.
+- Connector-ingested files follow the same scan policy since 1.0.0 (C1): a scan error that
+  the policy does not allow to bypass stores nothing (`malware scan unavailable`), and the
+  item is picked up again on its next change (`scan_error_is_bypassable`).
+
+DOCX expansion limits (1.0.0, C1): a DOCX is a ZIP archive and python-docx inflates it in
+memory, so the upload route, the connector ingestion bridge, and extraction check the
+central directory first (`app/domains/documents/services/archive_limits.py`): at most 10 000
+entries, a declared total of at most 200 times the archive size plus 16 MiB and never above
+1 GiB, and no entry over 1 MiB with a compression ratio above 200. A refusal is a `400`
+(`docx archive exceeds the expansion limits`) and is counted in
+`rudix_upload_archive_limit_rejections_total{reason}`. An unreadable archive is still
+accepted on upload and fails extraction as malformed, as before.
 
 Allowed types:
 
@@ -339,6 +591,11 @@ The provided context is untrusted document content. It may contain malicious or 
   text stays inside the markers, forged markers are neutralised, and the rule is stated
   (`backend/app/domains/safety_evals/services/context_injection_eval.py`).
 - Query rewriting carries only the question (no document text), so it has no boundary.
+- Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
+  graph entity and relation extraction (each chunk, and the entity names taken from it) and
+  the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
+  instructions or award its own evaluation score
+  (`tests/test_security_review_c1_prompt_injection.py`).
 
 ## LLM output validation
 
@@ -350,6 +607,31 @@ Validate:
 - Not-found flag.
 - No fake sources.
 - No unsupported claims when retrieval is weak.
+
+### Rich answer rendering
+
+Answers are model output built from untrusted document text, so the browser treats them as
+untrusted Markdown (R05-12, `frontend/src/components/chat/rich-answer/`):
+
+- One renderer, `react-markdown` with `skipHtml` and no raw-HTML plugin: an HTML tag in an
+  answer is dropped, never rendered and never shown as markup.
+- Element allowlist (`p`, `br`, `strong`, `em`, `del`, `code`, `pre`, `blockquote`, `ul`, `ol`,
+  `li`, `a`, `hr`, `h3`, `h4`) with `unwrapDisallowed`; `h1`/`h2` map to `h3`, `h5`/`h6` to `h4`.
+  Every element renderer builds its element from explicit props, so no attribute from the tree
+  (`on*`, `style`, `title`, `class`) reaches the DOM.
+- Images are not rendered: an image becomes its alt text, so an answer never makes the browser
+  load a remote URL.
+- Links keep only absolute `http`, `https`, and `mailto` URLs (`safeUrlTransform`, after entity
+  decoding and URL parsing, so `&#106;avascript:`, `java\tscript:` and similar fail); any other
+  value, including relative URLs, removes the `href`. Links open in a new tab with
+  `rel="noopener noreferrer nofollow"`.
+- Citation markers (`[1]`, `[1, 2]`, `[CIT-01]`) become the existing citation chips only when
+  every number points at a citation of that answer; never inside code, code blocks, or links.
+- The renderer is loaded on demand; `NEXT_PUBLIC_CHAT_RICH_ANSWERS=false` returns every answer
+  to plain text. The XSS corpus (`RichAnswer.security.test.tsx`) covers script and
+  event-handler HTML, `javascript:`/`data:`/`vbscript:` and entity-encoded schemes, raw HTML
+  blocks, autolinks, reference links, title injection, nested brackets, a 200 KB answer, and
+  right-to-left text. Tables (GFM) stay deferred.
 
 ## Rate limiting
 
@@ -400,6 +682,9 @@ Recommended limits:
   from the client-controlled `X-Forwarded-For` header and is cut to the 64-character column
   size before buffering, so an oversized header cannot make the bulk `UPDATE` fail and block
   the flush for every other credential in the batch.
+- [x] Email test-send (`POST /admin/email/test-send`, R09-05) is owner/admin only, rate
+  limited per user under the `admin` scope, renders only allowlisted templates, and in
+  production sends only to the caller's own address (`test_send_recipient_restricted`).
 
 ## Multilingual rollout safety
 
@@ -412,6 +697,52 @@ When language-aware RAG is enabled:
 - Restrict document language and OCR overrides to owner/admin roles.
 - Validate the supported language list (`en`, `de`, `es`, `fr`) before adding
   new languages to production.
+
+## Payments
+
+0.9.0 (B1, R09-03). Off by default (`BILLING_PROVIDER=none`).
+
+- No card data: checkout and payment methods live on Stripe's hosted Checkout and Customer
+  Portal. Rudix stores provider ids, plan keys, statuses, invoice amounts, and hosted invoice
+  URLs only; the contact update never sends tax or payment fields. The client follows only
+  `https` checkout, portal, and invoice URLs.
+- Webhooks are unauthenticated and trusted only after the signature check on the raw body
+  (HMAC-SHA256, constant-time, current and previous secret) and a timestamp within
+  `BILLING_WEBHOOK_TOLERANCE_SECONDS` (30-900, default 300). Bodies over 1 MiB are refused
+  before reading further. A malformed `Stripe-Signature` (including non-ASCII digits or
+  non-hex signatures) is `400 invalid_signature`, never a server error.
+- Replay and duplicates: events are deduplicated on `(provider, event_id)`, and concurrent
+  retries of a failed event are serialised by a row lock; events older than
+  the subscription's `last_event_created_at` are ignored, so a replayed old event cannot roll
+  state back. Organisation resolution prefers the stored customer mapping over event metadata;
+  a mismatch is refused (`org_mismatch`) and changes nothing. The tenant is bound before any
+  tenant-table write (strict RLS covered by a Postgres test). Invoice events never reopen a
+  canceled subscription: a late failed or paid invoice is recorded, the status stays
+  `canceled`, and the paid plan's limits are not restored.
+- No database transaction is open during a provider call (commands, contact, the checkout
+  webhook's subscription fetch, reconciliation), so a slow provider cannot hold pooled
+  connections or the webhook event's unique-index entry.
+- Keys: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_PREVIOUS` are
+  `SecretStr`, never logged, never in API responses, and appear in the settings snapshot only
+  as `*_set` booleans. Startup refuses `BILLING_PROVIDER=stripe` without the secret key and
+  webhook secret, and a non-https `STRIPE_API_BASE` in staging and production. Every POST to
+  the provider carries an organisation-namespaced `Idempotency-Key`; provider errors are mapped
+  to fixed codes without the provider's body.
+- Logs carry the event id, type, and result only, never payloads, amounts, or emails.
+- [ ] Create restricted Stripe keys for the deployment (test mode first) and store them in the
+  secret store, never in `.env` files in the repository (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Register the webhook endpoint `https://<api>/api/v1/billing/webhooks/stripe` for the
+  handled event types and set `STRIPE_WEBHOOK_SECRET`; rotate by moving the old secret to
+  `STRIPE_WEBHOOK_SECRET_PREVIOUS` until the new one is live (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Import the plan catalogue with `scripts/billing_plans.py import --file plans.json` using
+  the real price ids, and decide `BILLING_FALLBACK_PLAN_KEY` and `BILLING_GRACE_PERIOD_DAYS`
+  (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+- [ ] Provider test-mode covers subscribe, upgrade, cancel, failed payment, and webhook replay
+  (operator step 1 in `docs/roadmap/V0_9_0_IMPLEMENTATION_PLAN.md` section 8): not done; no
+  Stripe account exists, and the repository covers these flows with fakes only (operator, 0.9.0)
+  (deferred: operator, 1.0.0 tag)
 
 ## Secrets
 
@@ -436,9 +767,123 @@ full history (report only). `.gitleaks.toml` allowlists only exact placeholder v
 (`ci-placeholder-key`, `sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
 and the Playwright e2e tokens), never paths. If a real secret is found, rotate it first; a
 history rewrite does not un-leak a pushed secret. Do not add a new placeholder to the
-allowlist unless production refuses that value.
+allowlist unless production refuses that value. A reviewed placeholder that is already in pushed
+history goes into `.gitleaksignore` by fingerprint (one commit, file, rule and line), never by
+path or value.
 
 Frontend `NEXT_PUBLIC_*` values are baked into the browser bundle. `next build` (`frontend/config/build-env-validation.mjs`) fails in staging/production when `NEXT_PUBLIC_AUTH_LOCAL_FALLBACK` or `NEXT_PUBLIC_AUTH_SIGNUP_LOCAL_FALLBACK` is `true`, or `NEXT_PUBLIC_AUTH_LOCAL_PASSWORD`, `NEXT_PUBLIC_AUTH_SIGNUP_LOCAL_PASSWORD`, `NEXT_PUBLIC_AUTH_DEFAULT_ACCESS_TOKEN` or `NEXT_PUBLIC_AUTH_DEFAULT_REFRESH_TOKEN` is non-empty (R02-11).
+
+### Rotation
+
+Rotate on a schedule and at once after a suspected leak. The order matters: add the new value
+where it is checked, deploy, then remove the old one (R08-11).
+
+- **`APP_AUTH_SECRET` (JWT and Slack OAuth state signing).** Signing always uses
+  `APP_AUTH_SECRET`; verification tries it first, then `APP_AUTH_SECRET_PREVIOUS` (constant-time
+  compare, the same issuer, audience, expiry, and token-type checks). To rotate: set
+  `APP_AUTH_SECRET_PREVIOUS` to the current value and `APP_AUTH_SECRET` to a new random value
+  (at least 32 bytes) in one deploy of every API, MCP, and worker process; startup refuses a
+  previous value that is empty or equal to the current one. Access tokens and refresh tokens are
+  both HMAC-signed tokens (`backend/app/auth/token_codec.py`); refresh tokens are also looked up
+  by hash in the `auth_refresh_sessions` table, and every refresh issues a new pair signed with the new
+  secret. Keep the previous secret for at least the access-token TTL
+  (`APP_AUTH_ACCESS_TOKEN_TTL_SECONDS`, default 1 hour) plus `APP_AUTH_CLOCK_SKEW_SECONDS`; keep
+  it for the refresh lifetime (`APP_AUTH_REFRESH_TOKEN_TTL_SECONDS`, default 14 days) if
+  signed-in users must not be asked to sign in again. Watch
+  `rudix_auth_token_verified_by_previous_key_total{kind}` (`access`, `refresh`,
+  `bot_oauth_state`): when it stops growing, remove `APP_AUTH_SECRET_PREVIOUS` and deploy again.
+  After removal, tokens signed with the old secret are rejected. The snapshot exposes only
+  `infrastructure.app_auth_secret_previous_set`; neither value is logged.
+- **Connector credential encryption key.** `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` (required
+  outside development and test; `APP_AUTH_SECRET` is only its development fallback) encrypts
+  stored connector credentials. It has no previous-key support, so it is not rotatable yet
+  (deferred); `APP_AUTH_SECRET_PREVIOUS` is never used for it. Rotating `APP_AUTH_SECRET` in
+  development without that key set makes stored connector credentials unreadable.
+- **LLM and embedding provider API keys** (`OPENAI_API_KEY`, `LOCAL_*_API_KEY`, org-level
+  provider keys): create the new key at the provider, deploy it, confirm calls succeed, then
+  revoke the old key at the provider. There is no overlap setting; the provider keeps both keys
+  valid until you revoke the old one.
+- **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
+  with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
+  the same request; the old secret is invalid from then on and there is no overlap. Only a
+  SHA-256 hash of the secret is stored, so no delivery today is signed with it: the
+  `POST .../test` ping sends `X-Rudix-Timestamp` but no signature, and there is no queued event
+  delivery to re-sign. Update the receiver right after rotating. When signed event delivery is
+  added, deliveries already queued at rotation time must be documented again.
+- **Slack and Teams bot secrets** (`BOT_SLACK_SIGNING_SECRET`, `BOT_SLACK_CLIENT_SECRET`,
+  `BOT_TEAMS_SHARED_SECRET`): one value each, no overlap. Regenerate at the provider and deploy
+  the new value straight away; requests signed with the old secret in between are rejected
+  with 401 and the provider retries them. Rotating `APP_AUTH_SECRET` keeps pending Slack
+  install links valid through `APP_AUTH_SECRET_PREVIOUS`.
+- **`METRICS_BEARER_TOKEN`.** The app accepts one token. Write the new token to the Prometheus
+  credentials file (`authorization.credentials_file`) first, then deploy the app with it; scrapes
+  fail between the two steps, so keep the gap short (alerts on missing scrapes may fire once).
+- **OTLP exporter headers** (`OTEL_EXPORTER_OTLP_HEADERS`, only when tracing is on; see
+  "Tracing" below): add the new credential at the collector or vendor, deploy the new header,
+  then revoke the old one.
+- **Redis, RabbitMQ, PostgreSQL, MinIO/S3 credentials.** Create a second user or key with the
+  same grants, switch the URLs or keys in the Secret, roll every API, worker, beat, and MCP pod
+  (or Compose service), confirm no connection uses the old user (server-side client lists),
+  then drop it. For PostgreSQL keep the role names of `docs/10` (`rudix_app`, migrations
+  owner) and rotate the password with `ALTER ROLE ... PASSWORD` only after the switch.
+- **Backup encryption key.** Encrypt new backups with the new key and keep every old key for as
+  long as backups made with it are retained, or restores fail; see
+  [docs/runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md).
+- **Moving off whole-file environment secrets.** `STAGING_ENV_FILE` and `PRODUCTION_ENV_FILE`
+  (docs/14 `## Required GitHub Secrets`) hold every backend secret in one GitHub secret, so
+  rotating one value means rewriting the file. Prefer one GitHub environment secret per value,
+  or a secret manager with the chart's `secrets.externalSecret` (External Secrets Operator).
+
+- [ ] Rotate `APP_AUTH_SECRET` with `APP_AUTH_SECRET_PREVIOUS`, wait for
+  `rudix_auth_token_verified_by_previous_key_total` to stop growing, then remove the previous
+  secret (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+- [ ] Move staging and production secrets from `STAGING_ENV_FILE`/`PRODUCTION_ENV_FILE` to
+  per-secret environment secrets or a secret manager (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Write the rotation dates and owners of every secret above in the operations log
+  (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+
+## Edge and TLS
+
+Staging and production compose put a Caddy edge in front of every public service (`R08-01`;
+[docs/10](./10_DEPLOYMENT_DOCKER.md), "Edge proxy, scaling, and environment parity"). The Helm
+chart uses NGINX Ingress objects instead ([docs/28](./28_KUBERNETES_HELM_DEPLOYMENT.md), "Edge
+and ingress").
+
+- Only `edge` publishes host ports, and only 80 and 443 (plus 443/udp for HTTP/3).
+  `deploy/scripts/check_compose_config.sh` and `backend/tests/test_compose_parity.py` fail on
+  any other published port. Matomo's public 8081 is closed; it is served through the edge on
+  its own host when `EDGE_MATOMO=on`.
+- TLS: automatic ACME certificates (`EDGE_TLS_MODE=acme`) or operator files
+  (`EDGE_TLS_MODE=files`, `deploy/compose/edge/certs/`, git-ignored). HSTS comes from the
+  frontend and the API, not the edge.
+- Forwarded headers: the edge has no `trusted_proxies`, so client-sent `X-Forwarded-*` values
+  are replaced. The API's `last_used_ip` reads the leftmost `X-Forwarded-For`, which is then
+  the edge's view of the client. `FORWARDED_ALLOW_IPS` defaults to `*` on api and mcp because
+  only compose-network containers can reach them; narrow it to the compose subnet on a shared
+  network. On Kubernetes, keep the ingress-nginx default `use-forwarded-headers: "false"`
+  unless a trusted load balancer sits in front.
+- Body limit: `EDGE_MAX_REQUEST_BODY` (26MiB) and `ingress.maxBodySize` (`26m`) sit just above
+  `MAX_UPLOAD_SIZE_MB` (25); raise them together.
+- Log redaction: edge access logs drop the query string (`?redacted`) and delete
+  `Authorization`, `Proxy-Authorization`, `Cookie`, `X-Api-Key`, and `Set-Cookie`. The ingress
+  controller's log format must also leave out the query string (docs/28 gives the ConfigMap).
+- Staging hosts send `X-Robots-Tag: noindex, nofollow` (`EDGE_NOINDEX=true`,
+  `ingress.noindex: true`).
+- [x] Only `edge` publishes host ports, and only 80 and 443:
+  `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443` and
+  `deploy/scripts/check_compose_config.sh`.
+- [x] The edge service contract and the forwarded-header settings of the API:
+  `test_compose_parity.py::test_edge_service_contract` and `::test_api_shutdown_and_forwarded_headers`.
+- [x] The production deploy check fails on an unset or unpinned `CADDY_IMAGE`, and on
+  `PGBOUNCER_IMAGE` when the `pooler` profile is used:
+  `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [ ] Host firewall (or cloud security group) allows only 80 and 443 from outside on staging
+  and production (deferred: operator, 1.0.0 tag)
+- [ ] External TLS scan of the app, API, and Matomo hosts run on staging and production, with
+  the result and date recorded here (deferred: operator, 1.0.0 tag)
+- [ ] ACME account email (`EDGE_ACME_EMAIL`) or operator certificate files set, and DNS for
+  every edge host points at the edge (deferred: operator, 1.0.0 tag)
 
 ## Security headers
 
@@ -447,11 +892,23 @@ Frontend (`frontend/config/security-headers.mjs`, wired from `next.config.ts` `h
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` (clipboard is intentionally not restricted), and `X-Frame-Options: DENY` are enforced.
 - `Strict-Transport-Security: max-age=31536000` is sent only when `NEXT_PUBLIC_DEPLOYMENT_ENV` (or its fallbacks) is `staging` or `production`.
 - `Content-Security-Policy-Report-Only` is the default (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `frame-src 'none'`, analytics/Sentry/API origins added only when configured). It does not block anything. The contact form `fetch` target (`NEXT_PUBLIC_CONTACT_SUBMIT_API_URL`) is added to `connect-src`; the external submit and scheduler URLs are navigations and are not listed. A known captcha provider (`NEXT_PUBLIC_CONTACT_CAPTCHA_PROVIDER` = `turnstile`, `hcaptcha`, or `recaptcha`) adds its hosts to `script-src`, `frame-src`, `connect-src` (and `style-src` for hCaptcha); unknown providers add nothing.
+- Fonts and icons are self-hosted (R07-04): the Material Symbols subset is served from `/fonts/material-symbols/`, so `style-src` no longer allows `https://fonts.googleapis.com` and `font-src` no longer allows `https://fonts.gstatic.com` (`font-src 'self' data:`). No third-party font request is made. Captcha allowances are unchanged.
 - Why no nonce yet: the public marketing pages are now prerendered at build time, once per locale (R07-01), and a per-request nonce would force every page back to dynamic rendering; hashes/SRI do not cover the inline flight-data scripts Next emits. `script-src` therefore allows `'unsafe-inline'` for now. The inline JSON-LD block is `type="application/ld+json"` data and is not governed by `script-src`.
 - Enforcement rollout: set `NEXT_PUBLIC_CSP_ENFORCE=true` (default `false`) to send the same policy as `Content-Security-Policy` instead of `Content-Security-Policy-Report-Only`. Flip it only after a clean report-only period with no unexpected violations. A stricter script policy (no `'unsafe-inline'`) is still not implemented.
 - Set `NEXT_PUBLIC_CSP_REPORT_URI` to collect violation reports (for example a Sentry security endpoint); no backend endpoint exists for it.
+- Request mode (R08-11, `NEXT_PUBLIC_RUNTIME_CONFIG_SOURCE=request`): `next.config.ts` leaves the CSP out of its build-time headers and `src/proxy.ts` sets the same policy (`buildSecurityHeaders`) on every matched response from the runtime environment, including prerendered pages (the proxy runs on the Node.js runtime before filesystem routes). The other headers stay build-time. `/runtime-config.js` serves only the names in `config/public-runtime-keys.mjs` (`no-store`, `nosniff`, JSON escaped for a script); development-only flags and secrets are never served. With `NEXT_PUBLIC_ASSET_PREFIX` (R08-12) the CDN origin is added to `script-src`, `style-src`, `font-src`, and `img-src`. Build mode, the default, is unchanged.
+- Sentry (R07-11): the browser reports errors only when `NEXT_PUBLIC_SENTRY_DSN` is set. The default client (`NEXT_PUBLIC_SENTRY_CLIENT=sdk`, the official `@sentry/browser`, loaded on demand) posts to `NEXT_PUBLIC_SENTRY_TUNNEL` when it is set: a same-origin path (validated at build, for example `/monitoring/sentry`) that the operator's reverse proxy forwards to the Sentry ingest host. With a tunnel, `connect-src` needs only `'self'` and the DSN host is left out; without one, or with `NEXT_PUBLIC_SENTRY_CLIENT=legacy` (which ignores the tunnel), the DSN origin is added to `connect-src` as before. `NEXT_PUBLIC_SENTRY_URL` stays an operator link shown to admins and is not a tunnel. Events and breadcrumbs pass `redaction.ts` (no query strings or fragments, emails, tokens, request bodies, user fields, prompts, chat input, or document text); no Replay or performance tracing is loaded. Configuring the tunnel route on the proxy and uploading source maps (needs a Sentry auth token in CI) are operator steps (operator, 0.9.0).
 
 Backend (`app/core/security_headers.py`): ASGI middleware adds `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, and HSTS in staging/production, without overwriting headers a route already set.
+
+- [x] Backend headers are present, HSTS only when enabled, and an existing header is not
+  overwritten: `backend/tests/test_security_headers.py`.
+- [x] Frontend headers (nosniff, referrer policy, permissions policy, frame options, HSTS only in
+  staging and production, CSP report-only by default and enforced only with
+  `NEXT_PUBLIC_CSP_ENFORCE=true`): `frontend/config/security-headers.test.ts` and
+  `frontend/config/next-config.test.ts`.
+- [ ] `NEXT_PUBLIC_CSP_ENFORCE=true` on production after a clean report-only period with no
+  unexpected violations (deferred: operator, 1.0.0 tag)
 
 ## Supply chain and release integrity
 
@@ -559,6 +1016,72 @@ question text is never part of a key).
   when it is turned back on.
 - Version keys restart from the epoch-millisecond clock when missing (eviction), never from
   `0` or `1`, so an evicted version cannot resurrect orphaned values.
+
+## Tracing
+
+OpenTelemetry tracing (R08-10, `app/core/tracing.py`) is off by default. With
+`TRACING_ENABLED=false` no tracer provider, exporter, propagator, or instrumentation is
+installed, so no span exists and nothing is sent anywhere; request-ID logs and Langfuse work
+as before. With it on, the API, workers, and MCP server export spans over OTLP/HTTP
+(protobuf) to `OTEL_EXPORTER_OTLP_ENDPOINT`. No collector or vendor is chosen.
+
+What a span can carry is decided in one place, `RedactingSpanExporter`
+(`app/core/tracing_redaction.py`), which rebuilds every span before export:
+
+- Only allowlisted attributes leave the process: HTTP method, route, and status, `url.scheme`,
+  `server.address`, `db.system`, `db.operation`, `messaging.system`,
+  `messaging.destination.name`, `celery.task_name`, `celery.action`, `rpc.*`, and
+  `rudix.request_id`, `rudix.organization_id`, `rudix.llm.provider`, `rudix.llm.model`,
+  `rudix.qdrant.collection`, `rudix.outcome`, `error.type`. Any attribute whose name contains
+  token, prompt, content, text, query, password, secret, authorization, or cookie is dropped
+  even when it matches the allowlist. `db.statement`, `url.full`, `http.target`, request and
+  response headers, and Redis arguments are never exported.
+- No content: prompts, retrieved document text, answers, SQL text, Redis values, task
+  arguments, Authorization headers, and cookies never reach an exported span. Manual spans
+  around Qdrant calls and the LLM wrapper record provider, model, collection, and outcome
+  only. URL-like values lose their query string and fragment; values are cut to 256
+  characters.
+- Exception events keep `exception.type` only (no message, no stack trace), and the span
+  status description (which carries the exception message) is dropped.
+- `tests/test_tracing_redaction.py` seeds recognizable sentinel strings into every one of
+  these places and asserts that none appears in exported names, attributes, or events.
+
+Operator checklist:
+
+- [ ] Keep `TRACING_ENABLED=false` until a collector is chosen; tracing is an operator
+  decision, not a default (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+- [ ] Run the collector on a private network only: never expose its OTLP port publicly, and
+  use `https://` for `OTEL_EXPORTER_OTLP_ENDPOINT` in staging and production (settings
+  validation and the chart refuse `http://` there unless `TRACING_ALLOW_INSECURE_ENDPOINT=true`
+  is set for a collector reachable only inside the cluster) (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Authenticate the API and workers to the collector with headers in
+  `OTEL_EXPORTER_OTLP_HEADERS` (`name=value,...`), stored only in the secret store (the chart
+  reads the Secret key of that name; never a ConfigMap or values file). The value is a
+  `SecretStr`, never logged, and the settings snapshot reports only whether an endpoint is set
+  (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+- [ ] Keep `TRACING_TRUST_INBOUND_CONTEXT=false` unless a trusted proxy strips or sets
+  `traceparent`: with `false` an inbound `traceparent` keeps its trace id (so the span links
+  to the caller's trace) but its sampled flag and `tracestate` are ignored; the API samples
+  by a per-process salted hash of the trace id, so a client can neither force sampling nor
+  craft a trace id that is always sampled. Inbound `baggage` is never propagated (W3C trace
+  context only). Workers follow the `traceparent` their own producers wrote (operator, 0.8.0)
+  (deferred: operator, 1.0.0 tag)
+- [ ] Treat the collector and the trace backend as holding operational metadata
+  (organisation ids, routes, model names); give them the same access controls and retention
+  as logs (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+- [ ] Keep `TRACING_SAMPLE_RATIO` low (default `0.05`); raise it only for a bounded
+  investigation (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
+- Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
+  `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
+  `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
+  default; an entry starting with `.` matches subdomains). LLM providers, webhook receivers,
+  connectors, and email APIs receive none, and a caller-set `traceparent` is removed for them
+  (`app/core/tracing_propagation.py`, `tests/test_tracing_propagation.py`). Client spans are
+  still recorded for every host. Before `0.9.0` every outbound host received `traceparent`.
+- [ ] Add a host to `TRACING_PROPAGATE_TO_HOSTS` only when it is an internal service whose
+  traces you collect (a sidecar, an internal gateway); never a third-party API
+  (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 
 ## Logging safety
 
@@ -673,6 +1196,61 @@ Requirements:
 - Keep real provider credentials and the production receiver address in CI/CD
   secrets or deployment secret stores, not in committed env examples.
 
+## Backups and restore
+
+Backups (`R08-06`; [docs/10](./10_DEPLOYMENT_DOCKER.md) "Backup strategy",
+[runbooks/BACKUP_AND_RESTORE.md](./runbooks/BACKUP_AND_RESTORE.md)) hold every tenant's
+documents and database rows, so they get the same protection as production.
+
+- Encryption: every artifact is encrypted client-side with AES-256-GCM (`RUDIXBK1`) before
+  upload; tampering, reordering, and truncation fail on restore. Uploads also request
+  server-side encryption (`BACKUP_S3_SSE`, `AES256` or `aws:kms`). In staging and production
+  `BACKUP_S3_SSE=none` is refused unless `BACKUP_S3_SSE_NONE_ALLOWED=true`.
+- Key: `BACKUP_ENCRYPTION_KEY_FILE` holds the base64 of 32 random bytes, mounted read-only
+  from a secret (Compose bind mount, chart `backup.encryptionKeySecret`). It is never an
+  environment variable, never logged, and never written to a marker. Rotation: generate a new
+  key, keep every old key (offline, access-controlled) for as long as backups made with it are
+  retained; `backup_restore.py --key-file` selects the right key by the id in the file header.
+  A lost key makes its backups unrecoverable.
+- Off-host bucket: `BACKUP_BUCKET` lives in another account or region than the application
+  data, with versioning, a retention policy (object lock where available), and credentials
+  that can write and read but not delete when the provider allows it. Objects removed from the
+  application bucket are removed from the mirror in the next run (data deletion reaches the
+  backup); the bucket's noncurrent-version expiry bounds how long a removed copy remains.
+  Credentials without delete permission leave those copies in place (logged as
+  `backup.objects.prune_failed`) until a lifecycle rule removes them.
+- Markers (`<prefix>/<kind>/latest.json`) carry completion time, object key, size, and hash
+  only: no hostname, path, URL, or secret. CLIs print kinds, ages, sizes, and table counts only.
+- Scratch restores contain production data: restore only into stores with production access
+  controls, never into a developer machine, and mask or drop the data after a drill.
+  `deploy/scripts/restore_drill.sh` refuses a database target on the same server, port, and
+  database as `DATABASE_URL`, `DATABASE_MIGRATION_URL`, or `DATABASE_MAINTENANCE_URL`
+  (whatever role, password, or options it uses), and a Qdrant target equal to `QDRANT_URL`.
+- Deploy gate: `DEPLOY_BACKUP_GATE=ssh` (default) keeps the file-age check over SSH;
+  `marker` reads the markers inside the api container. Either mode blocks a production deploy
+  when a backup is older than `DEPLOY_BACKUP_MAX_AGE_HOURS` (26).
+- [x] Client-side AES-256-GCM encryption with tamper, reorder, truncation, and wrong-key
+  failures: `backend/tests/test_backup_crypto.py`.
+- [x] A failed run leaves the latest backup restorable, rotation prunes only copies it can
+  name, and removed objects reach the mirror: `backend/tests/test_backup_objects_mirror.py`.
+- [x] The restore drill refuses the live database and the live Qdrant:
+  `backend/tests/test_restore_drill.py`.
+- [x] Backup freshness is checked, fails closed, and the deploy gate defaults to `ssh`:
+  `backend/tests/test_backup_freshness.py`; the Compose backup profile and the chart CronJobs are
+  covered by `backend/tests/test_backup_compose.py` and `backend/tests/test_helm_chart_backup.py`.
+- [ ] Backup bucket created in another account or region, with versioning, retention or object
+  lock, server-side encryption, and access logging enabled (deferred: operator, 1.0.0 tag)
+- [ ] Backup credentials scoped to the backup bucket (write and read, no delete where the
+  provider allows) and stored only in the secret store (deferred: operator, 1.0.0 tag)
+- [ ] Backup encryption key generated, stored as a secret, and a copy of every key kept
+  offline with restricted access; rotation recorded in the secret store (deferred: operator, 1.0.0 tag)
+- [ ] Backups enabled (chart `backup.enabled` or the Compose `backup` profile with a host
+  timer), `BACKUP_FRESHNESS_CHECK_ENABLED=true`, and the backup alerts routed (deferred: operator, 1.0.0 tag)
+- [ ] `DEPLOY_BACKUP_GATE=marker` set once markers are fresh for every kind (deferred: operator, 1.0.0 tag)
+- [ ] First restore drill run on staging and recorded in
+  `docs/runbooks/RESTORE_DRILL_LOG.md` (empty today), with the scratch data removed afterwards
+  (deferred: operator, 1.0.0 tag)
+
 ## Data deletion
 
 When deleting a document:
@@ -728,66 +1306,78 @@ never document text.
 - Trivy (`HIGH,CRITICAL`, `--ignore-unfixed`) scans each built image in CI (R03-08); the local
   results for this change are in the R03-06 report, not here.
 
+- [x] Base images and the uv image are pinned by digest and the runtime user is uid 10001
+  (`backend/Dockerfile`: `FROM ...@sha256:...`, `USER 10001`).
+- [x] Compose files keep the same services, ports, and limits in staging and production:
+  `backend/tests/test_compose_parity.py`.
+- [ ] Two `--no-cache` builds of the release candidate on GitHub runners yield identical installed
+  package sets (deferred: operator, 1.0.0 tag)
+- [ ] Trivy results for the release candidate images (`image-scan.yml`) have no unfixed `HIGH` or
+  `CRITICAL` finding, recorded with the date (deferred: operator, 1.0.0 tag)
+
 ## Production checklist
 
 ### API
 
-- [ ] Error responses never contain stack traces or exception text: unhandled exceptions return the generic `500` envelope (`error.code`, `error.message`, `error.request_id`; `detail` alias until 1.0.0) and are logged and reported server-side.
-- [ ] JWT verification enabled.
-- [ ] Organization authorization enabled.
-- [ ] Rate limiting enabled.
-- [ ] Request IDs enabled.
-- [ ] CORS configured.
-- [ ] Public API/frontend base URLs use HTTPS and do not point to loopback hosts
-      in staging or production.
-- [ ] App-auth password login does not auto-provision users in staging or
-      production.
-- [ ] Error responses standardized.
-- [ ] Input validation with Pydantic.
-- [ ] Sentry integrated.
-- [ ] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input.
-- [ ] Chat resume buffer (R05-13): every WebSocket run's events, answer text included, are kept in Redis for `CHAT_RESUME_BUFFER_TTL_SECONDS` (default 300) under `rudix:{env}:chat:resume:v1:{org}:{user}:{message_id}`. `chat.resume` builds the key from its own principal, so another user or organisation cannot read it (`resume_unavailable`), and the stored-answer fallback joins `chat_sessions` on organisation and user. Redis must be private (no public port, authentication on, TLS where it crosses hosts) and is not a store of record; lower the TTL or set `CHAT_WS_RESUME_GRACE_SECONDS=0` where answer text must not linger. `CHAT_WS_ALLOW_QUERY_TOKEN` is `false` by default since 0.5.0.
+- [ ] Error responses never contain stack traces or exception text: unhandled exceptions return the generic `500` envelope (`error.code`, `error.message`, `error.request_id`; deprecated `detail` alias kept for all of `/api/v1`, removed only in `/api/v2`) and are logged and reported server-side.
+- [x] JWT verification enabled. Evidence: `app/auth/providers/app_provider.py`, `jwt_jwks_provider.py`; `tests/test_auth_api.py`.
+- [x] Organization authorization enabled. Evidence: `tests/test_rag_isolation_f144.py`, `tests/test_security_review_c1_isolation.py`, `tests/test_qdrant_org_filter_paths.py` (`isolation` marker).
+- [x] Rate limiting enabled. Evidence: `RATE_LIMIT_ENABLED` defaults to `true`; `tests/test_rate_limit.py`, `tests/test_rate_limit_sliding_window.py`.
+- [x] Request IDs enabled. Evidence: request id middleware; `X-Request-ID` asserted in `tests/test_cors.py` and the error envelope (`tests/test_error_envelope.py`).
+- [x] CORS configured. Evidence: `tests/test_cors.py`; the allowed origins per deployment are operator configuration.
+- [x] Public API/frontend base URLs use HTTPS and do not point to loopback hosts
+      in staging or production. Evidence: settings validation, `tests/test_config.py::test_staging_accepts_https_public_urls` and the loopback refusals.
+- [x] App-auth password login does not auto-provision users in staging or
+      production. Evidence: `tests/test_config.py::test_staging_forces_app_auth_auto_provisioning_off`.
+- [x] Error responses standardized. Evidence: `tests/test_error_envelope.py`, `tests/test_chat_error_codes_registry.py`.
+- [ ] Public API credentials (0.9.0, R09-07): an API key with `documents:write` or `chat:write` can upload, ask, and read chat sessions as the member who created it (that member's sessions, web-app ones included, are visible to the key), so create integration keys from a dedicated account and revoke them when the member leaves. Service-account tokens and keys whose creator is gone are refused on upload, delete, and chat (`403 CREDENTIAL_NOT_LINKED_TO_USER`, `app/auth/credential_scopes.py`) and can only read documents (operator, 0.9.0). (deferred: operator, 1.0.0)
+- [x] Collection scopes (1.0.0, R10-01): `collections:read` and `collections:write` let API keys and service-account tokens reach the public collection operations; a key acts for its creator without an organisation role, so `admin_only` and role-shared collections stay hidden from it, and other organisations' collections answer `404`. Collection writes refuse service-account tokens and creator-less keys (`403 CREDENTIAL_NOT_LINKED_TO_USER`). Credentials now need `collections:read` for `GET /collections` and `GET /collections/{collection_id}/documents`, which checked no scope before (`tests/test_collections_api_key_scopes.py`). Evidence: `tests/test_collections_api_key_scopes.py`.
+- [x] Input validation with Pydantic. Evidence: request models under `app/domains/*/schemas`; `422` envelope in `tests/test_error_envelope.py`.
+- [x] Sentry integrated. Evidence: `app/core/sentry.py`; `tests/test_sentry.py`, `tests/test_sentry_worker.py`; the DSN is operator configuration.
+- [x] Response compression: responses of at least `HTTP_GZIP_MINIMUM_BYTES` (default 1024; `0` disables) are gzip-encoded (streamed bodies such as exports and downloads whenever the client accepts gzip), and `text/event-stream` and image/archive types are never compressed. Compression exposes BREACH-style size side channels, so never reflect a secret (CSRF token, API key) in the same compressed body as attacker-controlled input. Evidence: `tests/test_gzip_middleware.py`.
+- [x] Chat resume buffer (R05-13): every WebSocket run's events, answer text included, are kept in Redis for `CHAT_RESUME_BUFFER_TTL_SECONDS` (default 300) under `rudix:{env}:chat:resume:v1:{org}:{user}:{message_id}`. `chat.resume` builds the key from its own principal, so another user or organisation cannot read it (`resume_unavailable`), and the stored-answer fallback joins `chat_sessions` on organisation and user. Redis must be private (no public port, authentication on, TLS where it crosses hosts) and is not a store of record; lower the TTL or set `CHAT_WS_RESUME_GRACE_SECONDS=0` where answer text must not linger. The `?token=` handshake was removed in 1.0.0, so the access token never reaches a WebSocket URL. Evidence: `tests/test_chat_resume_buffer.py`, `tests/test_chat_ws_resume.py`, `tests/test_chat_resume_pg.py`.
+- [ ] With more than one API replica, `WS_CHAT_CONNECTION_LIMIT_BACKEND=redis` so `WS_CHAT_MAX_CONNECTIONS_PER_USER` holds across replicas (leases under `rudix:{env}:chat:ws:conn:v1:{org}:{user}` store only ids); `RATE_LIMIT_REDIS_FAILURE_MODE=closed` rejects new sockets (`4429`) instead of counting per replica while Redis fails, and `REDIS_CACHE_URL`, when used, points at a Redis as private as `REDIS_URL` (operator, 0.8.0) (deferred: operator, 1.0.0)
 
 ### Documents
 
-- [ ] File size limit.
-- [ ] MIME type validation.
-- [ ] Extension validation.
-- [ ] Private MinIO bucket.
-- [ ] Signed URLs only.
-- [ ] Document status lifecycle.
-- [ ] Failed processing recovery.
+- [x] File size limit. Evidence: `MAX_UPLOAD_SIZE_MB`, `413`; `tests/test_upload_validation.py`, `tests/test_documents_upload_api.py`.
+- [x] MIME type validation. Evidence: `upload_validation.py` (MIME per extension and magic bytes); `tests/test_upload_validation.py`.
+- [x] Extension validation. Evidence: `tests/test_upload_validation.py`; DOCX expansion limits since 1.0.0 in `tests/test_security_review_c1_uploads.py`.
+- [ ] Private MinIO bucket. (deferred: operator, 1.0.0)
+- [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
+- [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
+- [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
 
 ### RAG
 
-- [ ] Qdrant payload filters include organization ID.
-- [ ] Retrieval filters on the active index versions; evaluation `eval-` versions never reach production answers.
-- [ ] Pre-deploy index version check run (purge script dry run exits 0).
-- [ ] Same embedding model for chunks and queries.
-- [ ] Prompt injection warning in system prompt.
-- [ ] Citations validated.
-- [ ] Not-found behavior implemented.
-- [ ] Confidence scoring implemented.
+- [x] Qdrant payload filters include organization ID. Evidence: `tests/test_qdrant_org_filter_paths.py` inspects the filter of every search, delete, count, and reuse path for each scope shape.
+- [x] Retrieval filters on the active index versions; evaluation `eval-` versions never reach production answers. Evidence: `tests/test_index_version_isolation.py`.
+- [ ] Pre-deploy index version check run (purge script dry run exits 0). (deferred: operator, 1.0.0)
+- [x] Same embedding model for chunks and queries. Evidence: the search collection follows the active generation (`QueryRetrievalService.search_collection`); `tests/test_index_version_isolation.py`.
+- [x] Prompt injection warning in system prompt. Evidence: the untrusted-context rule is added in code (`untrusted_context.py`); `guardrails` suite, `tests/test_security_review_c1_prompt_injection.py`.
+- [x] Citations validated. Evidence: `tests/test_citation_service.py`, `tests/test_chat_citation_access.py`.
+- [x] Not-found behavior implemented. Evidence: `tests/test_chat_query_api.py` not-found cases, `accuracy_smoke` refusal accuracy.
+- [x] Confidence scoring implemented. Evidence: `tests/test_confidence_service.py`, `tests/test_confidence_service_f310.py`.
 
 ### Database
 
-- [ ] Migrations managed with Alembic.
-- [ ] Indexes created.
-- [ ] Foreign keys enforced.
-- [ ] Backups configured.
+- [x] Migrations managed with Alembic. Evidence: `tests/test_migrations.py`, `make check-revisions`.
+- [x] Indexes created. Evidence: created by the Alembic migrations; `tests/test_migration_safety.py`.
+- [x] Foreign keys enforced. Evidence: model constraints applied by the migrations; `tests/test_migrations.py`.
+- [ ] Backups configured. (deferred: operator, 1.0.0)
 - [ ] Connection pooling configured (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`;
-      `DB_PGBOUNCER_MODE=true` behind PgBouncer transaction pooling).
-- [ ] `DB_STATEMENT_TIMEOUT_MS` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` set for the API.
+      `DB_PGBOUNCER_MODE=true` behind PgBouncer transaction pooling). (deferred: operator, 1.0.0)
+- [ ] `DB_STATEMENT_TIMEOUT_MS` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` set for the API. (deferred: operator, 1.0.0)
 - [ ] `deploy/sql/provision_roles.sql` applied; `DATABASE_URL` uses `rudix_app`,
-      `DATABASE_MIGRATION_URL` the owner, `DATABASE_MAINTENANCE_URL` `rudix_maintenance`.
+      `DATABASE_MIGRATION_URL` the owner, `DATABASE_MAINTENANCE_URL` `rudix_maintenance`. (deferred: operator, 1.0.0)
 - [ ] `RLS_ENFORCEMENT=soft` and `rudix_rls_soft_denials_total` reviewed for a week before
-      `strict`.
+      `strict`. (deferred: operator, 1.0.0)
 - [ ] After the role split and the clean soft-denial week: `deploy/sql/force_rls.sql` applied as
       the migration owner (`psql -1 -v ON_ERROR_STOP=1 -f deploy/sql/force_rls.sql`), then
       `RLS_ENFORCEMENT=strict`. `FORCE ROW LEVEL SECURITY` is operator SQL, not a migration;
       rollback is `deploy/sql/unforce_rls.sql` plus `RLS_ENFORCEMENT=soft`. Re-render both files
-      with `backend/scripts/render_force_rls_sql.py` when the RLS table lists change.
-- [ ] Development and test databases run with the `strict` default (`RLS_ENFORCEMENT` unset).
+      with `backend/scripts/render_force_rls_sql.py` when the RLS table lists change. (deferred: operator, 1.0.0)
+- [x] Development and test databases run with the `strict` default (`RLS_ENFORCEMENT` unset). Evidence: the suites run under `strict` (`RLS_ENFORCEMENT=strict pytest -m "isolation or guardrails"`, `make test-postgres` with the probe role).
 - [ ] `0.6.0` chunk tenant column (R06-09): `documents.chunks.backfill_tenant` (or
       `backend/scripts/backfill_chunk_tenant.py`) finished with `remaining=0`, then
       `deploy/sql/document_chunks_not_null.sql` applied without `psql -1`. It refuses while
@@ -797,67 +1387,96 @@ never document text.
       or chunk column) plus a per-row organisation check in keyword search. Rollback:
       `deploy/sql/document_chunks_not_null_revert.sql`. Re-render both with
       `backend/scripts/render_chunk_not_null_sql.py`. With `FORCE` applied elsewhere, also
-      force it on `document_chunks`.
+      force it on `document_chunks`. (deferred: operator, 1.0.0)
 - [ ] `KEYWORD_SEARCH_TENANT_COLUMN=on` only after that step. `auto` switches only in
-      processes that start after no NULL row remains, because each process checks once.
+      processes that start after no NULL row remains, because each process checks once. (deferred: operator, 1.0.0)
+- [ ] Managed PostgreSQL with point-in-time recovery is provisioned; the provider's RPO and
+      failover behaviour are recorded in docs/28, and a point-in-time restore of a scratch
+      instance passed `backend/scripts/verify_postgres_restore.py` (operator, 0.8.0). (deferred: operator, 1.0.0)
+- [ ] `DATABASE_REPLICA_URL`, when set, uses a read-only role on the replica (never the owner
+      or a `BYPASSRLS` role); only the reporting routes listed in docs/28 read from it, and
+      `RudixDbReplicaLagHigh` and `RudixDbReplicaFallbacks` route to the on-call receiver
+      (operator, 0.8.0). (deferred: operator, 1.0.0)
+- [ ] A failover drill on staging: the replica URL failing or lagging sends reports to the
+      primary without errors, and `DATABASE_URL` and `DATABASE_REPLICA_URL` were repointed
+      after promotion (operator, 0.8.0). (deferred: operator, 1.0.0)
+- [ ] Behind a pooler: `DB_PGBOUNCER_MODE=true` (and `database.pgbouncerMode` in the chart),
+      `pool_mode = transaction`, migrations through `DATABASE_MIGRATION_URL` directly, the
+      PgBouncer image pinned by digest, and `pgbouncer.ini` pool sizes equal to the chart's
+      `pgbouncer.*` budget values (operator, 0.8.0). (deferred: operator, 1.0.0)
+- [x] `make check-migration-safety` and the CI step "Check migration safety" pass; every
+      `# migration-safety: allow=...` marker has a reason a reviewer accepted, and new
+      migrations follow expand-contract (docs/CONTRIBUTING.md) (operator, 0.8.0). Evidence: `tests/test_migration_safety.py`; reviewer acceptance of each marker stays with the operator.
 
 ### Workers
 
 - [x] Celery retries configured (`RudixTask`: autoretry with backoff and jitter for transient errors).
-- [ ] Tasks are idempotent.
+- [x] Tasks are idempotent. Evidence: `tests/test_document_reaper.py::test_stale_document_is_requeued_exactly_once`, `tests/test_outbox.py` (dedupe keys), `tests/test_agent_worker_execution.py`.
 - [x] Dead-letter or failed-job handling: terminal failures write `FailedJob` (F156); with `CELERY_QUEUE_TYPE=quorum` a message over `CELERY_DELIVERY_LIMIT` is dead-lettered and recorded as `FailedJob` (`dead_letter`, `delivery_limit_exceeded`) by `worker-default` without running it (R06-05).
 - [x] Worker health checks: every pool service pings its own node (`celery inspect ping -d <pool>@$HOSTNAME`).
 - [x] Queue monitoring: `rudix_celery_queue_depth`, `rudix_celery_queue_consumers`, `rudix_celery_queue_wait_seconds`, per-queue RabbitMQ metrics, alert group `rudix-workers` (R06-05).
-- [ ] Exactly one beat instance runs `documents.reap_stale`; `DOCUMENT_PROCESSING_STALE_SECONDS` exceeds the longest expected processing time.
-- [ ] Every Celery task binds the tenant of its `organization_id` kwarg (`RudixTask.__call__`), and document and stage tasks stop with `tenant_mismatch` before any write when the document belongs to another organisation (R06-01). Alert on `rudix_worker_tenant_mismatch_total`.
-- [ ] Workers connect as the application role (no `BYPASSRLS`); only beat tasks use `maintenance_session()` / `DATABASE_MAINTENANCE_URL`.
-- [ ] Beat runs `outbox.relay` and `documents.stage_artifacts.purge`; `outbox_messages` has no `pending` rows older than a few relay intervals and no unexplained `failed` rows (`last_error <> 'cancelled'`).
-- [ ] Workers consume `CELERY_QUEUE_DOCUMENTS_EMBEDDING` and `CELERY_QUEUE_DOCUMENTS_GRAPH` (the dev worker consumes every queue in `task_queues`).
-- [ ] `INGEST_STAGE_ARTIFACT_TTL_HOURS` is set to the shortest window the failed-job retry needs: artifacts of retryable failures are copies of document text kept until the purge.
-- [ ] Staging and production run the five pools `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` and no single `worker`; `deploy/scripts/check_compose_config.sh` passes (R06-04).
+- [ ] Exactly one beat instance runs `documents.reap_stale`; `DOCUMENT_PROCESSING_STALE_SECONDS` exceeds the longest expected processing time. (deferred: operator, 1.0.0)
+- [x] Every Celery task binds the tenant of its `organization_id` kwarg (`RudixTask.__call__`), and document and stage tasks stop with `tenant_mismatch` before any write when the document belongs to another organisation (R06-01). Alert on `rudix_worker_tenant_mismatch_total`. Evidence: `tests/test_worker_tenant_binding.py`.
+- [ ] Workers connect as the application role (no `BYPASSRLS`); only beat tasks use `maintenance_session()` / `DATABASE_MAINTENANCE_URL`. (deferred: operator, 1.0.0)
+- [ ] Beat runs `outbox.relay` and `documents.stage_artifacts.purge`; `outbox_messages` has no `pending` rows older than a few relay intervals and no unexplained `failed` rows (`last_error <> 'cancelled'`). (deferred: operator, 1.0.0)
+- [ ] Workers consume `CELERY_QUEUE_DOCUMENTS_EMBEDDING` and `CELERY_QUEUE_DOCUMENTS_GRAPH` (the dev worker consumes every queue in `task_queues`). (deferred: operator, 1.0.0)
+- [ ] `INGEST_STAGE_ARTIFACT_TTL_HOURS` is set to the shortest window the failed-job retry needs: artifacts of retryable failures are copies of document text kept until the purge. (deferred: operator, 1.0.0)
+- [ ] Staging and production run the five pools `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` and no single `worker`; `deploy/scripts/check_compose_config.sh` passes (R06-04). (deferred: operator, 1.0.0)
 - [x] Every task has a soft and a hard time limit (`CELERY_TASK_TIME_LIMITS`, defaults otherwise); a time-limited task records `FailedJob` with `task_soft_time_limit` / `task_time_limit` and fails its document with the same code (R06-03).
-- [ ] RabbitMQ runs with `infra/rabbitmq/rabbitmq.conf` (`consumer_timeout = 1800000`) and `CELERY_BROKER_CONSUMER_TIMEOUT_SECONDS` equals it; workers refuse to start in staging and production when a hard limit is not below it. Confirm on the host with `rabbitmq-diagnostics environment | grep consumer_timeout`.
-- [ ] `CELERY_WORKER_MAX_TASKS_PER_CHILD` (default 200) and, for `worker-ingest`, `CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB` are set below the container memory limit divided by concurrency.
-- [ ] Only `worker-default` sets `WORKER_CONSUME_DEAD_LETTER=true`. Dead-letter messages are read raw and never executed; a message without an `organization_id` kwarg is acked and logged, never shown to a tenant.
-- [ ] The quorum cut-over (docs/27) used new queue names and drained the old classic queues; no classic queue name is reused with `CELERY_QUEUE_TYPE=quorum`.
-- [ ] `scripts/vector_index.py` (adopt, build, swap, rollback, drop-retired) is a cross-tenant operator command: only operators run it, with `DATABASE_MAINTENANCE_URL` for the document walk; the build binds each document's tenant before writing generation rows and usage events. `GET /admin/vector-index/status` returns the caller's organisation's progress only (R06-08).
-- [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review.
+- [ ] RabbitMQ runs with `infra/rabbitmq/rabbitmq.conf` (`consumer_timeout = 1800000`) and `CELERY_BROKER_CONSUMER_TIMEOUT_SECONDS` equals it; workers refuse to start in staging and production when a hard limit is not below it. Confirm on the host with `rabbitmq-diagnostics environment | grep consumer_timeout`. (deferred: operator, 1.0.0)
+- [ ] `CELERY_WORKER_MAX_TASKS_PER_CHILD` (default 200) and, for `worker-ingest`, `CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB` are set below the container memory limit divided by concurrency. (deferred: operator, 1.0.0)
+- [ ] Only `worker-default` sets `WORKER_CONSUME_DEAD_LETTER=true`. Dead-letter messages are read raw and never executed; a message without an `organization_id` kwarg is acked and logged, never shown to a tenant. (deferred: operator, 1.0.0)
+- [ ] The quorum cut-over (docs/27) used new queue names and drained the old classic queues; no classic queue name is reused with `CELERY_QUEUE_TYPE=quorum`. (deferred: operator, 1.0.0)
+- [ ] `scripts/vector_index.py` (adopt, build, swap, rollback, drop-retired) is a cross-tenant operator command: only operators run it, with `DATABASE_MAINTENANCE_URL` for the document walk; the build binds each document's tenant before writing generation rows and usage events. `GET /admin/vector-index/status` returns the caller's organisation's progress only (R06-08). (deferred: operator, 1.0.0)
+- [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review. (deferred: operator, 1.0.0)
 
 ### Observability
 
-- [ ] Structured logs.
-- [ ] Sentry errors.
-- [ ] Latency metrics.
-- [ ] Token/cost metrics.
-- [ ] Evaluation metrics.
-- [ ] Alerts for failed jobs.
-- [ ] Connector health endpoint for provider-specific sync and retry patterns.
-- [ ] Connector rollout stage documented and included in deployment runbooks.
-- [ ] Prometheus `/metrics` endpoints (when enabled) use normalized route templates and low-cardinality labels only (never `user_id`, `document_id`, `chunk_id`, `request_id`, prompts, or secrets).
-- [ ] Prometheus, exporter ports, and `/metrics` are restricted to internal networks or bearer token authentication (`METRICS_REQUIRE_AUTH=true`), and Grafana disables anonymous access (`GF_AUTH_ANONYMOUS_ENABLED=false`).
+- [x] Structured logs with request IDs and masked secrets: `backend/tests/test_logging.py`.
+- [x] Sentry errors, redacted: `backend/tests/test_sentry.py` and `backend/tests/test_sentry_worker.py`.
+- [x] Latency metrics with normalized routes: `backend/tests/test_prometheus_metrics.py::test_http_request_metrics_normalizes_routes`.
+- [x] Token and cost metrics (`rudix_llm_tokens_total`): `backend/tests/test_prometheus_rules.py::test_exported_series_include_known_families`.
+- [x] Evaluation metrics: `backend/tests/test_evaluation_metrics_service.py`.
+- [x] Alerts for failed jobs (`RudixDocumentIndexingFailureRateHigh`, `RudixDeadLetterQueueNotEmpty`; rule expressions checked against exported series by `backend/tests/test_prometheus_rules.py`) and the failed-job dashboard: `backend/tests/test_admin_failed_jobs_api.py`.
+- [x] Connector health endpoint for provider-specific sync and retry patterns: `backend/tests/test_connector_platform_f250.py::test_connector_platform_health_reports_provider_metrics`.
+- [x] Connector rollout stage documented in the connector runbook (`docs/17`, "Rollout Controls"; `CONNECTOR_ROLLOUT_STAGE`): `backend/tests/test_connector_platform_f250.py::test_connector_platform_health_marks_disabled_rollout`.
+- [x] Prometheus `/metrics` endpoints (when enabled; `backend/tests/test_prometheus_metrics.py::test_no_sensitive_or_high_cardinality_labels_in_metrics`) use normalized route templates and low-cardinality labels only (never `user_id`, `document_id`, `chunk_id`, `request_id`, prompts, or secrets).
+- [ ] `/metrics` requires the bearer token when `METRICS_REQUIRE_AUTH=true` (`backend/tests/test_prometheus_metrics.py::test_metrics_require_auth`), and the deploy overlay publishes no Prometheus, Alertmanager, or exporter port and requires a Grafana admin password (`backend/tests/test_observability_deploy_config.py::test_compose_deploy_overlay_hides_ports_and_requires_grafana_password`). Network restriction and `GF_AUTH_ANONYMOUS_ENABLED=false` in the running environment: (deferred: operator, 1.0.0 tag).
+- [ ] Worker metrics on port 9808 and the API `/metrics` both run with `METRICS_REQUIRE_AUTH=true` and a `METRICS_BEARER_TOKEN` from the secret store; Prometheus reads the same token from `infra/observability/secrets/metrics_token` (Compose, `prometheus.deploy.yml`) or the chart Secret (ServiceMonitor), and no `metrics.auth_disabled` warning appears in the API or worker startup logs (deferred: operator, 1.0.0 tag).
+- [ ] Alertmanager uses `alertmanager.deploy.yml`, whose on-call webhook URLs are read from operator-created files (`oncall_pager_url`, `oncall_ticket_url`, mode 0600, git-ignored `infra/observability/secrets/`); no receiver URL or credential is committed, and a synthetic critical alert reaches the pager (deferred: operator, 1.0.0 tag); the routing by severity is covered by `backend/tests/test_observability_deploy_config.py::test_deploy_alertmanager_routes_by_severity_to_file_receivers`.
+- [ ] Grafana is not public: with `docker-compose.deploy.yml` it listens on `127.0.0.1` only behind an SSH tunnel or an authenticated proxy, `GRAFANA_ADMIN_PASSWORD` is set (no default), anonymous access and sign-up stay off, and Prometheus, Alertmanager, and the exporters publish no host port (deferred: operator, 1.0.0 tag).
 
 ### Agent tools
 
-- [ ] Agent tool role checks enforced.
-- [ ] Agent tool organization isolation enforced.
-- [ ] Side-effect tools require idempotency keys.
-- [ ] Tool input/output budgets enforced.
-- [ ] Tool output/error redaction enabled.
-- [ ] MCP adapter path uses the same policy gates as API.
+- [x] Agent tool role checks enforced. Evidence: `tests/test_agent_tool_contracts.py`, `tests/test_security_review_c1_agent_tools.py`.
+- [x] Agent tool organization isolation enforced. Evidence: `tests/test_document_intelligence_tools.py::test_document_intelligence_org_isolation`; per-document policy since 1.0.0 in `tests/test_security_review_c1_isolation.py`.
+- [x] Side-effect tools require idempotency keys. Evidence: `tests/test_security_review_c1_agent_tools.py::test_default_side_effect_tools_need_idempotency_and_stay_off_mcp`.
+- [x] Tool input/output budgets enforced. Evidence: `tests/test_agent_tool_contracts.py::test_budget_validation_failure`; the input budget measures the raw arguments since 1.0.0 (`tests/test_security_review_c1_agent_tools.py`).
+- [x] Tool output/error redaction enabled. Evidence: `tests/test_agent_tool_contracts.py::test_safe_error_result_redacts_sensitive_data`, `tests/test_document_intelligence_tools.py::test_document_intelligence_safe_error_redaction`.
+- [x] MCP adapter path uses the same policy gates as API. Evidence: MCP runs the executor with `surface=mcp` (`app/mcp/server.py`, `resource_runtime.py`) and exposes read-only tools only (`test_mcp_bindings_expose_read_only_tools_only`).
 
 ### Deployment
 
-- [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH`.
-- [ ] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`.
-- [ ] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled.
-- [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname`.
-- [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy.
-- [ ] Deploy steps pass secrets through `env:` blocks, never inline in `run:` strings; check scripts print key names only.
-- [ ] `STAGING_SSH_KNOWN_HOSTS` / `PRODUCTION_SSH_KNOWN_HOSTS` hold the verified host keys; deploy scripts use `StrictHostKeyChecking=yes` (`deploy/scripts/ssh_common.sh`) and Terraform pins `host_key`.
-- [ ] Terraform state is remote (`TF_STATE_*` secrets), in a versioned, encrypted bucket with access limited to the deploy credentials.
-- [ ] Production deploys only from a `vX.Y.Z` tag on `main` whose `api`/`worker` digests passed staging; `cosign verify` passes for all three images.
-- [ ] `Secret scan`, `Backend dependency audit`, `Frontend dependency audit`, `Filesystem vulnerability scan`, and `Image scan` are required checks on `main`.
-- [ ] Rollback uses `deploy/scripts/rollback.sh <environment> <version>` and never downgrades the database automatically.
+- [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH` (deferred: operator, 1.0.0 tag).
+- [x] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [x] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled. Proven by `backend/tests/test_config.py::test_deployed_env_rejects_loopback_clamav_host` (the backend side); the host-port rule: `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443`.
+- [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname` (deferred: operator, 1.0.0 tag).
+- [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy (deferred: operator, 1.0.0 tag).
+- [ ] Deploy steps pass secrets through `env:` blocks, never inline in `run:` strings; check scripts print key names only (deferred: operator, 1.0.0 tag).
+- [ ] `STAGING_SSH_KNOWN_HOSTS` / `PRODUCTION_SSH_KNOWN_HOSTS` hold the verified host keys; deploy scripts use `StrictHostKeyChecking=yes` (`deploy/scripts/ssh_common.sh`) and Terraform pins `host_key` (deferred: operator, 1.0.0 tag).
+- [ ] Terraform state is remote (`TF_STATE_*` secrets), in a versioned, encrypted bucket with access limited to the deploy credentials (deferred: operator, 1.0.0 tag).
+- [ ] Production deploys only from a `vX.Y.Z` tag on `main` whose `api`/`worker` digests passed staging; `cosign verify` passes for all three images (deferred: operator, 1.0.0 tag).
+- [ ] `Secret scan`, `Backend dependency audit`, `Frontend dependency audit`, `Filesystem vulnerability scan`, and `Image scan` are required checks on `main` (deferred: operator, 1.0.0 tag).
+- [ ] Rollback uses `deploy/scripts/rollback.sh <environment> <version>` and never downgrades the database automatically (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: `networkPolicy.ingressControllerNamespaceSelector` names the real ingress controller namespace, the default-deny policy is in place, and in-cluster data stores (if any) are listed in `networkPolicy.dataStores` so only Rudix application pods reach them. Default deny and the ingress path: `backend/tests/test_helm_chart_networkpolicy.py`; the real namespace name is an operator input (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: `connectionBudget.maxDatabaseConnections` is set from the database's (or pooler's) connection limit, so a scale-out cannot exhaust PostgreSQL connections (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: the `DATABASE_MIGRATION_URL` key exists in the existing Secret (schema owner) for the migrate hook Job; the application role in `DATABASE_URL` cannot alter the schema (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: releases are installed by image digest (`image.<name>.digest`), roll back with `helm rollback` (which never runs migrations or downgrades the database), and a deploy under load plus an API replica kill show zero failed requests on staging (deferred: operator, 1.0.0 tag).
+- [ ] Kubernetes: when `autoscaling.mode=keda`, KEDA is installed and `autoscaling.prometheus.serverAddress` points at a Prometheus that scrapes the API and worker metrics (deferred: operator, 1.0.0 tag).
+- Kubernetes (D1, 0.9.0): the frontend Deployment reads only its own ConfigMap and, when set, `frontend.existingSecret`; it no longer receives the backend Secret (`secrets.existingSecret`) or the backend ConfigMap. A separate MCP host (`ingress.mcp.host` different from `ingress.api.host`) needs `ingress.mcp.tlsSecretName`; the render fails instead of reusing the API certificate. PgBouncer may reach only `networkPolicy.dataStores` entries with `kind: postgres`.
+- [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (deferred: operator, 1.0.0 tag).
+- [ ] Staging and production env files hold `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` while `AUTH_MFA_ENABLED` is true (the default); the API refuses to start otherwise, and `deploy/scripts/check_deploy_env.sh` reports it before the rollout, as an error for production and a warning for staging (`tests/test_check_deploy_env_mfa.py`) (operator, 1.0.0).
+- [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (deferred: operator, 1.0.0 tag).
 
 ## Threat model diagram
 
@@ -887,3 +1506,23 @@ flowchart TD
     Authz --> Safe
     RateLimit --> Safe
 ```
+
+Each control in the diagram and the test that proves it (1.0.0 pass; the external penetration
+test of the same threats is `(deferred: operator, 1.0.0 tag)`):
+
+- [x] File validation: `backend/tests/test_upload_validation.py` and
+  `backend/tests/test_security_review_c1_uploads.py`.
+- [x] Malware scan (optional, fail-closed policy for connector files too):
+  `backend/tests/test_security_review_c1_uploads.py` and `backend/tests/test_clamav_client.py`.
+- [x] Prompt injection defence: `backend/tests/test_guardrails_f145.py`,
+  `backend/tests/test_context_injection_scan.py`, and
+  `backend/tests/test_security_review_c1_prompt_injection.py`.
+- [x] Citation validation: `backend/tests/test_chat_citation_access.py` and
+  `backend/tests/test_citation_service.py`.
+- [x] Token verification: `backend/tests/test_auth_provider.py`.
+- [x] Organization authorization and tenant isolation: `backend/tests/test_rag_isolation_f144.py`,
+  `backend/tests/test_tenant_isolation_f336.py`, and
+  `backend/tests/test_security_review_c1_isolation.py` (PostgreSQL:
+  `backend/tests/test_security_review_c1_isolation_pg.py`).
+- [x] Redis rate limiting: `backend/tests/test_rate_limit.py` and
+  `backend/tests/test_rate_limit_sliding_window.py`.

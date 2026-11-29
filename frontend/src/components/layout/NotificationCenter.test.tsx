@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationCenter } from "@/components/layout/NotificationCenter";
 import faMessages from "@/i18n/messages/fa.json";
+import * as emailApi from "@/lib/api/admin-email";
 import * as notifApi from "@/lib/api/notification-center";
 import type { NotificationListResponse } from "@/lib/api/notification-center";
 
@@ -27,6 +28,27 @@ vi.mock("@/lib/api/notification-center", async (importOriginal) => {
     markAllNotificationsRead: vi.fn(),
   };
 });
+
+vi.mock("@/lib/api/admin-email", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/lib/api/admin-email")>();
+  return {
+    ...original,
+    getMyNotificationPreferences: vi.fn(),
+    updateMyNotificationPreference: vi.fn(),
+  };
+});
+
+function buildPreferences(): emailApi.NotificationPreferences {
+  return {
+    items: [
+      { event_type: "upload_indexed", email_enabled: true, mandatory: false },
+      { event_type: "upload_failed", email_enabled: false, mandatory: false },
+      { event_type: "security_alert", email_enabled: true, mandatory: true },
+      { event_type: "future_category", email_enabled: true, mandatory: false },
+    ],
+  };
+}
 
 function buildNotification(
   overrides: Partial<notifApi.NotificationResponse> = {},
@@ -97,7 +119,7 @@ describe("NotificationCenter", () => {
 
     expect(t("title")).toBe("اعلان‌ها");
     expect(t("markAllRead")).toContain("همه");
-    expect(t("events.security_warning")).toBe("هشدار امنیتی");
+    expect(t("emailEvents.security_alert")).toBe("هشدارهای امنیتی");
     expect(t("empty")).toContain("هنوز اعلانی");
   });
 
@@ -296,46 +318,115 @@ describe("NotificationCenter", () => {
     });
   });
 
-  describe("preferences placeholder", () => {
-    it("opens preferences panel when settings button is clicked", async () => {
+  describe("email preferences", () => {
+    async function openPreferences() {
       vi.mocked(notifApi.listNotifications).mockResolvedValue(
         buildResponse([]),
       );
-
       const user = userEvent.setup();
       renderCenter();
-
       await screen.findByText(/all caught up/);
       await user.click(
         screen.getByRole("button", { name: "Notification preferences" }),
       );
+      return user;
+    }
 
-      expect(screen.getByText("Notification preferences")).toBeInTheDocument();
+    it("shows per-category preferences from the API with mandatory types locked", async () => {
+      vi.mocked(emailApi.getMyNotificationPreferences).mockResolvedValue(
+        buildPreferences(),
+      );
+      await openPreferences();
+
+      const indexed = await screen.findByRole("checkbox", {
+        name: /Upload indexed/,
+      });
+      expect(indexed).toBeChecked();
+      expect(indexed).toBeEnabled();
       expect(
-        screen.getByText(/Per-category preferences are coming soon/),
+        screen.getByRole("checkbox", { name: /Upload failed/ }),
+      ).not.toBeChecked();
+      const security = screen.getByRole("checkbox", {
+        name: /Security alerts/,
+      });
+      expect(security).toBeDisabled();
+      expect(security).toBeChecked();
+      expect(screen.getByText(/always sent/)).toBeInTheDocument();
+      // An unknown server category is still listed, under "Other".
+      expect(screen.getByText("future_category")).toBeInTheDocument();
+      expect(screen.getByText("Other")).toBeInTheDocument();
+      expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+    });
+
+    it("saves a toggled preference", async () => {
+      vi.mocked(emailApi.getMyNotificationPreferences).mockResolvedValue(
+        buildPreferences(),
+      );
+      vi.mocked(emailApi.updateMyNotificationPreference).mockResolvedValue({
+        event_type: "upload_failed",
+        email_enabled: true,
+        mandatory: false,
+      });
+      const user = await openPreferences();
+
+      const failed = await screen.findByRole("checkbox", {
+        name: /Upload failed/,
+      });
+      await user.click(failed);
+
+      await waitFor(() => {
+        expect(emailApi.updateMyNotificationPreference).toHaveBeenCalledWith(
+          "upload_failed",
+          true,
+        );
+      });
+      await waitFor(() => expect(failed).toBeChecked());
+    });
+
+    it("shows an error when saving fails", async () => {
+      vi.mocked(emailApi.getMyNotificationPreferences).mockResolvedValue(
+        buildPreferences(),
+      );
+      vi.mocked(emailApi.updateMyNotificationPreference).mockRejectedValue(
+        new Error("nope"),
+      );
+      const user = await openPreferences();
+      await user.click(
+        await screen.findByRole("checkbox", { name: /Upload indexed/ }),
+      );
+      expect(await screen.findByText(/could not be saved/)).toBeInTheDocument();
+    });
+
+    it("shows loading then an error with retry when preferences fail to load", async () => {
+      vi.mocked(emailApi.getMyNotificationPreferences)
+        .mockRejectedValueOnce(new Error("down"))
+        .mockResolvedValueOnce(buildPreferences());
+      const user = await openPreferences();
+
+      expect(
+        await screen.findByText("Preferences could not be loaded."),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      expect(
+        await screen.findByRole("checkbox", { name: /Upload indexed/ }),
       ).toBeInTheDocument();
     });
 
     it("closes preferences panel when close button is clicked", async () => {
-      vi.mocked(notifApi.listNotifications).mockResolvedValue(
-        buildResponse([]),
+      vi.mocked(emailApi.getMyNotificationPreferences).mockResolvedValue(
+        buildPreferences(),
       );
-
-      const user = userEvent.setup();
-      renderCenter();
-
-      await screen.findByText(/all caught up/);
-      await user.click(
-        screen.getByRole("button", { name: "Notification preferences" }),
-      );
-      expect(screen.getByText("Notification preferences")).toBeInTheDocument();
+      const user = await openPreferences();
+      expect(
+        await screen.findByRole("checkbox", { name: /Upload indexed/ }),
+      ).toBeInTheDocument();
 
       await user.click(
         screen.getByRole("button", { name: "Close preferences" }),
       );
       await waitFor(() => {
         expect(
-          screen.queryByText("Per-category preferences are coming soon"),
+          screen.queryByRole("checkbox", { name: /Upload indexed/ }),
         ).not.toBeInTheDocument();
       });
     });

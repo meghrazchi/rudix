@@ -1,5 +1,8 @@
 """Scenario ``upload_ingest``: upload a generated TXT file and wait until it is indexed.
 
+With ``RUDIX_LOAD_INGEST_FILE`` (a PDF, or a directory of files, cycled) it uploads those
+files instead; the ``target`` profile uses a 50-page PDF there (R10-03).
+
 The ingest duration (upload accepted to ``indexed``) is reported as a custom event with
 request type ``INGEST``. Any non-``indexed`` terminal status, or no terminal status within
 ``RUDIX_LOAD_INGEST_TIMEOUT_SECONDS``, is recorded as a failure.
@@ -7,19 +10,22 @@ request type ``INGEST``. Any non-``indexed`` terminal status, or no terminal sta
 
 from __future__ import annotations
 
+import itertools
 import time
 import uuid
 
 from locust import task
 
 from common.auth import CONFIG, AuthenticatedUser
-from common.config import API_PREFIX
+from common.config import API_PREFIX, ingest_files, upload_payload
 from common.events import ScenarioFailure, fire
 
 UPLOAD_PATH = f"{API_PREFIX}/documents/upload"
 STATUS_NAME = f"GET {API_PREFIX}/documents/{{document_id}}/status"
 POLL_INTERVAL_SECONDS = 2.0
 SUCCESS_STATUS = "indexed"
+INGEST_FILES = ingest_files(CONFIG.ingest_file)
+_UPLOADS = itertools.count()
 FAILURE_STATUSES = frozenset(
     {
         "failed",
@@ -51,7 +57,10 @@ class UploadIngestUser(AuthenticatedUser):
     @task
     def upload_and_wait(self) -> None:
         marker = uuid.uuid4().hex
-        files = {"file": (f"load-{marker}.txt", build_document(marker), "text/plain")}
+        if INGEST_FILES:
+            files = {"file": upload_payload(INGEST_FILES, next(_UPLOADS), marker)}
+        else:
+            files = {"file": (f"load-{marker}.txt", build_document(marker), "text/plain")}
         started = time.perf_counter()
         with self.client.post(
             UPLOAD_PATH,

@@ -52,6 +52,25 @@ export type AppNavigationItem = AppRouteMeta & {
   disabledReason: Exclude<RouteAccessReason, null> | null;
 };
 
+// Roles mirror backend ROLE_PERMISSIONS (backend/app/models/permissions.py).
+// Reviewer and developer hold every viewer permission (documents, collections,
+// graph, chat, agents, evaluations), so they reach the same workspace routes.
+// security_admin and billing_admin hold no workspace permission and only reach
+// their own profile; owner/admin-only routes stay owner/admin-only.
+const WORKSPACE_ROLES: AppRole[] = [
+  "owner",
+  "admin",
+  "member",
+  "viewer",
+  "reviewer",
+  "developer",
+];
+const ALL_ROLES: AppRole[] = [
+  ...WORKSPACE_ROLES,
+  "security_admin",
+  "billing_admin",
+];
+
 export const APP_ROUTES: AppRouteMeta[] = [
   {
     key: "dashboard",
@@ -60,7 +79,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Overview and system performance",
     matchPrefixes: ["/dashboard"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
   },
   {
     key: "documents",
@@ -69,7 +88,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Manage and monitor uploaded documents",
     matchPrefixes: ["/documents"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "documents:view",
   },
   {
@@ -79,7 +98,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Organize documents into knowledge bases by topic or team",
     matchPrefixes: ["/collections"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "collections:view",
   },
   {
@@ -90,7 +109,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
       "Search entities, relationships, and evidence-backed provenance",
     matchPrefixes: ["/graph"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "graph:view",
   },
   {
@@ -100,7 +119,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Ask questions against indexed documents",
     matchPrefixes: ["/chat"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "chat:use",
   },
   {
@@ -110,7 +129,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Run agentic tasks, inspect plans, tool calls, and answers",
     matchPrefixes: ["/workspace/agent"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "agents:use",
   },
   {
@@ -120,7 +139,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Track and compare evaluation runs",
     matchPrefixes: ["/evaluations"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     requiredPermission: "evaluations:view",
   },
   {
@@ -139,7 +158,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Inspect processing and query pipeline internals",
     matchPrefixes: ["/rag-pipeline", "/pipeline-explorer"],
     requiresOrganization: true,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: WORKSPACE_ROLES,
     hideInNav: true,
   },
   {
@@ -158,7 +177,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     description: "Account identity, avatar, preferences, and account actions",
     matchPrefixes: ["/user"],
     requiresOrganization: false,
-    allowedRoles: ["owner", "admin", "member", "viewer"],
+    allowedRoles: ALL_ROLES,
     hideInNav: true,
   },
   {
@@ -187,7 +206,7 @@ function normalizePathname(pathname: string): string {
   if (!pathname) {
     return "/";
   }
-  const withoutQuery = pathname.split("?")[0] ?? pathname;
+  const withoutQuery = pathname.split("?")[0];
   return withoutQuery.replace(/\/+$/, "") || "/";
 }
 

@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth.dependencies import require_permission
+from app.auth.foreign_identity import refuse_foreign_password_set
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.passwords import PasswordHashConfig, build_password_hasher, hash_password
+from app.auth.step_up import require_step_up
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.session import get_db_session
@@ -439,7 +441,11 @@ async def invite_team_member(
     return InviteTeamMemberResponse(member=_to_member_response(member), invited=invited)
 
 
-@router.patch("/members/{member_id}/role", response_model=TeamMemberResponse)
+@router.patch(
+    "/members/{member_id}/role",
+    response_model=TeamMemberResponse,
+    dependencies=[Depends(require_step_up("team.member.role_update"))],
+)
 async def update_team_member_role(
     request: Request,
     member_id: str,
@@ -658,6 +664,15 @@ async def set_member_password(
     user = member.user
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User record not found")
+    # 1.0.0 (B2-13): the password is global; only the identity's home organisation may set it.
+    await refuse_foreign_password_set(
+        db_session,
+        user=user,
+        organization_id=organization_id,
+        actor_user_id=actor_user_id,
+        member_id=member.id,
+        request_id=request_id,
+    )
 
     user.hashed_password = hash_password(payload.password, _password_hasher)
     user.password_state = "active"

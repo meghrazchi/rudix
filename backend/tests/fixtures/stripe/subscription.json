@@ -1,0 +1,43 @@
+{
+  "id": "sub_1PfakeSubscription",
+  "object": "subscription",
+  "billing_cycle_anchor": 1767225600,
+  "cancel_at": null,
+  "cancel_at_period_end": false,
+  "canceled_at": null,
+  "collection_method": "charge_automatically",
+  "created": 1767225600,
+  "currency": "usd",
+  "current_period_end": 1769904000,
+  "current_period_start": 1767225600,
+  "customer": "cus_PfakeCustomer",
+  "items": {
+    "object": "list",
+    "data": [
+      {
+        "id": "si_PfakeItem",
+        "object": "subscription_item",
+        "created": 1767225600,
+        "metadata": {},
+        "price": {
+          "id": "price_team_month",
+          "object": "price",
+          "active": true,
+          "currency": "usd",
+          "product": "prod_PfakeTeam",
+          "recurring": {"interval": "month", "interval_count": 1, "usage_type": "licensed"},
+          "type": "recurring",
+          "unit_amount": 4900
+        },
+        "quantity": 1,
+        "subscription": "sub_1PfakeSubscription"
+      }
+    ],
+    "has_more": false,
+    "url": "/v1/subscription_items?subscription=sub_1PfakeSubscription"
+  },
+  "latest_invoice": "in_PfakeInvoice",
+  "livemode": false,
+  "metadata": {"organization_id": "{{organization_id}}", "plan_key": "team"},
+  "status": "active"
+}

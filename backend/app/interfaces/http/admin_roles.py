@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -99,7 +100,12 @@ async def list_roles(
     )
 
 
-@router.post("", response_model=CustomRoleResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=CustomRoleResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_step_up("custom_role.create"))],
+)
 async def create_custom_role(
     request: Request,
     payload: CreateCustomRoleRequest,
@@ -183,7 +189,11 @@ async def get_custom_role(
     return roles_service.to_custom_role_response(role)
 
 
-@router.patch("/{role_id}", response_model=CustomRoleResponse)
+@router.patch(
+    "/{role_id}",
+    response_model=CustomRoleResponse,
+    dependencies=[Depends(require_step_up("custom_role.update"))],
+)
 async def update_custom_role(
     request: Request,
     role_id: str,
@@ -253,7 +263,11 @@ async def update_custom_role(
     return roles_service.to_custom_role_response(role)
 
 
-@router.delete("/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{role_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_step_up("custom_role.delete"))],
+)
 async def delete_custom_role(
     request: Request,
     role_id: str,

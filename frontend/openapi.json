@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AI Document Q&A Assistant API",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -85,7 +85,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthSessionResponse"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthSessionResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AuthMfaChallengeResponse"
+                    }
+                  ],
+                  "title": "Response Login Api V1 Auth Login Post"
                 }
               }
             }
@@ -298,199 +306,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/AuthEffectivePermissionsResponse"
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/discover": {
-      "post": {
-        "tags": ["auth"],
-        "summary": "Sso Discover",
-        "description": "Return SSO redirect URL for a given email address, or indicate no SSO is configured.",
-        "operationId": "sso_discover_api_v1_auth_sso_discover_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SSODiscoverRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SSODiscoverResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/initiate": {
-      "get": {
-        "tags": ["auth"],
-        "summary": "Sso Initiate",
-        "description": "Redirect user to the IdP for authentication.",
-        "operationId": "sso_initiate_api_v1_auth_sso__organization_id__initiate_get",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          },
-          {
-            "name": "next",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "/dashboard",
-              "title": "Next"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/callback": {
-      "post": {
-        "tags": ["auth"],
-        "summary": "Sso Callback",
-        "description": "Accept a SAML Response POST from the IdP, validate, provision user, and issue tokens.\nRelayState carries the post-login redirect path encoded as base64.",
-        "operationId": "sso_callback_api_v1_auth_sso__organization_id__callback_post",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/sso/{organization_id}/metadata": {
-      "get": {
-        "tags": ["auth"],
-        "summary": "Sso Sp Metadata",
-        "description": "Return SP SAML metadata XML for the given organization.",
-        "operationId": "sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Organization Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/scim/v2/ServiceProviderConfig": {
-      "get": {
-        "tags": ["scim"],
-        "summary": "Service Provider Config",
-        "operationId": "service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
               }
             }
           }
@@ -749,7 +564,7 @@
       "patch": {
         "tags": ["scim"],
         "summary": "Patch User",
-        "description": "Handle SCIM PATCH \u2014 supports active toggle and displayName updates.",
+        "description": "RFC 7644 PATCH: add, replace, remove on the supported User paths.",
         "operationId": "patch_user_api_v1_scim_v2_Users__scim_id__patch",
         "parameters": [
           {
@@ -812,7 +627,7 @@
       "delete": {
         "tags": ["scim"],
         "summary": "Delete User",
-        "description": "SCIM DELETE \u2014 deactivates user and removes org membership.",
+        "description": "SCIM DELETE: deactivates the user, removes the membership, revokes sessions.",
         "operationId": "delete_user_api_v1_scim_v2_Users__scim_id__delete",
         "parameters": [
           {
@@ -1140,9 +955,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Shared Agent Trace Api V1 Agent Traces Shared  Token  Get"
+                  "$ref": "#/components/schemas/AgentTraceResponse"
                 }
               }
             }
@@ -1218,6 +1031,911 @@
         }
       }
     },
+    "/api/v1/telemetry/web-vitals": {
+      "post": {
+        "tags": ["telemetry"],
+        "summary": "Receive browser Web Vitals samples",
+        "operationId": "ingest_web_vitals_api_v1_telemetry_web_vitals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebVitalsBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Ingest is disabled (WEB_VITALS_INGEST_ENABLED=false)."
+          },
+          "429": {
+            "description": "Per-client rate limit exceeded."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Forgot Password",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Resend Verification",
+        "operationId": "resend_verification_api_v1_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Reset Password",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPolicyErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": ["auth-account"],
+        "summary": "Verify Email",
+        "operationId": "verify_email_api_v1_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTokenErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Verify Challenge",
+        "operationId": "verify_challenge_api_v1_auth_mfa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/enrolment/start": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Start Login Enrolment",
+        "operationId": "start_login_enrolment_api_v1_auth_mfa_enrolment_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaEnrolmentStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnrollResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/enrolment/confirm": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Confirm Login Enrolment",
+        "operationId": "confirm_login_enrolment_api_v1_auth_mfa_enrolment_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaEnrolmentConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnrolmentCompleteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/discover": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Sso Discover",
+        "description": "Return SSO redirect URL for a given email address, or indicate no SSO is configured.",
+        "operationId": "sso_discover_api_v1_auth_sso_discover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SSODiscoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SSODiscoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/initiate": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Sso Initiate",
+        "description": "Redirect the user to the IdP; the AuthnRequest ID is stored for ``InResponseTo``.\n\n1.0.0 (B1): limited per client IP before the configuration lookup and per organisation\nbefore the ``saml_request`` token is written, so a flood answers 429 without writes.",
+        "operationId": "sso_initiate_api_v1_auth_sso__organization_id__initiate_get",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          },
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "/dashboard",
+              "title": "Next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/callback": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Sso Callback",
+        "description": "Accept a SAML Response POST from the IdP, validate it, and open an SSO session.\n\nBrowsers (form POST) are redirected to the frontend callback page, which reads the\nsession through the refresh cookie; API clients get the session as JSON.",
+        "operationId": "sso_callback_api_v1_auth_sso__organization_id__callback_post",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_sso_callback_api_v1_auth_sso__organization_id__callback_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sso/{organization_id}/metadata": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Sso Sp Metadata",
+        "description": "Return SP SAML metadata XML for the given organization.",
+        "operationId": "sso_sp_metadata_api_v1_auth_sso__organization_id__metadata_get",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ServiceProviderConfig": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Service Provider Config",
+        "operationId": "service_provider_config_api_v1_scim_v2_ServiceProviderConfig_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ResourceTypes": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Resource Types",
+        "operationId": "resource_types_api_v1_scim_v2_ResourceTypes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/ResourceTypes/{resource_type}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Resource Type",
+        "operationId": "resource_type_api_v1_scim_v2_ResourceTypes__resource_type__get",
+        "parameters": [
+          {
+            "name": "resource_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Schemas": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Schemas",
+        "operationId": "schemas_api_v1_scim_v2_Schemas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Schemas/{schema_id}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Schema",
+        "operationId": "schema_api_v1_scim_v2_Schemas__schema_id__get",
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schema Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Groups": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "List Groups",
+        "operationId": "list_groups_api_v1_scim_v2_Groups_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scim/v2/Groups/{group_id}": {
+      "get": {
+        "tags": ["scim"],
+        "summary": "Get Group",
+        "operationId": "get_group_api_v1_scim_v2_Groups__group_id__get",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/webhooks/{provider}": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Receive a signed payment provider event",
+        "operationId": "receive_billing_webhook_api_v1_billing_webhooks__provider__post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingWebhookAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_signature, stale_timestamp, or invalid_payload."
+          },
+          "404": {
+            "description": "The provider is not the configured one."
+          },
+          "413": {
+            "description": "Body larger than 1 MiB."
+          },
+          "500": {
+            "description": "Processing failed; the event is marked failed for a retry."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload": {
       "post": {
         "tags": ["documents"],
@@ -1262,15 +1980,16 @@
         "tags": ["documents"],
         "summary": "Create Upload Url",
         "operationId": "create_upload_url_api_v1_documents_upload_url_post",
+        "deprecated": true,
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUploadUrlRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1294,7 +2013,12 @@
             }
           }
         },
-        "deprecated": true
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
+        }
       }
     },
     "/api/v1/documents": {
@@ -1397,23 +2121,6 @@
             }
           },
           {
-            "name": "filename_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 255
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Filename Query"
-            }
-          },
-          {
             "name": "file_type",
             "in": "query",
             "required": false,
@@ -1479,6 +2186,44 @@
               ],
               "title": "Include Total"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "filename_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Filename Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -1552,6 +2297,25 @@
               "default": false,
               "title": "Include Full Text"
             }
+          },
+          {
+            "name": "chunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Return only this chunk when it belongs to the document.",
+              "title": "Chunk Id"
+            },
+            "description": "Return only this chunk when it belongs to the document."
           }
         ],
         "responses": {
@@ -2010,23 +2774,6 @@
             }
           },
           {
-            "name": "name_query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Name Query"
-            }
-          },
-          {
             "name": "freshness",
             "in": "query",
             "required": false,
@@ -2041,6 +2788,44 @@
               ],
               "title": "Freshness"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "name_query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+              "deprecated": true,
+              "title": "Name Query"
+            },
+            "description": "Deprecated alias of `search` (since 2026-11-28); removal only in /api/v2.",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -4443,6 +5228,12 @@
               }
             }
           }
+        },
+        "x-deprecated-since": "2026-11-28",
+        "x-sunset": "2027-03-01",
+        "externalDocs": {
+          "description": "Deprecation notice",
+          "url": "docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md#deprecated-routes"
         }
       }
     },
@@ -5545,9 +6336,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Agent Run Trace Api V1 Agent Runs  Run Id  Trace Get"
+                  "$ref": "#/components/schemas/AgentTraceResponse"
                 }
               }
             }
@@ -20297,6 +21086,44 @@
         }
       }
     },
+    "/api/v1/admin/email/status": {
+      "get": {
+        "tags": ["admin-email"],
+        "summary": "Email provider status and last-24h delivery counts (admin only)",
+        "operationId": "get_email_status_api_v1_admin_email_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/email/templates": {
+      "get": {
+        "tags": ["admin-email"],
+        "summary": "List the email templates admins may preview or test-send (admin only)",
+        "operationId": "list_email_templates_api_v1_admin_email_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplateListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/email/preview": {
       "post": {
         "tags": ["admin-email"],
@@ -20339,7 +21166,7 @@
     "/api/v1/admin/email/test-send": {
       "post": {
         "tags": ["admin-email"],
-        "summary": "Send a test email (non-production only, admin only)",
+        "summary": "Send a test email (admin only; in production only to the caller's own address)",
         "operationId": "test_send_email_api_v1_admin_email_test_send_post",
         "requestBody": {
           "content": {
@@ -20378,7 +21205,7 @@
     "/api/v1/admin/email/delivery-logs": {
       "get": {
         "tags": ["admin-email"],
-        "summary": "List email delivery logs (admin only)",
+        "summary": "List email delivery logs with filters (admin only)",
         "operationId": "list_delivery_logs_api_v1_admin_email_delivery_logs_get",
         "parameters": [
           {
@@ -20387,6 +21214,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 1,
               "default": 50,
               "title": "Limit"
             }
@@ -20397,8 +21225,92 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailDeliveryStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EmailEventType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "recipient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recipient"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           }
         ],
@@ -20408,9 +21320,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Delivery Logs Api V1 Admin Email Delivery Logs Get"
+                  "$ref": "#/components/schemas/EmailDeliveryLogListResponse"
                 }
               }
             }
@@ -21157,79 +22067,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          }
-        }
-      }
-    },
-    "/api/v1/security/sessions": {
-      "get": {
-        "tags": ["security"],
-        "summary": "Get Sessions",
-        "operationId": "get_sessions_api_v1_security_sessions_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/security/sessions/{session_id}": {
-      "delete": {
-        "tags": ["security"],
-        "summary": "Revoke Session",
-        "operationId": "revoke_session_api_v1_security_sessions__session_id__delete",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Session Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/security/sessions/revoke-all": {
-      "post": {
-        "tags": ["security"],
-        "summary": "Revoke All Other Sessions",
-        "operationId": "revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Revoke All Other Sessions Api V1 Security Sessions Revoke All Post"
-                }
-              }
-            }
           }
         }
       }
@@ -22939,9 +23776,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Filter Documents By Metadata Api V1 Admin Metadata Filter Documents Get"
+                  "$ref": "#/components/schemas/FilterDocumentsResponse"
                 }
               }
             }
@@ -25230,6 +26065,1138 @@
           }
         }
       }
+    },
+    "/api/v1/events/stream": {
+      "get": {
+        "tags": ["events"],
+        "summary": "Stream Events",
+        "operationId": "stream_events_api_v1_events_stream_get",
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events for the caller's organisation, filtered to the events the caller may see. Frames: `id: <n>`, `event: <type>`, `data: {type, organization_id, occurred_at, payload}`, plus `: keep-alive` comments. Types: `document.status`, `documents.changed`, `notification.created`, `connector.sync`, `agent.run`, `incident`. Payloads carry ids and statuses only. Send `Last-Event-ID` to replay buffered events after that id. The stream ends after `REALTIME_STREAM_MAX_SECONDS`; reconnect.",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "404": {
+            "description": "Realtime events are not enabled for this deployment."
+          },
+          "429": {
+            "description": "Too many open streams for this user (`realtime_connection_limit`)."
+          },
+          "503": {
+            "description": "Redis is not reachable (`realtime_unavailable`); keep polling."
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/status": {
+      "get": {
+        "tags": ["auth-mfa"],
+        "summary": "Mfa Status",
+        "operationId": "mfa_status_api_v1_auth_mfa_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/totp/enroll": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Enroll Totp",
+        "operationId": "enroll_totp_api_v1_auth_mfa_totp_enroll_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaEnrollRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnrollResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/totp/confirm": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Confirm Totp",
+        "operationId": "confirm_totp_api_v1_auth_mfa_totp_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaRecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/step-up": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Step Up",
+        "operationId": "step_up_api_v1_auth_mfa_step_up_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaStepUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStepUpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/recovery-codes/regenerate": {
+      "post": {
+        "tags": ["auth-mfa"],
+        "summary": "Regenerate Recovery Codes",
+        "operationId": "regenerate_recovery_codes_api_v1_auth_mfa_recovery_codes_regenerate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaRecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/totp": {
+      "delete": {
+        "tags": ["auth-mfa"],
+        "summary": "Disable Totp",
+        "operationId": "disable_totp_api_v1_auth_mfa_totp_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaDisableResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/team/members/{member_id}/mfa/reset": {
+      "post": {
+        "tags": ["team"],
+        "summary": "Reset Member Mfa",
+        "operationId": "reset_member_mfa_api_v1_team_members__member_id__mfa_reset_post",
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamMemberMfaResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberMfaResetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/sessions": {
+      "get": {
+        "tags": ["security"],
+        "summary": "Get Sessions",
+        "description": "The caller's active sessions (0.9.0: real rows; API keys have none).",
+        "operationId": "get_sessions_api_v1_security_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/sessions/{session_id}": {
+      "delete": {
+        "tags": ["security"],
+        "summary": "Revoke Session",
+        "operationId": "revoke_session_api_v1_security_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/security/sessions/revoke-all": {
+      "post": {
+        "tags": ["security"],
+        "summary": "Revoke All Other Sessions",
+        "description": "Revoke every other session of the caller; the current one stays signed in.",
+        "operationId": "revoke_all_other_sessions_api_v1_security_sessions_revoke_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeAllSessionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/plans": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "List Billing Plans",
+        "description": "Active catalogue plans; read from the database, never from the provider.",
+        "operationId": "list_billing_plans_api_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "tags": ["billing"],
+        "summary": "Get Billing Subscription",
+        "operationId": "get_billing_subscription_api_v1_billing_subscription_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/checkout-session": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Create Checkout Session",
+        "description": "Start hosted Checkout; the client redirects to the returned ``https`` URL.",
+        "operationId": "create_checkout_session_api_v1_billing_checkout_session_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/preview-change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Preview Plan Change",
+        "operationId": "preview_plan_change_api_v1_billing_subscription_preview_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChangePreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/change": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Change Plan",
+        "operationId": "change_plan_api_v1_billing_subscription_change_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/cancel": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Cancel Subscription",
+        "description": "Cancel at the end of the period (default) or at once (``at_period_end: false``).",
+        "operationId": "cancel_subscription_api_v1_billing_subscription_cancel_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelSubscriptionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/subscription/resume": {
+      "post": {
+        "tags": ["billing"],
+        "summary": "Resume Subscription",
+        "operationId": "resume_subscription_api_v1_billing_subscription_resume_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid Idempotency-Key, or a plan/interval not sold."
+          },
+          "403": {
+            "description": "The caller lacks billing:manage."
+          },
+          "409": {
+            "description": "payments_not_configured, subscription_exists, or no subscription."
+          },
+          "502": {
+            "description": "The payment provider could not be reached."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/usage/stage-costs": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Get Usage Stage Costs",
+        "description": "Token and cost totals per ledger stage, and cost per answered question overall and\nper plan key, for chat runs in ``[from, to]`` (UTC days; default the last 30 days).",
+        "operationId": "get_usage_stage_costs_api_v1_admin_usage_stage_costs_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStageCostsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/channel-scopes": {
+      "get": {
+        "tags": ["bots"],
+        "summary": "Get Bot Channel Scopes",
+        "operationId": "get_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_get",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotChannelScopesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["bots"],
+        "summary": "Put Bot Channel Scopes",
+        "operationId": "put_bot_channel_scopes_api_v1_admin_bots_installations__installation_id__channel_scopes_put",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotInstallationConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotChannelScopesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/usage": {
+      "get": {
+        "tags": ["bots"],
+        "summary": "Get Bot Usage",
+        "operationId": "get_bot_usage_api_v1_admin_bots_installations__installation_id__usage_get",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotUsageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bots/installations/{installation_id}/disconnect": {
+      "post": {
+        "tags": ["bots"],
+        "summary": "Disconnect Bot Installation",
+        "operationId": "disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post",
+        "parameters": [
+          {
+            "name": "installation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Installation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotInstallationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -25594,7 +27561,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 128,
+                "maxLength": 1024,
                 "minLength": 8
               },
               {
@@ -25632,6 +27599,16 @@
               }
             ],
             "title": "Organization Name"
+          },
+          "existing_account": {
+            "type": "boolean",
+            "title": "Existing Account",
+            "default": false
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set",
+            "default": false
           }
         },
         "type": "object",
@@ -25652,6 +27629,58 @@
         "type": "object",
         "required": ["access_source", "count"],
         "title": "AccessSourceCountRow"
+      },
+      "AccountErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "AccountErrorBody",
+        "description": "The shared error envelope's ``error`` object (``docs/07`` \"Error format\")."
+      },
+      "AccountRequestAcceptedResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AccountRequestAcceptedResponse",
+        "description": "The same body for every email: known, unknown, inactive, or SSO-only."
       },
       "ActivationFunnelStepResponse": {
         "properties": {
@@ -25677,6 +27706,12 @@
               }
             ],
             "title": "Drop Off Rate"
+          },
+          "group": {
+            "type": "string",
+            "enum": ["activation", "account"],
+            "title": "Group",
+            "default": "activation"
           }
         },
         "type": "object",
@@ -28198,6 +30233,237 @@
         ],
         "title": "AgentToolCallResponse"
       },
+      "AgentTraceEventResponse": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Call Id"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": ["event_type", "run_id", "timestamp", "data"],
+        "title": "AgentTraceEventResponse"
+      },
+      "AgentTraceResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "surface": {
+            "type": "string",
+            "title": "Surface"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "total_cost_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Usd"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "trace_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Request Id"
+          },
+          "redacted": {
+            "type": "boolean",
+            "title": "Redacted"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTraceEventResponse"
+            },
+            "type": "array",
+            "title": "Timeline"
+          },
+          "total_events": {
+            "type": "integer",
+            "title": "Total Events"
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count"
+          },
+          "tool_call_count": {
+            "type": "integer",
+            "title": "Tool Call Count"
+          },
+          "approval_count": {
+            "type": "integer",
+            "title": "Approval Count"
+          },
+          "policy_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Snapshot"
+          },
+          "shared_via_token": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Via Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "organization_id",
+          "status",
+          "objective",
+          "surface",
+          "started_at",
+          "completed_at",
+          "cancelled_at",
+          "created_at",
+          "total_cost_usd",
+          "error_message",
+          "trace_request_id",
+          "redacted",
+          "timeline",
+          "total_events",
+          "step_count",
+          "tool_call_count",
+          "approval_count",
+          "policy_snapshot"
+        ],
+        "title": "AgentTraceResponse"
+      },
       "AgentTraceRetentionRequest": {
         "properties": {
           "retain_days": {
@@ -29681,6 +31947,13 @@
             "type": "array",
             "title": "Stage Degradations"
           },
+          "stage_skips": {
+            "items": {
+              "$ref": "#/components/schemas/StageSkipRecord"
+            },
+            "type": "array",
+            "title": "Stage Skips"
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -30518,6 +32791,41 @@
         "type": "object",
         "title": "AuthLogoutResponse"
       },
+      "AuthMfaChallengeResponse": {
+        "properties": {
+          "mfa_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Mfa Required",
+            "default": true
+          },
+          "challenge_token": {
+            "type": "string",
+            "title": "Challenge Token"
+          },
+          "methods": {
+            "items": {
+              "type": "string",
+              "enum": ["totp", "recovery_code"]
+            },
+            "type": "array",
+            "title": "Methods"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "enrolment_required": {
+            "type": "boolean",
+            "title": "Enrolment Required",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["challenge_token", "expires_in"],
+        "title": "AuthMfaChallengeResponse",
+        "description": "``POST /auth/login`` when a second factor (or enrolment) is needed (0.9.0, R09-02)."
+      },
       "AuthRefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -30654,6 +32962,24 @@
           "session_id": {
             "type": "string",
             "title": "Session Id"
+          },
+          "mfa_required": {
+            "type": "boolean",
+            "const": false,
+            "title": "Mfa Required",
+            "default": false
+          },
+          "mfa_enrolment_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Enrolment Due At"
           }
         },
         "type": "object",
@@ -30776,6 +33102,64 @@
           "case_count"
         ],
         "title": "BenchmarkSuiteResponse"
+      },
+      "BillingCatalogPlan": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/BillingPlanPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "purchasable_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/BillingInterval"
+            },
+            "type": "array",
+            "title": "Purchasable Intervals"
+          },
+          "quota_limits": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Quota Limits"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "display_name",
+          "prices",
+          "purchasable_intervals",
+          "quota_limits",
+          "stage_limits"
+        ],
+        "title": "BillingCatalogPlan"
       },
       "BillingContact": {
         "properties": {
@@ -31028,6 +33412,11 @@
         "enum": ["7d", "30d", "90d", "billing_period"],
         "title": "BillingDateRange"
       },
+      "BillingInterval": {
+        "type": "string",
+        "enum": ["month", "year"],
+        "title": "BillingInterval"
+      },
       "BillingPlanInfo": {
         "properties": {
           "plan_name": {
@@ -31260,6 +33649,24 @@
         ],
         "title": "BillingPlanInfo"
       },
+      "BillingPlanPrice": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": ["interval", "amount_minor", "currency"],
+        "title": "BillingPlanPrice"
+      },
       "BillingPlanStatus": {
         "type": "string",
         "enum": [
@@ -31272,6 +33679,28 @@
           "unknown"
         ],
         "title": "BillingPlanStatus"
+      },
+      "BillingPlansResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/BillingCatalogPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "plans"],
+        "title": "BillingPlansResponse"
       },
       "BillingPortalSession": {
         "properties": {
@@ -31329,6 +33758,109 @@
         "type": "object",
         "required": ["resource", "label", "used", "limit", "unit"],
         "title": "BillingQuota"
+      },
+      "BillingSubscriptionInfo": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Start"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "grace_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "plan_name",
+          "status",
+          "interval",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "grace_until"
+        ],
+        "title": "BillingSubscriptionInfo"
+      },
+      "BillingSubscriptionResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "payments_enabled": {
+            "type": "boolean",
+            "title": "Payments Enabled"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingSubscriptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["provider", "payments_enabled", "subscription"],
+        "title": "BillingSubscriptionResponse"
       },
       "BillingUsageSummary": {
         "properties": {
@@ -31514,6 +34046,21 @@
         ],
         "title": "BillingUsageSummary"
       },
+      "BillingWebhookAck": {
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "title": "Received"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": ["received", "status"],
+        "title": "BillingWebhookAck"
+      },
       "Body_sso_callback_api_v1_auth_sso__organization_id__callback_post": {
         "properties": {
           "SAMLResponse": {
@@ -31636,6 +34183,64 @@
         "required": ["file"],
         "title": "Body_upload_document_api_v1_documents_upload_post"
       },
+      "BotChannelScope": {
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Channel Id"
+          },
+          "collection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collection Ids"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Document Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["channel_id"],
+        "title": "BotChannelScope"
+      },
+      "BotChannelScopesResponse": {
+        "properties": {
+          "installation_id": {
+            "type": "string",
+            "title": "Installation Id"
+          },
+          "config": {
+            "$ref": "#/components/schemas/BotInstallationConfig"
+          }
+        },
+        "type": "object",
+        "required": ["installation_id", "config"],
+        "title": "BotChannelScopesResponse"
+      },
       "BotCredentialResponse": {
         "properties": {
           "configured": {
@@ -31731,6 +34336,36 @@
         "type": "object",
         "required": ["bot_token"],
         "title": "BotCredentialUpdateRequest"
+      },
+      "BotInstallationConfig": {
+        "properties": {
+          "channel_scopes": {
+            "items": {
+              "$ref": "#/components/schemas/BotChannelScope"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Channel Scopes"
+          },
+          "allowed_scope_modes": {
+            "items": {
+              "type": "string",
+              "enum": ["all", "collection", "documents", "none"]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Allowed Scope Modes"
+          },
+          "require_channel_mapping": {
+            "type": "boolean",
+            "title": "Require Channel Mapping",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BotInstallationConfig"
       },
       "BotInstallationCreateRequest": {
         "properties": {
@@ -32060,6 +34695,86 @@
           "expires_in_seconds"
         ],
         "title": "BotSlackOAuthStartResponse"
+      },
+      "BotUsageDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Outcomes"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["day"],
+        "title": "BotUsageDay"
+      },
+      "BotUsageResponse": {
+        "properties": {
+          "installation_id": {
+            "type": "string",
+            "title": "Installation Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Totals"
+          },
+          "total_requests": {
+            "type": "integer",
+            "title": "Total Requests",
+            "default": 0
+          },
+          "distinct_users": {
+            "type": "integer",
+            "title": "Distinct Users",
+            "default": 0
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/BotUsageDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          }
+        },
+        "type": "object",
+        "required": ["installation_id", "days", "since"],
+        "title": "BotUsageResponse"
       },
       "BotUserMappingListResponse": {
         "properties": {
@@ -32692,6 +35407,17 @@
           "failed_job"
         ],
         "title": "BundleSourceType"
+      },
+      "CancelSubscriptionRequest": {
+        "properties": {
+          "at_period_end": {
+            "type": "boolean",
+            "title": "At Period End",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CancelSubscriptionRequest"
       },
       "CapabilitySummary": {
         "properties": {
@@ -33356,7 +36082,18 @@
         },
         "type": "object",
         "required": ["document_id", "chunk_id"],
-        "title": "ChatCitationResponse"
+        "title": "ChatCitationResponse",
+        "examples": [
+          {
+            "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "citation_id": "1",
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "filename": "employee-handbook.pdf",
+            "page_number": 4,
+            "score": 0.91,
+            "text_snippet": "Employees receive twenty days of annual leave."
+          }
+        ]
       },
       "ChatConfidenceExplanationResponse": {
         "properties": {
@@ -34429,7 +37166,19 @@
         },
         "type": "object",
         "required": ["question"],
-        "title": "ChatQueryRequest"
+        "title": "ChatQueryRequest",
+        "examples": [
+          {
+            "question": "How many days of annual leave do employees get?"
+          },
+          {
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "document_ids": ["7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10"],
+            "question": "Summarise the travel policy.",
+            "rerank": true,
+            "top_k": 5
+          }
+        ]
       },
       "ChatQueryResponse": {
         "properties": {
@@ -34611,7 +37360,61 @@
           "debug",
           "created_at"
         ],
-        "title": "ChatQueryResponse"
+        "title": "ChatQueryResponse",
+        "examples": [
+          {
+            "answer": "Employees receive twenty days of annual leave [1].",
+            "chat_session_id": "3b2c1a90-5d4e-4f6a-8b7c-9d0e1f2a3b4c",
+            "citations": [
+              {
+                "chunk_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+                "citation_id": "1",
+                "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+                "filename": "employee-handbook.pdf",
+                "page_number": 4,
+                "score": 0.91,
+                "text_snippet": "Employees receive twenty days of annual leave."
+              }
+            ],
+            "confidence_category": "high",
+            "confidence_explanation": {
+              "average_similarity": 0.84,
+              "citation_coverage_score": 1.0,
+              "citation_support_score": 0.9,
+              "citation_validation_multiplier": 1.0,
+              "citation_validation_score": 1.0,
+              "no_context": false,
+              "not_found_penalty_multiplier": 1.0,
+              "not_found_signal": false,
+              "raw_score": 0.86,
+              "retrieval_agreement_score": 0.8,
+              "thresholds": {
+                "high": 0.75,
+                "medium": 0.5
+              },
+              "top_rerank_score": 0.88,
+              "top_similarity": 0.91,
+              "weights": {
+                "citations": 0.6,
+                "similarity": 0.4
+              }
+            },
+            "confidence_score": 0.86,
+            "created_at": "2026-11-28T10:16:00Z",
+            "debug": {
+              "latencies_ms": {
+                "generation": 910,
+                "retrieval": 42,
+                "total": 1003
+              },
+              "rerank_applied": true,
+              "retrieval_count": 8,
+              "selected_count": 3
+            },
+            "message_id": "c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+            "not_found": false
+          }
+        ]
       },
       "ChatSessionListResponse": {
         "properties": {
@@ -35051,6 +37854,39 @@
         "required": ["ticket", "expires_in"],
         "title": "ChatWsTicketResponse",
         "description": "Single-use handshake ticket for ``/chat/ws?ticket=`` (R02-10)."
+      },
+      "CheckoutSessionRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "CheckoutSessionRequest"
+      },
+      "CheckoutSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": ["session_id", "url"],
+        "title": "CheckoutSessionResponse"
       },
       "ChunkingPreviewChunkMeta": {
         "properties": {
@@ -37012,10 +39848,18 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionDocumentsResponse"
       },
       "CollectionListItemResponse": {
@@ -37179,6 +40023,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
           "freshness": {
             "anyOf": [
               {
@@ -37191,7 +40043,7 @@
           }
         },
         "type": "object",
-        "required": ["items", "total"],
+        "required": ["items", "total", "limit", "offset"],
         "title": "CollectionListResponse"
       },
       "CollectionOverrideListResponse": {
@@ -41233,7 +44085,13 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DeleteDocumentResponse"
+        "title": "DeleteDocumentResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "delete_requested"
+          }
+        ]
       },
       "DeleteResponse": {
         "properties": {
@@ -43407,7 +46265,14 @@
         },
         "type": "object",
         "required": ["document_id", "status"],
-        "title": "DocumentStatusResponse"
+        "title": "DocumentStatusResponse",
+        "examples": [
+          {
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "status": "indexed",
+            "updated_at": "2026-11-28T10:15:00Z"
+          }
+        ]
       },
       "DocumentTrustStatus": {
         "type": "string",
@@ -44013,6 +46878,124 @@
         "title": "EffectivePolicyResponse",
         "description": "Effective policy snapshot attached to an agent run."
       },
+      "EmailDeliveryCounts": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "EmailDeliveryCounts"
+      },
+      "EmailDeliveryLogItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "recipient_email": {
+            "type": "string",
+            "title": "Recipient Email"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "title": "Attempt Count"
+          },
+          "provider_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Message Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "recipient_email",
+          "subject",
+          "provider",
+          "status",
+          "attempt_count"
+        ],
+        "title": "EmailDeliveryLogItem"
+      },
+      "EmailDeliveryLogListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailDeliveryLogItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "title": "EmailDeliveryLogListResponse"
+      },
+      "EmailDeliveryStatus": {
+        "type": "string",
+        "enum": ["queued", "sent", "failed", "bounced", "unsubscribed"],
+        "title": "EmailDeliveryStatus"
+      },
       "EmailEventType": {
         "type": "string",
         "enum": [
@@ -44023,7 +47006,9 @@
           "billing_warning",
           "quota_warning",
           "security_alert",
-          "onboarding_reminder"
+          "onboarding_reminder",
+          "email_verification",
+          "password_reset"
         ],
         "title": "EmailEventType"
       },
@@ -44060,6 +47045,78 @@
         "type": "object",
         "required": ["html", "template_name"],
         "title": "EmailPreviewResponse"
+      },
+      "EmailStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "from_address": {
+            "type": "string",
+            "title": "From Address"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "reply_to_set": {
+            "type": "boolean",
+            "title": "Reply To Set"
+          },
+          "provider_configured": {
+            "type": "boolean",
+            "title": "Provider Configured"
+          },
+          "test_send_restricted_to_self": {
+            "type": "boolean",
+            "title": "Test Send Restricted To Self"
+          },
+          "deliveries_24h": {
+            "$ref": "#/components/schemas/EmailDeliveryCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "provider",
+          "from_address",
+          "from_name",
+          "reply_to_set",
+          "provider_configured",
+          "test_send_restricted_to_self"
+        ],
+        "title": "EmailStatusResponse",
+        "description": "Provider status for admins. Never carries a secret value, only whether one is set."
+      },
+      "EmailTemplateItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": ["name"],
+        "title": "EmailTemplateItem"
+      },
+      "EmailTemplateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailTemplateItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["items"],
+        "title": "EmailTemplateListResponse"
       },
       "EntityAliasItem": {
         "properties": {
@@ -47109,6 +50166,20 @@
         ],
         "title": "FeedbackSummaryResponse"
       },
+      "FilterDocumentsResponse": {
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Document Ids"
+          }
+        },
+        "type": "object",
+        "required": ["document_ids"],
+        "title": "FilterDocumentsResponse"
+      },
       "ForceFullResyncResponse": {
         "properties": {
           "sync_run_id": {
@@ -47127,6 +50198,19 @@
         "type": "object",
         "required": ["sync_run_id", "status", "message"],
         "title": "ForceFullResyncResponse"
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ForgotPasswordRequest"
       },
       "FreshnessThresholdsResponse": {
         "properties": {
@@ -49910,6 +52994,38 @@
         "required": ["domain"],
         "title": "InitiateDomainVerificationRequest"
       },
+      "InvalidTokenError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "invalid_or_expired_token",
+            "title": "Code",
+            "default": "invalid_or_expired_token"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "InvalidTokenError",
+        "description": "``400`` body for every unusable token (unknown, expired, consumed, wrong purpose)."
+      },
+      "InvalidTokenErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/InvalidTokenError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "InvalidTokenErrorResponse",
+        "description": "The ``400`` response as served: the envelope, with the structured body in ``detail``."
+      },
       "InviteTeamMemberRequest": {
         "properties": {
           "email": {
@@ -50617,6 +53733,23 @@
           "mfa_required": {
             "type": "boolean",
             "title": "Mfa Required"
+          },
+          "mfa_grace_period_days": {
+            "type": "integer",
+            "title": "Mfa Grace Period Days",
+            "default": 7
+          },
+          "mfa_required_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Required Since"
           }
         },
         "type": "object",
@@ -50688,6 +53821,19 @@
               }
             ],
             "title": "Mfa Required"
+          },
+          "mfa_grace_period_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Grace Period Days"
           }
         },
         "type": "object",
@@ -51652,6 +54798,420 @@
         "required": ["metric", "label"],
         "title": "MetricDelta"
       },
+      "MfaConfirmRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": ["code"],
+        "title": "MfaConfirmRequest"
+      },
+      "MfaDisableResponse": {
+        "properties": {
+          "disabled": {
+            "type": "boolean",
+            "title": "Disabled"
+          }
+        },
+        "type": "object",
+        "required": ["disabled"],
+        "title": "MfaDisableResponse"
+      },
+      "MfaEnrollRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": ["password"],
+        "title": "MfaEnrollRequest"
+      },
+      "MfaEnrollResponse": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "otpauth_uri": {
+            "type": "string",
+            "title": "Otpauth Uri"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": ["secret", "otpauth_uri", "expires_in"],
+        "title": "MfaEnrollResponse"
+      },
+      "MfaEnrolmentCompleteResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "mfa_required": {
+            "type": "boolean",
+            "const": false,
+            "title": "Mfa Required",
+            "default": false
+          },
+          "mfa_enrolment_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Enrolment Due At"
+          },
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "user_id",
+          "email",
+          "role",
+          "session_id",
+          "recovery_codes"
+        ],
+        "title": "MfaEnrolmentCompleteResponse",
+        "description": "The session opened by enrolment at login, with the recovery codes (shown once)."
+      },
+      "MfaEnrolmentConfirmRequest": {
+        "properties": {
+          "challenge_token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Challenge Token"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": ["challenge_token", "code"],
+        "title": "MfaEnrolmentConfirmRequest"
+      },
+      "MfaEnrolmentStartRequest": {
+        "properties": {
+          "challenge_token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Challenge Token"
+          }
+        },
+        "type": "object",
+        "required": ["challenge_token"],
+        "title": "MfaEnrolmentStartRequest"
+      },
+      "MfaErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "mfa_required",
+              "mfa_enrolment_required",
+              "step_up_required",
+              "step_up_requires_mfa",
+              "invalid_mfa_code",
+              "invalid_or_expired_token",
+              "mfa_required_by_policy",
+              "mfa_already_enrolled",
+              "mfa_not_enrolled",
+              "invalid_password",
+              "password_required",
+              "enrol_before_requiring",
+              "mfa_unavailable"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "MfaErrorResponse",
+        "description": "Error body (under ``detail``) of MFA and step-up refusals."
+      },
+      "MfaRecoveryCodesResponse": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": ["recovery_codes"],
+        "title": "MfaRecoveryCodesResponse"
+      },
+      "MfaStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "enrolled": {
+            "type": "boolean",
+            "title": "Enrolled"
+          },
+          "pending_enrolment": {
+            "type": "boolean",
+            "title": "Pending Enrolment"
+          },
+          "factor_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "totp"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor Type"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "recovery_codes_remaining": {
+            "type": "integer",
+            "title": "Recovery Codes Remaining",
+            "default": 0
+          },
+          "organization_mfa_required": {
+            "type": "boolean",
+            "title": "Organization Mfa Required",
+            "default": false
+          },
+          "enrolment_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolment Due At"
+          },
+          "step_up_mode": {
+            "type": "string",
+            "enum": ["off", "mfa_enrolled", "required"],
+            "title": "Step Up Mode"
+          },
+          "step_up_required": {
+            "type": "boolean",
+            "title": "Step Up Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "enrolled",
+          "pending_enrolment",
+          "step_up_mode",
+          "step_up_required"
+        ],
+        "title": "MfaStatusResponse"
+      },
+      "MfaStepUpRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          }
+        },
+        "type": "object",
+        "title": "MfaStepUpRequest"
+      },
+      "MfaStepUpResponse": {
+        "properties": {
+          "step_up_token": {
+            "type": "string",
+            "title": "Step Up Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": ["step_up_token", "expires_in"],
+        "title": "MfaStepUpResponse"
+      },
+      "MfaVerifyRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          },
+          "challenge_token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Challenge Token"
+          }
+        },
+        "type": "object",
+        "required": ["challenge_token"],
+        "title": "MfaVerifyRequest"
+      },
       "MigrateResponse": {
         "properties": {
           "success": {
@@ -52303,6 +55863,11 @@
           "email_enabled": {
             "type": "boolean",
             "title": "Email Enabled"
+          },
+          "mandatory": {
+            "type": "boolean",
+            "title": "Mandatory",
+            "default": false
           }
         },
         "type": "object",
@@ -53084,6 +56649,20 @@
             "type": "object",
             "title": "Limits"
           },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -53588,6 +57167,57 @@
           "plan"
         ],
         "title": "OrganizationProfile"
+      },
+      "PasswordPolicyError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "password_policy_failed",
+            "title": "Code",
+            "default": "password_policy_failed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "violations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "too_short",
+                "too_long",
+                "missing_character_classes",
+                "matches_email",
+                "breached"
+              ]
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": ["message", "violations"],
+        "title": "PasswordPolicyError",
+        "description": "``422`` body when the new password breaks the policy."
+      },
+      "PasswordPolicyErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AccountErrorBody"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PasswordPolicyError"
+          }
+        },
+        "type": "object",
+        "required": ["error", "detail"],
+        "title": "PasswordPolicyErrorResponse",
+        "description": "The ``422`` policy response as served: the envelope, with the body in ``detail``."
       },
       "PatchFreshnessThresholdsRequest": {
         "properties": {
@@ -54474,6 +58104,113 @@
         "type": "object",
         "required": ["steps"],
         "title": "PipelineStepListResponse"
+      },
+      "PlanChangePreviewResponse": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount_due_minor": {
+            "type": "integer",
+            "title": "Amount Due Minor"
+          },
+          "proration_minor": {
+            "type": "integer",
+            "title": "Proration Minor"
+          },
+          "next_billing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Billing At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_key",
+          "interval",
+          "currency",
+          "amount_due_minor",
+          "proration_minor",
+          "next_billing_at"
+        ],
+        "title": "PlanChangePreviewResponse"
+      },
+      "PlanChangeRequest": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "title": "Plan Key"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/BillingInterval",
+            "default": "month"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanChangeRequest"
+      },
+      "PlanCostRow": {
+        "properties": {
+          "plan_key": {
+            "type": "string",
+            "title": "Plan Key"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          }
+        },
+        "type": "object",
+        "required": ["plan_key"],
+        "title": "PlanCostRow",
+        "description": "Cost per answered question of one plan key (``unrecorded`` before 0.9.0)."
       },
       "PlannedToolSelection": {
         "properties": {
@@ -59503,6 +63240,50 @@
         "required": ["invitation_id", "resent"],
         "title": "ResendInvitationResponse"
       },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["email"],
+        "title": "ResendVerificationRequest"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": ["token", "new_password"],
+        "title": "ResetPasswordRequest"
+      },
+      "ResetPasswordResponse": {
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reset",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ResetPasswordResponse"
+      },
       "ResetWindow": {
         "type": "string",
         "enum": ["per_minute", "per_hour", "per_day", "per_month", "none"],
@@ -60217,6 +63998,17 @@
         "required": ["owner_id", "owner_name", "needs_review_count"],
         "title": "ReviewNeedsByOwner"
       },
+      "RevokeAllSessionsResponse": {
+        "properties": {
+          "revoked_count": {
+            "type": "integer",
+            "title": "Revoked Count"
+          }
+        },
+        "type": "object",
+        "required": ["revoked_count"],
+        "title": "RevokeAllSessionsResponse"
+      },
       "RevokeInvitationResponse": {
         "properties": {
           "invitation_id": {
@@ -60870,6 +64662,22 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "certificate_status": {
+            "type": "string",
+            "enum": ["missing", "configured", "invalid"],
+            "title": "Certificate Status",
+            "default": "missing"
+          },
+          "certificate_count": {
+            "type": "integer",
+            "title": "Certificate Count",
+            "default": 0
+          },
+          "signature_required": {
+            "type": "boolean",
+            "title": "Signature Required",
+            "default": true
           }
         },
         "type": "object",
@@ -63314,6 +67122,49 @@
         "required": ["status", "count"],
         "title": "SourceStatusCount"
       },
+      "StageCostRow": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens",
+            "default": 0
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated",
+            "default": false
+          },
+          "run_count": {
+            "type": "integer",
+            "title": "Run Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["stage"],
+        "title": "StageCostRow",
+        "description": "Totals of one token-ledger stage over the window (completed and cancelled runs)."
+      },
       "StageDegradationRecord": {
         "properties": {
           "stage": {
@@ -63334,6 +67185,23 @@
         "required": ["stage", "reason", "action"],
         "title": "StageDegradationRecord",
         "description": "An optional pipeline stage that was skipped or degraded (R05-04).\n\n``reason`` is ``deadline`` (the run's total deadline ran out), ``budget`` (the stage's\nown budget ran out) or ``error``. ``action`` names what the run did instead, for\nexample ``original_question``, ``vector_only``, ``original_order``, ``skipped``,\n``single_generation`` or ``answer_withheld``. Never carries request or document text."
+      },
+      "StageSkipRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["plan_excluded", "flag_off", "profile_off"],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["stage", "reason"],
+        "title": "StageSkipRecord",
+        "description": "An optional stage the stage gate did not run (0.9.0, R09-09).\n\n``reason`` is ``plan_excluded`` (the organisation's plan excludes the stage; wins over\nflags, profiles, and policies), ``flag_off`` (the organisation-resolved feature flag is\noff), or ``profile_off`` (the RAG profile turns it off). It records the gate decision,\nnot whether the stage would have applied to this question. Names and reasons only."
       },
       "StaleByCollection": {
         "properties": {
@@ -64165,6 +68033,47 @@
         "type": "object",
         "required": ["items", "total", "limit", "offset"],
         "title": "TeamMemberListResponse"
+      },
+      "TeamMemberMfaResetRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["reason"],
+        "title": "TeamMemberMfaResetRequest"
+      },
+      "TeamMemberMfaResetResponse": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "factors_removed": {
+            "type": "integer",
+            "title": "Factors Removed"
+          },
+          "sessions_revoked": {
+            "type": "integer",
+            "title": "Sessions Revoked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "user_id",
+          "factors_removed",
+          "sessions_revoked"
+        ],
+        "title": "TeamMemberMfaResetResponse"
       },
       "TeamMemberRemoveResponse": {
         "properties": {
@@ -66663,6 +70572,21 @@
               }
             ],
             "title": "Change Note"
+          },
+          "stage_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Limits",
+            "description": "Optional chat stages the plan allows or excludes; omit to keep, null to allow all."
           }
         },
         "type": "object",
@@ -67471,7 +71395,19 @@
           "checksum",
           "message"
         ],
-        "title": "UploadDocumentResponse"
+        "title": "UploadDocumentResponse",
+        "examples": [
+          {
+            "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "collection_assigned": false,
+            "document_id": "7d0f3c1e-2b4a-4e8f-9c61-0a5b2d3e4f10",
+            "duplicate_detected": false,
+            "filename": "employee-handbook.pdf",
+            "message": "Document uploaded and queued for processing.",
+            "queue_status": "queued",
+            "status": "uploaded"
+          }
+        ]
       },
       "UpsertCollectionPolicyOverrideRequest": {
         "properties": {
@@ -67977,6 +71913,13 @@
             "type": "array",
             "title": "Funnel"
           },
+          "account_funnel": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationFunnelStepResponse"
+            },
+            "type": "array",
+            "title": "Account Funnel"
+          },
           "role_adoption_comparison": {
             "items": {
               "$ref": "#/components/schemas/RoleAdoptionRow"
@@ -68428,6 +72371,78 @@
           "api_calls"
         ],
         "title": "UsageDashboardTotalsResponse"
+      },
+      "UsageStageCostsResponse": {
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "default": 0
+          },
+          "unrecorded_breakdown_count": {
+            "type": "integer",
+            "title": "Unrecorded Breakdown Count",
+            "default": 0
+          },
+          "total_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost Usd"
+          },
+          "cost_per_question_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Question Usd"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCostRow"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCostRow"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": ["organization_id", "from_date", "to_date"],
+        "title": "UsageStageCostsResponse"
       },
       "UsageSummaryPointResponse": {
         "properties": {
@@ -69332,6 +73347,31 @@
         "required": ["items", "total"],
         "title": "VerifiedAnswerVersionListResponse"
       },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": ["token"],
+        "title": "VerifyEmailRequest"
+      },
+      "VerifyEmailResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "const": true,
+            "title": "Verified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "VerifyEmailResponse"
+      },
       "VersionResponse": {
         "properties": {
           "version_id": {
@@ -69441,6 +73481,70 @@
         "type": "object",
         "title": "WarningBreakdown",
         "description": "Counts of answers that triggered each warning type."
+      },
+      "WebVitalSample": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["LCP", "INP", "CLS", "FCP", "TTFB"],
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Value"
+          },
+          "route": {
+            "type": "string",
+            "pattern": "^/[A-Za-z0-9\\[\\]_/-]{0,120}$",
+            "title": "Route"
+          },
+          "rating": {
+            "type": "string",
+            "enum": ["good", "needs-improvement", "poor"],
+            "title": "Rating"
+          },
+          "navigation_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "navigate",
+                  "reload",
+                  "back-forward",
+                  "back-forward-cache",
+                  "prerender",
+                  "restore"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navigation Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "value", "route", "rating"],
+        "title": "WebVitalSample"
+      },
+      "WebVitalsBatchRequest": {
+        "properties": {
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/WebVitalSample"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Samples"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["samples"],
+        "title": "WebVitalsBatchRequest"
       },
       "WebhookCreatedResponse": {
         "properties": {

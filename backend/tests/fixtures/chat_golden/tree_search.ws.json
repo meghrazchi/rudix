@@ -40,7 +40,7 @@
             "doc_ocr_low_confidence_warning": false,
             "doc_ocr_quality_status": "not_required",
             "doc_processing_warning": false,
-            "doc_quality_state": null,
+            "doc_quality_state": "unreviewed",
             "doc_review_due_date": null,
             "doc_review_owner_id": null,
             "doc_review_status": "current",
@@ -276,6 +276,28 @@
         },
         "schema_version": "1",
         "stage_degradations": [],
+        "stage_skips": [
+          {
+            "reason": "flag_off",
+            "stage": "query_rewriting"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "conflict_detection"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "grounded_verification"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "graph_rag"
+          },
+          {
+            "reason": "flag_off",
+            "stage": "chat_tool_orchestration"
+          }
+        ],
         "tool_orchestration": {
           "authorized_count": 0,
           "denied_count": 0,
@@ -585,7 +607,7 @@
         "doc_ocr_low_confidence_warning": false,
         "doc_ocr_quality_status": "not_required",
         "doc_processing_warning": false,
-        "doc_quality_state": null,
+        "doc_quality_state": "unreviewed",
         "doc_review_date": null,
         "doc_review_due_date": null,
         "doc_review_owner_id": null,
@@ -806,6 +828,7 @@
         "llm_model": "gpt-5.4-mini",
         "llm_provider": "openai",
         "not_found": false,
+        "plan_key": "manual",
         "prompt_template": {
           "key": "answer_generation",
           "version_id": "<uuid:4>",
@@ -825,6 +848,20 @@
         "rerank_total_tokens": 0,
         "retrieval_count": 2,
         "selected_count": 2,
+        "stage_costs": {
+          "generate": {
+            "completion_tokens": 57,
+            "cost_usd": 0.0,
+            "estimated": false,
+            "prompt_tokens": 111
+          },
+          "retrieve": {
+            "completion_tokens": 0,
+            "cost_usd": null,
+            "estimated": false,
+            "prompt_tokens": 7
+          }
+        },
         "token_ledger": [
           {
             "cached_tokens": 0,

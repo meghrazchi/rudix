@@ -48,6 +48,7 @@ import {
 import { resolveDocumentCapabilities } from "@/lib/documents-ui";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { publicEnv } from "@/lib/public-env";
 
 const DOCUMENT_PAGE_SIZE = 200;
 const LATEST_DOCUMENTS_PAGE_SIZE = 5;
@@ -60,6 +61,8 @@ type DashboardDocumentSummary = {
   indexedDocuments: number;
   totalChunks: number;
   chunksEstimated: boolean;
+  /** Documents whose chunk counts were summed (capped by the env limit). */
+  fetchedDocuments: number;
 };
 
 type DashboardChatSummary = {
@@ -206,7 +209,10 @@ function isTruthyEnv(value: string | undefined): boolean {
 
 async function fetchDashboardDocumentsSummary(): Promise<DashboardDocumentSummary> {
   const maxDocumentRows = parsePositiveIntegerEnv(
-    process.env.NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS,
+    publicEnv(
+      "NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS",
+      process.env.NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS,
+    ),
     1_000,
   );
 
@@ -262,6 +268,7 @@ async function fetchDashboardDocumentsSummary(): Promise<DashboardDocumentSummar
     indexedDocuments,
     totalChunks,
     chunksEstimated: fetchedRows < totalDocuments,
+    fetchedDocuments: fetchedRows,
   };
 }
 
@@ -483,7 +490,7 @@ function documentStatusBadgeClass(status: DocumentStatus): string {
 
 type MaterialIconProps = {
   name: string;
-  className?: string;
+  className: string;
   filled?: boolean;
 };
 
@@ -491,7 +498,7 @@ function MaterialIcon({ name, className, filled = false }: MaterialIconProps) {
   return (
     <span
       aria-hidden="true"
-      className={`material-symbols-outlined ${className ?? ""}`.trim()}
+      className={`material-symbols-outlined ${className}`.trim()}
       style={
         filled
           ? {
@@ -512,7 +519,7 @@ type DashboardKpiCardProps = {
   icon: string;
   loading?: boolean;
   error?: string | null;
-  onRetry?: () => void;
+  onRetry: () => void;
 };
 
 function DashboardKpiCard({
@@ -545,15 +552,13 @@ function DashboardKpiCard({
               {tKpi("unableToLoad")}
             </p>
             <p className="text-xs text-rose-700">{error}</p>
-            {onRetry ? (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="rounded border border-rose-300 bg-white px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50"
-              >
-                {tCommon("retry")}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded border border-rose-300 bg-white px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50"
+            >
+              {tCommon("retry")}
+            </button>
           </div>
         ) : (
           <p className="text-3xl font-black text-[#2d2a44]">{value}</p>
@@ -683,7 +688,7 @@ function QuickActionLink({
 
 function DisabledQuickAction({ icon, label }: { icon: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-[#d8d5e8] bg-[#f7f6fc] px-4 py-2 text-sm font-semibold text-[#87839d]">
+    <span className="inline-flex items-center gap-2 rounded-lg border border-[#d8d5e8] bg-[#f7f6fc] px-4 py-2 text-sm font-semibold text-[#6a6780]">
       <MaterialIcon name={icon} className="text-[18px]" />
       {label}
     </span>
@@ -692,11 +697,15 @@ function DisabledQuickAction({ icon, label }: { icon: string; label: string }) {
 
 export function DashboardPage() {
   const t = useTranslations("dashboard");
+  const tPagination = useTranslations("common.pagination");
   const tAppShell = useTranslations("appShell");
   const { state } = useAuthSession();
   const role = state.session?.role;
   const adminUsageEnabled = isTruthyEnv(
-    process.env.NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE,
+    publicEnv(
+      "NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE",
+      process.env.NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE,
+    ),
   );
   const showAdminUsage = canViewAdminUsage(role) && adminUsageEnabled;
   const documentCapabilities = resolveDocumentCapabilities(role);
@@ -1055,7 +1064,10 @@ export function DashboardPage() {
           }
           caption={
             documentsSummary?.chunksEstimated
-              ? t("kpi.totalChunksNote")
+              ? tPagination("partialSummary", {
+                  shown: documentsSummary.fetchedDocuments,
+                  total: documentsSummary.totalDocuments,
+                })
               : t("kpi.totalChunksDescription")
           }
           icon="layers"

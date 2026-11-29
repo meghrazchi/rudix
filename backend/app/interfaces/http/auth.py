@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import base64
-import hashlib
 from datetime import UTC, datetime, timedelta
 from time import time
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,8 +13,6 @@ from app.auth.dependencies import get_current_principal
 from app.auth.errors import AuthenticationError
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.passwords import (
-    PasswordHashConfig,
-    build_password_hasher,
     hash_password,
     verify_password,
 )
@@ -30,49 +25,60 @@ from app.auth.token_codec import (
     decode_app_access_token,
     decode_app_refresh_token,
 )
-from app.clients import redis_client as redis_module
-from app.core.config import AuthProvider, RateLimitRedisFailureMode, settings
+from app.core.config import AuthProvider, settings
 from app.db.session import get_db_session
-from app.db.tenant_context import bind_resolved_tenant
-from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.auth.schemas.auth import (
     AuthActiveSessionListResponse,
     AuthActiveSessionResponse,
     AuthCurrentSessionResponse,
     AuthEffectivePermissionsResponse,
     AuthLoginRequest,
+    AuthLoginResponse,
     AuthLogoutRequest,
     AuthLogoutResponse,
+    AuthMfaChallengeResponse,
     AuthRefreshRequest,
     AuthRefreshResponse,
     AuthSessionResponse,
 )
-from app.domains.sso.schemas.sso import SSODiscoverRequest, SSODiscoverResponse
-from app.domains.sso.services.sso_service import SSOService
+from app.domains.auth.services import mfa_login
+from app.domains.auth.services.session_issuer import (
+    REFRESH_COOKIE_NAME,
+    clear_refresh_cookie,
+    hash_refresh_token,
+    issue_session,
+    set_refresh_cookie,
+)
+from app.interfaces.http.auth_common import (
+    _DUMMY_PASSWORD_HASH,
+    _enforce_auth_rate_limit,
+    _ip_address_from_request,
+    _normalize_email,
+    _password_hasher,
+    _record_auth_audit,
+    _reject_unverified_login,
+    _trim_to_none,
+)
+from app.interfaces.http.auth_cookies import (
+    enforce_cookie_request_origin,
+    with_session_hint_cleared,
+)
+from app.models.auth_session import AuthRefreshSession
 from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
-from app.rate_limit import sliding_window
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_REFRESH_COOKIE_NAME = "rudix_refresh_token"
+_REFRESH_COOKIE_NAME = REFRESH_COOKIE_NAME
+# Refresh failures that end the browser session: invalid, revoked, reused, cross-org.
+_REFRESH_REJECTED_STATUS_CODES = frozenset(
+    {status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}
+)
 _repository = AuthRepository()
 _session_repository = AuthSessionRepository()
 _permission_service = PermissionService()
-_audit_log_service = AuditLogService()
-_sso_service = SSOService()
-
-_password_hasher = build_password_hasher(
-    PasswordHashConfig(
-        memory_cost=settings.app_auth_password_hash_memory_cost_kib,
-        time_cost=settings.app_auth_password_hash_time_cost,
-        parallelism=settings.app_auth_password_hash_parallelism,
-        hash_length=settings.app_auth_password_hash_length,
-        salt_length=settings.app_auth_password_salt_length,
-    )
-)
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -81,36 +87,6 @@ def _unauthorized(detail: str) -> HTTPException:
         detail=detail,
         headers={"WWW-Authenticate": "Bearer"},
     )
-
-
-def _normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
-def _trim_to_none(value: str | None) -> str | None:
-    if value is None:
-        return None
-    cleaned = value.strip()
-    return cleaned or None
-
-
-def _request_id_from_request(request: Request | None) -> str | None:
-    if request is None:
-        return None
-    return _trim_to_none(request.headers.get("X-Request-ID"))
-
-
-def _ip_address_from_request(request: Request | None) -> str | None:
-    if request is None:
-        return None
-    forwarded_for = _trim_to_none(request.headers.get("X-Forwarded-For"))
-    if forwarded_for:
-        first = forwarded_for.split(",", maxsplit=1)[0].strip()
-        if first:
-            return first
-    if request.client and request.client.host:
-        return _trim_to_none(request.client.host)
-    return None
 
 
 def _organization_uuid_from_claim(claims: dict[str, object]) -> UUID | None:
@@ -124,76 +100,17 @@ def _organization_uuid_from_claim(claims: dict[str, object]) -> UUID | None:
 
 
 def _session_id_from_claims(claims: dict[str, object]) -> str | None:
-    jti = claims.get("jti")
-    return jti if isinstance(jti, str) and jti.strip() else None
+    """Return the auth session id a token belongs to.
 
-
-async def _enforce_auth_rate_limit(
-    *,
-    action: str,
-    key_parts: list[str],
-    limit: int,
-    window_seconds: int = 60,
-) -> None:
-    if not settings.is_rate_limit_active:
-        return
-
-    redis = redis_module.redis_client
-    if redis is None:
-        if settings.rate_limit_redis_failure_mode == RateLimitRedisFailureMode.closed:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail={"code": "rate_limiter_unavailable", "message": "Rate limiter unavailable"},
-            )
-        return
-
-    identity = ":".join(key_parts)
-    key = f"rate_limit:v2:{{auth:{action}:{identity}}}:auth:{action}:{identity}"
-    result = await sliding_window.check(
-        redis, user_key=key, user_limit=limit, window_seconds=max(1, window_seconds)
-    )
-    if not result.allowed:
-        retry_after = result.retry_after_seconds
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "code": "rate_limit_exceeded",
-                "message": f"Rate limit exceeded for auth.{action}",
-                "retry_after_seconds": retry_after,
-            },
-            headers={"Retry-After": str(retry_after)},
-        )
-
-
-async def _record_auth_audit(
-    db_session: AsyncSession,
-    *,
-    organization_id: UUID | None,
-    user_id: UUID | None,
-    action: str,
-    request: Request | None,
-    metadata: dict[str, object],
-) -> bool:
-    if organization_id is None:
-        return False
-    # Login, refresh, logout, and SSO run before a principal is bound: bind the organisation
-    # they resolved so the audit_logs insert passes strict RLS (R04-08 known gap, 0.5.0).
-    await bind_resolved_tenant(db_session, organization_id, path="auth_audit")
-    enriched_metadata = dict(metadata)
-    request_id = _request_id_from_request(request)
-    ip_address = _ip_address_from_request(request)
-    if ip_address and "ip_address" not in enriched_metadata:
-        enriched_metadata["ip_address"] = ip_address
-    return await _audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=user_id,
-        action=action,
-        resource_type="auth_session",
-        resource_id=user_id,
-        request_id=request_id,
-        metadata=enriched_metadata,
-    )
+    App tokens carry the server-side session id in the ``session_id`` claim (the ``jti`` is
+    a per-token identifier that changes on every rotation). Tokens without a usable
+    ``session_id`` claim (legacy tokens) fall back to the ``jti``, the previous behaviour.
+    """
+    for claim in ("session_id", "jti"):
+        value = claims.get(claim)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 def _display_name_from_email(email: str) -> str:
@@ -256,32 +173,9 @@ def _select_active_membership(
     return user.memberships[0]
 
 
-def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
-    response.set_cookie(
-        key=_REFRESH_COOKIE_NAME,
-        value=refresh_token,
-        httponly=True,
-        secure=bool(settings.app_auth_cookie_secure),
-        samesite=settings.app_auth_cookie_same_site,  # type: ignore[arg-type]
-        max_age=settings.app_auth_refresh_token_ttl_seconds,
-        path=settings.app_auth_cookie_path,
-        domain=settings.app_auth_cookie_domain,
-    )
-
-
-def _clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(
-        key=_REFRESH_COOKIE_NAME,
-        path=settings.app_auth_cookie_path,
-        secure=bool(settings.app_auth_cookie_secure),
-        httponly=True,
-        samesite=settings.app_auth_cookie_same_site,  # type: ignore[arg-type]
-        domain=settings.app_auth_cookie_domain,
-    )
-
-
-def _hash_refresh_token(refresh_token: str) -> str:
-    return hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
+_set_refresh_cookie = set_refresh_cookie
+_clear_refresh_cookie = clear_refresh_cookie
+_hash_refresh_token = hash_refresh_token
 
 
 def _now_utc() -> datetime:
@@ -424,13 +318,13 @@ async def _auto_provision_user(
     return hydrated_user
 
 
-@router.post("/login", response_model=AuthSessionResponse)
+@router.post("/login", response_model=AuthLoginResponse)
 async def login(
     payload: AuthLoginRequest,
     request: Request,
     response: Response,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> AuthSessionResponse:
+) -> AuthSessionResponse | AuthMfaChallengeResponse:
     if settings.auth_provider != AuthProvider.app:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -447,6 +341,7 @@ async def login(
     user = await _repository.get_user_by_email(db_session, email=email)
     if user is None:
         if not settings.app_auth_auto_provision_users:
+            verify_password(payload.password, _DUMMY_PASSWORD_HASH, _password_hasher)
             await _record_auth_audit(
                 db_session,
                 organization_id=None,
@@ -487,6 +382,7 @@ async def login(
         )
 
     if user.hashed_password is None:
+        verify_password(payload.password, _DUMMY_PASSWORD_HASH, _password_hasher)
         await _record_auth_audit(
             db_session,
             organization_id=user.organization_id,
@@ -541,62 +437,68 @@ async def login(
         await db_session.commit()
         raise _unauthorized("Invalid email or password")
 
+    # 0.9.0 (R09-02): while a second factor is pending, the password alone must not clear
+    # the failure count, or re-entering it would reset the MFA lockout. An expired lock
+    # starts a fresh count.
+    pending_failures = 0 if user.account_locked_until is not None else user.failed_login_attempts
     _reset_failed_login_state(user)
     user.password_state = "active"
     user.password_changed_at = user.password_changed_at or _now_utc()
+    await _reject_unverified_login(db_session, user=user, request=request)
 
     membership = _select_active_membership(user, organization_id=None)
-    session_id = uuid4()
-    refresh_token = create_app_refresh_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    access_token = create_app_access_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    _set_refresh_cookie(response, refresh_token)
-    refresh_jti = str(decode_app_refresh_token(refresh_token)["jti"])
-    await _session_repository.create_session(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        session_id=session_id,
-        refresh_token_hash=_hash_refresh_token(refresh_token),
-        refresh_token_jti=refresh_jti,
-        device_name=None,
-        user_agent=_trim_to_none(request.headers.get("user-agent")),
-        ip_address=_ip_address_from_request(request),
-        expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
-    )
-    await _record_auth_audit(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        action="auth.login.succeeded",
-        request=request,
-        metadata={
-            "status_code": status.HTTP_200_OK,
-            "result": "success",
-            "severity": "info",
-            "email": user.email,
-            "role": membership.role,
-            "session_id": str(session_id),
-        },
+    # 0.9.0 (R09-02): a second factor, or enrolment when the organisation requires it.
+    gate = await mfa_login.login_gate(db_session, user=user, membership=membership, request=request)
+    if gate.challenge is not None:
+        user.failed_login_attempts = pending_failures
+        await db_session.commit()
+        return gate.challenge
+    issued = await issue_session(
+        db_session, request=request, response=response, user=user, membership=membership
     )
     await db_session.commit()
 
-    return _build_session_response(
+    session_response = _build_session_response(
         user=user,
         membership=membership,
-        access_token=access_token,
-        session_id=session_id,
+        access_token=issued.access_token,
+        session_id=issued.session_id,
+    )
+    session_response.mfa_enrolment_due_at = gate.enrolment_due_at
+    return session_response
+
+
+async def _refuse_refresh_reuse(
+    db_session: AsyncSession,
+    request: Request,
+    session_record: AuthRefreshSession,
+    user: User,
+) -> NoReturn:
+    """Revoke every session of the user, audit the reuse, and answer 403."""
+    await _session_repository.mark_user_sessions_revoked(
+        db_session,
+        user_id=user.id,
+        revoked_at=_now_utc(),
+        reason="refresh_token_reuse_detected",
+    )
+    await _record_auth_audit(
+        db_session,
+        organization_id=session_record.organization_id,
+        user_id=user.id,
+        action="auth.token.reuse_detected",
+        request=request,
+        metadata={
+            "status_code": status.HTTP_403_FORBIDDEN,
+            "result": "failure",
+            "severity": "warning",
+            "reason": "refresh_token_reuse_detected",
+            "session_id": str(session_record.session_id),
+        },
+    )
+    await db_session.commit()
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Refresh token reuse detected",
     )
 
 
@@ -606,6 +508,21 @@ async def refresh_access_token(
     response: Response,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     payload: AuthRefreshRequest | None = None,
+) -> AuthRefreshResponse:
+    enforce_cookie_request_origin(request, endpoint="refresh")
+    try:
+        return await _refresh_access_token(request, response, db_session, payload)
+    except HTTPException as exc:
+        if exc.status_code in _REFRESH_REJECTED_STATUS_CODES:
+            with_session_hint_cleared(exc)
+        raise
+
+
+async def _refresh_access_token(
+    request: Request,
+    response: Response,
+    db_session: AsyncSession,
+    payload: AuthRefreshRequest | None,
 ) -> AuthRefreshResponse:
     if settings.auth_provider != AuthProvider.app:
         raise HTTPException(
@@ -679,6 +596,29 @@ async def refresh_access_token(
         await db_session.commit()
         raise _unauthorized("Unknown principal")
 
+    if not user.is_active:
+        # 0.9.0 (R09-10): a deactivated user (SCIM or admin) cannot refresh; every session of
+        # the user is revoked (cached principals are dropped on commit).
+        await _session_repository.mark_user_sessions_revoked(
+            db_session, user_id=user.id, revoked_at=_now_utc(), reason="user_inactive"
+        )
+        await _record_auth_audit(
+            db_session,
+            organization_id=session_record.organization_id,
+            user_id=user.id,
+            action="auth.token.refresh.failed",
+            request=request,
+            metadata={
+                "status_code": status.HTTP_401_UNAUTHORIZED,
+                "result": "failure",
+                "severity": "warning",
+                "reason": "user_inactive",
+                "session_id": session_id,
+            },
+        )
+        await db_session.commit()
+        raise _unauthorized("Refresh session is not valid")
+
     if _is_account_locked(user):
         await _record_auth_audit(
             db_session,
@@ -699,31 +639,7 @@ async def refresh_access_token(
 
     if session_record.revoked_at is not None:
         if session_record.revoked_reason == "rotated":
-            await _session_repository.mark_user_sessions_revoked(
-                db_session,
-                user_id=user.id,
-                revoked_at=_now_utc(),
-                reason="refresh_token_reuse_detected",
-            )
-            await _record_auth_audit(
-                db_session,
-                organization_id=session_record.organization_id,
-                user_id=user.id,
-                action="auth.token.reuse_detected",
-                request=request,
-                metadata={
-                    "status_code": status.HTTP_403_FORBIDDEN,
-                    "result": "failure",
-                    "severity": "warning",
-                    "reason": "refresh_token_reuse_detected",
-                    "session_id": str(session_record.session_id),
-                },
-            )
-            await db_session.commit()
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Refresh token reuse detected",
-            )
+            await _refuse_refresh_reuse(db_session, request, session_record, user)
 
         await _record_auth_audit(
             db_session,
@@ -769,17 +685,45 @@ async def refresh_access_token(
         )
 
     membership = _select_active_membership(user, organization_id=organization_id)
+    try:
+        await mfa_login.check_refresh(
+            db_session,
+            session_record=session_record,
+            user=user,
+            organization_id=membership.organization_id,
+        )
+    except HTTPException as exc:
+        await _record_auth_audit(
+            db_session,
+            organization_id=session_record.organization_id,
+            user_id=user.id,
+            action="auth.token.refresh.failed",
+            request=request,
+            metadata={
+                "status_code": exc.status_code,
+                "result": "failure",
+                "severity": "warning",
+                "reason": exc.detail["code"] if isinstance(exc.detail, dict) else "mfa",
+                "session_id": session_id,
+            },
+        )
+        await db_session.commit()
+        raise
     await _session_repository.update_last_used(
         db_session,
         refresh_token_hash=token_hash,
         last_used_at=_now_utc(),
     )
-    await _session_repository.mark_token_revoked(
+    rotated = await _session_repository.mark_token_revoked(
         db_session,
         refresh_token_hash=token_hash,
         revoked_at=_now_utc(),
         reason="rotated",
     )
+    if rotated == 0:
+        # 1.0.0 (B2-02): a concurrent refresh with the same token rotated it first (the
+        # conditional update matched no row), so this request is a reuse, not a second child.
+        await _refuse_refresh_reuse(db_session, request, session_record, user)
 
     next_session_id = session_record.session_id
     next_refresh_token = create_app_refresh_token(
@@ -809,6 +753,11 @@ async def refresh_access_token(
         user_agent=session_record.user_agent,
         ip_address=session_record.ip_address,
         expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
+        # 0.9.0 (R09-02): rotation keeps how the session was opened and its MFA mark.
+        auth_method=session_record.auth_method,
+        mfa_verified_at=session_record.mfa_verified_at,
+        # 1.0.0 (B1): and the SSO organisation (server state only, never the request).
+        sso_organization_id=session_record.sso_organization_id,
     )
     await _record_auth_audit(
         db_session,
@@ -841,6 +790,7 @@ async def logout(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     payload: AuthLogoutRequest | None = None,
 ) -> AuthLogoutResponse:
+    enforce_cookie_request_origin(request, endpoint="logout")
     raw_refresh_token = _trim_to_none(request.cookies.get(_REFRESH_COOKIE_NAME))
     if raw_refresh_token is None and payload is not None:
         raw_refresh_token = _trim_to_none(payload.refresh_token)
@@ -949,6 +899,10 @@ async def current_session(
     session_id_value = _session_id_from_claims(claims)
     if session_id_value is None:
         raise _unauthorized("Token session is missing")
+    try:
+        session_uuid = UUID(session_id_value)
+    except ValueError as exc:
+        raise _unauthorized("Token session is missing") from exc
     exp = claims.get("exp")
     if not isinstance(exp, int):
         raise _unauthorized("Token expiration is invalid")
@@ -962,7 +916,7 @@ async def current_session(
     return _session_claims_to_response(
         user=user,
         membership=membership,
-        session_id=UUID(session_id_value),
+        session_id=session_uuid,
         access_token_expires_in=access_token_expires_in,
     )
 
@@ -1053,313 +1007,4 @@ async def get_effective_permissions(
     )
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# SSO / SAML endpoints
-# ──────────────────────────────────────────────────────────────────────────────
-
-
-def _domain_from_email(email: str) -> str | None:
-    parts = email.strip().lower().split("@", maxsplit=1)
-    if len(parts) == 2 and parts[1]:
-        return parts[1]
-    return None
-
-
-@router.post("/sso/discover", response_model=SSODiscoverResponse)
-async def sso_discover(
-    payload: SSODiscoverRequest,
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> SSODiscoverResponse:
-    """Return SSO redirect URL for a given email address, or indicate no SSO is configured."""
-    domain = _domain_from_email(payload.email)
-    if domain is None:
-        return SSODiscoverResponse(sso_enabled=False, sso_type=None, redirect_url=None, domain=None)
-
-    config = await _sso_service.get_config_by_domain(db_session, domain=domain)
-    if config is None or not config.enabled:
-        return SSODiscoverResponse(
-            sso_enabled=False, sso_type=None, redirect_url=None, domain=domain
-        )
-
-    org_id_str = str(config.organization_id)
-    initiate_url = (
-        f"{str(settings.api_base_url).rstrip('/')}"
-        f"{settings.api_prefix}/auth/sso/{org_id_str}/initiate"
-    )
-    return SSODiscoverResponse(
-        sso_enabled=True,
-        sso_type=config.sso_type,
-        redirect_url=initiate_url,
-        domain=domain,
-    )
-
-
-@router.get("/sso/{organization_id}/initiate")
-async def sso_initiate(
-    organization_id: str,
-    request: Request,
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-    next: str = "/dashboard",
-) -> RedirectResponse:
-    """Redirect user to the IdP for authentication."""
-    config = await _sso_service.get_config_by_org_id_str(
-        db_session, organization_id=organization_id
-    )
-    if config is None or not config.enabled:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="SSO is not configured or enabled for this organization.",
-        )
-
-    relay_state = base64.urlsafe_b64encode(f"org={organization_id}&next={next}".encode()).decode(
-        "utf-8"
-    )
-
-    redirect_url = _sso_service.build_authn_redirect_url(config, relay_state=relay_state)
-    if redirect_url is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="SSO configuration is incomplete — IdP SSO URL is missing.",
-        )
-
-    return RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
-
-
-@router.post("/sso/{organization_id}/callback", response_model=None)
-async def sso_callback(
-    organization_id: str,
-    request: Request,
-    response: Response,
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-    SAMLResponse: Annotated[str | None, Form()] = None,
-    RelayState: Annotated[str | None, Form()] = None,
-) -> AuthSessionResponse | RedirectResponse:
-    """
-    Accept a SAML Response POST from the IdP, validate, provision user, and issue tokens.
-    RelayState carries the post-login redirect path encoded as base64.
-    """
-    config = await _sso_service.get_config_by_org_id_str(
-        db_session, organization_id=organization_id
-    )
-    if config is None or not config.enabled:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="SSO is not configured or enabled for this organization.",
-        )
-
-    if not SAMLResponse:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="SAMLResponse form field is required.",
-        )
-
-    try:
-        parsed = _sso_service.parse_saml_callback(
-            saml_response_b64=SAMLResponse,
-            config=config,
-        )
-    except ValueError as exc:
-        await _record_auth_audit(
-            db_session,
-            organization_id=config.organization_id,
-            user_id=None,
-            action="auth.sso.callback.failed",
-            request=request,
-            metadata={
-                "status_code": status.HTTP_400_BAD_REQUEST,
-                "result": "failure",
-                "severity": "warning",
-                "reason": "saml_parse_error",
-                "detail": str(exc),
-            },
-        )
-        await db_session.commit()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid SAML response: {exc}",
-        ) from exc
-
-    email = parsed["email"]
-    display_name: str | None = parsed.get("display_name")
-    sso_org_id: UUID = config.organization_id
-
-    user = await _repository.get_user_by_email(db_session, email=email)
-    if user is None:
-        if not settings.app_auth_auto_provision_users:
-            await _record_auth_audit(
-                db_session,
-                organization_id=sso_org_id,
-                user_id=None,
-                action="auth.sso.callback.failed",
-                request=request,
-                metadata={
-                    "status_code": status.HTTP_403_FORBIDDEN,
-                    "result": "failure",
-                    "severity": "warning",
-                    "reason": "user_not_found",
-                    "email": email,
-                },
-            )
-            await db_session.commit()
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="User not found and auto-provisioning is disabled.",
-            )
-        provisioned_display = display_name or _display_name_from_email(email)
-        user = User(
-            organization_id=sso_org_id,
-            external_auth_id=str(uuid4()),
-            email=email,
-            display_name=provisioned_display,
-        )
-        db_session.add(user)
-        await db_session.flush()
-        db_session.add(
-            OrganizationMember(
-                organization_id=sso_org_id,
-                user_id=user.id,
-                role=OrganizationRole.member.value,
-            )
-        )
-        await db_session.flush()
-        user = await _repository.get_user_by_id(db_session, user_id=user.id)
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="User provisioning failed.",
-            )
-
-    membership = _select_active_membership(user, organization_id=str(sso_org_id))
-    session_id = uuid4()
-    refresh_token = create_app_refresh_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    access_token = create_app_access_token(
-        subject=str(user.id),
-        session_id=str(session_id),
-        role=membership.role,
-        organization_id=str(membership.organization_id),
-        email=user.email,
-    )
-    _set_refresh_cookie(response, refresh_token)
-    refresh_jti = str(decode_app_refresh_token(refresh_token)["jti"])
-    await _session_repository.create_session(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        session_id=session_id,
-        refresh_token_hash=_hash_refresh_token(refresh_token),
-        refresh_token_jti=refresh_jti,
-        device_name=None,
-        user_agent=_trim_to_none(request.headers.get("user-agent")),
-        ip_address=_ip_address_from_request(request),
-        expires_at=_now_utc() + timedelta(seconds=settings.app_auth_refresh_token_ttl_seconds),
-    )
-    await _record_auth_audit(
-        db_session,
-        organization_id=membership.organization_id,
-        user_id=user.id,
-        action="auth.sso.login.succeeded",
-        request=request,
-        metadata={
-            "status_code": status.HTTP_200_OK,
-            "result": "success",
-            "severity": "info",
-            "email": user.email,
-            "role": membership.role,
-            "session_id": str(session_id),
-            "sso_type": config.sso_type,
-            "idp_entity_id": config.idp_entity_id,
-        },
-    )
-    await db_session.commit()
-
-    session_response = _build_session_response(
-        user=user,
-        membership=membership,
-        access_token=access_token,
-        session_id=session_id,
-    )
-
-    # Decode RelayState to extract the post-login navigation target.
-    next_path = "/dashboard"
-    if RelayState:
-        try:
-            relay_decoded = base64.urlsafe_b64decode(RelayState.encode("utf-8")).decode("utf-8")
-            for part in relay_decoded.split("&"):
-                if part.startswith("next="):
-                    next_path = part[5:] or "/dashboard"
-        except Exception:
-            pass
-
-    # When the browser sent a form POST (SAML flow), redirect to the frontend
-    # callback page with the session as URL params.  API clients get JSON.
-    accept = request.headers.get("accept", "")
-    content_type = request.headers.get("content-type", "")
-    is_browser_post = "application/x-www-form-urlencoded" in content_type and "json" not in accept
-
-    if is_browser_post:
-        import urllib.parse
-
-        frontend_base = str(settings.frontend_base_url).rstrip("/")
-        params: dict[str, str] = {
-            "access_token": access_token,
-            "user_id": session_response.user_id,
-            "email": session_response.email,
-            "role": session_response.role,
-            "organization_id": session_response.organization_id or "",
-            "session_id": session_response.session_id,
-            "next": next_path,
-        }
-        if session_response.organization_name:
-            params["organization_name"] = session_response.organization_name
-        qs = urllib.parse.urlencode(params)
-        redirect_target = f"{frontend_base}/sso/callback?{qs}"
-        redirect_response = RedirectResponse(
-            url=redirect_target,
-            status_code=status.HTTP_302_FOUND,
-        )
-        _set_refresh_cookie(redirect_response, refresh_token)
-        return redirect_response
-
-    return session_response
-
-
-@router.get("/sso/{organization_id}/metadata")
-async def sso_sp_metadata(
-    organization_id: str,
-    db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> Response:
-    """Return SP SAML metadata XML for the given organization."""
-    config = await _sso_service.get_config_by_org_id_str(
-        db_session, organization_id=organization_id
-    )
-    if config is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No SSO configuration found for this organization.",
-        )
-
-    sp_entity_id = config.sp_entity_id
-    sp_acs_url = config.sp_acs_url
-    xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        "<md:EntityDescriptor"
-        ' xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"'
-        f' entityID="{sp_entity_id}">'
-        "<md:SPSSODescriptor"
-        ' AuthnRequestsSigned="false"'
-        ' WantAssertionsSigned="true"'
-        ' protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">'
-        "<md:AssertionConsumerService"
-        ' Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"'
-        f' Location="{sp_acs_url}"'
-        ' index="1"/>'
-        "</md:SPSSODescriptor>"
-        "</md:EntityDescriptor>"
-    )
-    return Response(content=xml, media_type="application/xml")
+# SSO / SAML routes live in ``auth_sso.py`` (0.9.0, R09-10).

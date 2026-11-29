@@ -23,20 +23,16 @@ that.
 import asyncio
 
 from app.application.chat.pipeline.context import ChatContext
+from app.application.chat.pipeline.stage_gates import gate_for
 from app.core.config import settings
 from app.domains.chat.services.parallel_retrieval_optimizer import QueryEmbedder
 from app.domains.chat.services.query_embedding_cache import CachedEmbedding, embed_query_cached
-from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
 
 def _rewriting_possible(ctx: ChatContext) -> bool:
-    if not settings.feature_enable_query_rewriting:
-        return False
-    rag_profile = ctx.config.rag_profile
-    if rag_profile is None:
-        return True
-    profile_cfg = RagProfileConfig.model_validate(dict(rag_profile.config))
-    return profile_cfg.query_rewriting_enabled or profile_cfg.query_decomposition_enabled
+    # R09-09: the org-resolved flag, the RAG profile (rewriting or decomposition), and the
+    # plan's stage limits, as resolved by the stage gate.
+    return gate_for(ctx).allowed("query_rewriting")
 
 
 def _grounded_retrieval_expected(ctx: ChatContext) -> bool:

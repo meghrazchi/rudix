@@ -145,7 +145,7 @@ function PolicyForm({
       onSaved();
     },
     onError: (err: unknown) => {
-      setSaveError(getApiErrorMessage(err) ?? "Failed to save thresholds.");
+      setSaveError(getApiErrorMessage(err));
     },
   });
 

@@ -12,9 +12,14 @@ Operator commands; they act across organisations, so run them with
     status                        list generations and where the alias points
     swap [--yes]                  point the alias at the verified generation (one call)
     rollback [--yes]              point the alias back at the newest retired generation
-    drop-retired [--yes]          delete collections of retired generations past the grace
+    drop-retired [--yes] [--min-ratio 0.98]
+                                  delete collections of retired generations past the grace
+                                  whose comparisons with the active generation pass
 
-swap, rollback and drop-retired are dry runs unless ``--yes`` is given.
+swap, rollback and drop-retired are dry runs unless ``--yes`` is given. drop-retired prints
+one ``decision`` line per due generation (each check with its result: counts and times
+only), then the summary line. A refused generation is never dropped; the others continue.
+Exit codes: 0 done (or a clean dry run), 1 a generation was refused, 2 error or usage.
 """
 
 from __future__ import annotations
@@ -31,6 +36,10 @@ from app.domains.vector_index.repositories import generations as repo
 from app.domains.vector_index.services import lifecycle_service, qdrant_ops
 from app.domains.vector_index.services.generation_service import generation_collection_name
 from app.domains.vector_index.services.lifecycle_service import VectorIndexLifecycleError
+from app.domains.vector_index.services.retired_drop_checks import (
+    DEFAULT_MIN_RATIO,
+    DropDecision,
+)
 
 COMMANDS = ("adopt", "plan", "build", "status", "swap", "rollback", "drop-retired")
 
@@ -43,9 +52,17 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--generation", type=int, default=None)
     parser.add_argument("--max-pages", type=int, default=None)
     parser.add_argument("--enqueue", action="store_true", help="build: run as a Celery task")
+    parser.add_argument(
+        "--min-ratio",
+        type=float,
+        default=DEFAULT_MIN_RATIO,
+        help="drop-retired: active points must be at least this share of the retired ones",
+    )
     args = parser.parse_args(argv)
     if args.max_pages is not None and args.max_pages < 1:
         parser.error("--max-pages must be at least 1")
+    if not 0 < args.min_ratio <= 1:
+        parser.error("--min-ratio must be greater than 0 and at most 1")
     return args
 
 
@@ -109,6 +126,17 @@ async def _build(args: argparse.Namespace, out: TextIO) -> None:
     _print(out, progress.as_dict())
 
 
+async def _drop_retired(args: argparse.Namespace, out: TextIO) -> int:
+    decisions: list[DropDecision] = []
+    dropped = await lifecycle_service.drop_retired(
+        dry_run=not args.yes, min_ratio=args.min_ratio, decisions=decisions
+    )
+    for decision in decisions:
+        _print(out, {"decision": decision.as_dict()})
+    _print(out, {"generations": dropped, "mode": "APPLY" if args.yes else "DRY RUN"})
+    return 0 if all(decision.allowed for decision in decisions) else 1
+
+
 async def run(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) -> int:
     args = _parse_args(argv)
     try:
@@ -128,8 +156,7 @@ async def run(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) ->
             plan = await action(dry_run=not args.yes)
             _print(out, {**plan.__dict__, "mode": "APPLY" if args.yes else "DRY RUN"})
         else:
-            dropped = await lifecycle_service.drop_retired(dry_run=not args.yes)
-            _print(out, {"generations": dropped, "mode": "APPLY" if args.yes else "DRY RUN"})
+            return await _drop_retired(args, out)
     except VectorIndexLifecycleError as exc:
         _print(out, {"error": exc.code, "message": str(exc)})
         return 2

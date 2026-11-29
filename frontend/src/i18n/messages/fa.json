@@ -15,30 +15,37 @@
     "markAllRead": "علامت‌گذاری همه به‌عنوان خوانده‌شده",
     "preferences": "ترجیحات اعلان‌ها",
     "closePreferences": "بستن ترجیحات",
-    "preferencesDescription": "دسته‌بندی اعلان‌هایی را که دریافت می‌کنید انتخاب کنید. مدیریت کامل ترجیحات در نسخه‌ای آینده در دسترس خواهد بود.",
+    "preferencesDescription": "انتخاب کنید کدام اعلان‌های ایمیلی را دریافت کنید.",
     "groups": {
-      "documents": "اسناد",
-      "evaluations": "ارزیابی‌ها",
-      "teamSecurity": "تیم و امنیت"
+      "documents": "سندها",
+      "teamSecurity": "تیم و امنیت",
+      "account": "حساب",
+      "other": "سایر"
     },
-    "events": {
-      "upload_indexed": "بارگذاری نمایه‌سازی شد",
-      "upload_failed": "بارگذاری ناموفق بود",
-      "evaluation_complete": "ارزیابی تکمیل شد",
-      "evaluation_failed": "ارزیابی ناموفق بود",
-      "invite_received": "دعوت‌نامه دریافت شد",
-      "security_warning": "هشدار امنیتی",
-      "quota_warning": "هشدار سهمیه",
-      "connector_sync_issue": "مشکل همگام‌سازی اتصال‌دهنده"
-    },
-    "preferencesComingSoon": "ترجیحات هر دسته به‌زودی ارائه می‌شود.",
     "loading": "در حال بارگذاری اعلان‌ها…",
     "loadError": "اعلان‌ها بارگذاری نشدند.",
     "retry": "تلاش دوباره",
     "empty": "همه‌چیز به‌روز است؛ هنوز اعلانی وجود ندارد.",
     "newer": "→ جدیدتر",
     "older": "قدیمی‌تر ←",
-    "paginationRange": "{start} تا {end} از {total}"
+    "paginationRange": "{start} تا {end} از {total}",
+    "emailEvents": {
+      "upload_indexed": "بارگذاری نمایه شد",
+      "upload_failed": "بارگذاری ناموفق",
+      "connector_sync_failed": "همگام‌سازی اتصال‌دهنده ناموفق",
+      "invite_received": "دعوت‌ها",
+      "security_alert": "هشدارهای امنیتی",
+      "quota_warning": "هشدارهای سهمیه",
+      "billing_warning": "هشدارهای صورت‌حساب",
+      "onboarding_reminder": "یادآورهای شروع کار",
+      "email_verification": "تأیید ایمیل",
+      "password_reset": "بازنشانی گذرواژه"
+    },
+    "mandatoryBadge": "همیشه روشن",
+    "mandatoryHint": "دعوت‌ها و هشدارهای امنیتی همیشه ارسال می‌شوند تا هیچ تغییری در دسترسی یا حساب را از دست ندهید.",
+    "preferencesLoading": "در حال بارگیری ترجیحات…",
+    "preferencesLoadError": "ترجیحات بارگیری نشد.",
+    "preferencesSaveError": "این تغییر ذخیره نشد. دوباره تلاش کنید."
   },
   "common": {
     "save": "ذخیره",
@@ -74,7 +81,15 @@
     "viewAll": "مشاهده همه",
     "refresh": "تازه‌سازی",
     "noResults": "نتیجه‌ای یافت نشد",
-    "page": "صفحه"
+    "page": "صفحه",
+    "pagination": {
+      "loadMore": "بارگذاری بیشتر",
+      "loadingMore": "در حال بارگذاری بیشتر…",
+      "showingCount": "نمایش {shown} از {total}",
+      "noMore": "همه موارد نمایش داده شده‌اند",
+      "searchToFind": "برای یافتن موارد بیشتر جستجو کنید",
+      "partialSummary": "بر اساس {shown} سند نخست از {total} سند"
+    }
   },
   "navigation": {
     "dashboard": "داشبورد",
@@ -180,7 +195,208 @@
     "passwordMinLength": "رمز عبور باید حداقل ۸ نویسه باشد",
     "workspaceNameMinLength": "نام فضای کاری باید حداقل ۲ نویسه باشد",
     "inviteCodeRequired": "برای پیوستن به فضای کاری، کد دعوت الزامی است",
-    "termsRequired": "برای ایجاد حساب باید شرایط را بپذیرید"
+    "termsRequired": "برای ایجاد حساب باید شرایط را بپذیرید",
+    "login": {
+      "emailNotVerified": "پیش از ورود، نشانی ایمیل خود را تأیید کنید. می‌توانیم یک پیوند تأیید تازه برایتان بفرستیم.",
+      "resendVerification": "ارسال پیوند تأیید تازه",
+      "resendingVerification": "در حال ارسال…",
+      "verificationSent": "اگر این نشانی نیاز به تأیید داشته باشد، پیوند تازه‌ای در راه است. صندوق ورودی خود را بررسی کنید."
+    }
+  },
+  "authAccount": {
+    "common": {
+      "label": "حساب",
+      "logoAlt": "نشان Rudix",
+      "backToSignIn": "بازگشت به ورود",
+      "loading": "در حال بارگذاری…",
+      "genericError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
+      "requestId": "شناسه پیگیری: {id}",
+      "rateLimited": "تلاش‌ها بیش از حد است. {seconds} ثانیه دیگر دوباره تلاش کنید.",
+      "rateLimitedNoTime": "تلاش‌ها بیش از حد است. کمی صبر کنید و دوباره تلاش کنید.",
+      "emailLabel": "ایمیل",
+      "emailRequired": "ایمیل الزامی است",
+      "emailInvalid": "یک نشانی ایمیل معتبر وارد کنید",
+      "showPassword": "نمایش گذرواژه",
+      "hidePassword": "پنهان کردن گذرواژه"
+    },
+    "forgot": {
+      "title": "بازنشانی گذرواژه",
+      "description": "نشانی ایمیلی را که برای Rudix به کار می‌برید وارد کنید. اگر متعلق به حسابی با گذرواژه باشد، پیوند بازنشانی را برایتان می‌فرستیم.",
+      "submit": "ارسال پیوند",
+      "submitting": "در حال ارسال…",
+      "successTitle": "صندوق ورودی خود را بررسی کنید",
+      "successBody": "اگر حسابی با گذرواژه از این نشانی استفاده کند، پیوندی در راه است. این پیوند یک بار کار می‌کند و به‌زودی منقضی می‌شود."
+    },
+    "reset": {
+      "title": "گذرواژه تازه را انتخاب کنید",
+      "description": "گذرواژه تازه جایگزین گذرواژه قبلی می‌شود و شما را از همه دستگاه‌ها خارج می‌کند.",
+      "newPassword": "گذرواژه تازه",
+      "confirmPassword": "تأیید گذرواژه تازه",
+      "submit": "ثبت گذرواژه تازه",
+      "submitting": "در حال ذخیره…",
+      "successTitle": "گذرواژه تغییر کرد",
+      "successBody": "گذرواژه شما تغییر کرد و همه نشست‌ها بسته شد. با گذرواژه تازه وارد شوید.",
+      "signIn": "ورود",
+      "invalidTitle": "این پیوند دیگر کار نمی‌کند",
+      "invalidBody": "پیوند نامعتبر است، قبلاً استفاده شده یا منقضی شده است. پیوند تازه‌ای درخواست کنید.",
+      "requestNewLink": "درخواست پیوند تازه",
+      "passwordRequired": "گذرواژه تازه را وارد کنید",
+      "passwordMinLength": "گذرواژه باید دست‌کم ۸ نویسه باشد",
+      "passwordMaxLength": "گذرواژه بیش از حد طولانی است",
+      "mismatch": "گذرواژه‌ها یکسان نیستند",
+      "policyFailed": "گذرواژه دیگری انتخاب کنید:"
+    },
+    "violations": {
+      "too_short": "بیش از حد کوتاه است.",
+      "too_long": "بیش از حد طولانی است.",
+      "missing_character_classes": "حروف کوچک، حروف بزرگ، عدد و نماد را با هم به کار ببرید.",
+      "matches_email": "نباید همان نشانی ایمیل شما باشد.",
+      "breached": "این گذرواژه بسیار رایج است."
+    },
+    "verify": {
+      "title": "تأیید نشانی ایمیل",
+      "verifying": "در حال تأیید نشانی ایمیل شما…",
+      "successTitle": "نشانی ایمیل تأیید شد",
+      "successBody": "سپاس. اکنون می‌توانید وارد شوید.",
+      "signIn": "ورود",
+      "invalidTitle": "این پیوند دیگر کار نمی‌کند",
+      "invalidBody": "پیوند تأیید نامعتبر است، قبلاً استفاده شده یا منقضی شده است. ایمیل خود را وارد کنید تا پیوند تازه‌ای دریافت کنید.",
+      "missingTitle": "پیوند تأییدی پیدا نشد",
+      "missingBody": "پیوند ایمیل خود را دوباره باز کنید، یا ایمیل خود را وارد کنید تا پیوند تازه‌ای دریافت کنید.",
+      "resendSubmit": "ارسال پیوند تازه",
+      "resendSubmitting": "در حال ارسال…",
+      "resendSent": "اگر این نشانی نیاز به تأیید داشته باشد، پیوند تازه‌ای در راه است."
+    },
+    "invite": {
+      "label": "دعوت‌نامه",
+      "title": "پذیرفتن دعوت",
+      "description": "برای فعال کردن حساب و شروع کار، یک گذرواژه تعیین کنید.",
+      "password": "گذرواژه",
+      "passwordPlaceholder": "دست‌کم ۸ نویسه",
+      "confirm": "تأیید گذرواژه",
+      "confirmPlaceholder": "تکرار گذرواژه",
+      "passwordMinLength": "گذرواژه باید دست‌کم ۸ نویسه باشد",
+      "passwordMaxLength": "گذرواژه بیش از حد طولانی است",
+      "mismatch": "گذرواژه‌ها یکسان نیستند",
+      "submit": "پذیرفتن و تعیین گذرواژه",
+      "submitting": "در حال پذیرش…",
+      "signingIn": "در حال ورود…",
+      "successTitle": "خوش آمدید!",
+      "successBody": "دعوت شما پذیرفته شد. با نقش {role} به {organization} پیوستید.",
+      "successBodyNoOrganization": "دعوت شما پذیرفته شد. با نقش {role} به سازمان پیوستید.",
+      "existingTitle": "دعوت پذیرفته شد",
+      "existingBody": "شما از قبل حساب Rudix دارید، بنابراین گذرواژه شما تغییر نکرد. برای باز کردن {organization} با گذرواژه فعلی وارد شوید.",
+      "existingBodyNoOrganization": "شما از قبل حساب Rudix دارید، بنابراین گذرواژه شما تغییر نکرد. با گذرواژه فعلی وارد شوید.",
+      "signInToContinue": "برای ادامه وارد شوید",
+      "signIn": "ورود",
+      "alreadyTitle": "قبلاً پذیرفته شده",
+      "alreadyBody": "این دعوت قبلاً پذیرفته شده است. برای دسترسی به فضای کاری خود وارد شوید.",
+      "expiredTitle": "دعوت منقضی شده",
+      "expiredBody": "این پیوند دعوت منقضی شده است (دعوت‌ها ۷ روز معتبرند). از مدیر خود بخواهید دعوت تازه‌ای بفرستد.",
+      "revokedTitle": "دعوت لغو شده",
+      "revokedBody": "این دعوت لغو شده است. برای دعوت تازه با مدیر خود تماس بگیرید.",
+      "invalidTitle": "دعوت نامعتبر",
+      "invalidBody": "این پیوند دعوت نامعتبر است یا قبلاً استفاده شده است. اگر فکر می‌کنید اشتباهی رخ داده، با مدیر خود تماس بگیرید.",
+      "errorTitle": "مشکلی پیش آمد",
+      "errorBody": "لطفاً دوباره تلاش کنید یا با مدیر خود تماس بگیرید."
+    }
+  },
+  "authMfa": {
+    "challenge": {
+      "title": "تأیید دومرحله‌ای",
+      "description": "کد ۶ رقمی برنامهٔ احراز هویت خود را وارد کنید.",
+      "recoveryDescription": "یکی از کدهای بازیابی خود را وارد کنید. هر کد فقط یک بار کار می‌کند.",
+      "codeLabel": "کد احراز هویت",
+      "recoveryLabel": "کد بازیابی",
+      "useRecovery": "به‌جای آن از کد بازیابی استفاده کنید",
+      "useCode": "به‌جای آن از برنامهٔ احراز هویت استفاده کنید",
+      "submit": "تأیید",
+      "verifying": "در حال تأیید…",
+      "invalidCode": "این کد کار نکرد. دوباره تلاش کنید.",
+      "expired": "این مرحلهٔ ورود منقضی شد. دوباره وارد شوید.",
+      "locked": "تلاش‌های زیاد. حساب شما موقتاً قفل شده است.",
+      "failed": "تأیید ناموفق بود. لطفاً دوباره تلاش کنید.",
+      "back": "بازگشت به ورود"
+    },
+    "enrolment": {
+      "requiredTitle": "راه‌اندازی تأیید دومرحله‌ای",
+      "requiredDescription": "سازمان شما تأیید دومرحله‌ای را الزامی کرده است. برای تکمیل ورود، اکنون آن را راه‌اندازی کنید.",
+      "start": "شروع راه‌اندازی",
+      "starting": "در حال آماده‌سازی…",
+      "scanQr": "این کد QR را با برنامهٔ احراز هویت اسکن کنید یا کلید زیر را وارد کنید.",
+      "qrLabel": "کد QR برای برنامهٔ احراز هویت",
+      "qrLoading": "در حال بارگذاری کد QR…",
+      "secretLabel": "کلید راه‌اندازی",
+      "copySecret": "کپی کلید",
+      "copied": "کپی شد",
+      "codeLabel": "کد برنامهٔ شما",
+      "confirm": "تأیید و ادامه",
+      "confirming": "در حال تأیید…"
+    },
+    "recoveryCodes": {
+      "title": "کدهای بازیابی را ذخیره کنید",
+      "description": "اگر به برنامهٔ احراز هویت دسترسی نداشتید، از یک کد بازیابی استفاده کنید. هر کد فقط یک بار کار می‌کند. این کدها فقط اکنون نمایش داده می‌شوند.",
+      "copy": "کپی کدها",
+      "download": "دانلود ‎.txt",
+      "continue": "کدهایم را ذخیره کردم"
+    },
+    "settings": {
+      "title": "تأیید دومرحله‌ای",
+      "description": "از حساب خود با کدهای یک برنامهٔ احراز هویت محافظت کنید.",
+      "statusOn": "فعال",
+      "statusOff": "غیرفعال",
+      "loading": "در حال بارگذاری تأیید دومرحله‌ای…",
+      "loadFailed": "وضعیت تأیید دومرحله‌ای بارگذاری نشد.",
+      "unavailable": "تأیید دومرحله‌ای این حساب خارج از Rudix مدیریت می‌شود.",
+      "enable": "راه‌اندازی تأیید دومرحله‌ای",
+      "passwordPrompt": "برای ادامه، گذرواژهٔ خود را تأیید کنید.",
+      "passwordLabel": "گذرواژهٔ فعلی",
+      "continue": "ادامه",
+      "cancel": "لغو",
+      "remaining": "{count} کد بازیابی باقی مانده است",
+      "enabledSince": "فعال از {date}",
+      "regenerate": "کدهای بازیابی جدید",
+      "disable": "غیرفعال کردن",
+      "disableConfirm": "تأیید دومرحله‌ای حساب شما غیرفعال شود؟",
+      "disabled": "تأیید دومرحله‌ای غیرفعال است.",
+      "requiredByPolicy": "سازمان شما تأیید دومرحله‌ای را الزامی کرده است، بنابراین نمی‌توان آن را غیرفعال کرد.",
+      "invalidPassword": "گذرواژه نادرست است.",
+      "failed": "انجام نشد. لطفاً دوباره تلاش کنید."
+    },
+    "stepUp": {
+      "title": "تأیید کنید که خودتان هستید",
+      "description": "این کار به یک کد تازه از برنامهٔ احراز هویت شما نیاز دارد.",
+      "codeLabel": "کد احراز هویت",
+      "recoveryLabel": "کد بازیابی",
+      "useRecovery": "استفاده از کد بازیابی",
+      "useCode": "استفاده از برنامهٔ احراز هویت",
+      "confirm": "تأیید",
+      "confirming": "در حال تأیید…",
+      "cancel": "لغو",
+      "invalidCode": "این کد کار نکرد. دوباره تلاش کنید.",
+      "requiresMfa": "برای انجام این کار، تأیید دومرحله‌ای را در تنظیمات امنیتی راه‌اندازی کنید."
+    },
+    "banner": {
+      "title": "تأیید دومرحله‌ای الزامی است",
+      "description": "سازمان شما تأیید دومرحله‌ای را الزامی کرده است. برای حفظ دسترسی، تا پیش از {date} آن را راه‌اندازی کنید.",
+      "action": "راه‌اندازی"
+    },
+    "policy": {
+      "graceLabel": "مهلت (روز)",
+      "graceHint": "اعضای بدون تأیید دومرحله‌ای تا این تعداد روز همچنان می‌توانند وارد شوند.",
+      "enrolFirst": "پیش از الزامی کردن، تأیید دومرحله‌ای را برای خودتان راه‌اندازی کنید."
+    },
+    "reset": {
+      "action": "بازنشانی MFA",
+      "title": "بازنشانی تأیید دومرحله‌ای",
+      "description": "{name} از همه‌جا خارج می‌شود و باید دوباره تأیید دومرحله‌ای را راه‌اندازی کند.",
+      "reasonLabel": "دلیل",
+      "confirm": "بازنشانی",
+      "resetting": "در حال بازنشانی…",
+      "done": "تأیید دومرحله‌ای بازنشانی شد.",
+      "failed": "بازنشانی تأیید دومرحله‌ای انجام نشد.",
+      "cancel": "لغو"
+    }
   },
   "validation": {
     "emailRequired": "وارد کردن ایمیل الزامی است",
@@ -2632,6 +2848,7 @@
       "untitledSession": "نشست بدون عنوان",
       "deleteConfirmTitle": "این نشست حذف شود؟",
       "delete": "حذف",
+      "deleting": "در حال حذف...",
       "cancel": "لغو",
       "sessionTitlePlaceholder": "عنوان نشست",
       "save": "ذخیره",
@@ -2708,6 +2925,7 @@
       "sourceDocsNone": "این پاسخ ارجاعی ندارد.",
       "viewPipelineRun": "مشاهده اجرای خط لوله",
       "agentTimeline": "خط زمانی عامل",
+      "agentRunShortId": "اجرا {id}…",
       "loadingTimeline": "در حال بارگذاری خط زمانی...",
       "approvalsTitle": "تأییدها",
       "approvalNeeded": "نیازمند تأیید",
@@ -2816,6 +3034,7 @@
       "onboardingAction": "رفتن به اسناد",
       "you": "شما",
       "previewCitation": "پیش‌نمایش {filename}",
+      "citationMarker": "منبع {number}: {title}",
       "explainAnswer": "توضیح این پاسخ",
       "copyAnswer": "کپی پاسخ",
       "shareAnswer": "اشتراک‌گذاری پاسخ",
@@ -2826,7 +3045,15 @@
       "closeKnowledgeHub": "بستن مرکز دانش",
       "answerExplanation": "توضیح پاسخ",
       "saveKnowledgeCard": "ذخیره به‌عنوان کارت دانش",
-      "closeAnswerExplanation": "بستن توضیح پاسخ"
+      "closeAnswerExplanation": "بستن توضیح پاسخ",
+      "assistantName": "Rudix AI",
+      "emptyGreeting": "Rudix اینجاست.",
+      "explainAnswerShort": "توضیح پاسخ",
+      "staleCitationsNotice": "برخی ارجاع‌ها از منابع قدیمی، منقضی یا بایگانی‌شده آمده‌اند.",
+      "deleteSessionBody": "این جلسه برای همیشه از فضای کاری حذف می‌شود. این کار قابل بازگشت نیست.",
+      "loadingChunkText": "در حال بارگذاری متن قطعه...",
+      "citationPageUpper": "صفحه {page}",
+      "citationScoreLower": "امتیاز {score}"
     },
     "composer": {
       "selectScope": "انتخاب محدوده",
@@ -2974,6 +3201,450 @@
         "dimensions": "({rows} rows × {columns} columns)",
         "headers": "Headers: {headers}"
       }
+    },
+    "trustPanel": {
+      "na": "نامشخص",
+      "yes": "بله",
+      "unknownDocument": "سند ناشناس",
+      "source": "منبع",
+      "pageShort": "ص {page}",
+      "level": {
+        "high": "بالا",
+        "medium": "متوسط",
+        "warning": "هشدار",
+        "notFound": "یافت نشد",
+        "low": "پایین"
+      },
+      "badge": {
+        "trusted": "معتبر",
+        "stale": "قدیمی",
+        "revoked": "لغوشده",
+        "deleted": "حذف‌شده",
+        "expired": "منقضی",
+        "deprecated": "منسوخ",
+        "draft": "پیش‌نویس",
+        "unreviewed": "بازبینی‌نشده",
+        "preferred": "ترجیحی",
+        "conflicting": "متناقض",
+        "supported": "پشتیبانی‌شده",
+        "partial": "جزئی",
+        "unverifiable": "غیرقابل تأیید",
+        "unsupported": "بدون پشتوانه",
+        "ocrLow": "اطمینان پایین OCR",
+        "ocrMedium": "OCR متوسط",
+        "tableLow": "اطمینان پایین جدول",
+        "corrupted": "خراب",
+        "unsupportedFormat": "قالب پشتیبانی‌نشده",
+        "encrypted": "رمزگذاری‌شده",
+        "extractionIssue": "مشکل استخراج",
+        "processingIncomplete": "پردازش ناقص",
+        "guidance": "راهنمایی کلی درباره محصول"
+      },
+      "range": {
+        "from": "از {value}",
+        "upTo": "تا {value}"
+      },
+      "complexity": {
+        "simple": "ساده",
+        "complex": "پیچیده",
+        "multiPart": "چندبخشی"
+      },
+      "summary": {
+        "scope": "دامنه: {scope}",
+        "scopeAll": "دامنه: همه سندها",
+        "profile": "پروفایل: {profile}",
+        "candidates": "{count, plural, one {# نامزد بررسی شد} other {# نامزد بررسی شد}}",
+        "chunks": "{count, plural, one {# قطعه انتخاب شد} other {# قطعه انتخاب شد}}",
+        "topK": "top-k {value}",
+        "mode": "حالت: {mode}",
+        "rerankFellBack": "بازرتبه‌بندی به حالت جایگزین رفت",
+        "rerankFellBackReason": "بازرتبه‌بندی به حالت جایگزین رفت ({reason})",
+        "rerankApplied": "بازرتبه‌بندی اعمال شد",
+        "rerankOff": "بازرتبه‌بندی خاموش بود"
+      },
+      "warn": {
+        "lowConfidence": "اطمینان پایین — این پاسخ را با منابع ذکرشده بررسی کنید.",
+        "citationFailed": "اعتبارسنجی ارجاع‌ها ناموفق بود — برخی ارجاع‌ها تأیید نشدند.",
+        "verificationFailed": "تأیید پاسخ ناموفق بود — ممکن است ادعاها کاملاً مستند نباشند.",
+        "sourcesStale": "ممکن است یک یا چند منبع قدیمی یا بازبینی‌نشده باشند.",
+        "allExcluded": "همه منابع معتبر کنار گذاشته شدند. پاسخ از محتوای منسوخ یا منقضی استفاده می‌کند.",
+        "citedStale": "یک یا چند منبع ذکرشده قدیمی یا منقضی است.",
+        "citedPending": "یک یا چند منبع ذکرشده در انتظار بازبینی است.",
+        "citedDeprecated": "یک یا چند منبع ذکرشده منسوخ یا بایگانی شده است.",
+        "citedOcr": "یک یا چند منبع اطمینان پایین OCR دارند — ممکن است دقت متن کاهش یابد.",
+        "tableLow": "یک یا چند جدول ذکرشده اطمینان استخراج پایینی دارند — ممکن است داده‌های جدول نادرست باشد.",
+        "extractionPoor": "یک یا چند سند منبع کیفیت استخراج ضعیفی دارند — ممکن است پوشش متن ناقص باشد.",
+        "processingIncomplete": "پردازش یک یا چند سند منبع ناقص یا ناموفق بوده است — ممکن است محتوا ناقص باشد.",
+        "removedClaims": "{count} ادعای بدون پشتوانه از پاسخ حذف شد.",
+        "weakSupport": "پشتوانه ارجاع‌ها ضعیف است — ادعاهای نگاشت‌شده را بررسی کنید.",
+        "unsupportedClaims": "{unsupported}/{total} ادعا با ارجاع‌ها پشتیبانی نمی‌شود.",
+        "conflictSummary": "تعارض منابع: {summary}",
+        "conflictDefault": "منابع در یک یا چند ادعا اختلاف دارند. منبع علامت‌گذاری‌شده را ترجیح دهید.",
+        "conflictPartial": "منابع تا حدی اختلاف دارند. ادعاها را با منابع ذکرشده بررسی کنید."
+      },
+      "header": {
+        "modeAria": "حالت عیب‌یابی بازیابی",
+        "basic": "ساده",
+        "expert": "پیشرفته",
+        "answerExplanation": "توضیح پاسخ",
+        "modelView": "نمای مدل",
+        "description": "اطمینان، انتخاب منابع و پشتوانه ارجاع‌ها در یک پنل بازبینی گرد آمده‌اند.",
+        "saveAria": "ذخیره به‌عنوان کارت دانش",
+        "saveAsCard": "ذخیره به‌عنوان کارت",
+        "reportAria": "گزارش مشکل در این پاسخ",
+        "reportIssue": "گزارش مشکل"
+      },
+      "sources": {
+        "title": "منابع ({count})",
+        "updated": "به‌روزرسانی {date}",
+        "synced": "همگام‌سازی {date}",
+        "score": "امتیاز {score}",
+        "rerank": "بازرتبه‌بندی {score}",
+        "table": "جدول",
+        "previewAria": "پیش‌نمایش {title}"
+      },
+      "claims": {
+        "title": "پشتوانه ادعاها ({supported}/{total})",
+        "aggregate": "پشتوانه کلی",
+        "verificationScore": "امتیاز تأیید",
+        "supported": "ادعاهای پشتیبانی‌شده",
+        "partial": "ادعاهای جزئی",
+        "unsupported": "ادعاهای بدون پشتوانه",
+        "unverifiable": "ادعاهای غیرقابل تأیید",
+        "claimN": "ادعا {n}",
+        "supportPct": "پشتوانه {pct}",
+        "previewAria": "پیش‌نمایش منبع {index} برای ادعای {claim}",
+        "sourceN": "منبع {index}",
+        "noMapped": "هیچ ارجاع تأییدشده‌ای به این ادعا نگاشت نشده است.",
+        "noMapping": "نگاشت ارجاع‌ها به ادعاها برای این نسخه از پاسخ در دسترس نیست."
+      },
+      "confidence": {
+        "title": "امتیاز اعتماد",
+        "scoreAria": "امتیاز اطمینان",
+        "signals": "نشانه‌های اطمینان",
+        "category": {
+          "low": "پایین",
+          "medium": "متوسط",
+          "high": "بالا"
+        },
+        "topSimilarity": "بیشترین شباهت",
+        "avgSimilarity": "میانگین شباهت",
+        "rerankScore": "امتیاز بازرتبه‌بندی",
+        "citationCoverage": "پوشش ارجاع‌ها",
+        "citationSupport": "پشتوانه ارجاع‌ها",
+        "sourceAgreement": "توافق منابع",
+        "freshnessFactor": "عامل تازگی",
+        "ocrFactor": "عامل کیفیت OCR",
+        "conflictFactor": "عامل تعارض",
+        "tableFactor": "عامل کیفیت جدول",
+        "extractionFactor": "عامل کیفیت استخراج",
+        "graphBoost": "تقویت گراف"
+      },
+      "conflict": {
+        "title": "تعارض منابع",
+        "pairs": "{count, plural, one {# جفت متعارض} other {# جفت متعارض}}",
+        "sourcesInConflict": "منابع متعارض",
+        "preferredCount": "تعداد منابع ترجیحی",
+        "noPreferred": "منبع ترجیحی مشخص نشد — با همه منابع با احتیاط یکسان رفتار کنید.",
+        "level": {
+          "full": "توافق کامل",
+          "partial": "توافق جزئی",
+          "conflicting": "منابع متناقض"
+        },
+        "detected": "تعارض منابع شناسایی شد",
+        "comparison": "مقایسه منابع",
+        "preferredIds": "شناسه منابع ترجیحی: {ids}",
+        "preferredSources": "منابع ترجیحی",
+        "conflictingSources": "منابع متناقض",
+        "document": "سند",
+        "noSnippet": "گزیده‌ای در دسترس نیست."
+      },
+      "graph": {
+        "title": "گراف دانش",
+        "unavailable": "زمینه گراف در دسترس نیست.",
+        "seedEntities": "موجودیت‌های آغازین",
+        "relatedEntities": "موجودیت‌های مرتبط",
+        "chunks": "قطعه‌های گراف",
+        "maxHops": "بیشینه گام‌ها",
+        "relationTypes": "انواع رابطه"
+      },
+      "model": {
+        "title": "مدل",
+        "provider": "ارائه‌دهنده",
+        "llmModel": "مدل LLM",
+        "embeddings": "بردارسازی",
+        "promptTemplate": "الگوی پرامپت",
+        "fallbackFrom": "جایگزین از",
+        "fallbackPrimary": "اصلی",
+        "fallbackTo": "جایگزین به",
+        "fallbackReason": "دلیل جایگزینی",
+        "detectedLanguage": "زبان تشخیص‌داده‌شده",
+        "answerLanguage": "زبان پاسخ"
+      },
+      "policy": {
+        "title": "سیاست",
+        "outcome": "نتیجه",
+        "violated": "قوانین نقض‌شده",
+        "warnings": "هشدارها"
+      },
+      "pipeline": {
+        "title": "خط پردازش پاسخ",
+        "strategy": "راهبرد",
+        "highRisk": "بازبینی پرخطر",
+        "criticSeverity": "شدت نقد",
+        "refiner": "پالایشگر",
+        "refinerRevised": "اعمال شد — پاسخ بازنویسی شد",
+        "refinerNoChange": "اعمال شد — بدون تغییر",
+        "claimsRemoved": "ادعاهای حذف‌شده",
+        "criticWarnings": "هشدارهای نقد",
+        "strategies": {
+          "policy_lookup": "جست‌وجوی سیاست",
+          "comparison": "مقایسه",
+          "legal_compliance": "حقوقی / انطباق",
+          "table_heavy": "جدول‌محور",
+          "graph_assisted": "با کمک گراف",
+          "connector_search": "جست‌وجوی اتصال‌دهنده",
+          "standard": "استاندارد"
+        },
+        "severity": {
+          "none": "هیچ",
+          "low": "کم",
+          "medium": "متوسط",
+          "high": "زیاد"
+        }
+      },
+      "query": {
+        "title": "تفسیر پرسش",
+        "intent": "قصد",
+        "strategy": "راهبرد",
+        "complexity": "پیچیدگی",
+        "rewritePreview": "پیش‌نمایش بازنویسی",
+        "subQueries": "پرسش‌های فرعی",
+        "rewriteDisabled": "پیش‌نمایش بازنویسی طبق سیاست سازمان غیرفعال است."
+      },
+      "diag": {
+        "title": "عیب‌یابی بازیابی",
+        "candidates": "نامزدها",
+        "selectedChunks": "قطعه‌های انتخاب‌شده",
+        "topK": "Top-k",
+        "searchMode": "حالت جست‌وجو",
+        "scopeMode": "حالت دامنه",
+        "scopeLabel": "برچسب دامنه",
+        "profile": "پروفایل",
+        "profileScope": "دامنه پروفایل",
+        "profileSource": "منبع پروفایل",
+        "requestId": "شناسه درخواست",
+        "traceId": "شناسه ردگیری",
+        "rerankRange": "بازه امتیاز بازرتبه‌بندی",
+        "vectorHits": "نتایج برداری",
+        "keywordHits": "نتایج کلیدواژه‌ای",
+        "reranker": "بازرتبه‌بند",
+        "enabled": "فعال",
+        "rerankFallback": "جایگزین بازرتبه‌بندی",
+        "parentExpansion": "گسترش والد",
+        "parentChunks": "{count} قطعه",
+        "parentTokens": "توکن‌های والد",
+        "freshnessBoosted": "ارتقا با تازگی",
+        "excluded": "کنار گذاشته (منسوخ/منقضی)",
+        "staleSources": "منابع قدیمی",
+        "unreviewedSources": "منابع بازبینی‌نشده",
+        "deprecatedSources": "منابع منسوخ",
+        "allExcludedFallback": "جایگزین در صورت کنار گذاشتن همه",
+        "ocrLowChunks": "قطعه‌های OCR با اطمینان پایین"
+      },
+      "method": {
+        "title": "راهبرد جست‌وجو",
+        "method": "روش",
+        "override": "بازنویسی",
+        "overrideUser": "تعیین‌شده توسط کاربر",
+        "overrideAdmin": "پروفایل مدیر",
+        "selection": "انتخاب",
+        "auto": "انتخاب خودکار"
+      },
+      "selection": {
+        "title": "انتخاب منابع",
+        "request": "درخواست {id}",
+        "trace": "ردگیری {id}",
+        "mode": "حالت {mode}",
+        "rerankFallback": "جایگزین بازرتبه‌بندی",
+        "rerankOn": "بازرتبه‌بندی روشن",
+        "rerankOff": "بازرتبه‌بندی خاموش"
+      },
+      "tools": {
+        "title": "هماهنگی ابزارها",
+        "evaluated": "ابزارهای ارزیابی‌شده",
+        "authorized": "مجاز",
+        "denied": "ردشده",
+        "deniedDefault": "ردشده",
+        "reason": {
+          "org_policy_disabled": "غیرفعال طبق سیاست",
+          "feature_unavailable": "قابلیت در دسترس نیست",
+          "insufficient_role": "نقش ناکافی",
+          "insufficient_permission": "مجوز ناکافی",
+          "source_scope_mismatch": "ناهمخوانی دامنه"
+        }
+      },
+      "verification": {
+        "title": "تأیید",
+        "verdict": "نتیجه‌گیری",
+        "score": "امتیاز",
+        "claimsChecked": "ادعاهای بررسی‌شده",
+        "supported": "پشتیبانی‌شده",
+        "unsupported": "بدون پشتوانه",
+        "removed": "حذف‌شده",
+        "verifierModel": "مدل تأییدکننده"
+      },
+      "excerpt": {
+        "cited": "گزیده ارجاع‌شده",
+        "chunk": "متن قطعه ارجاع‌شده"
+      }
+    },
+    "activity": {
+      "timelineAria": "خط زمانی تولید پاسخ",
+      "stepsAria": "مراحل فعالیت",
+      "milliseconds": "{value} میلی‌ثانیه",
+      "seconds": "{value} ثانیه"
+    },
+    "feedback": {
+      "title": {
+        "edit": "ویرایش بازخورد",
+        "new": "گزارش مشکل"
+      },
+      "closeAria": "بستن پنجره بازخورد",
+      "issueType": "نوع مشکل (اختیاری)",
+      "categoryLegend": "دسته‌بندی بازخورد",
+      "noneOfAbove": "هیچ‌کدام از موارد بالا",
+      "additionalClassification": "طبقه‌بندی تکمیلی (اختیاری)",
+      "legacyLegend": "دلیل قدیمی",
+      "noneSkip": "هیچ‌کدام / ترجیح می‌دهم نگویم",
+      "details": "جزئیات بیشتر (اختیاری)",
+      "placeholder": "مشکل را شرح دهید…",
+      "removing": "در حال حذف…",
+      "remove": "حذف بازخورد",
+      "cancel": "انصراف",
+      "submitting": "در حال ارسال…",
+      "submit": "ارسال",
+      "reasons": {
+        "wrong_citation": "ارجاع نادرست یا ناموجود",
+        "hallucination": "ادعای بدون پشتوانه یا ساختگی",
+        "outdated_source": "منبع قدیمی",
+        "missing_document": "سند مرتبط استفاده نشد",
+        "unsafe_content": "محتوای ناامن یا حساس",
+        "other": "سایر"
+      },
+      "categoryLabels": {
+        "wrong_answer": "پاسخ نادرست",
+        "bad_citation": "ارجاع نامناسب",
+        "missing_citation": "ارجاع ناموجود",
+        "missing_source": "منبع ناموجود",
+        "outdated_source": "منبع قدیمی",
+        "hallucination_risk": "خطر توهم",
+        "conflict_not_detected": "تعارض شناسایی نشد",
+        "unclear_answer": "پاسخ نامشخص",
+        "should_have_said_not_found": "باید می‌گفت یافت نشد"
+      },
+      "categoryDescriptions": {
+        "wrong_answer": "پاسخ از نظر واقعی نادرست است",
+        "bad_citation": "ارجاع نادرست، ناموجود یا نامرتبط است",
+        "missing_citation": "ارجاعی که باید باشد وجود ندارد",
+        "missing_source": "منبع مرتبطی استفاده یا نمایش داده نشد",
+        "outdated_source": "محتوای منبع دیگر به‌روز نیست",
+        "hallucination_risk": "ممکن است پاسخ بدون پشتوانه یا ساختگی باشد",
+        "conflict_not_detected": "منابع متناقض علامت‌گذاری نشدند",
+        "unclear_answer": "پاسخ بسیار مبهم یا ناقص است",
+        "should_have_said_not_found": "سامانه باید رد می‌کرد یا می‌گفت یافت نشد"
+      },
+      "trustCategoryDescriptions": {
+        "bad_citation": "یک ارجاع نادرست، نامرتبط یا اشاره‌کننده به جای اشتباه است",
+        "missing_source": "پاسخ باید از منبعی که وجود ندارد استفاده می‌کرد",
+        "outdated_source": "منبع ارجاع‌شده قدیمی یا دیگر دقیق نیست",
+        "conflict_not_detected": "مدل تعارض میان منابع را تشخیص نداد",
+        "should_have_said_not_found": "اطلاعات مرتبطی وجود ندارد — مدل باید این را می‌گفت"
+      },
+      "trust": {
+        "title": "گزارش مشکل پاسخ",
+        "closeAria": "بستن پنجره گزارش",
+        "question": "این پاسخ چه ایرادی دارد؟",
+        "categoryLegend": "دسته مشکل",
+        "otherNotListed": "سایر / فهرست‌نشده",
+        "flagSources": "علامت‌گذاری منابع مشخص (اختیاری)",
+        "placeholder": "توضیح دهید چه چیزی نادرست بود…",
+        "traceId": "شناسه ردگیری: <mono>{id}</mono>",
+        "reporting": "در حال گزارش…",
+        "report": "گزارش مشکل"
+      },
+      "unknownSource": "منبع ناشناس"
+    },
+    "share": {
+      "expiry": {
+        "never": "هرگز",
+        "24h": "۲۴ ساعت",
+        "7d": "۷ روز",
+        "30d": "۳۰ روز"
+      },
+      "close": "بستن",
+      "copyLink": "کپی پیوند",
+      "revokeLink": "لغو پیوند",
+      "createLink": "ایجاد پیوند",
+      "expiresLabel": "انقضا:",
+      "generate": "تولید پیوند",
+      "creating": "در حال ایجاد...",
+      "loadingLinks": "در حال بارگذاری پیوندهای اشتراک‌گذاری...",
+      "activeLinks": "پیوندهای فعال",
+      "expiresValue": "انقضا: {value}",
+      "accessOrg": "سازمان",
+      "accessSpecific": "کاربران مشخص",
+      "passwordProtected": "محافظت‌شده با گذرواژه",
+      "answerModal": {
+        "title": "اشتراک‌گذاری پاسخ",
+        "description": "یک پیوند با کنترل دسترسی برای این پرسش و پاسخ بسازید.",
+        "notice": "بینندگان باید اعضای واردشده سازمان شما باشند. ارجاع‌ها فقط متن گزیده را نشان می‌دهند — شناسه سندهای اصلی فاش نمی‌شود.",
+        "access": "دسترسی",
+        "userIds": "شناسه کاربران (جداشده با ویرگول یا فاصله)",
+        "userIdsPlaceholder": "uuid-1, uuid-2, ...",
+        "requirePassword": "نیاز به گذرواژه",
+        "passwordPlaceholder": "گذرواژه پیوند را وارد کنید (حداقل ۴ نویسه)",
+        "noActive": "پیوند اشتراک‌گذاری فعالی برای این پاسخ وجود ندارد."
+      },
+      "sessionModal": {
+        "title": "اشتراک‌گذاری نشست",
+        "untitled": "نشست بدون عنوان",
+        "notice": "پیوندهای اشتراک‌گذاری فقط برای اعضای واردشده سازمان شما قابل دسترسی هستند.",
+        "noActive": "پیوند اشتراک‌گذاری فعالی برای این نشست وجود ندارد."
+      },
+      "page": {
+        "passwordTitle": "گذرواژه لازم است",
+        "passwordBody": "این پاسخ اشتراک‌گذاری‌شده با گذرواژه محافظت شده است. برای مشاهده، گذرواژه را وارد کنید.",
+        "passwordPlaceholder": "گذرواژه را وارد کنید",
+        "wrongPassword": "گذرواژه درست نیست. دوباره تلاش کنید.",
+        "checking": "در حال بررسی...",
+        "unlock": "بازکردن قفل",
+        "loadingAnswer": "در حال بارگذاری پاسخ اشتراک‌گذاری‌شده...",
+        "loadingSession": "در حال بارگذاری نشست اشتراک‌گذاری‌شده...",
+        "accessDenied": "دسترسی رد شد",
+        "answerForbidden": "این پیوند اشتراک‌گذاری با حساب شما قابل دسترسی نیست.",
+        "sessionForbidden": "این پیوند اشتراک‌گذاری با حساب شما قابل دسترسی نیست. باید عضو سازمانی باشید که آن را ایجاد کرده است.",
+        "notFound": "پیوند اشتراک‌گذاری یافت نشد",
+        "answerHeading": "پاسخ اشتراک‌گذاری‌شده",
+        "sessionHeading": "نشست اشتراک‌گذاری‌شده",
+        "sessionFallbackTitle": "نشست اشتراک‌گذاری‌شده",
+        "shared": "اشتراک‌گذاری {date}",
+        "sharedExpires": "اشتراک‌گذاری {date} · انقضا {expires}",
+        "sharedMessages": "اشتراک‌گذاری {date} • {count, plural, one {# پیام} other {# پیام}}",
+        "copyAll": "کپی همه",
+        "downloadMd": "دانلود .md",
+        "aiNoticeAnswer": "این پاسخ توسط هوش مصنوعی تولید شده و بر گزیده‌های منابع ارجاع‌شده استوار است. پیش از اقدام، آن را با سندهای اصلی بررسی کنید.",
+        "aiNoticeSession": "پاسخ‌ها توسط هوش مصنوعی تولید شده و بر شواهد منابع ارجاع‌شده استوارند. پیش از اقدام، آن‌ها را با سندهای منبع بررسی کنید.",
+        "staleAnswer": "برخی ارجاع‌ها از منابع قدیمی، منقضی یا بایگانی‌شده آمده‌اند.",
+        "staleSession": "برخی ارجاع‌ها در این نشست اشتراک‌گذاری‌شده از منابع قدیمی، لغوشده یا حذف‌شده آمده‌اند.",
+        "question": "پرسش",
+        "aiAnswer": "پاسخ تولیدشده با هوش مصنوعی",
+        "confidence": "اطمینان {category}",
+        "noMessages": "هیچ پیامی در این نشست اشتراک‌گذاری‌شده نیست.",
+        "document": "سند",
+        "pageN": "صفحه {page}",
+        "archived": "بایگانی‌شده"
+      }
     }
   },
   "evaluations": {
@@ -3115,6 +3786,535 @@
       "runNotFoundDescription": "ممکن است اجرا متعلق به سازمان دیگری باشد یا حذف شده باشد.",
       "createSetPermission": "فقط مالکان و مدیران می‌توانند مجموعه ارزیابی بسازند.",
       "setNameRequired": "نام مجموعه الزامی است."
+    },
+    "chunkingComparison": {
+      "title": "مقایسه راهبردهای تکه‌بندی",
+      "description": "نتایج سطح پرسش زیر هدف اصلی را نشان می‌دهد. این پنل همه پروفایل‌های پیکربندی‌شده را روی همان مجموعه ارزیابی مقایسه می‌کند.",
+      "targets": "{count, plural, one {# هدف} other {# هدف}}",
+      "columns": {
+        "profile": "پروفایل",
+        "strategy": "راهبرد",
+        "score": "امتیاز",
+        "retrieval": "بازیابی",
+        "citation": "ارجاع",
+        "faithfulness": "وفاداری",
+        "chunks": "قطعه‌ها",
+        "avgTokens": "میانگین توکن",
+        "notFound": "یافت‌نشده",
+        "regression": "پسرفت"
+      },
+      "targetN": "هدف {n}",
+      "versionUnavailable": "نسخه در دسترس نیست",
+      "unknown": "نامشخص",
+      "clear": "بدون مشکل",
+      "metricFallback": "معیار",
+      "bestByDocumentType": "بهترین بر اساس نوع سند",
+      "noDocumentTypes": "تفکیک بر اساس نوع سند در دسترس نیست.",
+      "bestByUseCase": "بهترین بر اساس مورد استفاده",
+      "noUseCases": "تفکیک بر اساس مورد استفاده در دسترس نیست."
+    },
+    "multilingual": {
+      "coverageWarning": "پوشش ناکافی (کمتر از ۵ پرسش) برای: <strong>{languages}</strong>. موارد بیشتری اضافه کنید تا این معیارها از نظر آماری قابل اعتماد شوند.",
+      "lowBadge": "کم",
+      "lowBadgeAria": "پوشش ناکافی",
+      "lowBadgeTitle": "کمتر از ۵ پرسش — ممکن است معیارها قابل اعتماد نباشند",
+      "loadingCoverage": "در حال بارگذاری پوشش زبان‌ها…",
+      "coverageFailed": "بارگذاری پوشش زبان‌ها ناموفق بود.",
+      "noLabels": "هنوز هیچ پرسشی برچسب <code>question_language</code> ندارد. هنگام ایجاد یا درون‌ریزی پرسش‌ها فیلد زبان را تنظیم کنید تا ردیابی پوشش فعال شود.",
+      "columns": {
+        "language": "زبان",
+        "questions": "پرسش‌ها",
+        "withExpected": "با پاسخ مورد انتظار",
+        "questionsTitle": "موفق / کل پرسش‌ها",
+        "retrieval": "بازیابی",
+        "citation": "ارجاع",
+        "faithfulness": "وفاداری",
+        "relevance": "ارتباط",
+        "langAdherence": "پایبندی به زبان",
+        "langAdherenceTitle": "کسری از پاسخ‌ها که زبان تشخیص‌داده‌شده آن‌ها با expected_answer_language مطابقت دارد",
+        "avgLatency": "میانگین تأخیر",
+        "cost": "هزینه"
+      },
+      "unlabelled": "بدون برچسب",
+      "totalQuestions": "کل پرسش‌ها: {count}",
+      "loadingBreakdown": "در حال بارگذاری تفکیک زبان…",
+      "breakdownFailed": "بارگذاری تفکیک زبان ناموفق بود.",
+      "noRunLabels": "هیچ پرسشی در این اجرا برچسب زبان ندارد. <code>question_language</code> را روی پرسش‌های ارزیابی تنظیم کنید تا معیارهای هر زبان در اینجا نمایش داده شود."
+    },
+    "runDetail": {
+      "na": "نامشخص",
+      "summary": {
+        "runId": "شناسه اجرا",
+        "dataset": "مجموعه داده",
+        "started": "شروع",
+        "completed": "تکمیل‌شده",
+        "duration": "مدت",
+        "updated": "به‌روزرسانی"
+      },
+      "comparison": {
+        "baseline": "مقایسه با خط پایه",
+        "baselineVsLatest": "خط پایه در برابر آخرین",
+        "delta": "تفاوت"
+      },
+      "filters": {
+        "searchCases": "جست‌وجوی موارد",
+        "searchPlaceholder": "پرسش، پاسخ مورد انتظار، پاسخ واقعی",
+        "caseStatus": "وضعیت مورد",
+        "all": "همه",
+        "failed": "ناموفق",
+        "lowQuality": "کیفیت پایین",
+        "completed": "تکمیل‌شده",
+        "sort": "مرتب‌سازی",
+        "newest": "جدیدترین ابتدا",
+        "latencyDesc": "تأخیر از زیاد به کم",
+        "latencyAsc": "تأخیر از کم به زیاد",
+        "qualityDesc": "کیفیت از زیاد به کم",
+        "qualityAsc": "کیفیت از کم به زیاد"
+      },
+      "case": {
+        "expected": "مورد انتظار: {value}",
+        "actual": "واقعی: {value}",
+        "unavailable": "در دسترس نیست",
+        "quality": "کیفیت {value}",
+        "confidence": "اطمینان {value}",
+        "latency": "تأخیر: {value}",
+        "citationAccuracy": "دقت ارجاع: {value}",
+        "retrieval": "بازیابی: {value}",
+        "faithfulness": "وفاداری: {value}",
+        "openSource": "باز کردن سند منبع",
+        "linkUnavailable": "پیوند ارجاع در دسترس نیست",
+        "hideDetails": "پنهان‌کردن جزئیات",
+        "showDetails": "نمایش جزئیات",
+        "retrievedCitations": "ارجاع‌های بازیابی‌شده",
+        "noCitationPayload": "داده ارجاعی در دسترس نیست.",
+        "unknownDocument": "سند ناشناس",
+        "page": "صفحه {page}",
+        "score": "امتیاز {score}",
+        "errorPayload": "داده خطا و معیارها"
+      },
+      "modelProfile": {
+        "title": "پروفایل مدل",
+        "provider": "ارائه‌دهنده",
+        "local": "محلی",
+        "baseModel": "مدل پایه",
+        "source": "منبع"
+      },
+      "localMetrics": {
+        "title": "معیارهای مدل محلی",
+        "invalidJson": "نرخ JSON نامعتبر",
+        "timeout": "نرخ مهلت‌زمانی",
+        "fallback": "تکرار جایگزینی"
+      },
+      "detail": {
+        "ariaLabel": "جزئیات اجرا",
+        "openTrace": "باز کردن ردگیری خط پردازش",
+        "dataset": "مجموعه داده: {name}",
+        "multilingualAria": "تفکیک کیفیت چندزبانه",
+        "qualityByLanguage": "کیفیت بر اساس زبان"
+      },
+      "cases": {
+        "ariaLabel": "نتایج موارد اجرا",
+        "title": "نتایج موارد",
+        "showing": "نمایش {count, plural, one {# مورد} other {# مورد}}",
+        "emptyTitle": "هیچ موردی با فیلترهای انتخاب‌شده مطابقت ندارد.",
+        "emptyDescription": "فیلترها را تغییر دهید تا پاسخ‌های ناموفق، کم‌کیفیت یا تکمیل‌شده را بررسی کنید."
+      }
+    },
+    "setsSection": {
+      "ariaLabel": "مجموعه‌های داده ارزیابی و موارد آزمون",
+      "datasetsTitle": "مجموعه‌های داده ارزیابی",
+      "datasetsDescription": "یک مجموعه داده را برای بررسی موارد آزمون و پیکربندی اجرا انتخاب کنید.",
+      "searchDatasets": "جست‌وجوی مجموعه‌های داده",
+      "datasetNamePlaceholder": "نام مجموعه داده",
+      "loadingDatasets": "در حال بارگذاری مجموعه‌های داده ارزیابی...",
+      "noDatasets": "مجموعه داده‌ای یافت نشد.",
+      "noDatasetsHint": "یک مجموعه ایجاد کنید یا فیلترهای جست‌وجو را تغییر دهید.",
+      "noDescription": "بدون توضیح",
+      "questionsUpdated": "{count, plural, one {# پرسش} other {# پرسش}} • به‌روزرسانی {date}",
+      "testCasesTitle": "موارد آزمون",
+      "testCasesDescription": "پرسش‌ها و پاسخ‌های مورد انتظار را برای بررسی کیفیت مجموعه داده جست‌وجو و مرتب کنید.",
+      "selectDataset": "یک مجموعه داده را برای بررسی موارد آزمون انتخاب کنید.",
+      "selectDatasetHint": "پس از انتخاب می‌توانید موارد آزمون را جست‌وجو و مدیریت کنید.",
+      "searchTestCases": "جست‌وجوی موارد آزمون",
+      "searchTestCasesPlaceholder": "پرسش، پاسخ مورد انتظار یا برچسب",
+      "sort": "مرتب‌سازی",
+      "sortNewest": "جدیدترین ابتدا",
+      "sortOldest": "قدیمی‌ترین ابتدا",
+      "sortQuestion": "پرسش الف تا ی",
+      "addTitle": "افزودن مورد آزمون",
+      "question": "پرسش",
+      "questionPlaceholder": "سیاست نگهداری داده‌ها چیست؟",
+      "expectedAnswer": "پاسخ مورد انتظار",
+      "expectedAnswerPlaceholder": "پاسخ مورد انتظار اختیاری",
+      "expectedPage": "صفحه مورد انتظار",
+      "optional": "اختیاری",
+      "tags": "برچسب‌ها",
+      "tagsPlaceholder": "انطباق، نگهداری",
+      "adding": "در حال افزودن...",
+      "readOnlyNotice": "نقش شما می‌تواند موارد آزمون را ببیند، اما فقط مالک/مدیر می‌تواند مورد جدید اضافه کند.",
+      "loadingTestCases": "در حال بارگذاری موارد آزمون...",
+      "noTestCases": "هیچ مورد آزمونی با فیلترهای فعلی مطابقت ندارد.",
+      "noTestCasesHint": "موارد آزمون جدید اضافه کنید یا فیلترها را تنظیم کنید.",
+      "tableCaption": "موارد آزمون با پاسخ‌های مورد انتظار، صفحه مورد انتظار و برچسب‌ها.",
+      "columnPage": "صفحه",
+      "unavailable": "در دسترس نیست"
+    },
+    "dialogs": {
+      "close": "بستن",
+      "cancel": "انصراف",
+      "createSet": {
+        "title": "ایجاد مجموعه ارزیابی",
+        "description": "پیش از شروع اجراها یک مجموعه داده برای پرسش‌های ارزیابی اضافه کنید.",
+        "name": "نام مجموعه",
+        "namePlaceholder": "مجموعه آزمون پسرفت",
+        "descriptionLabel": "توضیح",
+        "descriptionPlaceholder": "زمینه اختیاری برای این مجموعه داده ارزیابی",
+        "creating": "در حال ایجاد...",
+        "submit": "ایجاد مجموعه"
+      },
+      "startRun": {
+        "title": "شروع اجرای ارزیابی",
+        "queueFor": "یک اجرا برای <strong>{name}</strong> در صف قرار دهید.",
+        "topK": "Top K",
+        "modelOverride": "بازنویسی مدل",
+        "modelPlaceholder": "مدل بک‌اند اختیاری",
+        "modelProfile": "پروفایل مدل",
+        "modelProfileHint": "یک پروفایل مدل ذخیره‌شده را برای سنجش انتخاب کنید. برای استفاده از پروفایل پیش‌فرض ارزیابی سازمان آن را خالی بگذارید.",
+        "loadingModelProfiles": "در حال بارگذاری پروفایل‌های مدل...",
+        "orgDefault": "پیش‌فرض سازمان (پروفایل ارزیابی)",
+        "experimental": "(آزمایشی)",
+        "enableRerank": "فعال‌سازی بازرتبه‌بندی",
+        "rerankHint": "پیش از تولید، مرحله دوم رتبه‌بندی را اعمال کنید.",
+        "metricOptions": "گزینه‌های معیار (JSON)",
+        "scopeDocuments": "محدودکردن به سندهای نمایه‌شده",
+        "loadingDocuments": "در حال بارگذاری سندهای نمایه‌شده...",
+        "noDocuments": "سند نمایه‌شده‌ای در دسترس نیست.",
+        "chunkingProfiles": "پروفایل‌های تکه‌بندی",
+        "chunkingHint": "برای ارزیابی نمایه زنده فعلی، همه پروفایل‌ها را بدون انتخاب بگذارید. برای ثابت‌کردن اجرا یک پروفایل انتخاب کنید. برای مقایسه راهبردها روی همان مجموعه داده چند پروفایل انتخاب کنید.",
+        "loadingChunking": "در حال بارگذاری پروفایل‌های تکه‌بندی...",
+        "noChunking": "پروفایل تکه‌بندی ذخیره‌شده‌ای وجود ندارد.",
+        "noChunkingHint": "مگر اینکه ابتدا پروفایل بسازید، اجرا از پیکره نمایه‌شده فعلی استفاده می‌کند.",
+        "default": "پیش‌فرض",
+        "thresholds": "آستانه‌های پسرفت",
+        "thresholdsHint": "دروازه‌های انتشار اختیاری. هر آستانه پیکربندی‌شده می‌تواند یک هدف مقایسه را پسرفت‌کرده علامت بزند.",
+        "minRetrieval": "حداقل نرخ موفقیت بازیابی",
+        "minCitation": "حداقل دقت ارجاع",
+        "minFaithfulness": "حداقل وفاداری",
+        "maxNotFound": "حداکثر نرخ یافت‌نشدن",
+        "queueing": "در حال قرار گرفتن در صف...",
+        "queueRun": "قراردادن اجرا در صف"
+      }
+    },
+    "modelProfiles": {
+      "profiles": {
+        "cloud_baseline": "خط پایه ابری",
+        "local_profile": "پروفایل محلی",
+        "fallback_profile": "پروفایل جایگزین"
+      },
+      "ready": "آماده",
+      "notReady": "آماده نیست",
+      "runQueued": "اجرا در صف قرار گرفت: {id}… ({profile})",
+      "loadingSuites": "در حال بارگذاری مجموعه‌های سنجش…",
+      "runSuite": "اجرای یک مجموعه سنجش",
+      "suiteOption": "{name} ({count, plural, one {# مورد} other {# مورد}})",
+      "triggering": "در حال اجرا…",
+      "runBenchmark": "اجرای سنجش",
+      "title": "مقایسه پروفایل‌های مدل",
+      "description": "خط پایه ابری در برابر پروفایل محلی و جایگزین — معیارهای کیفیت و توصیه‌های دروازه انتشار.",
+      "refreshing": "در حال تازه‌سازی…",
+      "refresh": "تازه‌سازی",
+      "loadingReport": "در حال بارگذاری گزارش مقایسه…",
+      "empty": "هیچ اجرای ارزیابی تکمیل‌شده‌ای با برچسب پروفایل ارائه‌دهنده یافت نشد. برای پرکردن این گزارش بالا یک اجرای سنجش آغاز کنید.",
+      "columns": {
+        "metric": "معیار"
+      },
+      "runs": "({count, plural, one {# اجرا} other {# اجرا}})",
+      "metrics": {
+        "retrievalHitRate": "نرخ موفقیت بازیابی",
+        "citationAccuracy": "دقت ارجاع",
+        "faithfulness": "وفاداری",
+        "answerRelevance": "ارتباط پاسخ",
+        "notFoundRate": "نرخ یافت‌نشدن",
+        "avgLatency": "میانگین تأخیر (میلی‌ثانیه)",
+        "totalCost": "هزینه کل (دلار)",
+        "invalidJson": "نرخ JSON نامعتبر",
+        "timeout": "نرخ مهلت‌زمانی",
+        "fallbackFrequency": "تکرار جایگزینی",
+        "computeLatency": "تأخیر محاسباتی تخمینی (میلی‌ثانیه)",
+        "tokensPerSecond": "توکن / ثانیه"
+      },
+      "releaseGate": "دروازه انتشار",
+      "thresholds": "آستانه‌ها: {value}",
+      "generated": "گزارش در {date} تولید شد"
+    },
+    "abTest": {
+      "status": {
+        "completed": "تکمیل‌شده",
+        "running": "در حال اجرا",
+        "failed": "ناموفق",
+        "draft": "پیش‌نویس",
+        "pending": "در انتظار",
+        "approved": "تأییدشده",
+        "rejected": "ردشده",
+        "cancelled": "لغوشده"
+      },
+      "noVariantResults": "هنوز نتیجه‌ای برای گونه‌ها وجود ندارد.",
+      "metrics": {
+        "faithfulness": "وفاداری",
+        "citationAccuracy": "دقت ارجاع",
+        "answerRelevance": "ارتباط پاسخ",
+        "latencyP95": "تأخیر p95 (میلی‌ثانیه)"
+      },
+      "columns": {
+        "metric": "معیار"
+      },
+      "ref": "(مرجع)",
+      "variant": {
+        "ragProfile": "پروفایل RAG v{version}",
+        "model": "مدل: {key}",
+        "promptVersion": "نسخه پرامپت: {id}",
+        "approve": "تأیید",
+        "reject": "رد",
+        "remove": "حذف",
+        "confirmRemove": "گونه «{label}» حذف شود؟"
+      },
+      "create": {
+        "title": "آزمایش A/B جدید",
+        "name": "نام *",
+        "namePlaceholder": "مثلاً پرامپت v2 در برابر v3 — وفاداری",
+        "description": "توضیح",
+        "setId": "شناسه مجموعه ارزیابی *",
+        "setIdPlaceholder": "UUID مجموعه داده ارزیابی",
+        "creating": "در حال ایجاد…",
+        "submit": "ایجاد آزمایش"
+      },
+      "cancel": "انصراف",
+      "addVariant": {
+        "title": "افزودن گونه",
+        "label": "برچسب *",
+        "labelPlaceholder": "مثلاً کنترل / Prompt-v2 / profile-A",
+        "ragProfileId": "شناسه پروفایل RAG",
+        "profileVersion": "نسخه پروفایل",
+        "modelProfileKey": "کلید پروفایل مدل",
+        "modelProfilePlaceholder": "مثلاً cloud_baseline",
+        "promptVersionId": "شناسه نسخه پرامپت",
+        "adding": "در حال افزودن…"
+      },
+      "loading": "در حال بارگذاری…",
+      "detail": {
+        "dataset": "مجموعه داده: <code>{id}</code>",
+        "starting": "در حال شروع…",
+        "run": "اجرای آزمایش",
+        "variants": "گونه‌ها ({count})",
+        "addVariantToggle": "+ افزودن گونه",
+        "noVariants": "هنوز گونه‌ای وجود ندارد — برای مقایسه دست‌کم دو گونه اضافه کنید.",
+        "latestRun": "آخرین اجرا",
+        "finalizing": "در حال نهایی‌سازی…",
+        "finalize": "نهایی‌سازی و مقایسه",
+        "inProgress": "ارزیابی گونه‌ها در حال اجراست. پس از تکمیل همه ارزیابی‌ها نهایی کنید.",
+        "noComparison": "داده مقایسه‌ای در دسترس نیست.",
+        "winners": "<strong>برندگان بر اساس معیار:</strong> {value}"
+      },
+      "panel": {
+        "title": "آزمایش‌های A/B",
+        "new": "+ جدید",
+        "none": "هنوز آزمایشی وجود ندارد.",
+        "variantCount": "{count, plural, one {# گونه} other {# گونه}}",
+        "confirmDelete": "این آزمایش و همه داده‌هایش حذف شود؟",
+        "delete": "حذف آزمایش",
+        "select": "برای مشاهده جزئیات یک آزمایش انتخاب کنید."
+      }
+    },
+    "runComparison": {
+      "regression": "پسرفت",
+      "improvement": "بهبود",
+      "unchanged": "بدون تغییر",
+      "noMetricSummary": "خلاصه معیاری برای این اجراها در دسترس نیست.",
+      "metricCaption": "مقایسه معیارها بین دو اجرای ارزیابی.",
+      "metric": "معیار",
+      "runA": "{label} (A)",
+      "runB": "{label} (B)",
+      "delta": "تفاوت (B−A)",
+      "status": "وضعیت",
+      "searchCases": "جست‌وجوی موارد",
+      "searchPlaceholder": "جست‌وجوی موارد…",
+      "filterStatus": "فیلتر بر اساس وضعیت مورد",
+      "allCases": "همه موارد",
+      "regressionsOnly": "فقط پسرفت‌ها",
+      "improvementsOnly": "فقط بهبودها",
+      "failedAny": "ناموفق در هر یک از اجراها",
+      "filterDifficulty": "فیلتر بر اساس دشواری",
+      "allDifficulties": "همه سطوح دشواری",
+      "easy": "آسان",
+      "medium": "متوسط",
+      "hard": "سخت",
+      "casesCount": "{visible} از {total} مورد",
+      "noCasesMatch": "هیچ موردی با فیلترهای فعلی مطابقت ندارد.",
+      "caseCaption": "مقایسه به‌ازای هر پرسش بین اجراها.",
+      "question": "پرسش",
+      "diff": "دشواری",
+      "noResult": "بدون نتیجه",
+      "failed": "ناموفق",
+      "ok": "موفق",
+      "retShort": "بازیابی {value}٪",
+      "faithShort": "وفاداری {value}٪",
+      "hideAnswer": "پنهان‌کردن پاسخ",
+      "viewAnswer": "مشاهده پاسخ",
+      "answerFrom": "پاسخ {label} ({side})",
+      "noAnswer": "پاسخی تولید نشد.",
+      "failure": "<strong>خطا:</strong> {reason}",
+      "panelAria": "مقایسه اجراهای ارزیابی",
+      "title": "مقایسه اجراها",
+      "vs": " در برابر ",
+      "exportCsv": "خروجی CSV",
+      "exportJson": "خروجی JSON",
+      "close": "بستن",
+      "regressionCount": "{count, plural, one {پسرفت} other {پسرفت}}",
+      "improvementCount": "{count, plural, one {بهبود} other {بهبود}}",
+      "totalCases": "کل موارد",
+      "metricSummary": "خلاصه معیارها",
+      "baselineLabel": "A (خط پایه)",
+      "candidateLabel": "B (نامزد)",
+      "caseComparison": "مقایسه موارد",
+      "started": "شروع {date}",
+      "runStatus": {
+        "completed": "تکمیل‌شده",
+        "failed": "ناموفق",
+        "running": "در حال اجرا",
+        "queued": "در صف",
+        "cancelled": "لغوشده"
+      }
+    },
+    "qualityGate": {
+      "verdict": {
+        "passed": "قبول",
+        "failed": "رد",
+        "overridden": "نادیده‌گرفته‌شده"
+      },
+      "checkLine": "{label}: واقعی {actual} / آستانه {threshold}",
+      "failedCount": "{count} ناموفق",
+      "passedCount": "{count} موفق",
+      "failingChecks": "بررسی‌های ناموفق",
+      "passingChecks": "بررسی‌های موفق",
+      "override": "نادیده‌گیری: {reason}",
+      "downloadReport": "دانلود گزارش CI (JSON)",
+      "overrideButton": "نادیده‌گرفتن دروازه (نیازمند دلیل مستند)",
+      "overridePlaceholder": "دلیل مفصلی برای این نادیده‌گیری بنویسید (حداقل ۱۰ نویسه)…",
+      "applying": "در حال اعمال…",
+      "applyOverride": "اعمال نادیده‌گیری",
+      "cancel": "انصراف",
+      "configuredThresholds": "آستانه‌های پیکربندی‌شده",
+      "triggerRun": "اجرای دروازه",
+      "evalRunPlaceholder": "شناسه اجرای ارزیابی (UUID)",
+      "safetyRunPlaceholder": "شناسه اجرای ارزیابی ایمنی (UUID) — اختیاری",
+      "running": "در حال اجرا…",
+      "runGate": "اجرای دروازه",
+      "runCompleted": "اجرای دروازه کامل شد — نتایج را در زیر ببینید.",
+      "runHistory": "تاریخچه اجرا",
+      "loadingRuns": "در حال بارگذاری اجراها…",
+      "noRuns": "هنوز اجرایی وجود ندارد",
+      "noRunsHint": "برای دیدن نتایج، دروازه را در بالا اجرا کنید.",
+      "thresholds": {
+        "retrieval_hit_rate_min": "حداقل نرخ موفقیت بازیابی",
+        "citation_accuracy_score_min": "حداقل دقت ارجاع",
+        "faithfulness_score_min": "حداقل امتیاز وفاداری",
+        "answer_relevance_score_min": "حداقل ارتباط پاسخ",
+        "not_found_rate_max": "حداکثر نرخ یافت‌نشدن",
+        "safety_pass_rate_min": "حداقل نرخ قبولی ایمنی",
+        "latency_ms_p95_max": "حداکثر تأخیر p95 (میلی‌ثانیه)",
+        "cost_usd_per_question_max": "حداکثر هزینه هر پرسش (دلار)"
+      },
+      "hint": {
+        "range": "0–1",
+        "ms": "میلی‌ثانیه",
+        "usd": "$"
+      },
+      "gateNamePlaceholder": "نام دروازه",
+      "descriptionPlaceholder": "توضیح (اختیاری)",
+      "blankToSkip": "برای رد شدن خالی بگذارید",
+      "creating": "در حال ایجاد…",
+      "createGate": "ایجاد دروازه",
+      "loadingGates": "در حال بارگذاری دروازه‌های کیفیت…",
+      "title": "دروازه‌های کیفیت",
+      "newGate": "+ دروازه جدید",
+      "noGates": "دروازه کیفیتی وجود ندارد",
+      "noGatesHint": "برای اعمال آستانه‌های انتشار یکی ایجاد کنید.",
+      "confirmDelete": "دروازه کیفیت «{name}» حذف شود؟ تمام تاریخچه اجرا نیز حذف می‌شود.",
+      "delete": "حذف",
+      "select": "برای مشاهده جزئیات و تاریخچه اجرا یک دروازه کیفیت انتخاب کنید."
+    },
+    "datasetBuilder": {
+      "difficulty": {
+        "easy": "آسان",
+        "medium": "متوسط",
+        "hard": "سخت"
+      },
+      "status": {
+        "draft": "پیش‌نویس",
+        "published": "منتشرشده"
+      },
+      "validating": "در حال اعتبارسنجی مجموعه داده…",
+      "valid": "مجموعه داده معتبر است — مشکلی یافت نشد.",
+      "issuesFound": "{count, plural, one {# مشکل اعتبارسنجی یافت شد} other {# مشکل اعتبارسنجی یافت شد}}",
+      "moreIssues": "+{count, plural, one {# مشکل دیگر} other {# مشکل دیگر}}",
+      "loadingVersions": "در حال بارگذاری نسخه‌ها…",
+      "noVersions": "هنوز نسخه منتشرشده‌ای وجود ندارد. برای ایجاد یک نمونه‌برداری، مجموعه داده را منتشر کنید.",
+      "versionCases": "{count, plural, one {# مورد} other {# مورد}}",
+      "import": {
+        "title": "درون‌ریزی موارد",
+        "skipDuplicates": "رد کردن پرسش‌های تکراری",
+        "required": "داده درون‌ریزی الزامی است.",
+        "importing": "در حال درون‌ریزی…",
+        "submit": "درون‌ریزی"
+      },
+      "cancel": "انصراف",
+      "edit": {
+        "title": "ویرایش مورد",
+        "question": "پرسش",
+        "expectedAnswer": "پاسخ مورد انتظار",
+        "difficulty": "دشواری",
+        "none": "— هیچ —",
+        "easy": "آسان",
+        "medium": "متوسط",
+        "hard": "سخت",
+        "tags": "برچسب‌ها (جداشده با ویرگول)",
+        "questionRequired": "پرسش الزامی است.",
+        "saving": "در حال ذخیره…",
+        "save": "ذخیره"
+      },
+      "row": {
+        "hasExpected": "پاسخ مورد انتظار دارد",
+        "edit": "ویرایش",
+        "delete": "حذف",
+        "sure": "مطمئن هستید؟",
+        "yes": "بله",
+        "no": "خیر"
+      },
+      "panel": {
+        "namePlaceholder": "نام مجموعه داده",
+        "descriptionPlaceholder": "توضیح (اختیاری)",
+        "alreadyPublished": "قبلاً منتشر شده",
+        "duplicating": "در حال تکثیر…",
+        "duplicate": "تکثیر",
+        "publishing": "در حال انتشار…",
+        "publish": "انتشار",
+        "deleteDataset": "حذف مجموعه داده",
+        "deleteDatasetQuestion": "مجموعه داده حذف شود؟",
+        "deleting": "در حال حذف…",
+        "yesDelete": "بله، حذف شود",
+        "importedSkipped": "{imported, plural, one {# مورد} other {# مورد}} درون‌ریزی شد، {skipped, plural, one {# تکراری} other {# تکراری}} رد شد.",
+        "imported": "{imported, plural, one {# مورد} other {# مورد}} درون‌ریزی شد.",
+        "validation": "اعتبارسنجی",
+        "versionHistory": "تاریخچه نسخه‌ها",
+        "cases": "موارد ({count})",
+        "casesPartial": "موارد ({loaded} از {total})",
+        "noCases": "هنوز موردی وجود ندارد",
+        "noCasesHint": "موارد را دستی اضافه کنید یا از CSV/JSON درون‌ریزی کنید.",
+        "loadMore": "بارگذاری بیشتر",
+        "loadingMore": "در حال بارگذاری…",
+        "loadMoreFailed": "بارگذاری موارد بیشتر ممکن نشد.",
+        "languageCoverage": "پوشش زبان‌ها"
+      }
     }
   },
   "collections": {
@@ -3305,7 +4505,10 @@
         "titleViewDetails": "مشاهده جزئیات",
         "titleSyncNow": "همگام‌سازی اکنون",
         "titleSettings": "تنظیمات",
-        "deleteConfirm": "منبع متصل «{name}» حذف شود؟ اتصال آن از Rudix قطع خواهد شد."
+        "deleteConfirm": "منبع متصل «{name}» حذف شود؟ اتصال آن از Rudix قطع خواهد شد.",
+        "optionalTitle": "اتصال‌دهنده‌ها اختیاری هستند",
+        "optionalDescription": "می‌توانید سندها را مستقیم بارگذاری کنید. اتصال‌دهنده‌ها محتوای Confluence، Google Drive، SharePoint و Notion را خودکار همگام نگه می‌دارند.",
+        "optionalAction": "به‌جای آن سند بارگذاری کنید"
       },
       "status": {
         "active": "فعال",
@@ -3319,14 +4522,14 @@
         "googleDriveDesc": "فایل‌های Docs، Sheets و پوشه‌های مشترک درایو سازمانی را نمایه‌سازی کنید.",
         "sharepointDesc": "سایت‌های Microsoft 365، کتابخانه‌های اسناد و فایل‌های OneDrive را متصل کنید.",
         "notionDesc": "به پایگاه‌های داده فضای کاری، اسناد پروژه و یادداشت‌ها دسترسی پیدا کنید.",
-        "slackDesc": "تاریخچه مکالمات را از کانال‌های عمومی و خصوصی بازیابی کنید.",
-        "githubDesc": "کد منبع، گفت‌وگوهای درخواست ادغام و ویکی‌های مخزن را نمایه‌سازی کنید.",
-        "gitlabDesc": "داده مخازن میزبانی‌شده توسط خودتان یا ابری را همگام کنید.",
         "connected": "متصل",
         "addAnother": "افزودن مورد دیگر",
         "connect": "اتصال",
-        "soon": "به‌زودی",
-        "notifyMe": "به من اطلاع دهید"
+        "genericDesc": "محتوای {name} را با Rudix همگام کنید.",
+        "loading": "در حال بارگیری اتصال‌دهنده‌ها…",
+        "loadError": "فهرست اتصال‌دهنده‌ها بارگیری نشد.",
+        "retry": "تلاش دوباره",
+        "empty": "در این محیط اتصال‌دهنده‌ای در دسترس نیست."
       }
     },
     "detail": {
@@ -3637,15 +4840,15 @@
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
             "label": "شناسه سایت‌های SharePoint",
-            "description": "از مقدار site:<site-id> استفاده کنید."
+            "description": "از مقدار site:SITE_ID استفاده کنید."
           },
           "drive_ids": {
             "label": "شناسه درایوها",
-            "description": "برای کتابخانه‌ها و OneDrive از drive:<drive-id> استفاده کنید."
+            "description": "برای کتابخانه‌ها و OneDrive از drive:DRIVE_ID استفاده کنید."
           },
           "folder_ids": {
             "label": "شناسه پوشه‌ها",
-            "description": "برای محدودسازی از folder:<drive-id>:<folder-id> استفاده کنید."
+            "description": "برای محدودسازی از folder:DRIVE_ID:FOLDER_ID استفاده کنید."
           },
           "allowed_file_types": {
             "label": "نوع فایل‌های مجاز",
@@ -4435,6 +5638,63 @@
         "note": "جزئیات پرداخت در پرتال صورتحساب مدیریت می‌شوند. هیچ داده خام پرداختی در Rudix نمایش داده نمی‌شود.",
         "unavailable": "جزئیات مخاطب صورتحساب در دسترس نیست و توسط استقرار کنترل می‌شود.",
         "loading": "در حال بارگذاری مخاطب صورتحساب..."
+      },
+      "payments": {
+        "title": "طرح‌ها",
+        "subtitle": "طرح مناسب تیم خود را انتخاب کنید. پرداخت‌ها به‌صورت امن توسط ارائه‌دهندهٔ پرداخت ما انجام می‌شود.",
+        "intervalLabel": "دورهٔ صورتحساب",
+        "monthly": "ماهانه",
+        "yearly": "سالانه",
+        "perMonth": "{price} / ماه",
+        "perYear": "{price} / سال",
+        "priceUnavailable": "قیمت با درخواست",
+        "currentPlan": "طرح فعلی",
+        "subscribe": "اشتراک",
+        "switchTo": "تغییر به {plan}",
+        "redirecting": "در حال باز کردن صفحهٔ پرداخت امن…",
+        "checkoutFailed": "شروع پرداخت ممکن نشد.",
+        "checkoutUnsafe": "پیوند پرداخت امن نبود و باز نشد.",
+        "checkoutCancelled": "پرداخت لغو شد. چیزی تغییر نکرد.",
+        "checkoutPending": "در حال تأیید اشتراک شما…",
+        "checkoutConfirmed": "اشتراک شما فعال است.",
+        "checkoutStillPending": "پرداخت شما در حال پردازش است. اشتراک شما به‌زودی اینجا نمایش داده می‌شود.",
+        "noPlans": "هنوز طرحی در دسترس نیست.",
+        "loading": "در حال بارگذاری طرح‌ها…",
+        "cancel": "لغو اشتراک",
+        "managePortal": "مدیریت روش پرداخت",
+        "portalOpening": "در حال باز کردن درگاه صورتحساب…",
+        "portalFailed": "درگاه صورتحساب باز نشد.",
+        "portalUnsafe": "پیوند درگاه صورتحساب امن نبود، بنابراین باز نشد.",
+        "manageOnlyHint": "فقط مالکان و مدیران صورتحساب می‌توانند اشتراک را تغییر دهند.",
+        "banner": {
+          "pastDueTitle": "پرداخت معوق",
+          "pastDueBody": "دریافت آخرین پرداخت شما ممکن نشد. برای حفظ محدودیت‌های طرح، پیش از {date} روش پرداخت را به‌روزرسانی کنید.",
+          "pastDueNoDate": "دریافت آخرین پرداخت شما ممکن نشد. برای حفظ محدودیت‌های طرح، روش پرداخت را به‌روزرسانی کنید.",
+          "cancelingTitle": "اشتراک شما در {date} پایان می‌یابد",
+          "cancelingBody": "طرح شما تا پایان دورهٔ صورتحساب فعال می‌ماند.",
+          "resume": "ادامهٔ اشتراک",
+          "resuming": "در حال ادامه…"
+        },
+        "change": {
+          "title": "تغییر به {plan}",
+          "previewLoading": "در حال محاسبهٔ تفاوت قیمت…",
+          "previewFailed": "محاسبهٔ تفاوت قیمت ممکن نشد.",
+          "prorationLabel": "تعدیل برای باقی‌ماندهٔ این دوره",
+          "dueLabel": "جمع صورتحساب بعدی",
+          "nextBilling": "صورتحساب بعدی در {date}",
+          "confirm": "تأیید تغییر",
+          "confirming": "در حال تغییر طرح…",
+          "close": "بستن",
+          "failed": "تغییر طرح ممکن نشد."
+        },
+        "cancelDialog": {
+          "title": "لغو اشتراک؟",
+          "body": "طرح شما تا {date} فعال می‌ماند. پس از آن، فضای کاری به محدودیت‌های پایه منتقل می‌شود.",
+          "bodyNoDate": "طرح شما تا پایان دورهٔ صورتحساب فعال می‌ماند. پس از آن، فضای کاری به محدودیت‌های پایه منتقل می‌شود.",
+          "confirm": "لغو در پایان دوره",
+          "keep": "حفظ اشتراک",
+          "failed": "لغو اشتراک ممکن نشد."
+        }
       }
     }
   },
@@ -4513,7 +5773,7 @@
     "noWorkspace": "بدون فضای کاری",
     "noWorkspaceDescription": "حساب شما هنوز به فضای کاری اختصاص داده نشده است.",
     "setUpWorkspace": "راه‌اندازی فضای کاری",
-    "buttonAriaLabel": "فضای کاری: {organization}. باز کردن منوی فضای کاری.",
+    "openMenuHint": "باز کردن منوی فضای کاری",
     "unknownWorkspace": "نامشخص",
     "accessIssue": "مشکل دسترسی به فضای کاری",
     "menuAriaLabel": "منوی فضای کاری",
@@ -4556,7 +5816,11 @@
       "owner": "مالک",
       "admin": "مدیریت",
       "member": "عضو",
-      "viewer": "مشاهده‌گر"
+      "viewer": "مشاهده‌گر",
+      "reviewer": "بازبین",
+      "developer": "توسعه‌دهنده",
+      "securityAdmin": "مدیر امنیت",
+      "billingAdmin": "مدیر صورتحساب"
     },
     "enterpriseRag": "RAG سازمانی",
     "skipToMainContent": "رفتن به محتوای اصلی",
@@ -4591,7 +5855,15 @@
     "retryFailed": "تلاش دوباره ناموفق بود. لطفاً بعداً دوباره تلاش کنید.",
     "configIncomplete": "پیکربندی فرانت‌اند ناقص است",
     "configIncompleteDescription": "مقادیر عمومی الزامی محیط وجود ندارند یا نامعتبرند. فایل محیط فرانت‌اند را به‌روزرسانی کرده و برنامه را دوباره راه‌اندازی کنید.",
-    "startupCheck": "بررسی راه‌اندازی Rudix"
+    "startupCheck": "بررسی راه‌اندازی Rudix",
+    "routeBoundary": {
+      "title": "نمایش این صفحه ممکن نیست",
+      "description": "یک خطای زمان اجرا نمایش را متوقف کرد. می‌توانید دوباره تلاش کنید یا به داشبورد برگردید.",
+      "retry": "تلاش دوباره",
+      "backToDashboard": "بازگشت به داشبورد",
+      "backHome": "بازگشت به صفحه اصلی",
+      "reference": "شناسه خطا"
+    }
   },
   "toasts": {
     "saved": "با موفقیت ذخیره شد",
@@ -4608,6 +5880,45 @@
     "fr": "فرانسوی",
     "ar": "عربی",
     "fa": "فارسی"
+  },
+  "states": {
+    "retry": "تلاش دوباره",
+    "traceId": "شناسه ردگیری:",
+    "empty": {
+      "title": "داده‌ای در دسترس نیست",
+      "aria": "حالت خالی"
+    },
+    "error": {
+      "aria": "حالت خطا",
+      "conflict": "تعارض درخواست",
+      "invalidSession": "نشست معتبر نیست",
+      "unableToLoad": "بارگذاری ممکن نیست"
+    },
+    "forbidden": {
+      "aria": "حالت ممنوع",
+      "eyebrow": "کنترل دسترسی Rudix",
+      "title": "ممنوع",
+      "description": "شما مجوز انجام این کار را ندارید.",
+      "backLabel": "بازگشت به داشبورد"
+    },
+    "loading": {
+      "title": "در حال بارگذاری...",
+      "aria": "حالت بارگذاری"
+    },
+    "network": {
+      "aria": "حالت خطای شبکه",
+      "title": "بدون اتصال",
+      "description": "دسترسی به سرور ممکن نشد. اتصال شبکه را بررسی کنید و دوباره تلاش کنید."
+    },
+    "rateLimit": {
+      "aria": "حالت محدودیت نرخ",
+      "title": "به محدودیت نرخ رسیدید",
+      "description": "درخواست‌های زیادی ارسال شد. کمی صبر کنید و دوباره تلاش کنید."
+    },
+    "skeleton": {
+      "aria": "در حال بارگذاری محتوا",
+      "text": "در حال بارگذاری…"
+    }
   },
   "adminTeam": {
     "title": "مدیریت تیم",
@@ -4799,7 +6110,7 @@
       },
       "connectors": {
         "title": "مدیریت اتصال‌دهنده‌ها",
-        "description": "محتوا را از Jira، Confluence، Google Drive و منابع دیگر همگام کنید."
+        "description": "محتوا را از Confluence، Google Drive و منابع دیگر همگام کنید."
       },
       "agents": {
         "title": "فضای کاری عامل",
@@ -4890,7 +6201,9 @@
       "permissionsAccessReport": "گزارش مجوزها و دسترسی",
       "ssoSaml": "ورود یکپارچه / SAML",
       "scimProvisioning": "تأمین کاربران SCIM",
-      "vectorIndex": "نمایه برداری"
+      "vectorIndex": "نمایه برداری",
+      "collaborationBots": "ربات‌های Slack و Teams",
+      "emailAdministration": "ایمیل"
     }
   },
   "adminUsage": {
@@ -4959,6 +6272,45 @@
       "metric9": "نمایه‌سازی ناموفق",
       "metric10": "میانگین تأخیر",
       "metric11": "میانگین اطمینان"
+    },
+    "stageCosts": {
+      "title": "هزینه هر مرحله",
+      "description": "توکن‌ها و هزینه ارائه‌دهنده در هر مرحله گفتگو، و هزینه هر پرسش پاسخ‌داده‌شده بر اساس طرح. پاسخ‌های لغوشده هم در هزینه حساب می‌شوند.",
+      "loading": "در حال بارگذاری هزینه مراحل",
+      "forbiddenTitle": "هزینه مراحل در دسترس نیست",
+      "forbiddenDescription": "فقط مالکان و مدیران می‌توانند هزینه مراحل را ببینند.",
+      "emptyTitle": "در این بازه گفتگویی انجام نشده است",
+      "emptyDescription": "هزینه‌ها پس از پرسیدن پرسش توسط اعضا نمایش داده می‌شوند.",
+      "totalCost": "هزینه کل",
+      "costPerQuestion": "هزینه هر پرسش",
+      "questions": "پرسش‌ها",
+      "cancelled": "لغوشده",
+      "noCostReported": "هیچ ارائه‌دهنده‌ای برای این بازه هزینه‌ای گزارش نکرده است.",
+      "stageTableCaption": "توکن‌ها و هزینه هر مرحله",
+      "planTableCaption": "هزینه هر پرسش بر اساس طرح",
+      "stage": "مرحله",
+      "promptTokens": "توکن‌های ورودی",
+      "completionTokens": "توکن‌های خروجی",
+      "cost": "هزینه",
+      "runs": "اجراها",
+      "plan": "طرح",
+      "estimated": "تخمینی",
+      "unrecordedNote": "{count, plural, one {# پرسش} other {# پرسش}} پیش از ثبت هزینه هر مرحله پاسخ داده شده و بدون جزئیات شمرده می‌شود.",
+      "stages": {
+        "rewrite": "بازنویسی پرسش",
+        "retrieve": "بردارهای پرسش",
+        "rerank": "رتبه‌بندی دوباره",
+        "conflict": "تشخیص تعارض",
+        "generate": "تولید پاسخ",
+        "verifier": "راستی‌آزمایی پاسخ",
+        "refiner": "اصلاح پاسخ",
+        "other": "سایر"
+      },
+      "plans": {
+        "manual": "طرح دستی",
+        "unrecorded": "پیش از ثبت طرح",
+        "other": "سایر"
+      }
     }
   },
   "adminObservability": {
@@ -5579,8 +6931,11 @@
     "scopeLabels": {
       "documentsRead": "اسناد — خواندن",
       "documentsWrite": "اسناد — نوشتن",
+      "collectionsRead": "مجموعه‌ها — خواندن",
+      "collectionsWrite": "مجموعه‌ها — نوشتن",
       "chatWrite": "گفت‌وگو — نوشتن",
       "evaluationsRun": "ارزیابی‌ها — اجرا",
+      "qualityGatesRun": "دروازه‌های کیفیت — اجرا (CI)",
       "webhooksManage": "وب‌هوک‌ها — مدیریت",
       "connectorsManage": "اتصال‌دهنده‌ها — مدیریت"
     },
@@ -5991,6 +7346,7 @@
       "allow": "مجاز",
       "deny": "غیرمجاز",
       "neutral": "خنثی",
+      "pass": "موفق",
       "skip": "ردشده"
     },
     "columns": {
@@ -6191,13 +7547,15 @@
       "idpMetadataXml": "XML فراداده IdP",
       "idpSsoUrlOptional": "نشانی SSO ارائه‌دهنده هویت (اختیاری)",
       "idpEntityIdOptional": "شناسه موجودیت IdP (اختیاری)",
-      "changeNoteOptional": "یادداشت تغییر (اختیاری)"
+      "changeNoteOptional": "یادداشت تغییر (اختیاری)",
+      "idpCertificateOptional": "گواهی امضای ارائه‌دهنده هویت (اختیاری)"
     },
     "hints": {
       "emailDomain": "برای نمونه company.com",
       "metadataUrl": "نشانی نقطه پایانی XML فراداده SAML ارائه‌دهنده هویت",
       "metadataXml": "محتوای کامل XML ارائه‌دهنده هویت را وارد کنید",
-      "overrideMetadata": "مقدار استخراج‌شده از فراداده را بازنویسی می‌کند"
+      "overrideMetadata": "مقدار استخراج‌شده از فراداده را بازنویسی می‌کند",
+      "idpCertificate": "گواهی‌های PEM یا base64 از ارائه‌دهنده هویت. در زمان جابه‌جایی چند گواهی وارد کنید. برای حفظ گواهی فعلی خالی بگذارید."
     },
     "form": {
       "enableSso": "فعال‌سازی SSO برای این دامنه (کاربران به ارائه‌دهنده هویت هدایت می‌شوند)",
@@ -6228,6 +7586,14 @@
       "saveFailed": "ذخیره پیکربندی SSO ناموفق بود.",
       "removeFailed": "حذف پیکربندی SSO ناموفق بود.",
       "testFailed": "آزمایش اتصال ناموفق بود."
+    },
+    "certificate": {
+      "label": "گواهی امضا",
+      "configured": "{count, plural, one {# گواهی پیکربندی شده} other {# گواهی پیکربندی شده}}",
+      "missing": "وجود ندارد",
+      "invalid": "خوانده نشد",
+      "missingGuidance": "تا زمانی که گواهی امضا پیکربندی نشود، ورود با SSO رد می‌شود. فراداده ارائه‌دهنده هویت (XML) را وارد کنید یا گواهی را بچسبانید و ذخیره کنید.",
+      "errorGuidance": "اگر کاربران پیام «پاسخ ورود پذیرفته نشد» را می‌بینند، علت در گزارش ممیزی ثبت شده است (auth.sso.callback.failed)."
     }
   },
   "adminScim": {
@@ -6303,6 +7669,10 @@
       "permissionRequired": "فقط مالکان و مدیران سازمان می‌توانند به تأمین SCIM دسترسی داشته باشند.",
       "loadFailed": "بارگیری پیکربندی SCIM ناموفق بود.",
       "ownerOnly": "فقط مالکان می‌توانند SCIM را پیکربندی کنند."
+    },
+    "support": {
+      "title": "تأمین پشتیبانی‌شده",
+      "body": "کاربران: ایجاد، به‌روزرسانی، غیرفعال‌سازی و حذف. فیلترها: userName، externalId و emails. غیرفعال‌سازی کاربر همه نشست‌های او را پایان می‌دهد. گروه‌ها پشتیبانی نمی‌شوند."
     }
   },
   "adminSystemHealth": {
@@ -6541,7 +7911,8 @@
       "enabled": "فعال",
       "disabled": "غیرفعال",
       "orgOverride": "تنظیم سازمان",
-      "envDefault": "پیش‌فرض محیط"
+      "envDefault": "پیش‌فرض محیط",
+      "experimental": "آزمایشی"
     },
     "modal": {
       "enableTitle": "فعال‌سازی «{label}»",
@@ -6598,7 +7969,17 @@
       "provider_fallback": "ارائه‌دهنده جایگزین",
       "external_mcp_connectors": "اتصال‌دهنده‌های MCP خارجی",
       "query_rewrite_preview": "پیش‌نمایش بازنویسی پرس‌وجو",
-      "org_memory": "حافظه سازمان"
+      "org_memory": "حافظه سازمان",
+      "authorization_enforcement": "اعمال مجوزها",
+      "query_rewriting": "بازنویسی پرسش",
+      "tree_search_reasoning": "جست‌وجوی درختی",
+      "hybrid_retrieval": "جست‌وجوی ترکیبی",
+      "context_packing": "انتخاب زمینه",
+      "dynamic_retrieval_routing": "راهبرد جست‌وجوی پویا",
+      "grounded_answer_verification": "راستی‌آزمایی پاسخ با منابع",
+      "conflict_detection": "تشخیص تعارض منابع",
+      "planner_critic_refiner": "برنامه‌ریز، بازبین و اصلاح‌گر",
+      "chat_tool_orchestration": "هماهنگی ابزارهای گفتگو"
     }
   },
   "adminFailedJobs": {
@@ -6919,6 +8300,20 @@
       "roleAdoption": "پذیرش بر اساس نقش",
       "empty": "هنوز داده‌ای وجود ندارد."
     },
+    "accountFunnel": {
+      "title": "قیف حساب‌ها",
+      "description": "مسیر افراد دعوت‌شده از دعوت‌نامه تا نخستین ورود.",
+      "loading": "در حال بارگذاری قیف حساب‌ها…",
+      "errorTitle": "بارگذاری قیف حساب‌ها ممکن نشد",
+      "empty": "هنوز دعوتی در این بازه وجود ندارد.",
+      "dropOff": "{percent}٪ ریزش",
+      "steps": {
+        "invited": "دعوت‌شده",
+        "accepted_invitation": "دعوت را پذیرفت",
+        "verified_email": "نشانی ایمیل تأیید شد",
+        "first_login": "برای نخستین بار وارد شد"
+      }
+    },
     "filters": {
       "all": "همه",
       "from": "از",
@@ -7164,6 +8559,26 @@
     "history": {
       "title": "تاریخچه تغییرات",
       "noNote": "بدون یادداشت"
+    },
+    "stageLimits": {
+      "title": "مراحل طرح",
+      "description": "مشخص کنید کدام مراحل اختیاری پاسخ در طرح شما هستند. مرحله حذف‌شده هرگز اجرا نمی‌شود، حتی اگر پرچم ویژگی، نمایه RAG یا سیاست پاسخ آن را روشن کند.",
+      "allowAll": "اجازه همه مراحل",
+      "stagesLegend": "مراحل موجود در طرح",
+      "save": "ذخیره مراحل",
+      "saving": "در حال ذخیره…",
+      "saved": "مراحل ذخیره شد.",
+      "readOnly": "فقط مالکان و مدیران می‌توانند مراحل را تغییر دهند.",
+      "stages": {
+        "query_rewriting": "بازنویسی پرسش",
+        "rerank": "رتبه‌بندی دوباره",
+        "conflict_detection": "تشخیص تعارض منابع",
+        "grounded_verification": "راستی‌آزمایی پاسخ با منابع",
+        "planner_critic_refiner": "برنامه‌ریز، بازبین و اصلاح‌گر",
+        "tree_search": "جست‌وجوی درختی",
+        "graph_rag": "جست‌وجو در گراف",
+        "chat_tool_orchestration": "هماهنگی ابزارها"
+      }
     }
   },
   "adminPortability": {
@@ -7369,7 +8784,9 @@
         "permissions": "مجوزها",
         "knowledgeGaps": "شکاف‌های دانشی",
         "feedbackMetrics": "معیارهای بازخورد",
-        "feedbackQueue": "صف بازخورد"
+        "feedbackQueue": "صف بازخورد",
+        "connectors": "اتصال‌دهنده‌ها",
+        "answerQuality": "کیفیت پاسخ"
       },
       "loading": {
         "title": "در حال بارگذاری نمای کلی گزارش‌ها",
@@ -7782,6 +9199,224 @@
     "access": {
       "restrictedTitle": "دسترسی مدیر محدود است",
       "restrictedDescription": "فقط مالکان و مدیران می‌توانند وضعیت نمایه برداری را ببینند."
+    }
+  },
+  "adminBots": {
+    "header": {
+      "eyebrow": "همکاری",
+      "title": "ربات‌های Slack و Teams",
+      "description": "فضاهای کاری را متصل کنید، منابعی را که هر کانال می‌تواند جست‌وجو کند انتخاب کنید، افراد را به حساب‌های Rudix نگاشت کنید و استفاده را دنبال کنید."
+    },
+    "states": {
+      "loading": "در حال بارگیری نصب‌های ربات…",
+      "forbiddenTitle": "فقط برای مدیران",
+      "forbiddenDescription": "فقط مالکان و مدیران این سازمان می‌توانند این تنظیمات را مدیریت کنند.",
+      "rateLimited": "درخواست‌ها بیش از حد است. کمی صبر کنید و دوباره تلاش کنید.",
+      "rateLimitedRetryAfter": "درخواست‌ها بیش از حد است. {seconds} ثانیه دیگر دوباره تلاش کنید.",
+      "errorTitle": "مشکلی پیش آمد",
+      "retry": "تلاش دوباره"
+    },
+    "selectedTitle": "تنظیمات {name}",
+    "slack": {
+      "title": "Slack",
+      "connect": "اتصال Slack",
+      "connecting": "در حال باز کردن Slack…",
+      "help": "برنامه Rudix را در Slack تأیید می‌کنید و به اینجا برمی‌گردید.",
+      "unsafeUrl": "پیوند ورود Slack معتبر نبود و باز نشد."
+    },
+    "teams": {
+      "title": "Microsoft Teams",
+      "formLabel": "نصب ربات Teams",
+      "workspaceId": "شناسه ربات یا برنامه",
+      "tenantId": "شناسه مستأجر (اختیاری)",
+      "displayName": "نام نمایشی (اختیاری)",
+      "credential": "اعتبارنامه ربات",
+      "credentialHelp": "به‌صورت رمزگذاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
+      "required": "الزامی",
+      "submit": "نصب ربات Teams",
+      "saving": "در حال نصب…",
+      "saved": "ربات Teams نصب شد."
+    },
+    "installations": {
+      "title": "نصب‌ها",
+      "emptyTitle": "هنوز رباتی متصل نشده است",
+      "emptyDescription": "برای شروع، Slack را متصل کنید یا ربات Teams را نصب کنید.",
+      "provider": {
+        "slack": "Slack",
+        "teams": "Teams"
+      },
+      "status": {
+        "enabled": "فعال",
+        "disabled": "غیرفعال"
+      },
+      "credentialConfigured": "اعتبارنامه تنظیم شده",
+      "credentialMissing": "بدون اعتبارنامه",
+      "selected": "انتخاب‌شده",
+      "manage": "مدیریت {name}"
+    },
+    "channelScopes": {
+      "title": "منابع کانال",
+      "description": "آنچه یک کانال می‌تواند جست‌وجو کند را محدود کنید. نگاشت فقط دسترسی را محدودتر می‌کند: هر فرد همچنان فقط آنچه حساب Rudix خودش اجازه می‌دهد را می‌بیند.",
+      "loading": "در حال بارگیری منابع کانال…",
+      "empty": "هیچ کانالی نگاشت نشده است. همه کانال‌ها از منابع پیش‌فرض استفاده می‌کنند.",
+      "summary": "{channel} · {collections} مجموعه · {documents} سند",
+      "removeChannel": "حذف کانال {channel}",
+      "remove": "حذف",
+      "addTitle": "نگاشت یک کانال",
+      "channelId": "شناسه کانال",
+      "label": "برچسب (اختیاری)",
+      "collections": "مجموعه‌ها",
+      "documentIds": "شناسه‌های سند (اختیاری)",
+      "documentIdsHelp": "شناسه‌ها را با ویرگول یا فاصله جدا کنید.",
+      "add": "افزودن کانال",
+      "save": "ذخیره تنظیمات کانال",
+      "saving": "در حال ذخیره…",
+      "saved": "تنظیمات کانال ذخیره شد.",
+      "searchCollections": "جست‌وجوی مجموعه‌ها",
+      "loadingCollections": "در حال بارگیری مجموعه‌ها…",
+      "noCollections": "مجموعه‌ای یافت نشد.",
+      "errors": {
+        "channelRequired": "شناسه کانال را وارد کنید.",
+        "duplicateChannel": "این کانال قبلاً نگاشت شده است.",
+        "invalidDocumentIds": "یک یا چند شناسه سند معتبر نیست.",
+        "targetRequired": "حداقل یک مجموعه یا سند انتخاب کنید.",
+        "unknown_collection": "یکی از مجموعه‌های انتخاب‌شده متعلق به این سازمان نیست.",
+        "unknown_document": "یکی از سندهای فهرست‌شده متعلق به این سازمان نیست."
+      }
+    },
+    "allowedScopes": {
+      "title": "دامنه‌های مجاز",
+      "help": "انتخاب کنید ربات چه نوع پرسش‌هایی را بپذیرد.",
+      "modes": {
+        "all": "همه منابع مجاز",
+        "collection": "مجموعه‌ها",
+        "documents": "سندهای مشخص",
+        "none": "بدون دامنه سند"
+      },
+      "requireMapping": "فقط در کانال‌های نگاشت‌شده پاسخ بده"
+    },
+    "mappings": {
+      "title": "افراد",
+      "description": "هر کاربر Slack یا Teams را به حساب Rudix که مجوزهایش اعمال می‌شود پیوند دهید.",
+      "loading": "در حال بارگیری افراد…",
+      "emptyTitle": "هنوز فردی نگاشت نشده است",
+      "externalUser": "شناسه کاربر Slack یا Teams",
+      "rudixUser": "کاربر Rudix",
+      "status": "وضعیت",
+      "statuses": {
+        "active": "فعال",
+        "disabled": "غیرفعال"
+      },
+      "formLabel": "نگاشت یک فرد",
+      "chooseMember": "یک عضو انتخاب کنید",
+      "rudixUserIdPlaceholder": "شناسه کاربر Rudix",
+      "externalEmail": "ایمیل (اختیاری)",
+      "save": "ذخیره فرد",
+      "saving": "در حال ذخیره…",
+      "invalid": "شناسه کاربر، کاربر Rudix و ایمیل را بررسی کنید."
+    },
+    "usage": {
+      "title": "استفاده",
+      "range": "بازه",
+      "days": "{days} روز گذشته",
+      "loading": "در حال بارگیری استفاده…",
+      "emptyTitle": "هنوز پرسشی نیست",
+      "emptyDescription": "پرسش‌هایی که از طریق این ربات پرسیده شوند اینجا نمایش داده می‌شوند.",
+      "requests": "پرسش‌ها",
+      "distinctUsers": "افراد",
+      "lastActivity": "آخرین فعالیت",
+      "never": "هرگز",
+      "outcomes": {
+        "requested": "پرسیده‌شده",
+        "completed": "پاسخ‌داده‌شده",
+        "failed": "ناموفق",
+        "rejected_disabled": "ربات غیرفعال",
+        "rejected_unmapped_user": "فرد نگاشت نشده",
+        "rejected_inactive_user": "حساب غیرفعال",
+        "rejected_rate_limited": "محدودیت نرخ",
+        "rejected_scope": "دامنه مجاز نیست"
+      }
+    },
+    "disconnect": {
+      "open": "قطع اتصال",
+      "disconnected": "قطع‌شده",
+      "title": "اتصال {name} قطع شود؟",
+      "description": "ربات دیگر پاسخ نمی‌دهد و اعتبارنامه ذخیره‌شده‌اش حذف می‌شود. بعداً می‌توانید دوباره متصلش کنید.",
+      "cancel": "لغو",
+      "confirm": "قطع اتصال",
+      "working": "در حال قطع اتصال…"
+    }
+  },
+  "adminEmail": {
+    "header": {
+      "eyebrow": "پیام‌رسانی",
+      "title": "ایمیل",
+      "description": "وضعیت ارسال را بررسی کنید، پیام آزمایشی بفرستید، ارسال‌های اخیر را مرور کنید و قالب‌ها را پیش‌نمایش کنید."
+    },
+    "states": {
+      "loading": "در حال بارگیری تنظیمات ایمیل…",
+      "forbiddenTitle": "فقط برای مدیران",
+      "forbiddenDescription": "فقط مالکان و مدیران این سازمان می‌توانند ایمیل را مدیریت کنند."
+    },
+    "status": {
+      "title": "وضعیت ارسال",
+      "disabledNotice": "ارسال ایمیل در این محیط خاموش است.",
+      "notConfiguredNotice": "تنظیمات اتصال ارائه‌دهنده ایمیل کامل نیست.",
+      "enabled": "ارسال فعال",
+      "provider": "ارائه‌دهنده",
+      "providerConfigured": "ارائه‌دهنده پیکربندی شده",
+      "fromAddress": "نشانی فرستنده",
+      "fromName": "نام فرستنده",
+      "replyToSet": "نشانی پاسخ تنظیم شده",
+      "last24h": "۲۴ ساعت گذشته",
+      "sent": "ارسال‌شده",
+      "failed": "ناموفق",
+      "queued": "در صف",
+      "yes": "بله",
+      "no": "خیر"
+    },
+    "testSend": {
+      "title": "ارسال ایمیل آزمایشی",
+      "restrictedNotice": "در محیط عملیاتی، ایمیل آزمایشی فقط به نشانی خودتان ارسال می‌شود.",
+      "recipient": "گیرنده",
+      "invalidEmail": "یک نشانی ایمیل معتبر وارد کنید.",
+      "template": "قالب",
+      "subject": "موضوع",
+      "defaultSubject": "[آزمایشی] ایمیل Rudix",
+      "help": "پیام از قالب انتخاب‌شده ساخته و در گزارش ارسال ثبت می‌شود.",
+      "send": "ارسال آزمایشی",
+      "sending": "در حال ارسال…",
+      "sent": "ایمیل آزمایشی از طریق {provider} ارسال شد.",
+      "notSent": "{provider} ایمیل آزمایشی را نپذیرفت.",
+      "restrictedError": "در محیط عملیاتی فقط می‌توانید ایمیل آزمایشی را به نشانی خودتان بفرستید."
+    },
+    "logs": {
+      "title": "گزارش ارسال",
+      "filters": "فیلتر ارسال‌ها",
+      "status": "وضعیت",
+      "any": "همه",
+      "eventType": "نوع",
+      "recipient": "گیرنده",
+      "from": "از",
+      "to": "تا",
+      "apply": "اعمال",
+      "reset": "بازنشانی",
+      "loading": "در حال بارگیری ارسال‌ها…",
+      "noMatchesTitle": "هیچ ارسالی با این فیلترها مطابقت ندارد",
+      "emptyTitle": "هنوز ایمیلی ارسال نشده است",
+      "createdAt": "زمان",
+      "subject": "موضوع",
+      "attempts": "تلاش‌ها",
+      "range": "{start}–{end} از {total}",
+      "previous": "قبلی",
+      "next": "بعدی"
+    },
+    "preview": {
+      "title": "پیش‌نمایش قالب",
+      "template": "قالب",
+      "none": "قالبی در دسترس نیست.",
+      "loading": "در حال ساخت پیش‌نمایش…",
+      "frameTitle": "پیش‌نمایش {name}"
     }
   }
 }

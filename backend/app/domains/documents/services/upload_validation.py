@@ -4,6 +4,8 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.domains.documents.services.archive_limits import check_zip_expansion
+
 _ALLOWED_MIME_BY_EXTENSION: dict[str, set[str]] = {
     "pdf": {"application/pdf"},
     "txt": {"text/plain"},
@@ -102,6 +104,9 @@ def validate_upload(
 
     _check_magic_bytes(extension=extension, content=content)
     _check_encrypted_pdf(extension=extension, content=content)
+    if extension == "docx":
+        # C1 (R10-04): refuse a DOCX whose declared expansion is a zip bomb.
+        check_zip_expansion(content, reject_unreadable=False)
 
     checksum_sha256 = hashlib.sha256(content).hexdigest()
     return UploadValidationResult(

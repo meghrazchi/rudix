@@ -12,6 +12,46 @@ export function citationOrdinal(index: number): string {
   return `CIT-${String(index + 1).padStart(2, "0")}`;
 }
 
+/** One citation marker found in answer text (R05-12). */
+export type CitationMarkerMatch = {
+  /** Offset of the opening bracket. */
+  start: number;
+  /** Offset just after the closing bracket. */
+  end: number;
+  /** Zero-based positions in the turn's citation list, in marker order. */
+  indices: number[];
+};
+
+// "[1]", "[1, 3]", "[CIT-01]" (the ordinal citationOrdinal prints). Up to
+// three digits per number; anything else in the brackets is not a marker.
+const CITATION_MARKER_PATTERN =
+  /\[((?:CIT-)?\d{1,3}(?:\s*,\s*(?:CIT-)?\d{1,3})*)\]/gi;
+
+/**
+ * Citation markers in `text` that point at one of `citationCount` citations.
+ * A bracket whose numbers are not all between 1 and `citationCount` is not a
+ * marker and stays text, so a stray "[2024]" or "[0]" never becomes a chip.
+ */
+export function findCitationMarkers(
+  text: string,
+  citationCount: number,
+): CitationMarkerMatch[] {
+  if (citationCount <= 0 || !text.includes("[")) return [];
+  const matches: CitationMarkerMatch[] = [];
+  for (const found of text.matchAll(CITATION_MARKER_PATTERN)) {
+    const numbers = found[1]
+      .split(",")
+      .map((part) => Number.parseInt(part.trim().replace(/^CIT-/i, ""), 10));
+    if (numbers.some((n) => !(n >= 1 && n <= citationCount))) continue;
+    matches.push({
+      start: found.index,
+      end: found.index + found[0].length,
+      indices: numbers.map((n) => n - 1),
+    });
+  }
+  return matches;
+}
+
 export function citationDisplayTitle(
   citation: ChatCitationResponse,
   fallback: string,
@@ -143,10 +183,7 @@ export function buildCitationDocumentHref(
   }
   params.set("back", "/chat");
 
-  const query = params.toString();
-  return `/documents/${encodeURIComponent(citation.document_id)}${
-    query ? `?${query}` : ""
-  }`;
+  return `/documents/${encodeURIComponent(citation.document_id)}?${params.toString()}`;
 }
 
 export function getCitationSourceHref(citation: ChatCitationResponse): string {
@@ -220,10 +257,8 @@ export function citationFreshnessLabel(
   }
   if (citation.doc_review_status || citation.source_trust_status) {
     return {
-      label: (status ?? citation.source_trust_status ?? "Current").replaceAll(
-        "_",
-        " ",
-      ),
+      // Without a review status, the condition above implies a trust status.
+      label: (status ?? citation.source_trust_status!).replaceAll("_", " "),
       className:
         "rounded-full bg-sky-100 px-2 py-1 text-[10px] font-semibold text-sky-800 uppercase",
     };

@@ -377,7 +377,7 @@ The query pipeline runs when a user asks a question.
 
 `POST /api/v1/chat` and the chat WebSocket (`chat.start` on `/api/v1/chat/ws`) run the same
 staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only implementation,
-`CHAT_PIPELINE_V2` is deprecated and ignored). Each stage is one file under `stages/`; the transports only translate events.
+`CHAT_PIPELINE_V2` was removed in 1.0.0). Each stage is one file under `stages/`; the transports only translate events.
 
 1. **Auth.** The route verifies the token (HTTP) or the handshake ticket (WebSocket) and the
    role, then the pipeline binds the run to the principal's organisation: every database
@@ -774,6 +774,107 @@ Prompt templates are organization-scoped configuration, not ad-hoc runtime strin
 - Query, evaluation, and agent runs store the prompt template version ID they used.
 - The management UI renders previews only with fake context supplied by admins; raw private document text is not required for prompt editing.
 - Prompt mutations emit audit events with safe metadata only.
+
+## Plan stage limits
+
+0.9.0 (R09-09). An organisation's plan decides which optional chat stages that call a model
+may run: `query_rewriting`, `rerank`, `conflict_detection`, `grounded_verification`,
+`planner_critic_refiner`, `tree_search`, `graph_rag`, and `chat_tool_orchestration`. The
+limits live in `org_quota_policy.stage_limits` (`null` = everything allowed, the default and
+the behaviour before 0.9.0; a missing key = allowed). A billing plan change writes its plan's
+`stage_limits`; owners and admins can also set them with `PATCH /admin/quotas/policy` or on
+the admin quotas page.
+
+The stage gate (`app/application/chat/pipeline/stage_gates.py`) is resolved once per question
+in stage 2 (`resolve_config`), before any provider call (the query-embedding prefetch
+included), from cached per-organisation rows only: the feature-flag override map and the
+quota policy's stage limits (same cache entry family and invalidation as the quota limits).
+Precedence:
+
+1. A plan exclusion always wins, also over an AI response policy that forces grounded
+   verification on (that answer is then not verified, and the trust panel says why).
+2. Otherwise the precedence of earlier releases applies, with the system flag now resolved for
+   the organisation (override, else environment): the RAG profile replaces the flag for conflict
+   detection, grounded verification, and planner-critic-refiner; an AI policy can force
+   verification on; rewriting needs the flag and profile rewriting or decomposition; rerank
+   follows the profile (on without one) and the request's `rerank` field.
+
+Every stage site reads the gate instead of `settings`. As defence in depth the token ledger
+refuses an entry for an excluded stage (`StageNotAllowedError`); the ledger labels `rewrite`,
+`rerank`, `conflict`, `verifier`, and `refiner` map to their stages. Tree search records its
+candidates as `generate`, and graph retrieval and tool orchestration record no ledger entry,
+so those three are enforced by the gate alone. Each answer's trust metadata lists the skipped
+stages in `stage_skips` (`plan_excluded`, `flag_off`, or `profile_off`), the usage event records
+`stage_costs` per ledger stage and the `plan_key`, and `GET /admin/usage/stage-costs` reports
+totals per stage and cost per question per plan. `tests/test_plan_stage_cost_enforced.py` runs
+both transports with every optional stage switched on by flags, profile, and policy and a plan
+that excludes them all: no rewrite, rerank, conflict, verifier, refiner, or tree-search call is
+made, the graph is not queried, tools are not orchestrated, and the ledger holds embeddings and
+generation only.
+
+## Feature flag decisions (0.9.0)
+
+0.9.0 (R09-08). One row per `FEATURE_*` setting in `app/core/settings`. "Org override" means
+the flag is in the organisation override registry (`FeatureFlagService`, Admin > Feature
+flags). "Quality-sensitive" means turning it on can change answer content or which sources are
+cited. No gate result in this table comes from a real model: the accuracy and safety gates and
+the load test could not run against a staging model while 0.9.0 was built, so flags whose
+graduation depends on them stay where they are until staging gates pass. The optional stub-LLM
+accuracy smoke per candidate flag was **not run** for this table, so no stub result is quoted.
+
+| Flag | Default before | Default after | Org override | Quality-sensitive | Decision | Evidence |
+|---|---|---|---|---|---|---|
+| `FEATURE_ENABLE_QUERY_REWRITING` | off | off | yes (now honoured; existing overrides take effect) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_stage_gates.py`, `test_query_rewriting_service_f295.py` |
+| `FEATURE_ENABLE_DYNAMIC_RETRIEVAL_ROUTING` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_f341_retrieval_strategy_router.py` |
+| `FEATURE_ENABLE_GROUNDED_ANSWER_VERIFICATION` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_grounded_answer_verifier_f296.py`, `test_second_pass_verifier_f338.py` |
+| `FEATURE_ENABLE_CONFLICT_DETECTION` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_conflict_detection_service_f301.py`, `test_conflict_detection_f312.py` |
+| `FEATURE_ENABLE_PLANNER_CRITIC_REFINER` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_f339_planner_critic_refiner.py` |
+| `FEATURE_ENABLE_HYBRID_RETRIEVAL` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_hybrid_retrieval_service_f293.py`, `test_hybrid_retrieval_isolation_f293.py` |
+| `FEATURE_ENABLE_CONTEXT_PACKING` | off | off | yes (new) | yes | graduate after staging gates | `test_feature_flag_org_overrides_090.py`, `test_context_packer_service_f340.py` |
+| `FEATURE_ENABLE_ADAPTIVE_CHUNKING` | off | off | yes | yes | graduate after staging gates | `test_chunking_observability_f216.py` |
+| `FEATURE_ENABLE_CHUNKING_PROFILES` | off | **on** | yes | no | graduated | `test_chunking_profiles_flag_equivalence.py`: every ingestion golden is byte-identical with the flag on and off when no organisation profile exists; the flag gates the profile admin API only |
+| `FEATURE_ENABLE_CHAT_TOOL_ORCHESTRATION` | off | off | yes (new) | yes | experimental | `test_feature_flag_org_overrides_090.py`, `test_f342_tool_orchestration.py` |
+| `FEATURE_ENABLE_MCP` | off | off | yes | no | keep opt-in | `test_mcp_trust_controls_f176.py` |
+| `FEATURE_ENABLE_ORG_MEMORY` | off | off | yes | yes | keep opt-in | `test_org_memory_f343.py` |
+| `FEATURE_ENABLE_EXTERNAL_MCP_CONNECTORS` | off | off | yes | no | keep opt-in | existing MCP tests |
+| `FEATURE_ENABLE_GRAPH_RAG` | off | off | yes | yes | keep opt-in (needs Neo4j) | `test_graph_governance_f290.py`, `test_plan_stage_cost_enforced.py` |
+| `FEATURE_ENABLE_GRAPH_EXTRACTION` | off | off | yes | no | keep opt-in (needs Neo4j) | ingestion goldens `graph_*` |
+| `FEATURE_ENABLE_ENTITY_EXTRACTION` | off | off | no | no | keep opt-in (needs Neo4j) | existing graph tests |
+| `FEATURE_ENABLE_ENTITY_RESOLUTION` | off | off | no | no | keep opt-in (needs Neo4j) | existing graph tests |
+| `FEATURE_ENABLE_RELATION_EXTRACTION` | off | off | no | no | keep opt-in (needs Neo4j) | existing graph tests |
+| `FEATURE_ENABLE_GRAPH_EXPLORER` | on | on | yes | no | graduated (unchanged) | `test_graph_observability_f291.py` |
+| `FEATURE_ENABLE_TREE_SEARCH_REASONING` | off | off | yes | yes | keep opt-in (unchanged) | `test_f346_tree_search_reasoning.py` |
+| `FEATURE_ENABLE_EXPERIMENTAL_PROFILES` | off | off | yes | yes | experimental (unchanged) | existing profile tests |
+| `FEATURE_ENABLE_QUERY_REWRITE_PREVIEW` | on | on | yes | no | graduated (unchanged) | `test_trust_metadata_api_f307.py` |
+| `FEATURE_ENABLE_LANGUAGE_AWARE_RAG` | on | on | yes | yes | graduated (unchanged) | `test_chat_language_aware_api.py` |
+| `FEATURE_ENABLE_ADVANCED_PDF_EXTRACTION` | on | on | yes | no | graduated (unchanged) | ingestion goldens |
+| `FEATURE_ENABLE_PIPELINE_EXPLORER` | on | on | yes | no | graduated (unchanged) | existing pipeline tests |
+| `FEATURE_ENABLE_CONNECTORS` | on | on | yes | no | graduated (unchanged) | existing connector tests |
+| `FEATURE_ENABLE_EVALUATIONS` | on | on | yes | no | graduated (unchanged) | existing evaluation tests |
+| `FEATURE_ENABLE_AGENTS` | unset (off) | unset (off) | yes | yes | keep opt-in (unchanged) | existing agent tests |
+| `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` | on | on | yes | no | graduated (unchanged) | `test_authorization_rollout_f336.py` |
+| `FEATURE_ENABLE_LOCAL_LLM_PROFILES` | off | off | yes | yes | keep opt-in (unchanged) | existing provider tests |
+| `FEATURE_ENABLE_LOCAL_EMBEDDING_PROFILES` | off | off | no | yes | keep opt-in (unchanged) | existing provider tests |
+| `FEATURE_ENABLE_PROVIDER_FALLBACK` | off | off | yes | yes | keep opt-in (unchanged) | `test_chat_provider_routing_f223.py` |
+| `FEATURE_ENABLE_RETRIEVAL_STRATEGY_USER_OVERRIDE` | off | off | no | yes | keep opt-in (unchanged) | `test_f341_retrieval_strategy_router.py` |
+| `FEATURE_ENABLE_COLLABORATION_BOTS` | on | on | no | no | graduated (unchanged) | existing bot tests |
+| `FEATURE_CHAT_WEBSOCKET_ENABLED` | on | on | no | no | graduated (unchanged) | `test_chat_ws_adapter.py` |
+| `FEATURE_ALLOW_REQUEST_MODEL_OVERRIDE` | off | off | no | yes | keep opt-in (unchanged) | existing provider tests |
+| `FEATURE_EXPOSE_CONFIG_SNAPSHOT` | on | on | no | no | graduated (unchanged) | `test_settings_split.py` |
+| `FEATURE_ENABLE_LLM` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on by default since 0.1.0 (`git log -S`: introduced on in `d807df86`), never per organisation |
+| `FEATURE_ENABLE_EMBEDDINGS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`d807df86`), never per organisation |
+| `FEATURE_ENABLE_TABLE_AWARE_RETRIEVAL` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`5eeeb5d4`), never per organisation |
+| `FEATURE_ENABLE_OCR_QUALITY_DOWNRANKING` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`d48976d9`), never per organisation |
+| `FEATURE_ENABLE_PARENT_CONTEXT_EXPANSION` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`ba711d7d`), never per organisation |
+| `FEATURE_ENABLE_PRODUCT_ANALYTICS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`02c30eef`), never per organisation |
+| `FEATURE_ENABLE_QUERY_ANALYTICS` | on | on | no | no | deprecated: kept in 1.0.0, removal 1.1.0 | on since 0.1.0 (`be214ce1`), never per organisation |
+
+`CHAT_PIPELINE_V2` (not a `FEATURE_*` setting), deprecated since 0.5.0, was removed in 1.0.0; a
+value still set only logs the startup warning `settings.removed_setting_present`. The seven
+deprecated flags above are kept in 1.0.0 because they are not one release old; their removal
+is 1.1.0 (docs/29 "Removed and kept in 1.0.0"). None has an organisation override. "Deprecated"
+means the setting keeps working; turning one of these off remains possible until removal. With no organisation override every flag behaves exactly as
+before 0.9.0; an override back to off is the fallback for any graduated flag.
 
 ## Evaluation pipeline
 

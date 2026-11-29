@@ -402,6 +402,7 @@ describe("apiRequest observability integration", () => {
   });
 
   it("forwards backend request_id into frontend monitoring context", async () => {
+    process.env.NEXT_PUBLIC_SENTRY_CLIENT = "legacy";
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://public@sentry.example.com/77";
     process.env.NEXT_PUBLIC_SENTRY_ERROR_SAMPLE_RATE = "1";
     process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT = "test";
@@ -410,7 +411,7 @@ describe("apiRequest observability integration", () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
 
-      if (url.includes("/api/77/store/")) {
+      if (url.includes("/api/77/envelope/")) {
         return new Response(null, { status: 200 });
       }
 
@@ -441,17 +442,17 @@ describe("apiRequest observability integration", () => {
       requestId: "req-backend-header",
     } satisfies Partial<ApiClientError>);
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // The legacy client loads on demand before it sends.
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
     const sentryCall = fetchMock.mock.calls.find(([input]) =>
-      String(input).includes("/api/77/store/"),
+      String(input).includes("/api/77/envelope/"),
     );
 
     expect(sentryCall).toBeTruthy();
+    // Envelope: header line, item header line, then the event.
     const sentryPayload = JSON.parse(
-      String((sentryCall?.[1] as RequestInit).body),
+      String((sentryCall?.[1] as RequestInit).body).split("\n")[2],
     ) as Record<string, unknown>;
     const tags = sentryPayload.tags as Record<string, unknown>;
 

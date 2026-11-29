@@ -3,6 +3,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.domains.documents.schemas.examples import (
+    DELETE_DOCUMENT_RESPONSE_CONFIG,
+    DOCUMENT_STATUS_RESPONSE_CONFIG,
+    UPLOAD_DOCUMENT_RESPONSE_CONFIG,
+)
 from app.models.enums import (
     DocumentQualityState,
     DocumentReviewStatus,
@@ -110,6 +115,8 @@ class UploadDocumentMetadata(BaseModel):
 
 
 class UploadDocumentResponse(BaseModel):
+    model_config = UPLOAD_DOCUMENT_RESPONSE_CONFIG
+
     document_id: str
     filename: str
     status: Literal["uploaded"]
@@ -122,6 +129,8 @@ class UploadDocumentResponse(BaseModel):
 
 
 class DeleteDocumentResponse(BaseModel):
+    model_config = DELETE_DOCUMENT_RESPONSE_CONFIG
+
     document_id: str
     status: Literal["delete_requested", "deleting", "deleted", "retained_by_policy"]
     hold_reason: str | None = None
@@ -194,6 +203,8 @@ class DocumentErrorDetails(BaseModel):
 
 
 class DocumentStatusResponse(BaseModel):
+    model_config = DOCUMENT_STATUS_RESPONSE_CONFIG
+
     document_id: str
     status: DocumentStatus
     graph_extraction_status: (
