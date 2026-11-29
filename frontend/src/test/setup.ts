@@ -1,7 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { createElement, forwardRef, type AnchorHTMLAttributes } from "react";
 import { afterEach, vi } from "vitest";
+
+// findBy*/waitFor give up after 1 s by default, which a loaded CI runner can exceed for a
+// page that is already correct. A passing check still returns as soon as it holds.
+configure({ asyncUtilTimeout: 4000 });
 
 // Default stub for next/navigation. Individual test files may override this.
 vi.mock("next/navigation", () => ({

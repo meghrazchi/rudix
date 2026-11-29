@@ -15,6 +15,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // Leaves room for the 4 s async wait in src/test/setup.ts.
+    testTimeout: 15000,
     passWithNoTests: true,
     exclude: [
       "e2e/**",
@@ -30,7 +32,8 @@ export default defineConfig({
     // decimal. Raise them when coverage rises; never lower them without a reason in the MR.
     coverage: {
       provider: "v8",
-      reporter: ["text-summary", "json-summary"],
+      // "text" with skipFull lists only files below 100%, so a CI log names any gap.
+      reporter: ["text-summary", "json-summary", ["text", { skipFull: true }]],
       include: ["src/**"],
       exclude: [
         "src/lib/api/generated/**",

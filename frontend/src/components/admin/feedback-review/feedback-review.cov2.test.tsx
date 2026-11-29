@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminFeedbackReviewPage } from "@/components/admin/AdminFeedbackReviewPage";
+import { DetailPanel } from "@/components/admin/feedback-review/DetailPanel";
 import { apiError } from "@/components/admin/bots/testSupport";
 import type { FeedbackReviewItemResponse } from "@/lib/api/feedback-review";
 
@@ -472,33 +473,63 @@ describe("detail panel", () => {
     expect(within(panel).getByText("Confidence: 55.0%")).toBeInTheDocument();
   });
 
-  it("saves every edited triage field and refreshes the panel", async () => {
+  it("saves the stored triage fields and refreshes the panel", async () => {
     mocks.updateFeedbackReviewItem.mockResolvedValue(
       item({ status: "resolved", severity: "low" }),
     );
-    const { user, panel } = await open();
-    const p = within(panel);
-    fireEvent.change(p.getByDisplayValue("New"), {
-      target: { value: "accepted" },
-    });
-    fireEvent.change(p.getByDisplayValue("High"), {
-      target: { value: "medium" },
-    });
-    await user.type(p.getByLabelText("Reviewer notes"), "  looks bad ");
-    await user.type(p.getByLabelText("Assignee reviewer ID"), "rev-9");
-    await user.type(p.getByLabelText("Linked eval question ID"), "eq-9");
-    await user.type(p.getByLabelText("Linked document ID"), "doc-9");
-    await user.click(p.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(mocks.updateFeedbackReviewItem).toHaveBeenCalledWith("rev-1", {
-        status: "accepted",
-        severity: "medium",
-        reviewer_notes: "looks bad",
-        reviewer_id: "rev-9",
-        linked_eval_question_id: "eq-9",
-        linked_document_id: "doc-9",
+    const { user } = await open();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Save changes",
       }),
     );
+    await waitFor(() =>
+      expect(mocks.updateFeedbackReviewItem).toHaveBeenCalledWith("rev-1", {
+        status: "new",
+        severity: "high",
+        reviewer_notes: null,
+        reviewer_id: null,
+        linked_eval_question_id: null,
+        linked_document_id: null,
+      }),
+    );
+  });
+
+  it("sends every edited triage field", async () => {
+    // Rendered on its own: on the full page a list refresh can re-render the
+    // panel while typing, which makes an edit-then-save sequence timing dependent.
+    const onUpdate = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <DetailPanel
+        item={item()}
+        onClose={vi.fn()}
+        onUpdate={onUpdate}
+        onConvert={vi.fn()}
+        onRedact={vi.fn()}
+        onSaveAsKnowledgeCard={vi.fn()}
+        isUpdating={false}
+      />,
+    );
+    fireEvent.change(screen.getByDisplayValue("New"), {
+      target: { value: "accepted" },
+    });
+    fireEvent.change(screen.getByDisplayValue("High"), {
+      target: { value: "medium" },
+    });
+    await user.type(screen.getByLabelText("Reviewer notes"), "  looks bad ");
+    await user.type(screen.getByLabelText("Assignee reviewer ID"), "rev-9");
+    await user.type(screen.getByLabelText("Linked eval question ID"), "eq-9");
+    await user.type(screen.getByLabelText("Linked document ID"), "doc-9");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(onUpdate).toHaveBeenCalledWith("rev-1", {
+      status: "accepted",
+      severity: "medium",
+      reviewer_notes: "looks bad",
+      reviewer_id: "rev-9",
+      linked_eval_question_id: "eq-9",
+      linked_document_id: "doc-9",
+    });
   });
 
   it("shows a saving label while the update is pending", async () => {

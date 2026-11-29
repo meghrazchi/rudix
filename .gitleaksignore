@@ -6,11 +6,11 @@
 # so the same value anywhere else is still reported. Never add a real secret here: rotate
 # it first (docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md, "Secrets").
 #
-# 2026-11-29: test and example placeholders reported on the 1.0.0 push to develop.
-# Test passwords ("a-Strong-passphrase-1", "integration-mfa-pass-1",
-# "integration-second-pass-2"), the Stripe placeholder "sk_test_placeholder" (tests and the
-# commented .env.example line), and two keyword-adjacent identifiers in test code
-# (`credential=api_token, organization_id=_ORG`, `base_url="http://api", replicas=...`).
+# 2026-11-29: test and example placeholders reported on the 1.0.0 push to develop (test
+# passwords, the Stripe test-mode placeholder in tests and the commented .env.example line,
+# and two keyword-like identifiers in test code), plus the three
+# lines of commit 9503505 that quoted those placeholders in this header and the changelog.
+# The values are not repeated here, because a secret scanner would report them again.
 32560101a6df6fa3fbde1f6ed0b13d996f65d017:backend/tests/test_team_cov2.py:generic-api-key:137
 133987296c7da1f94aadc6c4069a229182a354c2:backend/tests/test_connector_sync_fetcher_cov2.py:generic-api-key:144
 242db54af4025dcb06ded6e1c6e85405e1d046ff:backend/tests/test_team_invitations_http_cov.py:generic-api-key:242
@@ -27,3 +27,6 @@ eb112d00a966ee287c41f5f2f641c1ad88e42ad2:backend/tests/test_load_harness_tools.p
 39109113c23ea4792d955d372875fc7084a8f353:backend/tests/test_billing_stripe_signature.py:stripe-access-token:120
 4be99c995d9784c84aa312df6a207139836d4032:frontend/e2e-integration/account-recovery.spec.ts:generic-api-key:18
 cb85d4517bd72c8a1b365bdbc98f7343715b5a1e:.env.example:stripe-access-token:843
+9503505232461db9cb72b8049b0542d7c696f71c:docs/CHANGELOG.md:stripe-access-token:18
+9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:generic-api-key:13
+9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:stripe-access-token:11
