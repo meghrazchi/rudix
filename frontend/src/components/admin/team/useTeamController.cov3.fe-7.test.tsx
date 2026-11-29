@@ -209,10 +209,14 @@ describe("team management controller", () => {
     expect(api.listTeamMembers).toHaveBeenLastCalledWith(
       expect.objectContaining({ offset: 20 }),
     );
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled(),
-    );
-    click("Previous");
+    // Click until the handler runs: the button is disabled while the page refetches,
+    // and a click then is ignored. On the first page a further click changes nothing.
+    await waitFor(() => {
+      click("Previous");
+      expect(api.listTeamMembers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ offset: 0 }),
+      );
+    });
     expect(await screen.findByText("1–2 of 45")).toBeInTheDocument();
   });
 
