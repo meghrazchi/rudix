@@ -160,14 +160,18 @@ describe("AdminGovernancePage coverage", () => {
     ).toBeInTheDocument();
   });
 
-  // BUG: AdminGovernancePage.tsx:252 renders the loading state when the policy
-  // is null, so a failed initial load never reaches the ErrorState branch.
-  it.fails("shows an error state when the initial load fails", async () => {
+  // Regression: a failed initial load leaves the policy null; it must reach the
+  // ErrorState branch instead of staying on the loading state.
+  it("shows an error state when the initial load fails", async () => {
     api.getGovernancePolicy.mockRejectedValue(new Error("boom"));
     renderPage();
     expect(
       await screen.findByText("Unable to load governance settings"),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Loading governance settings"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });
 
   it("renders warnings, MCP status and servers", async () => {

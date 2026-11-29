@@ -251,18 +251,8 @@ export function AdminGovernancePage() {
     );
   }
 
-  if (governanceQuery.isLoading || !policy) {
-    return (
-      <section className="px-4 py-5 lg:px-8 lg:py-8">
-        <LoadingState
-          title={t("loading")}
-          description={t("loadingDescription")}
-          compact={false}
-        />
-      </section>
-    );
-  }
-
+  // A failed load leaves the policy null, so the error branch must come before the
+  // loading branch or it is never reached.
   if (governanceQuery.isError) {
     return (
       <section className="px-4 py-5 lg:px-8 lg:py-8">
@@ -272,6 +262,18 @@ export function AdminGovernancePage() {
           compact={false}
           requestId={extractRequestIdFromError(governanceQuery.error)}
           onRetry={() => governanceQuery.refetch()}
+        />
+      </section>
+    );
+  }
+
+  if (governanceQuery.isLoading || !policy) {
+    return (
+      <section className="px-4 py-5 lg:px-8 lg:py-8">
+        <LoadingState
+          title={t("loading")}
+          description={t("loadingDescription")}
+          compact={false}
         />
       </section>
     );
