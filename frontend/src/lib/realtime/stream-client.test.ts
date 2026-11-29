@@ -279,3 +279,118 @@ describe("RealtimeStreamClient", () => {
     client.setVisible(false); // ignored once stopped
   });
 });
+
+describe("RealtimeStreamClient edge cases", () => {
+  it("keeps a single hidden timer and clears it on stop", async () => {
+    const net = streamingFetch([200]);
+    const { client } = makeClient(net.fetchImpl as unknown as typeof fetch);
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    client.setVisible(false);
+    client.setVisible(false); // second call keeps the first timer
+    await vi.advanceTimersByTimeAsync(HIDDEN_CLOSE_MS - 1);
+    client.stop();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.opened[0].signal?.aborted).toBe(true);
+    expect(client.currentStatus).toBe("connected");
+  });
+
+  it("does not back off when the fetch fails because the client stopped", async () => {
+    const hooks: { rejectFetch?: (reason: unknown) => void } = {};
+    const fetchImpl = vi.fn(
+      () =>
+        new Promise<Response>((_resolve, reject) => {
+          hooks.rejectFetch = reject;
+        }),
+    );
+    const { client } = makeClient(fetchImpl as unknown as typeof fetch);
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    client.stop();
+    hooks.rejectFetch?.(new DOMException("aborted", "AbortError"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not reschedule after a hidden close during a pending token refresh", async () => {
+    const hooks: { finishRefresh?: () => void } = {};
+    const net = streamingFetch([401, 200]);
+    const events: RealtimeEvent[] = [];
+    const client = new RealtimeStreamClient({
+      fetchImpl: net.fetchImpl as unknown as typeof fetch,
+      random: () => 1,
+      onEvent: (event) => events.push(event),
+      onStatus: () => undefined,
+      refresh: () =>
+        new Promise<void>((resolve) => {
+          hooks.finishRefresh = resolve;
+        }),
+    });
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    client.setVisible(false);
+    await vi.advanceTimersByTimeAsync(HIDDEN_CLOSE_MS);
+    hooks.finishRefresh?.();
+    await vi.advanceTimersByTimeAsync(10);
+    // closed while hidden: the post-refresh retry is dropped
+    expect(net.opened).toHaveLength(1);
+    client.stop();
+  });
+
+  it("ignores a visible-again reconnect while the previous attempt is still running", async () => {
+    const hooks: { finishRefresh?: () => void } = {};
+    const net = streamingFetch([401, 200]);
+    const onResync = vi.fn();
+    const client = new RealtimeStreamClient({
+      fetchImpl: net.fetchImpl as unknown as typeof fetch,
+      random: () => 1,
+      onEvent: () => undefined,
+      onStatus: () => undefined,
+      onResync,
+      refresh: () =>
+        new Promise<void>((resolve) => {
+          hooks.finishRefresh = resolve;
+        }),
+    });
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    client.setVisible(false);
+    await vi.advanceTimersByTimeAsync(HIDDEN_CLOSE_MS);
+    client.setVisible(true);
+    expect(onResync).toHaveBeenCalledTimes(1);
+    expect(net.opened).toHaveLength(1); // connect() blocked: still connecting
+    hooks.finishRefresh?.();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.opened).toHaveLength(2);
+    client.stop();
+  });
+
+  it("tracks events without ids and skips malformed events", async () => {
+    const net = streamingFetch([200, 200]);
+    const { client, events } = makeClient(
+      net.fetchImpl as unknown as typeof fetch,
+    );
+    client.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const data = JSON.stringify({
+      type: "documents.changed",
+      organization_id: "o",
+      occurred_at: "",
+      payload: {},
+    });
+    net.push(
+      0,
+      `event: documents.changed\ndata: ${data}\n\n` +
+        `id: 9\nevent: documents.changed\ndata: not-json\n\n`,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe("documents.changed");
+    net.end(0);
+    await vi.advanceTimersByTimeAsync(500);
+    // the id-less frame kept lastEventId unset; the malformed frame's id wins
+    expect(net.opened).toHaveLength(2);
+    expect(net.opened[1].headers.get("Last-Event-ID")).toBe("9");
+    client.stop();
+  });
+});
