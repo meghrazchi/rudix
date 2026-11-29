@@ -6,6 +6,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Changed
 
+- Coverage round 1: 85 new backend test files (`tests/*_cov.py`) and 29 new frontend test files (`*.cov.test.ts(x)`), tests only. Measured: backend 87.56% (was 84.23%), frontend statements 78.70%, branches 71.36%, functions 74.24%, lines 79.39% (were 70.85, 62.81, 64.61, 71.75). Ratchets raised to backend `fail_under` 87.5 and frontend 78.7, 71.3, 74.2, 79.3. Fifteen backend and two frontend defects found by the tests are recorded as strict expected failures until fixed.
 - Version strings set to `1.0.0` on `develop` (`scripts/bump_version.py 1.0.0 --changelog`, plus `backend/uv.lock` and the settings snapshot fixture); the tag is still an operator step. The changelog tests seed an entry when `[Unreleased]` is empty, as it is right after a release. `toKnownAuthBoundaryReason` in `frontend/src/lib/auth-session.ts` is renamed `toKnownBoundaryReason` (no behaviour change; for code scanning).
 
 ## [1.0.0] - 2026-11-29
