@@ -78,3 +78,48 @@ def test_render_children_are_indented_and_depth_capped() -> None:
     # children beyond depth 5 are not rendered
     assert not any("leaf" in line for line in lines)
     assert max(len(line) - len(line.lstrip()) for line in lines) == 10
+
+
+def test_database_without_a_public_url_gets_a_canonical_notion_link() -> None:
+    from uuid import uuid4
+
+    db_id = "db11db11-db11-db11-db11-db11db11db11"
+    item = mod.normalize_database(
+        {
+            "id": db_id,
+            "url": "",
+            "title": _rt("Tasks"),
+            "parent": {"type": "workspace", "workspace": True},
+            "created_time": "2024-01-01T10:00:00.000Z",
+            "last_edited_time": "2024-06-01T12:00:00.000Z",
+            "properties": {},
+        },
+        organization_id=uuid4(),
+        connection_id=uuid4(),
+        external_source_id=None,
+        workspace_id="ws",
+        sync_version=1,
+    )
+    assert item.source_url == "https://www.notion.so/db11db11db11db11db11db11db11db11"
+    assert item.title == "Tasks"
+
+
+def test_file_block_with_a_non_http_url_falls_back_to_the_page_url() -> None:
+    from uuid import uuid4
+
+    block = {
+        "id": "blk-1",
+        "type": "file",
+        "file": {"name": "report.pdf", "file": {"url": "s3://bucket/report.pdf"}},
+    }
+    item = mod.normalize_file_block(
+        block,
+        page_id="page-1",
+        page_url="https://www.notion.so/page1",
+        organization_id=uuid4(),
+        connection_id=uuid4(),
+        external_source_id=None,
+        sync_version=1,
+    )
+    assert item.source_url == "https://www.notion.so/page1"
+    assert item.title == "report.pdf"

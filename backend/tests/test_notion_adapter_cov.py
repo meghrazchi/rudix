@@ -433,3 +433,38 @@ async def test_headers_and_missing_token() -> None:
     assert headers["Notion-Version"] == mod._NOTION_VERSION
     with pytest.raises(ConnectorAuthError, match="missing an access_token"):
         mod._require_access_token({"access_token": "  "})
+
+
+# ------------------------------------------------------------------ search cursor and depth
+
+
+@pytest.mark.asyncio
+async def test_search_listing_resumes_from_the_stored_cursor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _install(
+        monkeypatch,
+        _routes({"/search": {"results": [_page()], "has_more": True, "next_cursor": "after"}}),
+    )
+    kwargs = _ids()
+    kwargs["cursor"] = {"start_cursor": "resume-here"}
+    page = await NotionConnectorAdapter().list_items(
+        provider_source_id=None, decrypted_credential=_cred(), **kwargs
+    )
+    assert [i.title for i in page.items] == ["Roadmap"]
+    assert page.has_more is True and page.next_cursor == {"start_cursor": "after"}
+    import json
+
+    body = json.loads(seen[0].content)
+    assert body["start_cursor"] == "resume-here" and body["page_size"] == 10
+
+
+@pytest.mark.asyncio
+async def test_block_collection_stops_beyond_the_depth_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _install(monkeypatch, _routes({}))
+    blocks = await NotionConnectorAdapter()._collect_blocks_recursive(
+        access_token="t", block_id="b1", current_depth=4, max_depth=3
+    )
+    assert blocks == [] and seen == []
