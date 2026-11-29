@@ -377,16 +377,14 @@ def test_pure_helpers_cover_edge_inputs() -> None:
     assert auth_module._organization_uuid_from_claim({"org_id": 5}) is None
     assert auth_module._session_id_from_claims({"jti": "  "}) is None
     assert auth_module._session_id_from_claims({"jti": "abc"}) == "abc"
+    # the session_id claim wins over the per-token jti; legacy tokens fall back to the jti
+    claims = {"session_id": "sess", "jti": "tok"}
+    assert auth_module._session_id_from_claims(claims) == "sess"
+    assert auth_module._session_id_from_claims({"session_id": " ", "jti": "tok"}) == "tok"
+    assert auth_module._session_id_from_claims({"session_id": 7}) is None
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "auth.py:102 _session_id_from_claims reads the access-token jti, so GET /auth/session"
-        " (auth.py:890) reports the jti instead of the session_id claim"
-    ),
-)
 async def test_current_session_reports_login_session_id(
     cov_client: AsyncClient, db_session: AsyncSession
 ) -> None:
@@ -397,3 +395,43 @@ async def test_current_session_reports_login_session_id(
     )
     assert r.status_code == 200
     assert r.json()["session_id"] == body["session_id"]
+
+
+@pytest.mark.asyncio
+async def test_session_id_is_stable_across_refresh_and_logout_audit(
+    cov_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Refresh/logout audits and GET /auth/session report the server-side session id."""
+    user, _ = await _seed_password_user(db_session)
+    first = await _login(cov_client, user.email)
+    r = await cov_client.post(
+        "/api/v1/auth/token/refresh", json={"refresh_token": first["refresh_token"]}
+    )
+    assert r.status_code == 200, r.text
+    new_refresh = r.cookies.get("rudix_refresh_token")
+    cov_client.cookies.clear()
+    current = await cov_client.get(
+        "/api/v1/auth/session", headers={"Authorization": f"Bearer {r.json()['access_token']}"}
+    )
+    assert current.status_code == 200
+    assert current.json()["session_id"] == first["session_id"]
+
+    out = await cov_client.post("/api/v1/auth/logout", json={"refresh_token": new_refresh})
+    assert out.status_code == 200
+    rows = (
+        await db_session.execute(
+            select(AuditLog.action, AuditLog.metadata_json).where(
+                AuditLog.action.in_(["auth.token.refresh.succeeded", "auth.logout.completed"])
+            )
+        )
+    ).all()
+    by_action = {action: meta for action, meta in rows}
+    assert by_action["auth.token.refresh.succeeded"]["session_id"] == first["session_id"]
+    assert by_action["auth.token.refresh.succeeded"]["previous_session_id"] == first["session_id"]
+    assert by_action["auth.logout.completed"]["session_id"] == first["session_id"]
+
+    # the old refresh token is still refused (reuse detection unchanged)
+    reuse = await cov_client.post(
+        "/api/v1/auth/token/refresh", json={"refresh_token": first["refresh_token"]}
+    )
+    assert reuse.status_code in (401, 403)

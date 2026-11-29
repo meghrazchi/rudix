@@ -100,8 +100,17 @@ def _organization_uuid_from_claim(claims: dict[str, object]) -> UUID | None:
 
 
 def _session_id_from_claims(claims: dict[str, object]) -> str | None:
-    jti = claims.get("jti")
-    return jti if isinstance(jti, str) and jti.strip() else None
+    """Return the auth session id a token belongs to.
+
+    App tokens carry the server-side session id in the ``session_id`` claim (the ``jti`` is
+    a per-token identifier that changes on every rotation). Tokens without a usable
+    ``session_id`` claim (legacy tokens) fall back to the ``jti``, the previous behaviour.
+    """
+    for claim in ("session_id", "jti"):
+        value = claims.get(claim)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 def _display_name_from_email(email: str) -> str:
@@ -890,6 +899,10 @@ async def current_session(
     session_id_value = _session_id_from_claims(claims)
     if session_id_value is None:
         raise _unauthorized("Token session is missing")
+    try:
+        session_uuid = UUID(session_id_value)
+    except ValueError as exc:
+        raise _unauthorized("Token session is missing") from exc
     exp = claims.get("exp")
     if not isinstance(exp, int):
         raise _unauthorized("Token expiration is invalid")
@@ -903,7 +916,7 @@ async def current_session(
     return _session_claims_to_response(
         user=user,
         membership=membership,
-        session_id=UUID(session_id_value),
+        session_id=session_uuid,
         access_token_expires_in=access_token_expires_in,
     )
 
