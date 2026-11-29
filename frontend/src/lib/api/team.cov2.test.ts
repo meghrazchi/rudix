@@ -290,18 +290,15 @@ describe("team client", () => {
     ]);
   });
 
-  // BUG: team.ts updateTeamMemberRole reads `(payload as Record).member` and throws a
-  // TypeError when the backend answers with an empty (null) body; it should normalize
+  // Regression: updateTeamMemberRole read `(payload as Record).member` and threw a
+  // TypeError when the backend answered with an empty (null) body; it now normalizes
   // to a member with defaults like inviteTeamMember does.
-  it.fails(
-    "tolerates an empty response body when updating a role",
-    async () => {
-      env[K.role] = "/members/{memberId}/role";
-      apiRequest.mockResolvedValue(null);
-      const member = await team.updateTeamMemberRole("m1", { role: "admin" });
-      expect(member.role).toBe("viewer");
-    },
-  );
+  it("tolerates an empty response body when updating a role", async () => {
+    env[K.role] = "/members/{memberId}/role";
+    apiRequest.mockResolvedValue(null);
+    const member = await team.updateTeamMemberRole("m1", { role: "admin" });
+    expect(member.role).toBe("viewer");
+  });
 });
 
 describe("team invitations client", () => {

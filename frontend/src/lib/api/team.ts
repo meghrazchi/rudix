@@ -358,10 +358,12 @@ export async function updateTeamMemberRole(
     },
     retry: false,
   });
-  return normalizeMember(
-    (payload as Record<string, unknown>).member ?? payload,
-    0,
-  );
+  // An empty (null) body normalizes to a member with defaults, as for invites.
+  const raw =
+    payload && typeof payload === "object"
+      ? (payload as Record<string, unknown>)
+      : {};
+  return normalizeMember(raw.member ?? raw, 0);
 }
 
 export async function removeTeamMember(
