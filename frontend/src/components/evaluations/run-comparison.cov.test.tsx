@@ -309,6 +309,36 @@ describe("RunComparisonPanel", () => {
     expect(screen.queryByText("What is alpha?")).toBeNull();
   });
 
+  it("shows the failure reason next to a partial answer", async () => {
+    api.compareEvaluationRuns.mockResolvedValue(
+      comparison({
+        cases: [
+          {
+            evaluation_question_id: "q9",
+            question: "What is omega?",
+            difficulty: null,
+            tags: [],
+            run_a: result("failed", "Partial answer", {
+              failure_reason: "context window exceeded",
+            }),
+            run_b: result("completed", "Full answer"),
+            regression: true,
+            improvement: false,
+          },
+        ],
+      }),
+    );
+    renderPanel();
+    await screen.findByText("What is omega?");
+    fireEvent.click(screen.getAllByRole("button", { name: "View answer" })[0]);
+    expect(screen.getByText("Partial answer")).toBeInTheDocument();
+    const failure = screen.getByText("Failure:");
+    expect(failure.tagName).toBe("SPAN");
+    expect(failure.parentElement).toHaveTextContent(
+      "Failure: context window exceeded",
+    );
+  });
+
   it("expands and collapses answers for each side", async () => {
     renderPanel();
     await screen.findByText("What is alpha?");
