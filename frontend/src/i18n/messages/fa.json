@@ -4840,15 +4840,15 @@
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
             "label": "شناسه سایت‌های SharePoint",
-            "description": "از مقدار site:<site-id> استفاده کنید."
+            "description": "از مقدار site:SITE_ID استفاده کنید."
           },
           "drive_ids": {
             "label": "شناسه درایوها",
-            "description": "برای کتابخانه‌ها و OneDrive از drive:<drive-id> استفاده کنید."
+            "description": "برای کتابخانه‌ها و OneDrive از drive:DRIVE_ID استفاده کنید."
           },
           "folder_ids": {
             "label": "شناسه پوشه‌ها",
-            "description": "برای محدودسازی از folder:<drive-id>:<folder-id> استفاده کنید."
+            "description": "برای محدودسازی از folder:DRIVE_ID:FOLDER_ID استفاده کنید."
           },
           "allowed_file_types": {
             "label": "نوع فایل‌های مجاز",
@@ -7346,6 +7346,7 @@
       "allow": "مجاز",
       "deny": "غیرمجاز",
       "neutral": "خنثی",
+      "pass": "موفق",
       "skip": "ردشده"
     },
     "columns": {
@@ -8783,7 +8784,9 @@
         "permissions": "مجوزها",
         "knowledgeGaps": "شکاف‌های دانشی",
         "feedbackMetrics": "معیارهای بازخورد",
-        "feedbackQueue": "صف بازخورد"
+        "feedbackQueue": "صف بازخورد",
+        "connectors": "اتصال‌دهنده‌ها",
+        "answerQuality": "کیفیت پاسخ"
       },
       "loading": {
         "title": "در حال بارگذاری نمای کلی گزارش‌ها",

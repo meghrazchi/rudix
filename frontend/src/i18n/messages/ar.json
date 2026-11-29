@@ -4836,15 +4836,15 @@
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
             "label": "SharePoint site IDs",
-            "description": "Use site:<site-id> values. Leave blank to discover sources first."
+            "description": "Use site:SITE_ID values. Leave blank to discover sources first."
           },
           "drive_ids": {
             "label": "Drive IDs",
-            "description": "Use drive:<drive-id> values for libraries or OneDrive drives."
+            "description": "Use drive:DRIVE_ID values for libraries or OneDrive drives."
           },
           "folder_ids": {
             "label": "Folder IDs",
-            "description": "Use folder:<drive-id>:<folder-id> values to limit sync."
+            "description": "Use folder:DRIVE_ID:FOLDER_ID values to limit sync."
           },
           "allowed_file_types": {
             "label": "Allowed file types",
@@ -7342,6 +7342,7 @@
       "allow": "سماح",
       "deny": "رفض",
       "neutral": "محايد",
+      "pass": "ناجح",
       "skip": "متجاوز"
     },
     "columns": {
@@ -8779,7 +8780,9 @@
         "permissions": "الأذونات",
         "knowledgeGaps": "فجوات المعرفة",
         "feedbackMetrics": "مقاييس الملاحظات",
-        "feedbackQueue": "قائمة الملاحظات"
+        "feedbackQueue": "قائمة الملاحظات",
+        "connectors": "الموصلات",
+        "answerQuality": "جودة الإجابات"
       },
       "loading": {
         "title": "Loading reports overview",
