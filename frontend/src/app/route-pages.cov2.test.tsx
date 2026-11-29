@@ -78,7 +78,9 @@ import ConnectorNewRoute from "./(app)/connectors/new/[providerKey]/page";
 import DashboardRoute from "./(app)/dashboard/page";
 import SettingsRoute from "./(app)/settings/page";
 import SettingsConnectorDetail from "./(app)/settings/connectors/[connectionId]/page";
-import DpaPage from "./[locale]/(public)/legal/dpa/page";
+import DpaPage, {
+  generateMetadata as dpaMetadata,
+} from "./[locale]/(public)/legal/dpa/page";
 
 describe("thin route pages", () => {
   it.each([
@@ -123,5 +125,12 @@ describe("thin route pages", () => {
       "Rudix data processing addendum",
     );
     expect(screen.getByTestId("dpa-body")).toBeInTheDocument();
+  });
+
+  it("defines localized metadata for the DPA page", async () => {
+    const metadata = await dpaMetadata({
+      params: Promise.resolve({ locale: "fr" }),
+    });
+    expect(metadata.alternates?.canonical).toContain("/fr/legal/dpa");
   });
 });

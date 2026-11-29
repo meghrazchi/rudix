@@ -123,6 +123,17 @@ describe("chat session utils", () => {
     expect(href).not.toContain("chatMessageId");
   });
 
+  it("reads the run id and type from trimmed debug strings", () => {
+    const response = {
+      message_id: "m1",
+      debug: { run_id: "  run-7  ", run_type: "chat.answer" },
+      citations: [],
+    } as never;
+    const href = buildChatPipelineHref(response);
+    expect(href).toContain("run-7");
+    expect(href).toContain("m1");
+  });
+
   it("sets and removes the session_id URL parameter", () => {
     replaceSessionParamInUrl("s-1");
     expect(window.location.search).toBe("?session_id=s-1");

@@ -122,6 +122,12 @@ describe("ChatTurnItem optional sections", () => {
     expect(screen.getByText(/failed/i)).toBeInTheDocument();
   });
 
+  it("shows only the scope label when there is no agent run", () => {
+    renderItem(turnWith({ scope_label: "Scope: Finance" }));
+    expect(screen.getByText("Scope: Finance")).toBeInTheDocument();
+    expect(screen.queryByText(/Agent/)).toBeNull();
+  });
+
   it("renders no citation chip when the preview index is out of range", () => {
     const handlers = handlersMock();
     openCitationPreview(makeTurn(1), handlers, 3);
