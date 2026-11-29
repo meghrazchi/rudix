@@ -83,7 +83,7 @@ def test_before_flush_stamps_new_rows_and_blocks_foreign_deletes() -> None:
     assert unstamped.organization_id == tenant
 
     foreign = Document(organization_id=uuid4())
-    session.deleted = [foreign, SimpleNamespace()]
+    session.deleted = [SimpleNamespace(), foreign]
     with pytest.raises(tc.TenantIsolationError, match="Cross-tenant delete blocked"):
         tc._on_before_flush(session, None, None)  # type: ignore[arg-type]
 
