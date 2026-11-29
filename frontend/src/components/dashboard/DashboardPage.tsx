@@ -490,7 +490,7 @@ function documentStatusBadgeClass(status: DocumentStatus): string {
 
 type MaterialIconProps = {
   name: string;
-  className?: string;
+  className: string;
   filled?: boolean;
 };
 
@@ -498,7 +498,7 @@ function MaterialIcon({ name, className, filled = false }: MaterialIconProps) {
   return (
     <span
       aria-hidden="true"
-      className={`material-symbols-outlined ${className ?? ""}`.trim()}
+      className={`material-symbols-outlined ${className}`.trim()}
       style={
         filled
           ? {
@@ -519,7 +519,7 @@ type DashboardKpiCardProps = {
   icon: string;
   loading?: boolean;
   error?: string | null;
-  onRetry?: () => void;
+  onRetry: () => void;
 };
 
 function DashboardKpiCard({
@@ -552,15 +552,13 @@ function DashboardKpiCard({
               {tKpi("unableToLoad")}
             </p>
             <p className="text-xs text-rose-700">{error}</p>
-            {onRetry ? (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="rounded border border-rose-300 bg-white px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50"
-              >
-                {tCommon("retry")}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded border border-rose-300 bg-white px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-50"
+            >
+              {tCommon("retry")}
+            </button>
           </div>
         ) : (
           <p className="text-3xl font-black text-[#2d2a44]">{value}</p>

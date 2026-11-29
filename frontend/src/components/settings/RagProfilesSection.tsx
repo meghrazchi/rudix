@@ -577,7 +577,7 @@ function VersionHistoryPanel({
 // Profile card
 // ---------------------------------------------------------------------------
 
-function ProfileCard({
+export function ProfileCard({
   profile,
   isAdmin,
   onEdit,
@@ -799,21 +799,23 @@ export function RagProfilesSection() {
   });
 
   const handleSave = (data: RagProfileFormValues) => {
+    // The resolver's parsed output: the schemas require a non-blank name, and
+    // the form always supplies the default flag and a config object.
     const values = data as {
-      name?: string;
+      name: string;
       description?: string;
-      set_as_default?: boolean;
+      set_as_default: boolean;
       change_note?: string;
-      config?: RagProfileConfig | null;
+      config: RagProfileConfig;
     };
     if (editingProfile) {
       const payload: UpdateRagProfileRequest = {
-        name: values.name?.trim() ? values.name : null,
+        name: values.name,
         description: values.description?.trim() ? values.description : null,
         // The backend replaces the whole config, so keep every stored setting
         // the form does not expose.
         config: { ...editingProfile.config, ...values.config },
-        set_as_default: values.set_as_default ?? null,
+        set_as_default: values.set_as_default,
         change_note: values.change_note?.trim() ? values.change_note : null,
       };
       updateMutation.mutate({
@@ -822,10 +824,10 @@ export function RagProfilesSection() {
       });
     } else {
       const payload: CreateRagProfileRequest = {
-        name: values.name?.trim() ?? "",
+        name: values.name,
         description: values.description?.trim() ? values.description : null,
-        config: values.config ?? undefined,
-        set_as_default: values.set_as_default ?? false,
+        config: values.config,
+        set_as_default: values.set_as_default,
         change_note: values.change_note?.trim() ? values.change_note : null,
       };
       createMutation.mutate(payload);

@@ -88,7 +88,12 @@ function parseDecimal(value: string): number | null {
   return parsed;
 }
 
-function clonePolicy(policy: GovernancePolicyState): GovernancePolicyState {
+// An editable copy always carries provider security, defaulted when not served.
+type DraftPolicy = GovernancePolicyState & {
+  provider_security: ProviderSecurityPolicy;
+};
+
+function clonePolicy(policy: GovernancePolicyState): DraftPolicy {
   return {
     ...policy,
     allowed_tool_names: [...policy.allowed_tool_names],
@@ -110,9 +115,9 @@ function clonePolicy(policy: GovernancePolicyState): GovernancePolicyState {
 }
 
 function resolveInitialPolicy(
-  currentDraft: GovernancePolicyState | null,
+  currentDraft: DraftPolicy | null,
   response: GovernancePolicyResponse | undefined,
-): GovernancePolicyState | null {
+): DraftPolicy | null {
   if (currentDraft) {
     return currentDraft;
   }
@@ -136,9 +141,7 @@ export function AdminGovernancePage() {
   const queryClient = useQueryClient();
   const role = state.session?.role;
   const isAdminUser = canViewAdminUsage(role);
-  const [draftPolicy, setDraftPolicy] = useState<GovernancePolicyState | null>(
-    null,
-  );
+  const [draftPolicy, setDraftPolicy] = useState<DraftPolicy | null>(null);
   const [sideEffectAck, setSideEffectAck] = useState(false);
   const [cloudFallbackAck, setCloudFallbackAck] = useState(false);
   const [newServer, setNewServer] =
@@ -159,8 +162,6 @@ export function AdminGovernancePage() {
       return updateGovernancePolicy({
         ...policy,
         side_effect_warning_acknowledged: sideEffectAck,
-        provider_security:
-          policy.provider_security ?? DEFAULT_PROVIDER_SECURITY,
         cloud_fallback_warning_acknowledged: cloudFallbackAck,
       });
     },
@@ -434,7 +435,7 @@ export function AdminGovernancePage() {
       </section>
 
       <ProviderSecuritySection
-        policy={policy.provider_security ?? DEFAULT_PROVIDER_SECURITY}
+        policy={policy.provider_security}
         cloudFallbackAck={cloudFallbackAck}
         onPolicyChange={(next: ProviderSecurityPolicy) =>
           setDraftPolicy({ ...policy, provider_security: next })

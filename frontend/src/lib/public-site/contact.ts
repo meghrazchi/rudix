@@ -271,7 +271,7 @@ export async function submitContactForm(
 ): Promise<ContactSubmissionResult> {
   const parsedValues = contactFormSchema.parse(values);
 
-  if ((parsedValues.honeypot ?? "").trim().length > 0) {
+  if (parsedValues.honeypot.trim().length > 0) {
     return {
       channel: "api",
       redirectTo: null,

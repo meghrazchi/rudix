@@ -118,7 +118,7 @@ function SectionCard({
         <h2 className="text-lg font-bold text-[#2a2640]">{title}</h2>
         {badge ? (
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${badgeClass ?? "bg-slate-200 text-slate-700"}`}
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${badgeClass}`}
           >
             {badge}
           </span>

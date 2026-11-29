@@ -125,9 +125,7 @@ function SSOCallbackShell({
             <h1 className="text-site-ink mb-2 text-xl font-bold">
               SSO sign-in failed
             </h1>
-            <p className="text-site-ink-muted text-sm">
-              {message ?? "An error occurred. Please try again."}
-            </p>
+            <p className="text-site-ink-muted text-sm">{message}</p>
             <Link
               href="/login"
               className="bg-site-accent text-site-on-accent hover:bg-site-accent-hover mt-5 inline-block rounded-full px-5 py-2 text-sm font-semibold transition"

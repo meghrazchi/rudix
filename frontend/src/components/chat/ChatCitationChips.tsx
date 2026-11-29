@@ -57,8 +57,8 @@ export function openCitationPreview(
     (c) => c.document_id === citation.document_id,
   );
   handlers.previewCitations(turn.response.message_id, {
-    citations: siblings.length > 0 ? siblings : [citation],
-    initialIndex: Math.max(0, siblings.indexOf(citation)),
+    citations: siblings,
+    initialIndex: siblings.indexOf(citation),
   });
 }
 
@@ -95,8 +95,8 @@ export function ChatCitationChips({
                       (c) => c.document_id === citation.document_id,
                     );
                     handlers.previewCitations(turn.response.message_id, {
-                      citations: siblings.length > 0 ? siblings : [citation],
-                      initialIndex: Math.max(0, siblings.indexOf(citation)),
+                      citations: siblings,
+                      initialIndex: siblings.indexOf(citation),
                     });
                   }}
                   title={label}
@@ -135,16 +135,15 @@ export function ChatCitationChips({
                   <button
                     type="button"
                     aria-label={tc("previewCitation", {
-                      filename: citation.filename ?? tc("documentFallback"),
+                      filename: citation.filename!,
                     })}
                     onClick={() => {
                       const siblings = turn.response.citations.filter(
                         (c) => c.document_id === citation.document_id,
                       );
-                      const idx = siblings.indexOf(citation);
                       handlers.previewCitations(turn.response.message_id, {
                         citations: siblings,
-                        initialIndex: idx >= 0 ? idx : 0,
+                        initialIndex: siblings.indexOf(citation),
                       });
                     }}
                     className="shrink-0 self-center border-l border-[#e4e1ee] px-2 text-[#6a6780] transition-colors hover:bg-[#ede9f9] hover:text-[#3525cd]"

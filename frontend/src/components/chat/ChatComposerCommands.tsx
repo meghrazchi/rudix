@@ -78,10 +78,9 @@ export function ChatComposerCommands({
             max={maxTopK}
             value={topK}
             onChange={(event) => {
+              // A range input's value is always numeric.
               const parsed = Number.parseInt(event.target.value, 10);
-              if (Number.isFinite(parsed)) {
-                setTopK(Math.min(maxTopK, Math.max(minTopK, parsed)));
-              }
+              setTopK(Math.min(maxTopK, Math.max(minTopK, parsed)));
             }}
             className="h-1 w-full cursor-pointer appearance-none rounded-full bg-[#c7c4d8] accent-[#3525cd]"
           />

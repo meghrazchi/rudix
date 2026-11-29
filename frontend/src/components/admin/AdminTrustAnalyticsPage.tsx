@@ -79,7 +79,7 @@ function MetricCard({
 }: {
   title: string;
   value: string;
-  subtitle?: string;
+  subtitle: string;
   missing?: boolean;
 }) {
   return (
@@ -95,9 +95,7 @@ function MetricCard({
       ) : (
         <p className="text-xl font-bold text-[#2f2a46]">{value}</p>
       )}
-      {subtitle ? (
-        <p className="mt-1 text-[11px] text-[#9d98b5]">{subtitle}</p>
-      ) : null}
+      <p className="mt-1 text-[11px] text-[#9d98b5]">{subtitle}</p>
     </article>
   );
 }

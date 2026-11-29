@@ -293,9 +293,6 @@ function metricFromSummary(
 function setStatusToneFromScore(
   score: number | null,
 ): EvaluationSetOverviewRow["statusTone"] {
-  if (score == null || !Number.isFinite(score)) {
-    return "muted";
-  }
   const normalized = normalizeRate(score);
   if (normalized == null) {
     return "muted";
@@ -564,15 +561,12 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
       limit: EVALUATION_RESULTS_PAGE_SIZE,
       offset: resultOffset,
     }),
-    queryFn: () => {
-      if (!activeRunId) {
-        throw new Error("Evaluation run is required.");
-      }
-      return getEvaluationRun(activeRunId, {
+    // Only runs while enabled, which requires a run id.
+    queryFn: () =>
+      getEvaluationRun(activeRunId!, {
         limit: EVALUATION_RESULTS_PAGE_SIZE,
         offset: resultOffset,
-      });
-    },
+      }),
     enabled: Boolean(activeRunId),
     refetchInterval: runDetailInterval,
     refetchIntervalInBackground: false,

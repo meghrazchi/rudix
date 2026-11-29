@@ -42,16 +42,14 @@ const ROLE_OPTIONS = [
   "developer",
 ] as const;
 
-function toneClass(tone: "good" | "warn" | "bad" | "neutral"): string {
+function toneClass(tone: "good" | "warn" | "bad"): string {
   switch (tone) {
     case "good":
       return "bg-emerald-100 text-emerald-800";
     case "warn":
       return "bg-amber-100 text-amber-800";
-    case "bad":
+    default: // bad
       return "bg-rose-100 text-rose-800";
-    default:
-      return "bg-slate-100 text-slate-600";
   }
 }
 
@@ -66,7 +64,7 @@ function Badge({
   tone,
 }: {
   label: string;
-  tone: "good" | "warn" | "bad" | "neutral";
+  tone: "good" | "warn" | "bad";
 }) {
   return (
     <span

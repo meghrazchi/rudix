@@ -125,9 +125,6 @@ function ComparisonTable({
   summaries: VariantRunSummary[];
 }): React.ReactNode {
   const t = useTranslations("evaluations.abTest");
-  if (!summaries.length)
-    return <p className="text-sm text-gray-500">{t("noVariantResults")}</p>;
-
   const metrics = summaries[0].deltas_vs_reference.length
     ? summaries[0].deltas_vs_reference.map((d) => ({
         key: d.metric,
@@ -729,7 +726,7 @@ export function AbTestPanel(): React.ReactNode {
     mutationFn: deleteAbExperiment,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: abKeys.experiments });
-      if (selectedId) setSelectedId(null);
+      setSelectedId(null);
     },
   });
 

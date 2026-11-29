@@ -103,11 +103,9 @@ export function CapabilitiesEditor({
                 key={cap}
                 type="button"
                 onClick={() => {
-                  if (!caps.includes(cap)) {
-                    const next = [...caps, cap];
-                    setCaps(next);
-                    onChange(next);
-                  }
+                  const next = [...caps, cap];
+                  setCaps(next);
+                  onChange(next);
                 }}
                 disabled={caps.includes(cap)}
                 className="rounded bg-[#f9f8ff] px-2 py-0.5 text-xs text-[#68647b] hover:bg-[#f0eeff] disabled:opacity-40"

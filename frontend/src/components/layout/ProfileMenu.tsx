@@ -16,7 +16,7 @@ import { getMe, getProfileCapabilities } from "@/lib/api/profile";
 
 function profileDisplayName(session: AuthenticatedSession): string {
   if (session.email && session.email.includes("@")) {
-    return session.email.split("@")[0] ?? "User";
+    return session.email.split("@")[0];
   }
   return session.email ?? session.userId;
 }

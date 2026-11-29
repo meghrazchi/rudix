@@ -15,7 +15,8 @@ type CategoryRowProps = {
   description: string;
   required?: boolean;
   checked: boolean;
-  onChange: (checked: boolean) => void;
+  // Omitted for required categories, whose switch is disabled.
+  onChange?: (checked: boolean) => void;
 };
 
 function CategoryRow({
@@ -51,7 +52,7 @@ function CategoryRow({
           role="switch"
           aria-checked={checked}
           disabled={required}
-          onClick={() => onChange(!checked)}
+          onClick={() => onChange?.(!checked)}
           className={[
             "relative inline-flex h-6 w-10 cursor-pointer items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5d58a8]",
             checked ? "bg-[#5d58a8]" : "bg-[#c7c4e0]",
@@ -164,7 +165,6 @@ export function CookiePreferencesModal({
             description={t("categories.necessary.description")}
             required
             checked
-            onChange={() => {}}
           />
 
           <CategoryRow

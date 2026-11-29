@@ -129,8 +129,7 @@ function formatTs(value: string | null | undefined, locale: string): string {
   }
 }
 
-function formatDurationMs(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+function formatDurationMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
   const minutes = Math.floor(ms / 60_000);
@@ -143,11 +142,11 @@ function formatCost(value: number | null | undefined): string {
   return `$${value.toFixed(6)}`;
 }
 
+// WORKFLOW_PRESETS has one entry for every WorkflowType.
 function findWorkflowPreset(workflowType: WorkflowType) {
-  return (
-    WORKFLOW_PRESETS.find((preset) => preset.workflowType === workflowType) ??
-    WORKFLOW_PRESETS[0]
-  );
+  return WORKFLOW_PRESETS.find(
+    (preset) => preset.workflowType === workflowType,
+  )!;
 }
 
 function safeObjectEntries(
@@ -162,8 +161,7 @@ function safeObjectEntries(
     ]);
 }
 
-function formatMoney(value: number | null | undefined): string {
-  if (value == null) return "—";
+function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
@@ -181,8 +179,6 @@ function getWorkflowPresetIcon(workflowType: WorkflowType): string {
       return "hub";
     case "low_confidence_answer_investigation":
       return "verified";
-    default:
-      return "smart_toy";
   }
 }
 
@@ -417,7 +413,8 @@ function ApprovalRow({
 }: {
   approval: AgentRunDetailResponse["approvals"][number];
   runId: string;
-  onDecided: () => void;
+  // Only pending approvals can be decided; history rows pass nothing.
+  onDecided?: () => void;
 }) {
   const t = useTranslations("agentWorkspace");
   const [reason, setReason] = useState("");
@@ -431,7 +428,7 @@ function ApprovalRow({
       }),
     onSuccess: () => {
       setError(null);
-      onDecided();
+      onDecided?.();
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });
@@ -871,12 +868,7 @@ function RunDetailPane({ runId }: { runId: string }) {
           </h3>
           <div className="space-y-1.5">
             {historicalApprovals.map((a) => (
-              <ApprovalRow
-                key={a.approval_id}
-                approval={a}
-                runId={runId}
-                onDecided={() => {}}
-              />
+              <ApprovalRow key={a.approval_id} approval={a} runId={runId} />
             ))}
           </div>
         </section>

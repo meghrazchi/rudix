@@ -401,8 +401,8 @@ export function EvaluationSetsSection({
                           {question.expected_page_number ?? "-"}
                         </td>
                         <td className="px-3 py-2 text-[#4e4968]">
-                          {(question.tags ?? []).length > 0
-                            ? (question.tags ?? []).join(", ")
+                          {question.tags?.length
+                            ? question.tags.join(", ")
                             : "-"}
                         </td>
                       </tr>

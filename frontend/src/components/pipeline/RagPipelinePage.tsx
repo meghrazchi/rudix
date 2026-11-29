@@ -271,7 +271,7 @@ function deriveNodeDetail(
     description: node.description ?? fallbackDescription,
     status: node.status,
     metrics: {
-      ...(node.metrics ?? {}),
+      ...node.metrics,
       duration_ms: node.duration_ms ?? null,
     },
     duration_ms: node.duration_ms ?? null,
@@ -290,7 +290,7 @@ function matchesDocumentFilter(node: PipelineNode, filter: string): boolean {
     node.id,
     node.label,
     node.description ?? "",
-    JSON.stringify(node.metrics ?? {}),
+    JSON.stringify(node.metrics),
   ]
     .join(" ")
     .toLowerCase();
@@ -352,7 +352,7 @@ export function RagPipelinePage() {
     fallbackPipelineGraph,
   );
   const [selectedNodeId, setSelectedNodeId] = useState<string>(
-    fallbackPipelineGraph.nodes[0]?.id ?? "",
+    fallbackPipelineGraph.nodes[0]!.id,
   );
   const [nodeDetail, setNodeDetail] =
     useState<PipelineNodeDetailResponse>(fallbackNodeDetail);
@@ -453,13 +453,12 @@ export function RagPipelinePage() {
       const currentFallbackGraph = fallbackGraphByFilter(runTypeFilter);
       if (!effectiveRunId) {
         setGraph(currentFallbackGraph);
-        const firstNode = currentFallbackGraph.nodes[0];
-        if (firstNode) {
-          setSelectedNodeId(firstNode.id);
-          setNodeDetail(
-            deriveNodeDetail(firstNode, t("node.fallbackDescription")),
-          );
-        }
+        // The sample graphs are static and never empty.
+        const firstNode = currentFallbackGraph.nodes[0]!;
+        setSelectedNodeId(firstNode.id);
+        setNodeDetail(
+          deriveNodeDetail(firstNode, t("node.fallbackDescription")),
+        );
         setForbiddenState(null);
         setErrorText(t("messages.sampleGraph"));
         return;
@@ -482,13 +481,11 @@ export function RagPipelinePage() {
         }
       } catch (error) {
         setGraph(currentFallbackGraph);
-        const firstNode = currentFallbackGraph.nodes[0];
-        if (firstNode) {
-          setSelectedNodeId(firstNode.id);
-          setNodeDetail(
-            deriveNodeDetail(firstNode, t("node.fallbackDescription")),
-          );
-        }
+        const firstNode = currentFallbackGraph.nodes[0]!;
+        setSelectedNodeId(firstNode.id);
+        setNodeDetail(
+          deriveNodeDetail(firstNode, t("node.fallbackDescription")),
+        );
 
         if (isForbiddenError(error)) {
           setForbiddenState({
@@ -511,13 +508,9 @@ export function RagPipelinePage() {
     (filter: RunTypeFilter, showDefaultMessage: boolean) => {
       const sampleGraph = fallbackGraphByFilter(filter);
       setGraph(sampleGraph);
-      const firstNode = sampleGraph.nodes[0];
-      if (firstNode) {
-        setSelectedNodeId(firstNode.id);
-        setNodeDetail(
-          deriveNodeDetail(firstNode, t("node.fallbackDescription")),
-        );
-      }
+      const firstNode = sampleGraph.nodes[0]!;
+      setSelectedNodeId(firstNode.id);
+      setNodeDetail(deriveNodeDetail(firstNode, t("node.fallbackDescription")));
       if (showDefaultMessage) {
         setErrorText(t("messages.sampleGraph"));
       }

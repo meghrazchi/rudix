@@ -27,7 +27,7 @@ type SentryTransportConfig = {
   sampleRate: number;
 };
 
-const breadcrumbBuffer: FrontendBreadcrumb[] = [];
+const breadcrumbBuffer: Array<FrontendBreadcrumb & { timestamp: number }> = [];
 
 let sentryConfigCache: SentryTransportConfig | null | undefined;
 
@@ -198,7 +198,7 @@ function buildBreadcrumbPayload(): Array<Record<string, unknown>> {
     category: entry.category,
     message: entry.message,
     level: toSentryLevel(entry.level ?? "info"),
-    timestamp: toUnixTimestampSeconds(entry.timestamp ?? Date.now()),
+    timestamp: toUnixTimestampSeconds(entry.timestamp),
     data: redactObservabilityRecord(entry.data),
   }));
 }

@@ -239,26 +239,24 @@ export function AdminQuotasPage() {
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
 
-  function submitEdit() {
-    if (!editDraft) return;
+  function submitEdit(draft: EditDraft) {
     const config: QuotaLimitConfig = {
-      soft_limit: parseOptionalInt(editDraft.soft_limit),
-      hard_limit: parseOptionalInt(editDraft.hard_limit),
-      reset_window: editDraft.reset_window,
+      soft_limit: parseOptionalInt(draft.soft_limit),
+      hard_limit: parseOptionalInt(draft.hard_limit),
+      reset_window: draft.reset_window,
     };
     updateMutation.mutate({
-      [editDraft.quota_type]: config,
-      change_note: editDraft.change_note || null,
+      [draft.quota_type]: config,
+      change_note: draft.change_note || null,
     } as UpdateOrgQuotaPolicyRequest);
   }
 
-  function submitOverride() {
-    if (!overrideDraft) return;
+  function submitOverride(draft: OverrideDraft) {
     createOverrideMutation.mutate({
-      quota_type: overrideDraft.quota_type,
-      hard_limit_override: parseOptionalInt(overrideDraft.hard_limit_override),
-      reason: overrideDraft.reason,
-      expires_at: overrideDraft.expires_at || null,
+      quota_type: draft.quota_type,
+      hard_limit_override: parseOptionalInt(draft.hard_limit_override),
+      reason: draft.reason,
+      expires_at: draft.expires_at || null,
     });
   }
 
@@ -495,7 +493,7 @@ export function AdminQuotasPage() {
                 type="button"
                 className="rounded bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                 disabled={updateMutation.isPending}
-                onClick={submitEdit}
+                onClick={() => submitEdit(editDraft)}
               >
                 {updateMutation.isPending
                   ? t("actions.saving")
@@ -742,7 +740,7 @@ export function AdminQuotasPage() {
                   createOverrideMutation.isPending ||
                   !overrideDraft.reason.trim()
                 }
-                onClick={submitOverride}
+                onClick={() => submitOverride(overrideDraft)}
               >
                 {createOverrideMutation.isPending
                   ? t("actions.saving")

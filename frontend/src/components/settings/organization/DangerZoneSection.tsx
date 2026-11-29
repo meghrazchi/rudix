@@ -128,7 +128,6 @@ export function DangerZoneSection({
                 disabled={!transferTarget.trim() || isDangerBusy}
                 onClick={() => {
                   const target = transferTarget.trim();
-                  if (!target) return;
                   const confirmed = window.confirm(
                     `Transfer ownership to user "${target}"? You will be downgraded to admin.`,
                   );

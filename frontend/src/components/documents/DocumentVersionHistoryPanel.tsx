@@ -46,11 +46,6 @@ function formatDateTime(value: string | null | undefined): string {
   }
 }
 
-function shortHash(hash: string | null | undefined): string | null {
-  if (!hash) return null;
-  return hash.slice(0, 12);
-}
-
 function VersionBadge({ isCurrent }: { isCurrent: boolean }) {
   if (!isCurrent) return null;
   return (
@@ -79,8 +74,6 @@ function VersionStatusChip({ status }: { status: string }) {
 }
 
 function VersionCard({ version }: { version: DocumentVersionResponse }) {
-  const hash = shortHash(version.content_hash);
-
   return (
     <article
       aria-label={`Version ${version.version_number}`}
@@ -155,14 +148,14 @@ function VersionCard({ version }: { version: DocumentVersionResponse }) {
           </div>
         ) : null}
 
-        {hash ? (
+        {version.content_hash ? (
           <div className="flex items-center justify-between gap-3">
             <dt className="text-[#69637f]">Content hash</dt>
             <dd
               className="font-mono text-[10px] text-[#5c5874]"
-              title={version.content_hash ?? undefined}
+              title={version.content_hash}
             >
-              {hash}&hellip;
+              {version.content_hash.slice(0, 12)}&hellip;
             </dd>
           </div>
         ) : null}

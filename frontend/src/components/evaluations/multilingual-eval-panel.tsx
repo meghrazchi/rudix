@@ -176,12 +176,10 @@ export function LanguageCoverageTable({
 // Language breakdown table (per-run)
 // ---------------------------------------------------------------------------
 
-function scoreColor(value: number | null, higherIsBetter = true): string {
+function scoreColor(value: number | null): string {
   if (value == null) return "";
-  const good = higherIsBetter ? value >= 0.75 : value <= 0.15;
-  const warn = higherIsBetter ? value >= 0.5 : value <= 0.3;
-  if (good) return "text-green-700";
-  if (warn) return "text-yellow-700";
+  if (value >= 0.75) return "text-green-700";
+  if (value >= 0.5) return "text-yellow-700";
   return "text-red-600";
 }
 

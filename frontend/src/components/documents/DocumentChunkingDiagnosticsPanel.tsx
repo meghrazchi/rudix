@@ -164,7 +164,7 @@ export function DocumentChunkingDiagnosticsPanel({
                 {t("reasonCodes")}
               </p>
               <div className="flex flex-wrap gap-2">
-                {(diagnostics.reason_codes ?? []).map((reason) => (
+                {diagnostics.reason_codes!.map((reason) => (
                   <span
                     key={reason}
                     className="rounded-full bg-[#f5f2ff] px-2.5 py-1 font-mono text-[11px] text-[#4f4690]"

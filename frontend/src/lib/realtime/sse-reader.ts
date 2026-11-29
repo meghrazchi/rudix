@@ -112,9 +112,7 @@ export async function* readSseFrames(
     while (true) {
       const { done, value } = await reader.read();
       if (done) {
-        for (const frame of parser.push(decoder.decode())) {
-          yield frame;
-        }
+        // An unterminated trailing line is never dispatched.
         return;
       }
       for (const frame of parser.push(

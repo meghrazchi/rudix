@@ -26,11 +26,6 @@ function formatValue(value: number, unit: string): string {
   return String(Math.round(value));
 }
 
-function formatTotal(total: number | null, unit: string): string {
-  if (total === null) return "Unlimited";
-  return formatValue(total, unit);
-}
-
 export function QuotaProgress({
   label,
   description,
@@ -73,14 +68,14 @@ export function QuotaProgress({
           )}
         </div>
         <p className="ml-4 shrink-0 font-mono text-xs text-[#464555]">
-          {isUnlimited ? (
+          {total === null ? (
             <span>
               {formatValue(used, unit)}
               {unitSuffix} / Unlimited
             </span>
           ) : (
             <span>
-              {formatValue(used, unit)} / {formatTotal(total, unit)}
+              {formatValue(used, unit)} / {formatValue(total, unit)}
               {unitSuffix}
             </span>
           )}

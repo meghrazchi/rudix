@@ -206,7 +206,7 @@ function normalizePathname(pathname: string): string {
   if (!pathname) {
     return "/";
   }
-  const withoutQuery = pathname.split("?")[0] ?? pathname;
+  const withoutQuery = pathname.split("?")[0];
   return withoutQuery.replace(/\/+$/, "") || "/";
 }
 

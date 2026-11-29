@@ -356,14 +356,12 @@ function buildRecommendations(
     });
   }
 
-  if (!recommendations.has("audit-review")) {
-    recommendations.set("audit-review", {
-      id: "audit-review",
-      title: t("recommendations.auditReview.title"),
-      description: t("recommendations.auditReview.description"),
-      href: "/admin/audit-logs",
-    });
-  }
+  recommendations.set("audit-review", {
+    id: "audit-review",
+    title: t("recommendations.auditReview.title"),
+    description: t("recommendations.auditReview.description"),
+    href: "/admin/audit-logs",
+  });
 
   return [...recommendations.values()];
 }
@@ -383,14 +381,6 @@ function ActionLink({
       : variant === "link"
         ? "inline-flex px-2 py-1 text-sm font-bold text-[#3525cd] hover:underline"
         : "inline-flex rounded-lg border border-[#d2cee6] px-3 py-1.5 text-xs font-semibold text-[#3525cd] hover:bg-[#f8f6ff]";
-
-  if (isExternalHref(href)) {
-    return (
-      <a href={href} target="_blank" rel="noreferrer" className={cls}>
-        {label}
-      </a>
-    );
-  }
 
   return (
     <Link href={href} className={cls}>
@@ -461,9 +451,8 @@ function getWarningCategory(
     id.includes("validation")
   )
     return t("categories.aiSafety");
-  if (id.includes("api") || id.includes("webhook"))
-    return t("categories.integrations");
-  return t("categories.security");
+  // What is left are the API key and webhook items.
+  return t("categories.integrations");
 }
 
 function getControlIcon(id: string) {
@@ -484,10 +473,8 @@ function getControlIcon(id: string) {
       return Webhook;
     case "sso":
       return LogIn;
-    case "billing":
+    default: // billing
       return CreditCard;
-    default:
-      return ShieldCheck;
   }
 }
 

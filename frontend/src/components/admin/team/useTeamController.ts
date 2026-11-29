@@ -201,8 +201,7 @@ export function useTeamController() {
       removeMutation.mutate(confirmAction.member.member_id);
     else if (confirmAction.kind === "deactivate")
       deactivateMutation.mutate(confirmAction.member.member_id);
-    else if (confirmAction.kind === "revoke")
-      revokeMutation.mutate(confirmAction.invitation.invitation_id);
+    else revokeMutation.mutate(confirmAction.invitation.invitation_id);
   }
 
   const isMutating =

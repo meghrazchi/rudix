@@ -146,7 +146,7 @@ export async function runUploadBatch(
   setUploadProgress({
     total: files.length,
     completed,
-    currentFileName: files[0]?.name ?? null,
+    currentFileName: files[0].name,
     items: progressItems,
   });
   setUploadFeedback({

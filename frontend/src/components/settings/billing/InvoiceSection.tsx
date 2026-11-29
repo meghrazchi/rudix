@@ -24,6 +24,7 @@ export function InvoiceSection({
     enabled: capabilities.invoicesEnabled,
     retry: false,
   });
+  const invoices = invoicesQuery.data ?? [];
 
   return (
     <section
@@ -72,12 +73,12 @@ export function InvoiceSection({
             />
           )}
         </div>
-      ) : (invoicesQuery.data ?? []).length === 0 ? (
+      ) : invoices.length === 0 ? (
         <div className="p-6">
           <p className="text-sm text-[#777587]">{t("invoices.noInvoices")}</p>
         </div>
       ) : (
-        <InvoicesTable invoices={invoicesQuery.data ?? []} />
+        <InvoicesTable invoices={invoices} />
       )}
     </section>
   );

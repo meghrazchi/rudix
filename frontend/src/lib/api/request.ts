@@ -103,13 +103,7 @@ function trimToNull(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function shouldAttachOrganizationHeader(
-  organizationId: string | null,
-): boolean {
-  if (!organizationId) {
-    return false;
-  }
-
+function shouldAttachOrganizationHeader(organizationId: string): boolean {
   const provider = getFrontendRuntimeConfig().authProvider;
   if (provider !== "app") {
     return true;
@@ -536,7 +530,7 @@ async function parseJsonOrText(response: Response): Promise<unknown> {
 }
 
 function shouldRetryError(
-  error: unknown,
+  error: ApiClientError,
   context: {
     retryableStatusCodes: Set<number>;
     method: string;
@@ -549,11 +543,7 @@ function shouldRetryError(
     return false;
   }
 
-  if (error instanceof ApiClientError) {
-    return error.retryable && retryableStatusCodes.has(error.status);
-  }
-
-  return true;
+  return error.retryable && retryableStatusCodes.has(error.status);
 }
 
 function resolveRetryPolicy(
@@ -611,9 +601,8 @@ function retryDelay(baseDelayMs: number, attempt: number): number {
   return Math.min(baseDelayMs * 2 ** Math.max(0, attempt - 1), 2_000);
 }
 
-function buildHeaders(options: ApiRequestOptions): Headers {
+function buildHeaders(options: ApiRequestOptions, method: string): Headers {
   const headers = new Headers(options.headers);
-  const method = (options.method ?? "GET").toUpperCase();
 
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
@@ -1022,10 +1011,7 @@ export async function apiRequest<T>(
         }
       }
 
-      const headers = buildHeaders({
-        ...options,
-        method: method as ApiRequestOptions["method"],
-      });
+      const headers = buildHeaders(options, method);
       if (stepUp && !headers.has(STEP_UP_HEADER)) {
         headers.set(STEP_UP_HEADER, stepUp);
       }

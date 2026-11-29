@@ -284,8 +284,8 @@ export function AdminFeatureFlagsPage() {
           </thead>
           <tbody className="divide-y divide-[#ece9f8]">
             {orderedFlagNames(data?.flags ?? []).map((name) => {
-              const flag = flagMap.get(name);
-              if (!flag) return null;
+              // Every name comes from the same payload as the map.
+              const flag = flagMap.get(name)!;
               const label = flagLabel(t, name);
               const isMutating =
                 (setMutation.isPending &&

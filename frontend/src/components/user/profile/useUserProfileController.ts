@@ -172,7 +172,7 @@ export function useUserProfileController() {
         showSuccess(t("avatarUnavailable"));
         return;
       }
-      showSuccess(getApiErrorMessage(err) ?? "Failed to upload avatar.");
+      showSuccess(getApiErrorMessage(err));
     },
   });
 

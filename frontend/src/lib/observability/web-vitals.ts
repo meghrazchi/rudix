@@ -65,7 +65,7 @@ function isIdentifierSegment(segment: string): boolean {
  * Never returns query strings, hashes or raw identifiers.
  */
 export function toRoutePattern(pathname: string): string {
-  const path = pathname.split(/[?#]/, 1)[0] ?? "";
+  const path = pathname.replace(/[?#][\s\S]*$/, "");
   const segments = path.split("/").filter((segment) => segment.length > 0);
   const mapped = segments.map((segment, index) => {
     if (

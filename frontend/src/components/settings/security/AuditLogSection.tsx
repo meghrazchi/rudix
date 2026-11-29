@@ -37,6 +37,8 @@ export function AuditLogSection({
     retry: false,
   });
 
+  const events = auditQuery.data ?? [];
+
   return (
     <section
       className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
@@ -69,10 +71,10 @@ export function AuditLogSection({
         />
       ) : (
         <div className="space-y-2">
-          {(auditQuery.data ?? []).length === 0 ? (
+          {events.length === 0 ? (
             <p className="text-sm text-[#777587]">{t("audit.noEvents")}</p>
           ) : (
-            (auditQuery.data ?? []).map((event) => (
+            events.map((event) => (
               <AuditEventPreview key={event.id} event={event} />
             ))
           )}

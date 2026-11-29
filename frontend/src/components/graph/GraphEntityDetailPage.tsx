@@ -619,7 +619,7 @@ export function GraphEntityDetailPage({
               Loading neighbors…
             </p>
           ) : (neighborsQuery.data ?? []).length > 0 ? (
-            (neighborsQuery.data ?? []).map((item) => (
+            neighborsQuery.data!.map((item) => (
               <NeighborCard key={item.entity_id} item={item} />
             ))
           ) : (

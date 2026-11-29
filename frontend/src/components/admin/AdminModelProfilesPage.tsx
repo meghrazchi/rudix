@@ -302,9 +302,7 @@ function ProfileEditor({
         />
       </div>
 
-      {validationIssues.length > 0 && (
-        <ValidationIssueList issues={validationIssues} />
-      )}
+      <ValidationIssueList issues={validationIssues} />
       {saveError && <p className="mt-2 text-sm text-red-600">{saveError}</p>}
 
       <div className="mt-3 flex items-center gap-2">
@@ -341,7 +339,7 @@ function ProfileEditor({
               }}
               disabled={isDeleting}
             >
-              {isDeleting ? "Removing…" : "Confirm"}
+              Confirm
             </button>
             <button
               className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50"

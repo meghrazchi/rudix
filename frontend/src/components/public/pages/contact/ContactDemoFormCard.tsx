@@ -25,14 +25,6 @@ type ContactDemoFormCardProps = {
   schedulerHref: string | null;
 };
 
-function safeErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ContactSubmissionError) {
-    return error.safeMessage;
-  }
-
-  return fallback;
-}
-
 function defaultValues(): ContactFormInputValues {
   return {
     fullName: "",
@@ -88,7 +80,7 @@ export function ContactDemoFormCard({
       setSubmissionError(
         error instanceof ContactSubmissionError
           ? t(`errors.${error.kind}`)
-          : safeErrorMessage(error, t("errors.unknown")),
+          : t("errors.unknown"),
       );
     }
   }

@@ -158,12 +158,8 @@ export function KnowledgeHub({
                               (c) => c.document_id === citation.document_id,
                             );
                           setPreviewCitationSet({
-                            citations:
-                              siblings.length > 0 ? siblings : [citation],
-                            initialIndex: Math.max(
-                              0,
-                              siblings.indexOf(citation),
-                            ),
+                            citations: siblings,
+                            initialIndex: siblings.indexOf(citation),
                           });
                           setIsKnowledgeHubOpen(false);
                         }}
@@ -217,12 +213,8 @@ export function KnowledgeHub({
                               (c) => c.document_id === citation.document_id,
                             );
                           setPreviewCitationSet({
-                            citations:
-                              siblings.length > 0 ? siblings : [citation],
-                            initialIndex: Math.max(
-                              0,
-                              siblings.indexOf(citation),
-                            ),
+                            citations: siblings,
+                            initialIndex: siblings.indexOf(citation),
                           });
                           setIsKnowledgeHubOpen(false);
                         }}
@@ -273,8 +265,8 @@ export function KnowledgeHub({
                       (c) => c.document_id === citation.document_id,
                     );
                   setPreviewCitationSet({
-                    citations: siblings.length > 0 ? siblings : [citation],
-                    initialIndex: Math.max(0, siblings.indexOf(citation)),
+                    citations: siblings,
+                    initialIndex: siblings.indexOf(citation),
                   });
                   setIsKnowledgeHubOpen(false);
                 }}

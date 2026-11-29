@@ -30,19 +30,6 @@ export function agreementLevelClass(
   return "inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800";
 }
 
-function conflictStatusLabel(
-  status: "preferred" | "conflicting" | "neutral" | null | undefined,
-  t: TrustT,
-): string | null {
-  if (status === "preferred") {
-    return t("badge.preferred");
-  }
-  if (status === "conflicting") {
-    return t("badge.conflicting");
-  }
-  return null;
-}
-
 export function ConflictWarningCard({
   conflictDetected,
   agreementLevel,
@@ -157,7 +144,7 @@ export function ConflictSourceComparison({
                       {citation.filename ?? t("conflict.document")}
                     </span>
                     <span className="text-[9px] font-semibold text-rose-700 uppercase">
-                      {conflictStatusLabel(citation.conflict_status, t)}
+                      {t("badge.conflicting")}
                     </span>
                   </div>
                   <p className="text-[11px] leading-snug text-rose-900">

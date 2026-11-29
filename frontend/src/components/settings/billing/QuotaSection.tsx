@@ -25,6 +25,7 @@ export function QuotaSection({
     enabled: capabilities.quotasEnabled,
     retry: false,
   });
+  const quotas = quotasQuery.data ?? [];
 
   return (
     <section
@@ -56,11 +57,11 @@ export function QuotaSection({
             }}
           />
         )
-      ) : (quotasQuery.data ?? []).length === 0 ? (
+      ) : quotas.length === 0 ? (
         <p className="text-sm text-[#777587]">{t("quotas.noData")}</p>
       ) : (
         <div className="space-y-5">
-          {(quotasQuery.data ?? []).map((quota) => (
+          {quotas.map((quota) => (
             <QuotaProgress
               key={quota.resource}
               label={quota.label}

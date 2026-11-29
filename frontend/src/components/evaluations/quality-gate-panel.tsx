@@ -86,7 +86,6 @@ function CheckList({
   variant: "passed" | "failed";
 }): React.ReactNode {
   const t = useTranslations("evaluations.qualityGate");
-  if (!checks.length) return null;
   return (
     <ul className="mt-1 space-y-0.5 text-xs">
       {checks.map((c) => (

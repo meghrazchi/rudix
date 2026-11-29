@@ -436,7 +436,6 @@ export function SourceScopeSelector({
                 aria-label={labels.scopeCollection}
                 disabled={collections.length === 0}
                 onClick={() => {
-                  if (collections.length === 0) return;
                   setDraftScopeMode("collection");
                   setActiveScopeSubmenu("collections");
                 }}
@@ -463,9 +462,6 @@ export function SourceScopeSelector({
                 aria-label={labels.scopeConnectors}
                 disabled={connectorConnections.length === 0}
                 onClick={() => {
-                  if (connectorConnections.length === 0) {
-                    return;
-                  }
                   setDraftScopeMode("connectors");
                   setActiveScopeSubmenu("connectors");
                 }}

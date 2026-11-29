@@ -168,7 +168,14 @@ describe("AdminAccessDebuggerPage cov2", () => {
       screen.getByRole("combobox", { name: "Search user" }),
       "Al",
     );
-    await user.click(await screen.findByRole("option", { name: /Alice/ }));
+    // Wait for the search of the whole term, then select in the same tick: an
+    // option from the shorter query can be replaced before a click reaches it.
+    await waitFor(() =>
+      expect(m.search).toHaveBeenLastCalledWith({ q: "Al", limit: 10 }),
+    );
+    await waitFor(() => {
+      fireEvent.mouseDown(screen.getByRole("option", { name: /Alice/ }));
+    });
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Search user" })).toHaveValue(
         "Alice",

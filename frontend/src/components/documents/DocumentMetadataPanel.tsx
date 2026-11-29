@@ -73,10 +73,8 @@ function editorValueToApiValue(
   if (ev.kind === "boolean") return ev.value;
   if (ev.kind === "number")
     return ev.value === "" ? null : parseFloat(ev.value);
-  if (ev.kind === "text" || ev.kind === "select" || ev.kind === "date") {
-    return ev.value === "" ? null : ev.value;
-  }
-  return null;
+  // text, select and date
+  return ev.value === "" ? null : ev.value;
 }
 
 function TagSuggestions({

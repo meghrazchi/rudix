@@ -73,7 +73,7 @@ function WizardShell({ provider }: { provider: ProviderSummary }) {
         const result = await beginConnectorOAuthConnect({
           provider_key: provider.key,
           redirect_uri: `${apiUrl}/connectors/oauth/callback`,
-          display_name: state.display_name.trim() || provider.display_name,
+          display_name: state.display_name.trim(),
           external_account_id: state.external_account_id.trim() || null,
           config,
         });
@@ -83,7 +83,7 @@ function WizardShell({ provider }: { provider: ProviderSummary }) {
 
       const created = await createConnectorConnection({
         provider_key: provider.key,
-        display_name: state.display_name.trim() || provider.display_name,
+        display_name: state.display_name.trim(),
         external_account_id: state.external_account_id.trim() || null,
         config,
       });

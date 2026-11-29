@@ -107,8 +107,7 @@ function formatTs(value: string | null | undefined): string {
   }
 }
 
-function formatDurationMs(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+function formatDurationMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
   const minutes = Math.floor(ms / 60_000);
@@ -182,7 +181,7 @@ function DataGrid({
 
 function TraceEventRow({ event }: { event: AgentTraceEvent }) {
   const [expanded, setExpanded] = useState(false);
-  const hasData = Object.keys(event.data ?? {}).length > 0;
+  const hasData = Object.keys(event.data).length > 0;
   const stepName = readStringField(event.data, "step_name");
   const toolName = readStringField(event.data, "tool_name");
   const durationMs = readNumberField(event.data, "duration_ms");

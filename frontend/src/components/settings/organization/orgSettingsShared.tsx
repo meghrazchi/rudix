@@ -26,24 +26,16 @@ export const orgProfileSchema = z.object({
     .refine(
       (v) => !v || domainPattern.test(v),
       "Enter a valid domain (e.g. example.com).",
-    )
-    .transform((v) => v ?? ""),
-  domainAllowlist: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
+    ),
+  domainAllowlist: z.string().trim(),
   supportEmail: z
     .string()
     .trim()
     .refine(
       (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
       "Enter a valid support email address.",
-    )
-    .transform((v) => v ?? ""),
-  description: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
+    ),
+  description: z.string().trim(),
 });
 
 export type OrgProfileFormValues = z.infer<typeof orgProfileSchema>;
@@ -51,16 +43,10 @@ export type OrgProfileFormValues = z.infer<typeof orgProfileSchema>;
 export const workspaceDefaultsSchema = z.object({
   defaultMemberRole: z.enum(["member", "viewer"]),
   inviteOnly: z.boolean(),
-  allowedEmailDomains: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
+  allowedEmailDomains: z.string().trim(),
   defaultDocumentVisibility: z.enum(["public", "private"]),
-  defaultCollection: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
-  retentionDays: z.string().transform((v) => v ?? ""),
+  defaultCollection: z.string().trim(),
+  retentionDays: z.string(),
   sourceDownload: z.enum(["all", "admins", "none"]),
   evaluationAccess: z.boolean(),
   agenticAccess: z.boolean(),
@@ -73,20 +59,14 @@ export type WorkspaceDefaultsFormValues = z.infer<
 >;
 
 export const ingestionDefaultsSchema = z.object({
-  allowedFileTypes: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
-  maxUploadSizeMb: z.string().transform((v) => v ?? ""),
-  maxPageCount: z.string().transform((v) => v ?? ""),
+  allowedFileTypes: z.string().trim(),
+  maxUploadSizeMb: z.string(),
+  maxPageCount: z.string(),
   duplicateHandling: z.enum(["allow", "skip", "replace"]),
   autoIndex: z.boolean(),
   reindexPolicy: z.enum(["on_update", "manual"]),
   retryPolicy: z.enum(["never", "once", "three_times"]),
-  defaultMetadataTags: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
+  defaultMetadataTags: z.string().trim(),
 });
 
 export type IngestionDefaultsFormValues = z.infer<

@@ -14,8 +14,9 @@ export function TokenCard({
 }: {
   token: ServiceAccountToken;
   canManage: boolean;
-  onRevoke: () => void;
-  onRotate: () => void;
+  /** Only used when the token can be managed. */
+  onRevoke?: () => void;
+  onRotate?: () => void;
 }) {
   const isRevoked = token.status === "revoked";
   return (

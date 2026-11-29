@@ -229,14 +229,10 @@ function TopModelsTable({
 
 function FeatureAreaBreakdown({
   breakdown,
-  loading,
 }: {
-  breakdown: Record<string, number> | undefined;
-  loading: boolean;
+  breakdown: Record<string, number>;
 }) {
-  if (loading || !breakdown) return null;
   const entries = Object.entries(breakdown).sort(([, a], [, b]) => b - a);
-  if (entries.length === 0) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
       {entries.map(([area, count]) => (
@@ -723,10 +719,7 @@ export function AdminUsagePage() {
           <p className="mt-1 text-sm text-[#68647b]">
             {t("featureBreakdownDesc")}
           </p>
-          <FeatureAreaBreakdown
-            breakdown={dash.feature_area_breakdown}
-            loading={loading}
-          />
+          <FeatureAreaBreakdown breakdown={dash.feature_area_breakdown} />
         </section>
       ) : null}
 

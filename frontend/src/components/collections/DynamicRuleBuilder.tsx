@@ -20,9 +20,13 @@ import { LoadingState } from "@/components/states/LoadingState";
 type FieldMeta = {
   label: string;
   operators: { value: RuleOperator; label: string }[];
-  valueType: "text" | "select" | "multi-select";
-  options?: { value: string; label: string }[];
-};
+} & (
+  | { valueType: "text" }
+  | {
+      valueType: "select" | "multi-select";
+      options: { value: string; label: string }[];
+    }
+);
 
 const FIELD_META: Record<RuleField, FieldMeta> = {
   file_type: {
@@ -156,12 +160,9 @@ function ConditionRow({
   function handleFieldChange(newField: RuleField) {
     const newMeta = FIELD_META[newField];
     const firstOp = newMeta.operators[0]!.value;
+    // No field's first operator takes a list.
     const firstVal =
-      newMeta.valueType === "text"
-        ? ""
-        : isMultiOperator(firstOp)
-          ? []
-          : (newMeta.options?.[0]?.value ?? "");
+      newMeta.valueType === "text" ? "" : newMeta.options[0]!.value;
     onChange({ field: newField, operator: firstOp, value: firstVal });
   }
 
@@ -235,7 +236,7 @@ function ConditionRow({
         />
       ) : isMulti ? (
         <div className="flex flex-wrap gap-1">
-          {(meta.options ?? []).map((opt) => {
+          {meta.options.map((opt) => {
             const checked = selectedValues.includes(opt.value);
             return (
               <label
@@ -264,7 +265,7 @@ function ConditionRow({
           onChange={(e) => onChange({ ...condition, value: e.target.value })}
           className="h-8 rounded-lg border border-[#d2cee6] bg-white px-2 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
         >
-          {(meta.options ?? []).map((opt) => (
+          {meta.options.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>

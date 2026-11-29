@@ -80,9 +80,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
           </p>
           <p className="mt-1">
             {(selectedChunks?.items.length ?? 0) === 1
-              ? td("loadedChunkSample", {
-                  count: selectedChunks?.items.length ?? 0,
-                })
+              ? td("loadedChunkSample", { count: 1 })
               : td("loadedChunkSamples", {
                   count: selectedChunks?.items.length ?? 0,
                 })}

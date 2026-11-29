@@ -176,9 +176,10 @@ export function KnowledgeCard({
                     const siblings = answer.citations.filter(
                       (item) => item.document_id === cit.document_id,
                     );
+                    // `siblings` always contains `cit` itself.
                     setPreviewCitationSet({
-                      citations: siblings.length > 0 ? siblings : [cit],
-                      initialIndex: Math.max(0, siblings.indexOf(cit)),
+                      citations: siblings,
+                      initialIndex: siblings.indexOf(cit),
                     });
                   }}
                   className="text-left"

@@ -120,11 +120,12 @@ function toRole(value: string | null | undefined, fallback: AppRole): AppRole {
 }
 
 function normalizeProviderName(value: string | null): string {
-  return (value ?? "app").trim().toLowerCase();
+  // getAuthClientConfig always resolves a provider name (possibly empty).
+  return value!.trim().toLowerCase();
 }
 
 function deriveUserIdFromEmail(email: string): string {
-  const local = email.split("@")[0]?.trim().toLowerCase() ?? "user";
+  const local = email.split("@")[0]!.trim().toLowerCase();
   const sanitized = local.replace(/[^a-z0-9._-]/g, "-").replace(/-+/g, "-");
   if (sanitized.length > 0) {
     return sanitized;
@@ -437,8 +438,8 @@ export function getSsoStartHref(nextPath: string): string | null {
       return parsed.toString();
     }
 
-    const query = parsed.searchParams.toString();
-    return `${parsed.pathname}${query ? `?${query}` : ""}`;
+    // `next` is always present by now, so the query string is never empty.
+    return `${parsed.pathname}?${parsed.searchParams.toString()}`;
   } catch {
     return ssoUrl;
   }

@@ -176,21 +176,13 @@ function serializeDomainAllowlist(domains: string[]): string {
 function normalizeInvites(
   invites: OrganizationOnboardingFormValues["invites"],
 ): OnboardingInvite[] {
-  const sanitized = invites
+  // Duplicate emails are already rejected by organizationOnboardingSchema.
+  return invites
     .map((invite) => ({
       email: invite.email.trim().toLowerCase(),
       role: sanitizeInviteRole(invite.role),
     }))
     .filter((invite) => invite.email.length > 0);
-
-  const deduped = new Map<string, OnboardingInvite>();
-  for (const invite of sanitized) {
-    if (!deduped.has(invite.email)) {
-      deduped.set(invite.email, invite);
-    }
-  }
-
-  return Array.from(deduped.values());
 }
 
 function toDraftPayload(

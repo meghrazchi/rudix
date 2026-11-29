@@ -210,10 +210,7 @@ function statusGlyph(status: EvaluationRunStatus): string {
   return "○";
 }
 
-function trendText(delta: number | null): string {
-  if (delta == null || !Number.isFinite(delta)) {
-    return "Stable";
-  }
+function trendText(delta: number): string {
   if (delta > 0) {
     return `+${(delta * 100).toFixed(1)}%`;
   }

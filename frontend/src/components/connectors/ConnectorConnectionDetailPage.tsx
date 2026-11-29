@@ -53,10 +53,10 @@ const RUN_STATUS_BADGE: Record<string, string> = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function relativeTimeValue(
-  date: string | null,
-): { value: number; unit: "minute" | "hour" | "day" } | null {
-  if (!date) return null;
+function relativeTimeValue(date: string): {
+  value: number;
+  unit: "minute" | "hour" | "day";
+} {
   const diff = Date.now() - new Date(date).getTime();
   const mins = Math.floor(diff / 60_000);
   if (mins < 1) return { value: 0, unit: "minute" };
@@ -187,12 +187,10 @@ function StatCard({
   label,
   value,
   icon,
-  accent,
 }: {
   label: string;
   value: string | number;
   icon: string;
-  accent?: boolean;
 }) {
   return (
     <div className="rounded-xl border border-[#d7d4e8] bg-white p-4 shadow-sm">
@@ -200,11 +198,7 @@ function StatCard({
         {label}
       </p>
       <div className="flex items-end justify-between">
-        <p
-          className={`text-2xl font-extrabold ${accent ? "text-rose-600" : "text-[#2a2640]"}`}
-        >
-          {value}
-        </p>
+        <p className="text-2xl font-extrabold text-[#2a2640]">{value}</p>
         <span className="material-symbols-outlined text-[24px] text-[#3525cd]/30">
           {icon}
         </span>
@@ -963,9 +957,8 @@ export function ConnectorConnectionDetailPage({ connectionId }: Props) {
     const nextDate = new Date(base + intervalMinutes * 60_000);
     return nextDate.toLocaleString(locale);
   })();
-  const formatPastTime = (date: string | null): string => {
+  const formatPastTime = (date: string): string => {
     const relative = relativeTimeValue(date);
-    if (!relative) return t("time.never");
     if (relative.value === 0) return t("time.justNow");
     return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
       relative.value,

@@ -234,12 +234,10 @@ export function AdminSCIMPage() {
             <ReadField
               label={t("fields.baseUrl")}
               value={config.scim_base_url}
-              mono
             />
             <ReadField
               label={t("fields.tokenHint")}
               value={`…${config.token_hint}`}
-              mono
             />
 
             <div className="grid grid-cols-2 gap-4 text-sm">
@@ -427,15 +425,7 @@ export function AdminSCIMPage() {
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
-function ReadField({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+function ReadField({ label, value }: { label: string; value: string }) {
   const t = useTranslations("adminScim");
   const [copied, setCopied] = useState(false);
 
@@ -452,11 +442,7 @@ function ReadField({
         {label}
       </p>
       <div className="flex items-center gap-2">
-        <p
-          className={`flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 text-sm break-all text-[#2a2640] ${
-            mono ? "font-mono text-xs" : ""
-          }`}
-        >
+        <p className="flex-1 rounded border border-[#e4e1f2] bg-[#f9f8ff] px-3 py-1.5 font-mono text-sm text-xs break-all text-[#2a2640]">
           {value}
         </p>
         <button

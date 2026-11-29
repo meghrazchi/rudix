@@ -92,7 +92,7 @@ export function DocumentHeaderCard({
               aria-label={td("copyChecksum")}
               disabled={!detail.checksum}
               onClick={() => {
-                void copyMetadataValue(detail.checksum ?? null, "checksum");
+                void copyMetadataValue(detail.checksum!, "checksum");
               }}
               className="inline-flex h-3 w-3 cursor-pointer items-center justify-center text-[#5b5484] hover:text-[#2f2a52] disabled:cursor-not-allowed disabled:opacity-40"
             >

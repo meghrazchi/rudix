@@ -101,8 +101,7 @@ export function ProfileDialogs({
 
               {changePasswordMutation.isError && (
                 <p className="text-xs text-rose-600" role="alert">
-                  {getApiErrorMessage(changePasswordMutation.error) ??
-                    "Failed to change password."}
+                  {getApiErrorMessage(changePasswordMutation.error)}
                 </p>
               )}
 

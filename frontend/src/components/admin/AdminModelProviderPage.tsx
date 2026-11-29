@@ -219,8 +219,7 @@ export function AdminModelProviderPage() {
     }
   }
 
-  function handleSave() {
-    if (!draft) return;
+  function handleSave(draft: DraftSettings) {
     const payload: UpdateModelProviderSettingsRequest = {};
     if (draft.provider.trim()) payload.provider = draft.provider.trim();
     if (draft.llm_model.trim()) payload.llm_model = draft.llm_model.trim();
@@ -425,7 +424,7 @@ export function AdminModelProviderPage() {
           <div className="mt-4 flex gap-3">
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => handleSave(draft)}
               disabled={updateMutation.isPending}
               className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:opacity-60"
             >

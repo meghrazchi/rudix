@@ -94,6 +94,20 @@ export function AdminServiceAccountsPage() {
     return <ErrorState description={getApiErrorMessage(accountsQuery.error)} />;
   }
 
+  // A card only offers the actions that fit its state, so both lists share these.
+  const cardActions = {
+    onEdit: (account: ServiceAccount) =>
+      setPanel({ kind: "edit_account", account }),
+    onViewTokens: (account: ServiceAccount) =>
+      setPanel({ kind: "view_tokens", account }),
+    onDeactivate: (account: ServiceAccount) => {
+      setDeactivateTarget(account);
+      setDeactivateError(null);
+    },
+    onReactivate: (account: ServiceAccount) =>
+      reactivateMutation.mutate(account.id),
+  };
+
   const accounts = accountsQuery.data?.items ?? [];
   const activeAccounts = accounts.filter((a) => a.is_active);
   const inactiveAccounts = accounts.filter((a) => !a.is_active);
@@ -164,15 +178,7 @@ export function AdminServiceAccountsPage() {
                 key={account.id}
                 account={account}
                 canManage={canManage}
-                onEdit={(a) => setPanel({ kind: "edit_account", account: a })}
-                onViewTokens={(a) =>
-                  setPanel({ kind: "view_tokens", account: a })
-                }
-                onDeactivate={(a) => {
-                  setDeactivateTarget(a);
-                  setDeactivateError(null);
-                }}
-                onReactivate={(a) => reactivateMutation.mutate(a.id)}
+                {...cardActions}
               />
             ))}
           </div>
@@ -193,12 +199,7 @@ export function AdminServiceAccountsPage() {
                 key={account.id}
                 account={account}
                 canManage={canManage}
-                onEdit={() => {}}
-                onViewTokens={(a) =>
-                  setPanel({ kind: "view_tokens", account: a })
-                }
-                onDeactivate={() => {}}
-                onReactivate={(a) => reactivateMutation.mutate(a.id)}
+                {...cardActions}
               />
             ))}
           </div>

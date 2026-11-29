@@ -39,6 +39,17 @@ type PolicyEditorProps = {
 };
 
 /** Access policy editor with role and member grants. */
+function grantValues(
+  grants: CollectionAccessGrant[] | undefined,
+  type: CollectionAccessGrant["grantee_type"],
+): Set<string> {
+  return new Set(
+    (grants ?? [])
+      .filter((g) => g.grantee_type === type)
+      .map((g) => g.grantee_value),
+  );
+}
+
 export function PolicyEditor({
   collectionId,
   collectionName,
@@ -85,20 +96,8 @@ export function PolicyEditor({
     const data = policyQuery.data;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPolicy(data.access_policy);
-    setRoleGrants(
-      new Set(
-        data.grants
-          .filter((g) => g.grantee_type === "role")
-          .map((g) => g.grantee_value),
-      ),
-    );
-    setMemberGrants(
-      new Set(
-        data.grants
-          .filter((g) => g.grantee_type === "member")
-          .map((g) => g.grantee_value),
-      ),
-    );
+    setRoleGrants(grantValues(data.grants, "role"));
+    setMemberGrants(grantValues(data.grants, "member"));
   }, [policyQuery.data, isDirty]);
 
   const saveMutation = useMutation({
@@ -117,8 +116,9 @@ export function PolicyEditor({
     },
   });
 
-  function buildGrants(): CollectionAccessGrant[] {
-    if (!policy) return [];
+  function buildGrants(
+    policy: CollectionAccessPolicy,
+  ): CollectionAccessGrant[] {
     if (policy === "selected_roles")
       return Array.from(roleGrants).map((v) => ({
         grantee_type: "role" as const,
@@ -147,23 +147,11 @@ export function PolicyEditor({
     setIsDirty(false);
     setShowWarning(false);
     setSaveError(null);
-    if (policyQuery.data) {
-      setPolicy(policyQuery.data.access_policy);
-      setRoleGrants(
-        new Set(
-          policyQuery.data.grants
-            .filter((g) => g.grantee_type === "role")
-            .map((g) => g.grantee_value),
-        ),
-      );
-      setMemberGrants(
-        new Set(
-          policyQuery.data.grants
-            .filter((g) => g.grantee_type === "member")
-            .map((g) => g.grantee_value),
-        ),
-      );
-    }
+    // Without loaded data this restores the defaults, dropping the pending edit.
+    const data = policyQuery.data;
+    setPolicy(data?.access_policy ?? null);
+    setRoleGrants(grantValues(data?.grants, "role"));
+    setMemberGrants(grantValues(data?.grants, "member"));
   }
 
   if (policyQuery.isLoading)
@@ -406,13 +394,13 @@ export function PolicyEditor({
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (policy)
-                saveMutation.mutate({
-                  access_policy: policy,
-                  grants: buildGrants(),
-                });
-            }}
+            onClick={() =>
+              // Dirty implies a chosen policy, so this is the chosen one.
+              saveMutation.mutate({
+                access_policy: effectivePolicy,
+                grants: buildGrants(effectivePolicy),
+              })
+            }
             disabled={saveMutation.isPending}
             className="flex-1 rounded-xl bg-[#3525cd] py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:opacity-60"
           >

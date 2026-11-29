@@ -114,9 +114,7 @@ export function KnowledgeCardList({
           </div>
           {totalPages > 1 && (
             <div className="mt-6 flex items-center justify-between text-sm text-gray-500">
-              <span>
-                {data.total} card{data.total !== 1 ? "s" : ""}
-              </span>
+              <span>{data.total} cards</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}

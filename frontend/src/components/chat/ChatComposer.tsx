@@ -220,10 +220,8 @@ export function ChatComposer({
   ]);
 
   useLayoutEffect(() => {
-    const textarea = composerTextareaRef.current;
-    if (!textarea) {
-      return;
-    }
+    // The textarea is always rendered, so the ref is set before layout effects.
+    const textarea = composerTextareaRef.current!;
 
     const nextHeight = getComposerTextareaHeight(question);
     textarea.style.height = `${nextHeight}px`;

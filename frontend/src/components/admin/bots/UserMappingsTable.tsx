@@ -54,7 +54,8 @@ export function UserMappingsTable({
     enabled: membersEnabled,
   });
   const members = (membersQuery.data?.items ?? []).filter(
-    (member) => member.user_id,
+    (member): member is typeof member & { user_id: string } =>
+      Boolean(member.user_id),
   );
   const nameFor = (userId: string) =>
     members.find((member) => member.user_id === userId)?.name ?? userId;
@@ -139,7 +140,7 @@ export function UserMappingsTable({
             <select className={INPUT_CLASS} {...form.register("rudix_user_id")}>
               <option value="">{t("chooseMember")}</option>
               {members.map((member) => (
-                <option key={member.user_id} value={member.user_id ?? ""}>
+                <option key={member.user_id} value={member.user_id}>
                   {member.name} ({member.email})
                 </option>
               ))}

@@ -93,12 +93,9 @@ export function buildTrustWarnings({
       warnings.push(t("warn.processingIncomplete"));
   }
   if (policyDisclaimer) warnings.push(policyDisclaimer);
-  if ((debug?.grounded_verification_removed_count ?? 0) > 0)
-    warnings.push(
-      t("warn.removedClaims", {
-        count: debug!.grounded_verification_removed_count ?? 0,
-      }),
-    );
+  const removedClaims = debug?.grounded_verification_removed_count ?? 0;
+  if (removedClaims > 0)
+    warnings.push(t("warn.removedClaims", { count: removedClaims }));
   if (
     groundedVerification &&
     groundedVerification.claim_count > 0 &&

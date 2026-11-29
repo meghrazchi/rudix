@@ -29,8 +29,9 @@ export function ConnectorWizard<TState extends Record<string, unknown>>({
     if (current < total - 1) setCurrent((c) => c + 1);
   }
 
+  // The back button is disabled on the first step.
   function goPrev() {
-    if (current > 0) setCurrent((c) => c - 1);
+    setCurrent((c) => c - 1);
   }
 
   async function handleComplete() {

@@ -25,7 +25,7 @@ export const ACTIONS = [
 ];
 
 export function categoryFromPermission(perm: string): string {
-  return perm.split(":")[0] ?? perm;
+  return perm.split(":")[0];
 }
 
 export function formatCategory(cat: string): string {

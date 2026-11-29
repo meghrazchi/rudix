@@ -93,10 +93,6 @@ function readLockRecord(): RefreshLockRecord | null {
 }
 
 function writeLockRecord(record: RefreshLockRecord): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
   window.localStorage.setItem(REFRESH_LOCK_KEY, JSON.stringify(record));
 }
 

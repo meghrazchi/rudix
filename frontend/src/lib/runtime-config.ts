@@ -123,12 +123,9 @@ function isLoopbackPublicHost(host: string): boolean {
   );
 }
 
+// `value` comes from parseRequiredHttpUrl, so it always parses.
 function isLoopbackPublicUrl(value: string): boolean {
-  try {
-    return isLoopbackPublicHost(new URL(value).hostname);
-  } catch {
-    return false;
-  }
+  return isLoopbackPublicHost(new URL(value).hostname);
 }
 
 function inferRudixPublicUrlFallback(

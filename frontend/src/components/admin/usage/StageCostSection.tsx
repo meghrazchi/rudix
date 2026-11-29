@@ -102,8 +102,9 @@ function StageCostBody({
   }
 
   const chartData = data.stages
-    .filter((row) => (row.cost_usd ?? 0) > 0)
-    .map((row) => ({ label: stageLabel(row.stage), value: row.cost_usd ?? 0 }));
+    .map((row) => ({ label: stageLabel(row.stage), value: row.cost_usd ?? 0 }))
+    .filter((point) => point.value > 0);
+  const unrecordedCount = data.unrecorded_breakdown_count ?? 0;
 
   return (
     <div className="space-y-5">
@@ -206,11 +207,9 @@ function StageCostBody({
         </table>
       </div>
 
-      {(data.unrecorded_breakdown_count ?? 0) > 0 ? (
+      {unrecordedCount > 0 ? (
         <p className="text-xs text-[#68647b]">
-          {t("unrecordedNote", {
-            count: data.unrecorded_breakdown_count ?? 0,
-          })}
+          {t("unrecordedNote", { count: unrecordedCount })}
         </p>
       ) : null}
     </div>

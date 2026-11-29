@@ -42,7 +42,7 @@ export function DocumentsVirtualRows({
   const paddingTop = items[0]?.start ?? 0;
   const paddingBottom =
     items.length > 0
-      ? virtualizer.getTotalSize() - (items[items.length - 1]?.end ?? 0)
+      ? virtualizer.getTotalSize() - items[items.length - 1].end
       : 0;
 
   return (

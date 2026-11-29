@@ -209,9 +209,6 @@ function formatTimestamp(value: string | null | undefined): string {
 }
 
 function formatRefreshIntervalLabel(intervalMs: number): string {
-  if (intervalMs <= 0) {
-    return "disabled";
-  }
   const seconds = Math.round(intervalMs / 1000);
   return `${Math.max(1, seconds)}s`;
 }

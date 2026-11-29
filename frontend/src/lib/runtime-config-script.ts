@@ -15,7 +15,8 @@ const SCRIPT_UNSAFE_CHARACTERS: Record<string, string> = {
 export function toScriptSafeJson(value: unknown): string {
   return JSON.stringify(value).replace(
     /[<>&\u2028\u2029]/g,
-    (character) => SCRIPT_UNSAFE_CHARACTERS[character] ?? character,
+    // The pattern matches exactly the keys of the table.
+    (character) => SCRIPT_UNSAFE_CHARACTERS[character],
   );
 }
 

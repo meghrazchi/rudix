@@ -313,9 +313,10 @@ function ApiKeyCard({
 }: {
   apiKey: ApiKey;
   canManage: boolean;
-  onEdit: (key: ApiKey) => void;
-  onRevoke: (key: ApiKey) => void;
-  onRotate: (key: ApiKey) => void;
+  // Revoked keys render no actions, so their cards pass no handlers.
+  onEdit?: (key: ApiKey) => void;
+  onRevoke?: (key: ApiKey) => void;
+  onRotate?: (key: ApiKey) => void;
 }) {
   const t = useTranslations("adminApiKeys");
   const locale = useLocale();
@@ -397,21 +398,21 @@ function ApiKeyCard({
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={() => onEdit(apiKey)}
+            onClick={() => onEdit?.(apiKey)}
             className="text-sm font-medium text-[#3525cd] hover:underline"
           >
             {t("edit")}
           </button>
           <button
             type="button"
-            onClick={() => onRotate(apiKey)}
+            onClick={() => onRotate?.(apiKey)}
             className="text-sm font-medium text-[#3525cd] hover:underline"
           >
             {t("rotate")}
           </button>
           <button
             type="button"
-            onClick={() => onRevoke(apiKey)}
+            onClick={() => onRevoke?.(apiKey)}
             className="text-sm font-medium text-red-600 hover:underline"
           >
             {t("revoke")}
@@ -571,14 +572,7 @@ export function AdminApiKeysPage() {
           </h2>
           <div className="space-y-3">
             {revokedKeys.map((key) => (
-              <ApiKeyCard
-                key={key.id}
-                apiKey={key}
-                canManage={canManage}
-                onEdit={() => {}}
-                onRevoke={() => {}}
-                onRotate={() => {}}
-              />
+              <ApiKeyCard key={key.id} apiKey={key} canManage={canManage} />
             ))}
           </div>
         </section>

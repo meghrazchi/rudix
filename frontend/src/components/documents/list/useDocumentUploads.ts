@@ -167,12 +167,12 @@ export function useDocumentUploads({
     }
 
     setUploadProgress((prev) => {
-      if (!prev) return prev;
+      // A file in the batch ref means runUploadBatch has already set progress.
+      const progress = prev!;
       return {
-        ...prev,
-        completed: Math.max(0, prev.completed - 1),
-        total: prev.total,
-        items: prev.items.map((item, i) => {
+        ...progress,
+        completed: Math.max(0, progress.completed - 1),
+        items: progress.items.map((item, i) => {
           if (i !== index) return item;
           return {
             ...item,

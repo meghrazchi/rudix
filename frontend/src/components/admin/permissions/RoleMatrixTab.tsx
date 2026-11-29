@@ -86,22 +86,20 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
     setEditError(null);
   }
 
-  function togglePerm(perm: string) {
-    if (!editing) return;
-    const next = new Set(editing.pending);
+  function togglePerm(current: NonNullable<typeof editing>, perm: string) {
+    const next = new Set(current.pending);
     if (next.has(perm)) next.delete(perm);
     else next.add(perm);
-    setEditing({ ...editing, pending: next });
+    setEditing({ ...current, pending: next });
   }
 
-  function handleSaveClick() {
-    if (!editing) return;
-    if (editing.role.role === "owner") {
+  function handleSaveClick(current: NonNullable<typeof editing>) {
+    if (current.role.role === "owner") {
       setConfirmRole("owner");
     } else {
       saveMutation.mutate({
-        role: editing.role.role,
-        perms: Array.from(editing.pending),
+        role: current.role.role,
+        perms: Array.from(current.pending),
       });
     }
   }
@@ -153,7 +151,7 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
                         type="checkbox"
                         className="mt-0.5 h-4 w-4 accent-[#3525cd]"
                         checked={editing.pending.has(perm)}
-                        onChange={() => togglePerm(perm)}
+                        onChange={() => togglePerm(editing, perm)}
                       />
                       <span className="text-sm text-[#2a2640]">
                         <span className="font-medium">
@@ -179,7 +177,7 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
           <div className="mt-4 flex gap-3">
             <button
               type="button"
-              onClick={handleSaveClick}
+              onClick={() => handleSaveClick(editing)}
               disabled={saveMutation.isPending}
               className="rounded-lg bg-[#3525cd] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2b1fa8] disabled:opacity-50"
             >

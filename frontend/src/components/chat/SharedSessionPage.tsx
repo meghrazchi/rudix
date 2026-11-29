@@ -36,12 +36,12 @@ function formatDate(value: string): string {
 
 function getFileTypeLabel(filename: string | null | undefined): string {
   if (!filename) return "FILE";
-  return filename.split(".").pop()?.toUpperCase() ?? "FILE";
+  return filename.slice(filename.lastIndexOf(".") + 1).toUpperCase();
 }
 
 function getFileTypeColorClass(filename: string | null | undefined): string {
   if (!filename) return "text-[#464555]";
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
   if (ext === "pdf") return "text-[#3525cd]";
   if (["md", "txt", "doc", "docx"].includes(ext)) return "text-emerald-600";
   if (["xlsx", "xls", "csv"].includes(ext)) return "text-amber-600";
@@ -176,9 +176,10 @@ export function SharedSessionPage({ token }: Props) {
     const siblings = citations.filter(
       (c) => c.document_id === citation.document_id,
     );
+    // `citation` comes from `citations`, so it is always one of its siblings.
     setPreviewCitationSet({
-      citations: siblings.length > 0 ? siblings : [citation],
-      initialIndex: Math.max(0, siblings.indexOf(citation)),
+      citations: siblings,
+      initialIndex: siblings.indexOf(citation),
     });
   };
 

@@ -211,11 +211,9 @@ export type NotificationCenterHandle = {
 export function NotificationCenter({
   isOpen,
   onNavigate,
-  menuRef,
 }: {
   isOpen: boolean;
   onNavigate: () => void;
-  menuRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const t = useTranslations("notificationCenter");
   const queryClient = useQueryClient();
@@ -259,14 +257,14 @@ export function NotificationCenter({
   });
 
   const data = notificationsQuery.data;
-  const hasMore = data ? offset + PAGE_SIZE < (data.total ?? 0) : false;
+  const total = data?.total ?? 0;
+  const hasMore = offset + PAGE_SIZE < total;
   const hasPrev = offset > 0;
 
   if (!isOpen) return null;
 
   return (
     <div
-      ref={menuRef}
       role="menu"
       aria-label={t("menuAriaLabel")}
       className="absolute end-0 z-50 mt-2 w-[min(380px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] rounded-xl border border-[#d7d4e8] bg-white shadow-xl"
@@ -355,7 +353,7 @@ export function NotificationCenter({
       </div>
 
       {/* Pagination */}
-      {data && (data.total ?? 0) > PAGE_SIZE ? (
+      {total > PAGE_SIZE ? (
         <div className="flex items-center justify-between border-t border-[#ebe8f4] px-4 py-2">
           <button
             type="button"
@@ -368,8 +366,8 @@ export function NotificationCenter({
           <span className="text-[11px] text-[#9c98b0]">
             {t("paginationRange", {
               start: offset + 1,
-              end: Math.min(offset + PAGE_SIZE, data.total ?? 0),
-              total: data.total ?? 0,
+              end: Math.min(offset + PAGE_SIZE, total),
+              total,
             })}
           </span>
           <button

@@ -242,8 +242,7 @@ export function useDocumentsPage() {
     if (offset > 0 && !cursorMode) {
       params.set("offset", String(offset));
     }
-    const serialized = params.toString();
-    return serialized ? `/documents?${serialized}` : "/documents";
+    return `/documents?${params.toString()}`;
   }, [
     offset,
     cursorMode,

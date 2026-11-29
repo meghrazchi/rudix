@@ -237,11 +237,11 @@ function fileTypeIcon(fileType: string | null | undefined): string {
   return "article";
 }
 
-function fileTypeLabel(fileType: string | null | undefined): string {
+function fileTypeLabel(fileType: string): string {
   if (fileType === "pdf") return "PDF";
   if (fileType === "docx") return "DOCX";
   if (fileType === "txt") return "Plain text";
-  return (fileType ?? "file").toUpperCase();
+  return fileType.toUpperCase();
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -385,10 +385,7 @@ export function CitationPreviewDrawer({
 
   const docQuery = useQuery({
     queryKey: ["citation-preview", "document", citation?.document_id ?? "none"],
-    queryFn: ({ signal }) =>
-      citation?.document_id
-        ? getDocument(citation.document_id, { signal })
-        : Promise.reject(new Error("No citation document id")),
+    queryFn: ({ signal }) => getDocument(citation.document_id, { signal }),
     enabled: Boolean(citation?.document_id),
     retry: false,
   });
@@ -421,9 +418,7 @@ export function CitationPreviewDrawer({
     null;
   const sourceProviderKey =
     doc?.source_provider ?? citation?.source_provider ?? null;
-  const freshnessState = citation
-    ? normalizeFreshnessState(citation, doc)
-    : null;
+  const freshnessState = normalizeFreshnessState(citation, doc);
   const freshness = freshnessBadge(freshnessState);
   const documentOwner =
     doc?.document_owner_display_name ??
@@ -448,9 +443,7 @@ export function CitationPreviewDrawer({
     : null;
   const sourceSection = citation?.source_section ?? null;
   const sourceLinkLabel =
-    doc?.source_provider_label ??
-    sourceProvider ??
-    (sourceProviderKey ? null : t("uploadedFile"));
+    doc?.source_provider_label ?? sourceProvider ?? t("uploadedFile");
 
   const viewInDocsHref =
     citation?.document_id && citation.chunk_id != null
@@ -560,7 +553,6 @@ export function CitationPreviewDrawer({
   ]);
 
   const highlightText = truncateSnippet(citation?.text_snippet ?? "");
-  const highlightUnavailable = highlightText.length > 0;
 
   const warningMessages = [
     freshnessState === "stale" || citation.doc_stale_warning
@@ -598,11 +590,7 @@ export function CitationPreviewDrawer({
       >
         <mark className="rounded bg-[#f7e7a9] px-0.5">{highlightText}</mark>
       </p>
-      {highlightUnavailable ? (
-        <p className="mt-2 text-xs text-[#6a6780]">
-          {t("highlightUnavailable")}
-        </p>
-      ) : null}
+      <p className="mt-2 text-xs text-[#6a6780]">{t("highlightUnavailable")}</p>
     </div>
   ) : null;
 
@@ -660,7 +648,7 @@ export function CitationPreviewDrawer({
     },
     {
       label: t("fields.connector"),
-      value: sourceLinkLabel ?? "-",
+      value: sourceLinkLabel,
     },
     {
       label: t("fields.trust"),
@@ -676,17 +664,12 @@ export function CitationPreviewDrawer({
     ? t("previewLimit", { count: MAX_CITATIONS_TO_RENDER })
     : null;
 
-  async function handleCopySourceLink(): Promise<void> {
-    if (!copyLink) return;
-    await copyToClipboard(copyLink);
+  async function handleCopySourceLink(link: string): Promise<void> {
+    await copyToClipboard(link);
     setCopied(true);
   }
 
   function handleOpenSourceLink(): void {
-    if (!sourceLink) {
-      return;
-    }
-
     emitCitationPreviewEvent(
       "feature.chat.citation_preview_external_link_clicked",
       {
@@ -776,7 +759,7 @@ export function CitationPreviewDrawer({
                 ) : null}
                 {freshness ? (
                   <span className={freshness.className}>
-                    {t(`freshness.${freshnessState ?? "unknown"}`)}
+                    {t(`freshness.${freshnessState}`)}
                   </span>
                 ) : null}
                 {citation.doc_ocr_quality_status &&
@@ -1132,7 +1115,11 @@ export function CitationPreviewDrawer({
             <div className="mb-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => void handleCopySourceLink()}
+                onClick={
+                  copyLink
+                    ? () => void handleCopySourceLink(copyLink)
+                    : undefined
+                }
                 disabled={!copyLink}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d2cee6] bg-white px-4 py-3 text-sm font-semibold text-[#3e376f] transition-colors hover:bg-[#f5f3ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
               >

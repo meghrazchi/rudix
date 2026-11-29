@@ -115,10 +115,6 @@ function getMatomoConfig(): MatomoConfig | null {
 }
 
 function readStoredRecords(): StoredAnalyticsRecord[] {
-  if (typeof window === "undefined") {
-    return [];
-  }
-
   try {
     const raw = window.localStorage.getItem(ANALYTICS_STORAGE_KEY);
     if (!raw) {
@@ -144,10 +140,6 @@ function readStoredRecords(): StoredAnalyticsRecord[] {
 }
 
 function persistStoredRecords(records: StoredAnalyticsRecord[]): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
   try {
     window.localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(records));
   } catch {

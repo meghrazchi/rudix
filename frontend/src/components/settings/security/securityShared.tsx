@@ -297,10 +297,7 @@ export function AuditEventPreview({ event }: { event: AuditEvent }) {
 // ── Login policy form schema ──────────────────────────────────────────────────
 
 export const loginPolicySchema = z.object({
-  domainAllowlist: z
-    .string()
-    .trim()
-    .transform((v) => v ?? ""),
+  domainAllowlist: z.string().trim(),
   sessionTimeoutHours: z.string(),
   ssoRequired: z.boolean(),
   inviteOnly: z.boolean(),

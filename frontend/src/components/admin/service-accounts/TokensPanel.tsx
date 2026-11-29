@@ -167,13 +167,7 @@ export function TokensPanel({
                     Revoked ({revokedTokens.length})
                   </p>
                   {revokedTokens.map((token) => (
-                    <TokenCard
-                      key={token.id}
-                      token={token}
-                      canManage={false}
-                      onRevoke={() => {}}
-                      onRotate={() => {}}
-                    />
+                    <TokenCard key={token.id} token={token} canManage={false} />
                   ))}
                 </div>
               )}

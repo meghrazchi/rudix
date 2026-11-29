@@ -38,9 +38,9 @@ function formatLatency(value: number | null | undefined, na: string): string {
 }
 
 function citationHref(caseRow: EvaluationCaseView): string | null {
-  if (caseRow.citations.length > 0 && caseRow.citations[0].documentId) {
-    const citation = caseRow.citations[0];
-    return `/documents/${encodeURIComponent(citation.documentId ?? "")}?chunk_id=${encodeURIComponent(citation.chunkId ?? "")}&back=${encodeURIComponent("/evaluations")}`;
+  const citation = caseRow.citations[0];
+  if (citation?.documentId) {
+    return `/documents/${encodeURIComponent(citation.documentId)}?chunk_id=${encodeURIComponent(citation.chunkId ?? "")}&back=${encodeURIComponent("/evaluations")}`;
   }
 
   if (caseRow.expectedDocumentId) {

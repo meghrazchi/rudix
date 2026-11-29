@@ -83,7 +83,7 @@ function IncidentCard({
   supportingText,
 }: {
   incident: PublicStatusIncident;
-  supportingText?: string;
+  supportingText: string;
 }) {
   const t = useTranslations("public.status");
   const format = useFormatter();
@@ -153,11 +153,9 @@ function IncidentCard({
         </div>
       </dl>
 
-      {supportingText ? (
-        <p className="text-site-ink-subtle mt-4 text-xs leading-5">
-          {supportingText}
-        </p>
-      ) : null}
+      <p className="text-site-ink-subtle mt-4 text-xs leading-5">
+        {supportingText}
+      </p>
     </article>
   );
 }

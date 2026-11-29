@@ -14,13 +14,13 @@ export function getInitials(name: string | null, email: string | null): string {
     .filter(Boolean)
     .slice(0, 2);
   if (parts.length === 0) return "?";
-  if (parts.length === 1) return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 export function deriveDisplayName(email: string | null): string {
   if (!email) return "";
-  const local = email.split("@")[0] ?? "";
+  const local = email.split("@")[0];
   return local
     .split(/[._-]/)
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1))

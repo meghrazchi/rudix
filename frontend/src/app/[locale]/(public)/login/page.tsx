@@ -121,7 +121,6 @@ function LoginPageContent() {
     getAuthBoundaryMessageKey(authReason) ?? boundaryMessageKey;
   const authNoticeMessage = authBoundaryKey ? t(authBoundaryKey) : null;
   const ssoStartHref = getSsoStartHref(nextPath);
-  const hasSsoEntry = Boolean(ssoStartHref);
   const forgotPasswordHref = getForgotPasswordHref();
   const providerLabel = getLoginProviderLabel();
 
@@ -173,32 +172,23 @@ function LoginPageContent() {
     router.replace(resolveAuthenticatedNavigationTarget(nextPath, session));
   }
 
-  async function handleResendVerification() {
-    if (!unverifiedEmail) return;
+  async function handleResendVerification(email: string) {
     setResendStatus("sending");
     try {
-      await resendVerificationEmail(unverifiedEmail);
+      await resendVerificationEmail(email);
     } catch {
       // Same answer either way: the backend never reveals the outcome.
     }
     setResendStatus("sent");
   }
 
-  function handleStartSso() {
-    if (!ssoStartHref) {
-      setSubmissionError(t("ssoNotConfigured"));
+  function handleStartSso(href: string) {
+    if (href.startsWith("http://") || href.startsWith("https://")) {
+      window.location.assign(href);
       return;
     }
 
-    if (
-      ssoStartHref.startsWith("http://") ||
-      ssoStartHref.startsWith("https://")
-    ) {
-      window.location.assign(ssoStartHref);
-      return;
-    }
-
-    router.push(ssoStartHref);
+    router.push(href);
   }
 
   return (
@@ -357,7 +347,7 @@ function LoginPageContent() {
                 ) : (
                   <button
                     type="button"
-                    onClick={handleResendVerification}
+                    onClick={() => handleResendVerification(unverifiedEmail)}
                     disabled={resendStatus === "sending"}
                     className="mt-2 cursor-pointer font-semibold underline disabled:opacity-60"
                   >
@@ -390,11 +380,11 @@ function LoginPageContent() {
           </form>
         )}
 
-        {hasSsoEntry && !mfaChallenge ? (
+        {ssoStartHref && !mfaChallenge ? (
           <div className="border-site-border mt-5 border-t pt-5">
             <button
               type="button"
-              onClick={handleStartSso}
+              onClick={() => handleStartSso(ssoStartHref)}
               className="border-site-border bg-site-surface text-site-accent-ink hover:bg-site-canvas h-10 w-full rounded-lg border px-5 text-sm font-semibold transition"
             >
               {t("continueWith", { provider: providerLabel })}

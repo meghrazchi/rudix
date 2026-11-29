@@ -196,9 +196,6 @@ export function DocumentsUploadModal({
   }
 
   async function handleFileUpload(files: File[]) {
-    if (files.length === 0) {
-      return;
-    }
     await onFilesSelected(files, buildMetadata());
   }
 

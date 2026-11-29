@@ -591,7 +591,7 @@ export function AppShell({
   useEffect(() => {
     void trackPageView({
       pageKey: activeRoute.key,
-      route: pathname ?? activeRoute.href ?? "",
+      route: pathname ?? activeRoute.href,
       surface: "app",
       featureArea: routeKeyToFeatureArea(activeRoute.key),
     });
@@ -611,12 +611,7 @@ export function AppShell({
             ? helpMenuRef.current
             : profileMenuRef.current;
 
-      if (!activeMenuContainer) {
-        setOpenMenu(null);
-        return;
-      }
-
-      if (!activeMenuContainer.contains(target)) {
+      if (!activeMenuContainer?.contains(target)) {
         setOpenMenu(null);
       }
     }
@@ -1127,7 +1122,6 @@ export function AppShell({
                   <NotificationCenter
                     isOpen={openMenu === "notifications"}
                     onNavigate={closeMenu}
-                    menuRef={notificationsMenuRef}
                   />
                 </div>
 
@@ -1193,8 +1187,7 @@ export function AppShell({
                                 className="h-4 w-4 shrink-0 text-[#3525cd]"
                                 strokeWidth={2}
                               />
-                              {helpItemLabel["shortcuts"] ??
-                                t("keyboardShortcuts")}
+                              {helpItemLabel.shortcuts}
                             </span>
                             <kbd className="rounded border border-[#d3cff0] bg-[#f7f5ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#5d58a8]">
                               ?
@@ -1242,7 +1235,7 @@ export function AppShell({
                                     className="h-4 w-4 shrink-0 text-[#3525cd]"
                                     strokeWidth={2}
                                   />
-                                  {helpItemLabel[item.id] ?? item.label}
+                                  {helpItemLabel[item.id]}
                                 </Link>
                               </li>
                             );

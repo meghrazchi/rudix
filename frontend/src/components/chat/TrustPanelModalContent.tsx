@@ -80,27 +80,25 @@ export function TrustPanelModalContent({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {openTrustPanelTurn ? (
-              <button
-                type="button"
-                data-testid="trust-panel-save-knowledge-card-btn"
-                onClick={() =>
-                  setSaveKnowledgeCardMessageId(
-                    openTrustPanelTurn.response.message_id,
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-[#d7d4e8] bg-white px-3 py-2 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f3ff]"
-                aria-label={tc("saveKnowledgeCard")}
+            <button
+              type="button"
+              data-testid="trust-panel-save-knowledge-card-btn"
+              onClick={() =>
+                setSaveKnowledgeCardMessageId(
+                  openTrustPanelTurn.response.message_id,
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-[#d7d4e8] bg-white px-3 py-2 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f3ff]"
+              aria-label={tc("saveKnowledgeCard")}
+            >
+              <span
+                className="material-symbols-outlined text-[14px]"
+                aria-hidden="true"
               >
-                <span
-                  className="material-symbols-outlined text-[14px]"
-                  aria-hidden="true"
-                >
-                  bookmark_add
-                </span>
-                Save as card
-              </button>
-            ) : null}
+                bookmark_add
+              </span>
+              Save as card
+            </button>
             <button
               type="button"
               data-overlay-autofocus="true"

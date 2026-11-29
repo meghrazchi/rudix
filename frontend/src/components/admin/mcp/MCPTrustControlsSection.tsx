@@ -41,16 +41,11 @@ export function MCPTrustControlsSection({
   onChangeMaxRequestBytes: (v: number | null) => void;
   onChangeMaxResponseBytes: (v: number | null) => void;
 }) {
-  function toggleRole(role: string, checked: boolean) {
-    if (allowedRoles === null) {
-      onChangeAllowedRoles(
-        checked ? MCP_ROLES.filter((r) => r !== role) : [role],
-      );
-      return;
-    }
+  // Role checkboxes only render while the roles are restricted (a list).
+  function toggleRole(current: string[], role: string, checked: boolean) {
     const next = checked
-      ? [...allowedRoles, role]
-      : allowedRoles.filter((r) => r !== role);
+      ? [...current, role]
+      : current.filter((r) => r !== role);
     onChangeAllowedRoles(next);
   }
 
@@ -131,7 +126,9 @@ export function MCPTrustControlsSection({
                       type="checkbox"
                       className="h-4 w-4 accent-[#3525cd]"
                       checked={checked}
-                      onChange={(e) => toggleRole(role, e.target.checked)}
+                      onChange={(e) =>
+                        toggleRole(allowedRoles!, role, e.target.checked)
+                      }
                     />
                     <span className="capitalize">{role}</span>
                   </label>

@@ -53,9 +53,9 @@ export function OrgProfileSection({
   // ── Org ID copy ─────────────────────────────────────────────────────────────
   const [orgIdCopied, setOrgIdCopied] = useState(false);
 
-  function handleCopyOrgId(): void {
-    const orgId = session?.organizationId;
-    if (!orgId) return;
+  const organizationId = session?.organizationId;
+
+  function handleCopyOrgId(orgId: string): void {
     void navigator.clipboard.writeText(orgId).then(() => {
       setOrgIdCopied(true);
       setTimeout(() => setOrgIdCopied(false), 2000);
@@ -164,14 +164,14 @@ export function OrgProfileSection({
           <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
             {t("profile.orgId")}
           </p>
-          {session?.organizationId ? (
+          {organizationId ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c7c4d8] bg-[#f5f2ff] px-4 py-2">
               <span className="max-w-[180px] truncate font-mono text-xs text-[#464555]">
-                {session.organizationId}
+                {organizationId}
               </span>
               <button
                 type="button"
-                onClick={handleCopyOrgId}
+                onClick={() => handleCopyOrgId(organizationId)}
                 aria-label={t("profile.copyOrgIdAriaLabel")}
                 className="shrink-0 rounded-lg border border-[#c7c4d8] px-2 py-0.5 text-xs font-semibold text-[#3525cd] transition-colors hover:bg-[#f5f3ff]"
               >

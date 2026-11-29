@@ -111,10 +111,7 @@ export function OnboardingChecklist({
 
   const allComplete = completedCount === visibleSteps.length;
 
-  const progress =
-    visibleSteps.length > 0
-      ? Math.round((completedCount / visibleSteps.length) * 100)
-      : 0;
+  const progress = Math.round((completedCount / visibleSteps.length) * 100);
 
   const sampleMutation = useMutation({
     mutationFn: loadSampleDataset,
