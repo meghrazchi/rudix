@@ -31,6 +31,12 @@ describe("redactObservabilityValue", () => {
     expect(redactObservabilityValue(Symbol("s"))).toBe("Symbol(s)");
   });
 
+  it("omits undefined object fields instead of stringifying them", () => {
+    expect(
+      redactObservabilityValue({ release: undefined, env: "prod" }),
+    ).toEqual({ env: "prod" });
+  });
+
   it("truncates beyond the max depth", () => {
     const deep = { a: { b: { c: { d: { e: { f: "x" } } } } } };
     const out = redactObservabilityValue(deep) as Record<string, unknown>;

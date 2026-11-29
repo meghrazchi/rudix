@@ -3,6 +3,7 @@
 // is the official SDK (sentry-sdk.ts). Deprecated 0.9.0, kept in 1.0.0, removal 1.1.0. It posts
 // to the DSN host and ignores NEXT_PUBLIC_SENTRY_TUNNEL.
 import {
+  MAX_ARRAY_ITEMS,
   redactObservabilityRecord,
   redactObservabilityValue,
 } from "@/lib/observability/redaction";
@@ -191,7 +192,9 @@ function buildTags(
 }
 
 function buildBreadcrumbPayload(): Array<Record<string, unknown>> {
-  return breadcrumbBuffer.map((entry) => ({
+  // Send only the newest breadcrumbs that fit under the redaction array cap,
+  // so the cap never drops the ones closest to the error.
+  return breadcrumbBuffer.slice(-MAX_ARRAY_ITEMS).map((entry) => ({
     category: entry.category,
     message: entry.message,
     level: toSentryLevel(entry.level ?? "info"),
@@ -280,7 +283,7 @@ export async function captureFrontendException(
     logger: "rudix.frontend",
     timestamp: toUnixTimestampSeconds(now),
     environment: config.environment,
-    release: config.release ?? undefined,
+    ...(config.release ? { release: config.release } : {}),
     message: clampErrorMessage(error.message),
     exception: {
       values: [

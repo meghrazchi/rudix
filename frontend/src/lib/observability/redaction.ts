@@ -3,7 +3,8 @@ const TRUNCATED_VALUE = "[TRUNCATED]";
 const CIRCULAR_VALUE = "[CIRCULAR]";
 const MAX_DEPTH = 4;
 const MAX_KEYS = 40;
-const MAX_ARRAY_ITEMS = 25;
+// Arrays longer than this are cut to their first items plus an overflow marker.
+export const MAX_ARRAY_ITEMS = 25;
 const MAX_STRING_LENGTH = 240;
 
 const SENSITIVE_KEY_PATTERN =
@@ -88,6 +89,9 @@ export function redactObservabilityValue(
     const result: Record<string, unknown> = {};
 
     for (const [key, entryValue] of entries) {
+      // An undefined field is absent on the wire; never stringify it to
+      // "undefined" (for example an unset Sentry release).
+      if (entryValue === undefined) continue;
       result[key] = redactKeyValue(key, entryValue, depth, seen);
     }
 

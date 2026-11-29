@@ -107,12 +107,13 @@ describe("config parsing", () => {
     vi.unstubAllEnvs();
   });
 
-  // Bug (sentry.ts:283 + redaction.ts:111): release is undefined and the
-  // redaction pass turns it into the string "undefined", which is then sent.
-  it.fails("omits release when none is configured", async () => {
+  // Regression: release was undefined and the redaction pass turned it into
+  // the string "undefined", which was then sent.
+  it("omits release when none is configured", async () => {
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://pk@sentry.test/7";
     await captureFrontendException(new Error("boom"));
     expect(sentBody()[2].release).toBeUndefined();
+    expect("release" in sentBody()[2]).toBe(false);
   });
 });
 
@@ -280,17 +281,16 @@ describe("breadcrumbs", () => {
     const crumbs = (
       sentBody()[2].breadcrumbs as { values: Array<Record<string, unknown>> }
     ).values;
-    // The buffer keeps the 50 newest (m5..m54); redaction then caps arrays at
-    // 25 items and appends an overflow marker.
-    expect(crumbs).toHaveLength(26);
-    expect(crumbs[0].message).toBe("m5");
-    expect(crumbs[24].message).toBe("m29");
-    expect(crumbs[25]).toBe("[+25 items]");
+    // The buffer keeps the 50 newest (m5..m54); only the newest 25 (m30..m54)
+    // are sent, so the redaction array cap never cuts them and adds no marker.
+    expect(crumbs).toHaveLength(25);
+    expect(crumbs[0].message).toBe("m30");
+    expect(crumbs[24].message).toBe("m54");
   });
 
-  // Bug (sentry.ts:299 + redaction.ts:94): the newest breadcrumbs, the ones
-  // closest to the error, are the ones dropped by the 25 item array cap.
-  it.fails("sends the newest breadcrumb with the event", async () => {
+  // Regression: the newest breadcrumbs, the ones closest to the error, used to
+  // be the ones dropped by the 25 item array cap.
+  it("sends the newest breadcrumb with the event", async () => {
     for (let i = 0; i < 55; i += 1) {
       pushFrontendBreadcrumb({ category: "c", message: `m${i}` });
     }
