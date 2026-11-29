@@ -34,7 +34,7 @@ function Harness({
   );
 }
 
-function Trigger({ children }: { children: ReactNode }) {
+function Trigger(_props: { children: ReactNode }) {
   return <button>trigger</button>;
 }
 

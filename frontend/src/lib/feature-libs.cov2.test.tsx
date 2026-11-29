@@ -33,8 +33,6 @@ import {
 } from "@/lib/onboarding";
 import { useFeatureFlags } from "@/lib/use-feature-flags";
 import { useAuthSession } from "@/lib/use-auth-session";
-import { clearSessionStorage, writeSessionToStorage } from "@/lib/auth-session";
-import { clearCrossTabRefreshLease } from "@/lib/auth-refresh-coordinator";
 import { createDefaultConsentDecisions } from "@/lib/consent";
 
 const flagsApi = vi.hoisted(() => ({ getPublicFeatureFlags: vi.fn() }));

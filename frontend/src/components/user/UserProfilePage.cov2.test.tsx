@@ -190,7 +190,7 @@ describe("avatar upload", () => {
         screen.getByRole("img", { name: "Profile photo" }),
       ).toHaveAttribute("src", "https://cdn.example.com/a.png"),
     );
-    expect(client.getQueryData(["profile", "me"])).toBeDefined;
+    expect(client.getQueryData(["profile", "me"])).toBeDefined();
   });
 
   it("rejects unsupported types and oversized files without uploading", async () => {
