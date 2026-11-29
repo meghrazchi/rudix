@@ -7,6 +7,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 os.environ.setdefault("ENVIRONMENT", "test")
@@ -32,7 +33,9 @@ from app.auth.token_codec import create_app_access_token
 from app.core.config import AuthProvider, settings
 from app.db.session import get_db_session
 from app.main import app
+from app.models.document import Document
 from app.models.enums import OrganizationRole
+from app.models.metadata import DocumentMetadata, MetadataAuditLog
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
@@ -242,12 +245,6 @@ async def test_bulk_set_skips_malformed_document_ids_and_reports_them(
     assert "not found" in unknown_field.json()["errors"][0]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="metadata_service.py:97 validate_and_save_document_values never checks that the "
-    "document exists in the caller's organization, so metadata is written for unknown/foreign "
-    "documents",
-)
 @pytest.mark.asyncio
 async def test_bulk_set_skips_documents_outside_the_organization(
     client: AsyncClient, db_session: AsyncSession
@@ -284,3 +281,120 @@ async def test_metadata_audit_requires_admin_and_is_org_scoped(
         f"/api/v1/documents/{doc_id}/metadata/audit", headers=_h(member, member_org)
     )
     assert forbidden.status_code == 403
+
+
+async def _document(db: AsyncSession, org: Organization) -> Document:
+    doc = Document(
+        organization_id=org.id,
+        filename="regional.pdf",
+        file_type="pdf",
+        status="indexed",
+        file_size_bytes=1,
+    )
+    db.add(doc)
+    await db.commit()
+    return doc
+
+
+async def _metadata_rows(db: AsyncSession, document_id: object) -> tuple[int, int]:
+    values = await db.scalar(
+        select(func.count())
+        .select_from(DocumentMetadata)
+        .where(DocumentMetadata.document_id == document_id)
+    )
+    audits = await db.scalar(
+        select(func.count())
+        .select_from(MetadataAuditLog)
+        .where(MetadataAuditLog.document_id == document_id)
+    )
+    return int(values or 0), int(audits or 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", [OrganizationRole.admin, OrganizationRole.member])
+async def test_put_metadata_on_foreign_document_is_safe_404(
+    client: AsyncClient, db_session: AsyncSession, role: OrganizationRole
+) -> None:
+    """Security regression: a writer in org B cannot attach metadata to org A's document."""
+    _, owner_org = await _principal(db_session)
+    foreign_doc = await _document(db_session, owner_org)
+    field_admin, attacker_org = await _principal(db_session)
+    field = await _field(client, field_admin, attacker_org)
+    attacker, _ = await _principal_in(db_session, attacker_org, role)
+
+    response = await client.put(
+        f"/api/v1/documents/{foreign_doc.id}/metadata",
+        json={"values": [{"field_id": field["field_id"], "value": "emea"}]},
+        headers=_h(attacker, attacker_org),
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Document not found"
+    assert "regional.pdf" not in response.text
+    assert await _metadata_rows(db_session, foreign_doc.id) == (0, 0)
+
+    unknown = await client.put(
+        f"/api/v1/documents/{uuid4()}/metadata",
+        json={"values": [{"field_id": field["field_id"], "value": "emea"}]},
+        headers=_h(attacker, attacker_org),
+    )
+    assert unknown.status_code == 404
+    assert unknown.json()["detail"] == response.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_put_metadata_on_own_document_still_works(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    admin, org = await _principal(db_session)
+    doc = await _document(db_session, org)
+    field = await _field(client, admin, org)
+    response = await client.put(
+        f"/api/v1/documents/{doc.id}/metadata",
+        json={"values": [{"field_id": field["field_id"], "value": "emea"}]},
+        headers=_h(admin, org),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["values"][0]["value"] == "emea"
+    assert await _metadata_rows(db_session, doc.id) == (1, 1)
+
+
+@pytest.mark.asyncio
+async def test_bulk_set_writes_own_documents_and_skips_foreign_ones(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, other_org = await _principal(db_session)
+    foreign_doc = await _document(db_session, other_org)
+    admin, org = await _principal(db_session)
+    own_doc = await _document(db_session, org)
+    field = await _field(client, admin, org)
+
+    response = await client.post(
+        "/api/v1/admin/metadata/bulk-set",
+        json={
+            "document_ids": [str(own_doc.id), str(foreign_doc.id)],
+            "values": [{"field_id": field["field_id"], "value": "emea"}],
+        },
+        headers=_h(admin, org),
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["updated"] == 1
+    assert body["skipped"] == 1
+    assert body["errors"] == [f"[{foreign_doc.id}] Document not found"]
+    assert await _metadata_rows(db_session, own_doc.id) == (1, 1)
+    assert await _metadata_rows(db_session, foreign_doc.id) == (0, 0)
+
+
+async def _principal_in(
+    db: AsyncSession, org: Organization, role: OrganizationRole
+) -> tuple[User, Organization]:
+    user = User(
+        organization_id=org.id,
+        external_auth_id=f"mc-{uuid4().hex[:8]}",
+        email=f"mc-{uuid4().hex[:8]}@example.com",
+    )
+    db.add(user)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role=role.value))
+    await db.commit()
+    return user, org
