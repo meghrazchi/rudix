@@ -113,11 +113,6 @@ async def test_failed_strategy_is_skipped_and_later_one_used() -> None:
     assert all_failed.failed is True and all_failed.candidate_count == 0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="tree_search_service.py ~L267: overall_failed is set when the first strategy "
-    "raises and never cleared after a later strategy produced a candidate",
-)
 @pytest.mark.asyncio
 async def test_result_is_not_failed_when_a_later_strategy_succeeds() -> None:
     llm = FakeLLM(RuntimeError("boom"), result())
