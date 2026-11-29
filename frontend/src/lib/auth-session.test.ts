@@ -7,7 +7,7 @@ import {
   emitAuthBoundaryEvent,
   getAuthBoundaryMessageKey,
   subscribeAuthBoundaryEvents,
-  toKnownAuthBoundaryReason,
+  toKnownBoundaryReason,
 } from "@/lib/auth-session";
 
 const KNOWN_REASONS: AuthBoundaryReason[] = [
@@ -31,7 +31,7 @@ describe("auth boundary storage", () => {
 
   it("keeps every known reason literal", () => {
     for (const reason of KNOWN_REASONS) {
-      expect(toKnownAuthBoundaryReason(reason)).toBe(reason);
+      expect(toKnownBoundaryReason(reason)).toBe(reason);
     }
   });
 
@@ -45,7 +45,7 @@ describe("auth boundary storage", () => {
       42,
       { reason: "session_expired" },
     ]) {
-      expect(toKnownAuthBoundaryReason(value)).toBe("session_invalid");
+      expect(toKnownBoundaryReason(value)).toBe("session_invalid");
     }
   });
 

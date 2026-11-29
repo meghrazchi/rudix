@@ -309,7 +309,7 @@ const GENERIC_AUTH_BOUNDARY_REASON: AuthBoundaryReason = "session_invalid";
  * Maps any value to one of the closed set of reason literals. Only these
  * literals reach browser storage: never a message, token or server text.
  */
-export function toKnownAuthBoundaryReason(value: unknown): AuthBoundaryReason {
+export function toKnownBoundaryReason(value: unknown): AuthBoundaryReason {
   switch (value) {
     case "signed_out":
       return "signed_out";
@@ -331,7 +331,7 @@ export function emitAuthBoundaryEvent(params: {
   preserveNextPath: boolean;
   nextPath?: string | null;
 }): AuthBoundaryEventDetail {
-  const reason = toKnownAuthBoundaryReason(params.reason);
+  const reason = toKnownBoundaryReason(params.reason);
   const preserveNextPath = params.preserveNextPath === true;
   const redirectTo = buildLoginRedirectUrl({
     reason,
@@ -409,7 +409,7 @@ export function subscribeAuthBoundaryEvents(
       }
 
       onBoundaryEvent({
-        reason: toKnownAuthBoundaryReason(parsed.reason),
+        reason: toKnownBoundaryReason(parsed.reason),
         preserveNextPath: parsed.preserveNextPath,
         redirectTo: parsed.redirectTo,
         occurredAt: parsed.occurredAt,
