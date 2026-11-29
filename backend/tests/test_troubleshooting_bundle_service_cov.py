@@ -42,9 +42,9 @@ from app.domains.admin.services.troubleshooting_bundle_service import (
     _safe_str,
 )
 from app.models.chat import ChatMessage, ChatSession
-from app.models.connector_sync import ConnectorSyncRun
+from app.models.connector_sync import ConnectorSyncRun, SyncConflict
 from app.models.document import Document
-from app.models.evaluation import EvaluationResult, EvaluationRun
+from app.models.evaluation import EvaluationResult, EvaluationRun, EvaluationSet
 from app.models.failed_job import FailedJob
 from app.models.pipeline import PipelineEvent, PipelineRun
 
@@ -312,7 +312,11 @@ async def test_failed_job_bundle(db_session: AsyncSession) -> None:
 
 
 async def _seed_eval(db: AsyncSession, status: str, passes: list[bool]):
-    run = EvaluationRun(evaluation_set_id=uuid4(), status=status, model_profile_key="m")
+    # runs are organisation-scoped through their evaluation set
+    eval_set = EvaluationSet(organization_id=ORG, name=f"set-{uuid4().hex[:6]}")
+    db.add(eval_set)
+    await db.flush()
+    run = EvaluationRun(evaluation_set_id=eval_set.id, status=status, model_profile_key="m")
     db.add(run)
     await db.flush()
     for i, ok in enumerate(passes):
@@ -351,12 +355,6 @@ async def test_evaluation_run_without_results(db_session: AsyncSession) -> None:
     assert bundle.detail.avg_retrieval_score is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=Exception,
-    reason="len(row.conflicts) lazy-loads inside async session (MissingGreenlet), "
-    "troubleshooting_bundle_service.py:455",
-)
 @pytest.mark.asyncio
 async def test_connector_sync_bundle_failed_and_isolation(db_session: AsyncSession) -> None:
     row = ConnectorSyncRun(
@@ -406,13 +404,52 @@ async def test_unknown_source_type_rejected(db_session: AsyncSession) -> None:
         await _build(db_session, "nope", uuid4())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="troubleshooting_bundle_service.py:491-495 _build_evaluation_run looks the run up "
-    "by id only and ignores organization_id",
-)
 @pytest.mark.asyncio
 async def test_evaluation_run_bundle_is_organization_scoped(db_session: AsyncSession) -> None:
     run = await _seed_eval(db_session, "completed", [True])
     with pytest.raises((NotFoundError, AccessDeniedError)):
         await _build(db_session, BundleSourceType.evaluation_run, run.id, org=OTHER_ORG)
+    # the owning organisation still gets its bundle
+    own = await _build(db_session, BundleSourceType.evaluation_run, run.id)
+    assert own.detail.total_questions == 1
+
+
+@pytest.mark.asyncio
+async def test_evaluation_run_cross_org_is_indistinguishable_from_missing(
+    db_session: AsyncSession,
+) -> None:
+    """Security regression: a foreign run raises the same error as an unknown id."""
+    run = await _seed_eval(db_session, "failed", [False])
+    with pytest.raises(NotFoundError) as foreign:
+        await _build(db_session, BundleSourceType.evaluation_run, run.id, org=OTHER_ORG)
+    with pytest.raises(NotFoundError) as missing:
+        await _build(db_session, BundleSourceType.evaluation_run, uuid4(), org=OTHER_ORG)
+    assert type(foreign.value) is type(missing.value)
+    assert "failed" not in str(foreign.value)
+
+
+@pytest.mark.asyncio
+async def test_connector_sync_bundle_counts_conflicts(db_session: AsyncSession) -> None:
+    row = ConnectorSyncRun(
+        organization_id=ORG,
+        sync_job_id=uuid4(),
+        connection_id=uuid4(),
+        status="completed",
+        sync_version=1,
+    )
+    db_session.add(row)
+    await db_session.flush()
+    for _ in range(2):
+        db_session.add(
+            SyncConflict(
+                organization_id=ORG,
+                connection_id=row.connection_id,
+                sync_run_id=row.id,
+                provider_item_id=f"item-{uuid4().hex[:6]}",
+                conflict_type="renamed",
+                status="open",
+            )
+        )
+    await db_session.commit()
+    bundle = await _build(db_session, BundleSourceType.connector_sync, row.id)
+    assert bundle.detail.conflict_count == 2

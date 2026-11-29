@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -32,9 +32,9 @@ from app.domains.admin.schemas.troubleshooting_bundle import (
 )
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.models.chat import ChatMessage, ChatSession
-from app.models.connector_sync import ConnectorSyncRun
+from app.models.connector_sync import ConnectorSyncRun, SyncConflict
 from app.models.document import Document
-from app.models.evaluation import EvaluationRun
+from app.models.evaluation import EvaluationRun, EvaluationSet
 from app.models.failed_job import FailedJob
 from app.models.pipeline import PipelineEvent, PipelineRun
 
@@ -439,6 +439,15 @@ class TroubleshootingBundleService:
         if row is None:
             raise NotFoundError(f"ConnectorSyncRun {source_id} not found")
 
+        # Count conflicts in SQL: touching ``row.conflicts`` would lazy-load inside the
+        # async session (MissingGreenlet).
+        conflict_count = await session.scalar(
+            select(func.count(SyncConflict.id)).where(
+                SyncConflict.sync_run_id == row.id,
+                SyncConflict.organization_id == org_id,
+            )
+        )
+
         detail = ConnectorSyncBundleDetail(
             sync_job_id=str(row.sync_job_id),
             connection_id=str(row.connection_id),
@@ -452,7 +461,7 @@ class TroubleshootingBundleService:
             completed_at=row.completed_at,
             error_message_redacted=bool(row.error_message),
             error_code=row.error_details_json.get("code") if row.error_details_json else None,
-            conflict_count=len(row.conflicts) if hasattr(row, "conflicts") else None,
+            conflict_count=int(conflict_count or 0),
         )
 
         lifecycle: list[BundleLifecycleStage] = []
@@ -488,9 +497,12 @@ class TroubleshootingBundleService:
         org_id: UUID,
         config: BundleRedactionConfig,
     ) -> tuple:
+        # Runs have no organisation column; scope through the owning evaluation set, as the
+        # evaluation repository does, so another organisation's run is a plain not-found.
         stmt = (
             select(EvaluationRun)
-            .where(EvaluationRun.id == source_id)
+            .join(EvaluationSet, EvaluationSet.id == EvaluationRun.evaluation_set_id)
+            .where(EvaluationRun.id == source_id, EvaluationSet.organization_id == org_id)
             .options(selectinload(EvaluationRun.results))
         )
         row = (await session.execute(stmt)).scalar_one_or_none()
