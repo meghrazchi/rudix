@@ -259,12 +259,6 @@ async def test_member_forbidden_on_all_admin_routes(client, member_h):
         assert (await getattr(client, method)(path, **kwargs)).status_code == 403, path
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="admin_ai_response_policy.py:572 preview_policy sets policy.is_active = True on the "
-    "managed ORM row; the commit at :624 persists it, so previewing a draft policy activates "
-    "it for the organization",
-)
 @pytest.mark.asyncio
 async def test_preview_of_draft_policy_does_not_activate_it(client, admin_h):
     draft = await _create(client, admin_h, "Draft", citation_mode="required")
@@ -273,6 +267,10 @@ async def test_preview_of_draft_policy_does_not_activate_it(client, admin_h):
         f"{BASE}/preview", json={"question": "hi", "policy_id": pid}, headers=admin_h
     )
     assert preview.status_code == 200
+    # the draft was evaluated as if active ...
+    assert preview.json()["policy_id"] == pid
+    assert preview.json()["policy_source"] == "org"
+    # ... but never persisted as active
     after = await client.get(f"{BASE}/{pid}", headers=admin_h)
     assert after.json()["is_active"] is False
     assert (await client.get(f"{BASE}/active", headers=admin_h)).json() is None

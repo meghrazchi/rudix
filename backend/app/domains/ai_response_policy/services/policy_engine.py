@@ -77,9 +77,15 @@ class AiResponsePolicyEngine:
         self,
         org_policy: OrgAiResponsePolicy | None,
         collection_override: CollectionAiResponsePolicyOverride | None = None,
+        *,
+        treat_as_active: bool = False,
     ) -> EffectivePolicy:
-        """Merge org policy with optional collection override into a single view."""
-        if org_policy is None or not org_policy.is_active:
+        """Merge org policy with optional collection override into a single view.
+
+        ``treat_as_active`` evaluates an inactive (draft) policy as if it were active, for the
+        admin preview, without changing the policy row.
+        """
+        if org_policy is None or not (org_policy.is_active or treat_as_active):
             return EffectivePolicy(policy_id=None, source="none")
 
         ep = EffectivePolicy(

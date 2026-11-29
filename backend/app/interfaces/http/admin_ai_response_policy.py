@@ -560,7 +560,9 @@ async def preview_policy(
     org_id = _org_id(principal)
     user_id = _user_id(principal)
 
-    # Resolve which policy to test
+    # Resolve which policy to test. A named policy (possibly a draft) is evaluated as if it
+    # were active; the row itself is never modified, so the commit below cannot activate it.
+    treat_as_active = False
     if payload.policy_id:
         policy_uuid = _parse_uuid(payload.policy_id, "AI response policy")
         policy = await _repo.get(db, policy_id=policy_uuid, organization_id=org_id)
@@ -568,8 +570,7 @@ async def preview_policy(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="AI response policy not found"
             )
-        # Temporarily treat it as active for preview purposes
-        policy.is_active = True
+        treat_as_active = True
     else:
         policy = await _repo.get_active(db, organization_id=org_id)
 
@@ -582,7 +583,7 @@ async def preview_policy(
             db, org_policy_id=policy.id, collection_id=collection_uuid
         )
 
-    effective = _engine.resolve(policy, collection_override)
+    effective = _engine.resolve(policy, collection_override, treat_as_active=treat_as_active)
 
     # Phase 1: pre-generation topic check
     pre_result = _engine.evaluate_pre_generation(payload.question, effective)
