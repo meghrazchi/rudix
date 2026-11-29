@@ -318,16 +318,22 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         if _is_folder(item) or _is_deleted(item):
             return None
 
-        resolved_mime = _file_mime_type(item) or mime_type or "application/octet-stream"
+        resolved_mime = (
+            _file_mime_type(item) or (mime_type or "").strip().lower() or "application/octet-stream"
+        )
 
         max_size = _max_file_size_bytes(decrypted_credential)
         size = int(item.get("size") or 0)
         if size and size > max_size:
             return None
 
-        export_mime = (
-            "application/pdf" if resolved_mime not in {"application/pdf"} else resolved_mime
-        )
+        # Everything is ingested as PDF: PDFs are fetched as-is, the other supported formats
+        # are converted by Graph (``?format=pdf``); formats Graph cannot convert are skipped
+        # rather than returned unconverted under a PDF label.
+        if resolved_mime not in _PDF_EXPORT_FORMATS:
+            return None
+        needs_conversion = resolved_mime != "application/pdf"
+        export_mime = "application/pdf"
         if not _type_allowed(
             allowed_types=allowed_types,
             original_mime=resolved_mime,
@@ -337,9 +343,8 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
             return None
         endpoint = f"{_GRAPH_BASE}/drives/{drive_id}/items/{item_id}/content"
         params: dict[str, Any] = {}
-        if export_mime != "application/pdf":
+        if needs_conversion:
             params["format"] = "pdf"
-            export_mime = "application/pdf"
 
         content = await self._download_bytes(
             access_token=access_token,
@@ -349,7 +354,7 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
         if not content:
             return None
 
-        extension = ".pdf" if export_mime == "application/pdf" else ".bin"
+        extension = ".pdf"
         filename = f"{str(item.get('name') or item_id).strip()}{extension}"
         return content, filename, export_mime
 

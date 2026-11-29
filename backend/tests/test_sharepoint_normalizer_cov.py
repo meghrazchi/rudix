@@ -53,15 +53,11 @@ def test_id_and_path_helpers() -> None:
     assert rel({"parentReference": {"path": "/"}}) is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "normalizer.py:53-61 _relative_folder_path: a root-level Graph path '/drives/d/root:' "
-        "has no ':/' separator so the raw path 'drives/d/root:' is returned as folder_path instead of None"
-    ),
-)
 def test_root_level_items_have_no_folder_path() -> None:
     assert mod._relative_folder_path({"parentReference": {"path": "/drives/d/root:"}}) is None
+    assert mod._relative_folder_path({"parentReference": {"path": "/drive/root:"}}) is None
+    assert mod._relative_folder_path({"parentReference": {"path": "/drives/d/root:/"}}) is None
+    assert mod._relative_folder_path({"parentReference": {"path": "/drives/d/root:/Top"}}) == "Top"
 
 
 def test_normalize_file_item_with_permissions_is_restricted() -> None:

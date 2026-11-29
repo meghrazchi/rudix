@@ -416,14 +416,6 @@ async def test_download_skips_unsuitable_items(monkeypatch: pytest.MonkeyPatch) 
     assert content_calls == ["/v1.0/drives/d/items/empty/content"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "adapter.py:328-341 download_file_content: export_mime is forced to application/pdf "
-        "before the 'export_mime != application/pdf' check, so ?format=pdf is never sent and Office files "
-        "are returned unconverted but labelled as PDF"
-    ),
-)
 @pytest.mark.asyncio
 async def test_download_requests_pdf_conversion_for_office_files(
     monkeypatch: pytest.MonkeyPatch,
@@ -444,6 +436,25 @@ async def test_download_requests_pdf_conversion_for_office_files(
     )
     assert out == (b"%PDF-bytes", "r.docx.pdf", PDF)
     assert graph.requests[-1].url.params["format"] == "pdf"
+
+
+@pytest.mark.asyncio
+async def test_download_skips_formats_graph_cannot_convert(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    graph = _install(
+        monkeypatch,
+        {
+            "/drives/d/items/img": _file("img", "photo.png", "image/png"),
+            "/drives/d/items/img/content": httpx.Response(200, content=b"\x89PNG"),
+        },
+    )
+    adapter = MicrosoftSharePointOneDriveConnectorAdapter()
+    out = await adapter.download_file_content(
+        provider_item_id="item:d:img", mime_type=None, decrypted_credential={"access_token": "t"}
+    )
+    assert out is None
+    assert not [r for r in graph.requests if r.url.path.endswith("/content")]
 
 
 @pytest.mark.asyncio
