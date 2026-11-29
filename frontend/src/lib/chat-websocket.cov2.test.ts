@@ -35,7 +35,7 @@ class FakeWebSocket {
 function makeClient() {
   const options = {
     url: "ws://api.test/chat/ws",
-    getAuthParam: async () => ({ name: "ticket", value: "t" }),
+    getAuthParam: async () => ({ name: "ticket" as const, value: "t" }),
     onEvent: vi.fn(),
     onClose: vi.fn(),
     onStateChange: vi.fn(),
