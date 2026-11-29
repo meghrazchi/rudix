@@ -295,10 +295,9 @@ describe("DeleteSessionModal", () => {
     expect(buttons[buttons.length - 1]).toBeDisabled();
   });
 
-  // BUG: DeleteSessionModal.tsx line 85 uses tc("deleting") but the key
-  // chat.page.deleting does not exist in any locale file, so the pending
-  // button renders the raw key instead of "Deleting...".
-  it.fails("labels the pending delete button 'Deleting'", () => {
+  // Regression: DeleteSessionModal uses tc("deleting"); the key
+  // chat.page.deleting was missing, so the raw key was rendered.
+  it("labels the pending delete button 'Deleting'", () => {
     render(
       <DeleteSessionModal
         session={sessionController({

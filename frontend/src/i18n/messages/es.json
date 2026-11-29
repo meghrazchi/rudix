@@ -2850,6 +2850,7 @@
       "untitledSession": "Sesión sin título",
       "deleteConfirmTitle": "¿Eliminar esta sesión?",
       "delete": "Eliminar",
+      "deleting": "Eliminando...",
       "cancel": "Cancelar",
       "sessionTitlePlaceholder": "Título de sesión",
       "save": "Guardar",
@@ -5816,7 +5817,11 @@
       "owner": "Propietario",
       "admin": "Administración",
       "member": "Miembro",
-      "viewer": "Visualizador"
+      "viewer": "Visualizador",
+      "reviewer": "Revisor",
+      "developer": "Desarrollador",
+      "securityAdmin": "Administrador de seguridad",
+      "billingAdmin": "Administrador de facturación"
     },
     "enterpriseRag": "RAG empresarial",
     "skipToMainContent": "Saltar al contenido principal",

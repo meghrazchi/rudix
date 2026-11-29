@@ -2723,6 +2723,7 @@
       "untitledSession": "Untitled session",
       "deleteConfirmTitle": "Delete this session?",
       "delete": "Delete",
+      "deleting": "Deleting...",
       "cancel": "Cancel",
       "sessionTitlePlaceholder": "Session title",
       "save": "Save",
@@ -5689,7 +5690,11 @@
       "owner": "Owner",
       "admin": "Admin",
       "member": "Member",
-      "viewer": "Viewer"
+      "viewer": "Viewer",
+      "reviewer": "Reviewer",
+      "developer": "Developer",
+      "securityAdmin": "Security Admin",
+      "billingAdmin": "Billing Admin"
     },
     "enterpriseRag": "Enterprise RAG",
     "skipToMainContent": "Skip to main content",

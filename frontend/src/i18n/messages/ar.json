@@ -2844,6 +2844,7 @@
       "untitledSession": "جلسة بلا عنوان",
       "deleteConfirmTitle": "حذف هذه الجلسة؟",
       "delete": "حذف",
+      "deleting": "جارٍ الحذف...",
       "cancel": "إلغاء",
       "sessionTitlePlaceholder": "عنوان الجلسة",
       "save": "حفظ",
@@ -5810,7 +5811,11 @@
       "owner": "المالك",
       "admin": "مسؤول",
       "member": "عضو",
-      "viewer": "مشاهد"
+      "viewer": "مشاهد",
+      "reviewer": "مراجع",
+      "developer": "مطوّر",
+      "securityAdmin": "مسؤول الأمان",
+      "billingAdmin": "مسؤول الفوترة"
     },
     "enterpriseRag": "RAG للمؤسسات",
     "skipToMainContent": "التخطي إلى المحتوى الرئيسي",

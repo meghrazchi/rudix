@@ -2848,6 +2848,7 @@
       "untitledSession": "نشست بدون عنوان",
       "deleteConfirmTitle": "این نشست حذف شود؟",
       "delete": "حذف",
+      "deleting": "در حال حذف...",
       "cancel": "لغو",
       "sessionTitlePlaceholder": "عنوان نشست",
       "save": "ذخیره",
@@ -5814,7 +5815,11 @@
       "owner": "مالک",
       "admin": "مدیریت",
       "member": "عضو",
-      "viewer": "مشاهده‌گر"
+      "viewer": "مشاهده‌گر",
+      "reviewer": "بازبین",
+      "developer": "توسعه‌دهنده",
+      "securityAdmin": "مدیر امنیت",
+      "billingAdmin": "مدیر صورتحساب"
     },
     "enterpriseRag": "RAG سازمانی",
     "skipToMainContent": "رفتن به محتوای اصلی",

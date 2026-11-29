@@ -2850,6 +2850,7 @@
       "untitledSession": "Unbenannte Sitzung",
       "deleteConfirmTitle": "Sitzung löschen?",
       "delete": "Löschen",
+      "deleting": "Wird gelöscht...",
       "cancel": "Abbrechen",
       "sessionTitlePlaceholder": "Sitzungstitel",
       "save": "Speichern",
@@ -5816,7 +5817,11 @@
       "owner": "Eigentümer",
       "admin": "Administrator",
       "member": "Mitglied",
-      "viewer": "Betrachter"
+      "viewer": "Betrachter",
+      "reviewer": "Prüfer",
+      "developer": "Entwickler",
+      "securityAdmin": "Sicherheitsadministrator",
+      "billingAdmin": "Abrechnungsadministrator"
     },
     "enterpriseRag": "Enterprise RAG",
     "skipToMainContent": "Zum Hauptinhalt springen",
