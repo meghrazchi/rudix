@@ -6,7 +6,7 @@
 - `Status`: Draft (`1.0.0`). Each 1.0.0 work package writes its upgrade actions in the section
   it owns; the cumulative sections (marked `v100-A3`) were written by A3. Operator steps that
   need staging or production are listed, not done.
-- `Last Updated`: 2026-11-28
+- `Last Updated`: 2026-11-29
 - `Related Docs`: [CHANGELOG.md](./CHANGELOG.md),
   [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md),
   [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
@@ -357,6 +357,29 @@ No migration, setting, or API shape changes. Check these after the upgrade:
 <!-- v100-D2 -->
 - After the upgrade, if you enabled `STATUS_PAGE_PROBES_ENABLED`, check
   `rudix_status_probe_up{dependency}` and that `GET /api/v1/status` still reports `operational`.
+<!-- coverage-round-1 -->
+### Coverage round 1 fixes
+
+No migration, setting, or API shape change ([07_API_DESIGN.md](./07_API_DESIGN.md)
+"Behaviour fixes after 1.0.0 (coverage round 1)"). Check these after the upgrade:
+
+- **Organisation writes.** `PATCH /organization` and `PATCH /organization/settings` now need
+  the owner or admin role; other roles get `403`. An integration that renamed the
+  organisation or toggled analytics with a member's or viewer's token (or an API key of
+  such a user) must use an owner or admin instead. The settings UI already showed these
+  forms to owners and admins only.
+- **Document metadata.** `PUT /documents/{document_id}/metadata` answers `404` for a document
+  outside the caller's organisation, and `POST /admin/metadata/bulk-set` reports such ids as
+  skipped. Scripts that sent bulk updates with unknown ids or ids from another organisation
+  now see them in `errors`.
+- **Sessions.** `GET /auth/session` returns the same `session_id` as login and refresh (it
+  used to return the token's `jti`). Clients that compared it with the login response now
+  match; nothing else changes for tokens issued before the upgrade.
+- **SharePoint and OneDrive.** Office and text files are converted to PDF by Graph on
+  download; files Graph cannot convert (images, archives) are skipped instead of being
+  stored under a PDF label. Expect such files to stop appearing as failed or quarantined
+  uploads.
+
 <!-- v100-A3 cumulative -->
 
 ### Checks after the upgrade (cumulative)
@@ -396,3 +419,4 @@ The version strings were set to `1.0.0` on `develop` on 2026-11-29 with
 - 2026-11-28: skeleton created (`1.0.0`, S1).
 - 2026-11-28: B1 configuration changes and the two migrations.
 - 2026-11-28: A3 cumulative sections: roles, RLS, timeouts, chunk backfill, alias adopt, keys, certificates, images, frontend session, all migrations since 0.1.0 with downgrade notes, checks, tag-time step (R10-06).
+- 2026-11-29: coverage round 1 fixes (role checks on organisation writes, metadata `404`, session id, SharePoint conversion).

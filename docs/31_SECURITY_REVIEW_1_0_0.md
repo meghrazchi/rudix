@@ -5,7 +5,7 @@
 - `Owner`: Rudix maintainers
 - `Status`: Draft (`1.0.0`, R10-04). The B2 and C1 sections are filled and their findings
   listed; the external penetration test is an operator step.
-- `Last Updated`: 2026-11-28
+- `Last Updated`: 2026-11-29
 - `Related Docs`: [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
   [SECURITY.md](./SECURITY.md),
   [29_PUBLIC_API_AND_DEPRECATION_POLICY.md](./29_PUBLIC_API_AND_DEPRECATION_POLICY.md),
@@ -90,6 +90,18 @@ C1 findings (a separate table, so the anchor comments above do not split it):
 | C1-14 | Profile avatars (object storage URLs) | low | open | backend maintainers | 1.1.0 | — |
 | C1-15 | Organisation-configured external MCP servers | info | open | backend maintainers | 1.1.0 | — |
 | C1-16 | Agent approval queue | info | open | backend maintainers | 1.1.0 | — |
+
+<!-- coverage-round-1 findings -->
+
+Coverage round 1 findings (found by the round-1 coverage tests after the B2 and C1 reviews; a
+separate table, so the anchor comments above do not split it):
+
+| ID | Area | Severity | Status | Owner | Target version | Regression test |
+|---|---|---|---|---|---|---|
+| CR1-01 | Authorization: `PATCH /organization` (organisation name and slug) checked authentication only, so any member, including a viewer, could rename the organisation; it now needs the owner or admin role | high | fixed | backend maintainers | Unreleased (after 1.0.0) | `tests/test_org_settings_cov.py` |
+| CR1-02 | Authorization: `PATCH /organization/settings` (the analytics switch) checked authentication only; it now needs the owner or admin role | medium | fixed | backend maintainers | Unreleased (after 1.0.0) | `tests/test_org_settings_cov.py` |
+| CR1-03 | Tenant isolation: document metadata writes (`PUT /documents/{document_id}/metadata`, `POST /admin/metadata/bulk-set`) did not check that the document belongs to the caller's organisation, so rows could be written against unknown or foreign document ids; such documents now get the safe `404` (bulk: skipped, nothing written) | medium | fixed | backend maintainers | Unreleased (after 1.0.0) | `tests/test_admin_metadata_http_cov.py` |
+| CR1-04 | Tenant isolation: the evaluation-run troubleshooting bundle looked the run up by id only, so an administrator who knew another organisation's run id could export its summary; the lookup is now scoped through the run's evaluation set | high | fixed | backend maintainers | Unreleased (after 1.0.0) | `tests/test_troubleshooting_bundle_service_cov.py` |
 
 ## Authentication, MFA, SSO and SCIM (B2)
 
@@ -346,6 +358,29 @@ configuration (settings), not tenant input; `traceparent` goes only to first-par
 since 0.9.0, and pinned requests carry an address host, so they get none. Avatars are
 uploaded, never fetched. Fixed: C1-01 (high) and C1-04.
 
+## Coverage round 1 follow-up
+
+**Scope.** The four security defects among the seventeen that the round-1 coverage tests
+recorded as strict expected failures: role checks on organisation writes, organisation
+scoping of document metadata writes and of the troubleshooting bundle.
+
+**Files read.** `app/interfaces/http/org_settings.py`, `app/auth/dependencies.py`
+(`require_roles`, `require_document_access`), `app/interfaces/http/admin_metadata.py`,
+`app/domains/metadata/services/metadata_service.py`,
+`app/domains/admin/services/troubleshooting_bundle_service.py`,
+`app/domains/evaluations/repositories/evaluations.py`,
+`frontend/src/components/settings/OrganizationSettingsTab.tsx` and its sections.
+
+**Result.** Organisation profile and settings writes use the same `require_roles(owner,
+admin)` dependency as the admin settings routes (standard `403`; the settings UI already
+showed the forms to owners and admins only). Metadata writes look the document up with the
+caller's organisation, as `require_document_access` does, before any row is written; unknown
+and foreign documents get the same `404`. The evaluation-run bundle joins the evaluation set
+and filters on its organisation, as `get_evaluation_run_for_organization` does; a foreign run
+raises the same not-found as an unknown id. Severity: CR1-04 is rated high rather than
+critical because it needs an administrator and a random run id that is never shown to other
+organisations. Fixed: CR1-01 to CR1-04.
+
 ## External penetration test (operator)
 
 Not yet reviewed. An external penetration test is an operator step outside the repository;
@@ -361,3 +396,4 @@ its report is not committed here, and only the findings summary (in the format a
   `signxml` 5.3.0 (`1.0.0`, B2, R10-04).
 - 2026-11-28: B2 package review: findings B2-13 (critical, fixed) and B2-14, B2-15 (medium,
   open) in team administration.
+- 2026-11-29: coverage round 1 follow-up: findings CR1-01 to CR1-04 (fixed).
