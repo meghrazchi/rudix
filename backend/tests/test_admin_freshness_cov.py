@@ -93,10 +93,6 @@ async def test_policies_are_isolated_per_organization(
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    strict=True,
-    reason="admin_freshness.py:170-171 writes explicit null to non-nullable boolean columns",
-)
 async def test_patch_null_boolean_does_not_crash(
     cov_client: AsyncClient, db_session: AsyncSession
 ) -> None:
@@ -105,3 +101,16 @@ async def test_patch_null_boolean_does_not_crash(
     r = await cov_client.patch(URL, headers=headers, json={"auto_exclude_deprecated": None})
     assert r.status_code in (200, 422)
     assert r.json()["auto_exclude_deprecated"] is True
+
+
+@pytest.mark.asyncio
+async def test_first_patch_with_null_boolean_uses_default(
+    cov_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, _, headers = await seed_principal(db_session, OrganizationRole.admin)
+    r = await cov_client.patch(
+        URL, headers=headers, json={"auto_exclude_expired": None, "auto_exclude_deprecated": False}
+    )
+    assert r.status_code == 200
+    assert r.json()["auto_exclude_expired"] is True
+    assert r.json()["auto_exclude_deprecated"] is False
