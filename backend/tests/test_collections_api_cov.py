@@ -169,11 +169,6 @@ async def test_create_get_update_delete_collection_lifecycle(
     assert gone.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="PATCH /collections/{id} raises MissingGreenlet: update() refreshes only 'owner', "
-    "so reading the expired updated_at in _collection_to_detail lazy-loads outside a greenlet",
-)
 @pytest.mark.asyncio
 async def test_update_collection_returns_updated_detail(
     client: AsyncClient, db_session: AsyncSession
@@ -200,6 +195,7 @@ async def test_update_collection_returns_updated_detail(
     assert body["review_status"] == "needs_review"
     assert body["review_owner_id"] == str(reviewer.id)
     assert body["trust_level"] == "gold"
+    assert body["updated_at"]  # regression: reading updated_at used to raise MissingGreenlet
 
 
 @pytest.mark.asyncio

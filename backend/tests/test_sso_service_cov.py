@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import urllib.error
+import zlib
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
@@ -10,9 +12,12 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.sso.services import sso_service as mod
+from app.domains.sso.services.saml_signature import SamlValidationError
+from app.domains.sso.services.saml_validation import MAX_RESPONSE_BYTES, ValidatedAssertion
 from app.domains.sso.services.sso_service import SSOService
 from app.models.org_sso_config import OrgSSOConfig
 from app.models.organization import Organization
+from tests.saml_support import seed_sso_config, signed_b64_for_config
 
 svc = SSOService()
 
@@ -27,23 +32,19 @@ METADATA = """<?xml version="1.0"?>
   </md:IDPSSODescriptor>
 </md:EntityDescriptor>"""
 
-ASSERTION_NS = "urn:oasis:names:tc:SAML:2.0:assertion"
+CERT_PEM = "-----BEGIN CERTIFICATE-----\nMIICERT\n-----END CERTIFICATE-----"
 
 
-def _saml_response(name_id: str, attrs: dict[str, str]) -> str:
-    attr_xml = "".join(
-        f'<saml:Attribute Name="{k}"><saml:AttributeValue>{v}</saml:AttributeValue>'
-        "</saml:Attribute>"
-        for k, v in attrs.items()
+def _assertion(name_id: str, attrs: dict[str, str]) -> ValidatedAssertion:
+    return ValidatedAssertion(
+        name_id=name_id,
+        assertion_id="_a1",
+        issuer="https://idp.example.com",
+        in_response_to=None,
+        not_on_or_after=datetime.now(UTC) + timedelta(minutes=5),
+        signed=True,
+        attributes={key: [value] for key, value in attrs.items()},
     )
-    xml = (
-        f'<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
-        f'xmlns:saml="{ASSERTION_NS}"><saml:Assertion>'
-        f"<saml:Subject><saml:NameID>{name_id}</saml:NameID></saml:Subject>"
-        f"<saml:AttributeStatement>{attr_xml}</saml:AttributeStatement>"
-        "</saml:Assertion></samlp:Response>"
-    )
-    return base64.b64encode(xml.encode()).decode()
 
 
 class _Resp:
@@ -85,7 +86,7 @@ def test_parse_saml_metadata_extracts_fields_and_rejects_bad_xml() -> None:
     assert parsed == {
         "entity_id": "https://idp.example.com/entity",
         "sso_url": "https://idp.example.com/sso",
-        "certificate": "MIICERT",
+        "certificate": CERT_PEM,
     }
     with pytest.raises(ValueError, match="Invalid IdP metadata"):
         mod._parse_saml_metadata(b"<broken")
@@ -117,65 +118,88 @@ def test_fetch_metadata_url_error_mapping(monkeypatch: pytest.MonkeyPatch) -> No
 # ------------------------------------------------------------------ authn + callback
 
 
-def test_build_authn_redirect_url() -> None:
-    cfg = OrgSSOConfig(sp_entity_id="https://sp/e", idp_sso_url="https://idp/sso")
-    url = svc.build_authn_redirect_url(cfg, relay_state="rs 1")
-    parts = urlsplit(url or "")
+def test_build_authn_request_is_deflated_and_correlatable() -> None:
+    url, request_id = mod._build_authn_request(
+        "https://sp/e", "https://idp/sso?tenant=1", "rs 1", acs_url="https://sp/acs?a=1&b=2"
+    )
+    parts = urlsplit(url)
     assert f"{parts.scheme}://{parts.netloc}{parts.path}" == "https://idp/sso"
     query = parse_qs(parts.query)
+    assert query["tenant"] == ["1"]  # an existing query string is kept
     assert query["RelayState"] == ["rs 1"]
-    xml = base64.b64decode(query["SAMLRequest"][0]).decode()
+    xml = zlib.decompress(base64.b64decode(query["SAMLRequest"][0]), wbits=-15).decode()
     assert "<saml:Issuer>https://sp/e</saml:Issuer>" in xml
-    assert 'Destination="https://idp/sso"' in xml
-    assert svc.build_authn_redirect_url(OrgSSOConfig(sp_entity_id="x"), relay_state="r") is None
+    assert f'ID="{request_id}"' in xml and request_id.startswith("_")
+    assert 'AssertionConsumerServiceURL="https://sp/acs?a=1&amp;b=2"' in xml
 
 
-def test_parse_saml_callback_resolves_email_and_display_name() -> None:
-    cfg = OrgSSOConfig(attribute_mapping={"email": "corpMail", "display_name": "fullName"})
-    out = svc.parse_saml_callback(
-        saml_response_b64=_saml_response(
-            "nameid-1", {"corpMail": " Alice@Example.COM ", "fullName": "Alice A"}
-        ),
-        config=cfg,
+@pytest.mark.asyncio
+async def test_start_authn_without_sso_url_returns_none(db_session: AsyncSession) -> None:
+    cfg = OrgSSOConfig(organization_id=uuid4(), sp_entity_id="x", sp_acs_url="y")
+    assert await svc.start_authn(db_session, cfg, relay_state="r") is None
+
+
+def test_resolve_identity_uses_mapping_then_fallbacks() -> None:
+    email, name = mod._resolve_identity(
+        _assertion("nameid-1", {"corpMail": " Alice@Example.COM ", "fullName": "Alice A"}),
+        {"email": "corpMail", "display_name": "fullName"},
     )
-    assert out["email"] == "alice@example.com"
-    assert out["display_name"] == "Alice A" and out["name_id"] == "nameid-1"
-    assert out["attributes"]["corpMail"] == " Alice@Example.COM ".strip()
+    assert (email, name) == ("alice@example.com", "Alice A")
 
-    fallback = svc.parse_saml_callback(
-        saml_response_b64=_saml_response("bob@example.com", {"cn": "Bob"}),
-        config=OrgSSOConfig(attribute_mapping=None),
+    # no email attribute: an email-shaped NameID is used; ``cn`` is a known name attribute
+    assert mod._resolve_identity(_assertion("bob@example.com", {"cn": "Bob"}), {}) == (
+        "bob@example.com",
+        "Bob",
     )
-    assert fallback["email"] == "bob@example.com" and fallback["display_name"] == "Bob"
-
-    default_attr = svc.parse_saml_callback(
-        saml_response_b64=_saml_response("n", {"mail": "c@example.com"}),
-        config=OrgSSOConfig(attribute_mapping={}),
+    # default attribute names, and first/last name when no display name is asserted
+    assert mod._resolve_identity(
+        _assertion("n", {"mail": "c@example.com", "firstName": "C", "lastName": "D"}), {}
+    ) == ("c@example.com", "C D")
+    assert mod._resolve_identity(_assertion("n", {"mail": "c@example.com"}), {}) == (
+        "c@example.com",
+        None,
     )
-    assert default_attr["email"] == "c@example.com" and default_attr["display_name"] is None
+    with pytest.raises(SamlValidationError) as exc:
+        mod._resolve_identity(_assertion("opaque-id", {}), {})
+    assert exc.value.code == "saml_email_missing"
 
 
-def test_parse_saml_callback_rejections() -> None:
-    cfg = OrgSSOConfig(attribute_mapping={})
-    with pytest.raises(ValueError, match="not valid base64"):
-        svc.parse_saml_callback(saml_response_b64="abc", config=cfg)
-    garbage = base64.b64encode(b"<not xml").decode()
-    with pytest.raises(ValueError, match="NameID"):
-        svc.parse_saml_callback(saml_response_b64=garbage, config=cfg)
-    with pytest.raises(ValueError, match="Cannot determine user email"):
-        svc.parse_saml_callback(saml_response_b64=_saml_response("opaque-id", {}), config=cfg)
-
-
-def test_saml_extractors_handle_invalid_xml_and_legacy_namespace() -> None:
-    assert mod._extract_name_id_from_saml_response(b"<bad") is None
-    assert mod._extract_attributes_from_saml_response(b"<bad") == {}
-    legacy = (
-        b'<r xmlns:s="urn:oasis:names:tc:SAML:1.0:assertion"><s:NameID> legacy </s:NameID>'
-        b'<s:Attribute AttributeName="mail"><s:AttributeValue>m@x.test</s:AttributeValue>'
-        b"</s:Attribute></r>"
+@pytest.mark.asyncio
+async def test_validate_callback_accepts_signed_response_with_mapping(
+    db_session: AsyncSession,
+) -> None:
+    org = await _org(db_session)
+    cfg = await seed_sso_config(db_session, org.id)
+    cfg.attribute_mapping = {"email": "corpMail", "display_name": "fullName"}
+    saml_b64 = signed_b64_for_config(
+        cfg,
+        "nameid-1",
+        attributes={"corpMail": ["Alice@Example.COM"], "fullName": ["Alice A"]},
     )
-    assert mod._extract_name_id_from_saml_response(legacy) == "legacy"
-    assert mod._extract_attributes_from_saml_response(legacy) == {"mail": "m@x.test"}
+    identity = await svc.validate_callback(db_session, saml_response_b64=saml_b64, config=cfg)
+    assert identity.email == "alice@example.com" and identity.display_name == "Alice A"
+    assert identity.name_id == "nameid-1"
+    assert identity.signed is True and identity.sp_initiated is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("payload", "code"),
+    [
+        ("abc", "saml_malformed"),
+        ("A" * (MAX_RESPONSE_BYTES * 2 + 1), "saml_too_large"),
+        (base64.b64encode(b"<not xml").decode(), "saml_malformed"),
+        (base64.b64encode(b'<r xmlns="urn:x"/>').decode(), "saml_not_a_response"),
+    ],
+)
+async def test_validate_callback_rejections(
+    db_session: AsyncSession, payload: str, code: str
+) -> None:
+    org = await _org(db_session)
+    cfg = await seed_sso_config(db_session, org.id)
+    with pytest.raises(SamlValidationError) as exc:
+        await svc.validate_callback(db_session, saml_response_b64=payload, config=cfg)
+    assert exc.value.code == code
 
 
 # ------------------------------------------------------------------ test_connection
@@ -291,7 +315,7 @@ async def test_upsert_parses_metadata_and_respects_explicit_values(
     )
     assert cfg.domain == "acme.io" and cfg.enabled is True
     assert cfg.idp_sso_url == "https://idp.example.com/sso"
-    assert cfg.idp_certificate == "MIICERT"
+    assert cfg.idp_certificate == CERT_PEM
     assert cfg.idp_entity_id == "explicit-entity"
     assert cfg.sp_entity_id.endswith(f"/auth/sso/{org.id}/metadata")
     assert cfg.sp_acs_url.endswith(f"/auth/sso/{org.id}/callback")
@@ -304,6 +328,8 @@ async def test_upsert_parses_metadata_and_respects_explicit_values(
     )
     assert updated.id == cfg.id and updated.enabled is False
     assert updated.attribute_mapping == {}
+    # a save without a new certificate keeps the stored one (it is never sent to clients)
+    assert updated.idp_certificate == CERT_PEM
 
 
 @pytest.mark.asyncio

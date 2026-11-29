@@ -97,7 +97,7 @@ async def test_ingestion_defaults_endpoints(
 @pytest.mark.asyncio
 @pytest.mark.xfail(
     strict=True,
-    reason="org_settings.py:77 PATCH /organization has no admin/owner role check",
+    reason="org_settings.py:76 PATCH /organization has no admin/owner role check",
 )
 async def test_viewer_cannot_rename_organization(
     cov_client: AsyncClient, db_session: AsyncSession
@@ -111,7 +111,7 @@ async def test_viewer_cannot_rename_organization(
 @pytest.mark.asyncio
 @pytest.mark.xfail(
     strict=True,
-    reason="org_settings.py:171 PATCH /organization/settings has no admin/owner role check",
+    reason="org_settings.py:177 PATCH /organization/settings has no admin/owner role check",
 )
 async def test_viewer_cannot_change_organization_settings(
     cov_client: AsyncClient, db_session: AsyncSession

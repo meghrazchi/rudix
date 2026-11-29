@@ -7,6 +7,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.egress_guard import EgressBlockedError
 from app.domains.bots.schemas.bots import BotAskResponse
 from app.domains.bots.services import delivery as mod
 from app.domains.bots.services.adapters import BotAskEvent
@@ -185,22 +186,44 @@ async def test_teams_reply_paths(db_session: AsyncSession, monkeypatch: pytest.M
     )
     assert no_token.error_code == "missing_bot_token"
 
-    seen = _transport(monkeypatch, lambda r: httpx.Response(201, json={}))
+    # Teams replies go through the egress guard (https only, checked and pinned address).
+    seen: list[dict[str, Any]] = []
+    blocked = False
+
+    async def _guarded_post(url: str, **kwargs: Any) -> httpx.Response:
+        seen.append({"url": url, **kwargs})
+        if blocked:
+            raise EgressBlockedError("address", "Target address is not allowed")
+        return httpx.Response(201, json={})
+
+    monkeypatch.setattr(mod, "guarded_post", _guarded_post)
     reply = await svc.deliver_response(
         installation=inst,
         event=_event(**event_kw, activity_id="act/1"),
         response=_response(provider="teams"),
     )
     assert reply.delivered is True and reply.target == "conversation.reply"
-    assert seen[0].url.raw_path.decode() == (
-        "/emea/v3/conversations/19%3Aabc%40thread/activities/act%2F1"
+    assert seen[0]["url"] == (
+        "https://smba.test/emea/v3/conversations/19%3Aabc%40thread/activities/act%2F1"
     )
-    assert seen[0].headers["authorization"] == "Bearer teams-token"
+    assert seen[0]["target"] == "teams_reply"
+    assert seen[0]["require_https"] is True
+    assert seen[0]["headers"]["Authorization"] == "Bearer teams-token"
+    assert seen[0]["json"]["type"] == "message"
 
     await svc.deliver_response(
         installation=inst, event=_event(**event_kw), response=_response(provider="teams")
     )
-    assert seen[1].url.raw_path.decode().endswith("/activities")
+    assert seen[1]["url"].endswith("/v3/conversations/19%3Aabc%40thread/activities")
+
+    # A serviceUrl the guard refuses yields a safe result instead of an exception.
+    blocked = True
+    refused = await svc.deliver_response(
+        installation=inst, event=_event(**event_kw), response=_response(provider="teams")
+    )
+    assert refused.delivered is False
+    assert refused.error_code == "delivery_target_blocked"
+    assert refused.status_code is None
 
 
 @pytest.mark.asyncio

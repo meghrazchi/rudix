@@ -236,7 +236,7 @@ async def test_slack_oauth_start_and_callback_validation(
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "bots.py:243-256 the 409 cross-organization check relies on an unscoped lookup; "
+        "bots.py:275-286 the 409 cross-organization check relies on an unscoped lookup; "
         "the tenant filter hides the other org's row so the INSERT hits the unique "
         "constraint and surfaces as an unhandled IntegrityError instead of 409"
     ),

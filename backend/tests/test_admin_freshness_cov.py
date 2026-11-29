@@ -95,7 +95,7 @@ async def test_policies_are_isolated_per_organization(
 @pytest.mark.asyncio
 @pytest.mark.xfail(
     strict=True,
-    reason="admin_freshness.py:148-166 writes explicit null to non-nullable boolean columns",
+    reason="admin_freshness.py:170-171 writes explicit null to non-nullable boolean columns",
 )
 async def test_patch_null_boolean_does_not_crash(
     cov_client: AsyncClient, db_session: AsyncSession

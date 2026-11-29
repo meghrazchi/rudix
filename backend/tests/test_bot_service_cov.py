@@ -14,6 +14,7 @@ from app.domains.bots.services import bot_service as mod
 from app.domains.bots.services import rate_limit as rl
 from app.domains.bots.services.adapters import BotAskEvent
 from app.domains.bots.services.bot_service import BotAskService
+from app.domains.bots.services.channel_scopes import resolve_bot_scope
 from app.domains.bots.services.rate_limit import (
     BotRateLimitExceededError,
     BotRateLimitService,
@@ -274,16 +275,44 @@ async def test_successful_query_uses_installation_default_scope(
     assert seen["payload"].source_scope.mode == "all"
 
 
-def test_default_scope_and_error_helpers() -> None:
-    assert BotAskService._default_source_scope({}) is None
-    scope = BotAskService._default_source_scope({"mode": "all"})
-    assert scope is not None and scope.mode == "all"
+@pytest.mark.asyncio
+async def test_default_scope_and_error_helpers(db_session: AsyncSession) -> None:
+    # Without a channel mapping the installation default applies only when the ask names none.
+    kw: dict[str, Any] = {
+        "organization_id": uuid4(),
+        "config_raw": {},
+        "channel_id": "C1",
+        "requested_document_ids": [],
+    }
+    unscoped = await resolve_bot_scope(db_session, default_scope_raw={}, requested_scope=None, **kw)
+    assert unscoped.source_scope is None and unscoped.scope_mode == "all"
+    assert unscoped.channel_mapped is False
+    default = await resolve_bot_scope(
+        db_session, default_scope_raw={"mode": "all"}, requested_scope=None, **kw
+    )
+    assert default.source_scope is not None and default.source_scope.mode == "all"
+    explicit = SourceScopeRequest(mode="collections", collection_ids=["c1"])
+    chosen = await resolve_bot_scope(
+        db_session, default_scope_raw={"mode": "all"}, requested_scope=explicit, **kw
+    )
+    assert chosen.source_scope is explicit and chosen.scope_mode == "collection"
+
     assert BotAskService._http_error_code(HTTPException(400, detail={"code": " "})) == (
         "bot_query_failed"
     )
+    assert BotAskService._http_error_code(HTTPException(400, detail={"code": "x"})) == "x"
+    assert BotAskService._http_error_code(HTTPException(403)) == "permission_denied"
+    assert BotAskService._http_error_code(HTTPException(404)) == "not_found"
+    assert BotAskService._http_error_code(HTTPException(429)) == "rate_limit_exceeded"
     assert BotAskService._safe_http_error_message(
         HTTPException(403, detail={"message": ""})
     ).startswith("You do not have permission")
+    assert BotAskService._safe_http_error_message(HTTPException(404)).startswith(
+        "The requested Rudix source"
+    )
+    assert BotAskService._safe_http_error_message(HTTPException(500, detail="trace")) == (
+        "Rudix could not answer this request right now."
+    )
 
 
 # ------------------------------------------------------------------ rate limiter

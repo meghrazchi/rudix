@@ -192,8 +192,8 @@ async def test_expired_share_is_not_viewable(client, db_session):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="list/count_active_chat_shares only filter is_revoked, so expired links are listed "
-    "as active and count toward the 10-link cap",
+    reason="chat/repositories/share.py:34,54 list/count_active_chat_shares only filter "
+    "is_revoked, so expired links are listed as active and count toward the 10-link cap",
 )
 @pytest.mark.asyncio
 async def test_expired_share_is_not_listed_as_active(client, db_session):

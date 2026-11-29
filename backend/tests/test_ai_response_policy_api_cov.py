@@ -261,8 +261,9 @@ async def test_member_forbidden_on_all_admin_routes(client, member_h):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="preview_policy sets policy.is_active = True on the managed ORM row; the later "
-    "commit persists it, so previewing a draft policy activates it for the organization",
+    reason="admin_ai_response_policy.py:572 preview_policy sets policy.is_active = True on the "
+    "managed ORM row; the commit at :624 persists it, so previewing a draft policy activates "
+    "it for the organization",
 )
 @pytest.mark.asyncio
 async def test_preview_of_draft_policy_does_not_activate_it(client, admin_h):

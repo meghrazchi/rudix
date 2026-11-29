@@ -1,7 +1,6 @@
 # ruff: noqa: I001
 from tests.cov_http3_support import seed_org, seed_principal  # sets env defaults first
 
-import base64
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
@@ -16,8 +15,8 @@ from app.auth.token_codec import create_app_refresh_token
 from app.clients import redis_client as redis_module
 from app.core.config import AuthProvider, RateLimitRedisFailureMode, settings
 from app.interfaces.http import auth as auth_module
+from app.interfaces.http import auth_common
 from app.models.enums import OrganizationRole
-from app.models.org_sso_config import OrgSSOConfig
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.usage import AuditLog
@@ -360,132 +359,12 @@ async def test_auth_rate_limit_modes(
         return SimpleNamespace(allowed=False, retry_after_seconds=17)
 
     monkeypatch.setattr(redis_module, "redis_client", object())
-    monkeypatch.setattr(auth_module.sliding_window, "check", _deny)
+    monkeypatch.setattr(auth_common.sliding_window, "check", _deny)
     r = await cov_client.post("/api/v1/auth/login", json={"email": "a@b.co", "password": "x"})
     assert r.status_code == 429
     assert r.headers["retry-after"] == "17"
     assert r.json()["detail"]["code"] == "rate_limit_exceeded"
     assert calls and "auth:login:a@b.co" in calls[0]
-
-
-# ----------------------------- SSO -------------------------------------------
-
-
-def _saml_b64(email: str, display: str | None = None) -> str:
-    attr = ""
-    if display:
-        attr = (
-            '<saml:AttributeStatement><saml:Attribute Name="displayName">'
-            f"<saml:AttributeValue>{display}</saml:AttributeValue>"
-            "</saml:Attribute></saml:AttributeStatement>"
-        )
-    xml = (
-        '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
-        '<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">'
-        f"<saml:Subject><saml:NameID>{email}</saml:NameID></saml:Subject>{attr}"
-        "</saml:Assertion></samlp:Response>"
-    )
-    return base64.b64encode(xml.encode()).decode()
-
-
-async def _sso_config(
-    db: AsyncSession, org: Organization, *, sso_url: str | None = "https://idp.example.com/sso"
-) -> None:
-    db.add(
-        OrgSSOConfig(
-            organization_id=org.id,
-            sso_type="saml",
-            domain="cov-sso.example.com",
-            enabled=True,
-            idp_sso_url=sso_url,
-            idp_entity_id="https://idp.example.com",
-            sp_entity_id=f"https://localhost/auth/sso/{org.id}/metadata",
-            sp_acs_url=f"http://localhost:8000/api/v1/auth/sso/{org.id}/callback",
-        )
-    )
-    await db.commit()
-
-
-@pytest.mark.asyncio
-async def test_sso_discover_without_valid_domain_and_disabled_config(
-    cov_client: AsyncClient, db_session: AsyncSession
-) -> None:
-    r = await cov_client.post("/api/v1/auth/sso/discover", json={"email": "nodomain@"})
-    assert r.status_code in (200, 422)
-    if r.status_code == 200:
-        assert r.json()["sso_enabled"] is False
-        assert r.json()["domain"] is None
-
-
-@pytest.mark.asyncio
-async def test_sso_initiate_incomplete_config_returns_503(
-    cov_client: AsyncClient, db_session: AsyncSession
-) -> None:
-    org = await seed_org(db_session)
-    await _sso_config(db_session, org, sso_url=None)
-    r = await cov_client.get(f"/api/v1/auth/sso/{org.id}/initiate", follow_redirects=False)
-    assert r.status_code == 503
-    assert "IdP SSO URL is missing" in r.json()["detail"]
-
-
-@pytest.mark.asyncio
-async def test_sso_callback_json_client_relay_state_and_failures(
-    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(settings, "app_auth_auto_provision_users", True)
-    org = await seed_org(db_session)
-    await _sso_config(db_session, org)
-    email = f"sso-{uuid4().hex[:6]}@cov-sso.example.com"
-    relay = base64.urlsafe_b64encode(f"org={org.id}&next=/documents".encode()).decode()
-
-    # API (JSON) clients receive the session payload instead of a redirect
-    r = await cov_client.post(
-        f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64(email, "Sso Person"), "RelayState": relay},
-        headers={"Accept": "application/json"},
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["email"] == email
-    assert r.json()["role"] == "member"
-    user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
-    assert user.display_name == "Sso Person"
-
-    # Browser POST is redirected to the frontend with the decoded next path
-    r = await cov_client.post(
-        f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64(email), "RelayState": relay},
-        follow_redirects=False,
-    )
-    assert r.status_code == 302
-    assert "next=%2Fdocuments" in r.headers["location"]
-    assert "organization_name=" in r.headers["location"]
-
-    # undecodable RelayState falls back to /dashboard
-    r = await cov_client.post(
-        f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64(email), "RelayState": "%%%not-base64"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 302
-    assert "next=%2Fdashboard" in r.headers["location"]
-
-    # unknown user + auto provisioning disabled
-    monkeypatch.setattr(settings, "app_auth_auto_provision_users", False)
-    r = await cov_client.post(
-        f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": _saml_b64("ghost@cov-sso.example.com")},
-    )
-    assert r.status_code == 403
-    assert "auto-provisioning is disabled" in r.json()["detail"]
-
-    # bad assertion is audited and rejected
-    r = await cov_client.post(
-        f"/api/v1/auth/sso/{org.id}/callback",
-        data={"SAMLResponse": base64.b64encode(b"<x/>").decode()},
-    )
-    assert r.status_code == 400
-    assert r.json()["detail"].startswith("Invalid SAML response")
-    assert "auth.sso.callback.failed" in await _audit_actions(db_session)
 
 
 def test_pure_helpers_cover_edge_inputs() -> None:
@@ -494,9 +373,6 @@ def test_pure_helpers_cover_edge_inputs() -> None:
     assert auth_module._display_name_from_email("ann_lee@x.com") == "Ann Lee"
     assert auth_module._workspace_slug_from_email("@x.com").startswith("workspace-")
     assert auth_module._workspace_slug_from_email("A.b@x.com").startswith("a-b-")
-    assert auth_module._domain_from_email("x@Y.COM") == "y.com"
-    assert auth_module._domain_from_email("x@") is None
-    assert auth_module._domain_from_email("nodomain") is None
     assert auth_module._organization_uuid_from_claim({"org_id": "nope"}) is None
     assert auth_module._organization_uuid_from_claim({"org_id": 5}) is None
     assert auth_module._session_id_from_claims({"jti": "  "}) is None
@@ -506,7 +382,10 @@ def test_pure_helpers_cover_edge_inputs() -> None:
 @pytest.mark.asyncio
 @pytest.mark.xfail(
     strict=True,
-    reason="auth.py:949 reports the access-token jti as session_id instead of the session claim",
+    reason=(
+        "auth.py:102 _session_id_from_claims reads the access-token jti, so GET /auth/session"
+        " (auth.py:890) reports the jti instead of the session_id claim"
+    ),
 )
 async def test_current_session_reports_login_session_id(
     cov_client: AsyncClient, db_session: AsyncSession

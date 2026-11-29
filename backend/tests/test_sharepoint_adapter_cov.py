@@ -419,8 +419,8 @@ async def test_download_skips_unsuitable_items(monkeypatch: pytest.MonkeyPatch) 
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "adapter.py download_file_content: export_mime is forced to application/pdf before the "
-        "'export_mime != application/pdf' check, so ?format=pdf is never sent and Office files "
+        "adapter.py:328-341 download_file_content: export_mime is forced to application/pdf "
+        "before the 'export_mime != application/pdf' check, so ?format=pdf is never sent and Office files "
         "are returned unconverted but labelled as PDF"
     ),
 )

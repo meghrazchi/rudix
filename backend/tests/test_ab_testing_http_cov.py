@@ -43,8 +43,9 @@ async def _create(client, admin_h, db, org, admin_user, name="Exp"):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="create_ab_experiment serialises exp.variants after refresh, which lazy-loads "
-    "in async context (MissingGreenlet) -> 500",
+    reason="ab_testing.py:201 create_ab_experiment serialises exp.variants after refresh "
+    "(_experiment_to_response, ab_testing.py:129), which lazy-loads in async context "
+    "(MissingGreenlet) -> 500",
     raises=Exception,
 )
 @pytest.mark.asyncio
@@ -85,8 +86,9 @@ async def _start_run_via_repo(db, org, experiment_id: str, *, stubs: bool = True
 
 @pytest.mark.xfail(
     strict=True,
-    reason="start_experiment_run serialises run.variant_runs after refresh, which lazy-loads "
-    "in async context (MissingGreenlet) after state was already committed -> 500",
+    reason="ab_testing.py:516 start_experiment_run serialises run.variant_runs after refresh "
+    "(_run_to_response, ab_testing.py:134), which lazy-loads in async context "
+    "(MissingGreenlet) after state was already committed -> 500",
     raises=Exception,
 )
 @pytest.mark.asyncio
@@ -267,8 +269,9 @@ async def test_remove_variant_ok(client, admin_h, db, org, admin_user):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="get_experiment_run eager-loads variant_runs but not variant_run.variant; "
-    "_run_to_response then lazy-loads vr.variant (MissingGreenlet) -> 500",
+    reason="get_experiment_run eager-loads variant_runs but not variant_run.variant "
+    "(ab_testing repository get_experiment_run); _run_to_response (ab_testing.py:137) then "
+    "lazy-loads vr.variant (MissingGreenlet) -> 500",
     raises=Exception,
 )
 @pytest.mark.asyncio

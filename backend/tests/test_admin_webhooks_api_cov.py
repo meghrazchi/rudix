@@ -10,6 +10,7 @@ import pytest
 
 import tests.cov_http_helpers  # noqa: F401  (sets required env before app imports)
 from app.auth.token_codec import create_app_access_token
+from app.core.egress_guard import EgressBlockedError
 from app.domains.webhooks.repositories.webhooks import WebhooksRepository
 from app.interfaces.http import admin_webhooks
 from app.models.enums import OrganizationRole
@@ -27,24 +28,25 @@ async def _admin(db):
     return user, org, base._auth_headers(token=token, organization_id=str(org.id))
 
 
-class _FakeAsyncClient:
-    """Stand-in for httpx.AsyncClient used by the webhook test-ping endpoint."""
+class _FakeGuardedPost:
+    """Stand-in for the egress-guarded POST used by the webhook test-ping endpoint."""
 
     behaviour: ClassVar[object] = httpx.Response(200, text="ok")
     calls: ClassVar[list[dict]] = []
 
-    def __init__(self, **kwargs: object) -> None:
-        self.kwargs = kwargs
-
-    async def __aenter__(self) -> _FakeAsyncClient:
-        return self
-
-    async def __aexit__(self, *exc: object) -> None:
-        return None
-
-    async def post(self, url: str, content: bytes, headers: dict) -> httpx.Response:
-        type(self).calls.append({"url": url, "content": content, "headers": headers})
-        outcome = type(self).behaviour
+    @classmethod
+    async def post(
+        cls,
+        url: str,
+        *,
+        target: str,
+        timeout: float,
+        content: bytes | None = None,
+        headers: dict | None = None,
+        **_: object,
+    ) -> httpx.Response:
+        cls.calls.append({"url": url, "target": target, "content": content, "headers": headers})
+        outcome = cls.behaviour
         if isinstance(outcome, BaseException):
             raise outcome
         assert isinstance(outcome, httpx.Response)
@@ -53,10 +55,10 @@ class _FakeAsyncClient:
 
 @pytest.fixture
 def fake_http(monkeypatch):
-    _FakeAsyncClient.calls = []
-    _FakeAsyncClient.behaviour = httpx.Response(200, text="ok")
-    monkeypatch.setattr(admin_webhooks.httpx, "AsyncClient", _FakeAsyncClient)
-    return _FakeAsyncClient
+    _FakeGuardedPost.calls = []
+    _FakeGuardedPost.behaviour = httpx.Response(200, text="ok")
+    monkeypatch.setattr(admin_webhooks, "guarded_post", _FakeGuardedPost.post)
+    return _FakeGuardedPost
 
 
 @pytest.mark.asyncio
@@ -75,6 +77,7 @@ async def test_webhook_test_ping_outcomes(admin_client, db_session, fake_http):
     assert item["event_type"] == "webhook.test"
     sent = fake_http.calls[-1]
     assert sent["url"] == "https://example.com/h"
+    assert sent["target"] == "webhook"
     assert sent["headers"]["X-Rudix-Event"] == "webhook.test"
     assert sent["headers"]["X-Rudix-Webhook-ID"] == str(webhook.id)
     assert b'"event":"webhook.test"' in sent["content"]
@@ -95,9 +98,17 @@ async def test_webhook_test_ping_outcomes(admin_client, db_session, fake_http):
     assert msg == "Delivery error: RuntimeError"
     assert "secret internals" not in broken.text
 
+    # The egress guard refusing the receiver address is recorded as a failed delivery.
+    fake_http.behaviour = EgressBlockedError("address", "Target address is not allowed")
+    blocked = await admin_client.post(url, headers=headers)
+    blocked_item = blocked.json()["items"][0]
+    assert blocked_item["status"] == "failed"
+    assert blocked_item["http_status_code"] is None
+    assert blocked_item["error_message"] == "Delivery blocked: Target address is not allowed"
+
     history = await admin_client.get(f"{BASE}/{webhook.id}/deliveries", headers=headers)
     assert history.status_code == 200
-    assert len(history.json()["items"]) == 4
+    assert len(history.json()["items"]) == 5
 
 
 @pytest.mark.asyncio

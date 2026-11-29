@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.scim.services.scim_filters import ScimFilter
 from app.domains.scim.services.scim_service import SCIMService, _hash_token
 from app.models.enums import OrganizationRole
 from app.models.org_scim_config import OrgSCIMConfig
@@ -78,7 +79,9 @@ async def test_provision_creates_user_member_and_counts(db_session: AsyncSession
     )
     assert user.email == "new.user@example.com"
     assert user.provisioned_by == "scim" and user.scim_external_id == "ext-1"
-    assert user.external_auth_id == f"scim:{org.id}:ext-1"
+    # the auth subject is an opaque per-org id, not the IdP-controlled externalId
+    assert user.external_auth_id.startswith(f"scim:{org.id}:")
+    assert "ext-1" not in user.external_auth_id
     assert config.provisioned_count == 1 and config.last_sync_at is not None
     member = (
         await db_session.execute(
@@ -91,6 +94,15 @@ async def test_provision_creates_user_member_and_counts(db_session: AsyncSession
         db_session, scim_external_id="ext-1", organization_id=org.id
     )
     assert by_scim is not None and by_scim.id == user.id
+    # the SCIM ``id`` is the Rudix user id; older links resolved by externalId still work
+    by_id = await svc.get_user(db_session, scim_id=str(user.id), organization_id=org.id)
+    assert by_id is not None and by_id.id == user.id
+    legacy = await svc.get_user(db_session, scim_id="ext-1", organization_id=org.id)
+    assert legacy is not None and legacy.id == user.id
+    other_org = await _org(db_session)
+    assert (
+        await svc.get_user(db_session, scim_id=str(user.id), organization_id=other_org.id) is None
+    )
     by_email = await svc.get_user_by_email(
         db_session, email="NEW.user@example.com", organization_id=str(org.id)
     )
@@ -171,12 +183,29 @@ async def test_update_and_deprovision_adjust_counters_and_membership(
 @pytest.mark.asyncio
 async def test_list_users_is_org_scoped_filtered_and_paginated(db_session: AsyncSession) -> None:
     org_a, org_b = await _org(db_session), await _org(db_session)
-    for i in range(3):
-        db_session.add(
-            User(organization_id=org_a.id, external_auth_id=f"a{i}", email=f"a{i}@x.test")
+
+    async def _member(org: Organization, name: str, *, member: bool = True) -> User:
+        user = User(
+            organization_id=org.id,
+            external_auth_id=name,
+            email=f"{name}@x.test",
+            scim_external_id=f"ext-{name}",
         )
-    db_session.add(User(organization_id=org_b.id, external_auth_id="b0", email="b0@x.test"))
-    await db_session.flush()
+        db_session.add(user)
+        await db_session.flush()
+        if member:
+            db_session.add(
+                OrganizationMember(
+                    organization_id=org.id, user_id=user.id, role=OrganizationRole.member.value
+                )
+            )
+            await db_session.flush()
+        return user
+
+    for i in range(3):
+        await _member(org_a, f"a{i}")
+    await _member(org_a, "a-left", member=False)  # no membership: not listed
+    await _member(org_b, "b0")
 
     users, total = await svc.list_users(db_session, organization_id=org_a.id)
     assert total == 3 and {u.email for u in users} == {"a0@x.test", "a1@x.test", "a2@x.test"}
@@ -184,12 +213,23 @@ async def test_list_users_is_org_scoped_filtered_and_paginated(db_session: Async
         db_session, organization_id=org_a.id, count=1, start_index=2
     )
     assert total == 3 and len(users) == 1
+    users, total = await svc.list_users(db_session, organization_id=org_a.id, count=0)
+    assert users == [] and total == 3
+    # ``total`` counts the filter's matches, not the whole organization
     users, total = await svc.list_users(
         db_session, organization_id=org_a.id, filter_email="  A1@x.test "
     )
-    assert [u.email for u in users] == ["a1@x.test"] and total == 3
-    users, _ = await svc.list_users(db_session, organization_id=org_a.id, filter_email="b0@x.test")
-    assert users == []
+    assert [u.email for u in users] == ["a1@x.test"] and total == 1
+    users, total = await svc.list_users(
+        db_session,
+        organization_id=org_a.id,
+        scim_filter=ScimFilter(attribute="externalId", value="ext-a2"),
+    )
+    assert [u.email for u in users] == ["a2@x.test"] and total == 1
+    users, total = await svc.list_users(
+        db_session, organization_id=org_a.id, filter_email="b0@x.test"
+    )
+    assert users == [] and total == 0
 
 
 def test_authenticate_scim_request_header_parsing() -> None:

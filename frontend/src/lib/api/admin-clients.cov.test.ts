@@ -342,8 +342,13 @@ describe("incidents client", () => {
     );
     await incidents.getIncident("i1");
     expect(lastCall()[0]).toBe("/admin/incidents/i1");
-    await incidents.createIncident({ title: "t" });
-    expect(lastCall()[1]).toEqual({ method: "POST", json: { title: "t" } });
+    const incident = {
+      title: "t",
+      severity: "high" as const,
+      is_public: false,
+    };
+    await incidents.createIncident(incident);
+    expect(lastCall()[1]).toEqual({ method: "POST", json: incident });
     await incidents.updateIncident("i1", { status: "resolved" });
     expect(lastCall()[1].method).toBe("PATCH");
     await incidents.addIncidentNote("i1", { note: "n" });

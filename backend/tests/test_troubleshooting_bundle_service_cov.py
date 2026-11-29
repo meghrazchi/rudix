@@ -406,7 +406,11 @@ async def test_unknown_source_type_rejected(db_session: AsyncSession) -> None:
         await _build(db_session, "nope", uuid4())
 
 
-@pytest.mark.xfail(strict=True, reason="evaluation run lookup ignores organization_id")
+@pytest.mark.xfail(
+    strict=True,
+    reason="troubleshooting_bundle_service.py:491-495 _build_evaluation_run looks the run up "
+    "by id only and ignores organization_id",
+)
 @pytest.mark.asyncio
 async def test_evaluation_run_bundle_is_organization_scoped(db_session: AsyncSession) -> None:
     run = await _seed_eval(db_session, "completed", [True])

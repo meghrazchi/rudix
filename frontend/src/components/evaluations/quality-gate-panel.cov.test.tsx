@@ -131,13 +131,13 @@ describe("QualityGatePanel", () => {
 
     expect(await screen.findByText("Configured thresholds")).toBeVisible();
     expect(
-      screen.getByText(/^retrieval hit rate min:/).closest("li"),
-    ).toHaveTextContent("retrieval hit rate min: 80.0%");
+      screen.getByText(/^Retrieval hit rate min:/).closest("li"),
+    ).toHaveTextContent("Retrieval hit rate min: 80.0%");
     expect(
-      screen.getByText(/^latency ms p95 max:/).closest("li"),
-    ).toHaveTextContent("latency ms p95 max: 1500 ms");
+      screen.getByText(/^Latency p95 max \(ms\):/).closest("li"),
+    ).toHaveTextContent("Latency p95 max (ms): 1500 ms");
     expect(
-      screen.getByText(/^cost usd per question max:/).closest("li"),
+      screen.getByText(/^Cost per question max \(USD\):/).closest("li"),
     ).toHaveTextContent("$0.0123");
     expect(screen.queryByText(/faithfulness score min/)).toBeNull();
 

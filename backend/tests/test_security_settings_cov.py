@@ -1,13 +1,16 @@
 # ruff: noqa: I001
 from tests.cov_http3_support import seed_org, seed_principal, seed_user
 
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.passwords import PasswordHashConfig, build_password_hasher, hash_password
+from app.auth.session_repository import AuthSessionRepository
 from app.interfaces.http import security_settings as sec
 from app.models.enums import OrganizationRole
 from app.models.governance import OrganizationGovernancePolicy
@@ -36,20 +39,52 @@ def test_parse_device_and_audit_summary() -> None:
     assert sec._audit_summary("x.frobnicate", "thing") == "Thing frobnicate"
 
 
+async def _audit_actions(db: AsyncSession) -> list[str]:
+    return list((await db.execute(select(AuditLog.action))).scalars().all())
+
+
 @pytest.mark.asyncio
 async def test_sessions_endpoints(cov_client: AsyncClient, db_session: AsyncSession) -> None:
-    user, _, headers = await seed_principal(db_session, OrganizationRole.member)
-    r = await cov_client.get(f"{BASE}/sessions", headers={**headers, "User-Agent": "Chrome on Mac"})
+    user, org, headers = await seed_principal(db_session, OrganizationRole.member)
+    # The bearer token is not backed by a refresh-session row: nothing is listed yet.
+    r = await cov_client.get(f"{BASE}/sessions", headers=headers)
     assert r.status_code == 200
-    item = r.json()["items"][0]
-    assert item["id"] == str(user.id)
-    assert item["is_current"] is True
-    assert item["device"] == "Chrome on macOS"
+    assert r.json() == {"items": []}
 
+    other_session = uuid4()
+    await AuthSessionRepository().create_session(
+        db_session,
+        organization_id=org.id,
+        user_id=user.id,
+        session_id=other_session,
+        refresh_token_hash="h" * 64,
+        refresh_token_jti=uuid4().hex,
+        device_name=None,
+        user_agent="Chrome on Mac",
+        ip_address="203.0.113.7",
+        expires_at=datetime.now(UTC) + timedelta(days=1),
+    )
+    await db_session.commit()
+    r = await cov_client.get(f"{BASE}/sessions", headers=headers)
+    assert r.status_code == 200
+    [item] = r.json()["items"]
+    assert item["id"] == str(other_session)
+    assert item["is_current"] is False
+    assert item["device"] == "Chrome on macOS"
+    assert item["ip_address"] == "203.0.113.7"
+
+    # the legacy "session id == user id" form still refuses to revoke the current session
     r = await cov_client.delete(f"{BASE}/sessions/{user.id}", headers=headers)
     assert r.status_code == 409
     r = await cov_client.delete(f"{BASE}/sessions/{uuid4()}", headers=headers)
     assert r.status_code == 404
+    r = await cov_client.delete(f"{BASE}/sessions/not-a-uuid", headers=headers)
+    assert r.status_code == 404
+    r = await cov_client.delete(f"{BASE}/sessions/{other_session}", headers=headers)
+    assert r.status_code == 204
+    assert (await cov_client.get(f"{BASE}/sessions", headers=headers)).json() == {"items": []}
+    assert "auth.session.revoked" in await _audit_actions(db_session)
+
     r = await cov_client.post(f"{BASE}/sessions/revoke-all", headers=headers)
     assert r.json() == {"revoked_count": 0}
     assert (await cov_client.get(f"{BASE}/sessions")).status_code == 401
@@ -68,6 +103,8 @@ async def test_login_policy_reflects_and_toggles_sso(
         "sso_required": False,
         "invite_only": False,
         "mfa_required": False,
+        "mfa_grace_period_days": 7,
+        "mfa_required_since": None,
     }
 
     db_session.add(
@@ -220,10 +257,7 @@ async def test_change_password_validation_and_success(
     assert user.password_changed_at is not None
     assert sec.verify_password("newpass123", user.hashed_password, sec._password_hasher)
     assert not sec.verify_password("old-password-1", user.hashed_password, sec._password_hasher)
-    from sqlalchemy import select
-
-    actions = (await db_session.execute(select(AuditLog.action))).scalars().all()
-    assert "user.password.changed" in actions
+    assert "user.password.changed" in await _audit_actions(db_session)
 
 
 @pytest.mark.asyncio

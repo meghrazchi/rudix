@@ -21,6 +21,8 @@ const POLICY: GovernancePolicyState = {
     max_tool_input_bytes: 1,
     max_tool_output_bytes: 1,
     max_tool_retry_attempts: 1,
+    max_total_tokens: null,
+    max_total_cost_usd: null,
   },
   external_mcp_servers: [
     {
@@ -29,6 +31,7 @@ const POLICY: GovernancePolicyState = {
       transport: "streamable_http",
       base_url: "https://old.example.com",
       auth_type: "none",
+      auth_header_name: null,
       auth_secret_ref: null,
       allow_tools: ["x", "y"],
       read_only_tools: [],
@@ -45,6 +48,7 @@ const POLICY: GovernancePolicyState = {
     admin_only_model_selection: true,
     retention_warning_acknowledged: false,
   },
+  audit_log_retention_days: null,
 };
 
 const TOOLS: GovernancePolicyResponse["tool_catalog"] = [

@@ -15,7 +15,8 @@ from app.domains.billing.schemas.billing import (
     BillingPlanStatus,
     InvoiceStatus,
 )
-from app.domains.billing.services import billing_service as mod
+from app.domains.billing.services import billing_service
+from app.domains.billing.services import usage_billing as mod
 from app.domains.billing.services.billing_service import BillingService
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.quota.repositories.quota_repository import QuotaRepository
@@ -71,6 +72,13 @@ def test_payment_summary_is_always_masked() -> None:
     assert mod._masked_payment_summary(None) == managed
     assert mod._masked_payment_summary("   ") == managed
     assert mod._masked_payment_summary(" Visa **** 4242 ") == "Visa **** 4242"
+
+
+def test_provider_amount_and_status_helpers() -> None:
+    assert billing_service.minor_to_major(1999, "usd") == 19.99
+    assert billing_service.minor_to_major(1999, "JPY") == 1999.0
+    assert billing_service._invoice_status("paid") == InvoiceStatus.paid
+    assert billing_service._invoice_status("something-new") == InvoiceStatus.open
 
 
 def test_sanitize_contact_payload_drops_unknown_and_non_string_fields() -> None:

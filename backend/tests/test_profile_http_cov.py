@@ -33,6 +33,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 from app.auth.factory import get_auth_provider
 from app.auth.token_codec import create_app_access_token
 from app.core.config import AuthProvider, settings
+from app.core.error_codes import OBJECT_STORAGE_UNAVAILABLE, OBJECT_STORAGE_UNAVAILABLE_MESSAGE
 from app.db.session import get_db_session
 from app.interfaces.http import profile as profile_http
 from app.main import app
@@ -265,7 +266,7 @@ async def test_avatar_upload_validation(
 
 
 @pytest.mark.asyncio
-async def test_avatar_upload_without_object_storage_is_not_implemented(
+async def test_avatar_upload_without_object_storage_is_unavailable(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(profile_http, "get_minio_client", lambda **_: None)
@@ -273,8 +274,13 @@ async def test_avatar_upload_without_object_storage_is_not_implemented(
     response = await client.post(
         "/api/v1/me/avatar", files={"file": ("a.png", PNG, "image/png")}, headers=_h(user, org)
     )
-    assert response.status_code == 501
-    assert "Object storage is not configured" in response.json()["detail"]
+    assert response.status_code == 503
+    assert response.json()["detail"] == {
+        "code": OBJECT_STORAGE_UNAVAILABLE,
+        "message": OBJECT_STORAGE_UNAVAILABLE_MESSAGE,
+    }
+    refreshed = await db_session.get(User, user.id)
+    assert refreshed is not None and refreshed.avatar_url is None
 
 
 @pytest.mark.asyncio

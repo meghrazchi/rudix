@@ -66,18 +66,19 @@ def _msg(command: str, **extra: Any) -> str:
 def _ws_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "feature_chat_websocket_enabled", True)
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
+    monkeypatch.setattr(settings, "ws_chat_connection_limit_backend", "memory")
     monkeypatch.setattr(chat_api, "_ws_connection_counts", {})
 
 
 def _auth(monkeypatch: pytest.MonkeyPatch, principal: AuthenticatedPrincipal | None, **kw: Any):
     async def fake_auth(**_: Any) -> WsAuthResult:
-        return WsAuthResult(principal=principal, method="query_token" if principal else None, **kw)
+        return WsAuthResult(principal=principal, method="ticket" if principal else None, **kw)
 
     monkeypatch.setattr(chat_api, "authenticate_ws_handshake", fake_auth)
 
 
 async def _connect(ws: _FakeWebSocket) -> None:
-    await chat_api.chat_websocket(ws, token="tok")  # type: ignore[arg-type]
+    await chat_api.chat_websocket(ws, ticket="tkt")  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
@@ -144,8 +145,8 @@ async def test_invalid_and_noop_commands(monkeypatch) -> None:
     # sequences are strictly increasing across the connection
     seqs = [e["sequence"] for e in ws.sent]
     assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
-    # the connection slot is released on disconnect
-    assert chat_api._ws_connection_counts["ws-user"] == 0
+    # the connection slot is released on disconnect (the counter entry is dropped at zero)
+    assert "ws-user" not in chat_api._ws_connection_counts
 
 
 @pytest.mark.asyncio
@@ -171,7 +172,7 @@ async def test_second_start_while_running_is_rejected_and_cancel_works(monkeypat
     assert started == [{"question": "first"}]
     assert ws.error_codes() == ["already_running", "already_running"]
     assert "chat.cancelled" in ws.events()
-    assert chat_api._ws_connection_counts["ws-user"] == 0
+    assert "ws-user" not in chat_api._ws_connection_counts
 
 
 @pytest.mark.asyncio
@@ -181,4 +182,4 @@ async def test_idle_timeout_ends_the_connection(monkeypatch) -> None:
     ws = _FakeWebSocket([], linger=5)
     await asyncio.wait_for(_connect(ws), timeout=3)
     assert ws.events() == ["connection.ready"]
-    assert chat_api._ws_connection_counts["ws-user"] == 0
+    assert "ws-user" not in chat_api._ws_connection_counts

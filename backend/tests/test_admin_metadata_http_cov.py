@@ -244,8 +244,9 @@ async def test_bulk_set_skips_malformed_document_ids_and_reports_them(
 
 @pytest.mark.xfail(
     strict=True,
-    reason="metadata_service.validate_and_save_document_values never checks that the document "
-    "exists in the caller's organization, so metadata is written for unknown/foreign documents",
+    reason="metadata_service.py:97 validate_and_save_document_values never checks that the "
+    "document exists in the caller's organization, so metadata is written for unknown/foreign "
+    "documents",
 )
 @pytest.mark.asyncio
 async def test_bulk_set_skips_documents_outside_the_organization(
