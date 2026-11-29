@@ -67,6 +67,8 @@ _ORG_HELPERS = [
     ("admin_org_memory", "_org_id"),
     ("admin_access_debugger", "_org_id"),
     ("bots", "_organization_id"),
+    ("evaluation_sets", "_organization_id_from_principal"),
+    ("evaluations", "_organization_id_from_principal"),
     ("admin_freshness", "_org_id"),
     ("analytics", "_organization_id_from_principal"),
     ("feature_flags", "_org_id"),
@@ -88,6 +90,7 @@ _USER_STRICT = [
     ("admin_org_memory", "_user_id"),
     ("admin_access_debugger", "_actor_id"),
     ("bots", "_user_id"),
+    ("evaluation_sets", "_user_id_from_principal"),
 ]
 
 # helpers that tolerate a missing or malformed user id by returning None
@@ -107,6 +110,7 @@ _PARSE_UUID = [
 ]
 
 _REQUEST_ID = [
+    "evaluation_sets",
     "admin_agent_policy",
     "admin_api_keys",
     "admin_conflicts",
@@ -183,7 +187,8 @@ def test_graph_org_helper_rejects_missing_and_malformed_organization() -> None:
 
 @pytest.mark.parametrize("module", _REQUEST_ID)
 def test_request_id_helper_prefers_state_then_header(module: str) -> None:
-    helper = _fn(module, "_request_id")
+    mod = importlib.import_module(f"app.interfaces.http.{module}")
+    helper = getattr(mod, "_request_id", None) or mod._request_id_from_request
     assert helper(_request(state_rid="rid-state", header="rid-header")) == "rid-state"
     assert helper(_request(state_rid="   ", header="rid-header")) == "rid-header"
     assert helper(_request()) is None
