@@ -205,7 +205,6 @@ export function AdminOrgMemoryPage() {
   });
 
   if (!canView) return <ForbiddenState />;
-  if (isLoading) return <LoadingState />;
   if (error) {
     if (isForbiddenError(error)) return <ForbiddenState />;
     return (
@@ -275,7 +274,11 @@ export function AdminOrgMemoryPage() {
         ) : null}
       </div>
 
-      {items.length === 0 ? (
+      {/* Loading stays inside the list so the filters (and the search input
+          being typed into) remain mounted while a new filter set loads. */}
+      {isLoading ? (
+        <LoadingState />
+      ) : items.length === 0 ? (
         <EmptyState
           title="No workflows match the current filters"
           description="Clear the filters or save a new workflow to make it available here."

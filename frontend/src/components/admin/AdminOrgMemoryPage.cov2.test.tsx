@@ -145,21 +145,17 @@ describe("AdminOrgMemoryPage cov2", () => {
     );
   });
 
-  // Bug: AdminOrgMemoryPage.tsx line 208 returns <LoadingState /> whenever the
-  // query key changes (isLoading is true for each new filter set), which
-  // unmounts the search input after the first keystroke so typing is lost.
-  it.fails(
-    "keeps the search input mounted while typing a multi-character query",
-    async () => {
-      const user = userEvent.setup();
-      renderPage();
-      await screen.findByText("Audit pack");
-      await user.type(screen.getByPlaceholderText("Search workflows…"), "nda");
-      await waitFor(() =>
-        expect(m.list).toHaveBeenLastCalledWith({ query: "nda" }),
-      );
-    },
-  );
+  // Regression: the page used to return <LoadingState /> whenever the query
+  // key changed, unmounting the search input after the first keystroke.
+  it("keeps the search input mounted while typing a multi-character query", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Audit pack");
+    await user.type(screen.getByPlaceholderText("Search workflows…"), "nda");
+    await waitFor(() =>
+      expect(m.list).toHaveBeenLastCalledWith({ query: "nda" }),
+    );
+  });
 
   it("shows the empty state and handles a missing list", async () => {
     m.list.mockResolvedValue({ items: [], total: 0 });

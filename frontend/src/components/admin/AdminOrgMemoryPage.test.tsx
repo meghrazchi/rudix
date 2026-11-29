@@ -121,10 +121,9 @@ describe("AdminOrgMemoryPage", () => {
   it("renders saved workflows for admins", async () => {
     renderPage();
 
-    await waitFor(() => {
-      expect(screen.getByText("Org Memory")).toBeInTheDocument();
-    });
-    expect(screen.getByText("Audit evidence pack")).toBeInTheDocument();
+    // The header renders while loading; wait for the workflow row itself.
+    expect(await screen.findByText("Audit evidence pack")).toBeInTheDocument();
+    expect(screen.getByText("Org Memory")).toBeInTheDocument();
     expect(
       screen.getByText("Reusable audit evidence workflow"),
     ).toBeInTheDocument();
