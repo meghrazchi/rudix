@@ -18,7 +18,7 @@ from app.auth.token_codec import verify_signature_with_rotation
 from app.core.config import settings
 from app.core.metrics_auth_rotation import record_verified_by_previous_key
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.bots.repositories.bots import BotRepository
+from app.domains.bots.repositories.bots import BotInstallationScopeConflictError, BotRepository
 from app.domains.bots.services.channel_scopes import carry_typed_keys
 from app.domains.bots.services.credential_vault import BotCredentialVault
 from app.models.bot import BotInstallation
@@ -169,19 +169,25 @@ class BotSlackOAuthService:
             }
         }
         if existing is None:
-            installation = await self._repository.create_installation(
-                session,
-                organization_id=organization_id,
-                provider="slack",
-                external_workspace_id=external_workspace_id,
-                external_tenant_id=external_tenant_id,
-                external_team_id="",
-                display_name=str(team.get("name") or "Rudix Slack"),
-                status="enabled",
-                default_source_scope={},
-                config=safe_config,
-                installed_by_user_id=user_id,
-            )
+            try:
+                installation = await self._repository.create_installation(
+                    session,
+                    organization_id=organization_id,
+                    provider="slack",
+                    external_workspace_id=external_workspace_id,
+                    external_tenant_id=external_tenant_id,
+                    external_team_id="",
+                    display_name=str(team.get("name") or "Rudix Slack"),
+                    status="enabled",
+                    default_source_scope={},
+                    config=safe_config,
+                    installed_by_user_id=user_id,
+                )
+            except BotInstallationScopeConflictError as exc:
+                # Another organisation's row is hidden by tenant isolation (ORM guard / RLS).
+                raise BotOAuthError(
+                    "Slack workspace is already connected to another organization"
+                ) from exc
             audit_action = "bots.installation.created"
         else:
             installation = await self._repository.update_installation(

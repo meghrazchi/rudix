@@ -4,12 +4,21 @@ from datetime import UTC, date, datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, distinct, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bot import BotInstallation, BotUserMapping
 from app.models.organization_member import OrganizationMember
 from app.models.usage import AuditLog
 from app.models.user import User
+
+
+class BotInstallationScopeConflictError(Exception):
+    """The external workspace/tenant/team is already installed (possibly in another org).
+
+    The other organisation's row is invisible to this session (ORM tenant guard and
+    PostgreSQL RLS), so the conflict is only detectable from the unique constraint.
+    """
 
 
 class BotRepository:
@@ -87,8 +96,14 @@ class BotRepository:
             config_json=config,
             installed_by_user_id=installed_by_user_id,
         )
-        session.add(installation)
-        await session.flush()
+        try:
+            async with session.begin_nested():
+                session.add(installation)
+                await session.flush()
+        except IntegrityError as exc:
+            if "unique" in str(exc.orig).lower() or "external_scope" in str(exc.orig):
+                raise BotInstallationScopeConflictError() from exc
+            raise
         await session.refresh(installation)
         return installation
 

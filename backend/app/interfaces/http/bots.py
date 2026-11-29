@@ -13,7 +13,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.bots.repositories.bots import BotRepository
+from app.domains.bots.repositories.bots import BotInstallationScopeConflictError, BotRepository
 from app.domains.bots.schemas.bots import (
     BotCredentialResponse,
     BotCredentialUpdateRequest,
@@ -54,6 +54,7 @@ admin_router = APIRouter(prefix="/admin/bots", tags=["bots"])
 public_router = APIRouter(prefix="/bots", tags=["bots"])
 
 _ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
+_WORKSPACE_CONFLICT_DETAIL = "Bot workspace is already connected to another organization"
 _repository = BotRepository()
 _ask_service = BotAskService(repository=_repository)
 _audit_service = AuditLogService()
@@ -282,7 +283,7 @@ async def create_bot_installation(
     if existing is not None and existing.organization_id != organization_id:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Bot workspace is already connected to another organization",
+            detail=_WORKSPACE_CONFLICT_DETAIL,
         )
 
     config = await _checked_config(
@@ -292,19 +293,26 @@ async def create_bot_installation(
         previous=existing.config_json if existing is not None else None,
     )
     if existing is None:
-        installation = await _repository.create_installation(
-            db_session,
-            organization_id=organization_id,
-            provider=payload.provider,
-            external_workspace_id=payload.external_workspace_id,
-            external_tenant_id=external_tenant_id,
-            external_team_id=external_team_id,
-            display_name=payload.display_name,
-            status=payload.status,
-            default_source_scope=_source_scope_payload(payload.default_source_scope),
-            config=config,
-            installed_by_user_id=actor_id,
-        )
+        try:
+            installation = await _repository.create_installation(
+                db_session,
+                organization_id=organization_id,
+                provider=payload.provider,
+                external_workspace_id=payload.external_workspace_id,
+                external_tenant_id=external_tenant_id,
+                external_team_id=external_team_id,
+                display_name=payload.display_name,
+                status=payload.status,
+                default_source_scope=_source_scope_payload(payload.default_source_scope),
+                config=config,
+                installed_by_user_id=actor_id,
+            )
+        except BotInstallationScopeConflictError as exc:
+            # The owning organisation is hidden by tenant isolation; never name it.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=_WORKSPACE_CONFLICT_DETAIL,
+            ) from exc
         audit_action = "bots.installation.created"
     else:
         installation = await _repository.update_installation(

@@ -233,19 +233,23 @@ async def test_slack_oauth_start_and_callback_validation(
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "bots.py:275-286 the 409 cross-organization check relies on an unscoped lookup; "
-        "the tenant filter hides the other org's row so the INSERT hits the unique "
-        "constraint and surfaces as an unhandled IntegrityError instead of 409"
-    ),
-)
 async def test_workspace_connected_to_other_org_returns_409(
     cov_client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    _, _, headers = await seed_principal(db_session, OrganizationRole.admin)
+    _, owner_org, headers = await seed_principal(db_session, OrganizationRole.admin)
     _, _, other_headers = await seed_principal(db_session, OrganizationRole.admin)
-    await _create(cov_client, headers)
+    first = await _create(cov_client, headers, display_name="Owner Workspace")
     r = await cov_client.post(f"{BASE}/installations", headers=other_headers, json=_install())
     assert r.status_code == 409
+    # the conflict never reveals which organisation owns the installation
+    assert r.json()["detail"] == "Bot workspace is already connected to another organization"
+    assert str(owner_org.id) not in r.text
+    assert owner_org.name not in r.text
+    assert first["id"] not in r.text
+    assert "Owner Workspace" not in r.text
+    # nothing was written for the second organisation; the owner's row is untouched
+    listed = await cov_client.get(f"{BASE}/installations", headers=other_headers)
+    assert listed.status_code == 200 and listed.json()["total"] == 0
+    mine = await cov_client.get(f"{BASE}/installations", headers=headers)
+    assert [item["id"] for item in mine.json()["items"]] == [first["id"]]
+    assert mine.json()["items"][0]["display_name"] == "Owner Workspace"
