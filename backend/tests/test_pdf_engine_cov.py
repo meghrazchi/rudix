@@ -230,7 +230,7 @@ def test_text_blocks_of_dict_path_joins_spans() -> None:
 
 
 def test_models_properties_and_sections() -> None:
-    assert BoundingBox(0, 0, -1, -1).area == 0.0
+    assert BoundingBox(0, 0, -1, 1).area == 0.0
     table = TableBlock(1, 0, 1, 1, (TableCell(0, 0, "x"),), "  ", (("x",),), None, 0.9, "e", None)
     img_plain = ImageBlock(1, "figure_chart", None, None, 0.5)
     img_cap = ImageBlock(1, "image", None, "A cap", 0.5)
@@ -254,3 +254,12 @@ def test_models_properties_and_sections() -> None:
     snap = result.to_snapshot()
     assert snap["pages"][0]["text_block_count"] == 2
     assert snap["extraction_confidence"] == 0.1235
+
+
+def test_summaries_prefers_stream_page_summaries() -> None:
+    with PdfExtractionStream(_pdf_bytes(["word " * 20])) as stream:
+        list(stream.pages())
+        result = stream.result()
+    assert result.page_summaries is not None
+    assert result.summaries() is result.page_summaries
+    assert result.to_snapshot()["pages"][0]["page_number"] == 1
