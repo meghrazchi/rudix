@@ -135,7 +135,6 @@ class FeedbackReviewRepository:
                 base_query = base_query.join(
                     MessageFeedback, FeedbackReviewItem.feedback_id == MessageFeedback.id
                 )
-                joins_feedback = True
             base_query = base_query.join(ChatMessage, MessageFeedback.message_id == ChatMessage.id)
         if model_name:
             base_query = base_query.where(MessageFeedback.model_name == model_name)
@@ -148,16 +147,11 @@ class FeedbackReviewRepository:
         if reviewer_id:
             base_query = base_query.where(FeedbackReviewItem.reviewer_id == reviewer_id)
 
-        if rating or reason:
-            if not joins_feedback:
-                base_query = base_query.join(
-                    MessageFeedback, FeedbackReviewItem.feedback_id == MessageFeedback.id
-                )
-                joins_feedback = True
-            if rating:
-                base_query = base_query.where(MessageFeedback.rating == rating)
-            if reason:
-                base_query = base_query.where(MessageFeedback.reason == reason)
+        # ``MessageFeedback`` is already joined above when rating or reason is set.
+        if rating:
+            base_query = base_query.where(MessageFeedback.rating == rating)
+        if reason:
+            base_query = base_query.where(MessageFeedback.reason == reason)
 
         count_result = await session.execute(
             select(func.count()).select_from(base_query.subquery())

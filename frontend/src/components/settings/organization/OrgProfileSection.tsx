@@ -132,7 +132,7 @@ export function OrgProfileSection({
     setProfileSaveState(null);
     const valid = await profileForm.trigger();
     if (!valid) return;
-    await profileSaveMutation.mutateAsync(profileForm.getValues());
+    profileSaveMutation.mutate(profileForm.getValues());
   }
 
   function handleDiscardProfile(): void {

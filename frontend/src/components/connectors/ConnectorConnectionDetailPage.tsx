@@ -991,7 +991,15 @@ export function ConnectorConnectionDetailPage({ connectionId }: Props) {
     refetchInterval: activeRunInterval,
     refetchIntervalInBackground: false,
   });
-  const liveRun = activeRunDetailQuery.data ?? activeRun;
+  // Keep following the run after it stops being active: the list poll can report
+  // the final status before the detail poll does, and the log must record it.
+  const [followedRunId, setFollowedRunId] = useState<string | undefined>();
+  if (activeRun && activeRun.id !== followedRunId) {
+    setFollowedRunId(activeRun.id);
+  }
+  const liveRun = activeRun
+    ? (activeRunDetailQuery.data ?? activeRun)
+    : runs.find((r) => r.id === followedRunId);
 
   const hasActiveRun = Boolean(activeRun);
 

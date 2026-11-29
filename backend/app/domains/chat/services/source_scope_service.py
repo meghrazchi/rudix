@@ -354,6 +354,7 @@ class SourceScopeService:
             [
                 source_scope.provider_keys,
                 source_scope.connection_ids,
+                source_scope.provider_source_ids,
                 source_scope.external_source_ids,
                 source_scope.external_item_ids,
                 source_scope.collection_ids,

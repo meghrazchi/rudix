@@ -151,10 +151,8 @@ def run_ocr(
         overall: Literal["completed", "partial", "failed", "skipped"] = "failed"
     elif failed > 0:
         overall = "partial"
-    elif completed > 0:
-        overall = "completed"
     else:
-        overall = "skipped"
+        overall = "completed"
 
     completed_confidences = [
         p.confidence for p in ocr_pages if p.status == "completed" and p.confidence is not None

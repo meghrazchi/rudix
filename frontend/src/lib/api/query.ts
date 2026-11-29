@@ -411,6 +411,8 @@ export const queryKeys = {
     ["connectors", connectionId, "sync-runs"] as const,
   connectorSyncRun: (runId: string) =>
     ["connectors", "sync-runs", runId] as const,
+  connectorConflictsRoot: (connectionId: string) =>
+    ["connectors", connectionId, "conflicts"] as const,
   connectorConflicts: (connectionId: string, status?: string) =>
     ["connectors", connectionId, "conflicts", status ?? "all"] as const,
   auth: {

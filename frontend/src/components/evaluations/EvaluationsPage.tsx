@@ -880,10 +880,6 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
     previousRunForActiveSet?.passRate != null
       ? activeRunSummaryItem.passRate - previousRunForActiveSet.passRate
       : null;
-  const faithfulnessDelta =
-    runDetail?.summary != null && previousRunForActiveSet?.runId != null
-      ? null
-      : null;
 
   const kpiItems: EvaluationKpiItem[] = [
     {
@@ -959,7 +955,8 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
           ? `${((normalizeRate(metricFromSummary(runDetail.summary, ["faithfulness_score"])) ?? 0) * 100).toFixed(1)}%`
           : "N/A",
       helper: t("kpis.faithfulnessHelper"),
-      trendLabel: resolveKpiTrendLabel(faithfulnessDelta),
+      // Run list items carry no faithfulness score, so there is no delta.
+      trendLabel: resolveKpiTrendLabel(null),
       trendTone: "muted",
       sparkline: "wave",
       tone: kpiToneFromScore(

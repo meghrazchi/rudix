@@ -48,10 +48,10 @@ export function InviteDialog({
     },
   });
 
-  async function handleSubmit(values: InviteValues) {
+  function handleSubmit(values: InviteValues) {
     setApiError(null);
     const trimmedName = values.name?.trim();
-    await mutation.mutateAsync({
+    mutation.mutate({
       email: values.email.trim().toLowerCase(),
       role: values.role as TeamInviteRole,
       ...(trimmedName ? { name: trimmedName } : {}),

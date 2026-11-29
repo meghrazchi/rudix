@@ -144,11 +144,8 @@ class SafetyEvalScoringService:
                 self.calls.append(kwargs)
                 return list(self._results)
 
-            def query_points(self, **kwargs: object) -> object:
-                self.calls.append(kwargs)
-                from types import SimpleNamespace
-
-                return SimpleNamespace(points=[])
+            # Required by QdrantClientLike; the synchronous retrieval path uses ``search``.
+            query_points = search
 
         fake_qdrant = _FakeQdrant(
             [

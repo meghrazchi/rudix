@@ -651,11 +651,12 @@ export function AdminWebhooksPage() {
 
   const rotateMutation = useMutation({
     mutationFn: (webhookId: string) => rotateWebhookSecret(webhookId),
+    onMutate: () => setTestResult(null),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: QUERY_WEBHOOKS });
       setSecretResult(result);
     },
-    onError: (err) => setDeleteError(getApiErrorMessage(err)),
+    onError: (err) => setTestResult(`Error: ${getApiErrorMessage(err)}`),
   });
 
   const testMutation = useMutation({

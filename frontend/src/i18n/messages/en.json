@@ -3491,6 +3491,7 @@
         "passwordTitle": "Password required",
         "passwordBody": "This shared answer is password protected. Enter the password to view it.",
         "passwordPlaceholder": "Enter password",
+        "wrongPassword": "That password is not correct. Try again.",
         "checking": "Checking...",
         "unlock": "Unlock",
         "loadingAnswer": "Loading shared answer...",

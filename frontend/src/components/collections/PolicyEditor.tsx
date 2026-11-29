@@ -371,7 +371,9 @@ export function PolicyEditor({
                 .filter((g) => g.grantee_type === "role")
                 .map((g) => g.grantee_value);
               return roles.length > 0
-                ? tc("statusGrantedToRoles", { roles: roles.join(", ") + "s" })
+                ? tc("statusGrantedToRoles", {
+                    roles: roles.map((role) => `${role}s`).join(", "),
+                  })
                 : tc("statusOnlyAdmins");
             })()}
           {effectivePolicy === "selected_members" &&

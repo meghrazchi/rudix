@@ -134,10 +134,7 @@ class GraphRetrievalService:
             normalized = normalize_entity_name(candidate)
             if not normalized or normalized in seen:
                 continue
-            tokens = normalized.split()
-            if not tokens:
-                continue
-            if all(token in _QUESTION_STOPWORDS for token in tokens):
+            if all(token in _QUESTION_STOPWORDS for token in normalized.split()):
                 continue
             seen.add(normalized)
             normalized_candidates.append(candidate)

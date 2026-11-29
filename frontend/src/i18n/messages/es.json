@@ -3618,6 +3618,7 @@
         "passwordTitle": "Contraseña obligatoria",
         "passwordBody": "Esta respuesta compartida está protegida con contraseña. Introduzca la contraseña para verla.",
         "passwordPlaceholder": "Introduzca la contraseña",
+        "wrongPassword": "La contraseña no es correcta. Inténtelo de nuevo.",
         "checking": "Comprobando...",
         "unlock": "Desbloquear",
         "loadingAnswer": "Cargando la respuesta compartida...",

@@ -3618,6 +3618,7 @@
         "passwordTitle": "Mot de passe requis",
         "passwordBody": "Cette réponse partagée est protégée par mot de passe. Saisissez le mot de passe pour la consulter.",
         "passwordPlaceholder": "Saisissez le mot de passe",
+        "wrongPassword": "Le mot de passe est incorrect. Veuillez réessayer.",
         "checking": "Vérification...",
         "unlock": "Déverrouiller",
         "loadingAnswer": "Chargement de la réponse partagée...",

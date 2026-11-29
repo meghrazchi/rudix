@@ -286,8 +286,6 @@ class SourceFreshnessService:
         if trust_data.review_date is not None and trust_data.review_date < _today:
             return "stale"
 
-        if status == "unreviewed":
-            return "unreviewed"
         return status
 
     def filter_excluded(

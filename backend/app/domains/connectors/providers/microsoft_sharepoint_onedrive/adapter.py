@@ -1017,12 +1017,6 @@ class MicrosoftSharePointOneDriveConnectorAdapter(ConnectorProviderAdapter):
                 await asyncio.sleep(min(2**attempt, 4))
         if isinstance(last_error, ConnectorProviderUnavailableError):
             raise last_error
-        if isinstance(last_error, ConnectorContentError):
-            raise last_error
-        if isinstance(last_error, ConnectorAuthError):
-            raise last_error
-        if isinstance(last_error, ConnectorRateLimitError):
-            raise last_error
         raise ConnectorProviderUnavailableError("Microsoft Graph request failed")
 
 

@@ -100,6 +100,7 @@ function ProfileForm({
         citation_strictness: initial?.config?.citation_strictness ?? "moderate",
         model_provider: initial?.config?.model_provider ?? "",
         model_name: initial?.config?.model_name ?? "",
+        prompt_template: initial?.config?.prompt_template ?? "",
         safety_mode: initial?.config?.safety_mode ?? "standard",
         max_context_tokens: initial?.config?.max_context_tokens ?? "",
       },
@@ -684,7 +685,7 @@ function ProfileCard({
               <button
                 type="button"
                 disabled={setDefaultMutation.isPending}
-                onClick={() => void setDefaultMutation.mutateAsync()}
+                onClick={() => setDefaultMutation.mutate()}
                 className="rounded-lg border border-[#cbc5e6] px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Make default
@@ -703,7 +704,7 @@ function ProfileCard({
               <button
                 type="button"
                 disabled={archiveMutation.isPending}
-                onClick={() => void archiveMutation.mutateAsync()}
+                onClick={() => archiveMutation.mutate()}
                 className="rounded-lg border border-[#e5e3f0] px-2 py-1.5 text-xs font-semibold text-[#6a6780] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
                 title={profile.is_archived ? "Unarchive" : "Archive"}
               >
@@ -733,7 +734,7 @@ function ProfileCard({
           <VersionHistoryPanel
             profile={profile}
             onRollback={(versionNumber, note) =>
-              void rollbackMutation.mutateAsync({ versionNumber, note })
+              rollbackMutation.mutate({ versionNumber, note })
             }
             isRollingBack={rollbackMutation.isPending}
           />
@@ -809,11 +810,13 @@ export function RagProfilesSection() {
       const payload: UpdateRagProfileRequest = {
         name: values.name?.trim() ? values.name : null,
         description: values.description?.trim() ? values.description : null,
-        config: values.config ?? null,
+        // The backend replaces the whole config, so keep every stored setting
+        // the form does not expose.
+        config: { ...editingProfile.config, ...values.config },
         set_as_default: values.set_as_default ?? null,
         change_note: values.change_note?.trim() ? values.change_note : null,
       };
-      void updateMutation.mutateAsync({
+      updateMutation.mutate({
         id: editingProfile.profile_id,
         payload,
       });
@@ -825,7 +828,7 @@ export function RagProfilesSection() {
         set_as_default: values.set_as_default ?? false,
         change_note: values.change_note?.trim() ? values.change_note : null,
       };
-      void createMutation.mutateAsync(payload);
+      createMutation.mutate(payload);
     }
   };
 

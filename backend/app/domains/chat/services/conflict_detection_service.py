@@ -321,10 +321,8 @@ class ConflictDetectionService:
             key=lambda d: (_trust_rank(d), 0 if d in llm_preferred_ids else 1),
         )
         # Return only those that share the best trust rank.
-        if ranked:
-            best_rank = _trust_rank(ranked[0])
-            return [d for d in ranked if _trust_rank(d) == best_rank]
-        return []
+        best_rank = _trust_rank(ranked[0])
+        return [d for d in ranked if _trust_rank(d) == best_rank]
 
     async def detect(
         self,

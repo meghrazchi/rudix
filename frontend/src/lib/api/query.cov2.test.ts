@@ -300,6 +300,7 @@ const PLAIN_KEYS: Array<[string, unknown[], unknown[]]> = [
     ["connectors", "c1", "conflicts", "open"],
   ],
   ["connectorConflicts", ["c1"], ["connectors", "c1", "conflicts", "all"]],
+  ["connectorConflictsRoot", ["c1"], ["connectors", "c1", "conflicts"]],
   ["connectorProvider", ["g"], ["connectors", "providers", "g"]],
   [
     "aiResponsePolicy.detail",

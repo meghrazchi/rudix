@@ -66,7 +66,6 @@ export function AdminServiceAccountsPage() {
         queryKey: queryKeys.adminServiceAccounts.list,
       });
     },
-    onError: () => {},
   });
 
   if (!canList) {
@@ -124,6 +123,15 @@ export function AdminServiceAccountsPage() {
           </button>
         )}
       </div>
+
+      {reactivateMutation.isError && (
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {getApiErrorMessage(reactivateMutation.error)}
+        </p>
+      )}
 
       <section>
         <h2 className="mb-4 text-base font-semibold text-[#2a2640]">

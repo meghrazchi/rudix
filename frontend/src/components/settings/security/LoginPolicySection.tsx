@@ -121,7 +121,7 @@ export function LoginPolicySection({
     setLoginPolicySaveState(null);
     const valid = await loginPolicyForm.trigger();
     if (!valid) return;
-    await loginPolicySaveMutation.mutateAsync(loginPolicyForm.getValues());
+    loginPolicySaveMutation.mutate(loginPolicyForm.getValues());
   }
 
   const watchedSsoRequired = loginPolicyForm.watch("ssoRequired");

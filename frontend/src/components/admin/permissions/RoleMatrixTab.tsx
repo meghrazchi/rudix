@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -218,8 +218,8 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
             </thead>
             <tbody>
               {Object.entries(grouped).map(([cat, perms]) => (
-                <>
-                  <tr key={`cat-${cat}`} className="border-b border-[#f0eeff]">
+                <Fragment key={cat}>
+                  <tr className="border-b border-[#f0eeff]">
                     <td
                       colSpan={roles.length + 1}
                       className="sticky left-0 bg-[#f5f3ff] px-4 py-1.5 text-xs font-bold text-[#5d58a8] uppercase"
@@ -247,7 +247,7 @@ export function RoleMatrixTab({ canManage }: { canManage: boolean }) {
                       })}
                     </tr>
                   ))}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

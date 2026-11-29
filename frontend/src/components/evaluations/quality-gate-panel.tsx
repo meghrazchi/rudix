@@ -458,9 +458,7 @@ function CreateGateForm({
               type="number"
               step="0.01"
               min="0"
-              max={
-                key.endsWith("_min") || key.endsWith("_max") ? "1" : undefined
-              }
+              max={hint === "range" ? "1" : undefined}
               placeholder={t("blankToSkip")}
               value={thresholdFields[key] ?? ""}
               onChange={(e) =>

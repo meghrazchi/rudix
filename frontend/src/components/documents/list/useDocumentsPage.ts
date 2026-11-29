@@ -85,12 +85,17 @@ export function useDocumentsPage() {
   }>({ open: false, documentId: null, filenames: [] });
 
   useEffect(() => {
+    // Nothing to apply (as on mount): resetting the offset here would drop the
+    // page restored from ?offset=.
+    if (filenameSearch === debouncedFilenameSearch) {
+      return;
+    }
     const timer = setTimeout(() => {
       setDebouncedFilenameSearch(filenameSearch);
       setOffset(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [filenameSearch]);
+  }, [filenameSearch, debouncedFilenameSearch]);
 
   const listQueryOptions = useMemo(
     () => ({

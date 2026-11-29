@@ -342,6 +342,7 @@ export function RagPipelinePage() {
     [searchParams],
   );
   const deepLinkSignatureRef = useRef<string | null>(null);
+  const mountedRef = useRef(false);
 
   const [runId, setRunId] = useState("");
   const [runTypeFilter, setRunTypeFilter] = useState<RunTypeFilter>("all");
@@ -593,6 +594,13 @@ export function RagPipelinePage() {
   }, [applySampleGraph, deepLinkContext.hasContext, runId, runTypeFilter]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const signature = JSON.stringify({
       runId: deepLinkContext.runId,
       runType: deepLinkContext.runType,
@@ -624,7 +632,10 @@ export function RagPipelinePage() {
       beginDeepLinkResolution();
     });
 
-    let cancelled = false;
+    // Not an effect cleanup: applying the link's run type recreates loadGraph and
+    // re-runs this effect, which must not drop the resolution in flight.
+    const isStale = () =>
+      !mountedRef.current || deepLinkSignatureRef.current !== signature;
     void (async () => {
       try {
         const resolved = await resolvePipelineRun({
@@ -633,7 +644,7 @@ export function RagPipelinePage() {
           chat_message_id: deepLinkContext.chatMessageId,
           evaluation_run_id: deepLinkContext.evaluationRunId,
         });
-        if (cancelled) {
+        if (isStale()) {
           return;
         }
         applyDeepLinkResolvedRun(
@@ -642,7 +653,7 @@ export function RagPipelinePage() {
         );
         await loadGraph(resolved.pipeline_run_id);
       } catch (error) {
-        if (cancelled) {
+        if (isStale()) {
           return;
         }
         if (isForbiddenError(error)) {
@@ -664,10 +675,6 @@ export function RagPipelinePage() {
         setErrorText(t("errors.resolveFailed"));
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     applyDeepLinkResolvedRun,
     beginDeepLinkResolution,

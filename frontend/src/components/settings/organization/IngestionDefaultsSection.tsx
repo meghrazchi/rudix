@@ -109,7 +109,7 @@ export function IngestionDefaultsSection({
     setIngestionSaveState(null);
     const valid = await ingestionForm.trigger();
     if (!valid) return;
-    await ingestionSaveMutation.mutateAsync(ingestionForm.getValues());
+    ingestionSaveMutation.mutate(ingestionForm.getValues());
   }
 
   function handleDiscardIngestion(): void {

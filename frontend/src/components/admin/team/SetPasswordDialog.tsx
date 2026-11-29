@@ -53,9 +53,9 @@ export function SetPasswordDialog({
     onError: (err) => setApiError(getApiErrorMessage(err)),
   });
 
-  async function handleSubmit(values: SetPasswordValues) {
+  function handleSubmit(values: SetPasswordValues) {
     setApiError(null);
-    await mutation.mutateAsync({
+    mutation.mutate({
       memberId: member.member_id,
       password: values.password,
     });

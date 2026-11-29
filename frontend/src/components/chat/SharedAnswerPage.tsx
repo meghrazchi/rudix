@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { getSharedAnswer } from "@/lib/api/answer-shares";
 import type { SharedAnswerCitationResponse } from "@/lib/api/answer-shares";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { isForbiddenError } from "@/lib/forbidden";
 import { CitationMarkerChip } from "@/components/chat/ChatCitationChips";
 import { CitationPreviewDrawer } from "@/components/chat/DocumentPreviewModal";
@@ -40,6 +40,50 @@ function getFileTypeColorClass(filename: string | null | undefined): string {
   return "text-[#464555]";
 }
 
+// The backend answers 403 both for a missing or wrong share password and for a
+// viewer who is not allowed in; only the message tells them apart.
+function isSharePasswordError(error: unknown): boolean {
+  return (
+    isApiClientError(error) &&
+    error.status === 403 &&
+    /valid password is required/i.test(error.message)
+  );
+}
+
+const BADGE_BASE =
+  "rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase";
+
+const FRESHNESS_BADGES: Record<string, { key: string; tone: string }> = {
+  stale: { key: "trustPanel.badge.stale", tone: "bg-amber-100 text-amber-800" },
+  expired: {
+    key: "trustPanel.badge.expired",
+    tone: "bg-rose-100 text-rose-800",
+  },
+  archived: {
+    key: "share.page.archived",
+    tone: "bg-slate-200 text-slate-700",
+  },
+  deprecated: {
+    key: "trustPanel.badge.deprecated",
+    tone: "bg-slate-200 text-slate-700",
+  },
+  superseded: {
+    key: "trustPanel.badge.deprecated",
+    tone: "bg-slate-200 text-slate-700",
+  },
+  draft: { key: "trustPanel.badge.draft", tone: "bg-amber-100 text-amber-800" },
+  needs_review: {
+    key: "trustPanel.badge.unreviewed",
+    tone: "bg-amber-100 text-amber-800",
+  },
+  unreviewed: {
+    key: "trustPanel.badge.unreviewed",
+    tone: "bg-amber-100 text-amber-800",
+  },
+};
+
+// The warning reason is one fixed sentence naming every state, so the label
+// comes from the trust status.
 function freshnessLabel(
   citation: SharedAnswerCitationResponse,
   t: (key: string) => string,
@@ -47,26 +91,10 @@ function freshnessLabel(
   if (!citation.source_freshness_warning) {
     return null;
   }
-  const reason = (citation.source_freshness_warning_reason ?? "").toLowerCase();
-  if (reason.includes("expired")) {
-    return {
-      label: t("trustPanel.badge.expired"),
-      className:
-        "rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
-    };
-  }
-  if (reason.includes("archived")) {
-    return {
-      label: t("share.page.archived"),
-      className:
-        "rounded-full bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700 uppercase",
-    };
-  }
-  return {
-    label: t("trustPanel.badge.stale"),
-    className:
-      "rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
-  };
+  const badge =
+    FRESHNESS_BADGES[citation.source_trust_status ?? ""] ??
+    FRESHNESS_BADGES.stale;
+  return { label: t(badge.key), className: `${BADGE_BASE} ${badge.tone}` };
 }
 
 function CitationCard({
@@ -162,7 +190,11 @@ function PasswordGate({
       await getSharedAnswer(token, input);
       onUnlocked(input);
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
+      setError(
+        isSharePasswordError(err)
+          ? t("wrongPassword")
+          : getApiErrorMessage(err),
+      );
     } finally {
       setLoading(false);
     }
@@ -225,16 +257,8 @@ export function SharedAnswerPage({ token }: Props) {
     enabled: !needsPassword || unlockedPassword !== undefined,
   });
 
-  // Detect password-required 403
-  if (
-    !needsPassword &&
-    sharedQuery.isError &&
-    !isForbiddenError(sharedQuery.error)
-  ) {
-    const msg = getApiErrorMessage(sharedQuery.error).toLowerCase();
-    if (msg.includes("password")) {
-      setNeedsPassword(true);
-    }
+  if (!needsPassword && isSharePasswordError(sharedQuery.error)) {
+    setNeedsPassword(true);
   }
 
   if (needsPassword && unlockedPassword === undefined) {

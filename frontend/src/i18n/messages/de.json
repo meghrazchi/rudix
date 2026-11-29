@@ -3618,6 +3618,7 @@
         "passwordTitle": "Passwort erforderlich",
         "passwordBody": "Diese geteilte Antwort ist passwortgeschützt. Geben Sie das Passwort ein, um sie anzuzeigen.",
         "passwordPlaceholder": "Passwort eingeben",
+        "wrongPassword": "Das Passwort ist nicht korrekt. Bitte versuchen Sie es erneut.",
         "checking": "Wird geprüft ...",
         "unlock": "Entsperren",
         "loadingAnswer": "Geteilte Antwort wird geladen ...",

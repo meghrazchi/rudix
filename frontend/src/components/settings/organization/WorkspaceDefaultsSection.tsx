@@ -115,7 +115,7 @@ export function WorkspaceDefaultsSection({
     setWorkspaceSaveState(null);
     const valid = await workspaceForm.trigger();
     if (!valid) return;
-    await workspaceSaveMutation.mutateAsync(workspaceForm.getValues());
+    workspaceSaveMutation.mutate(workspaceForm.getValues());
   }
 
   function handleDiscardWorkspace(): void {
