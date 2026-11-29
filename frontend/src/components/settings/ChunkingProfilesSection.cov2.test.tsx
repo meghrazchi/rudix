@@ -110,10 +110,10 @@ function preview(over: Record<string, unknown> = {}) {
   };
 }
 
-// Bug (ChunkingProfilesSection.tsx save, preview and make-default handlers):
-// failed mutations are awaited or voided without a catch, so every failure
-// also surfaces as an unhandled promise rejection. The tests record those
-// rejections instead of letting them fail the whole run.
+// Regression (ChunkingProfilesSection.tsx save, preview and make-default
+// handlers): failed mutations used to be awaited or voided without a catch,
+// so every failure also surfaced as an unhandled promise rejection. The tests
+// record those rejections so they can assert that none escape.
 const unhandled: unknown[] = [];
 const recordUnhandled = (reason: unknown) => {
   unhandled.push(reason);
@@ -485,9 +485,8 @@ describe("preview", () => {
 });
 
 describe("failed mutations", () => {
-  // Bug: see the note above. The correct behaviour is that a failed save is
-  // reported in the UI only, without an unhandled promise rejection.
-  it.fails("does not leak unhandled rejections when saving fails", async () => {
+  // A failed save is reported in the UI only, without an unhandled rejection.
+  it("does not leak unhandled rejections when saving fails", async () => {
     api.updateChunkingProfile.mockRejectedValue(
       normalizeApiError({ status: 500, payload: {} }),
     );
@@ -495,6 +494,45 @@ describe("failed mutations", () => {
     await screen.findByLabelText("Profile Name");
     fireEvent.click(
       screen.getByRole("button", { name: "Save default profile" }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(unhandled).toHaveLength(0);
+  });
+
+  it("does not leak unhandled rejections when previewing fails", async () => {
+    api.previewChunkingProfile.mockRejectedValue(
+      normalizeApiError({ status: 500, payload: {} }),
+    );
+    renderWithProviders(<ChunkingProfilesSection />);
+    await screen.findByLabelText("Profile Name");
+    fireEvent.click(screen.getByRole("button", { name: "Preview profile" }));
+    await waitFor(() =>
+      expect(
+        document.querySelector(".border-rose-200.bg-rose-50"),
+      ).not.toBeNull(),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(unhandled).toHaveLength(0);
+  });
+
+  it("does not leak unhandled rejections when make-default fails", async () => {
+    api.listChunkingProfiles.mockResolvedValue(
+      profiles([
+        profile(),
+        profile({ profile_id: "p2", name: "Other", is_default: false }),
+      ]),
+    );
+    api.setDefaultChunkingProfile.mockRejectedValue(
+      normalizeApiError({ status: 500, payload: {} }),
+    );
+    renderWithProviders(<ChunkingProfilesSection />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Make default" }),
+    );
+    await waitFor(() =>
+      expect(
+        document.querySelector(".border-rose-200.bg-rose-50"),
+      ).not.toBeNull(),
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(unhandled).toHaveLength(0);
