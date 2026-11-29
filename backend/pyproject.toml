@@ -134,8 +134,11 @@ ignore_errors = true
 [tool.coverage.run]
 source = ["app"]
 branch = false
+# Async SQLAlchemy runs database code inside greenlets; without this, lines executed after
+# the first awaited query in a coroutine are not traced and are reported as uncovered.
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
-fail_under = 87.5
+fail_under = 94.1
 precision = 1
 show_missing = false
