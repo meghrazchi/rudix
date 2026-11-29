@@ -319,10 +319,12 @@ async def test_sync_status_filters(db_session: AsyncSession) -> None:
     active = await run("active")
     assert active is not None
     assert w.direct.id in active and w.revoked.id not in active and w.deleted.id not in active
-    assert await run("revoked") is not None
-    assert await run("deleted") is not None
+    assert await run("revoked") == {w.revoked.id}
+    # Deleted covers soft-deleted items and items behind a non-active connection.
+    assert await run("deleted") == {w.revoked.id, w.deleted.id}
     both = await run("active", "revoked")
-    assert both is not None and w.direct.id in both and w.revoked.id not in both
+    assert both is not None and w.direct.id in both and w.revoked.id in both
+    assert w.deleted.id not in both
     # Unknown/uploaded statuses add no connector clause.
     assert await run("unknown") is not None
     stale = await run("stale")
@@ -335,11 +337,6 @@ async def test_sync_status_filters(db_session: AsyncSession) -> None:
     assert await run("stale", "revoked") is not None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="source_scope_service.py ~L141-149: item filters force active connection and "
-    "non-deleted item, so revoked/deleted sync_statuses can never match",
-)
 @pytest.mark.asyncio
 async def test_revoked_sync_status_returns_revoked_connector_documents(
     db_session: AsyncSession,
