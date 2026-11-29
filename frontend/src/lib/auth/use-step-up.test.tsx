@@ -125,3 +125,38 @@ describe("useStepUp (R09-02)", () => {
     expect(mfaApi.requestStepUp).not.toHaveBeenCalled();
   });
 });
+
+describe("StepUpHost registration", () => {
+  it("keeps a newer host registered when an older one unmounts", async () => {
+    mfaApi.requestStepUp.mockResolvedValue({
+      step_up_token: "tok-2",
+      expires_in: 300,
+    });
+    const first = render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <StepUpHost />
+      </NextIntlClientProvider>,
+    );
+    const second = render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <StepUpHost />
+        <Probe
+          action={vi
+            .fn<() => Promise<string>>()
+            .mockRejectedValueOnce(stepUpRequired())
+            .mockResolvedValue("done")}
+        />
+      </NextIntlClientProvider>,
+    );
+    first.unmount();
+
+    await userEvent.click(screen.getByRole("button", { name: "run" }));
+    await userEvent.type(
+      await screen.findByLabelText("Authentication code"),
+      "123456",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(document.title).toBe("done"));
+    second.unmount();
+  });
+});
