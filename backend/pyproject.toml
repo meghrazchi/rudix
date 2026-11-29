@@ -139,6 +139,6 @@ branch = false
 concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
-fail_under = 94.1
+fail_under = 99.9
 precision = 1
 show_missing = false
