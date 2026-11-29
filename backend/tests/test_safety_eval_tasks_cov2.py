@@ -89,6 +89,13 @@ def _run_obj(config: Any) -> Any:
     return SimpleNamespace(config=config, suite_name="core")
 
 
+def test_run_helper_executes_coroutine_on_worker_loop() -> None:
+    async def answer() -> int:
+        return 42
+
+    assert sev._run(answer()) == 42
+
+
 def test_parse_optional_uuid() -> None:
     value = uuid4()
     assert sev._parse_optional_uuid(str(value)) == value
