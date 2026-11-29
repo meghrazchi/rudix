@@ -56,15 +56,6 @@ async def test_simulation_requires_the_subject_user_row_to_exist(
     assert resp.json()["detail"] == "Subject user not found"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=ValueError,
-    reason=(
-        "BUG app/interfaces/http/admin_access_debugger.py:472-473 maps a malformed resource_id "
-        "to resource_uuid=None, but the raw string is still passed to batch_get_explicit_grants "
-        "which binds it to a UUID column and raises ValueError (unhandled 500)"
-    ),
-)
 @pytest.mark.asyncio
 async def test_simulation_ignores_a_malformed_resource_id_instead_of_failing(
     debugger_client: AsyncClient, db_session: AsyncSession
