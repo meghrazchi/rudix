@@ -96,6 +96,19 @@ PROVIDER_CREDENTIALS: dict[str, str] = {
     "SENTRY_DSN": "sentry_dsn",
 }
 
+# External identity-provider settings. Removed from the environment: with AUTH_PROVIDER=app
+# nothing needs them, and a value left in ``os.environ`` (by a shell export or a test module
+# at collection time) leaks into every ``Settings(_env_file=None)`` a test builds, so provider
+# validation tests would pass alone and fail in the full run.
+EXTERNAL_AUTH_ENVIRONMENT: tuple[str, ...] = (
+    "CLERK_JWKS_URL",
+    "CLERK_JWT_ISSUER",
+    "CLERK_JWT_AUDIENCE",
+    "SUPABASE_JWKS_URL",
+    "SUPABASE_JWT_ISSUER",
+    "SUPABASE_JWT_AUDIENCE",
+)
+
 ALLOWED_HOST_VARIABLES = ("TEST_DATABASE_URL", "TEST_MIGRATIONS_DATABASE_URL", "TEST_REDIS_URL")
 GUARD_MESSAGE = "tests must not open network connections to {host}:{port}; use the fakes"
 
@@ -105,7 +118,7 @@ def pin_provider_environment() -> None:
         os.environ.setdefault(name, value)
     for name, value in PINNED_ENVIRONMENT.items():
         os.environ[name] = value
-    for name in PROVIDER_CREDENTIALS:
+    for name in (*PROVIDER_CREDENTIALS, *EXTERNAL_AUTH_ENVIRONMENT):
         os.environ.pop(name, None)
 
 

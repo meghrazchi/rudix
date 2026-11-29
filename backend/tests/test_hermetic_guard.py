@@ -85,6 +85,9 @@ def test_provider_environment_pins_are_in_effect() -> None:
         assert os.environ[name] == value
     for name in hermetic.PROVIDER_CREDENTIALS:
         assert name not in os.environ
+    # Runs after collection: no test module may leave identity-provider settings behind.
+    for name in hermetic.EXTERNAL_AUTH_ENVIRONMENT:
+        assert name not in os.environ, name
     assert settings.email_provider == "console"
     assert settings.email_enabled is False
     assert settings.billing_provider == "none"
@@ -111,7 +114,9 @@ def test_pin_overrides_values_exported_in_the_shell(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("EMAIL_PROVIDER", "resend")
     monkeypatch.setenv("RESEND_API_KEY", "fake-live-key")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-fake")
+    monkeypatch.setenv("CLERK_JWKS_URL", "https://clerk.example.com/jwks")
     hermetic.pin_provider_environment()
+    assert "CLERK_JWKS_URL" not in os.environ
     assert os.environ["EMAIL_PROVIDER"] == "console"
     assert os.environ["OPENAI_API_KEY"] == "test-placeholder-key"
     assert "RESEND_API_KEY" not in os.environ
