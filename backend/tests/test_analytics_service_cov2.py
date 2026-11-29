@@ -104,11 +104,6 @@ async def test_record_event_respects_policy_and_deduplicates(
     assert await event_count(db_session, org) == 5
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="analytics_service.py L120/L132-139: the lookup strips dedupe_key but the stored "
-    "metadata keeps the raw value, so a key with surrounding whitespace never deduplicates",
-)
 @pytest.mark.asyncio
 async def test_dedupe_key_with_whitespace_still_deduplicates(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch

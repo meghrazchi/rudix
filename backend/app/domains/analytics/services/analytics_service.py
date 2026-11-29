@@ -71,6 +71,12 @@ def _metadata_from_request(request: AnalyticsEventIngestRequest) -> dict[str, ob
         value = getattr(request, key)
         if value is not None:
             metadata[key] = value
+    # Store the same normalised key the dedupe lookup compares against.
+    dedupe_key = request.dedupe_key.strip() if request.dedupe_key else None
+    if dedupe_key:
+        metadata["dedupe_key"] = dedupe_key
+    else:
+        metadata.pop("dedupe_key", None)
     return metadata
 
 
