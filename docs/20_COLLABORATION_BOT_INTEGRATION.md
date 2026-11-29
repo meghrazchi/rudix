@@ -103,6 +103,11 @@ curl -X POST "http://localhost:8000/api/v1/admin/bots/slack/oauth/start" \
   -d '{}'
 ```
 
+The body may name `scopes`. It may also send `redirect_uri`, but only the configured callback
+URL (`BOT_SLACK_OAUTH_REDIRECT_URI`, or the API base URL plus
+`/api/v1/bots/slack/oauth/callback`); any other value answers `400`. The callback always
+exchanges the code with that configured URL, so the signed `state` does not carry it.
+
 Open the returned `authorization_url` in a browser. After Slack redirects to
 `/api/v1/bots/slack/oauth/callback`, Rudix creates or updates the Slack
 installation and stores the Slack bot token encrypted.

@@ -155,6 +155,8 @@ async def test_begin_install_builds_signed_state_and_audits(db_session: AsyncSes
     assert query["state"] == [result.state] and query["redirect_uri"] == [result.redirect_uri]
     state = mod._decode_state(result.state)
     assert state["organization_id"] == str(org.id) and state["user_id"] == str(user.id)
+    # The callback recomputes the redirect URI, so the signed state does not carry it.
+    assert "redirect_uri" not in state
     assert result.expires_in_seconds == settings.connector_oauth_state_ttl_seconds
     actions = [r[0] for r in (await db_session.execute(select(AuditLog.action))).all()]
     assert "bots.slack.oauth.started" in actions
@@ -164,9 +166,17 @@ async def test_begin_install_builds_signed_state_and_audits(db_session: AsyncSes
         organization_id=org.id,
         user_id=user.id,
         scopes=[" a ", "a"],
-        redirect_uri="https://x.test/cb",
+        redirect_uri=f" {result.redirect_uri} ",
     )
-    assert custom.scopes == ["a"] and custom.redirect_uri == "https://x.test/cb"
+    assert custom.scopes == ["a"] and custom.redirect_uri == result.redirect_uri
+
+    with pytest.raises(BotOAuthError, match="must be the configured callback URL"):
+        await _service().begin_install(
+            db_session,
+            organization_id=org.id,
+            user_id=user.id,
+            redirect_uri="https://x.test/cb",
+        )
 
 
 # ------------------------------------------------------------------ complete_install
@@ -196,6 +206,7 @@ async def test_complete_install_creates_then_updates_installation(
     assert token.scopes == ["chat:write", "commands"]
     form = parse_qs(seen[0].content.decode())
     assert form["code"] == ["the-code"] and form["client_secret"] == ["csecret"]
+    assert form["redirect_uri"] == [mod._default_slack_redirect_uri()]
     assert "xoxb-secret-token" not in str(inst.config_json)
 
     inst.status = "disabled"
@@ -256,17 +267,31 @@ async def test_complete_install_validation_failures(
             "organization_id": "not-a-uuid",
             "user_id": str(uuid4()),
         },
+    ):
+        with pytest.raises(BotOAuthError, match="Invalid Slack OAuth state"):
+            await service.complete_install(db_session, state=mod._encode_state(payload), code="c")
+    assert calls == []  # no token exchange was attempted for any invalid state
+
+
+@pytest.mark.asyncio
+async def test_callback_uses_the_configured_redirect_uri_for_older_states(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # States issued before 1.0.x carried a redirect_uri; the callback no longer reads it.
+    org, user = await _org_user(db_session)
+    seen = _transport(monkeypatch, lambda r: httpx.Response(200, json=_token_response()))
+    state = mod._encode_state(
         {
             "provider": "slack",
             "exp": 4_102_444_800,
             "organization_id": str(org.id),
             "user_id": str(user.id),
-            "redirect_uri": "",
-        },
-    ):
-        with pytest.raises(BotOAuthError, match="Invalid Slack OAuth state"):
-            await service.complete_install(db_session, state=mod._encode_state(payload), code="c")
-    assert calls == []  # no token exchange was attempted for any invalid state
+            "redirect_uri": "https://elsewhere.test/cb",
+        }
+    )
+    await _service().complete_install(db_session, state=state, code="c")
+    form = parse_qs(seen[0].content.decode())
+    assert form["redirect_uri"] == [mod._default_slack_redirect_uri()]
 
 
 @pytest.mark.asyncio

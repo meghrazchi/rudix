@@ -379,6 +379,12 @@ No migration, setting, or API shape change ([07_API_DESIGN.md](./07_API_DESIGN.m
   download; files Graph cannot convert (images, archives) are skipped instead of being
   stored under a PDF label. Expect such files to stop appearing as failed or quarantined
   uploads.
+- **Slack install.** `POST /admin/bots/slack/oauth/start` always uses the configured callback
+  URL (`BOT_SLACK_OAUTH_REDIRECT_URI`, or `<API_BASE_URL><API_PREFIX>/bots/slack/oauth/callback`)
+  and no longer carries it in the signed OAuth state. Sending `redirect_uri` is still
+  accepted when it equals that URL; any other value answers `400` with "Slack OAuth redirect
+  URI must be the configured callback URL". The admin UI never sent it. Install links
+  started before the upgrade still complete, using the configured URL.
 
 <!-- v100-A3 cumulative -->
 

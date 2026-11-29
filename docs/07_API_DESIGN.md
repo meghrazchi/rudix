@@ -2106,7 +2106,8 @@ Configuration:
 
 Admin setup endpoints require `owner|admin`:
 
-- `POST /admin/bots/slack/oauth/start`
+- `POST /admin/bots/slack/oauth/start` (optional `scopes`; `redirect_uri` is accepted only
+  when it equals the configured callback URL, otherwise `400`)
 - `GET /admin/bots/installations`
 - `POST /admin/bots/installations`
 - `PATCH /admin/bots/installations/{installation_id}`

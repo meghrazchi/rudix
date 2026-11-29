@@ -70,7 +70,11 @@ class BotSlackOAuthService:
     ) -> BotSlackOAuthStart:
         client_id = _require_slack_client_id()
         resolved_scopes = _normalize_scopes(scopes or _configured_slack_scopes())
-        resolved_redirect_uri = redirect_uri or _default_slack_redirect_uri()
+        # The callback always uses the configured callback URL, so the redirect URI is not
+        # carried in the signed state. A caller may still send it, but only that value.
+        resolved_redirect_uri = _default_slack_redirect_uri()
+        if redirect_uri is not None and redirect_uri.strip() != resolved_redirect_uri:
+            raise BotOAuthError("Slack OAuth redirect URI must be the configured callback URL")
         ttl_seconds = settings.connector_oauth_state_ttl_seconds
         state = _encode_state(
             {
@@ -78,7 +82,6 @@ class BotSlackOAuthService:
                 "provider": "slack",
                 "organization_id": str(organization_id),
                 "user_id": str(user_id),
-                "redirect_uri": resolved_redirect_uri,
                 "scopes": resolved_scopes,
                 "nonce": secrets.token_urlsafe(16),
                 "exp": int((datetime.now(tz=UTC) + timedelta(seconds=ttl_seconds)).timestamp()),
@@ -132,9 +135,7 @@ class BotSlackOAuthService:
             user_id = UUID(str(state_payload["user_id"]))
         except (KeyError, ValueError) as exc:
             raise BotOAuthError("Invalid Slack OAuth state") from exc
-        redirect_uri = str(state_payload.get("redirect_uri") or "").strip()
-        if not redirect_uri:
-            raise BotOAuthError("Invalid Slack OAuth state")
+        redirect_uri = _default_slack_redirect_uri()
         requested_scopes = _normalize_scopes(list(state_payload.get("scopes") or []))
         token_payload = await self._exchange_code(code=code.strip(), redirect_uri=redirect_uri)
 

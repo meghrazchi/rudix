@@ -214,10 +214,18 @@ async def test_slack_oauth_start_and_callback_validation(
         headers=headers,
         json={"scopes": ["chat:write", "commands"], "redirect_uri": "https://app.test/cb"},
     )
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Slack OAuth redirect URI must be the configured callback URL"
+
+    r = await cov_client.post(
+        f"{BASE}/slack/oauth/start",
+        headers=headers,
+        json={"scopes": ["chat:write", "commands"]},
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert "cid-123" in body["authorization_url"]
-    assert body["state"] and body["redirect_uri"] == "https://app.test/cb"
+    assert body["state"] and body["redirect_uri"].endswith("/bots/slack/oauth/callback")
     assert set(body["scopes"]) == {"chat:write", "commands"}
     assert body["expires_in_seconds"] > 0
     assert "shh" not in r.text
