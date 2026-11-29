@@ -190,11 +190,6 @@ async def test_expired_share_is_not_viewable(client, db_session):
     assert r.json()["detail"] == "Share link not found, expired, or revoked."
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="chat/repositories/share.py:34,54 list/count_active_chat_shares only filter "
-    "is_revoked, so expired links are listed as active and count toward the 10-link cap",
-)
 @pytest.mark.asyncio
 async def test_expired_share_is_not_listed_as_active(client, db_session):
     _, _, session, _, headers = await _setup(db_session)
@@ -209,3 +204,22 @@ async def test_expired_share_is_not_listed_as_active(client, db_session):
     await db_session.commit()
     listed = await client.get(url, headers=headers)
     assert listed.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_expired_shares_do_not_count_toward_the_cap(client, db_session):
+    _, _, session, _, headers = await _setup(db_session)
+    url = f"/api/v1/chat/sessions/{session.id}/shares"
+    for _ in range(10):
+        assert (await client.post(url, json={}, headers=headers)).status_code == 201
+    assert (await client.post(url, json={}, headers=headers)).status_code == 422
+    shares = (
+        (await db_session.execute(select(ChatShare).where(ChatShare.chat_session_id == session.id)))
+        .scalars()
+        .all()
+    )
+    shares[0].expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    await db_session.commit()
+    listed = await client.get(url, headers=headers)
+    assert listed.json()["total"] == 9
+    assert (await client.post(url, json={}, headers=headers)).status_code == 201
