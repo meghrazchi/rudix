@@ -43,12 +43,22 @@ def _load() -> ModuleType:
 bv = _load()
 
 
+def _with_unreleased_entry(text: str) -> str:
+    """Right after a release the real ``[Unreleased]`` section is empty; seed the copy."""
+    head, rest = text.split("## [Unreleased]\n", 1)
+    if rest.split("\n## [", 1)[0].strip():
+        return text
+    return f"{head}## [Unreleased]\n\n### Added\n\n- Entry seeded by the test.\n{rest}"
+
+
 @pytest.fixture()
 def tree(tmp_path: Path) -> Path:
     for rel in VERSION_FILES:
         target = tmp_path / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO_ROOT / rel, target)
+    changelog = tmp_path / "docs/CHANGELOG.md"
+    changelog.write_text(_with_unreleased_entry(changelog.read_text()))
     return tmp_path
 
 

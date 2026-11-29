@@ -4,6 +4,12 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Changed
+
+- Version strings set to `1.0.0` on `develop` (`scripts/bump_version.py 1.0.0 --changelog`, plus `backend/uv.lock` and the settings snapshot fixture); the tag is still an operator step. The changelog tests seed an entry when `[Unreleased]` is empty, as it is right after a release. `toKnownAuthBoundaryReason` in `frontend/src/lib/auth-session.ts` is renamed `toKnownBoundaryReason` (no behaviour change; for code scanning).
+
+## [1.0.0] - 2026-11-29
+
 ### Added
 
 - `docs/roadmap/V1_0_0_IMPLEMENTATION_PLAN.md`: nine work packages for `1.0.0` (general availability) in five chains, with two migrations in B1 (`20261130_0001`, `20261130_0002`), the decisions on what is removed (`?token=` on the chat WebSocket, `CHAT_PIPELINE_V2`) and what is kept with a removal version, the internal security review, and the operator steps (tag, required checks, penetration test, load and soak, drills, staging week).

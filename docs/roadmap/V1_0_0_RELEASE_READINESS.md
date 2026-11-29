@@ -57,7 +57,7 @@ Re-run the commands before the tag; this file is a checklist, not a log of resul
 | `make check-all` on the release candidate | `make check-all` at the repository root | operator: not yet done (run on the candidate) |
 | Every required CI gate green on GitHub | Workflows in `.github/workflows/` (docs/14) | operator: not yet done |
 | One week on staging with no SLO breach | SLO alerts in docs/12 "SLO rules and burn-rate alerts (0.8.0)" | operator: not yet done |
-| Version strings | `python3 scripts/bump_version.py --check` passes now; `scripts/bump_version.py 1.0.0 --changelog` at tag time also rewrites `docs/api/openapi.public.json` and `sdk/typescript/package.json` | operator: not yet done (at tag time) |
+| Version strings | `scripts/bump_version.py 1.0.0 --changelog` ran on `develop` on 2026-11-29 (all nine strings, `backend/uv.lock`, and the changelog section `[1.0.0]`); `python3 scripts/bump_version.py --check` passes with `1.0.0` | done on `develop`; the tag is still an operator step |
 | Tag `v1.0.0` on `main` | Nothing in the repository tags, pushes, or merges | operator: not yet done |
 
 Commands used above:

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rag-backend"
-version = "0.1.0"
+version = "1.0.0"
 description = "FastAPI backend scaffold for AI Document Q&A Assistant"
 readme = "README.md"
 requires-python = ">=3.12"

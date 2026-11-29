@@ -3,7 +3,7 @@
   "api_base_url": "http://localhost:8000/",
   "api_name": "AI Document Q&A Assistant API",
   "api_prefix": "/api/v1",
-  "api_version": "0.1.0",
+  "api_version": "1.0.0",
   "app_auth_access_token_ttl_seconds": 3600,
   "app_auth_audience": "rudix-api",
   "app_auth_auto_provision_users": false,

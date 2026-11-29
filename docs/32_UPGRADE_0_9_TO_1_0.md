@@ -32,7 +32,8 @@ Nothing here carries a timing figure, because none was measured for these steps.
 4. Run the Alembic upgrade (Database migrations), then deploy the new images.
 5. Move row-level security from `soft` to `strict` and finish the operator data steps (After
    the upgrade).
-6. Release engineers: run `scripts/bump_version.py 1.0.0` at tag time (After the upgrade).
+6. Release engineers: check the version strings with `scripts/bump_version.py --check` at tag
+   time (After the upgrade).
 
 ## Before you upgrade
 
@@ -384,11 +385,11 @@ No migration, setting, or API shape changes. Check these after the upgrade:
 
 ### Release engineers: tag time
 
-Run `python3 scripts/bump_version.py 1.0.0 [--changelog] [--dry-run]` at tag time. It sets the
-version strings in the repository, and `scripts/bump_version.py --check` must pass with the tag
+The version strings were set to `1.0.0` on `develop` on 2026-11-29 with
+`python3 scripts/bump_version.py 1.0.0 --changelog`. At tag time,
+`scripts/bump_version.py --check` must pass with the tag
 ([14_GITHUB_ACTIONS_CI_CD_PIPELINE.md](./14_GITHUB_ACTIONS_CI_CD_PIPELINE.md),
-[26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md)). Until
-that run, the version strings in the repository are not `1.0.0`.
+[26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md](./26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md)).
 
 ## Change Notes
 

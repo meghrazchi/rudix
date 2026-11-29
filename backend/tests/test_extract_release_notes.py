@@ -67,12 +67,20 @@ def test_cli_prints_notes(tmp_path: Path, capsys: pytest.CaptureFixture) -> None
     assert notes.main(["v1.2.0", "--changelog", str(tmp_path / "none.md")]) == 1
 
 
+def _with_unreleased_entry(text: str) -> str:
+    """Right after a release the real ``[Unreleased]`` section is empty; seed the copy."""
+    head, rest = text.split("## [Unreleased]\n", 1)
+    if rest.split("\n## [", 1)[0].strip():
+        return text
+    return f"{head}## [Unreleased]\n\n### Added\n\n- Entry seeded by the test.\n{rest}"
+
+
 def test_round_trip_with_bump_on_real_changelog_copy(
     tmp_path: Path, capsys: pytest.CaptureFixture
 ) -> None:
     changelog = tmp_path / "CHANGELOG.md"
     shutil.copyfile(REPO_ROOT / "docs" / "CHANGELOG.md", changelog)
-    original = changelog.read_text()
+    original = _with_unreleased_entry(changelog.read_text())
     body = original.split("## [Unreleased]\n", 1)[1].split("\n## [", 1)[0].strip()
 
     changelog.write_text(bump.move_unreleased(original, "9.0.0", "2026-12-01"))

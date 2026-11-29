@@ -35,7 +35,7 @@ decision is open.
 | Decision | Option taken | Why | Fallback that remains |
 |---|---|---|---|
 | Tag and push | None in the repository. The `v1.0.0` tag, pushing, merging to `main`, and making checks required (branch protection) are operator steps | Owner rule | — |
-| Version strings | Stay `0.1.0` until the tag; the operator runs `scripts/bump_version.py 1.0.0 --changelog` at tag time; D2 adds the public document and `sdk/typescript/package.json` to its targets | No `0.x` bump ever ran; the tag is the release act | — |
+| Version strings | Planned to stay `0.1.0` until the tag; changed on 2026-11-29 at the owner's request: `scripts/bump_version.py 1.0.0 --changelog` ran on `develop` (the tag itself stays an operator step); D2 adds the public document and `sdk/typescript/package.json` to its targets | No `0.x` bump ever ran; the tag is the release act | — |
 | Contract (`R10-01`) | The 1.0 contract is the public document only: `docs/api/contract/openapi.public.v1.json`. Internal and admin routes keep "may change" (docs/29) | The public set is what integrators depend on | `frontend/openapi.json` stays checked by the existing exact-match check |
 | Breaking-change check | In-repo Python, standard library only: `app/api/contract_compat.py` and `scripts/check_api_compat.py`, tested, run by a new CI job "API breaking-change check" and by `make test` | Spec; no dependency approved | — |
 | Snapshot refresh | Only additive differences; the release integrator re-snapshots once after the last merge with `--write-baseline` (refused when the check fails) | Later packages add fields and aliases | — |
@@ -226,7 +226,7 @@ prerender, parity tests pass, no bundle budget is raised, `e2e/a11y-allowlist.js
    converted table and `vector_index.py drop-retired --yes` (both dry runs first).
 8. Set `AUTH_MFA_ENCRYPTION_KEY` (or the connector key) in every staging and production
    Secret before deploying; re-import IdP certificates where `sso_certificate_missing`.
-9. Run `scripts/bump_version.py 1.0.0 --changelog`, then tag `v1.0.0` on `main`.
+9. Tag `v1.0.0` on `main` (the version strings were set on `develop` on 2026-11-29; `scripts/bump_version.py --check` must pass with the tag).
 
 ## 9. Exit criteria that stay operator-only
 
