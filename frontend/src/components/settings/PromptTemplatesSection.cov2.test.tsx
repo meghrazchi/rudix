@@ -388,11 +388,10 @@ describe("versions and rollback", () => {
 });
 
 describe("rollback feedback", () => {
-  // Bug (PromptTemplatesSection.tsx rollbackMutation.onSuccess + the
-  // selectedVersion effect): rolling back selects the new version, and the
-  // effect that reloads the editor clears the feedback straight away, so the
-  // success message is never visible.
-  it.fails("keeps the rollback success message visible", async () => {
+  // Regression: rolling back selects the new version, and the effect that
+  // reloads the editor used to clear the feedback straight away, so the
+  // success message was never visible.
+  it("keeps the rollback success message visible", async () => {
     api.getPromptTemplate.mockResolvedValue(
       detail([
         version(),
@@ -412,6 +411,29 @@ describe("rollback feedback", () => {
     expect(
       await screen.findByText("Prompt rolled back.", {}, { timeout: 500 }),
     ).toBeInTheDocument();
+  });
+
+  it("clears the feedback when the user selects another version", async () => {
+    api.getPromptTemplate.mockResolvedValue(
+      detail([
+        version(),
+        version({
+          version_id: "00000000-0000-0000-0000-000000000205",
+          version_number: 5,
+          is_active: false,
+        }),
+      ]),
+    );
+    api.rollbackPromptTemplate.mockResolvedValue(
+      version({ version_number: 5 }),
+    );
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Rollback" }));
+    expect(await screen.findByText("Prompt rolled back.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Version 1"));
+    await waitFor(() =>
+      expect(screen.queryByText("Prompt rolled back.")).toBeNull(),
+    );
   });
 });
 

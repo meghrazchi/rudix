@@ -282,7 +282,8 @@ export function PromptTemplatesSection() {
     setContextJson(formatJson(selectedVersion.preview_context));
     setChangeNote(selectedVersion.change_note ?? "");
     setPreview(null);
-    setFeedback(null);
+    // Feedback is cleared by the user's own selection handlers, not here: a
+    // mutation that selects or refetches a version must keep its message.
   }, [selectedVersion]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -510,6 +511,7 @@ export function PromptTemplatesSection() {
                 onSelect={() => {
                   setSelectedKeyOverride(template.template_key);
                   setSelectedVersionNumber(null);
+                  setFeedback(null);
                 }}
               />
             ))}
@@ -733,7 +735,10 @@ export function PromptTemplatesSection() {
                       <VersionTimeline
                         versions={versions}
                         selectedVersionNumber={selectedVersion.version_number}
-                        onSelect={setSelectedVersionNumber}
+                        onSelect={(versionNumber) => {
+                          setSelectedVersionNumber(versionNumber);
+                          setFeedback(null);
+                        }}
                         onRollback={(versionNumber) =>
                           rollbackMutation.mutate(versionNumber)
                         }
