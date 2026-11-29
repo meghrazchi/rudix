@@ -11,6 +11,7 @@ import {
   formatDuration,
   formatInteger,
   formatPercent,
+  formatSignedPercent,
   runStatusLabel,
   runStatusScreenReaderText,
   type EvaluationCaseView,
@@ -508,12 +509,26 @@ describe("buildRunComparison", () => {
     });
   });
 
-  it.fails("keeps the sign of a negative score delta", () => {
-    // normalizeRate clamps the delta to [0, 1], so a regression of -0.2 is
-    // shown as 0 instead of -0.2.
+  // Regression: the delta used to go through normalizeRate, which clamps to
+  // [0, 1], so a regression of -0.2 was shown as 0.
+  it("keeps the sign of a negative score delta", () => {
     const c = buildRunComparison({
       comparison: { baseline_score: 0.8, latest_score: 0.6, score_delta: -0.2 },
     });
     expect(c.delta).toBeCloseTo(-0.2);
+  });
+
+  it("treats percentage-point deltas as fractions and keeps their sign", () => {
+    expect(buildRunComparison({ score_delta: -20 }).delta).toBeCloseTo(-0.2);
+    expect(buildRunComparison({ score_delta: 15 }).delta).toBeCloseTo(0.15);
+    expect(buildRunComparison({ score_delta: -500 }).delta).toBe(-1);
+  });
+
+  it("formats signed deltas", () => {
+    expect(formatSignedPercent(-0.2)).toBe("-20.0%");
+    expect(formatSignedPercent(0.05)).toBe("+5.0%");
+    expect(formatSignedPercent(0)).toBe("0.0%");
+    expect(formatSignedPercent(null)).toBe("N/A");
+    expect(formatSignedPercent(Number.NaN)).toBe("N/A");
   });
 });

@@ -398,6 +398,23 @@ describe("EvaluationsPage redesign", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a negative baseline delta with its sign", async () => {
+    const base = buildRunDetail();
+    mockApi.getEvaluationRun.mockResolvedValue(
+      buildRunDetail({
+        summary: {
+          ...base.summary,
+          baseline_score: 0.8,
+          latest_score: 0.6,
+          score_delta: -0.2,
+        },
+      }),
+    );
+    renderPage("run-1");
+    expect(await screen.findByText("Baseline vs latest")).toBeInTheDocument();
+    expect(screen.getByText("-20.0%")).toBeInTheDocument();
+  });
+
   it("supports starting a run from the primary CTA", async () => {
     renderPage();
 

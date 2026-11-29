@@ -16,6 +16,7 @@ import {
   formatDateTime,
   formatDuration,
   formatPercent,
+  formatSignedPercent,
   runStatusScreenReaderText,
 } from "@/components/evaluations/evaluation-view-model";
 import { EvaluationStatusBadge } from "@/components/evaluations/evaluation-ui";
@@ -145,7 +146,7 @@ function ComparisonCard({ comparison }: { comparison: RunComparison }) {
             {t("comparison.delta")}
           </p>
           <p className="text-lg font-semibold text-[#2f2a48]">
-            {formatPercent(comparison.delta)}
+            {formatSignedPercent(comparison.delta)}
           </p>
         </div>
       </div>
