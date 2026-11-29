@@ -41,13 +41,6 @@ async def _create(client, admin_h, db, org, admin_user, name="Exp"):
     return {"id": exp_id, "name": name, "status": "draft"}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="ab_testing.py:201 create_ab_experiment serialises exp.variants after refresh "
-    "(_experiment_to_response, ab_testing.py:129), which lazy-loads in async context "
-    "(MissingGreenlet) -> 500",
-    raises=Exception,
-)
 @pytest.mark.asyncio
 async def test_create_experiment_success(client, admin_h, db, org):
     es = await _eval_set(db, org)
@@ -56,6 +49,7 @@ async def test_create_experiment_success(client, admin_h, db, org):
     )
     assert r.status_code == 201
     assert r.json()["name"] == "Exp"
+    assert r.json()["variants"] == []
 
 
 async def _start_run_via_repo(db, org, experiment_id: str, *, stubs: bool = True) -> str:
@@ -84,13 +78,6 @@ async def _start_run_via_repo(db, org, experiment_id: str, *, stubs: bool = True
     return run_id
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="ab_testing.py:516 start_experiment_run serialises run.variant_runs after refresh "
-    "(_run_to_response, ab_testing.py:134), which lazy-loads in async context "
-    "(MissingGreenlet) after state was already committed -> 500",
-    raises=Exception,
-)
 @pytest.mark.asyncio
 async def test_start_run_success(client, admin_h, db, org, admin_user):
     exp = await _create(client, admin_h, db, org, admin_user)
@@ -99,6 +86,26 @@ async def test_start_run_success(client, admin_h, db, org, admin_user):
     assert v.status_code == 201
     r = await client.post(f"{BASE}/{eid}/runs", json={}, headers=admin_h)
     assert r.status_code == 201
+    assert len(r.json()["variant_summaries"]) == 1
+    assert r.json()["variant_summaries"][0]["variant_label"] == "A"
+
+
+@pytest.mark.asyncio
+async def test_finalize_run_with_variant_runs(client, admin_h, db, org, admin_user):
+    """Regression: finalize serialises variant_runs[*].variant without lazy loading."""
+    exp = await _create(client, admin_h, db, org, admin_user)
+    eid = exp["id"]
+    v = await client.post(f"{BASE}/{eid}/variants", json={"label": "A"}, headers=admin_h)
+    assert v.status_code == 201
+    run_id = await _start_run_via_repo(db, org, eid)
+    fin = await client.post(f"{BASE}/{eid}/runs/{run_id}/finalize", headers=admin_h)
+    assert fin.status_code == 200, fin.text
+    assert fin.json()["status"] == "completed"
+    assert len(fin.json()["variant_summaries"]) == 1
+    assert fin.json()["variant_summaries"][0]["variant_label"] == "A"
+    lst = await client.get(f"{BASE}/{eid}/runs", headers=admin_h)
+    assert lst.status_code == 200
+    assert len(lst.json()["items"][0]["variant_summaries"]) == 1
 
 
 @pytest.mark.asyncio
@@ -267,13 +274,6 @@ async def test_remove_variant_ok(client, admin_h, db, org, admin_user):
     assert gone is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="get_experiment_run eager-loads variant_runs but not variant_run.variant "
-    "(ab_testing repository get_experiment_run); _run_to_response (ab_testing.py:137) then "
-    "lazy-loads vr.variant (MissingGreenlet) -> 500",
-    raises=Exception,
-)
 @pytest.mark.asyncio
 async def test_get_run_with_variant_runs(client, admin_h, db, org, admin_user):
     exp = await _create(client, admin_h, db, org, admin_user)

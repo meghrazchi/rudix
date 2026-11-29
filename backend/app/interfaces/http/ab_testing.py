@@ -198,7 +198,10 @@ async def create_ab_experiment(
         metadata={"name": exp.name},
     )
     await db.commit()
-    return _experiment_to_response(exp)
+    loaded = await _repo.get_experiment(
+        db, experiment_id=exp.id, organization_id=org_id, populate_existing=True
+    )
+    return _experiment_to_response(loaded or exp)
 
 
 @router.get("", response_model=AbExperimentListResponse)
@@ -513,7 +516,10 @@ async def start_experiment_run(
         job_id=str(exp_run.id),
         status_code=status.HTTP_201_CREATED,
     )
-    return _run_to_response(exp_run, exp.name)
+    loaded_run = await _repo.get_experiment_run(
+        db, run_id=exp_run.id, organization_id=org_id, populate_existing=True
+    )
+    return _run_to_response(loaded_run or exp_run, exp.name)
 
 
 @router.get("/{experiment_id}/runs", response_model=AbExperimentRunListResponse)
@@ -617,7 +623,9 @@ async def finalize_experiment_run(
     await db.flush()
 
     # Reload variant runs to build summaries with fresh metrics
-    refreshed_run = await _repo.get_experiment_run(db, run_id=run_uuid, organization_id=org_id)
+    refreshed_run = await _repo.get_experiment_run(
+        db, run_id=run_uuid, organization_id=org_id, populate_existing=True
+    )
     assert refreshed_run is not None
 
     variant_labels = {
@@ -664,7 +672,10 @@ async def finalize_experiment_run(
         job_id=str(run_uuid),
         status_code=status.HTTP_200_OK,
     )
-    return _run_to_response(refreshed_run, exp.name)
+    final_run = await _repo.get_experiment_run(
+        db, run_id=run_uuid, organization_id=org_id, populate_existing=True
+    )
+    return _run_to_response(final_run or refreshed_run, exp.name)
 
 
 # ---------------------------------------------------------------------------
