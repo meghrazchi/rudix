@@ -19,6 +19,7 @@ import {
   startLogin,
   startLoginSession,
 } from "@/lib/auth-login";
+import { APP_ROLES } from "@/lib/auth-session";
 
 const ENV_KEYS = [
   "NEXT_PUBLIC_AUTH_PROVIDER",
@@ -354,15 +355,36 @@ describe("startLogin local fallback", () => {
 });
 
 describe("role normalization", () => {
-  // Bug: auth-login.ts line 9 limits APP_ROLES to four of the eight AppRole
-  // values, so a login response with role "reviewer" is downgraded to member.
-  it.fails("keeps every AppRole the backend can return", () => {
+  // Regression: auth-login.ts limited its role list to four of the eight
+  // AppRole values, so a login response with role "reviewer" was downgraded
+  // to member (and so shown member-only actions the backend denies).
+  it("keeps every AppRole the backend can return", () => {
     const session = responseToSession(
       { role: "reviewer", user_id: "u" },
       "a@b.test",
       getAuthClientConfig(),
     );
     expect(session.role).toBe("reviewer");
+  });
+
+  it("keeps each of the eight backend roles, trimmed and lower-cased", () => {
+    for (const role of APP_ROLES) {
+      const session = responseToSession(
+        { role: `  ${role.toUpperCase()} `, user_id: "u" },
+        "a@b.test",
+        getAuthClientConfig(),
+      );
+      expect(session.role).toBe(role);
+    }
+  });
+
+  it("falls back to the default role for an unknown role", () => {
+    const session = responseToSession(
+      { role: "superuser", user_id: "u" },
+      "a@b.test",
+      getAuthClientConfig(),
+    );
+    expect(session.role).toBe("member");
   });
 });
 

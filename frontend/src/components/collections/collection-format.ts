@@ -44,8 +44,10 @@ function resolveCollectionCapabilities(
 ): CollectionCapabilities {
   const isAdminLike = role === "owner" || role === "admin";
   const isMember = role === "member";
+  // developer holds collections:create but not collections:manage/delete.
+  const isDeveloper = role === "developer";
   return {
-    canCreate: isAdminLike || isMember,
+    canCreate: isAdminLike || isMember || isDeveloper,
     canEdit: isAdminLike || isMember,
     canDelete: isAdminLike,
     canManageDocuments: isAdminLike || isMember,

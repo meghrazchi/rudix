@@ -54,7 +54,9 @@ export const AUTH_BOUNDARY_STORAGE_KEY = "rudix.auth.boundary.v1";
 export const AUTH_BOUNDARY_EVENT_NAME = "rudix:auth-boundary";
 export const SESSION_STORAGE_EVENT_NAME = SESSION_STORE_EVENT_NAME;
 
-const VALID_ROLES: ReadonlySet<string> = new Set([
+// Every organization role the backend can return (OrganizationRole in
+// backend/app/models/enums.py). Keep in sync with the AppRole union above.
+export const APP_ROLES: readonly AppRole[] = [
   "owner",
   "admin",
   "member",
@@ -63,7 +65,9 @@ const VALID_ROLES: ReadonlySet<string> = new Set([
   "developer",
   "security_admin",
   "billing_admin",
-]);
+];
+
+const VALID_ROLES: ReadonlySet<string> = new Set(APP_ROLES);
 
 function isRole(value: unknown): value is AppRole {
   return typeof value === "string" && VALID_ROLES.has(value);

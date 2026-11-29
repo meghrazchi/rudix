@@ -10,7 +10,9 @@ import { queryKeys } from "@/lib/api/query";
 
 // Client-side mirror of the backend ROLE_PERMISSIONS map.
 // Keep in sync with backend/app/models/permissions.py
-const ROLE_PERMISSIONS: Readonly<Record<AppRole, ReadonlySet<string>>> = {
+type RolePermissionMap = Readonly<Record<AppRole, ReadonlySet<string>>>;
+
+export const ROLE_PERMISSIONS: RolePermissionMap = {
   viewer: new Set([
     "documents:view",
     "collections:view",

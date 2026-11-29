@@ -2,11 +2,13 @@ import { z } from "zod";
 
 import { isApiClientError } from "@/lib/api/errors";
 import { apiRequest } from "@/lib/api/request";
-import type { AppRole, AuthenticatedSession } from "@/lib/auth-session";
+import {
+  APP_ROLES,
+  type AppRole,
+  type AuthenticatedSession,
+} from "@/lib/auth-session";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
 import { publicEnv } from "@/lib/public-env";
-
-const APP_ROLES: AppRole[] = ["owner", "admin", "member", "viewer"];
 
 export const loginFormSchema = z.object({
   email: z
@@ -110,7 +112,7 @@ function toRole(value: string | null | undefined, fallback: AppRole): AppRole {
     return fallback;
   }
 
-  if ((APP_ROLES as string[]).includes(normalized)) {
+  if ((APP_ROLES as readonly string[]).includes(normalized)) {
     return normalized as AppRole;
   }
 

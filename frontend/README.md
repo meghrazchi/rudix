@@ -79,6 +79,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - top bar with route context, notifications, help, and profile menus
   - content container shared by all product pages
 - Route metadata and role-aware navigation actions for all product routes.
+  - the session keeps any of the eight organization roles the backend returns
+    (owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin);
+    unknown roles fall back to `NEXT_PUBLIC_AUTH_DEFAULT_ROLE`
+  - route roles mirror backend permissions (`src/lib/app-routes.ts`): owner, admin, member,
+    viewer, reviewer and developer reach the workspace routes; security_admin and
+    billing_admin reach only their profile; connectors, settings and admin stay
+    owner/admin-only
 - Protected-route behavior:
   - unauthenticated users are redirected to `/login?next=...`
   - unauthorized users are redirected to `/forbidden`

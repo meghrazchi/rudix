@@ -38,6 +38,10 @@ function useRoleLabel() {
     if (role === "owner") return t("owner");
     if (role === "admin") return t("admin");
     if (role === "member") return t("member");
+    if (role === "reviewer") return t("reviewer");
+    if (role === "developer") return t("developer");
+    if (role === "security_admin") return t("securityAdmin");
+    if (role === "billing_admin") return t("billingAdmin");
     return t("viewer");
   };
 }
