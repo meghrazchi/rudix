@@ -67,6 +67,11 @@ _ORG_HELPERS = [
     ("admin_org_memory", "_org_id"),
     ("admin_access_debugger", "_org_id"),
     ("bots", "_organization_id"),
+    ("admin_freshness", "_org_id"),
+    ("analytics", "_organization_id_from_principal"),
+    ("feature_flags", "_org_id"),
+    ("admin_usage_stage_costs", "_org_id"),
+    ("admin_vector_index", "_org_id"),
 ]
 
 # helpers that raise 403 for a malformed user id
@@ -102,6 +107,12 @@ _PARSE_UUID = [
 ]
 
 _REQUEST_ID = [
+    "admin_agent_policy",
+    "admin_api_keys",
+    "admin_conflicts",
+    "admin_service_accounts",
+    "quotas",
+    "rag_profiles",
     "admin_webhooks",
     "safety_evals",
     "prompt_templates",
