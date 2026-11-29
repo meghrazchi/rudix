@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -81,27 +82,27 @@ def test_create_tokens_require_a_subject() -> None:
 @pytest.mark.parametrize(
     ("token", "message"),
     [
-        ("only.two", "Invalid token format"),
-        (_forge(raw_header=b"not json"), "Invalid token payload"),
-        (_forge(raw_payload=b"\xff\xfe"), "Invalid token payload"),
-        (_forge(raw_payload=b'["list"]'), "Invalid token payload"),
-        (_forge(raw_header=b'"text"'), "Invalid token payload"),
-        (_forge(header={"alg": "none", "typ": "JWT"}), "Unsupported token header"),
-        (_forge(header={"alg": "HS256", "typ": "X"}), "Unsupported token header"),
-        (_forge({"iss": "someone-else"}), "Invalid token issuer"),
-        (_forge({"aud": "other-audience"}), "Invalid token audience"),
-        (_forge({"sub": "  "}), "Token subject is missing"),
-        (_forge({"sub": 5}), "Token subject is missing"),
-        (_forge({"exp": "soon"}), "Token expiration is invalid"),
-        (_forge({"exp": 1}), "Token has expired"),
-        (_forge({"token_use": "refresh"}), "Invalid token type"),
-        (_forge({"session_id": " "}), "Token session is missing"),
-        (_forge({"jti": 3}), "Token identifier is missing"),
+        (lambda: "only.two", "Invalid token format"),
+        (lambda: _forge(raw_header=b"not json"), "Invalid token payload"),
+        (lambda: _forge(raw_payload=b"\xff\xfe"), "Invalid token payload"),
+        (lambda: _forge(raw_payload=b'["list"]'), "Invalid token payload"),
+        (lambda: _forge(raw_header=b'"text"'), "Invalid token payload"),
+        (lambda: _forge(header={"alg": "none", "typ": "JWT"}), "Unsupported token header"),
+        (lambda: _forge(header={"alg": "HS256", "typ": "X"}), "Unsupported token header"),
+        (lambda: _forge({"iss": "someone-else"}), "Invalid token issuer"),
+        (lambda: _forge({"aud": "other-audience"}), "Invalid token audience"),
+        (lambda: _forge({"sub": "  "}), "Token subject is missing"),
+        (lambda: _forge({"sub": 5}), "Token subject is missing"),
+        (lambda: _forge({"exp": "soon"}), "Token expiration is invalid"),
+        (lambda: _forge({"exp": 1}), "Token has expired"),
+        (lambda: _forge({"token_use": "refresh"}), "Invalid token type"),
+        (lambda: _forge({"session_id": " "}), "Token session is missing"),
+        (lambda: _forge({"jti": 3}), "Token identifier is missing"),
     ],
 )
-def test_decode_rejects_malformed_tokens(token: str, message: str) -> None:
+def test_decode_rejects_malformed_tokens(token: Callable[[], str], message: str) -> None:
     with pytest.raises(AuthenticationError, match=message):
-        tc.decode_app_access_token(token)
+        tc.decode_app_access_token(token())
 
 
 def test_tampered_signature_is_rejected() -> None:
