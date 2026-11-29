@@ -119,9 +119,12 @@ describe("QualityGatePanel", () => {
   });
 
   it("shows an error state when listing fails", async () => {
-    api.listQualityGates.mockRejectedValue(new Error("boom"));
+    api.listQualityGates.mockRejectedValueOnce(new Error("boom"));
     renderPanel();
     expect(await screen.findByText("Unable to load")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/Release gate/)).toBeInTheDocument();
+    expect(api.listQualityGates).toHaveBeenCalledTimes(2);
   });
 
   it("renders thresholds, runs, checks and report link for a selected gate", async () => {
@@ -162,6 +165,19 @@ describe("QualityGatePanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /Release gate/ }));
     expect(screen.getByText(SELECT_HINT)).toBeInTheDocument();
+  });
+
+  it("renders a run without any recorded checks", async () => {
+    api.listQualityGateRuns.mockResolvedValue(
+      list([{ ...FAILED_RUN, passed_checks: [], failed_checks: [] }]),
+    );
+    renderPanel();
+    await selectGate();
+    expect(
+      await screen.findByRole("button", { name: /Override gate/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Hit rate/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/too slow/)).not.toBeInTheDocument();
   });
 
   it("shows empty run history", async () => {
@@ -232,6 +248,10 @@ describe("QualityGatePanel", () => {
       evaluation_run_id: null,
       safety_eval_run_id: "s-1",
     });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(api.triggerQualityGateRun).toHaveBeenCalledTimes(2),
+    );
   });
 
   it("requires a 10 character reason before overriding, then submits", async () => {
@@ -280,6 +300,10 @@ describe("QualityGatePanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Apply override" }));
     expect(await screen.findByText("Unable to load")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(api.overrideQualityGateRun).toHaveBeenCalledTimes(2),
+    );
   });
 
   it("creates a gate with parsed thresholds and clears the form", async () => {
