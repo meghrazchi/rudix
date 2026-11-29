@@ -75,7 +75,8 @@ def test_upload_validation_requires_extension_and_content_type() -> None:
 def test_clean_page_text_drops_lone_surrogates_and_control_characters() -> None:
     cleaned, stats = clean_page_text("ok\ud800 text\x00 \x85end\n\tkept")
     assert cleaned == "ok text end\nkept"  # leading tabs are trimmed by normalisation
-    assert stats.as_dict()["cleaning_chars_before"] > stats.as_dict()["cleaning_chars_after"]
+    assert stats.invalid_characters_removed >= 2
+    assert stats.chars_before > stats.chars_after
 
 
 def test_ocr_quality_classification_edges() -> None:
