@@ -32,6 +32,7 @@ import { canViewAdminUsage } from "@/lib/dashboard";
 import { isForbiddenError, extractRequestIdFromError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { useOverlayFocus } from "@/lib/use-overlay-focus";
+import { utcDayWindow } from "@/lib/utc-day-window";
 
 const PAGE_LIMIT = 25;
 
@@ -44,22 +45,7 @@ const DATE_PRESETS: { label: string; value: DatePreset }[] = [
 ];
 
 function presetToDateRange(preset: DatePreset): { from: string; to: string } {
-  const to = new Date();
-  const from = new Date(to);
-  switch (preset) {
-    case "7d":
-      from.setDate(from.getDate() - 6);
-      break;
-    case "90d":
-      from.setDate(from.getDate() - 89);
-      break;
-    default:
-      from.setDate(from.getDate() - 29);
-  }
-  return {
-    from: from.toISOString().slice(0, 10),
-    to: to.toISOString().slice(0, 10),
-  };
+  return utcDayWindow(preset === "7d" ? 7 : preset === "90d" ? 90 : 30);
 }
 
 function formatPct(value: number | null | undefined): string {

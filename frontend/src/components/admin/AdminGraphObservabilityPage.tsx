@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/graph-observability";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { utcDayWindow } from "@/lib/utc-day-window";
 
 type TimeRangeOption = "7d" | "14d" | "30d" | "90d";
 
@@ -34,12 +35,7 @@ function resolveQueryDates(range: TimeRangeOption): {
   from: string;
   to: string;
 } {
-  const today = new Date();
-  const days = { "7d": 7, "14d": 14, "30d": 30, "90d": 90 }[range];
-  const from = new Date(today);
-  from.setDate(from.getDate() - (days - 1));
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: fmt(from), to: fmt(today) };
+  return utcDayWindow({ "7d": 7, "14d": 14, "30d": 30, "90d": 90 }[range]);
 }
 
 function formatPct(value: number | null | undefined): string {
@@ -387,9 +383,12 @@ function TrendRow({ point }: { point: GraphTrendPoint }) {
   return (
     <div className="grid grid-cols-5 gap-3 border-t border-[#ece8f8] py-2 text-sm first:border-t-0 first:pt-0">
       <div className="font-medium text-[#2f2a46]">
+        {/* A date-only value is midnight UTC; formatting it in local time showed the
+            previous day west of UTC. */}
         {new Date(point.day).toLocaleDateString(undefined, {
           month: "short",
           day: "numeric",
+          timeZone: "UTC",
         })}
       </div>
       <div>{formatPct(point.extraction_failure_rate)}</div>

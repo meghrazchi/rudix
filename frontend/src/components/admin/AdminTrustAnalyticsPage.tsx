@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/trust_analytics";
 import { isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { utcDayWindow } from "@/lib/utc-day-window";
 
 type TimeRangeOption = "7d" | "14d" | "30d" | "90d";
 
@@ -31,12 +32,7 @@ function resolveQueryDates(range: TimeRangeOption): {
   from: string;
   to: string;
 } {
-  const today = new Date();
-  const days = { "7d": 7, "14d": 14, "30d": 30, "90d": 90 }[range];
-  const from = new Date(today);
-  from.setDate(from.getDate() - (days - 1));
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: fmt(from), to: fmt(today) };
+  return utcDayWindow({ "7d": 7, "14d": 14, "30d": 30, "90d": 90 }[range]);
 }
 
 function formatPct(value: number | null | undefined): string {

@@ -196,6 +196,27 @@ describe("AdminObservabilityPage cov2", () => {
     );
   });
 
+  it("requests whole UTC days whatever the local time", async () => {
+    // 01:30 in Berlin (00:30 UTC) on 30 November: a 90-day window from there crosses the
+    // end of daylight saving time on 25 October, where local and UTC dates disagree.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T00:30:00Z"));
+    try {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByText("gpt-a");
+      await user.click(screen.getByRole("button", { name: "90 days" }));
+      await waitFor(() =>
+        expect(m.snapshot.mock.calls.at(-1)![0]).toMatchObject({
+          from: "2026-09-02",
+          to: "2026-11-30",
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("omits the model list when no models were used", async () => {
     m.snapshot.mockResolvedValue(
       snapshot({

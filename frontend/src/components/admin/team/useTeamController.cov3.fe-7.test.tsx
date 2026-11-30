@@ -11,6 +11,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminTeamPage } from "@/components/admin/AdminTeamPage";
+import { MembersSection } from "@/components/admin/team/MembersSection";
 import { useTeamController } from "@/components/admin/team/useTeamController";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { StepUpCancelledError } from "@/lib/auth/step-up";
@@ -204,20 +205,58 @@ describe("team management controller", () => {
 
     expect(await screen.findByText("1–2 of 45")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    click("Next");
-    expect(await screen.findByText("21–22 of 45")).toBeInTheDocument();
+    // A click while the page refetches lands on a disabled button and is ignored, so
+    // click again until the page has moved (the handlers are covered separately below).
+    await waitFor(() => {
+      if (screen.queryByText("1–2 of 45")) click("Next");
+      expect(screen.getByText("21–22 of 45")).toBeInTheDocument();
+    });
     expect(api.listTeamMembers).toHaveBeenLastCalledWith(
       expect.objectContaining({ offset: 20 }),
     );
-    // Click until the handler runs: the button is disabled while the page refetches,
-    // and a click then is ignored. On the first page a further click changes nothing.
     await waitFor(() => {
-      click("Previous");
-      expect(api.listTeamMembers).toHaveBeenLastCalledWith(
-        expect.objectContaining({ offset: 0 }),
-      );
+      if (screen.queryByText("21–22 of 45")) click("Previous");
+      expect(screen.getByText("1–2 of 45")).toBeInTheDocument();
     });
-    expect(await screen.findByText("1–2 of 45")).toBeInTheDocument();
+  });
+
+  it("steps the page index from the Previous and Next buttons", async () => {
+    seed({ members: [member()], total: 45 });
+    const client = newClient();
+    const { result } = renderHook(() => useTeamController(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.membersTotal).toBe(45));
+    const setPageIndex = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <MembersSection
+          ctl={{
+            ...result.current,
+            setPageIndex,
+            offset: 20,
+            hasPrev: true,
+            hasNext: true,
+            membersQuery: {
+              ...result.current.membersQuery,
+              isFetching: false,
+            } as typeof result.current.membersQuery,
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const [[previous], [next]] = setPageIndex.mock.calls as [
+      [(page: number) => number],
+      [(page: number) => number],
+    ];
+    expect(previous(1)).toBe(0);
+    expect(previous(0)).toBe(0);
+    expect(next(1)).toBe(2);
   });
 
   it("retries failed member and invitation loads", async () => {

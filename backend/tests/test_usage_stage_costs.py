@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -19,6 +19,7 @@ from test_quotas_f154 import (  # noqa: F401  (pytest fixtures re-exported)
     quota_client,
 )
 
+from app.domains.admin.services import usage_stage_costs
 from app.domains.admin.services.usage_stage_costs import (
     InvalidDateRangeError,
     get_stage_costs,
@@ -31,7 +32,21 @@ pytestmark = [pytest.mark.both_dialects]
 
 URL = "/api/v1/admin/usage/stage-costs"
 POLICY_URL = "/api/v1/admin/quotas/policy"
+# One fixed instant for the whole module: the service's "today" and the seeded events
+# both use it, so a run that crosses midnight UTC cannot shift the window.
 TODAY = datetime.now(UTC).date()
+NOW = datetime.combine(TODAY, time(12), tzinfo=UTC)
+
+
+class _FrozenDateTime(datetime):
+    @classmethod
+    def now(cls, tz: Any = None) -> _FrozenDateTime:  # type: ignore[override]
+        return cls.fromtimestamp(NOW.timestamp(), tz)
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(usage_stage_costs, "datetime", _FrozenDateTime)
 
 
 def _event(
@@ -47,7 +62,7 @@ def _event(
         event_type=event_type,
         cost_usd=Decimal(cost) if cost is not None else None,
         metadata_json=metadata,
-        created_at=datetime.now(UTC) - timedelta(days=days_ago),
+        created_at=NOW - timedelta(days=days_ago),
     )
 
 
