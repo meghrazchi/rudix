@@ -45,7 +45,9 @@ async function waitForIndexed(page: Page): Promise<void> {
   let lastText = "";
   while (Date.now() < deadline) {
     if (await row.isVisible().catch(() => false)) {
-      lastText = ((await row.textContent()) ?? "").replace(/\s+/g, " ");
+      // innerText keeps the cells apart; textContent ran them together ("txtindexed"),
+      // so the whole-word status match never fired.
+      lastText = (await row.innerText()).replace(/\s+/g, " ");
       if (TERMINAL_FAILURE.test(lastText)) {
         throw new Error(
           `Document reached a terminal failure status: ${lastText}`,
