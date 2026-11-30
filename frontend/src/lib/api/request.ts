@@ -849,8 +849,11 @@ export async function refreshAccessToken(params?: {
     return null;
   }
 
+  // A page start with a fresh token in memory (right after sign-in) does not refresh:
+  // a navigation then could abort that refresh after the API rotated the token, and the
+  // next refresh would present the old cookie and be refused as token reuse.
   const shouldSkipBecauseNotNearExpiry =
-    trigger === "preflight" &&
+    (trigger === "preflight" || trigger === "startup") &&
     !shouldRefreshBeforeRequest(trimToNull(currentSession?.accessToken));
   if (shouldSkipBecauseNotNearExpiry) {
     return currentSession;
