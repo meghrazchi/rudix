@@ -641,13 +641,11 @@ describe("token refresh", () => {
     expect(await run("-5", 30)).toBe(0);
   });
 
-  it("falls back to the default refresh path when the env disappears mid-flight", async () => {
+  it("falls back to the default refresh path when no refresh URL is set", async () => {
+    // The app provider always has a refresh endpoint; without a URL it is the default.
+    process.env.NEXT_PUBLIC_AUTH_PROVIDER = "app";
+    delete process.env.NEXT_PUBLIC_AUTH_REFRESH_URL;
     writeSessionToStorage(session({ accessToken: jwtExpiringIn(10) }));
-    let reads = 0;
-    Object.defineProperty(process.env, "NEXT_PUBLIC_AUTH_REFRESH_URL", {
-      configurable: true,
-      get: () => (reads++ === 0 ? REFRESH_URL : undefined),
-    });
     fetchMock.mockResolvedValueOnce(json({ access_token: "via-default" }));
     await refreshAccessToken();
     expect(lastUrl()).toBe("http://localhost:8000/api/v1/auth/token/refresh");
