@@ -8,12 +8,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.evaluations.workflows import trigger_evaluation_workflow
+from app.auth.credential_scopes import credential_acts_for_user
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.role_or_scope import require_roles_or_token_permissions
+from app.auth.role_or_scope import (
+    credential_actor_metadata,
+    require_roles_or_token_permissions,
+)
 from app.core.logging import log_evaluation_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.api_keys.services.api_keys_service import EVALUATIONS_RUN_PERMISSION
 from app.domains.evaluations.benchmark_suites import (
     get_benchmark_suite,
     list_benchmark_suites,
@@ -117,7 +122,12 @@ async def trigger_evaluation(
     payload: RunEvaluationRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_roles(OrganizationRole.owner.value, OrganizationRole.admin.value)),
+        Depends(
+            require_roles_or_token_permissions(
+                roles=(OrganizationRole.owner.value, OrganizationRole.admin.value),
+                token_permissions=(EVALUATIONS_RUN_PERMISSION,),
+            )
+        ),
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.evaluation))],
     __: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))],
@@ -125,13 +135,16 @@ async def trigger_evaluation(
 ) -> RunEvaluationResponse:
     request_id = _request_id_from_request(request)
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    # A service account (or an API key whose creator is gone) is not a users.id, so it
+    # cannot fill the audit user foreign key; it is named in the audit metadata instead.
+    user_id = _user_id_from_principal(principal) if credential_acts_for_user(principal) else None
     return await trigger_evaluation_workflow(
         request_id=request_id,
         payload=payload,
         principal=principal,
         organization_id=organization_id,
         user_id=user_id,
+        actor_metadata=credential_actor_metadata(principal),
         db_session=db_session,
         evaluation_repository=evaluation_repository,
         audit_log_service=audit_log_service,
@@ -146,11 +159,14 @@ async def get_evaluation_run_detail(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
+            require_roles_or_token_permissions(
+                roles=(
+                    OrganizationRole.owner.value,
+                    OrganizationRole.admin.value,
+                    OrganizationRole.member.value,
+                    OrganizationRole.viewer.value,
+                ),
+                token_permissions=(PermissionType.evaluations_view,),
             )
         ),
     ],

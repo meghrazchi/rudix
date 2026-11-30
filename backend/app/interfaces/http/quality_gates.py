@@ -9,7 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.role_or_scope import is_service_account, require_roles_or_token_permissions
+from app.auth.role_or_scope import (
+    credential_actor_metadata,
+    is_service_account,
+    require_roles_or_token_permissions,
+)
 from app.core.logging import log_evaluation_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
@@ -60,19 +64,6 @@ def _org_id(principal: AuthenticatedPrincipal) -> UUID:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid organization context",
         ) from exc
-
-
-def _actor_metadata(principal: AuthenticatedPrincipal) -> dict[str, str]:
-    """Audit fields naming a machine caller; empty for interactive users."""
-    if principal.api_key_permissions is None:
-        return {}
-    actor_type = "service_account" if is_service_account(principal) else "api_key"
-    metadata = {"actor_type": actor_type}
-    if is_service_account(principal):
-        metadata["service_account_id"] = principal.user_id
-    if principal.api_key_id:
-        metadata["credential_id"] = principal.api_key_id
-    return metadata
 
 
 def _user_id(principal: AuthenticatedPrincipal) -> UUID:
@@ -512,7 +503,7 @@ async def trigger_quality_gate_run(
             "quality_gate_id": str(gate.id),
             "verdict": verdict,
             "fail_count": len(failed_checks),
-            **_actor_metadata(principal),
+            **credential_actor_metadata(principal),
         },
     )
     await db_session.commit()
