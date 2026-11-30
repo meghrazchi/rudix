@@ -122,6 +122,39 @@ describe("startup session restore (R07-09)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("restores an app session through the default endpoint without a refresh URL", async () => {
+    // A reload used to sign app users out when NEXT_PUBLIC_AUTH_REFRESH_URL was unset.
+    delete process.env.NEXT_PUBLIC_AUTH_REFRESH_URL;
+    process.env.NEXT_PUBLIC_AUTH_PROVIDER = "app";
+    process.env.NEXT_PUBLIC_API_URL = "http://api.test/api/v1";
+    fetchMock.mockResolvedValueOnce(
+      json({
+        access_token: "restored-token",
+        user_id: "user-1",
+        role: "member",
+      }),
+    );
+
+    const restored = await refreshAccessToken({ trigger: "startup" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe("http://api.test/api/v1/auth/token/refresh");
+    expect(init?.credentials).toBe("include");
+    expect(restored?.accessToken).toBe("restored-token");
+  });
+
+  it("treats a missing refresh cookie on an app reload as signed out", async () => {
+    delete process.env.NEXT_PUBLIC_AUTH_REFRESH_URL;
+    process.env.NEXT_PUBLIC_AUTH_PROVIDER = "app";
+    fetchMock.mockResolvedValueOnce(json({ detail: "Not authenticated" }, 401));
+
+    await expect(refreshAccessToken({ trigger: "startup" })).resolves.toBe(
+      null,
+    );
+    expect(boundaryListener).not.toHaveBeenCalled();
+  });
+
   it("removes the legacy localStorage session after the first refresh", async () => {
     window.localStorage.setItem(
       LEGACY_SESSION_STORAGE_KEY,

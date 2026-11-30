@@ -392,6 +392,9 @@ describe("SettingsPage", () => {
       "aria-selected",
       "true",
     );
+    // Wait for the lazily loaded tab itself (a member sees the restricted state), so the
+    // test does not end while its import is still pending.
+    expect(await screen.findByText("Billing restricted")).toBeInTheDocument();
   });
 
   it("falls back to Profile tab for invalid tab param", async () => {

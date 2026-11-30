@@ -166,9 +166,11 @@ Nothing here carries a timing figure, because none was measured for these steps.
   for the API) and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` (the guide suggests `60000`). Both are
   off at `0`, which is the default.
 - **Frontend session** ([frontend/README.md](../frontend/README.md), "Token storage and route
-  gate"; `0.7.0`). The access token is held in memory only, so set
-  `NEXT_PUBLIC_AUTH_REFRESH_URL` (for example `https://<api host>/api/v1/auth/token/refresh`)
-  in every deployment: it is required, and without it a reload signs the user out. Set
+  gate"; `0.7.0`). The access token is held in memory only and a reload restores it through
+  the refresh endpoint. With `NEXT_PUBLIC_AUTH_PROVIDER=app` that defaults to
+  `<NEXT_PUBLIC_API_URL>/auth/token/refresh`; set `NEXT_PUBLIC_AUTH_REFRESH_URL` only for
+  another path or another provider (earlier 1.0.x builds needed it, and without it a reload
+  signed the user out). Set
   `APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` to the parent domain shared by the app and API hosts,
   wait one refresh-token lifetime, then set `RUDIX_ROUTE_GATE=enforce` on the frontend
   ([07_API_DESIGN.md](./07_API_DESIGN.md), "Session hint cookie").
@@ -404,7 +406,7 @@ No migration, setting, or API shape change ([07_API_DESIGN.md](./07_API_DESIGN.m
   ([05_SEQUENCE_DIAGRAMS.md](./05_SEQUENCE_DIAGRAMS.md) section 1); ask a question and check
   its citations; open a chat WebSocket with a ticket and resume once.
 - Sign in with a password, with MFA if enabled, and through SSO for one organisation;
-  reload a page and confirm the session survives (needs `NEXT_PUBLIC_AUTH_REFRESH_URL`).
+  reload a page and confirm the session survives (the app and API must be the same site).
 - Scrape `/metrics` with the bearer token and check the edge health from outside
   ([10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md)).
 - The operator-only items that stay open until staging runs them are listed in the status

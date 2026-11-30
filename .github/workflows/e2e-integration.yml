@@ -167,6 +167,8 @@ jobs:
         env:
           RUDIX_E2E_INTEGRATION: "1"
           RUDIX_E2E_APP_URL: http://127.0.0.1:3200
+          # Same site as the app, so the refresh cookie set by the API is sent back.
+          RUDIX_E2E_API_URL: http://127.0.0.1:8000/api/v1
           NEXT_TELEMETRY_DISABLED: "1"
         run: npm run test:e2e:integration
 

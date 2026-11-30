@@ -187,7 +187,18 @@ function getRefreshLeadTimeMs(): number {
   return Math.max(0, seconds * 1_000);
 }
 
+/**
+ * Whether the client restores and renews sessions through the refresh endpoint.
+ *
+ * The first-party `app` login always has one (`/auth/token/refresh` under the API URL,
+ * the default of resolveRefreshUrl), so it no longer depends on
+ * NEXT_PUBLIC_AUTH_REFRESH_URL: without it, a page reload signed the user out because
+ * the access token lives only in memory. Other providers still need the URL set.
+ */
 function isBackendRefreshConfigured(): boolean {
+  if (getFrontendRuntimeConfig().authProvider === "app") {
+    return true;
+  }
   return (
     trimToNull(
       publicEnv(

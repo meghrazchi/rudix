@@ -47,8 +47,8 @@ Browser token storage and route gate (R07-09, 0.7.0):
 
 - The access token lives only in JavaScript memory (`src/lib/auth/session-store.ts`). No
   flow writes it to `localStorage`; a reload or new tab restores the session by calling
-  `POST /auth/token/refresh` with the HttpOnly refresh cookie (needs
-  `NEXT_PUBLIC_AUTH_REFRESH_URL`).
+  `POST /auth/token/refresh` with the HttpOnly refresh cookie (the default for the `app`
+  provider; `NEXT_PUBLIC_AUTH_REFRESH_URL` overrides it and is required for other providers).
 - Sessions written by 0.6.x under `localStorage["rudix.session.v1"]` are read once as a
   fallback (`NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`, default on) and the key is removed after
   the first successful refresh or authenticated response. The fallback is kept in 1.0.0 and
