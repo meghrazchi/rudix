@@ -143,7 +143,7 @@ def _set_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, **extra: str) -> P
     report_path = tmp_path / "report.json"
     values = {
         "RUDIX_API_BASE_URL": API,
-        "RUDIX_API_TOKEN": "t",
+        "RUDIX_API_TOKEN": "svc_t",
         "QUALITY_GATE_ID": GATE_ID,
         "EVALUATION_RUN_ID": "latest",
         "ACCURACY_EVAL_SET_ID": SET_ID,

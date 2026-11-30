@@ -62,6 +62,24 @@ def _env_int(name: str, default: int) -> int:
         raise  # unreachable but satisfies type checker
 
 
+
+def _api_token() -> str:
+    """Read RUDIX_API_TOKEN, tolerating a pasted ``Bearer`` prefix or quotes.
+
+    Fails before any request when the value is not a Rudix token, without printing it.
+    """
+    token = _env("RUDIX_API_TOKEN", required=True).strip().strip("'\"").strip()
+    if token[:7].lower() == "bearer ":
+        token = token[7:].strip()
+    if token.startswith(("svc_", "rudix_")) or token.count(".") == 2:
+        return token
+    _die(
+        "RUDIX_API_TOKEN is not a Rudix API token. Store the raw service-account token "
+        "(svc_...) without a 'Bearer ' prefix or quotes; see "
+        "docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md, 'Evaluation and quality gates'."
+    )
+    raise AssertionError("unreachable")  # _die exits
+
 def _env_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name, "")
     return raw.strip().lower() in {"1", "true", "yes", "on"} if raw.strip() else default
@@ -317,7 +335,7 @@ def _wait_for_eval_run(
 
 def main() -> None:
     api_base = _env("RUDIX_API_BASE_URL", required=True).rstrip("/")
-    token = _env("RUDIX_API_TOKEN", required=True)
+    token = _api_token()
     eval_set_id = _env("ACCURACY_EVAL_SET_ID", required=True)
     gate_id = _env("QUALITY_GATE_ID", required=True)
     eval_mode = _env("EVAL_MODE", default="smoke").lower()

@@ -592,6 +592,12 @@ the rotation order for each value is in `docs/11` `### Rotation`.
 3. Store only that raw value, with no `Bearer ` prefix and no quotes:
    `gh secret set RUDIX_API_TOKEN`.
 
+The quality gate and accuracy runners strip a pasted `Bearer ` prefix and surrounding quotes.
+They stop before any request with "RUDIX_API_TOKEN is not a Rudix API token" when the value is
+none of a service-account token (`svc_…`), an API key (`rudix_…`) or a signed app token, and
+never print the value. A `401 Invalid token format` from the API means the same thing for a
+runner older than this check: replace the secret with a fresh `svc_…` token.
+
 `quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
 report. It cannot create, edit, delete or override gates; overriding a failed gate stays an
 owner/admin action. A token without the scope gets `403`, and a value that is not a `svc_`,
