@@ -347,6 +347,15 @@ falls back to `nightly`), and by manual dispatch with smoke or nightly mode sele
 release quality gate reads the newest completed run this workflow produces. It uses the
 secrets in [Evaluation and quality gates](#evaluation-and-quality-gates).
 
+The runner starts the run with `POST /evaluations/run` (body `{"evaluation_set_id": ...,
+"config": {"run_name": "CI accuracy eval (<mode>) #<GITHUB_RUN_ID>"}}`), polls
+`GET /evaluations/runs/{evaluation_run_id}` every `EVAL_POLL_INTERVAL_SEC` (default 10) for at
+most `EVAL_TIMEOUT_SEC` (default 900), then triggers `POST /quality-gates/{QUALITY_GATE_ID}/runs`
+and reads `GET /quality-gates/runs/{gate_run_id}/report`. Both modes run the whole evaluation
+set: the API has no question limit, so the `question_limit` input and `QUESTION_LIMIT` are
+accepted but ignored (the runner prints a note in smoke mode). For a fast smoke, dispatch it
+with a small evaluation set. A `409` means a run of the same set is still queued or running.
+
 ### `accuracy-smoke.yml`
 
 Deterministic accuracy smoke over pinned fixtures (R03-03). Runs on every pull request and on
@@ -587,7 +596,8 @@ the rotation order for each value is in `docs/11` `### Rotation`.
 `RUDIX_API_TOKEN` should be a service-account token:
 
 1. In **Admin → Service accounts**, create an account (for example `github-ci`, environment
-   `ci`) with the `quality_gates:run` scope.
+   `ci`) with the `evaluations:run` and `quality_gates:run` scopes. The nightly
+   `accuracy-eval.yml` needs both; `quality-gate.yml` alone needs only `quality_gates:run`.
 2. Create a token for it and copy the `svc_…` value. It is shown only once.
 3. Store only that raw value, with no `Bearer ` prefix and no quotes:
    `gh secret set RUDIX_API_TOKEN`.
@@ -598,7 +608,13 @@ none of a service-account token (`svc_…`), an API key (`rudix_…`) or a signe
 never print the value. A `401 Invalid token format` from the API means the same thing for a
 runner older than this check: replace the secret with a fresh `svc_…` token.
 
-`quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
+`evaluations:run` lets the token start an evaluation run (`POST /evaluations/run`) and read
+it (`GET /evaluations/runs/{id}`). A run started by a service account records no user: the
+audit entries store `user_id = null` with `actor_type`, `service_account_id` and
+`credential_id` in their metadata, and the worker runs with no user id. Scopes are fixed when
+the account is created, so for an existing CI token that has only `quality_gates:run`, create
+a new account with both scopes and a token for it, update `RUDIX_API_TOKEN`, then revoke the
+old token. `quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
 report. It cannot create, edit, delete or override gates; overriding a failed gate stays an
 owner/admin action. A token without the scope gets `403`, and a value that is not a `svc_`,
 `rudix_` or valid session token gets `401 Invalid token format`. Rotate by creating a second

@@ -314,7 +314,8 @@ Multi-tenant defense-in-depth requirements:
 - Service-account and API-key principals carry no organization role. A route opens to them
   only through `require_roles_or_token_permissions` (`app/auth/role_or_scope.py`), which keeps
   the role check for users and checks the token's scope permissions otherwise. Today only the
-  three CI quality-gate routes use it (`docs/07`, "Machine access for the CI quality gate").
+  CI evaluation and quality-gate routes use it (`docs/07`, "Machine access for the CI quality
+  gate"): `evaluations:run` starts and reads evaluation runs, `quality_gates:run` gates them.
   The `quality_gates:run` scope grants a token-only permission that no human role holds, and it
   never covers gate create, update, delete or override. A service account's id is not a
   `users.id`, so routes write `null` to user foreign keys and record the account in audit

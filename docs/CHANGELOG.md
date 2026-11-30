@@ -4,6 +4,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Added
+
+- The `evaluations:run` scope now admits service-account (`svc_`) and API-key (`rudix_`) tokens to `POST /evaluations/run` and `GET /evaluations/runs/{evaluation_run_id}` (the latter also accepts `quality_gates:run`, like the run list). People keep the owner/admin and member/viewer role checks. A run started by a service account records no user: `user_id = null` on its audit entries and worker task, with `actor_type`, `service_account_id` and `credential_id` in the audit metadata. Operator step: the CI token for `accuracy-eval.yml` needs both `evaluations:run` and `quality_gates:run` (docs/14, "Evaluation and quality gates").
+
 ### Changed
 
 - Coverage round 4: frontend at 100% statements, branches, functions and lines (backend already 100%); ratchets set to 100. Unreachable frontend code found by the tests was removed (reviewed as behaviour preserving).
@@ -15,6 +19,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ### Fixed
 
+- Nightly accuracy evaluation (`accuracy-eval.yml`, `ci/scripts/accuracy_eval_runner.py`) failed on every run since it was added with `404` on `/evaluation-sets/{id}/runs`: the runner called endpoints that do not exist. It now starts the run with `POST /evaluations/run` (`evaluation_set_id` plus `config.run_name`), polls `GET /evaluations/runs/{evaluation_run_id}`, reports the run's `failure_reason`, and then gates it as before. It no longer sends `eval_mode` or `question_limit`, which the API never had: both modes run the whole evaluation set, and `QUESTION_LIMIT` is accepted but ignored.
 - A page load right after sign-in no longer signs the user out. The client refreshed on start even with a fresh token in memory; a navigation could cut that request off after the API had rotated the refresh token, and the next refresh was refused as token reuse (`403 Refresh token reuse detected`), which ends the session. On start it now refreshes only when the token is close to expiry, as before each request.
 - Frontend build mode (`NEXT_PUBLIC_RUNTIME_CONFIG_SOURCE` unset or `build`, the Helm default): the browser now gets the built `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, auth provider, deployment environment and feature flags. The runtime config read them by name from `process.env`, which Next.js does not fill in the browser, so it used its defaults (the API at `http://localhost:8000/api/v1`). `src/lib/build-public-env.ts` supplies them as literal reads; request mode, used by the release workflow, was not affected.
 - Sign-in survives a page reload with the first-party `app` login even when `NEXT_PUBLIC_AUTH_REFRESH_URL` is not set: the client restores the in-memory session through `<NEXT_PUBLIC_API_URL>/auth/token/refresh` (the default it already used for renewals). Without the setting, every reload signed the user out; the integration E2E suite failed on this, and its app and API now run on the same site (`127.0.0.1`) so the refresh cookie is sent.
