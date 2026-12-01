@@ -597,6 +597,45 @@ async def test_upload_returns_503_when_enqueue_fails_and_document_stays_uploaded
     assert actions == {"document.upload.accepted", "document.upload.enqueue_failed"}
 
 
+class OperationalError(Exception):
+    """Named like the broker's connection error, which the upload treats as transient."""
+
+
+@pytest.mark.asyncio
+async def test_upload_defers_processing_when_the_broker_is_unreachable(
+    upload_client: AsyncClient,
+    db_session: AsyncSession,
+    fake_minio: FakeMinio,
+    fake_process_document_task: FakeProcessDocumentTask,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _unreachable(document_id: str, **kwargs: Any) -> None:
+        raise OperationalError("[Errno 111] Connection refused")
+
+    monkeypatch.setattr(fake_process_document_task, "delay", _unreachable)
+    user, org = await _seed_principal(db_session)
+    token = create_app_access_token(
+        subject=user.external_auth_id, organization_id=str(org.id), expires_in_seconds=600
+    )
+
+    response = await upload_client.post(
+        "/api/v1/documents/upload",
+        headers=_auth_headers(token=token, organization_id=str(org.id)),
+        files={"file": ("sample.txt", b"safe payload", "text/plain")},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["queue_status"] == "deferred"
+    assert body["status"] == "uploaded"
+    assert body["message"] == "Document uploaded; processing queue is temporarily unavailable."
+    assert len(fake_minio.put_calls) == 1
+    document = (await db_session.execute(select(Document))).scalar_one()
+    assert document.status == "uploaded"
+    actions = {row.action for row in (await db_session.execute(select(AuditLog))).scalars().all()}
+    assert actions == {"document.upload.accepted", "document.upload.enqueue_deferred"}
+
+
 @pytest.mark.asyncio
 async def test_upload_rejects_malware_and_does_not_persist_or_enqueue(
     upload_client: AsyncClient,
