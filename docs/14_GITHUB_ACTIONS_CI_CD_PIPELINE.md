@@ -339,6 +339,21 @@ Missing secrets (`RUDIX_API_BASE_URL`, `RUDIX_API_TOKEN`, `QUALITY_GATE_ID`, plu
 This is for bootstrap only (a fork, or a repository before staging exists); remove the
 variable once the secrets are set, or the release gate stops gating.
 
+**Break-glass staging skip.** A manual staging release can deploy without the quality gate,
+for example while `RUDIX_API_TOKEN` is being replaced and the gate cannot reach the API:
+
+```bash
+gh workflow run release.yml --ref main -f target=staging -f skip_quality_gate=true
+```
+
+The `skip_quality_gate` input (default `false`) skips only the `quality-gate` job of that
+run. `deploy-staging` still needs the image build, image scan, integration smoke, E2E
+integration and accuracy smoke jobs to succeed, and accepts a skipped gate only for a manual
+staging run with the input set; a failed gate is never accepted. A push to `main` always runs
+the gate, and production releases ignore the input. The deploy job writes a `Quality gate
+skipped` warning and a run-summary note naming the actor. Run the gate again (re-run the next
+release, or `quality-gate.yml` by hand) once the token works.
+
 ### `accuracy-eval.yml`
 
 Runs the accuracy evaluation runner against the deployed staging API. Scheduled nightly at

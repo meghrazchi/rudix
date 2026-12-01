@@ -7,6 +7,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 ### Added
 
 - The `evaluations:run` scope now admits service-account (`svc_`) and API-key (`rudix_`) tokens to `POST /evaluations/run` and `GET /evaluations/runs/{evaluation_run_id}` (the latter also accepts `quality_gates:run`, like the run list). People keep the owner/admin and member/viewer role checks. A run started by a service account records no user: `user_id = null` on its audit entries and worker task, with `actor_type`, `service_account_id` and `credential_id` in the audit metadata. Operator step: the CI token for `accuracy-eval.yml` needs both `evaluations:run` and `quality_gates:run` (docs/14, "Evaluation and quality gates").
+- Release workflow: a `skip_quality_gate` input for manual staging runs (break-glass, default `false`) deploys staging without the quality gate while still requiring every other release gate. Pushes to `main` and production releases always run the gate; a skip is reported as a warning and in the run summary (docs/14, `quality-gate.yml`).
 
 ### Changed
 

@@ -75,6 +75,13 @@ on:
         description: "Deprecated (use version): frontend image to roll back to"
         required: false
         type: string
+      skip_quality_gate:
+        description: >-
+          Staging only, break-glass: deploy staging without the quality gate (for example
+          while RUDIX_API_TOKEN is being replaced). Ignored for production and on push.
+        required: false
+        type: boolean
+        default: false
 
 # Run-level group; each deploy job also takes a per-environment group so two runs
 # never apply Terraform to the same environment (state) at the same time.
@@ -598,7 +605,10 @@ jobs:
   quality-gate:
     name: Quality gate
     needs: integration-smoke
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging')
+    # Skipped only by a manual staging run with skip_quality_gate; push to main always gates.
+    if: >-
+      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging'))
+      && !(github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging' && inputs.skip_quality_gate)
     permissions:
       contents: read
     uses: ./.github/workflows/quality-gate.yml
@@ -617,7 +627,21 @@ jobs:
       - e2e-integration
       - quality-gate-smoke
       - quality-gate
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging')
+    # A skipped quality-gate would skip this job by default, so state every requirement:
+    # all gates succeeded, and the quality gate either passed or was skipped on purpose.
+    if: >-
+      !cancelled()
+      && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging'))
+      && needs.build-images.result == 'success'
+      && needs.integration-smoke.result == 'success'
+      && needs.scan-images.result == 'success'
+      && needs.e2e-integration.result == 'success'
+      && needs.quality-gate-smoke.result == 'success'
+      && (needs.quality-gate.result == 'success'
+          || (needs.quality-gate.result == 'skipped'
+              && github.event_name == 'workflow_dispatch'
+              && github.event.inputs.target == 'staging'
+              && inputs.skip_quality_gate))
     environment:
       name: staging
     concurrency:
@@ -627,6 +651,17 @@ jobs:
       contents: read
       packages: write
     steps:
+      - name: Record a skipped quality gate
+        if: needs.quality-gate.result == 'skipped'
+        run: |
+          echo "::warning title=Quality gate skipped::Staging deployed without the quality gate (skip_quality_gate, run by ${GITHUB_ACTOR})."
+          {
+            echo "### Quality gate skipped"
+            echo
+            echo "Staging was deployed without the quality gate: manual run with \`skip_quality_gate\` by \`${GITHUB_ACTOR}\`."
+            echo "Run the gate again once \`RUDIX_API_TOKEN\` works."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
