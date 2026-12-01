@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -38,13 +39,21 @@ async def trigger_evaluation_workflow(
     payload: RunEvaluationRequest,
     principal: AuthenticatedPrincipal,
     organization_id: UUID,
-    user_id: UUID,
+    user_id: UUID | None,
     db_session: AsyncSession,
     evaluation_repository: EvaluationRepository,
     audit_log_service: AuditLogService,
     plan_enforcement_service: PlanEnforcementService,
     run_evaluation_task: Any,
+    actor_metadata: Mapping[str, str] | None = None,
 ) -> RunEvaluationResponse:
+    """Create and enqueue an evaluation run.
+
+    ``user_id`` is ``None`` for a caller that is not a user (a service account): the run and
+    its audit rows then name no user, and ``actor_metadata`` identifies the credential.
+    """
+    actor = dict(actor_metadata or {})
+    log_user_id = str(user_id) if user_id is not None else None
     try:
         evaluation_set_id = UUID(payload.evaluation_set_id)
     except ValueError as exc:
@@ -179,6 +188,7 @@ async def trigger_evaluation_workflow(
             "prompt_template_key": PromptTemplateKey.answer_generation.value,
             "prompt_template_version": prompt_version.version_number,
             "status_code": status.HTTP_202_ACCEPTED,
+            **actor,
         },
     )
     await plan_enforcement_service.record_usage(
@@ -196,7 +206,7 @@ async def trigger_evaluation_workflow(
             str(evaluation_run.id),
             request_id=request_id,
             organization_id=str(organization_id),
-            user_id=str(user_id),
+            user_id=log_user_id,
         )
     except Exception as exc:
         _ = await evaluation_repository.update_evaluation_run_status(
@@ -216,6 +226,7 @@ async def trigger_evaluation_workflow(
             metadata={
                 "status_code": status.HTTP_503_SERVICE_UNAVAILABLE,
                 "error_type": exc.__class__.__name__,
+                **actor,
             },
         )
         await db_session.commit()
@@ -223,7 +234,7 @@ async def trigger_evaluation_workflow(
         log_evaluation_event(
             event="evaluation.run.enqueue_failed",
             organization_id=str(organization_id),
-            user_id=str(user_id),
+            user_id=log_user_id,
             job_id=str(evaluation_run.id),
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             error=exc.__class__.__name__,
@@ -244,6 +255,7 @@ async def trigger_evaluation_workflow(
         metadata={
             "task_id": str(task_result.id),
             "status_code": status.HTTP_202_ACCEPTED,
+            **actor,
         },
     )
     await _safe_commit_audit_only(db_session, wrote_audit=wrote_audit)
@@ -251,7 +263,7 @@ async def trigger_evaluation_workflow(
     log_evaluation_event(
         event="evaluation.run.queued",
         organization_id=str(organization_id),
-        user_id=str(user_id),
+        user_id=log_user_id,
         job_id=str(evaluation_run.id),
         task_id=str(task_result.id),
         status_code=status.HTTP_202_ACCEPTED,

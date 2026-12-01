@@ -187,7 +187,18 @@ function getRefreshLeadTimeMs(): number {
   return Math.max(0, seconds * 1_000);
 }
 
+/**
+ * Whether the client restores and renews sessions through the refresh endpoint.
+ *
+ * The first-party `app` login always has one (`/auth/token/refresh` under the API URL,
+ * the default of resolveRefreshUrl), so it no longer depends on
+ * NEXT_PUBLIC_AUTH_REFRESH_URL: without it, a page reload signed the user out because
+ * the access token lives only in memory. Other providers still need the URL set.
+ */
 function isBackendRefreshConfigured(): boolean {
+  if (getFrontendRuntimeConfig().authProvider === "app") {
+    return true;
+  }
   return (
     trimToNull(
       publicEnv(
@@ -838,8 +849,11 @@ export async function refreshAccessToken(params?: {
     return null;
   }
 
+  // A page start with a fresh token in memory (right after sign-in) does not refresh:
+  // a navigation then could abort that refresh after the API rotated the token, and the
+  // next refresh would present the old cookie and be refused as token reuse.
   const shouldSkipBecauseNotNearExpiry =
-    trigger === "preflight" &&
+    (trigger === "preflight" || trigger === "startup") &&
     !shouldRefreshBeforeRequest(trimToNull(currentSession?.accessToken));
   if (shouldSkipBecauseNotNearExpiry) {
     return currentSession;

@@ -9,7 +9,7 @@ import { consentedStorageState } from "./e2e/support/consent";
 // (testDir ./e2e), which runs against mocked APIs.
 
 const APP_URL = process.env.RUDIX_E2E_APP_URL ?? "http://127.0.0.1:3200";
-const API_URL = process.env.RUDIX_E2E_API_URL ?? "http://localhost:8000/api/v1";
+const API_URL = process.env.RUDIX_E2E_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const startWebServer =
   process.env.RUDIX_E2E_INTEGRATION === "1" &&
   !process.env.RUDIX_E2E_SKIP_WEBSERVER;
@@ -54,6 +54,11 @@ export default defineConfig({
           NEXT_PUBLIC_API_URL: API_URL,
           NEXT_PUBLIC_APP_URL: APP_URL,
           NEXT_PUBLIC_AUTH_PROVIDER: "app",
+          // A full page load restores the in-memory session from the refresh cookie.
+          // The app and the API must be the same site (both 127.0.0.1) so that the
+          // SameSite=Lax cookie is sent.
+          NEXT_PUBLIC_AUTH_REFRESH_URL: `${API_URL}/auth/token/refresh`,
+          NEXT_PUBLIC_AUTH_LOGOUT_URL: `${API_URL}/auth/logout`,
           NEXT_PUBLIC_AUTH_LOGIN_URL: "",
           NEXT_PUBLIC_PROXY_TARGET: "",
           // The suite logs in for real: every dev-only auth fallback is off.

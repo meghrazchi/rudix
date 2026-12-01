@@ -19,6 +19,6 @@ describe("publicEnv on the server", () => {
     expect(publicEnv("NEXT_PUBLIC_GA_ID", "G-BUILD")).toBe("G-RUNTIME");
     vi.stubEnv("NEXT_PUBLIC_GA_ID", undefined);
     expect(publicEnv("NEXT_PUBLIC_GA_ID", "G-BUILD")).toBe("G-BUILD");
-    expect(publicEnvSource()).toBe(process.env);
+    expect(publicEnvSource()).toEqual({ ...process.env });
   });
 });

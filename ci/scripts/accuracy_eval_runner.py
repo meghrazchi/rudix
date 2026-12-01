@@ -5,9 +5,19 @@ Triggers an evaluation run against a published evaluation set, waits for
 completion, gates the result against a quality gate, and writes a combined
 JSON report and JUnit XML artifact.
 
-Two modes are supported:
-  smoke   — fast subset for merge-request pipelines (respects QUESTION_LIMIT)
-  nightly — full evaluation set for scheduled/release pipelines
+Calls, relative to RUDIX_API_BASE_URL:
+  POST /evaluations/run                       start a run of ACCURACY_EVAL_SET_ID
+  GET  /evaluations/runs/{evaluation_run_id}  poll until completed or failed
+  POST /quality-gates/{QUALITY_GATE_ID}/runs  gate the completed run
+  GET  /quality-gates/runs/{gate_run_id}/report
+
+The token needs the ``evaluations:run`` scope (start and poll the run) and the
+``quality_gates:run`` scope (trigger the gate and read its report).
+
+Two modes are supported, and both run the whole evaluation set: the API has no
+question limit. The mode labels the run (``config.run_name``) and the reports.
+  smoke   — manual quick check; use a small evaluation set to keep it fast
+  nightly — scheduled/release run (default for the scheduled workflow)
 
 Required environment variables:
   RUDIX_API_BASE_URL        Base URL of the Rudix API, e.g. https://staging.example.com/api/v1
@@ -17,7 +27,7 @@ Required environment variables:
 
 Optional:
   EVAL_MODE                 'smoke' (default) or 'nightly'
-  QUESTION_LIMIT            Max questions for smoke mode (default: 20)
+  QUESTION_LIMIT            Ignored, kept so existing callers do not break (no API support)
   ACCURACY_EVAL_REPORT_PATH Path for combined JSON report (default: artifacts/accuracy-eval-report.json)
   ACCURACY_EVAL_JUNIT_PATH  Path for JUnit XML report (default: artifacts/accuracy-eval-junit.xml)
   QUALITY_GATE_DRY_RUN      Set to '1' to evaluate without blocking (always exits 0)
@@ -60,6 +70,24 @@ def _env_int(name: str, default: int) -> int:
     except ValueError:
         _die(f"Environment variable {name!r} must be an integer, got {raw!r}")
         raise  # unreachable but satisfies type checker
+
+
+def _api_token() -> str:
+    """Read RUDIX_API_TOKEN, tolerating a pasted ``Bearer`` prefix or quotes.
+
+    Fails before any request when the value is not a Rudix token, without printing it.
+    """
+    token = _env("RUDIX_API_TOKEN", required=True).strip().strip("'\"").strip()
+    if token[:7].lower() == "bearer ":
+        token = token[7:].strip()
+    if token.startswith(("svc_", "rudix_")) or token.count(".") == 2:
+        return token
+    _die(
+        "RUDIX_API_TOKEN is not a Rudix API token. Store the raw service-account token "
+        "(svc_...) without a 'Bearer ' prefix or quotes; see "
+        "docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md, 'Evaluation and quality gates'."
+    )
+    raise AssertionError("unreachable")  # _die exits
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -154,9 +182,7 @@ def _write_junit_xml(report: dict, xml_path: Path) -> None:
         )
         actual = check.get("actual")
         threshold = check.get("threshold")
-        ET.SubElement(tc, "system-out").text = (
-            f"PASS  actual={actual}  threshold={threshold}"
-        )
+        ET.SubElement(tc, "system-out").text = f"PASS  actual={actual}  threshold={threshold}"
 
     for check in report.get("failed_checks", []):
         tc = ET.SubElement(
@@ -168,10 +194,13 @@ def _write_junit_xml(report: dict, xml_path: Path) -> None:
                 "time": "0",
             },
         )
-        detail = check.get("detail") or f"actual={check.get('actual')} threshold={check.get('threshold')}"
-        ET.SubElement(tc, "failure", {"message": detail, "type": "AccuracyRegression"}).text = (
-            detail
+        detail = (
+            check.get("detail")
+            or f"actual={check.get('actual')} threshold={check.get('threshold')}"
         )
+        ET.SubElement(
+            tc, "failure", {"message": detail, "type": "AccuracyRegression"}
+        ).text = detail
 
     # Baseline comparison as informational system-out on a summary case
     baseline = report.get("baseline_comparison")
@@ -262,24 +291,32 @@ def _print_summary(report: dict) -> None:
 # ---------------------------------------------------------------------------
 
 
+def build_run_name(eval_mode: str) -> str:
+    """Name the run after the mode, plus the GitHub Actions run id when there is one."""
+    name = f"CI accuracy eval ({eval_mode})"
+    github_run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    if github_run_id:
+        name = f"{name} #{github_run_id}"
+    return name[:120]
+
+
 def _trigger_eval_run(
     api_base: str,
     token: str,
     eval_set_id: str,
     eval_mode: str,
-    question_limit: int | None,
 ) -> str:
-    """Trigger a new evaluation run and return the run ID."""
-    body: dict = {"eval_mode": eval_mode}
-    if question_limit and eval_mode == "smoke":
-        body["question_limit"] = question_limit
-
-    url = f"{api_base}/evaluation-sets/{eval_set_id}/runs"
+    """Start an evaluation run (``POST /evaluations/run``) and return its id."""
+    body = {
+        "evaluation_set_id": eval_set_id,
+        "config": {"run_name": build_run_name(eval_mode)},
+    }
+    url = f"{api_base}/evaluations/run"
     _info(f"Triggering {eval_mode} evaluation run on set {eval_set_id}...")
     resp = _api_request(url, token=token, method="POST", body=body)
-    run_id = resp.get("evaluation_run_id") or resp.get("run_id") or resp.get("id")
+    run_id = resp.get("evaluation_run_id")
     if not run_id:
-        _die(f"API response missing evaluation run ID: {resp}")
+        _die(f"API response missing evaluation_run_id: {resp}")
     _info(f"Evaluation run started: {run_id}")
     return str(run_id)
 
@@ -291,8 +328,9 @@ def _wait_for_eval_run(
     poll_interval: int,
     timeout_sec: int,
 ) -> dict:
-    """Poll until the evaluation run is completed or failed. Returns run dict."""
-    url = f"{api_base}/evaluation-sets/runs/{run_id}"
+    """Poll ``GET /evaluations/runs/{id}`` until completed or failed. Returns the run."""
+    # limit=1: only the status is needed, not the per-question results.
+    url = f"{api_base}/evaluations/runs/{run_id}?limit=1"
     deadline = time.monotonic() + timeout_sec
     while True:
         run = _api_request(url, token=token)
@@ -301,13 +339,20 @@ def _wait_for_eval_run(
         if status == "completed":
             return run
         if status == "failed":
-            _die(f"Evaluation run {run_id} failed: {run.get('error', 'no details')}")
+            _die(f"Evaluation run {run_id} failed: {run.get('failure_reason') or 'no details'}")
         if time.monotonic() >= deadline:
             _die(
                 f"Timed out after {timeout_sec}s waiting for evaluation run {run_id}. "
                 f"Last status: {status}"
             )
         time.sleep(poll_interval)
+
+
+def _question_count(run: dict) -> object:
+    results = run.get("results")
+    if isinstance(results, dict) and "total" in results:
+        return results["total"]
+    return "?"
 
 
 # ---------------------------------------------------------------------------
@@ -317,22 +362,19 @@ def _wait_for_eval_run(
 
 def main() -> None:
     api_base = _env("RUDIX_API_BASE_URL", required=True).rstrip("/")
-    token = _env("RUDIX_API_TOKEN", required=True)
+    token = _api_token()
     eval_set_id = _env("ACCURACY_EVAL_SET_ID", required=True)
     gate_id = _env("QUALITY_GATE_ID", required=True)
     eval_mode = _env("EVAL_MODE", default="smoke").lower()
     if eval_mode not in {"smoke", "nightly"}:
         _die(f"EVAL_MODE must be 'smoke' or 'nightly', got {eval_mode!r}")
 
-    question_limit_raw = _env_int("QUESTION_LIMIT", default=20)
-    question_limit = question_limit_raw if eval_mode == "smoke" else None
+    question_limit_note = bool(_env("QUESTION_LIMIT")) and eval_mode == "smoke"
 
     report_path = Path(
         _env("ACCURACY_EVAL_REPORT_PATH", default="artifacts/accuracy-eval-report.json")
     )
-    junit_path = Path(
-        _env("ACCURACY_EVAL_JUNIT_PATH", default="artifacts/accuracy-eval-junit.xml")
-    )
+    junit_path = Path(_env("ACCURACY_EVAL_JUNIT_PATH", default="artifacts/accuracy-eval-junit.xml"))
     dry_run = _env_bool("QUALITY_GATE_DRY_RUN")
     poll_interval = _env_int("EVAL_POLL_INTERVAL_SEC", default=10)
     timeout_sec = _env_int("EVAL_TIMEOUT_SEC", default=900)
@@ -340,16 +382,19 @@ def main() -> None:
     _info(f"Eval mode:     {eval_mode}")
     _info(f"Eval set:      {eval_set_id}")
     _info(f"Gate:          {gate_id}")
-    if question_limit:
-        _info(f"Question limit: {question_limit}")
+    if question_limit_note:
+        _info(
+            "QUESTION_LIMIT is ignored: the API has no question limit, so smoke runs the "
+            "whole evaluation set. Point ACCURACY_EVAL_SET_ID at a small set for a fast smoke."
+        )
     _info(f"Dry run:       {dry_run}")
 
     # Step 1 — trigger evaluation run
-    run_id = _trigger_eval_run(api_base, token, eval_set_id, eval_mode, question_limit)
+    run_id = _trigger_eval_run(api_base, token, eval_set_id, eval_mode)
 
     # Step 2 — wait for completion
     eval_run = _wait_for_eval_run(api_base, token, run_id, poll_interval, timeout_sec)
-    _info(f"Evaluation run completed. Questions evaluated: {eval_run.get('question_count', '?')}")
+    _info(f"Evaluation run completed. Questions evaluated: {_question_count(eval_run)}")
 
     # Step 3 — trigger quality gate against the completed run
     gate_run_url = f"{api_base}/quality-gates/{gate_id}/runs"
@@ -360,7 +405,7 @@ def main() -> None:
         method="POST",
         body={"evaluation_run_id": run_id},
     )
-    gate_run_id = gate_run.get("gate_run_id") or gate_run.get("id")
+    gate_run_id = gate_run.get("gate_run_id")
     if not gate_run_id:
         _die(f"API response missing gate_run_id: {gate_run}")
     _info(f"Gate run ID:   {gate_run_id}")

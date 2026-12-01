@@ -60,7 +60,8 @@ describe("publicEnv in build mode (default)", () => {
 
   it("parses process.env itself in runtime-config", () => {
     setServed({ NEXT_PUBLIC_API_URL: "https://served.example.com/api/v1" });
-    expect(publicEnvSource()).toBe(process.env);
+    // A copy carrying the literal build-time reads (src/lib/build-public-env.ts).
+    expect(publicEnvSource()).toEqual({ ...process.env });
   });
 });
 
@@ -175,6 +176,9 @@ describe("NEXT_PUBLIC_* names read in src/", () => {
     const direct: string[] = [];
     const literal = /process\.env\.(NEXT_PUBLIC_[A-Z0-9_]+)/g;
     for (const file of files) {
+      // The one table of literal build-time reads that publicEnvSource() merges in.
+      if (file.endsWith(path.join("src", "lib", "build-public-env.ts")))
+        continue;
       const source = fs.readFileSync(file, "utf8");
       // The build value passed to publicEnv is the one allowed literal read.
       const withoutWrapped = source.replace(

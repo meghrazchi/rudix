@@ -47,8 +47,8 @@ Browser token storage and route gate (R07-09, 0.7.0):
 
 - The access token lives only in JavaScript memory (`src/lib/auth/session-store.ts`). No
   flow writes it to `localStorage`; a reload or new tab restores the session by calling
-  `POST /auth/token/refresh` with the HttpOnly refresh cookie (needs
-  `NEXT_PUBLIC_AUTH_REFRESH_URL`).
+  `POST /auth/token/refresh` with the HttpOnly refresh cookie (the default for the `app`
+  provider; `NEXT_PUBLIC_AUTH_REFRESH_URL` overrides it and is required for other providers).
 - Sessions written by 0.6.x under `localStorage["rudix.session.v1"]` are read once as a
   fallback (`NEXT_PUBLIC_AUTH_LEGACY_SESSION_READ`, default on) and the key is removed after
   the first successful refresh or authenticated response. The fallback is kept in 1.0.0 and
@@ -314,7 +314,8 @@ Multi-tenant defense-in-depth requirements:
 - Service-account and API-key principals carry no organization role. A route opens to them
   only through `require_roles_or_token_permissions` (`app/auth/role_or_scope.py`), which keeps
   the role check for users and checks the token's scope permissions otherwise. Today only the
-  three CI quality-gate routes use it (`docs/07`, "Machine access for the CI quality gate").
+  CI evaluation and quality-gate routes use it (`docs/07`, "Machine access for the CI quality
+  gate"): `evaluations:run` starts and reads evaluation runs, `quality_gates:run` gates them.
   The `quality_gates:run` scope grants a token-only permission that no human role holds, and it
   never covers gate create, update, delete or override. A service account's id is not a
   `users.id`, so routes write `null` to user foreign keys and record the account in audit

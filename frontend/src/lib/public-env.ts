@@ -19,6 +19,7 @@
 // the PublicRuntimeKey type equal to it and scans src/ for names outside it.
 
 import type { PublicRuntimeKey } from "../../config/public-runtime-keys.mjs";
+import { buildPublicEnv } from "./build-public-env";
 
 export type { PublicRuntimeKey };
 
@@ -62,6 +63,14 @@ export function publicEnv(
  * request-time values on top (the server reads its runtime env directly).
  */
 export function publicEnvSource(): NodeJS.ProcessEnv {
+  // Literal build-time reads first: in the browser `process.env` has no NEXT_PUBLIC_*
+  // entries, so dynamic lookups (`env[key]`) would otherwise see none of them.
+  const built: NodeJS.ProcessEnv = { ...process.env };
+  for (const [key, value] of Object.entries(buildPublicEnv())) {
+    if (value !== undefined) {
+      built[key] = value;
+    }
+  }
   const served = runtimeConfigSource() === "request" ? servedConfig() : null;
-  return served ? { ...process.env, ...served } : process.env;
+  return served ? { ...built, ...served } : built;
 }

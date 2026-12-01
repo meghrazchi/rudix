@@ -63,3 +63,20 @@ def require_roles_or_token_permissions(
 def is_service_account(principal: AuthenticatedPrincipal) -> bool:
     """True when the caller is a service account, whose id is not a ``users.id``."""
     return principal.auth_provider == "service_account"
+
+
+def credential_actor_metadata(principal: AuthenticatedPrincipal) -> dict[str, str]:
+    """Audit fields naming a machine caller; empty for interactive users.
+
+    A service account has no ``users`` row, so routes it reaches record ``user_id = None``
+    and name the account here instead. Never includes a token value.
+    """
+    if principal.api_key_permissions is None:
+        return {}
+    actor_type = "service_account" if is_service_account(principal) else "api_key"
+    metadata = {"actor_type": actor_type}
+    if is_service_account(principal):
+        metadata["service_account_id"] = principal.user_id
+    if principal.api_key_id:
+        metadata["credential_id"] = principal.api_key_id
+    return metadata

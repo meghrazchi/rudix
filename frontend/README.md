@@ -336,8 +336,11 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - The access token is kept only in memory (`src/lib/auth/session-store.ts`, read through
   `useAuthSession`, which uses `useSyncExternalStore`). Nothing token-bearing is written to
   `localStorage`. A reload or a new tab calls the refresh endpoint with the HttpOnly refresh
-  cookie (`credentials: "include"`) and is signed out on `401`, so set
-  `NEXT_PUBLIC_AUTH_REFRESH_URL` in every deployment; without it a reload signs the user out.
+  cookie (`credentials: "include"`) and is signed out on `401`. With
+  `NEXT_PUBLIC_AUTH_PROVIDER=app` the refresh endpoint defaults to
+  `<NEXT_PUBLIC_API_URL>/auth/token/refresh`, so `NEXT_PUBLIC_AUTH_REFRESH_URL` is needed only
+  for another path or another provider (before this, a reload without it signed app users
+  out). The app and API must be the same site for the `SameSite=Lax` refresh cookie to be sent.
 - `src/lib/auth-session.ts` keeps its exported names: `readSessionFromStorage()` returns the
   in-memory session, `writeSessionToStorage()` writes memory, `clearSessionStorage()` clears
   memory and the legacy keys.

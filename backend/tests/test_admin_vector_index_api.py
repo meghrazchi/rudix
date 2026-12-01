@@ -47,6 +47,7 @@ from app.models.vector_index import VectorIndexGeneration, VectorIndexGeneration
 pytestmark = [pytest.mark.asyncio, pytest.mark.both_dialects]
 
 ALIAS = "rudix_live_status"
+POINT_COUNT = 987_654
 URL = "/api/v1/admin/vector-index/status"
 
 
@@ -141,10 +142,20 @@ async def _mark_done(
                 generation_id=generation.id,
                 organization_id=org,
                 document_id=document.id,
-                point_count=999,
+                point_count=POINT_COUNT,
             )
         )
     await session.flush()
+
+
+def _numbers(value: object) -> list[int | float]:
+    if isinstance(value, dict):
+        return [n for item in value.values() for n in _numbers(item)]
+    if isinstance(value, list):
+        return [n for item in value for n in _numbers(item)]
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return [value]
+    return []
 
 
 def _headers(user: User, org: Organization, role: OrganizationRole) -> dict[str, str]:
@@ -197,7 +208,9 @@ async def test_progress_counts_only_the_callers_organisation(
     assert body_a["building"]["embedding_model"] == "embed-new"
     # No collection internals or point counts leave the API.
     text = response_a.text
-    assert "secret_internal" not in text and "oldcoll_" not in text and "999" not in text
+    assert "secret_internal" not in text and "oldcoll_" not in text
+    # Compare values, not text: a timestamp's microseconds can contain "999".
+    assert POINT_COUNT not in _numbers(body_a)
     assert set(body_a) == {"alias", "legacy_mode", "active", "building", "progress"}
 
 

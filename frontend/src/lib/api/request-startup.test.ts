@@ -17,6 +17,27 @@ import {
 // R07-09: a new tab has no session in memory and restores it from the
 // HttpOnly refresh cookie.
 
+function jwtExpiringIn(seconds: number): string {
+  const encode = (value: object) =>
+    btoa(JSON.stringify(value))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  const exp = Math.floor(Date.now() / 1000) + seconds;
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: "u", exp })}.sig`;
+}
+
+function sessionWithToken(accessToken: string) {
+  return {
+    userId: "user-1",
+    email: "u@example.com",
+    role: "member" as const,
+    organizationId: "org-1",
+    organizationName: null,
+    accessToken,
+  };
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -120,6 +141,62 @@ describe("startup session restore (R07-09)", () => {
       null,
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("restores an app session through the default endpoint without a refresh URL", async () => {
+    // A reload used to sign app users out when NEXT_PUBLIC_AUTH_REFRESH_URL was unset.
+    delete process.env.NEXT_PUBLIC_AUTH_REFRESH_URL;
+    process.env.NEXT_PUBLIC_AUTH_PROVIDER = "app";
+    process.env.NEXT_PUBLIC_API_URL = "http://api.test/api/v1";
+    fetchMock.mockResolvedValueOnce(
+      json({
+        access_token: "restored-token",
+        user_id: "user-1",
+        role: "member",
+      }),
+    );
+
+    const restored = await refreshAccessToken({ trigger: "startup" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe("http://api.test/api/v1/auth/token/refresh");
+    expect(init?.credentials).toBe("include");
+    expect(restored?.accessToken).toBe("restored-token");
+  });
+
+  it("treats a missing refresh cookie on an app reload as signed out", async () => {
+    delete process.env.NEXT_PUBLIC_AUTH_REFRESH_URL;
+    process.env.NEXT_PUBLIC_AUTH_PROVIDER = "app";
+    fetchMock.mockResolvedValueOnce(json({ detail: "Not authenticated" }, 401));
+
+    await expect(refreshAccessToken({ trigger: "startup" })).resolves.toBe(
+      null,
+    );
+    expect(boundaryListener).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh on start while the in-memory token is fresh", async () => {
+    // Right after sign-in: a refresh then could be cut off by a navigation after the API
+    // rotated the token, and the next one would be refused as token reuse.
+    writeSessionToStorage(sessionWithToken(jwtExpiringIn(900)));
+
+    const session = await refreshAccessToken({ trigger: "startup" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(session?.accessToken).toBe(readSessionFromStorage()?.accessToken);
+  });
+
+  it("still refreshes on start when the in-memory token is about to expire", async () => {
+    writeSessionToStorage(sessionWithToken(jwtExpiringIn(5)));
+    fetchMock.mockResolvedValueOnce(
+      json({ access_token: "renewed", user_id: "user-1", role: "member" }),
+    );
+
+    const session = await refreshAccessToken({ trigger: "startup" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(session?.accessToken).toBe("renewed");
   });
 
   it("removes the legacy localStorage session after the first refresh", async () => {

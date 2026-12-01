@@ -17,7 +17,7 @@ on:
           - nightly
         default: nightly
       question_limit:
-        description: "Smoke mode question limit"
+        description: "Ignored: the API has no question limit; both modes run the whole set"
         required: false
         type: number
         default: 20

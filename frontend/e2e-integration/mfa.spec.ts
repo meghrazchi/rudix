@@ -13,7 +13,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 // RUDIX_E2E_INTEGRATION=1, RUDIX_E2E_EMAIL, RUDIX_E2E_PASSWORD (an owner or
 // admin), and RUDIX_E2E_EMAIL_CAPTURE_DIR.
 
-const API_URL = process.env.RUDIX_E2E_API_URL ?? "http://localhost:8000/api/v1";
+const API_URL = process.env.RUDIX_E2E_API_URL ?? "http://127.0.0.1:8000/api/v1";
 const CAPTURE_DIR = process.env.RUDIX_E2E_EMAIL_CAPTURE_DIR ?? "";
 const PASSWORD = "integration-mfa-pass-1";
 

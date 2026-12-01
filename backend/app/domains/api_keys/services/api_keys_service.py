@@ -16,6 +16,10 @@ _PREFIX_DISPLAY_LENGTH = 16
 # carries it: people keep the owner/admin role check on the quality-gate routes.
 QUALITY_GATES_RUN_PERMISSION = "quality_gates:run"
 
+# Permission granted by the ``evaluations:run`` scope that lets a token start an evaluation
+# run (``POST /evaluations/run``). People keep the owner/admin role check on that route.
+EVALUATIONS_RUN_PERMISSION: str = PermissionType.evaluations_run.value
+
 SCOPE_TO_PERMISSIONS: dict[str, frozenset[str]] = {
     "documents:read": frozenset({PermissionType.documents_view}),
     "documents:write": frozenset(

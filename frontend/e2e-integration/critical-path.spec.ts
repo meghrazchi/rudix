@@ -45,7 +45,9 @@ async function waitForIndexed(page: Page): Promise<void> {
   let lastText = "";
   while (Date.now() < deadline) {
     if (await row.isVisible().catch(() => false)) {
-      lastText = ((await row.textContent()) ?? "").replace(/\s+/g, " ");
+      // innerText keeps the cells apart; textContent ran them together ("txtindexed"),
+      // so the whole-word status match never fired.
+      lastText = (await row.innerText()).replace(/\s+/g, " ");
       if (TERMINAL_FAILURE.test(lastText)) {
         throw new Error(
           `Document reached a terminal failure status: ${lastText}`,
@@ -104,6 +106,15 @@ test.describe("integration critical path", () => {
       await page.getByLabel("Password").fill(password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 });
+      // Signing in loads the app shell as a new page, which restores the session through
+      // one refresh. Navigating away while that refresh is in flight cancels it after the
+      // API has rotated the refresh token, and the next refresh is refused as reuse. Wait
+      // for the signed-in shell, as a user would, before going on.
+      await expect(
+        page.getByRole("button", { name: "Profile menu" }),
+      ).toBeVisible({
+        timeout: 30_000,
+      });
     });
 
     await test.step("upload the fixture", async () => {
