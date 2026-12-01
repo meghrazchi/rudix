@@ -453,6 +453,14 @@ per environment, `rudix/staging.tfstate` and `rudix/production.tfstate`):
 
 See `deploy/terraform/backend.hcl.example` for the same settings as a file.
 
+Production requires all of them. For staging they are optional: when `TF_STATE_BUCKET` is not
+set, `deploy-staging` writes `local_backend_override.tf` (a `backend "local"` block) before
+`terraform init`, so the run keeps its state on the discarded runner. The only resource is
+`null_resource.compose_rollout`, so every staging deploy is then a full rollout rather than a
+no-op for an unchanged release; the job logs a `Staging Terraform state is local` warning.
+Once `TF_STATE_BUCKET` is set, `TF_STATE_REGION`, `TF_STATE_ACCESS_KEY_ID` and
+`TF_STATE_SECRET_ACCESS_KEY` become required and staging uses `rudix/staging.tfstate`.
+
 ### Staging environment
 
 | Secret                    | Expected content                                                                                                     |

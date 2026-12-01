@@ -24,7 +24,7 @@ Run:
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -252,8 +252,8 @@ class TestSummaryService:
         self, db: AsyncSession, org: Organization
     ) -> None:
         service = QueryAnalyticsService()
-        from_date = date.today() - timedelta(days=6)
-        to_date = date.today()
+        from_date = datetime.now(UTC).date() - timedelta(days=6)
+        to_date = datetime.now(UTC).date()
         result = await service.build_trends(
             db, organization_id=org.id, from_date=from_date, to_date=to_date
         )
@@ -508,8 +508,8 @@ class TestQueryAnalyticsHTTP:
         self, client: AsyncClient, admin_user: tuple[User, str]
     ) -> None:
         _, token = admin_user
-        from_date = (date.today() - timedelta(days=6)).isoformat()
-        to_date = date.today().isoformat()
+        from_date = (datetime.now(UTC).date() - timedelta(days=6)).isoformat()
+        to_date = datetime.now(UTC).date().isoformat()
         resp = await client.get(
             "/api/v1/admin/query-analytics/trends",
             headers={"Authorization": f"Bearer {token}"},

@@ -1,7 +1,7 @@
 # ruff: noqa: I001
 from tests.cov_http3_support import seed_org, seed_principal, seed_user
 
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -66,7 +66,7 @@ async def _seed_feedback(
 
 
 def test_range_bounds_rejects_inverted_range() -> None:
-    today = date.today()
+    today = datetime.now(UTC).date()
     with pytest.raises(ValueError, match="from must be less than or equal to to"):
         _range_bounds(today, today - timedelta(days=1))
     assert _range_bounds(today, today) == (today, today)
@@ -95,7 +95,7 @@ async def test_trends_bucket_messages_and_negative_feedback_per_day(
     await _seed_feedback(db_session, org.id, user, msgs[2], category="wrong_answer")
     await _seed_feedback(db_session, org.id, user, msgs[1], category=None, rating="up")
 
-    today = date.today()
+    today = datetime.now(UTC).date()
     result = await QueryAnalyticsService().build_trends(
         db_session,
         organization_id=org.id,
