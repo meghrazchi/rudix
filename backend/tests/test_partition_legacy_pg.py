@@ -93,7 +93,10 @@ async def converted(pg_engine: AsyncEngine) -> AsyncIterator[datetime]:
     await pm.create_shadow(pg_engine, PROBE, now=now)
     assert (await pm.backfill(pg_engine, PROBE, batch_size=1000)).complete
     assert await pm.swap(pg_engine, PROBE, now=SWAP_AT) == LEGACY
-    await _insert(pg_engine, PROBE, [now - timedelta(minutes=1)])  # the app writes on
+    # The app writes on. One day back keeps the row in a month the legacy table also
+    # holds (its rows are 1 to 90 days old): one minute back fell into a month of its own on
+    # the first of a month, and only months present in both tables are reported.
+    await _insert(pg_engine, PROBE, [now - timedelta(days=1)])
     try:
         yield now
     finally:
@@ -144,7 +147,8 @@ async def test_dry_run_passes_every_check_and_drops_nothing(
     ]
     # The month with the post-swap row is changed and not checksummed.
     checksums = next(c for c in report.checks if c.name == "checksums")
-    assert f"changed since the swap): {converted:%Y-%m}" in checksums.detail
+    post_swap_month = converted - timedelta(days=1)
+    assert f"changed since the swap): {post_swap_month:%Y-%m}" in checksums.detail
     assert await _exists(pg_engine, LEGACY)
     assert report.sql[-1] == f'DROP TABLE "{LEGACY}" RESTRICT'
 
