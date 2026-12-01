@@ -354,6 +354,21 @@ the gate, and production releases ignore the input. The deploy job writes a `Qua
 skipped` warning and a run-summary note naming the actor. Run the gate again (re-run the next
 release, or `quality-gate.yml` by hand) once the token works.
 
+**Advisory mode.** Setting the repository variable `QUALITY_GATE_ADVISORY` to `true` makes the
+gate optional for every staging deploy, including pushes to `main`:
+
+```bash
+gh variable set QUALITY_GATE_ADVISORY --body true   # gate reports, does not block staging
+gh variable delete QUALITY_GATE_ADVISORY            # gate blocks staging again (default)
+```
+
+The gate still runs and its job still fails, so the Release run is marked failed, but
+`deploy-staging` proceeds as long as every other release gate succeeded. The deploy job
+writes a `Quality gate failed (advisory)` warning and a run-summary note. Only
+`deploy-staging` reads the variable; production releases do not depend on the gate. Unset
+(the default) or any value other than `true` keeps the gate blocking. Delete the variable as
+soon as the gate can pass again.
+
 ### `accuracy-eval.yml`
 
 Runs the accuracy evaluation runner against the deployed staging API. Scheduled nightly at

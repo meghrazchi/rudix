@@ -627,8 +627,10 @@ jobs:
       - e2e-integration
       - quality-gate-smoke
       - quality-gate
-    # A skipped quality-gate would skip this job by default, so state every requirement:
-    # all gates succeeded, and the quality gate either passed or was skipped on purpose.
+    # A skipped or failed quality-gate would skip this job by default, so state every
+    # requirement: all other gates succeeded, and the quality gate passed, was skipped on
+    # purpose (manual staging run), or failed while the repository variable
+    # QUALITY_GATE_ADVISORY is 'true' (gate reports but does not block staging).
     if: >-
       !cancelled()
       && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging'))
@@ -641,7 +643,8 @@ jobs:
           || (needs.quality-gate.result == 'skipped'
               && github.event_name == 'workflow_dispatch'
               && github.event.inputs.target == 'staging'
-              && inputs.skip_quality_gate))
+              && inputs.skip_quality_gate)
+          || (needs.quality-gate.result == 'failure' && vars.QUALITY_GATE_ADVISORY == 'true'))
     environment:
       name: staging
     concurrency:
@@ -660,6 +663,17 @@ jobs:
             echo
             echo "Staging was deployed without the quality gate: manual run with \`skip_quality_gate\` by \`${GITHUB_ACTOR}\`."
             echo "Run the gate again once \`RUDIX_API_TOKEN\` works."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Record an advisory quality gate failure
+        if: needs.quality-gate.result == 'failure'
+        run: |
+          echo "::warning title=Quality gate failed (advisory)::Staging deployed although the quality gate failed: QUALITY_GATE_ADVISORY is 'true'."
+          {
+            echo "### Quality gate failed (advisory)"
+            echo
+            echo "Staging was deployed although the quality gate failed, because the repository"
+            echo "variable \`QUALITY_GATE_ADVISORY\` is \`true\`. Delete it to make the gate blocking again."
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Checkout repository

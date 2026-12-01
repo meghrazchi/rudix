@@ -69,8 +69,33 @@ def test_deploy_staging_accepts_a_skipped_gate_only_when_skipped_on_purpose() ->
         f"(needs.quality-gate.result == 'skipped' && {MANUAL_STAGING} && inputs.skip_quality_gate)"
         in condition
     )
-    # A failed gate is never accepted.
-    assert "needs.quality-gate.result == 'failure'" not in condition
+    # A failed gate is accepted only in advisory mode (see the advisory tests below).
+    assert condition.count("needs.quality-gate.result == 'failure'") == 1
+
+
+def test_a_failed_gate_blocks_staging_unless_advisory_mode_is_on() -> None:
+    condition = _condition("deploy-staging")
+    assert (
+        "(needs.quality-gate.result == 'failure' && vars.QUALITY_GATE_ADVISORY == 'true')"
+        in condition
+    )
+
+
+def test_advisory_mode_is_read_only_by_deploy_staging() -> None:
+    readers = {
+        name
+        for name, job in _workflow()["jobs"].items()
+        if "QUALITY_GATE_ADVISORY" in yaml.safe_dump(job)
+    }
+    assert readers == {"deploy-staging"}
+
+
+def test_an_advisory_failure_is_reported_in_the_run() -> None:
+    steps = {step["name"]: step for step in _workflow()["jobs"]["deploy-staging"]["steps"]}
+    step = steps["Record an advisory quality gate failure"]
+    assert step["if"] == "needs.quality-gate.result == 'failure'"
+    assert "::warning title=Quality gate failed (advisory)::" in step["run"]
+    assert "GITHUB_STEP_SUMMARY" in step["run"]
 
 
 def test_the_skip_is_reported_in_the_run() -> None:
