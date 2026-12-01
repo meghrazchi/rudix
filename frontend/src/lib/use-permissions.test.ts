@@ -144,6 +144,48 @@ describe("usePermissions", () => {
     expect(result.current.hasPermission("billing:view")).toBe(false);
   });
 
+  it.each(["owner", "admin", "developer"] as const)(
+    "%s can open and use the service accounts page",
+    (role) => {
+      vi.mocked(useAuthSession).mockReturnValue({
+        state: makeSession(role),
+        boundaryEvent: null,
+        boundaryMessageKey: null,
+        setAuthenticatedSession: vi.fn(),
+        signOut: vi.fn(),
+        clearBoundaryEvent: vi.fn(),
+      });
+      const { result } = renderHook(() => usePermissions());
+      expect(
+        result.current.hasAllPermissions(
+          "service_accounts:list",
+          "service_accounts:create",
+          "service_accounts:manage",
+          "service_accounts:revoke",
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each([
+    "member",
+    "viewer",
+    "reviewer",
+    "billing_admin",
+    "security_admin",
+  ] as const)("%s cannot list service accounts", (role) => {
+    vi.mocked(useAuthSession).mockReturnValue({
+      state: makeSession(role),
+      boundaryEvent: null,
+      boundaryMessageKey: null,
+      setAuthenticatedSession: vi.fn(),
+      signOut: vi.fn(),
+      clearBoundaryEvent: vi.fn(),
+    });
+    const { result } = renderHook(() => usePermissions());
+    expect(result.current.hasPermission("service_accounts:list")).toBe(false);
+  });
+
   it("reviewer has evaluations:run and audit_logs:view", () => {
     vi.mocked(useAuthSession).mockReturnValue({
       state: makeSession("reviewer"),
