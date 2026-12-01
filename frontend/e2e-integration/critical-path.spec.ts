@@ -161,11 +161,16 @@ test.describe("integration critical path", () => {
 
       const answer = page.locator("p", { hasText: FACT_CODE }).first();
       await expect(answer).toBeVisible({ timeout: 60_000 });
-      const citation = answer
-        .locator("xpath=following-sibling::div[1]")
+      // Scope to the answer card, not to the paragraph's next sibling: the
+      // sibling depends on exact markup and missed a visible chip on main.
+      const answerCard = page
+        .getByRole("article")
+        .filter({ hasText: FACT_CODE })
+        .last();
+      const citation = answerCard
         .getByRole("button", { name: /rudix-e2e\.txt/i })
         .first();
-      await expect(citation).toBeVisible();
+      await expect(citation).toBeVisible({ timeout: 30_000 });
     });
   });
 });

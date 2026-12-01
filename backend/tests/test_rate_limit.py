@@ -75,6 +75,15 @@ class FakeMalwareScanService:
         return self.result
 
 
+class FakeProcessDocumentTask:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, object]] = []
+
+    def delay(self, **kwargs: object) -> SimpleNamespace:
+        self.calls.append(kwargs)
+        return SimpleNamespace(id=f"task-{len(self.calls)}")
+
+
 @pytest_asyncio.fixture
 async def rate_limit_client(
     monkeypatch: pytest.MonkeyPatch,
@@ -95,6 +104,9 @@ async def rate_limit_client(
     monkeypatch.setattr(settings, "rate_limit_redis_failure_mode", RateLimitRedisFailureMode.open)
     monkeypatch.setattr(minio_module, "minio_client", FakeMinio())
     monkeypatch.setattr(documents_api, "malware_scan_service", FakeMalwareScanService())
+    # Uploads publish a processing task; keep the broker out of these tests so a local
+    # RabbitMQ (up, down, or with other credentials) cannot change the response.
+    monkeypatch.setattr(documents_api, "process_document", FakeProcessDocumentTask())
     get_auth_provider.cache_clear()
 
     async def _override_get_db_session() -> AsyncSession:
