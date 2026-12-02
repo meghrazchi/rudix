@@ -817,10 +817,14 @@ where it is checked, deploy, then remove the old one (R08-11).
   stored connector credentials. It has no previous-key support, so it is not rotatable yet
   (deferred); `APP_AUTH_SECRET_PREVIOUS` is never used for it. Rotating `APP_AUTH_SECRET` in
   development without that key set makes stored connector credentials unreadable.
-- **LLM and embedding provider API keys** (`OPENAI_API_KEY`, `LOCAL_*_API_KEY`, org-level
-  provider keys): create the new key at the provider, deploy it, confirm calls succeed, then
-  revoke the old key at the provider. There is no overlap setting; the provider keeps both keys
-  valid until you revoke the old one.
+- **LLM and embedding provider API keys** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+  `LOCAL_*_API_KEY`, org-level provider keys): create the new key at the provider, deploy it,
+  confirm calls succeed, then revoke the old key at the provider. There is no overlap setting;
+  the provider keeps both keys valid until you revoke the old one. The Anthropic adapter
+  (R11-05) never copies the provider's error message into its errors (they name the HTTP
+  status and error type only), so a rejected key or prompt text does not reach logs or API
+  errors; a 401 raises `ProviderAuthenticationError` so the caller can mark the credential
+  `invalid`.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
   the same request; the old secret is invalid from then on and there is no overlap. Only a

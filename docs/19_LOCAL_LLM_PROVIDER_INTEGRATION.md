@@ -81,6 +81,7 @@ branch on the provider. What is sent natively is recorded per provider as
 |---|---|---|---|---|---|
 | `openai` | yes | automatic (`cache_hints` not needed) | yes | per model | yes |
 | `local` | no | no | no (JSON object mode) | served model | yes |
+| `anthropic` | yes | explicit (`cache_hints` become `cache_control`) | yes (`output_config.format`) | per model (catalogue) | no |
 
 For `local`, tools and `tool_choice` are not sent, tool results become plain user turns,
 text parts are joined, and a `response_schema` falls back to JSON object mode (when
@@ -88,6 +89,77 @@ text parts are joined, and a `response_schema` falls back to JSON object mode (w
 turns are flattened as for `local`), because tool-call deltas are not surfaced on the stream
 yet; use `complete` for tool calling. The contract is enforced by `backend/tests/test_provider_contract.py`
 against recorded responses (no network).
+
+### Anthropic adapter (R11-05)
+
+`AnthropicChatProvider` (`backend/app/domains/ai/providers/anthropic/`) calls the Anthropic
+Messages API through the official `anthropic` SDK (SDK retries off; Rudix's own retries,
+circuit breaker, and organization slots apply as for OpenAI). With
+`LLM_DEFAULT_PROVIDER=anthropic` it uses the platform key `ANTHROPIC_API_KEY`; organization
+keys are resolved in R11-07.
+
+Request mapping:
+
+- `system_message` and any `system` messages go to the top-level `system` field; the other
+  turns keep their order. `tool` turns become `tool_result` blocks (results of parallel calls
+  share one user turn); assistant `tool_calls` become `tool_use` blocks.
+- `cache_hints` become `cache_control` on the system, tool, or message block named, at most
+  four per request (the API limit; later hints are dropped). `ttl_seconds` above 300 asks for
+  the one-hour cache, otherwise the five-minute default.
+- A `response_schema` is sent as structured output (`output_config.format`). Plain JSON mode
+  adds the instruction "Respond with a single JSON object and nothing else." to the system
+  text; with `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED=true` (non-streamed calls only) it uses a
+  tool-forced schema instead, and the tool input becomes the answer text. Native tools turn
+  plain JSON mode off, as for OpenAI.
+- `tool_choice` `required` and a named tool are sent as `any` and `tool` only when
+  `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED=true`; otherwise they become `auto` (current Claude
+  models reject forced tool choice).
+- `temperature` is sent only with `ANTHROPIC_SEND_SAMPLING_PARAMS=true` (current Claude models
+  reject non-default sampling parameters). `max_tokens` is the request's, else
+  `ANTHROPIC_MAX_OUTPUT_TOKENS`.
+- Streamed calls send no native tools (tool turns are flattened), as for the other adapters.
+
+Results: text blocks are joined (thinking blocks are skipped), `tool_use` blocks become
+`tool_calls`, and `stop_reason` is mapped (`stop_sequence` to `end_turn`,
+`model_context_window_exceeded` to `max_tokens`, `refusal` to `content_filter`). Usage:
+`prompt_tokens` is `input_tokens` plus cache reads plus cache writes (Anthropic's
+`input_tokens` excludes both), `cached_input_tokens` is `cache_read_input_tokens`, and
+`cache_write_tokens` is `cache_creation_input_tokens`; streamed chunks carry the same counts
+(`message_start` for input, `message_delta` for output).
+
+Errors (messages name the HTTP status and the API error type only, never the SDK's message,
+the prompt, or key material):
+
+| Anthropic | Provider error | Retried / breaker |
+|---|---|---|
+| 401 | `ProviderAuthenticationError` (`credential_invalid`); the adapter's `on_auth_failure` hook runs first so the caller can mark the credential `invalid` | no |
+| 403 | `ProviderPolicyBlockedError` | no |
+| 413, or 400 "prompt is too long" | `ProviderContextLengthError` | no |
+| 429 | `ProviderQuotaExceededError` with `retry_after_seconds` | retried, not counted |
+| 529 or `overloaded_error` | `ProviderOverloadedError` with `retry_after_seconds` | retried, counted |
+| 504 / timeout | `ProviderTimeoutError` | retried, counted |
+| 500 / other 5xx / unreachable | `ProviderInternalError` / `ProviderUnavailableError` | retried, counted |
+| `stop_reason: refusal` (HTTP 200) | `ProviderContentFilterError` | no |
+| other 4xx | `InvalidProviderResponseError` | no |
+
+`LLMService` waits for a provider's `Retry-After` (rate limit, overload) when it is longer than
+its own backoff, capped at `LLM_RETRY_MAX_SECONDS`.
+
+Anthropic has no embeddings: `EMBEDDING_DEFAULT_PROVIDER=anthropic` is rejected at startup and
+the factory raises `UnsupportedCapabilityError` (R11-08 handles organizations whose only key
+is Anthropic). The model catalogue comes from `ANTHROPIC_CHAT_MODELS`
+(`model_name:context_window`, comma-separated), not from code; a malformed catalogue fails
+startup.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | unset | Platform key; required when `LLM_DEFAULT_PROVIDER=anthropic` and LLM or evaluation features are on. Never logged or returned. |
+| `ANTHROPIC_LLM_MODEL` | `claude-opus-5-5` | Model used when a request names none |
+| `ANTHROPIC_CHAT_MODELS` | `claude-opus-5-5:1000000,claude-sonnet-5-5:1000000,claude-haiku-5-5:1000000` | Catalogue registered in the capability registry |
+| `ANTHROPIC_MAX_OUTPUT_TOKENS` | `16000` | `max_tokens` when a request sets none |
+| `ANTHROPIC_TIMEOUT_SECONDS` | `60` | HTTP timeout per call |
+| `ANTHROPIC_SEND_SAMPLING_PARAMS` | `false` | Send `temperature` (only for models that accept it) |
+| `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED` | `false` | Send forced tool choice and use the tool-forced JSON schema (only for models that accept it) |
 
 ---
 
