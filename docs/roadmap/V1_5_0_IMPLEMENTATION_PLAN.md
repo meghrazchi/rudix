@@ -1,0 +1,219 @@
+# v1.5.0 — Rust Document-Processing Service: Implementation Plan
+
+## Metadata
+
+- `Owner`: Rudix maintainers
+- `Status`: Planned (needs owner approval: new language, new service, new container)
+- `Last Updated`: 2026-12-02
+- `Baseline`: `develop` at `852dcb93`
+- `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
+  [../27_INGESTION_AND_WORKERS_RUNBOOK.md](../27_INGESTION_AND_WORKERS_RUNBOOK.md),
+  [../10_DEPLOYMENT_DOCKER.md](../10_DEPLOYMENT_DOCKER.md),
+  [../28_KUBERNETES_HELM_DEPLOYMENT.md](../28_KUBERNETES_HELM_DEPLOYMENT.md),
+  [../11_SECURITY_AND_PRODUCTION_CHECKLIST.md](../11_SECURITY_AND_PRODUCTION_CHECKLIST.md)
+
+## 1. Purpose
+
+Move the CPU-bound parts of document processing out of the Python workers into one Rust
+service, so documents index faster and the workers stop blocking on CPU work. Each stage
+moves only after its output matches the Python implementation on a fixed corpus, and each
+keeps the Python path as a fallback.
+
+## 2. What is CPU-bound today
+
+| # | Work | Where | Note |
+|---|---|---|---|
+| 1 | OCR | `backend/app/domains/documents/services/ocr_service.py` | Tesseract through PyMuPDF, one page at a time, 300 dpi, up to 100 pages |
+| 2 | PDF text, layout, tables | `backend/app/domains/documents/extraction/pdf_engine.py` | `get_text("dict")` and `find_tables` per page |
+| 3 | Chunking and tokenization | `backend/app/domains/documents/chunking/strategies/` | tiktoken across 8 strategies |
+| 4 | DOCX and TXT extraction | `backend/app/domains/documents/services/text_extraction.py` | Whole file in memory |
+| 5 | Normalization | `backend/app/domains/documents/services/text_normalization.py` | Per-character loop plus regex |
+| 6 | DLP scan | `backend/app/domains/documents/services/dlp_service.py` | Regex over the full text |
+| 7 | Language detection | `backend/app/domains/documents/services/language_detection_service.py` | Heuristic, four languages |
+| 8 | Hashing | `upload_validation.py`, `chunking/hashing.py` | SHA-256 of uploads and chunks |
+
+All of it runs synchronously inside the worker's async loop, one document per process
+(`ingest` pool, prefork, concurrency 2).
+
+Not candidates (already outside Python): embeddings and rerank (provider calls), keyword
+search (Postgres), malware scanning (clamd), graph extraction (model calls and Neo4j I/O).
+
+## 3. Decisions taken (recommended; see overview section 5)
+
+| Decision | Option taken | Why | Fallback |
+|---|---|---|---|
+| D7 Scope | One service, `rudix-docproc`; OCR and PDF first | Two largest costs; one deployable to operate | OCR only |
+| D8 Transport | HTTP/JSON (axum); documents passed by object-storage reference, results written back to object storage | No new protocol tooling; large payloads stay out of request bodies | gRPC later if profiling shows JSON overhead |
+| In-process vs service | Service | Crash and memory isolation from workers, independent scaling, no native wheel in the backend image | A PyO3 extension for hashing and tokenization only, if a network hop is too slow for small calls |
+| PDF engine | PDFium bindings (`pdfium-render`) | Permissive licence; layout and text extraction | MuPDF bindings: AGPL, already the licence position of PyMuPDF; needs an explicit owner decision |
+| OCR engine | Tesseract through `leptess`, same traineddata and language mapping as today | Output parity with the current engine | — |
+| Tokenizer | `tiktoken-rs` with the same encodings | Token-exact parity with Python tiktoken | — |
+
+## 4. Architecture
+
+```
+ingest worker (Python)                         rudix-docproc (Rust)
+  stage: extract ──POST /v1/extract──────────▶ fetch object (MinIO, scoped credentials)
+  stage: ocr     ──POST /v1/ocr──────────────▶ page pool (rayon), per-page timeout
+  stage: chunk   ──POST /v1/chunk────────────▶ tokenizer + strategies
+  stage: clean   ──POST /v1/normalize-scan───▶ normalize + language + DLP in one pass
+        ◀── result manifest (JSON) + result object key ──
+```
+
+- The service is stateless and internal only: no published port, reachable on the compose
+  network or through a ClusterIP Service and a NetworkPolicy that admits only worker pods.
+- Requests carry `organization_id`, `document_id`, `request_id`, an object key, and options.
+  Authentication is a short-lived HMAC token signed by the backend
+  (`DOCPROC_SHARED_SECRET`), scoped to one object key and one operation.
+- The service reads and writes only under the object prefix in the token, with its own
+  MinIO credentials limited to the documents bucket.
+- Limits enforced in the service: maximum file size, pages, page pixels, decompressed size
+  (zip bombs), per-page and per-request timeouts, memory cap per job, concurrency cap with a
+  bounded queue (`429` with `Retry-After` when full).
+- No document text in logs; logs carry IDs, sizes, durations, and error codes. Metrics on
+  `/metrics` (Prometheus), health on `/health` and `/ready`.
+- Untrusted input: parsing runs in a worker thread pool with `catch_unwind`, and the
+  container runs as non-root, read-only root filesystem, no network egress except object
+  storage.
+
+## 5. Work packages
+
+Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R15-07 → R15-08 → R15-09.
+
+### R15-01 — Baseline and parity corpus
+
+- Fix the measurement first: move CPU work off the event loop in Python
+  (`asyncio.to_thread` around OCR, extraction, chunking, DLP) so heartbeats and timeouts
+  behave; this is a small standalone win and makes the baseline honest.
+- Corpus under `backend/tests/fixtures/docproc_corpus/` (synthetic and licence-clean):
+  text PDFs, scanned PDFs in the four supported languages, tables, multi-column layouts,
+  large PDFs, DOCX with tables and links, TXT in several encodings, malformed and hostile
+  files.
+- Script `backend/scripts/ingest_stage_benchmark.py`: per-stage wall time, CPU time, peak
+  memory, pages per second, written to `docs/roadmap/V1_5_0_INGEST_BASELINE.md`.
+- Golden outputs of the Python implementation for the corpus (text, blocks, tables, chunks,
+  token counts, hashes, DLP findings, language).
+- Exit: a recorded baseline; the stage ranking in section 2 confirmed or corrected. If OCR
+  and PDF are not the dominant costs, the scope of R15-04 to R15-06 changes before any Rust
+  is written.
+
+### R15-02 — Service skeleton
+
+- `services/docproc/` (Cargo workspace): `crates/api` (axum, routing, auth, limits),
+  `crates/core` (pure functions, no I/O), `crates/storage` (S3 client), `crates/telemetry`.
+- `rust-toolchain.toml` pinned; `cargo deny` (licences, advisories), `cargo audit`,
+  `clippy -D warnings`, `rustfmt` in CI; `Cargo.lock` committed.
+- Multi-stage `Dockerfile` (builder, then a slim runtime with Tesseract traineddata and
+  PDFium), non-root, health check.
+- Compose: service `docproc` in `docker-compose.yml` (profile `docproc`) and in the staging
+  and production files (no host ports; `check_compose_config.sh` already fails on any
+  published port other than the edge).
+- Helm: `deploy/helm/rudix/templates/docproc/{deployment,service,pdb}.yaml` and a
+  NetworkPolicy, values block `docproc:` (disabled by default), following the `mcp` templates.
+- CI: job `docproc` (build, test, lint, deny, audit), image built, scanned, and signed in the
+  release workflow like the other images.
+- Makefile targets: `make docproc-build`, `make docproc-test`, `make docproc-run`.
+
+### R15-03 — Python client and stage switch
+
+- `backend/app/clients/docproc_client.py`: async HTTP client from the central client factory,
+  timeouts, retries with backoff on `429` and `5xx`, circuit breaker, token signing.
+- Settings in `backend/app/core/settings/workers.py`: `DOCPROC_URL`, `DOCPROC_SHARED_SECRET`,
+  and one engine switch per stage: `INGEST_OCR_ENGINE`, `INGEST_PDF_ENGINE`,
+  `INGEST_CHUNK_ENGINE`, `INGEST_CLEAN_ENGINE`, each `python` (default), `rust`, or `shadow`.
+- `shadow` runs Python as the source of truth, calls Rust in parallel, and records
+  differences (counts and hashes, never text) to a metric and the pipeline run record.
+- Automatic fallback: a Rust failure or timeout runs the Python path for that stage, counted
+  in `rudix_docproc_fallback_total{stage,reason}`.
+- Worker jobs stay idempotent: results are keyed by document, version, stage, and engine.
+- Tests: client, token, fallback, shadow diff recording, retry idempotency.
+
+### R15-04 — OCR
+
+- `/v1/ocr`: rasterize pages (PDFium), OCR pages in parallel (rayon, pool size from CPU
+  quota), per-page timeout, language packs from the existing ISO-to-Tesseract mapping
+  (F232), per-page confidence from Tesseract's own word confidences alongside the existing
+  character-density heuristic (kept for parity of `OcrQualityStatus`, F299).
+- Result: per-page text, confidence, duration; written to object storage; manifest returned.
+- Parity: character error rate against the Python goldens below a threshold per language;
+  identical page ordering and page numbers.
+- Expected gain comes mainly from page parallelism; the baseline decides whether DPI or
+  preprocessing (deskew, binarize) also changes.
+
+### R15-05 — PDF extraction
+
+- `/v1/extract` for PDF: text blocks with coordinates, reading order, page classification
+  inputs (text density, image area) for `pdf_classifier.py`, table detection.
+- Tables are the parity risk: PyMuPDF's `find_tables` has no drop-in equivalent. Plan:
+  implement ruled-line and whitespace-grid detection; documents where the Rust detector's
+  confidence is low are routed to the Python table path (per document, recorded), so table
+  quality never drops silently.
+- Encrypted and malformed PDFs return typed errors that map to the existing ingestion error
+  codes.
+- Parity: block text equality after normalization, page count, table cell agreement rate on
+  the corpus, and downstream check that chunk counts and citation page numbers match.
+
+### R15-06 — Chunking, tokenization, normalization, DLP, language, hashing
+
+- `/v1/chunk`: `token_recursive`, `token_fixed`, `paragraph_recursive`, `sentence_window`,
+  `page_aware`, `heading_aware` first; `hierarchical` and `adaptive_hybrid` stay in Python
+  until the others pass parity (they compose the simpler ones).
+- Parity is exact: same chunk boundaries, token counts, and `chunk_hash` values, because
+  `chunk_hash` drives embedding reuse; a mismatch would force re-embedding.
+- `/v1/normalize-scan`: normalization, language detection, and DLP in a single pass over the
+  text (Rust `regex` set; the patterns are generated from the Python definitions by a build
+  step so the two cannot drift). DLP findings must match exactly on the corpus.
+- Hashing: streamed SHA-256 on upload stays in Python (`hashlib` is already native code);
+  not moved.
+- DOCX and TXT extraction: move only if R15-01 shows a real cost.
+
+### R15-07 — Security review
+
+- Threat model in `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`: hostile files, resource
+  exhaustion, token replay (single-use nonce, short expiry), tenant isolation (prefix-scoped
+  token), supply chain (`cargo deny`, pinned base image digest, image signing).
+- Fuzzing: `cargo fuzz` targets for the PDF, DOCX, and text entry points, run in CI for a
+  bounded time and nightly for longer.
+- Tests: oversized file, zip bomb, timeout, cross-organization object key refused, expired
+  and replayed token refused, no text in logs.
+
+### R15-08 — Rollout
+
+- `shadow` on staging for every stage; differences reviewed; gates: parity thresholds met,
+  fallback rate below a threshold, no increase in ingestion failures.
+- Switch stages to `rust` one at a time (OCR, then PDF, then chunking, then clean), each
+  through a staging soak, then production per environment setting.
+- Re-run `ingest_stage_benchmark.py`; record before and after in
+  `docs/roadmap/V1_5_0_INGEST_BASELINE.md`.
+- Worker pool sizing revisited (the `ingest` pool becomes mostly I/O-bound, so concurrency
+  can rise); KEDA trigger for `docproc` on queue depth and CPU.
+
+### R15-09 — Documentation
+
+- New `docs/37_DOCPROC_SERVICE.md` (architecture, API, limits, operations, parity method);
+  update `docs/README.md`, `docs/01_ARCHITECTURE_OVERVIEW.md`,
+  `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`, `docs/10_DEPLOYMENT_DOCKER.md`,
+  `docs/28_KUBERNETES_HELM_DEPLOYMENT.md`, `docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`,
+  `docs/08_SERVICE_IMPLEMENTATION_GUIDE.md` (Rust toolchain), `.env.example`, `AGENTS.md` (Rust standards and
+  commands), `docs/CHANGELOG.md`.
+
+## 6. Exit criteria
+
+- A recorded baseline and after-state on the same corpus and hardware.
+- Target: OCR throughput scales with cores (at least 3x on 4 cores), PDF extraction at least
+  2x. Targets until measured.
+- Parity: exact for chunks, tokens, hashes, DLP; thresholds met for OCR and extraction.
+- With every engine switch on `python`, behaviour matches `1.0.0`.
+- Fallback works: stopping `docproc` does not fail any document.
+- CI builds, tests, lints, audits, scans, and signs the image.
+
+## 7. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Output differences change chunks and force re-embedding | Exact parity gates; engine recorded per document; no silent switch for existing documents |
+| Table extraction quality drops | Confidence-based routing to the Python table path |
+| A second toolchain raises maintenance cost | One service, small API, pure `core` crate with property tests; CI covers it end to end |
+| Library licences (PDF engines) | `cargo deny` licence policy; PDFium chosen; MuPDF needs an explicit decision |
+| The network hop costs more than it saves on small documents | Size threshold: small text documents stay on the Python path |
+| The baseline shows a different bottleneck (for example embeddings) | R15-01 gates the scope before Rust work starts |

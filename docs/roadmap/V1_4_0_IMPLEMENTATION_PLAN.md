@@ -1,0 +1,245 @@
+# v1.4.0 — Document Relationship Graph: Implementation Plan
+
+## Metadata
+
+- `Owner`: Rudix maintainers
+- `Status`: Planned
+- `Last Updated`: 2026-12-02
+- `Baseline`: `develop` at `852dcb93`
+- `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
+  [../21_ENTERPRISE_GRAPH_EXTRACTION.md](../21_ENTERPRISE_GRAPH_EXTRACTION.md),
+  [../03_RAG_WORKFLOW.md](../03_RAG_WORKFLOW.md),
+  [../11_SECURITY_AND_PRODUCTION_CHECKLIST.md](../11_SECURITY_AND_PRODUCTION_CHECKLIST.md)
+
+## 1. Purpose
+
+Store how documents relate to each other in Neo4j, keep only the data the graph needs, and
+answer "what is related to this document, and why" fast. Relations come first from data the
+system already holds (no model cost), then from the documents' text.
+
+## 2. What exists and what is missing
+
+| Area | Today | Gap |
+|---|---|---|
+| Document node | Bare `MERGE` in `start_extraction_run` (org, id, `created_at`); `upsert_document_node` has no ingestion caller | No title, type, version, collection, or dates on the node |
+| Chunk to Document | Property `source_document_id` only | No edge; traversals cannot start from a document |
+| Document to Document | None | The feature this release adds |
+| Null properties | `workspace_id`, `source_connector`, `document_version_id` never filled (`graph_rows.py`) | |
+| Write order | Aliases written before evidence; `OPTIONAL MATCH (c:Chunk)` can miss on a first run | `MENTIONS` edges may be dropped (verify, then fix) |
+| Lookup | `toLower(...) CONTAINS` label scan | No full-text index |
+| Read path | Sequential on the caller's session; no cache | |
+| Permissions | Traversal filtered by organization; only evidence filtered by document | Entity names from unreadable documents can surface |
+| Uniqueness | Community edition: node keys become composite indexes | Enforced by `MERGE` only |
+
+## 3. Data model
+
+Nodes keep identifiers and the few properties used for filtering and display. Text stays in
+Postgres and Qdrant.
+
+### 3.1 Nodes
+
+| Label | Key | Properties |
+|---|---|---|
+| `Document` | `(organization_id, document_id)` | `title`, `file_type`, `language`, `status`, `trust_status`, `current_version_id`, `effective_date`, `expiry_date`, `source_connector`, `updated_at`, `relation_count` |
+| `Chunk` | `(organization_id, chunk_id)` | `source_document_id`, `page_number`, `chunk_index` |
+| `Entity` | `(organization_id, entity_id)` | Existing |
+| `Collection` | `(organization_id, collection_id)` | `name` |
+| `Folder` | `(organization_id, folder_id)` | `name`, `source_connector`, `external_id` |
+| `Topic` | `(organization_id, topic_id)` | `field_key`, `value` (from taxonomy, F256) |
+
+### 3.2 Relationships
+
+Every relationship carries `organization_id`, `source` (`metadata`, `text`, `similarity`,
+`usage`, `llm`), `confidence` (1.0 for metadata), `created_at`, `updated_at`, and
+`relation_id` (UUID5 of organization, type, endpoints).
+
+| Type | From → To | Source of truth | Cost |
+|---|---|---|---|
+| `HAS_CHUNK` | Document → Chunk | `document_chunks` | None |
+| `VERSION_OF` | Document → Document | `document_versions`, `current_version_id` | None |
+| `SUPERSEDES` | Document → Document | `superseded_by_document_id` | None |
+| `DUPLICATE_OF` | Document → Document | `duplicate_of_document_id`, `checksum` | None |
+| `NEAR_DUPLICATE_OF` | Document → Document | Shared `chunk_hash` ratio above a threshold; property `overlap` | None |
+| `IN_COLLECTION` | Document → Collection | `collection_documents` | None |
+| `IN_FOLDER`, `CHILD_OF` | Document → Folder, Folder → Folder | `external_items.provider_parent_id` | None |
+| `HAS_TOPIC` | Document → Topic | `document_metadata` | None |
+| `REFERENCES` | Document → Document | Links, titles, and identifiers found in text (R14-05); properties `anchor`, `page_number`, `chunk_id` | CPU only |
+| `SIMILAR_TO` | Document → Document | Top-k neighbours of a document vector in Qdrant (R14-06); property `score` | Vector search |
+| `SHARES_ENTITY` | Document → Document | Derived from `EVIDENCE_FOR`; properties `entity_count`, `top_entity_ids`; kept only above a minimum | Cypher |
+| `CO_CITED_WITH` | Document → Document | `citations` in the same answer; property `count` | None |
+
+Symmetric relations (`SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`, `NEAR_DUPLICATE_OF`) are
+stored once with the smaller `document_id` first and queried without direction.
+
+### 3.3 Indexes
+
+- Range indexes: `Document(organization_id, document_id)`, `Chunk(organization_id,
+  chunk_id)`, `Chunk(organization_id, source_document_id)`, `relation_id` per new type.
+- Full-text index `entity_name_ft` on `Entity(canonical_name, normalized_name)` and
+  `EntityAlias(normalized_name)`; full-text index `document_title_ft` on `Document(title)`.
+  Queries always add the `organization_id` predicate after the index lookup.
+- No vector index in Neo4j: vectors stay in Qdrant.
+
+## 4. Work packages
+
+Merge order: R14-01 → R14-02 → R14-03 → R14-04 → (R14-05, R14-06 in parallel) → R14-07 →
+R14-08 → R14-09 → R14-10 → R14-11.
+
+### R14-01 — Schema migration 0005 and write-path fixes
+
+- `backend/app/domains/graph/schema.py`: migration `0005` adds the labels, relationship
+  types, and indexes in section 3 (`IF NOT EXISTS`, Community-compatible).
+- Fix the alias-before-evidence order in `write_entity_rows` (verify with a test that a first
+  run produces `MENTIONS` edges), and fill `workspace_id`, `source_connector`,
+  `document_version_id` in `graph_rows.py`.
+- Uniqueness on Community (D9): all writes use `MERGE` on the key; a consistency check
+  (`backend/scripts/check_graph_consistency.py`) reports duplicate keys and orphans, and runs
+  in the graph health endpoint.
+- Tests: migration is repeatable; consistency check on a seeded graph.
+
+### R14-02 — Relation model and service
+
+- `backend/app/domains/graph/schemas/document_relations.py`: `DocumentRelation`
+  (`relation_id`, type, endpoints, source, confidence, properties) and the type enum.
+- `backend/app/domains/graph/repositories/document_relation_repository.py`: batched `UNWIND`
+  upserts and deletes per type, through `run_write_batches`.
+- `backend/app/domains/graph/services/graph_relation_service.py`: `sync_document(org, id)`
+  computes the desired relations from Postgres, diffs against the graph, applies the delta.
+  Idempotent: a retry produces no duplicates and no extra writes.
+- Tests: upsert, diff, delete, retry idempotency, organization isolation.
+
+### R14-03 — Metadata relations (no model calls)
+
+- Builders in `backend/app/domains/graph/services/relation_builders/`: `versions.py`,
+  `duplicates.py`, `collections.py`, `folders.py`, `topics.py`, `near_duplicates.py`,
+  `co_citations.py`. Each reads Postgres through existing repositories and returns
+  `DocumentRelation` rows.
+- Stage `graph_relations` in the ingestion chain after `finalize`
+  (`backend/app/workers/ingestion/stages/graph_relations.py`), on the `documents.graph`
+  queue; independent of entity extraction, so it runs when `ENTERPRISE_GRAPH_ENABLED` is on
+  even if LLM extraction is off. A failure never fails the document
+  (`graph_relations_status` on the document).
+- Event-driven updates for changes outside ingestion: collection membership, taxonomy values,
+  version promotion, trust status, connector move or rename, new citations (batched, at most
+  one sync per document per interval). Uses the existing outbox pattern so retries are safe.
+- Tests: one per builder; idempotent re-sync; event debounce.
+
+### R14-04 — Lifecycle: delete, version, permissions
+
+- Document delete removes the node, its `HAS_CHUNK` edges, and every document relation;
+  version change re-syncs `VERSION_OF` and re-derives text and similarity relations.
+- `clear_document_graph_facts` keeps document relations when only entity facts are cleared.
+- Entity extraction (existing) uses the organization's provider (R11-07) and the `utility`
+  profile option (R12-02); extraction cost is recorded per document through
+  `trace_llm_call`, which is missing today.
+- Tests: delete leaves no orphans; re-ingest does not duplicate; cross-organization isolation.
+
+### R14-05 — References from text
+
+- `backend/app/domains/documents/extraction/reference_extractor.py`: hyperlinks from PDF and
+  DOCX, explicit mentions of other documents by title or identifier ("see Policy X",
+  document numbers), matched to documents in the same organization by exact title,
+  normalized title, filename, connector URL, and identifier patterns from settings.
+- Ambiguous matches are stored as candidates with lower confidence and are not traversed by
+  default; an admin view lists them for review (uses the existing review pattern, F138).
+- No model call by default; an optional `utility` pass resolves candidates when enabled.
+- Tests: link and title matching, ambiguity handling, document text never logged.
+
+### R14-06 — Similarity relations
+
+- Document vector: mean of chunk vectors, stored as a point in a per-organization Qdrant
+  collection `document_vectors` (payload: `organization_id`, `document_id`,
+  `index_generation`).
+- `SIMILAR_TO` for the top `GRAPH_SIMILAR_TOP_K` neighbours above
+  `GRAPH_SIMILAR_MIN_SCORE`, refreshed for the document and its previous neighbours on
+  change; a periodic task repairs drift.
+- `SHARES_ENTITY` recomputed for the document from its entity evidence, with a cap per
+  document.
+- Tests: neighbour selection, cap, refresh on change, organization filter on every search.
+
+### R14-07 — Fast, permission-safe reads
+
+- `backend/app/domains/graph/repositories/document_relation_queries.py`:
+  - `related_documents(org, document_id, types, allowed_document_ids, limit)`: one hop,
+    index-backed, ordered by a weighted score (type weight × confidence × recency).
+  - `relation_path(org, a, b, max_hops)`: shortest path, at most 3 hops, relation allowlist.
+  - `neighbourhood(org, document_ids, depth, limit)`: bounded expansion for retrieval.
+- Permission filter inside the traversal: every `Document` reached must be in
+  `$allowed_document_ids` (or the organization-wide allowed set), and entity names are
+  returned only when at least one supporting chunk belongs to an allowed document. This
+  closes the gap in `graphrag_repository.py`.
+- Seed lookup uses the full-text indexes instead of `CONTAINS`.
+- All queries parameterized, with `LIMIT`, the 10 s timeout, and `PROFILE`-checked plans
+  recorded in the docs.
+- Cache: Redis, key `(org, document_id, types, permission fingerprint, graph version)`; a
+  per-document graph version is bumped by `sync_document`. TTL from settings.
+- The graph branch of retrieval runs concurrently with vector and keyword search on its own
+  Neo4j session (the "0.5.0 performance item" noted in `parallel_retrieval_optimizer.py`).
+- Tests: permission leak regression (an unreadable document and its entities never appear),
+  cache invalidation on sync, hop and limit caps.
+
+### R14-08 — API
+
+Router `backend/app/interfaces/http/document_relations.py`, permission `graph_view` plus
+document access (PolicyEngine):
+
+| Method | Path | Returns |
+|---|---|---|
+| `GET` | `/documents/{id}/relations` | Related documents grouped by type, with reason and evidence (anchor, shared entities, score); paginated, server-side limit cap |
+| `GET` | `/documents/{id}/relations/graph` | Nodes and edges for a small neighbourhood (depth 1 or 2), capped |
+| `GET` | `/documents/relations/path` | Path between two documents |
+| `POST` | `/admin/graph/relations/backfill` | Starts the backfill (owner or admin), returns a job ID |
+| `GET` | `/admin/graph/relations/status` | Counts per type, last sync, failures |
+
+Responses use Pydantic schemas, compact fields, and never include chunk text beyond a
+truncated snippet.
+
+### R14-09 — Use in retrieval, agents, and the UI
+
+- Retrieval: after rerank, expand with chunks from documents related to the top results
+  (`REFERENCES`, `SUPERSEDES`, `VERSION_OF` first), within the context budget; a superseded
+  document is downranked and its successor is surfaced. Behind `FEATURE_ENABLE_GRAPH_RAG`
+  and a new `graph_document_expansion` profile field, default off until R14-10.
+- Trust panel: "Related sources" with the relation reason.
+- Agent tools (needs `1.3.0`): `get_related_documents` and `explain_relation`, read-only,
+  MCP-exposed with compact, paginated results.
+- Frontend: "Related documents" tab on the document page (list grouped by reason, and a small
+  graph view), using the existing graph explorer components; loading, empty, error,
+  forbidden states; i18n.
+
+### R14-10 — Backfill, evaluation, observability
+
+- Backfill task: iterates documents per organization in batches, resumable by cursor,
+  rate-limited, idempotent; progress in the admin status endpoint.
+- Evaluation: multi-document questions added to the accuracy set (needs R12-11); a retrieval
+  metric "related document recall"; the expansion default changes only if accuracy holds.
+- Metrics: `rudix_graph_relation_sync_seconds`, `rudix_graph_relations_total{type}`,
+  `rudix_graph_query_seconds{query}`, cache hit rate; alert on p95 query latency (existing
+  F291 threshold) and on sync failures.
+
+### R14-11 — Documentation
+
+- Update `docs/21_ENTERPRISE_GRAPH_EXTRACTION.md` (model, sync, queries with plans),
+  `docs/03_RAG_WORKFLOW.md`, `docs/07_API_DESIGN.md`,
+  `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` (traversal permission rule),
+  `docs/12_EVALUATION_AND_MONITORING.md`, `.env.example`, `docs/CHANGELOG.md`.
+
+## 5. Exit criteria
+
+- After upload, a document's metadata relations exist without any model call.
+- `GET /documents/{id}/relations` answers from an index-backed, one-hop query; target p95
+  under 150 ms warm and under 500 ms cold on the load fixture (targets until measured).
+- No document, relation, or entity name from an unreadable document appears in any response
+  (regression test).
+- Delete and re-ingest leave no orphans or duplicates (consistency check passes).
+- Backfill completes and is resumable.
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Dense relations slow traversals (hub documents) | Caps per type per document, `relation_count`, one-hop default, limits in every query |
+| Similarity edges go stale | Refresh on change for the document and its neighbours; periodic repair |
+| Wrong `REFERENCES` matches | Confidence and candidate status; only exact matches traversed by default |
+| Community edition lacks enforced node keys | `MERGE` on keys, consistency check, tests |
+| Graph and Postgres drift | `sync_document` is a diff against Postgres; backfill doubles as repair |

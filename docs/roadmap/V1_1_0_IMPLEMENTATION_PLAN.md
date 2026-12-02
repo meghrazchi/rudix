@@ -1,0 +1,303 @@
+# v1.1.0 — Organization-Owned Model Keys: Implementation Plan
+
+## Metadata
+
+- `Owner`: Rudix maintainers
+- `Status`: Planned
+- `Last Updated`: 2026-12-02
+- `Baseline`: `develop` at `852dcb93`
+- `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
+  [../11_SECURITY_AND_PRODUCTION_CHECKLIST.md](../11_SECURITY_AND_PRODUCTION_CHECKLIST.md),
+  [../12_EVALUATION_AND_MONITORING.md](../12_EVALUATION_AND_MONITORING.md),
+  [../19_LOCAL_LLM_PROVIDER_INTEGRATION.md](../19_LOCAL_LLM_PROVIDER_INTEGRATION.md),
+  [../07_API_DESIGN.md](../07_API_DESIGN.md)
+
+## 1. Purpose
+
+Each organization can use its own API key for OpenAI, Anthropic, or Google Gemini. Only the
+organization's owner can see that a key exists, set it, rotate it, or delete it, and only for
+their own organization. Every model call made for the organization (chat, embeddings, rerank,
+graph extraction, agents, evaluations) uses that key, and is traced and costed against that
+organization.
+
+## 2. Decisions taken (recommended options; see overview section 5)
+
+| Decision | Option taken | Fallback |
+|---|---|---|
+| D1 SDKs | Add `anthropic` and `google-genai` | Call both through their OpenAI-compatible endpoints with the existing `openai` SDK (fewer features: no `cache_control`, weaker tool calling) |
+| D2 No key | Platform key when `PLATFORM_KEY_FALLBACK_ENABLED=true`; per-org switch `own_keys_only` | Block with a safe `provider_not_configured` error |
+| D3 Langfuse | Shared project with organization tags, plus optional owner Langfuse keys | Shared project only |
+| D4 Master key | Env key ring, MultiFernet, `key_id` per row | KMS envelope (interface left in place) |
+
+## 3. Work packages
+
+Merge order: R11-01 → R11-02 → R11-03 → R11-04 → (R11-05, R11-06 in parallel) → R11-07 →
+R11-08 → R11-09 → R11-10 → R11-11 → R11-12.
+
+### R11-01 — Credential cipher with rotation
+
+Today `CredentialCipher` (`backend/app/domains/connectors/services/credential_crypto.py`)
+decrypts with one key.
+
+- Move the cipher to `backend/app/shared/crypto/credential_cipher.py`; keep a re-export at the
+  old path so connectors, bots, and MFA keep working.
+- Add a key ring: `MODEL_CREDENTIAL_ENCRYPTION_KEYS` (comma-separated `key_id:fernet_key`,
+  first entry encrypts, all entries decrypt). Settings in
+  `backend/app/core/settings/ai_providers.py`.
+- `encrypt()` returns `(ciphertext, key_id, algorithm, fingerprint)`; `decrypt()` selects the
+  key by `key_id` and raises a typed `CredentialKeyUnavailableError` when it is missing.
+- Production and staging refuse to start when model credentials exist and the key ring is
+  empty (`backend/app/core/settings/validators`), and never fall back to `app_auth_secret`.
+- Script `backend/scripts/rotate_model_credentials.py`: re-encrypts rows under the first key,
+  idempotent, batch size from an argument, reports counts only.
+- Tests: round trip, decrypt with an older key, missing key error, rotation script idempotency,
+  startup validation.
+
+### R11-02 — Credential storage
+
+- Model `OrgProviderCredential` in `backend/app/models/provider_credential.py`, table
+  `org_provider_credentials`:
+
+  | Column | Type | Note |
+  |---|---|---|
+  | `id` | UUID PK | |
+  | `organization_id` | UUID FK, indexed | RLS key |
+  | `provider` | enum `openai`, `anthropic`, `gemini` | String column with a check; new providers need no migration of data |
+  | `label` | varchar(80) | Owner's name for the key |
+  | `encrypted_secret` | Text | Never selected by list queries |
+  | `encryption_key_id`, `encryption_algorithm` | varchar | |
+  | `secret_fingerprint` | varchar(64) | HMAC, for "same key" detection |
+  | `secret_last4` | varchar(4) | Display only |
+  | `base_url` | varchar, nullable | Only for allowlisted hosts (R11-09) |
+  | `status` | enum `active`, `invalid`, `revoked` | `invalid` after an auth failure |
+  | `last_verified_at`, `last_used_at`, `last_error_code` | | `last_used_at` updated at most once per hour |
+  | `version` | int | Incremented on rotate |
+  | `created_by_id`, `updated_by_id`, timestamps | | |
+
+  Unique index `(organization_id, provider)` where `status != 'revoked'`.
+- Model `OrgProviderCredentialEvent` (`org_provider_credential_events`): append-only history
+  (`set`, `rotated`, `verified`, `verification_failed`, `revoked`, `marked_invalid`), with
+  actor, version, fingerprint, and no secret material.
+- Column `own_keys_only` (bool, default false) on `org_model_provider_settings`.
+- Alembic migration with downgrade; both tables registered for RLS like the other tenant
+  tables. Data safety: additive; downgrade drops only the new tables and column.
+- Repository `backend/app/domains/model_provider/repositories/credential_repository.py`:
+  `get_active(org, provider)` returns the encrypted row; list queries defer
+  `encrypted_secret`.
+- Tests: uniqueness, RLS (another organization's session sees no rows), deferred secret column.
+
+### R11-03 — Owner-only permissions
+
+- `backend/app/models/permissions.py`: add `model_credentials:view` and
+  `model_credentials:manage`; grant both to `owner` only. Custom roles (F162) cannot be
+  granted them (validated in the custom-role service).
+- `frontend/src/lib/use-permissions.ts`: mirror the two permissions for `owner`.
+  `backend/tests/test_frontend_role_permission_mirror.py` already fails on drift.
+- Dependency `require_owner_permission(PermissionType.model_credentials_manage)` in
+  `backend/app/interfaces/http/dependencies`: checks the permission and that the membership
+  role is `owner` (defence in depth against a mis-granted permission).
+- Service accounts and API keys can never hold these permissions (rejected at token creation
+  and at request time).
+- Tests: owner allowed; admin, developer, member, viewer, billing_admin, service account, and
+  API key denied with `403`; custom role cannot be created with either permission.
+
+### R11-04 — Provider protocol extension
+
+`ChatCompletionRequest` (`backend/app/domains/ai/providers/protocols.py`) carries one prompt
+and one system message today.
+
+- Add optional fields, all defaulting to today's behaviour: `messages` (list of role and
+  content parts), `tools` (list of `ProviderToolSpec`), `tool_choice`, `cache_hints` (list of
+  breakpoints), `response_schema`.
+- `ChatCompletionResult` gains `tool_calls`, `stop_reason`, `cached_input_tokens`,
+  `cache_write_tokens`.
+- `ProviderCapabilities` in `capability_registry.py` gains `native_tools`, `prompt_caching`,
+  `json_schema_output`, `max_context_tokens`, `supports_embeddings`.
+- Existing adapters accept the new fields and ignore what they do not support, so callers do
+  not branch on provider.
+- Tests: contract tests that every adapter passes (`backend/tests/test_provider_contract.py`),
+  run against recorded fixtures, no network.
+
+### R11-05 — Anthropic adapter (needs D1)
+
+- `backend/app/domains/ai/providers/anthropic/adapter.py` and `streaming.py`:
+  `AnthropicChatProvider` on the Messages API. System message as a top-level field, JSON mode
+  through a tool-forced schema, streaming deltas mapped to the existing stream events, usage
+  mapped including cache read and write tokens, `cache_control` from `cache_hints`.
+- Error mapping to `errors.py` types: auth (marks the credential `invalid`), rate limit
+  (honours `retry-after`), overloaded, context length, content filter.
+- No embeddings: capability `supports_embeddings=false` (R11-08 handles it).
+- Model catalogue entries in the capability registry come from settings, not code constants.
+- Tests: request mapping, streaming, tool-call mapping, error mapping, usage mapping.
+
+### R11-06 — Gemini adapter (needs D1)
+
+- `backend/app/domains/ai/providers/gemini/adapter.py`: `GeminiChatProvider` and
+  `GeminiEmbeddingProvider`. System instruction, JSON schema output, streaming, function
+  calling, usage metadata including cached content tokens, safety-block mapping to the
+  content-filter error.
+- Embedding dimensions are read from the model catalogue and stored with the index (R11-08).
+- Tests: same set as R11-05, plus embedding batch and dimension checks.
+
+### R11-07 — Organization-aware provider resolution
+
+The factory is a process-wide cache keyed by provider name
+(`backend/app/domains/ai/providers/factory.py`).
+
+- `ProviderContext(organization_id, task_type, request_id)`; new entry points
+  `get_chat_provider_for(ctx, provider_key)` and `get_embedding_provider_for(ctx, provider_key)`.
+- `CredentialResolver` (`backend/app/domains/ai/providers/credential_resolver.py`):
+  1. active org credential for the provider;
+  2. else the platform key, when `PLATFORM_KEY_FALLBACK_ENABLED` and not `own_keys_only`;
+  3. else `ProviderNotConfiguredError` (safe message, no provider detail).
+  Returns the secret and `credential_source` (`organization` or `platform`).
+- Client cache: LRU keyed by `(organization_id, provider, credential version)`, max size and
+  TTL from settings, entry dropped on rotate or revoke through the existing org-versioned
+  cache invalidation (`backend/app/core/cache_invalidation.py`). Decrypted secrets live only
+  inside the client object.
+- Wire every caller (each gets the organization from its existing context):
+  `LLMService.generate_answer`, `aux_llm.resolve_aux_route`, `rerank_service`,
+  `embedding_service`, `query_retrieval_service`, `provider_proxies`,
+  `entity_extraction_service`, `relation_extraction_service`, agent tools
+  (`document_intelligence_tools.py`), evaluation worker, diagnostics endpoints.
+  `default_provider_factory.get_*` without a context stays for scripts and tests and logs a
+  deprecation warning in application code paths.
+- Apply stored settings that are ignored today: `OrgModelProviderSettings.disabled_models`
+  and `fallback_model`, and `check_provider_governance` (F225) before every resolution;
+  add `anthropic` and `gemini` to `_CLOUD_PROVIDER_KEYS`.
+- `ResilientChatProvider` circuit breakers become per `(organization, provider, model)` for
+  org credentials, so one organization's bad key cannot open the breaker for others.
+- An auth failure with an org credential sets `status=invalid`, records an event, emails the
+  owner (F251 template), and does not silently fall back to the platform key.
+- Tests: resolution order, `own_keys_only`, cache invalidation on rotate, breaker isolation,
+  governance block, a cross-organization test proving organization A's call never uses
+  organization B's key.
+
+### R11-08 — Embeddings and index consistency
+
+Vectors from different embedding models cannot be mixed in one index.
+
+- The organization's embedding provider and model are part of the index identity
+  (`embedding_model`, `index_version` already travel with chunks).
+- Changing the embedding provider or model creates a new index generation and a re-embed job
+  on the existing reindex queue; the old generation serves queries until the new one is
+  complete, then is retired.
+- Anthropic has no embeddings: an organization whose only key is Anthropic uses the platform
+  embedding key (when allowed) or must add an OpenAI or Gemini key; the settings page states
+  which.
+- Query-time embedding uses the generation's model, never the "current" setting mid-migration.
+- Tests: generation switch, mixed-state queries, missing-embedding-provider message.
+
+### R11-09 — API and security controls
+
+Router `backend/app/interfaces/http/model_credentials.py`, prefix `/model-credentials`, every
+route behind R11-03:
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `` | List: provider, label, last4, status, `last_verified_at`, `last_used_at`, version. Never the secret. |
+| `PUT` | `/{provider}` | Set or rotate. Body: `api_key`, `label`, optional `base_url`. Verifies before storing (see below). |
+| `POST` | `/{provider}/verify` | Re-verify the stored key. |
+| `DELETE` | `/{provider}` | Revoke; clients dropped from the cache. |
+| `GET` | `/events` | Credential history, paginated. |
+| `PATCH` | `/policy` | `own_keys_only`. |
+
+- No endpoint, export, troubleshooting bundle (F329), or admin view returns or logs a secret.
+  `AuditLogService.sanitize_metadata` already redacts key-like values; add provider key
+  patterns (`sk-`, `sk-ant-`, `AIza`) to the redaction patterns and to the log filter.
+- Verification makes one minimal call (list models or a one-token completion) with a short
+  timeout; failures return a safe reason code (`invalid_key`, `insufficient_quota`,
+  `network`), not the provider's message.
+- `base_url` only from `MODEL_PROVIDER_ALLOWED_HOSTS`; the existing SSRF guard (F166) rejects
+  private, loopback, and link-local targets. Default provider hosts need no `base_url`.
+- Rate limit on `PUT` and `verify` (per organization), and re-authentication (password or
+  MFA step-up when enabled) within the last 10 minutes for `PUT` and `DELETE`.
+- Audit events through constants in `backend/app/domains/admin/audit_events.py`:
+  `model_credential.set`, `.rotated`, `.verified`, `.verification_failed`, `.revoked`,
+  `.marked_invalid`, `.policy_changed`; metadata holds provider, version, fingerprint prefix.
+- Schemas in `backend/app/domains/model_provider/schemas/credentials.py`; the request model
+  uses `SecretStr` so validation errors never echo the key.
+- Tests: success, validation failure, authorization failure for every non-owner role,
+  cross-organization isolation, redaction (key absent from logs, audit rows, error bodies,
+  OpenAPI examples), SSRF rejection, rate limit.
+
+### R11-10 — Tracing and cost per organization
+
+- One entry point `trace_llm_call(...)` in `backend/app/core/langfuse_tracer.py`, used by
+  every model call (chat generation, aux stages, rerank, embeddings, graph extraction, agent
+  tools, evaluation judge). Fields: organization, hashed user, provider, model, task type,
+  `credential_source`, tokens (input, output, cached), cost, latency, error code.
+- Optional per-org Langfuse: columns for an encrypted Langfuse public and secret key and host
+  on a new `org_observability_settings` table, owner-only endpoints under
+  `/model-credentials/observability`, host allowlisted. A small client pool keyed by
+  organization; redaction mode and sampling keep the platform settings as the minimum (an
+  organization can redact more, not less).
+- Cost rates per provider and model in a `model_price_catalog` setting (JSON, overridable per
+  deployment), replacing the OpenAI-only env rates; `cost_metadata` on a profile still wins.
+- `UsageEvent` gains `credential_source` and `cached_input_tokens`; the usage dashboard
+  (F153) and provider observability (F228) show a per-provider and per-source breakdown.
+- Prometheus: `rudix_llm_requests_total{provider,task_type,credential_source,outcome}` (no
+  organization label; cardinality).
+- Tests: every call site emits one trace with `credential_source`; per-org client routing;
+  redaction floor; cost from the catalogue.
+
+### R11-11 — Frontend
+
+- Page `frontend/src/app/(app)/admin/model-keys/page.tsx`, component
+  `frontend/src/components/admin/AdminModelKeysPage.tsx`, client
+  `frontend/src/lib/api/model-credentials.ts`, Zod schema
+  `frontend/src/lib/schemas/model-credentials.ts`.
+- One card per provider: status badge, label, `••••last4`, last verified, last used, actions
+  (set, rotate, verify, remove). The key input is write-only, masked, never re-populated,
+  excluded from form persistence and from error reporting breadcrumbs.
+- States: loading, empty, error, forbidden (non-owners see the standard forbidden state and
+  no navigation entry), rate limited, verification failed with the reason code.
+- "Use only our own keys" switch with an explanation of what stops working without a key.
+- Existing model provider page and model profiles get `anthropic` and `gemini` in the provider
+  list, and show which key (organization or platform) a profile will use.
+- i18n keys in all four locales.
+- Tests: Vitest for the page, forms, and role gating; Playwright for the owner flow and for an
+  admin being refused.
+
+### R11-12 — Documentation and rollout
+
+- New `docs/36_ORGANIZATION_MODEL_KEYS.md` (architecture, threat model, rotation runbook,
+  operator settings); update `docs/README.md`, `docs/07_API_DESIGN.md`,
+  `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, `docs/12_EVALUATION_AND_MONITORING.md`,
+  `.env.example`, `backend/README.md`, `frontend/README.md`, `docs/CHANGELOG.md`.
+- Feature flag `org_model_credentials` (F159): off by default; when off, the API returns
+  `404` and resolution uses the platform key exactly as today.
+- Rollout: enable for one internal organization, verify traces and usage rows, then enable
+  per organization.
+
+## 4. Threat model (what the tests must prove)
+
+| Threat | Control | Package |
+|---|---|---|
+| Another organization reads or uses a key | RLS, org-scoped resolver and cache key, isolation tests | R11-02, R11-07 |
+| An admin or member reads or changes a key | Owner-only permission plus role check | R11-03 |
+| Key leaks through logs, traces, audit, errors, exports | Write-only API, `SecretStr`, redaction patterns, tests that grep outputs | R11-09 |
+| Database dump exposes keys | Encryption at rest, key ring outside the database | R11-01 |
+| Stolen session sets a key | Step-up re-authentication, rate limit, audit, owner email on change | R11-09 |
+| Key sent to an attacker's host | Host allowlist and SSRF guard | R11-09 |
+| A bad key degrades other tenants | Per-org breaker, no silent platform fallback | R11-07 |
+| Document text steers a model to reveal a key | Keys are never in prompts or tool results | R11-07 |
+
+## 5. Exit criteria
+
+- An owner can set, verify, rotate, and remove a key for each of the three providers; no other
+  role can, and no API response contains a key.
+- Every model call for an organization with a key uses that key; the trace and the usage row
+  say `credential_source=organization`.
+- A chat question answers through OpenAI, Anthropic, and Gemini with citations validated.
+- With the flag off, behaviour and payloads match `1.0.0`.
+- Isolation, redaction, and guardrail test markers pass; coverage gates hold.
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Provider differences in JSON output break citation parsing | Contract tests per adapter; schema-forced output where supported; the existing repair path |
+| Embedding provider change forces a large re-embed | Generations (R11-08), progress shown to the owner, platform key for embeddings as an option |
+| Key ring misconfiguration locks out all organizations | Startup validation, `CredentialKeyUnavailableError` surfaced as a health warning, rotation runbook |
+| Per-org client cache grows without bound | LRU size and TTL settings, metric for cache size |

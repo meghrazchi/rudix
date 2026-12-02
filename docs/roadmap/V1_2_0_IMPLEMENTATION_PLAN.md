@@ -1,0 +1,229 @@
+# v1.2.0 — Token Efficiency and Answer Accuracy: Implementation Plan
+
+## Metadata
+
+- `Owner`: Rudix maintainers
+- `Status`: Planned
+- `Last Updated`: 2026-12-02
+- `Baseline`: `develop` at `852dcb93`
+- `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
+  [V1_1_0_IMPLEMENTATION_PLAN.md](./V1_1_0_IMPLEMENTATION_PLAN.md),
+  [../03_RAG_WORKFLOW.md](../03_RAG_WORKFLOW.md),
+  [../12_EVALUATION_AND_MONITORING.md](../12_EVALUATION_AND_MONITORING.md)
+
+## 1. Purpose
+
+Lower the tokens and cost of a chat question without lowering accuracy, and raise accuracy
+where the pipeline has known gaps. Every change is measured against a recorded baseline and
+guarded by evaluation gates on both accuracy and cost.
+
+## 2. Where tokens go today
+
+From the code on the baseline (figures are derived from settings, not measured; R12-01
+replaces them with measurements):
+
+| # | Source | Detail |
+|---|---|---|
+| 1 | LLM rerank, on by default | 20 candidates, batch 8, 2000 chars each: about 3 calls on the chat model |
+| 2 | Generation prompt | 5 chunks up to 512 tokens after parent expansion, 9 metadata lines per chunk, rules plus JSON schema, no `max_tokens` |
+| 3 | Retries | A JSON parse failure or empty output resends the whole prompt |
+| 4 | Optional stages | Rewrite, verifier, conflict detection, refiner, tree search: each a call on the chat model when enabled |
+| 5 | Decomposition | Up to 4 sub-queries multiply embeddings and candidates |
+| 6 | No provider prompt caching | A random boundary sits at the start of the prompt |
+| 7 | Evaluation judge | One call per question per target |
+
+## 3. Work packages
+
+Merge order: R12-01 first. Then R12-02 to R12-07 in any order. R12-08 and R12-09 after
+R12-04. R12-10 after R12-01. R12-11 before any default is changed. R12-12 last.
+
+### R12-01 — Baseline and per-stage measurement
+
+- `TokenLedger` (`backend/app/application/chat/pipeline/ledger.py`): `stage_costs` includes
+  `cached_tokens` per stage; every entry carries `provider`, `model`, `credential_source`.
+- Langfuse spans for the auxiliary stages (rewrite, rerank, conflict, verifier, refiner)
+  through `trace_llm_call` (R11-10).
+- Agent path: per-step ledger (the full fix is R13-07; here, count rerank tokens in
+  `document_intelligence_tools.py` so the baseline is honest).
+- Script `backend/scripts/token_baseline_report.py`: runs the accuracy evaluation set through
+  the pipeline and writes tokens and cost per stage (p50, p95), calls per question, cache hit
+  rates, and accuracy metrics to `docs/roadmap/V1_2_0_TOKEN_BASELINE.md`.
+- Admin usage page: per-stage token chart from `usage_stage_costs.py`.
+- Exit: a recorded baseline on the evaluation set. Later packages report their delta against it.
+
+### R12-02 — Utility model profile for auxiliary stages
+
+Auxiliary calls use the chat profile's model (`aux_llm.resolve_aux_route`).
+
+- `TaskType.utility` in the profile enum; `_env_default_for_task` defaults it to the chat
+  model, so nothing changes until an organization (or the deployment) sets a cheaper model.
+- `resolve_aux_route` takes the stage name and resolves `utility`, with a per-stage override
+  setting (`AUX_STAGE_TASK_TYPES`, for example verifier on `chat`).
+- Model profiles page: a "Helper tasks" profile with a plain explanation.
+- Tests: routing per stage, fallback to chat when unset, governance still applied.
+
+### R12-03 — Dedicated reranker (needs D5)
+
+- Protocol `RerankProvider` in `backend/app/domains/ai/providers/protocols.py`:
+  `rerank(query, documents, top_n) -> scores`.
+- Adapters: `llm_listwise` (today's behaviour, kept), `api` (a hosted rerank endpoint,
+  configured by URL, model, and key; an organization can hold its own key through R11-02 by
+  adding the provider to the enum), `local` (an OpenAI-compatible or TEI-style rerank endpoint
+  for self-hosted cross-encoders).
+- `TaskType.rerank` profile selects the adapter per organization;
+  `RERANK_DEFAULT_PROVIDER` keeps `llm_listwise` as the default until the gate in R12-11
+  shows the replacement is at least as accurate.
+- Rerank score cache in Redis: key `(org, rerank model, sha256(query), chunk_id,
+  chunk_hash)`, TTL from settings; invalidated by chunk hash, so no explicit invalidation.
+- Cheaper `llm_listwise` in the meantime: candidate text cap from 2000 to a setting (default
+  unchanged), early exit when the top vector scores are far apart, `utility` model (R12-02).
+- Tests: adapter contract, cache hit and miss, fallback to vector order on provider failure
+  (already the behaviour), org isolation of cache keys.
+
+### R12-04 — Prompt layout for provider caching
+
+The generation prompt begins with a per-request random boundary
+(`untrusted_context.py`, `prompt_service.py:105`), so no prefix is ever reused.
+
+- New layout: `system` = static rules and output schema (identical for every request with
+  the same template version) → cache breakpoint → boundary declaration and retrieved context
+  → question. The boundary stays random and stays around untrusted text; only its position
+  changes.
+- `cache_hints` (R11-04) mark the breakpoint: Anthropic `cache_control`, OpenAI automatic
+  prefix caching (stable prefix plus `prompt_cache_key` per organization and template),
+  Gemini implicit caching.
+- Same treatment for auxiliary prompts (`with_untrusted_rule` appends instead of prepends).
+- Safety check: the prompt-injection and context-injection test suites
+  (`pytest -m guardrails`) must pass unchanged, and a new test asserts that untrusted text
+  never appears before the boundary declaration.
+- Ledger records cache read and write tokens; the usage page shows the cached share.
+- Exit: cached input tokens are non-zero on repeated questions in the baseline report.
+
+### R12-05 — Leaner generation prompt and output
+
+- Chunk header from 9 lines to one (`[c3] filename p.4`); ranks and similarity stay in debug
+  metadata, not in the prompt. Citation metadata is joined back from the chunk ID after
+  generation.
+- Output schema drops `text_snippet` from citations; the server fills snippets from the cited
+  chunk (also removes a source of fabricated snippet text). API response shape is unchanged.
+- `max_tokens` for generation from `CHAT_ANSWER_MAX_OUTPUT_TOKENS` (profile-overridable).
+- Context packing (F340) enabled with strategy `balanced` and a default
+  `context_budget_max_tokens`, after R12-11 confirms no accuracy loss.
+- Replace `len(text) // 4` with a cached tokenizer count where the budget is enforced
+  (`context_packer_service.py`, `parent_context_expansion_service.py`).
+- Golden transcripts re-recorded; prompt template version bumped so org templates are
+  unaffected until they opt in.
+
+### R12-06 — Cheap repair instead of full regeneration
+
+`llm_service.py:175-260` resends the full prompt on a parse failure.
+
+- Step 1: deterministic repair (strip fences, trailing commas, truncated closing braces).
+- Step 2: a `utility` call with only the malformed output and the schema.
+- Step 3: full regeneration, once, as today.
+- Structured output (`response_schema`, R11-04) where the provider supports it, which removes
+  most failures.
+- Metric `rudix_chat_answer_repairs_total{step,outcome}`.
+
+### R12-07 — Adaptive pipeline depth
+
+- Deterministic question classifier (length, entity count, conjunctions, comparison words,
+  follow-up markers), in `backend/app/domains/chat/services/question_complexity.py`.
+- Simple questions skip rewrite and decomposition; decomposition is capped by complexity
+  rather than always allowing 4 sub-queries.
+- Verifier runs when confidence is below a threshold, when the answer mode or AI policy
+  requires it, or on a sample (for monitoring), instead of on every answer.
+- Conflict detection runs only when the retrieved sources disagree on a cheap signal (dates,
+  numbers, negation) or policy requires it.
+- Every skip is recorded in the activity timeline and trust metadata, so the trust panel
+  still explains what ran.
+- Settings default to today's behaviour; the gate in R12-11 decides the new defaults.
+
+### R12-08 — Caches
+
+All keys include the organization and are versioned by the org cache version
+(`backend/app/core/cache.py`), so document or permission changes invalidate them.
+
+| Cache | Key | Invalidation | Default |
+|---|---|---|---|
+| Query embedding | Exists; extend to agent tools and the eval worker | TTL | On |
+| Rewrite result | org, normalized question, rewrite model, template version | TTL | On |
+| Retrieval result | org, user permission fingerprint, scope, query embedding hash, index generation, retrieval settings hash | Org cache version, index generation | On, short TTL |
+| Rerank scores | R12-03 | Chunk hash | On |
+| Exact answer | org, permission fingerprint, scope, normalized question, answer settings hash, index generation, template and model | Org cache version; never for answers flagged low confidence or not-found | On (D6) |
+| Semantic answer | Embedding similarity above a strict threshold within the same key space as exact | Same | Off (D6) |
+
+- Permission fingerprint: hash of the document IDs the user can read in scope (from
+  `ResourceContextBatchBuilder`), so a cached answer is never served across different access.
+- Cached answers still pass the AI policy post-check and are recorded as usage with zero
+  model tokens and `cache_hit=true`; the trust panel shows "served from cache" and the time
+  of the original answer.
+- Verified answers (F255): turn the shortcut from shadow mode to active behind
+  `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, with its match threshold gated by R12-11.
+- Tests: isolation (organization and user access), invalidation on document change and
+  permission change, no caching of refusals, policy check on hits.
+
+### R12-09 — Follow-up questions (accuracy)
+
+No conversation history reaches the model today.
+
+- Condense-question step: for a question in a session with history, a `utility` call (or a
+  deterministic pass when no pronoun or ellipsis is detected) rewrites it into a standalone
+  question using a rolling session summary plus the last two turns.
+- Session summary stored on `ChatSession` (new nullable column, migration), updated every N
+  turns by a background task, capped in tokens, redacted like messages.
+- History is treated as untrusted input (inside the boundary), and prior citations are not
+  reused without retrieval.
+- Setting `CHAT_HISTORY_MODE` (`off`, `condense`); default `off` until R12-11.
+
+### R12-10 — Retrieval quality defaults
+
+- Hybrid retrieval (F293) on by default after the gate; RRF weights from the RAG profile.
+- Query-time filters from the planner (dates, document type, collection) applied as Qdrant
+  payload filters, reducing candidates before rerank.
+- Near-duplicate collapse using `chunk_hash` before packing.
+- Not-found threshold calibrated on the evaluation set (refusal accuracy), recorded with the
+  baseline.
+
+### R12-11 — Evaluation through the real pipeline, and gates
+
+The evaluation worker reimplements retrieve, rerank, and generate
+(`backend/app/workers/evaluation/question.py`).
+
+- Run `ChatPipeline` in an evaluation transport (no persistence to user sessions, no quota
+  consumption, usage tagged `evaluation`), so rewrite, packing, verifier, and caches are
+  evaluated as users experience them. Caches are bypassed by default and enabled in a
+  separate "warm" run to measure hit rates.
+- Metrics added: tokens per question (input, output, cached), calls per question, cost
+  including rerank, repair rate.
+- Quality gates (F149): `tokens_per_question_max`, `llm_calls_per_question_max`, and a paired
+  rule "cost may drop only if faithfulness, citation accuracy, and refusal accuracy do not
+  drop more than the configured tolerance".
+- A/B (F304): each default change in this release ships as an experiment variant first.
+- CI: nightly accuracy run reports the token metrics; the release quality gate enforces them.
+
+### R12-12 — Defaults, documentation, rollout
+
+- Change defaults only for packages whose gate passed; record each in
+  `docs/roadmap/V1_2_0_TOKEN_BASELINE.md` with before and after.
+- Update `docs/03_RAG_WORKFLOW.md`, `docs/12_EVALUATION_AND_MONITORING.md`,
+  `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` (cache isolation, prompt layout),
+  `.env.example`, `docs/CHANGELOG.md`.
+
+## 4. Exit criteria
+
+- A recorded baseline and a recorded after-state on the same evaluation set.
+- Target: at least 50% fewer input tokens per default question with faithfulness, citation
+  accuracy, and refusal accuracy within tolerance. The figure is a target until measured.
+- Cache isolation tests pass for organization, user access, and document change.
+- Guardrail and isolation markers pass with the new prompt layout.
+
+## 5. Risks
+
+| Risk | Mitigation |
+|---|---|
+| A cheaper helper model lowers verifier quality | Per-stage override; verifier stays on `chat` unless its gate passes |
+| Prompt reordering weakens injection defences | Boundary semantics unchanged; guardrail suite plus a position test |
+| Cache serves an answer after access was revoked | Permission fingerprint in the key; org cache version bump on permission change |
+| Skipped stages hide a regression | Sampled verification; gates on the real pipeline |
+| Reranker swap changes ranking behaviour | Adapter behind a profile; A/B before default |
