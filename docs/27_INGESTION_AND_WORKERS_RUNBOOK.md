@@ -523,7 +523,12 @@ generation ids) on `CELERY_QUEUE_DOCUMENTS_REINDEX`; it re-enqueues itself every
 organization is missing, activates the generation and schedules `vector_index.org_purge`
 after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. A stuck switch: check the reindex workers and the
 failed-job rows of `vector_index.org_build` (a document whose point count never matches is
-retried as transient). Rerunning the task is safe (documents already recorded are skipped).
+retried as transient). When retries run out, or the error is permanent (for example the
+organization's key was revoked), the task logs `vector_index.org_build.failed`, marks the
+generation `failed` (`error_code` `build_incomplete` or `embedding_failed`), and schedules
+the purge of the points it wrote; fix the cause and have the owner choose the model again.
+Rerunning the task is safe (documents already recorded are skipped).
+`vector_index.org_purge` reschedules itself until nothing waits for a grace period.
 The organization switch is independent of the platform alias above; organizations with
 their own active generation are not walked or counted by `vector_index.build`.
 

@@ -553,7 +553,11 @@ never do keep using the platform index above, unchanged.
 - **Switch.** The change creates a `building` generation and dispatches
   `vector_index.org_build` on the reindex queue through the outbox (same transaction). A
   running switch to another identity is marked `failed` (`superseded`); choosing the current
-  identity again cancels it. The job re-embeds the organization's indexed documents from
+  identity again cancels it. A running job stops at its next page once its generation is no
+  longer `building`. A permanent error (for example a revoked key), or a transient one once
+  the task's retries are exhausted, marks the generation `failed` with `error_code`
+  `embedding_failed` or `build_incomplete`, so the status never shows a build that does not
+  end; the owner chooses the model again to retry. The job re-embeds the organization's indexed documents from
   their PostgreSQL chunk rows (no re-extraction), reusing vectors already in the target, and
   records each document in `org_embedding_generation_documents` with its
   `document.embedding` usage event (`metadata.reason=org_embedding_reindex`). It resumes after
@@ -570,10 +574,18 @@ never do keep using the platform index above, unchanged.
   drops the organization from the platform index: its `vector_index_generation_documents`
   rows are deleted, a building platform generation loses its points at once, and the platform
   build, totals, and verify leave the organization out.
-- **Purge.** `vector_index.org_purge` (scheduled after the grace period, and run at the start
-  of every `org_build`) deletes the organization's points from retired collections not used
-  by its active or building generation (state `dropped`) and, after a first switch, from the
-  platform collections.
+- **Failed builds.** A `failed` generation is never read, but the points it wrote stay
+  reachable by document deletes until it is purged (`retire_after` is set when it fails), so
+  a document deleted meanwhile cannot come back when the organization later switches to the
+  same identity and shares that collection again.
+- **Purge.** `vector_index.org_purge` (scheduled after activation, after a failed build, and
+  by the change that supersedes a build; also run at the start of every `org_build`) deletes
+  the organization's points from retired and failed collections whose grace period is over,
+  unless another live generation (active, building, or retired or failed and not due) uses
+  the same collection, then marks them `dropped`. After a first switch it also deletes the
+  organization's platform points once the grace period is over, even when a second switch
+  has retired that generation meanwhile. While something still waits for its grace period
+  the task schedules itself again for that time.
 - **Keys.** Embeddings follow the organization key rules (R11-07): the organization's key for
   the generation's provider, else the platform key when allowed. An organization whose only
   key is Anthropic uses the platform embedding key when `PLATFORM_KEY_FALLBACK_ENABLED` is on
