@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, field_validator
 
 from app.core.settings.ai_providers import parse_model_catalog
 
@@ -41,6 +41,9 @@ class GeminiSettings(BaseModel):
     gemini_embedding_max_input_tokens: int = Field(default=2048, ge=1, le=1_000_000)
     # Texts per embed_content call (the API takes at most 100).
     gemini_embedding_batch_size: int = Field(default=100, ge=1, le=100)
+    # Gemini Developer API endpoint. Always passed to the SDK, so its GOOGLE_GEMINI_BASE_URL
+    # environment fallback can never redirect platform-key traffic to another host.
+    gemini_base_url: AnyHttpUrl = AnyHttpUrl("https://generativelanguage.googleapis.com/")
     gemini_timeout_seconds: float = Field(default=60.0, ge=1.0, le=600.0)
     # Gemini 3 models are tuned for the default temperature and can loop below it, so the
     # request temperature is sent only when this is enabled.

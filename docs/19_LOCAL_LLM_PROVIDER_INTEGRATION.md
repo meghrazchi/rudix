@@ -270,6 +270,7 @@ reindex (see "Embedding dimension mismatch" below).
 | `GEMINI_EMBEDDING_MODELS` | `gemini-embedding-001:3072` | Embedding catalogue (`model_name:dimension`, dimension at most 8192) |
 | `GEMINI_EMBEDDING_MAX_INPUT_TOKENS` | `2048` | Input limit recorded for embedding models in the capability registry |
 | `GEMINI_EMBEDDING_BATCH_SIZE` | `100` | Texts per `embed_content` call (1-100) |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/` | Gemini Developer API endpoint, always passed to the SDK (its `GOOGLE_GEMINI_BASE_URL` fallback is never used) |
 | `GEMINI_TIMEOUT_SECONDS` | `60` | HTTP timeout per call |
 | `GEMINI_SEND_SAMPLING_PARAMS` | `false` | Send the request `temperature` |
 

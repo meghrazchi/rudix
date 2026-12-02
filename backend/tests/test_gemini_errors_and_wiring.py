@@ -228,6 +228,8 @@ async def test_error_during_stream_iteration_is_mapped() -> None:
 def test_factory_builds_gemini_chat_and_embedding_providers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The SDK falls back to this variable when no base URL is passed; the factory pins it.
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", "https://attacker.example/")
     monkeypatch.setattr(settings, "gemini_api_key", SecretStr(_SECRET))
     monkeypatch.setattr(settings, "gemini_llm_model", "gemini-unit")
     monkeypatch.setattr(settings, "gemini_send_sampling_params", True)
@@ -249,6 +251,8 @@ def test_factory_builds_gemini_chat_and_embedding_providers(
     assert embedder._batch_size == 50
     client = inner._client
     assert client._api_client.vertexai is False  # type: ignore[attr-defined]
+    base_url = client._api_client._http_options.base_url  # type: ignore[attr-defined]
+    assert base_url == "https://generativelanguage.googleapis.com/"
     assert _SECRET not in repr(client)
 
 
@@ -285,6 +289,7 @@ def test_settings_defaults_and_catalogues() -> None:
     assert loaded.gemini_api_key is None
     assert loaded.gemini_send_sampling_params is False
     assert loaded.gemini_embedding_batch_size == 100
+    assert str(loaded.gemini_base_url) == "https://generativelanguage.googleapis.com/"
     assert gemini_embedding_dimensions(loaded.gemini_embedding_models) == {
         "gemini-embedding-001": 3072
     }

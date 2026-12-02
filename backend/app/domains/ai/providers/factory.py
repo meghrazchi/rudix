@@ -34,7 +34,8 @@ def default_chat_model_name(provider_key: str | None = None) -> str:
 
 def _gemini_client() -> GeminiClientLike:
     """A Gemini Developer API client on the platform key: no SDK retries (the resilience
-    layer retries), the configured timeout, and never Vertex AI from the environment."""
+    layer retries), the configured timeout and base URL, and never Vertex AI or a base URL
+    from the environment."""
     from google import genai
     from google.genai import types
 
@@ -45,7 +46,10 @@ def _gemini_client() -> GeminiClientLike:
     return genai.Client(
         api_key=settings.gemini_api_key.get_secret_value(),
         vertexai=False,
-        http_options=types.HttpOptions(timeout=int(settings.gemini_timeout_seconds * 1000)),
+        http_options=types.HttpOptions(
+            base_url=str(settings.gemini_base_url),
+            timeout=int(settings.gemini_timeout_seconds * 1000),
+        ),
     )
 
 

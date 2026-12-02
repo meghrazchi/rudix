@@ -826,8 +826,11 @@ where it is checked, deploy, then remove the old one (R08-11).
   only), so a rejected key or prompt text does not reach logs or API errors; a rejected key
   (Anthropic 401; Gemini 401 or `API_KEY_INVALID`/`API_KEY_EXPIRED`) raises
   `ProviderAuthenticationError` so the caller can mark the credential `invalid`. The Gemini
-  client is always built for the Gemini Developer API with the configured key, never from
-  `GOOGLE_*` environment variables or Vertex AI defaults.
+  client is always built for the Gemini Developer API with the configured key, an explicit
+  `GEMINI_BASE_URL` (default `https://generativelanguage.googleapis.com/`) and Vertex AI
+  turned off, so `GOOGLE_API_KEY`, `GOOGLE_GEMINI_BASE_URL` and the Vertex AI variables are
+  ignored. The SDK still reads its test-only `GOOGLE_GENAI_CLIENT_MODE` and
+  `GOOGLE_GENAI_REPLAY*` variables; never set them in a deployed environment.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
   the same request; the old secret is invalid from then on and there is no overlap. Only a
