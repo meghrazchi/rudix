@@ -109,7 +109,10 @@ def apply_tools(
 def response_format(
     request: ChatCompletionRequest, *, json_mode: bool, features: WireFeatures
 ) -> dict[str, object] | None:
-    """``response_format``: a strict JSON schema when supported, else JSON object mode."""
+    """``response_format``: a strict JSON schema when supported, else JSON object mode.
+
+    JSON object mode is left out when native tools are sent: it would force a JSON text reply
+    (and needs "json" in the messages), so the model could not call a tool."""
     schema = request.response_schema
     if schema is not None and features.json_schema_output:
         return {
@@ -120,7 +123,7 @@ def response_format(
                 "strict": schema.strict,
             },
         }
-    if json_mode:
+    if json_mode and not (request.tools and features.native_tools):
         return {"type": "json_object"}
     return None
 

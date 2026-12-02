@@ -388,3 +388,59 @@ def test_tool_spec_and_response_schema_are_hashable_by_name() -> None:
 
     assert len({_TOOL, ProviderToolSpec(name="search_documents")}) == 1
     assert hash(schema) == hash(same) and len({schema, same}) == 1
+
+
+# ---------------------------------------------------------------------------
+# Tools versus JSON object mode, and tools on streamed requests
+# ---------------------------------------------------------------------------
+
+
+def test_tools_with_default_json_mode_send_no_json_object_format() -> None:
+    request = ChatCompletionRequest(prompt="Q", tools=[_TOOL], tool_choice="auto")
+    assert request.json_mode is True
+    payload = build_chat_payload(request, model="m", json_mode=request.json_mode)
+    assert "tools" in payload and payload["tool_choice"] == "auto"
+    assert "response_format" not in payload
+
+
+def test_tools_with_response_schema_keep_the_schema_format() -> None:
+    schema = ResponseSchema(name="answer", schema={"type": "object"})
+    request = ChatCompletionRequest(prompt="Q", tools=[_TOOL], response_schema=schema)
+    payload = build_chat_payload(request, model="m", json_mode=request.json_mode)
+    fmt = payload["response_format"]
+    assert isinstance(fmt, dict) and fmt["type"] == "json_schema"
+
+
+def test_local_tools_keep_json_object_mode() -> None:
+    request = ChatCompletionRequest(prompt="Q", tools=[_TOOL])
+    fmt = response_format(request, json_mode=True, features=LOCAL_FEATURES)
+    assert fmt == {"type": "json_object"}
+
+
+def test_streamed_request_sends_no_native_tools() -> None:
+    request = ChatCompletionRequest(
+        prompt="",
+        messages=[
+            ChatMessage(role="user", content="Q"),
+            ChatMessage(
+                role="assistant",
+                content="",
+                tool_calls=(ProviderToolCall(id="c1", name="search_documents", arguments="{}"),),
+            ),
+            ChatMessage(role="tool", content="result", tool_call_id="c1"),
+        ],
+        tools=[_TOOL],
+        tool_choice="required",
+    )
+    payload = build_chat_payload(request, model="m", json_mode=True, streaming=True)
+    assert "tools" not in payload and "tool_choice" not in payload
+    assert payload["response_format"] == {"type": "json_object"}
+    messages = payload["messages"]
+    assert isinstance(messages, list)
+    assert all("tool_calls" not in m and m["role"] != "tool" for m in messages)
+
+
+def test_max_tokens_is_sent_when_set() -> None:
+    request = ChatCompletionRequest(prompt="Q", max_tokens=64)
+    payload = build_chat_payload(request, model="m", json_mode=False, streaming=True)
+    assert payload["max_tokens"] == 64
