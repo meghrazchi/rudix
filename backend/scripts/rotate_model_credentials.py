@@ -17,7 +17,7 @@ import importlib
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.db.session import maintenance_session
 from app.shared.crypto.credential_cipher import CredentialCipher, CredentialEncryptionError
@@ -63,7 +63,7 @@ async def run(
     last_id: Any = None
     async with session_factory() as session:
         while True:
-            query = select(model).order_by(model.id).limit(args.batch_size)
+            query = select(model).order_by(model.id).limit(args.batch_size).with_for_update()
             if last_id is not None:
                 query = query.where(model.id > last_id)
             rows = list((await session.execute(query)).scalars())
@@ -73,7 +73,14 @@ async def run(
             totals.add(rotate_rows(rows, cipher))
             await session.commit()
         count_query = (
-            select(func.count()).select_from(model).where(model.encryption_key_id != cipher.key_id)
+            select(func.count())
+            .select_from(model)
+            .where(
+                or_(
+                    model.encryption_key_id.is_(None),
+                    model.encryption_key_id != cipher.key_id,
+                )
+            )
         )
         remaining = int((await session.execute(count_query)).scalar_one())
     out(
