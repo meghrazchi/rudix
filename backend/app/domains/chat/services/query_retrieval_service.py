@@ -13,16 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.core.tracing_context import operation_span, tracing_active
-from app.db.tenant_context import get_current_tenant_id
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
+from app.domains.chat.services import query_index_target
 from app.domains.documents.services.qdrant_filters import build_organization_filter
-from app.domains.vector_index.services import org_index_service
-from app.domains.vector_index.services.generation_service import (
-    cached_read_target,
-    configured_alias,
-    read_target_for_vector,
-    registry,
-)
+from app.domains.vector_index.services.generation_service import cached_read_target
 
 
 class QdrantClientLike(Protocol):
@@ -123,18 +117,12 @@ class QueryRetrievalService:
 
         Explicit constructor values win over it, as over the platform registry.
         """
-        if self._qdrant_collection is not None:
-            return None
-        return org_index_service.current_read_target()
+        return query_index_target.org_read_target(self._qdrant_collection)
 
     async def refresh_index_target(self) -> None:
         """Load the generation registry (TTL cache) before reading model or collection; with
         organization keys on, also the tenant's own index (R11-08)."""
-        if configured_alias() is not None:
-            await registry.snapshot()
-        tenant = get_current_tenant_id()
-        if tenant is not None:
-            await org_index_service.org_state(tenant)
+        await query_index_target.refresh()
 
     def _collection_label(self, query_vector: Sequence[float]) -> str | None:
         """The search collection as a span attribute; None while tracing is off."""
@@ -155,22 +143,13 @@ class QueryRetrievalService:
         """
         if self._qdrant_collection is not None:
             return self._qdrant_collection
-        state = org_index_service.current_state()
-        if state is not None and state.active is not None:
-            own = state.target_for_vector(len(query_vector))
-            if own is not None:
-                return own.collection_name
-        return read_target_for_vector(len(query_vector))[0]
+        return query_index_target.search_collection(query_vector)
 
     def _provider_for_target(self) -> EmbeddingProvider:
         """The tenant's own generation's provider when it is not the platform embedding
         provider (R11-08), else the usual resolution (injected, proxy, or factory)."""
-        own = self._org_target()
-        default_key = settings.embedding_default_provider.strip().lower()
-        if own is not None and own.embedding_provider not in (None, default_key):
-            provider: EmbeddingProvider = org_index_service.provider_for(own.embedding_provider)
-            return provider
-        return self._resolve_embedding_provider()
+        own = query_index_target.own_provider(self._org_target())
+        return own if own is not None else self._resolve_embedding_provider()
 
     def _resolve_embedding_provider(self) -> EmbeddingProvider:
         if self._embedding_provider is None:

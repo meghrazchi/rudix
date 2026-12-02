@@ -86,7 +86,7 @@ async def test_query_path_embeds_with_the_gemini_model(monkeypatch: pytest.Monke
     # Legacy mode (no generation registry loaded): the target is the default model.
     monkeypatch.setattr(generation_service.registry, "cached", lambda: None)
     monkeypatch.setattr(
-        "app.domains.chat.services.query_retrieval_service.configured_alias", lambda: None
+        "app.domains.chat.services.query_index_target.configured_alias", lambda: None
     )
     models = _EmbedModels(_DIMENSION)
     service = QueryRetrievalService(embedding_provider=_gemini_provider(models))
