@@ -776,11 +776,10 @@ jobs:
           TF_VAR_neo4j_username: ${{ secrets.STAGING_NEO4J_USERNAME }}
           TF_VAR_neo4j_password: ${{ secrets.STAGING_NEO4J_PASSWORD }}
         run: |
-          # Pinned host key: fields 2 and 3 ("<type> <base64>") of the first
-          # known_hosts line. Put the ed25519 line first in the secret.
-          TF_VAR_ssh_host_key="$(printf '%s\n' "${SSH_KNOWN_HOSTS}" | awk '!/^[[:space:]]*(#|$)/ { print $2 " " $3; exit }')"
-          if [ -z "${TF_VAR_ssh_host_key}" ]; then
-            echo "STAGING_SSH_KNOWN_HOSTS has no usable host key line"
+          # Pinned host key "<type> <base64>" from the STAGING_SSH_KNOWN_HOSTS secret
+          # (first ssh-ed25519/ecdsa/rsa key; put the ed25519 line first).
+          if ! TF_VAR_ssh_host_key="$(printf '%s\n' "${SSH_KNOWN_HOSTS}" | ../scripts/known_hosts_key.sh)"; then
+            echo "::error title=STAGING_SSH_KNOWN_HOSTS has no usable host key::See the message above; set it from ssh-keyscan output with: gh secret set STAGING_SSH_KNOWN_HOSTS < file"
             exit 1
           fi
           export TF_VAR_ssh_host_key
@@ -1187,9 +1186,10 @@ jobs:
           TF_VAR_bootstrap_admin_email: ${{ secrets.PRODUCTION_BOOTSTRAP_ADMIN_EMAIL }}
           TF_VAR_bootstrap_admin_password: ${{ secrets.PRODUCTION_BOOTSTRAP_ADMIN_PASSWORD }}
         run: |
-          TF_VAR_ssh_host_key="$(printf '%s\n' "${SSH_KNOWN_HOSTS}" | awk '!/^[[:space:]]*(#|$)/ { print $2 " " $3; exit }')"
-          if [ -z "${TF_VAR_ssh_host_key}" ]; then
-            echo "PRODUCTION_SSH_KNOWN_HOSTS has no usable host key line"
+          # Pinned host key "<type> <base64>" from the PRODUCTION_SSH_KNOWN_HOSTS secret
+          # (first ssh-ed25519/ecdsa/rsa key; put the ed25519 line first).
+          if ! TF_VAR_ssh_host_key="$(printf '%s\n' "${SSH_KNOWN_HOSTS}" | ../scripts/known_hosts_key.sh)"; then
+            echo "::error title=PRODUCTION_SSH_KNOWN_HOSTS has no usable host key::See the message above; set it from ssh-keyscan output with: gh secret set PRODUCTION_SSH_KNOWN_HOSTS < file"
             exit 1
           fi
           export TF_VAR_ssh_host_key

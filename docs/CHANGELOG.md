@@ -10,6 +10,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 - Release workflow: a `skip_quality_gate` input for manual staging runs (break-glass, default `false`) deploys staging without the quality gate while still requiring every other release gate. Pushes to `main` and production releases always run the gate; a skip is reported as a warning and in the run summary (docs/14, `quality-gate.yml`).
 - Release workflow: repository variable `QUALITY_GATE_ADVISORY=true` makes the quality gate advisory for staging. The gate still runs and reports, but a failure no longer blocks `deploy-staging` (every other release gate must still pass); the deploy records a warning and a run-summary note. Unset by default, so the gate stays blocking.
 - Release workflow: remote Terraform state (`TF_STATE_*`) is optional for staging. Without `TF_STATE_BUCKET`, `deploy-staging` uses a local backend on the runner (every staging deploy is a full rollout) and logs a warning; with it, the region and keys are required as before. Production still requires remote state.
+- Release workflow: the pinned SSH host key for Terraform is read by `deploy/scripts/known_hosts_key.sh` (staging and production). It accepts `known_hosts` lines with or without a host field, skips comments and CRLF, and on an unusable `<ENV>_SSH_KNOWN_HOSTS` stops with a clear error that logs the content's shape but not the content. Before, a malformed secret reached Terraform as an empty key (`var.ssh_host_key is " "`).
 
 ### Changed
 

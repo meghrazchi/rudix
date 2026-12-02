@@ -286,6 +286,14 @@ and compose file) is a no-op; force a rollout with
 key (`host_key`, from `<ENV>_SSH_KNOWN_HOSTS`), and the deploy scripts use
 `StrictHostKeyChecking=yes` through `deploy/scripts/ssh_common.sh`.
 
+`deploy/scripts/known_hosts_key.sh` picks the pinned key: the first `ssh-ed25519`, `ecdsa-sha2-*`
+or `ssh-rsa` key in the secret, with or without a host field, skipping comments and Windows line
+endings. If there is none, the deploy stops with `<ENV>_SSH_KNOWN_HOSTS has no usable host key`
+and logs the content's shape (lines and field counts), never the content. The rollback and
+backup scripts read the secret as a `known_hosts` file, so keep the host field: set the secret
+from `ssh-keyscan -p <port> <host>` output with `gh secret set <ENV>_SSH_KNOWN_HOSTS < file`
+(the interactive prompt may keep only the first pasted line).
+
 ### `e2e-integration.yml`
 
 Job `E2E against integration stack` (R03-04). It is a reusable workflow:
