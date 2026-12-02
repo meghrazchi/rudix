@@ -233,5 +233,9 @@ from app.interfaces.http import bots_admin_scopes  # noqa: E402
 protected_router.include_router(bots_admin_scopes.router)
 # anchor: v090-C2
 # anchor: v090-D1
+# 1.1.0 (R11-09): password re-authentication for sensitive owner actions.
+from app.interfaces.http import auth_reauth  # noqa: E402
+
+protected_router.include_router(auth_reauth.router)
 
 api_router.include_router(protected_router)

@@ -41,12 +41,32 @@ class ModelCredentialsSettings(BaseModel):
     # readable this long (processes still holding the old target), then its points are purged.
     # Must be at least VECTOR_INDEX_REGISTRY_CACHE_SECONDS, the per-process state cache TTL.
     org_embedding_retire_grace_seconds: int = Field(default=900, ge=0, le=7 * 86_400)
+    # R11-09: host names an owner may give as a key's ``base_url`` (comma-separated, exact
+    # match, https only). Empty: no custom base URL; the default provider hosts need none.
+    model_provider_allowed_hosts: str = Field(default="", max_length=4000)
+    # R11-09: the one minimal provider call that verifies a key (set, rotate, verify).
+    model_credential_verify_timeout_seconds: float = Field(default=10.0, ge=1.0, le=30.0)
+    # R11-09: key set and verify requests per organization per RATE_LIMIT_WINDOW_SECONDS.
+    rate_limit_model_credential_requests: int = Field(default=10, ge=1, le=1000)
+
+    @field_validator("model_provider_allowed_hosts")
+    @classmethod
+    def _validate_allowed_hosts(cls, value: str) -> str:
+        for host in allowed_host_set(value):
+            if "/" in host or ":" in host or "@" in host or " " in host:
+                raise ValueError("MODEL_PROVIDER_ALLOWED_HOSTS takes host names only")
+        return value
 
     @field_validator("openai_embedding_models")
     @classmethod
     def _validate_openai_embedding_models(cls, value: str) -> str:
         openai_embedding_dimensions(value)
         return value
+
+
+def allowed_host_set(raw: str) -> frozenset[str]:
+    """``MODEL_PROVIDER_ALLOWED_HOSTS`` as lower-case host names (trailing dots removed)."""
+    return frozenset(host for part in raw.split(",") if (host := part.strip().rstrip(".").lower()))
 
 
 def openai_embedding_dimensions(raw: str) -> dict[str, int]:

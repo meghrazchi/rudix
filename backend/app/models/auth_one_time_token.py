@@ -35,6 +35,8 @@ ONE_TIME_TOKEN_PURPOSES: tuple[str, ...] = (
     "step_up",
     "saml_request",
     "saml_assertion",
+    # 1.1.0 (R11-09, migration 20261203_0001): password re-authentication.
+    "reauth",
 )
 _PURPOSES_SQL = ", ".join(f"'{purpose}'" for purpose in ONE_TIME_TOKEN_PURPOSES)
 
