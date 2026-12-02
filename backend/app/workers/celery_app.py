@@ -110,6 +110,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # anchor: A2
     "vector_index.build": _route(settings.celery_queue_documents_reindex),
     "vector_index.drop_retired": _route(settings.celery_task_default_queue),
+    "vector_index.org_build": _route(settings.celery_queue_documents_reindex),
+    "vector_index.org_purge": _route(settings.celery_task_default_queue),
     # anchor: A3
     # anchor: B1
     "documents.chunks.backfill_tenant": _route(settings.celery_queue_documents_reindex),

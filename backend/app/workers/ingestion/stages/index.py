@@ -215,6 +215,9 @@ async def run(ctx: StageContext) -> StageOutcome:
             chunks = list((await session.execute(embeddable_chunks_query(ctx))).scalars())
             await _upsert_connector_chunk_references(session, document=document, chunks=chunks)
         metrics["source_references"] = len(chunks)
+    # R11-08: the organization's re-embed job writes this document again.
+    if await embed_generations.forget_in_org_building(ctx, document):
+        metrics["org_generation_forgotten"] = True
     if embed_generations.from_metrics(ctx):
         # R06-08: record the document in the building generation (dual write).
         metrics["generation_documents"] = await embed_generations.record_generation_documents(

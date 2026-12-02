@@ -9,7 +9,12 @@ else it fails with a safe ``provider_not_configured`` error.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.settings.ai_providers import parse_model_catalog
+
+# Largest embedding output the vector store accepts.
+_MAX_EMBEDDING_DIMENSION = 8192
 
 
 class ModelCredentialsSettings(BaseModel):
@@ -22,3 +27,24 @@ class ModelCredentialsSettings(BaseModel):
     # (organization, provider, credential version). Decrypted keys live only in the clients.
     provider_client_cache_max_size: int = Field(default=256, ge=1, le=100_000)
     provider_client_cache_ttl_seconds: int = Field(default=3600, ge=1, le=86_400)
+    # R11-08: OpenAI embedding models an organization may choose (model_name:dimension). Gemini
+    # models come from GEMINI_EMBEDDING_MODELS; Anthropic has no embeddings.
+    openai_embedding_models: str = Field(
+        default="text-embedding-3-small:1536,text-embedding-3-large:3072", max_length=4000
+    )
+    # After an organization's new embedding generation becomes active, the previous one stays
+    # readable this long (processes still holding the old target), then its points are purged.
+    org_embedding_retire_grace_seconds: int = Field(default=900, ge=0, le=7 * 86_400)
+
+    @field_validator("openai_embedding_models")
+    @classmethod
+    def _validate_openai_embedding_models(cls, value: str) -> str:
+        openai_embedding_dimensions(value)
+        return value
+
+
+def openai_embedding_dimensions(raw: str) -> dict[str, int]:
+    """The OpenAI embedding catalogue setting as ``{model_name: dimension}``."""
+    return dict(
+        parse_model_catalog(raw, value_name="dimension", max_value=_MAX_EMBEDDING_DIMENSION)
+    )

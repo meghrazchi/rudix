@@ -48,10 +48,18 @@ class GenerationTarget:
     generation: int | None = None
     generation_id: UUID | None = None
     state: str = "legacy"
+    # R11-08: set on an organization's own generation (``org_index_service``); platform
+    # generations embed with ``EMBEDDING_DEFAULT_PROVIDER`` and serve every organization.
+    embedding_provider: str | None = None
+    organization_id: UUID | None = None
 
     @property
     def is_legacy(self) -> bool:
         return self.generation_id is None
+
+    @property
+    def is_organization(self) -> bool:
+        return self.organization_id is not None
 
 
 @dataclass(frozen=True)

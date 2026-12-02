@@ -3,6 +3,12 @@
 Legacy mode, and evaluation runs with their own ``vector_collection``, never get here:
 ``resolve_targets`` returns None and the stages behave as before.
 
+R11-08: an organization with its own active embedding generation writes only there, with
+that generation's provider and model, in legacy and alias mode alike. While its owner's
+switch builds, the document is not dual-written: the index stage drops the document's row
+in the building generation (``forget_in_org_building``) and the re-embed job writes it again
+from the new chunk rows.
+
 Alias mode: the embed stage resolves the write targets once per stage run and keeps them
 in its metrics, so the index stage works on the same collections:
 
@@ -33,7 +39,8 @@ from app.domains.documents.services.embedding_service import (
     TransientEmbeddingError,
 )
 from app.domains.vector_index.repositories import generations as repo
-from app.domains.vector_index.services import generation_service
+from app.domains.vector_index.repositories import org_generations as org_repo
+from app.domains.vector_index.services import generation_service, org_index_service
 from app.domains.vector_index.services.generation_service import GenerationTarget
 from app.domains.vector_index.services.target_writer import TargetDimensionError, write_rows
 from app.models.vector_index import VectorIndexGenerationDocument
@@ -53,7 +60,12 @@ WRITES_KEY = "generation_writes"
 
 
 async def resolve_targets(ctx: StageContext) -> list[GenerationTarget] | None:
-    if ctx.options.vector_collection is not None or generation_service.configured_alias() is None:
+    if ctx.options.vector_collection is not None:
+        return None
+    own = await org_index_service.write_targets(UUID(ctx.organization_id))
+    if own is not None:
+        return own
+    if generation_service.configured_alias() is None:
         return None
     targets = await generation_service.resolve_write_targets()
     if all(target.is_legacy for target in targets):
@@ -72,6 +84,8 @@ def to_metrics(targets: list[GenerationTarget] | None) -> list[dict[str, Any]] |
             "generation": t.generation,
             "generation_id": str(t.generation_id) if t.generation_id else None,
             "state": t.state,
+            "embedding_provider": t.embedding_provider,
+            "organization_id": str(t.organization_id) if t.organization_id else None,
         }
         for t in targets
     ]
@@ -89,16 +103,36 @@ def from_metrics(ctx: StageContext) -> list[GenerationTarget] | None:
             generation=item.get("generation"),
             generation_id=UUID(item["generation_id"]) if item.get("generation_id") else None,
             state=str(item.get("state") or "active"),
+            embedding_provider=item.get("embedding_provider"),
+            organization_id=UUID(item["organization_id"]) if item.get("organization_id") else None,
         )
         for item in data
     ]
 
 
 def primary_uses_configured_service(ctx: StageContext, target: GenerationTarget) -> bool:
+    configured_provider = getattr(ctx.deps.embedding_service, "provider_type", None)
     return (
         embedding_model_of(ctx) == target.embedding_model
         and target.vector_size == settings.qdrant_vector_size
+        and (target.embedding_provider is None or target.embedding_provider == configured_provider)
     )
+
+
+async def forget_in_org_building(ctx: StageContext, document: Any) -> int:
+    """Drop the document's row in the organization's building generation (R11-08)."""
+    if ctx.options.vector_collection is not None:
+        return 0
+    state = await org_index_service.org_state(document.organization_id)
+    if state is None or state.building is None or state.building.generation_id is None:
+        return 0
+    async with ctx.deps.SessionLocal() as session, session.begin():
+        return await org_repo.forget_document(
+            session,
+            organization_id=document.organization_id,
+            generation_id=state.building.generation_id,
+            document_id=document.id,
+        )
 
 
 def _document_view(ctx: StageContext, document: Any) -> Any:

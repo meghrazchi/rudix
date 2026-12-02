@@ -24,12 +24,29 @@ logger = get_logger("vector_index")
 _services: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
 
 
-def embedding_service_for(model: str, base: Any) -> Any:
+def embedding_service_for(model: str, base: Any, provider_key: str | None = None) -> Any:
     """``base`` when it already embeds with ``model``, else a cached service for ``model``.
 
     The new service shares the base's provider (the request names the model), so tests and
-    local providers keep their injected provider.
+    local providers keep their injected provider. R11-08: an organization generation whose
+    provider differs from the base's gets a service on that provider
+    (``org_index_service.provider_for``).
     """
+    base_provider = str(getattr(base, "provider_type", "") or "").strip().lower()
+    if provider_key and provider_key != base_provider:
+        from app.domains.vector_index.services import org_index_service
+
+        by_model = _services.setdefault(base, {})
+        key = f"{provider_key}:{model}"
+        service = by_model.get(key)
+        if service is None:
+            service = EmbeddingService(
+                model_name=model,
+                provider=org_index_service.provider_for(provider_key),
+                provider_type=provider_key,
+            )
+            by_model[key] = service
+        return service
     base_model = str(getattr(base, "model_name", "") or "").strip()
     if not base_model or base_model == model:
         return base
@@ -114,7 +131,9 @@ async def embed_for_target(
     misses = [row for row in rows if row.id not in vectors]
     write = TargetWrite(vectors=vectors, upserted=0, reused=reused, embedded=len(misses))
     if misses:
-        service = embedding_service_for(target.embedding_model, embedding_service)
+        service = embedding_service_for(
+            target.embedding_model, embedding_service, target.embedding_provider
+        )
         result = await service.embed_chunks(chunks=misses)
         for chunk_id, vector in result.vectors_by_chunk_id.items():
             if len(vector) != target.vector_size:

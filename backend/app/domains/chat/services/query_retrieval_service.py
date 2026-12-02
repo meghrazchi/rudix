@@ -13,8 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.core.tracing_context import operation_span, tracing_active
+from app.db.tenant_context import get_current_tenant_id
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
 from app.domains.documents.services.qdrant_filters import build_organization_filter
+from app.domains.vector_index.services import org_index_service
 from app.domains.vector_index.services.generation_service import (
     cached_read_target,
     configured_alias,
@@ -81,6 +83,9 @@ class QueryRetrievalService:
     def embedding_model(self) -> str:
         if self._embedding_model is not None:
             return self._embedding_model
+        own = self._org_target()
+        if own is not None:
+            return own.embedding_model
         return cached_read_target()[1].embedding_model
 
     @embedding_model.setter
@@ -91,6 +96,9 @@ class QueryRetrievalService:
     def qdrant_collection(self) -> str:
         if self._qdrant_collection is not None:
             return self._qdrant_collection
+        own = self._org_target()
+        if own is not None:
+            return own.collection_name
         return cached_read_target()[0]
 
     @qdrant_collection.setter
@@ -101,16 +109,32 @@ class QueryRetrievalService:
     def vector_size(self) -> int:
         if self._vector_size is not None:
             return self._vector_size
+        own = self._org_target()
+        if own is not None:
+            return own.vector_size
         return cached_read_target()[1].vector_size
 
     @vector_size.setter
     def vector_size(self, value: int) -> None:
         self._vector_size = int(value)
 
+    def _org_target(self) -> Any:
+        """The active generation of the tenant's own index (R11-08), or None.
+
+        Explicit constructor values win over it, as over the platform registry.
+        """
+        if self._qdrant_collection is not None:
+            return None
+        return org_index_service.current_read_target()
+
     async def refresh_index_target(self) -> None:
-        """Load the generation registry (TTL cache) before reading model or collection."""
+        """Load the generation registry (TTL cache) before reading model or collection; with
+        organization keys on, also the tenant's own index (R11-08)."""
         if configured_alias() is not None:
             await registry.snapshot()
+        tenant = get_current_tenant_id()
+        if tenant is not None:
+            await org_index_service.org_state(tenant)
 
     def _collection_label(self, query_vector: Sequence[float]) -> str | None:
         """The search collection as a span attribute; None while tracing is off."""
@@ -131,7 +155,22 @@ class QueryRetrievalService:
         """
         if self._qdrant_collection is not None:
             return self._qdrant_collection
+        state = org_index_service.current_state()
+        if state is not None and state.active is not None:
+            own = state.target_for_vector(len(query_vector))
+            if own is not None:
+                return own.collection_name
         return read_target_for_vector(len(query_vector))[0]
+
+    def _provider_for_target(self) -> EmbeddingProvider:
+        """The tenant's own generation's provider when it is not the platform embedding
+        provider (R11-08), else the usual resolution (injected, proxy, or factory)."""
+        own = self._org_target()
+        default_key = settings.embedding_default_provider.strip().lower()
+        if own is not None and own.embedding_provider not in (None, default_key):
+            provider: EmbeddingProvider = org_index_service.provider_for(own.embedding_provider)
+            return provider
+        return self._resolve_embedding_provider()
 
     def _resolve_embedding_provider(self) -> EmbeddingProvider:
         if self._embedding_provider is None:
@@ -176,7 +215,7 @@ class QueryRetrievalService:
         # registry while this one awaits the provider (R06-08).
         model = embedding_model or self.embedding_model
         expected_size = vector_size or self.vector_size
-        embedding_provider = provider or self._resolve_embedding_provider()
+        embedding_provider = provider or self._provider_for_target()
         response = await embedding_provider.embed(EmbeddingRequest(texts=[question], model=model))
         if not response.vectors:
             raise RuntimeError("Embedding response did not include vectors")

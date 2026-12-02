@@ -4,6 +4,9 @@
 ``vector_index_generation_documents`` is per organisation under strict row-level security,
 so its writes run in a session bound to the document's tenant and its cross-tenant reads
 (build progress, metrics) in ``maintenance_session()``.
+
+R11-08: organizations with their own active embedding generation are not part of the
+platform index: the build walk, the document totals, and the expected points leave them out.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.vector_index.repositories.org_generations import organizations_with_own_index
 from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentStatus
 from app.models.vector_index import VectorIndexGeneration, VectorIndexGenerationDocument
@@ -150,6 +154,8 @@ async def count_indexed_documents(
     )
     if organization_id is not None:
         statement = statement.where(Document.organization_id == organization_id)
+    else:
+        statement = statement.where(Document.organization_id.not_in(organizations_with_own_index()))
     return int((await session.execute(statement)).scalar_one() or 0)
 
 
@@ -195,6 +201,7 @@ async def expected_points(session: AsyncSession, *, index_versions: Sequence[str
             Document.status == DocumentStatus.indexed.value,
             DocumentChunk.index_version.in_(list(index_versions)),
             DocumentChunk.qdrant_point_id.is_not(None),
+            Document.organization_id.not_in(organizations_with_own_index()),
         )
     )
     return int((await session.execute(statement)).scalar_one() or 0)
@@ -212,7 +219,10 @@ async def documents_page(
         Document.file_type,
         Document.chunking_strategy,
         Document.chunking_profile_version,
-    ).where(Document.status == DocumentStatus.indexed.value)
+    ).where(
+        Document.status == DocumentStatus.indexed.value,
+        Document.organization_id.not_in(organizations_with_own_index()),
+    )
     if after is not None:
         org, doc = after
         statement = statement.where(
