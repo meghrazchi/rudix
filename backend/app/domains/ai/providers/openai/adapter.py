@@ -16,6 +16,7 @@ from openai import (
 
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
+    ProviderAuthenticationError,
     ProviderInternalError,
     ProviderPolicyBlockedError,
     ProviderQuotaExceededError,
@@ -71,7 +72,11 @@ def _translate_chat_error(exc: Exception) -> Exception:
         return ProviderTimeoutError(f"OpenAI request timed out: {_redact(str(exc))}")
     if isinstance(exc, APIConnectionError):
         return ProviderUnavailableError(f"OpenAI is unreachable: {_redact(str(exc))}")
-    if isinstance(exc, AuthenticationError | PermissionDeniedError):
+    if isinstance(exc, AuthenticationError):
+        # 401: the key itself was rejected, so an organization key gets marked invalid (R11-07).
+        return ProviderAuthenticationError(f"OpenAI rejected the API key: {_redact(str(exc))}")
+    if isinstance(exc, PermissionDeniedError):
+        # 403: the key is valid but not allowed this model/region; the key stays usable.
         return ProviderPolicyBlockedError(f"OpenAI rejected the request: {_redact(str(exc))}")
     if isinstance(exc, BadRequestError):
         msg = str(exc).lower()
@@ -197,7 +202,11 @@ class OpenAIEmbeddingProvider:
             raise ProviderUnavailableError(
                 f"OpenAI embeddings unreachable: {_redact(str(exc))}"
             ) from exc
-        except (AuthenticationError, PermissionDeniedError) as exc:
+        except AuthenticationError as exc:
+            raise ProviderAuthenticationError(
+                f"OpenAI rejected the embedding API key: {_redact(str(exc))}"
+            ) from exc
+        except PermissionDeniedError as exc:
             raise ProviderPolicyBlockedError(
                 f"OpenAI rejected the embedding request: {_redact(str(exc))}"
             ) from exc

@@ -290,7 +290,7 @@ def _status_error(cls: type[Exception], code: int) -> Exception:
     return cls("boom key=sk-secret", response=httpx.Response(code, request=request), body=None)  # type: ignore[call-arg]
 
 
-def _sdk_errors() -> list[tuple[Exception, type[Exception]]]:
+def _sdk_errors(module: str = "local") -> list[tuple[Exception, type[Exception]]]:
     from openai import (
         APIConnectionError,
         AuthenticationError,
@@ -300,17 +300,20 @@ def _sdk_errors() -> list[tuple[Exception, type[Exception]]]:
 
     from app.domains.ai.providers.errors import (
         InvalidProviderResponseError,
+        ProviderAuthenticationError,
         ProviderInternalError,
         ProviderPolicyBlockedError,
         ProviderUnavailableError,
     )
 
+    # OpenAI maps a 401 to the credential-invalidating error (R11-07); local servers do not.
+    auth_kind = ProviderAuthenticationError if module == "openai" else ProviderPolicyBlockedError
     request = httpx.Request("POST", "http://local/v1/chat/completions")
     return [
         (_rate_limited(), ProviderQuotaExceededError),
         (APITimeoutError(request=request), ProviderTimeoutError),
         (APIConnectionError(request=request), ProviderUnavailableError),
-        (_status_error(AuthenticationError, 401), ProviderPolicyBlockedError),
+        (_status_error(AuthenticationError, 401), auth_kind),
         (_status_error(PermissionDeniedError, 403), ProviderPolicyBlockedError),
         (_bad_request("response_format is not supported"), UnsupportedCapabilityError),
         (_bad_request("bad prompt"), InvalidProviderResponseError),
@@ -326,7 +329,7 @@ def test_sdk_errors_map_to_provider_errors_without_secrets(module: str) -> None:
     from app.domains.ai.providers.openai import adapter as openai_adapter
 
     translate = (openai_adapter if module == "openai" else local_adapter)._translate_chat_error
-    for error, expected in _sdk_errors():
+    for error, expected in _sdk_errors(module):
         mapped = translate(error)
         assert type(mapped) is expected, (error, mapped)
         assert "sk-secret" not in str(mapped)
