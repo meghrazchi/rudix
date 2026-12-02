@@ -202,6 +202,9 @@ WebSocket chat (`/chat/ws`):
   `require_owner_permission` dependency (`app/auth/owner_permissions.py`) checks both the
   permission and the `owner` membership role and always refuses API-key and service-account
   principals with `403`. Admin, developer, member, viewer, and billing_admin are denied.
+  The built-in `owner` role is what grants them, whatever custom role the member also has. The
+  role matrix lists both keys (the owner row shows them), but `PATCH /admin/permissions/role-matrix`
+  rejects them for any other role with `422`; nothing is persisted.
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
   (deferred: operator, 1.0.0 tag)
