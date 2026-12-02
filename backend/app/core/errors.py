@@ -12,6 +12,7 @@ exceptions never leak the exception text or a traceback.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from http import HTTPStatus
 from typing import Any
 from uuid import uuid4
@@ -23,7 +24,8 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.error_codes import code_for
-from app.core.logging import get_logger
+from app.core.logging import get_logger, is_sensitive_key
+from app.core.secret_patterns import redact_provider_keys
 from app.core.sentry import capture_sentry_exception
 
 logger = get_logger("api.errors")
@@ -97,6 +99,40 @@ async def http_exception_handler(request: Request, exc: Exception) -> Response:
     )
 
 
+def _redact_input(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: "***" if isinstance(key, str) and is_sensitive_key(key) else _redact_input(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_input(item) for item in value]
+    if isinstance(value, str):
+        return redact_provider_keys(value)
+    return value
+
+
+def redact_validation_errors(errors: Sequence[Any]) -> list[Any]:
+    """Validation errors without secrets (1.1.0, R11-09).
+
+    Pydantic echoes the rejected ``input``, also for ``SecretStr`` fields, and for a missing
+    field the input is the whole body. An input under a secret-named field (``api_key``,
+    ``password``, ``*_token`` ...) becomes ``***``; secret-named keys inside an echoed body
+    are masked; provider-key-shaped strings are masked anywhere.
+    """
+    redacted: list[Any] = []
+    for error in errors:
+        if not isinstance(error, dict) or "input" not in error:
+            redacted.append(error)
+            continue
+        loc = error.get("loc") or ()
+        secret_field = any(isinstance(part, str) and is_sensitive_key(part) for part in loc)
+        redacted.append(
+            {**error, "input": "***" if secret_field else _redact_input(error["input"])}
+        )
+    return redacted
+
+
 async def validation_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     request_id = _request_id(request)
@@ -104,7 +140,7 @@ async def validation_exception_handler(request: Request, exc: Exception) -> JSON
         status_code=422,
         content=build_error_body(
             status_code=422,
-            detail=exc.errors(),
+            detail=redact_validation_errors(exc.errors()),
             request_id=request_id,
             message=VALIDATION_ERROR_MESSAGE,
             code="VALIDATION_ERROR",
