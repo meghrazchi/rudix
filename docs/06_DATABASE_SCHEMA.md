@@ -3796,11 +3796,11 @@ RLS class: `strict`; organization column: yes.
 | `secret_fingerprint` | VARCHAR(64) | no | no |  |
 | `secret_last4` | VARCHAR(4) | no | no |  |
 | `base_url` | VARCHAR(512) | yes | no |  |
-| `status` | VARCHAR(16) | no | app |  |
+| `status` | VARCHAR(16) | no | app+db |  |
 | `last_verified_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `last_used_at` | TIMESTAMP WITH TIME ZONE | yes | no |  |
 | `last_error_code` | VARCHAR(64) | yes | no |  |
-| `version` | INTEGER | no | app |  |
+| `version` | INTEGER | no | app+db |  |
 | `created_by_id` | UUID | yes | no |  |
 | `updated_by_id` | UUID | yes | no |  |
 | `id` | UUID | no | app | yes |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib import util
 from pathlib import Path
+from types import ModuleType
 
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
@@ -17,7 +18,7 @@ PATH = (
 )
 
 
-def _load():  # type: ignore[no-untyped-def]
+def _load() -> ModuleType:
     spec = util.spec_from_file_location("migration_20261201_0001", PATH)
     assert spec is not None and spec.loader is not None
     module = util.module_from_spec(spec)

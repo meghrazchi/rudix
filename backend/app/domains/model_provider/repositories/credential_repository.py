@@ -18,6 +18,7 @@ from sqlalchemy.orm import defer
 from app.models.provider_credential import OrgProviderCredential, OrgProviderCredentialEvent
 
 LAST_USED_MIN_INTERVAL = timedelta(hours=1)
+MAX_EVENTS_LIMIT = 200
 
 
 class ProviderCredentialRepository:
@@ -152,6 +153,7 @@ class ProviderCredentialRepository:
         self,
         db_session: AsyncSession,
         *,
+        organization_id: UUID,
         credential_id: UUID,
         now: datetime | None = None,
     ) -> bool:
@@ -161,6 +163,7 @@ class ProviderCredentialRepository:
             update(OrgProviderCredential)
             .where(
                 OrgProviderCredential.id == credential_id,
+                OrgProviderCredential.organization_id == organization_id,
                 (OrgProviderCredential.last_used_at.is_(None))
                 | (OrgProviderCredential.last_used_at < moment - LAST_USED_MIN_INTERVAL),
             )
@@ -208,5 +211,5 @@ class ProviderCredentialRepository:
             stmt = stmt.where(OrgProviderCredentialEvent.provider == provider)
         stmt = stmt.order_by(
             OrgProviderCredentialEvent.created_at.desc(), OrgProviderCredentialEvent.version.desc()
-        ).limit(limit)
+        ).limit(min(max(limit, 1), MAX_EVENTS_LIMIT))
         return (await db_session.execute(stmt)).scalars().all()

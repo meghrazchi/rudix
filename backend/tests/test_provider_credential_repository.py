@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import tenant_context
+from app.domains.model_provider.repositories import credential_repository
 from app.domains.model_provider.repositories.credential_repository import (
     ProviderCredentialRepository,
 )
@@ -143,11 +144,51 @@ async def test_touch_last_used_writes_at_most_once_per_hour(db_session: AsyncSes
     org = await _org(db_session)
     row = await _create(db_session, org)
     start = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-    assert await repo.touch_last_used(db_session, credential_id=row.id, now=start) is True
+    assert (
+        await repo.touch_last_used(
+            db_session, organization_id=org.id, credential_id=row.id, now=start
+        )
+        is True
+    )
     soon = start + timedelta(minutes=59)
-    assert await repo.touch_last_used(db_session, credential_id=row.id, now=soon) is False
+    assert (
+        await repo.touch_last_used(
+            db_session, organization_id=org.id, credential_id=row.id, now=soon
+        )
+        is False
+    )
     later = start + timedelta(hours=1, minutes=1)
-    assert await repo.touch_last_used(db_session, credential_id=row.id, now=later) is True
+    assert (
+        await repo.touch_last_used(
+            db_session, organization_id=org.id, credential_id=row.id, now=later
+        )
+        is True
+    )
+
+
+@pytest.mark.asyncio
+async def test_touch_last_used_ignores_other_organization(db_session: AsyncSession) -> None:
+    org = await _org(db_session)
+    row = await _create(db_session, org)
+    assert (
+        await repo.touch_last_used(
+            db_session, organization_id=uuid4(), credential_id=row.id, now=datetime.now(UTC)
+        )
+        is False
+    )
+
+
+@pytest.mark.asyncio
+async def test_list_events_limit_is_clamped(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await _org(db_session)
+    row = await _create(db_session, org)
+    for _ in range(3):
+        await repo.add_event(db_session, row=row, event_type="set", actor_user_id=None)
+    monkeypatch.setattr(credential_repository, "MAX_EVENTS_LIMIT", 2)
+    assert len(await repo.list_events(db_session, organization_id=org.id, limit=999)) == 2
+    assert len(await repo.list_events(db_session, organization_id=org.id, limit=0)) == 1
 
 
 @pytest.mark.asyncio
