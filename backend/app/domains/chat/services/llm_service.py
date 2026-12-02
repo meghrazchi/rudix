@@ -17,6 +17,7 @@ from app.domains.ai.providers.errors import (
     ProviderUnavailableError,
     UnsupportedCapabilityError,
 )
+from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.ai.providers.resilience import BreakerOpenError, as_resilient
 from app.domains.chat.services.answer_stream import (
@@ -120,7 +121,7 @@ class LLMService:
         max_answer_chars: int = 8000,
         provider: ChatCompletionProvider | None = None,
     ) -> None:
-        self.model_name = (model_name or settings.openai_llm_model).strip()
+        self.model_name = (model_name or default_chat_model_name()).strip()
         self.retry_max_attempts = retry_max_attempts or settings.llm_retry_max_attempts
         self.retry_base_seconds = retry_base_seconds or settings.llm_retry_base_seconds
         self.retry_max_seconds = retry_max_seconds or settings.llm_retry_max_seconds

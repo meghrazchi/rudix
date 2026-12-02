@@ -13,6 +13,21 @@ class UnknownProviderError(ProviderError):
     """No provider adapter is registered for the requested provider key."""
 
 
+def default_chat_model_name(provider_key: str | None = None) -> str:
+    """The platform-default chat model for ``provider_key`` (default
+    ``LLM_DEFAULT_PROVIDER``): ``ANTHROPIC_LLM_MODEL`` for Anthropic, ``LOCAL_LLM_MODEL``
+    (when set) for local, else ``OPENAI_LLM_MODEL``. Keeps a provider from being sent another
+    provider's model name when no model profile applies."""
+    from app.core.config import settings
+
+    key = (provider_key or settings.llm_default_provider).strip().lower()
+    if key == "anthropic":
+        return settings.anthropic_llm_model
+    if key == "local" and settings.local_llm_model:
+        return settings.local_llm_model
+    return settings.openai_llm_model
+
+
 class ProviderFactory:
     """Resolves and caches provider instances from settings."""
 

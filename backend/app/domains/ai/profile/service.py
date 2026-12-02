@@ -60,6 +60,8 @@ def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
         model = getattr(app_settings, "openai_llm_model", "gpt-4o")
         if provider == "local":
             model = getattr(app_settings, "local_llm_model", "") or model
+        elif provider == "anthropic":
+            model = getattr(app_settings, "anthropic_llm_model", model)
         json_mode = task_type in JSON_MODE_REQUIRED_TASKS
         return ResolvedTaskProfile(
             task_type=task_type,
