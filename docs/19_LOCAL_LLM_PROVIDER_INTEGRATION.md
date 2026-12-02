@@ -161,7 +161,7 @@ the prompt, or key material):
 | 413, or 400 "prompt is too long" | `ProviderContextLengthError` | no |
 | 429 | `ProviderQuotaExceededError` with `retry_after_seconds` | retried, not counted |
 | 529 or `overloaded_error` | `ProviderOverloadedError` with `retry_after_seconds` | retried, counted |
-| 504 / timeout | `ProviderTimeoutError` | retried, counted |
+| 504 / timeout (HTTP client or `TimeoutError`) | `ProviderTimeoutError` | retried, counted |
 | 500 / other 5xx / unreachable | `ProviderInternalError` / `ProviderUnavailableError` | retried, counted |
 | `stop_reason: refusal` (HTTP 200) | `ProviderContentFilterError` | no |
 | other 4xx | `InvalidProviderResponseError` | no |
@@ -222,7 +222,8 @@ mapped (`STOP` to `end_turn`, `MAX_TOKENS` to `max_tokens`, other reasons to `ot
 `tool_use_prompt_token_count`, `completion_tokens` is `candidates_token_count` plus
 `thoughts_token_count` (thinking is billed as output), `cached_input_tokens` is
 `cached_content_token_count`, and `cache_write_tokens` is 0. Streamed chunks carry the usage so
-far; the last one has the final counts.
+far; the last one has the final counts. Cached prompt tokens are reported on the final
+(`finish_reason`) chunk only, so `rudix_llm_cached_prompt_tokens_total` counts them once per call.
 
 Safety: a prompt with `prompt_feedback.block_reason`, or a candidate finishing with `SAFETY`,
 `RECITATION`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`, or an image safety reason, raises
@@ -238,12 +239,12 @@ the response body, the prompt, or key material):
 
 | Gemini | Provider error | Retried / breaker |
 |---|---|---|
-| 401, or 400/403 with `API_KEY_INVALID` / `API_KEY_EXPIRED` ("API key not valid") | `ProviderAuthenticationError` (`credential_invalid`); the `on_auth_failure` hook runs first | no |
+| 401, or 400/403 with `API_KEY_INVALID` / `API_KEY_EXPIRED` / `API_KEY_SERVICE_BLOCKED` ("API key not valid") | `ProviderAuthenticationError` (`credential_invalid`); the `on_auth_failure` hook runs first | no |
 | other 403 | `ProviderPolicyBlockedError` | no |
 | 413, or 400 "exceeds the maximum number of tokens" | `ProviderContextLengthError` | no |
 | 429 `RESOURCE_EXHAUSTED` | `ProviderQuotaExceededError` with `retry_after_seconds` from `RetryInfo.retryDelay` or `Retry-After` | retried, not counted |
 | 503 `UNAVAILABLE` (model overloaded) | `ProviderOverloadedError` with `retry_after_seconds` | retried, counted |
-| 504 / timeout | `ProviderTimeoutError` | retried, counted |
+| 504 / timeout (HTTP client or `TimeoutError`) | `ProviderTimeoutError` | retried, counted |
 | 500 / other 5xx / unreachable | `ProviderInternalError` / `ProviderUnavailableError` | retried, counted |
 | blocked prompt or safety finish (HTTP 200) | `ProviderContentFilterError` | no |
 | other 4xx | `InvalidProviderResponseError` | no |
@@ -255,6 +256,10 @@ vector is checked against it, and a batch that returns another number of vectors
 dimension is recorded in the capability registry (`embedding_dimension`) and is the one R11-08
 stores with the index. With `EMBEDDING_DEFAULT_PROVIDER=gemini`, `GEMINI_EMBEDDING_MODEL` must
 be in the catalogue and its dimension must equal `QDRANT_VECTOR_SIZE`, or startup fails.
+`GEMINI_EMBEDDING_MODEL` (not `OPENAI_EMBEDDING_MODEL`) is then the default embedding model
+everywhere: ingestion embeddings, chunk metadata, the vector-index target (legacy mode and new
+generations), query embeddings, evaluation re-ingest, the env-default embeddings profile, and the
+model diagnostics card and probe.
 Texts go in batches of `GEMINI_EMBEDDING_BATCH_SIZE` (at most 100, the API limit) and come back
 in input order. Vectors are L2-normalised (Gemini normalises only full-size output). The
 Gemini Developer API reports no embedding token usage, so `prompt_tokens` is estimated as
