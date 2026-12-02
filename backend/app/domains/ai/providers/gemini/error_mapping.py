@@ -36,7 +36,7 @@ AuthFailureHook = Callable[[], Awaitable[None]]
 _STATUS_RE = re.compile(r"^[A-Z_]{1,64}$")
 _RETRY_DELAY_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)s\s*$")
 # ErrorInfo reasons Google returns for a bad key (on 400 INVALID_ARGUMENT or 403).
-_AUTH_REASONS = frozenset({"API_KEY_INVALID", "API_KEY_EXPIRED"})
+_AUTH_REASONS = frozenset({"API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_SERVICE_BLOCKED"})
 _AUTH_MARKERS = ("api key not valid", "api key expired", "invalid api key")
 _CONTEXT_MARKERS = (
     "exceeds the maximum number of tokens",
@@ -135,7 +135,7 @@ def translate_error(exc: Exception) -> ProviderError:
         return exc
     if isinstance(exc, genai_errors.APIError):
         return _from_api_error(exc)
-    if isinstance(exc, httpx.TimeoutException):
+    if isinstance(exc, httpx.TimeoutException | TimeoutError):
         return ProviderTimeoutError("Gemini request timed out")
     if isinstance(exc, httpx.TransportError | OSError):
         return ProviderUnavailableError("Gemini is unreachable")

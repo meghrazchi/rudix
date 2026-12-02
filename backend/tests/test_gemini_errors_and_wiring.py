@@ -82,6 +82,14 @@ def _api_error(
             _api_error(400, message="API key not valid. Please pass a valid API key."),
             ProviderAuthenticationError,
         ),
+        (
+            _api_error(
+                403,
+                status="PERMISSION_DENIED",
+                details=[{"@type": _ERROR_INFO, "reason": "API_KEY_SERVICE_BLOCKED"}],
+            ),
+            ProviderAuthenticationError,
+        ),
         (_api_error(403, status="PERMISSION_DENIED"), ProviderPolicyBlockedError),
         (_api_error(413, status=None), ProviderContextLengthError),
         (
@@ -100,6 +108,7 @@ def _api_error(
         (_api_error(500, status="INTERNAL"), ProviderInternalError),
         (_api_error(502, status=None), ProviderUnavailableError),
         (httpx.ReadTimeout("slow"), ProviderTimeoutError),
+        (TimeoutError("slow"), ProviderTimeoutError),
         (httpx.ConnectError("down"), ProviderUnavailableError),
         (ConnectionResetError("reset"), ProviderUnavailableError),
         (RuntimeError(_SECRET), ProviderInternalError),
