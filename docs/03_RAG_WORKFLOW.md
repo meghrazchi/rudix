@@ -591,12 +591,21 @@ never do keep using the platform index above, unchanged.
   key is Anthropic uses the platform embedding key when `PLATFORM_KEY_FALLBACK_ENABLED` is on
   and it has not chosen "own keys only"; otherwise it must add an OpenAI or Gemini key.
   `GET /admin/vector-index/embedding` states which.
+- **Other callers.** `QueryRetrievalService` binds the organization it searches for as the
+  tenant (`embed_and_retrieve`, `aretrieve_candidates`, `retrieve_candidates`), and
+  evaluation runs bind the run's organization for each question, so agent tools, MCP, and
+  baseline evaluation targets embed and search with the organization's own generation (and
+  its key, R11-07) like chat queries. Evaluation targets with their own `eval-` collection
+  keep their pinned model and collection.
 - **Limits.** A document that finishes ingestion on the old index in the moment between the
   job's last page and activation is not re-embedded; reprocess it (`documents.reindex`). The
   per-process state cache (`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`) can serve the old generation
-  for that long after activation; the grace period covers it. Turning
-  `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` off after a switch sends the organization back to the
-  platform index, whose points were purged: reindex its documents first.
+  for that long after activation; the grace period covers it, and settings validation
+  rejects an `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` below `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`.
+  Turning `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` off after a switch sends the organization back
+  to the platform index, whose points were purged: reindex its documents first. Document
+  deletes still read the organization's generation rows with the flag off and remove the
+  document's points from its own collections too, so nothing deleted stays there.
 
 ### Caches and shortcuts
 
