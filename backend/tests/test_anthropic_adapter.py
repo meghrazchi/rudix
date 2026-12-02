@@ -184,7 +184,7 @@ async def test_extended_request_maps_tools_turns_and_cache_hints() -> None:
     request = _extended_request(
         cache_hints=[
             CacheHint(target="system", ttl_seconds=3600),
-            CacheHint(target="tools"),
+            CacheHint(target="tools", ttl_seconds=7200),
             CacheHint(target="message", message_index=0, ttl_seconds=60),
             CacheHint(target="message", message_index=2),
         ]
@@ -205,7 +205,7 @@ async def test_extended_request_maps_tools_turns_and_cache_hints() -> None:
             "name": "search_documents",
             "description": "Search the organization's documents.",
             "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}},
-            "cache_control": {"type": "ephemeral"},
+            "cache_control": {"type": "ephemeral", "ttl": "1h"},
         }
     ]
     assert payload["tool_choice"] == {"type": "auto"}
@@ -283,6 +283,53 @@ async def test_cache_hints_are_capped_at_four_and_skip_missing_targets() -> None
         "assistant",
         "user",
     ]
+
+
+async def test_one_hour_breakpoint_after_a_shorter_one_is_downgraded() -> None:
+    request = ChatCompletionRequest(
+        prompt="",
+        system_message="Rules",
+        json_mode=False,
+        messages=[
+            ChatMessage(role="user", content="one"),
+            ChatMessage(role="assistant", content="two"),
+            ChatMessage(role="user", content="three"),
+        ],
+        # Hint order differs from prompt order: system (5m) comes before every message.
+        cache_hints=[
+            CacheHint(target="message", message_index=2, ttl_seconds=3600),
+            CacheHint(target="message", message_index=0, ttl_seconds=3600),
+            CacheHint(target="system", ttl_seconds=60),
+        ],
+    )
+
+    payload = build_payload(request, model="m", options=WireOptions(max_output_tokens=10))
+
+    assert payload.kwargs["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "5m"}
+    controls = [m["content"][-1].get("cache_control") for m in payload.kwargs["messages"]]
+    assert controls == [
+        {"type": "ephemeral", "ttl": "5m"},
+        None,
+        {"type": "ephemeral", "ttl": "5m"},
+    ]
+
+
+async def test_one_hour_breakpoints_before_shorter_ones_are_kept() -> None:
+    request = ChatCompletionRequest(
+        prompt="",
+        system_message="Rules",
+        json_mode=False,
+        messages=[ChatMessage(role="user", content="one")],
+        cache_hints=[
+            CacheHint(target="message", message_index=0),
+            CacheHint(target="system", ttl_seconds=3600),
+        ],
+    )
+
+    payload = build_payload(request, model="m", options=WireOptions(max_output_tokens=10))
+
+    assert payload.kwargs["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert payload.kwargs["messages"][0]["content"][-1]["cache_control"] == {"type": "ephemeral"}
 
 
 async def test_system_messages_in_conversation_go_to_top_level_system() -> None:

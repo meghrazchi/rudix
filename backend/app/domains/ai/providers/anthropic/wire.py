@@ -188,6 +188,26 @@ def _apply_cache_hints(
             continue
         target["cache_control"] = _cache_control(hint)
         applied += 1
+    _order_cache_ttls(conversation, tools)
+
+
+def _order_cache_ttls(conversation: _Conversation, tools: list[Block]) -> None:
+    """The API needs every 1h breakpoint before any 5m one in prompt order (tools, system,
+    messages); a 1h breakpoint after a 5m (or default) one is downgraded to 5m."""
+    blocks = [
+        *tools,
+        *conversation.system,
+        *(block for message in conversation.messages for block in message["content"]),
+    ]
+    short_seen = False
+    for block in blocks:
+        control = block.get("cache_control")
+        if control is None:
+            continue
+        if control.get("ttl") != "1h":
+            short_seen = True
+        elif short_seen:
+            control["ttl"] = "5m"
 
 
 def _tool_choice(tool_choice: str, forced: bool) -> dict[str, str]:
