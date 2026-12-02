@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.admin.repositories.chunking_profiles import ChunkingProfileRepository
 from app.domains.admin.schemas.chunking_profiles import (
     ChunkingPreviewChunkMeta,
@@ -346,7 +347,7 @@ class ChunkingProfileService:
 
         strategy = get_registry().resolve(
             profile_cfg,
-            embedding_model=settings.openai_embedding_model,
+            embedding_model=default_embedding_model_name(settings),
             index_version=settings.document_index_version,
         )
 

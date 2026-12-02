@@ -180,3 +180,28 @@ async def test_embeddings_probe_uses_openai_model_name(diag_client, admin_ctx, m
     sent = provider.embed.await_args.args[0]
     assert sent.texts == ["test"]
     assert sent.model == "text-embedding-test"
+
+
+@pytest.mark.asyncio
+async def test_gemini_embedding_card_and_probe_use_the_gemini_model(
+    diag_client, admin_ctx, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "embedding_default_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_embedding_model", "gemini-embedding-001")
+    monkeypatch.setattr(settings, "gemini_api_key", None)
+    r = await diag_client.get(BASE, headers=base._auth(admin_ctx["token"]))
+    card = {c["provider_key"]: c for c in r.json()["providers"]}["embeddings"]
+    assert card["provider_type"] == "gemini"
+    assert card["model_name"] == "gemini-embedding-001"
+    assert card["is_configured"] is False
+
+    provider = MagicMock()
+    provider.embed = AsyncMock(return_value=MagicMock())
+    with patch(f"{FACTORY}.get_embedding_provider", return_value=provider):
+        r = await diag_client.post(
+            f"{BASE}/test",
+            json={"provider_key": "embeddings"},
+            headers=base._auth(admin_ctx["token"]),
+        )
+    assert r.json()["model_name"] == "gemini-embedding-001"
+    assert provider.embed.await_args.args[0].model == "gemini-embedding-001"

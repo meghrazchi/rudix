@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.db.session import get_db_session
 from app.domains.admin.audit_events import PROVIDER_TEST_CONNECTION
 from app.domains.admin.services.audit_service import AuditLogService
@@ -150,6 +151,9 @@ def _build_embeddings_card() -> ProviderCard:
     elif provider_type == "local":
         model_name = settings.local_embedding_model
         is_configured = settings.local_embedding_base_url is not None and bool(model_name.strip())
+    elif provider_type == "gemini":
+        model_name = settings.gemini_embedding_model
+        is_configured = settings.gemini_api_key is not None
     else:
         model_name = ""
         is_configured = False
@@ -315,9 +319,9 @@ async def test_provider_connection(
         # embeddings
         provider_type = settings.embedding_default_provider
         model_name = (
-            settings.openai_embedding_model
-            if provider_type == "openai"
-            else settings.local_embedding_model
+            settings.local_embedding_model
+            if provider_type == "local"
+            else default_embedding_model_name(settings, provider_type)
         )
 
         start = time.monotonic()

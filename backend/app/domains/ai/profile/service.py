@@ -82,6 +82,8 @@ def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
     model = getattr(app_settings, "openai_embedding_model", "text-embedding-3-small")
     if provider == "local":
         model = getattr(app_settings, "local_embedding_model", "") or model
+    elif provider == "gemini":
+        model = getattr(app_settings, "gemini_embedding_model", model)
     return ResolvedTaskProfile(
         task_type=task_type,
         provider_type=provider,

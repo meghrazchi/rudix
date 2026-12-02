@@ -12,6 +12,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.chunking.hashing import compute_chunk_hash
 from app.domains.documents.services.fts_config import chunk_search_fields
 from app.domains.documents.services.table_chunking_service import build_table_chunk
@@ -101,7 +102,7 @@ async def _table_payloads(ctx: StageContext, base_index: int) -> list[dict[str, 
                         chunk_index=chunk_index,
                         index_version=index_version,
                     ),
-                    "embedding_model": settings.openai_embedding_model,
+                    "embedding_model": default_embedding_model_name(settings),
                     "index_version": index_version,
                     "chunk_hash": compute_chunk_hash(result.text),
                     "section_path": f"page:{table.page_number}:table:{table.table_index}",

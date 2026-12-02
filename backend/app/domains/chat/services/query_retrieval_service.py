@@ -68,7 +68,8 @@ class QueryRetrievalService:
         session_factory: Callable[[], AsyncSession] | None = None,
     ) -> None:
         # None follows the active vector index generation (R06-08); in legacy mode that is
-        # OPENAI_EMBEDDING_MODEL, QDRANT_COLLECTION and QDRANT_VECTOR_SIZE as before.
+        # the default embedding model (GEMINI_EMBEDDING_MODEL for Gemini, else
+        # OPENAI_EMBEDDING_MODEL), QDRANT_COLLECTION and QDRANT_VECTOR_SIZE.
         self._embedding_model = embedding_model.strip() if embedding_model else None
         self._qdrant_collection = qdrant_collection.strip() if qdrant_collection else None
         self._vector_size = vector_size or None

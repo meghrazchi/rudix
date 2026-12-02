@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     AnyHttpUrl,
@@ -158,6 +158,21 @@ def parse_model_catalog(
         seen.add(name)
         entries.append((name, context_window))
     return entries
+
+
+def default_embedding_model_name(app_settings: Any, provider_key: str | None = None) -> str:
+    """The platform-default embedding model for ``provider_key`` (default
+    ``EMBEDDING_DEFAULT_PROVIDER``): ``GEMINI_EMBEDDING_MODEL`` for Gemini, else
+    ``OPENAI_EMBEDDING_MODEL``. The embedding counterpart of ``default_chat_model_name``: it
+    keeps the Gemini provider from being sent an OpenAI model name (R11-06). The local
+    provider keeps ``OPENAI_EMBEDDING_MODEL`` until R11-08 so existing indexes stay valid.
+
+    ``app_settings`` is the caller's settings object, read so that test doubles
+    without ``EMBEDDING_DEFAULT_PROVIDER`` still resolve to ``OPENAI_EMBEDDING_MODEL``."""
+    key = provider_key or getattr(app_settings, "embedding_default_provider", None) or "openai"
+    if str(key).strip().lower() == "gemini":
+        return str(app_settings.gemini_embedding_model).strip()
+    return str(app_settings.openai_embedding_model).strip()
 
 
 def validate_anthropic(settings: Settings) -> None:

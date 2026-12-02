@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.vector_index.repositories import generations as repo
 from app.domains.vector_index.schemas.vector_index import (
     VectorIndexActiveGeneration,
@@ -34,7 +35,7 @@ async def organization_status(
             legacy_mode=True,
             active=VectorIndexActiveGeneration(
                 generation=None,
-                embedding_model=settings.openai_embedding_model.strip(),
+                embedding_model=default_embedding_model_name(settings),
                 vector_size=settings.qdrant_vector_size,
             ),
         )

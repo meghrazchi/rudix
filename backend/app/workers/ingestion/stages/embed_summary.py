@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_service import EmbeddingResult
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.stages.base import StageName
@@ -40,7 +41,7 @@ async def summarize_parts(ctx: StageContext) -> dict[str, Any]:
     summary["cost"] = str(cost)
     summary["parts"] = parts
     if summary["model_name"] is None:
-        summary["model_name"] = settings.openai_embedding_model
+        summary["model_name"] = default_embedding_model_name(settings)
     return summary
 
 
@@ -49,7 +50,7 @@ def embedding_result(summary: dict[str, Any]) -> EmbeddingResult:
     dimension = summary.get("vector_dimension")
     return EmbeddingResult(
         vectors_by_chunk_id={},
-        model_name=str(summary.get("model_name") or settings.openai_embedding_model),
+        model_name=str(summary.get("model_name") or default_embedding_model_name(settings)),
         index_version=str(summary.get("index_version") or settings.document_index_version),
         provider_type=str(summary.get("provider_type") or ""),
         is_local=False,

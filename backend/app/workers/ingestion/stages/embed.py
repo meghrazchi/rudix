@@ -26,6 +26,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_concurrency import run_bounded
 from app.domains.documents.services.embedding_service import (
     PermanentEmbeddingError,
@@ -230,7 +231,7 @@ async def run(ctx: StageContext) -> StageOutcome:
     await ctx.recorder.emit_stage(
         stage="embed",
         stage_status="started",
-        config={"embedding_model": settings.openai_embedding_model},
+        config={"embedding_model": default_embedding_model_name(settings)},
     )
     size = settings.ingest_embed_batch_chunks
     total = int(ctx.metrics[StageName.chunk]["embeddable_count"])

@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.chunking.config import ChunkingProfileConfig
 from app.domains.documents.chunking.protocol import ChunkPayload, PageLike
 from app.domains.documents.chunking.registry import get_registry
@@ -40,7 +41,7 @@ class ChunkingService:
         resolved_overlap = chunk_overlap_tokens or settings.chunk_overlap_tokens
         self.chunk_size_tokens = resolved_size
         self.chunk_overlap_tokens = resolved_overlap
-        self.embedding_model = (embedding_model or settings.openai_embedding_model).strip()
+        self.embedding_model = (embedding_model or default_embedding_model_name(settings)).strip()
         self.index_version = (index_version or settings.document_index_version).strip()
         tiny_min = tiny_chunk_min_tokens or max(1, min(32, resolved_size // 8))
 

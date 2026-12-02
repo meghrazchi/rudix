@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from app.core.config import settings
 from app.core.document_errors import details_from_exception
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_service import EmbeddingResult
 from app.domains.documents.services.text_normalization import TextCleaningStats
 from app.workers.ingestion.context import StageContext
@@ -56,7 +57,7 @@ def recorder_inputs(document: Any, options: IngestionOptions, request_id: str | 
         },
         "config": {
             "index_version": getattr(svc, "index_version", settings.document_index_version),
-            "embedding_model": settings.openai_embedding_model,
+            "embedding_model": default_embedding_model_name(settings),
             "qdrant_collection": options.vector_collection or settings.qdrant_collection,
         },
     }

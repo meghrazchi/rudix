@@ -8,6 +8,7 @@ from typing import Protocol
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
     ProviderQuotaExceededError,
@@ -75,7 +76,7 @@ class EmbeddingService:
         provider: EmbeddingProvider | None = None,
         max_concurrent_batches: int | None = None,
     ) -> None:
-        self.model_name = (model_name or settings.openai_embedding_model).strip()
+        self.model_name = (model_name or default_embedding_model_name(settings)).strip()
         self.index_version = (index_version or settings.document_index_version).strip()
         self.provider_type = (provider_type or settings.embedding_default_provider).strip().lower()
         self.batch_max_items = batch_max_items or settings.embedding_batch_max_items
