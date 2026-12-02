@@ -45,7 +45,12 @@ from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
-from app.models.permissions import PERMISSION_CATALOG, ROLE_PERMISSIONS, PermissionType
+from app.models.permissions import (
+    OWNER_ONLY_PERMISSIONS,
+    PERMISSION_CATALOG,
+    ROLE_PERMISSIONS,
+    PermissionType,
+)
 from app.models.user import User
 
 # ─── fixtures ────────────────────────────────────────────────────────────────
@@ -517,7 +522,9 @@ async def test_list_permissions_catalog(
     )
     assert response.status_code == 200
     payload = response.json()
-    assert payload["total"] == len(PERMISSION_CATALOG)
+    assert payload["total"] == len(PERMISSION_CATALOG) - len(OWNER_ONLY_PERMISSIONS)
+    listed = {entry["permission"] for entry in payload["items"]}
+    assert not listed & OWNER_ONLY_PERMISSIONS
     categories = {entry["category"] for entry in payload["items"]}
     assert "documents" in categories
     assert "billing" in categories

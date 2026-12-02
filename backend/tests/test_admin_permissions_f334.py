@@ -229,6 +229,18 @@ class TestUpdateRoleMatrix:
         assert data["role"] == "member"
         assert set(data["permissions"]) == set(new_perms)
 
+    async def test_owner_only_permissions_rejected_for_non_owner_role(
+        self, perm_client: AsyncClient, db_session: AsyncSession
+    ) -> None:
+        user, org = await _seed(db_session, role=OrganizationRole.owner)
+        resp = await perm_client.patch(
+            "/api/v1/admin/permissions/role-matrix/admin",
+            json={"permissions": ["model_credentials:manage"]},
+            headers=_headers(user, org),
+        )
+        assert resp.status_code == 422
+        assert "reserved for the owner" in resp.json()["detail"]
+
     async def test_admin_cannot_update_owner_role(
         self, perm_client: AsyncClient, db_session: AsyncSession
     ) -> None:
