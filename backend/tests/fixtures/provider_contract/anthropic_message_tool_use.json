@@ -1,0 +1,14 @@
+{
+  "id": "msg_contract_tool_use",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-contract-1",
+  "content": [
+    {"type": "text", "text": "Searching the documents."},
+    {"type": "tool_use", "id": "toolu_contract_1", "name": "search_documents", "input": {"query": "retention"}},
+    {"type": "tool_use", "id": "toolu_contract_2", "name": "get_document", "input": {}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 200, "output_tokens": 40}
+}

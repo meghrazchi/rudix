@@ -1,7 +1,8 @@
-"""LLM and embedding provider settings (OpenAI and local)."""
+"""LLM and embedding provider settings (OpenAI, Anthropic, and local)."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from pydantic import (
@@ -71,8 +72,26 @@ class AiProvidersSettings(BaseModel):
     local_embedding_model: str = Field(default="", min_length=0, max_length=128)
     local_embedding_timeout_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
     openai_embedding_cost_per_million_tokens_usd: float = Field(default=0.02, ge=0.0, le=1000.0)
+    # Anthropic (Messages API) chat provider, R11-05. Active when LLM_DEFAULT_PROVIDER=anthropic
+    # (platform key) or, from R11-07, for an organization's own Anthropic key. No embeddings.
+    # WARNING: anthropic_api_key is sensitive; never log it or return it in API responses.
+    anthropic_api_key: SecretStr | None = None
+    anthropic_llm_model: str = Field(default="claude-opus-5-5", min_length=3, max_length=128)
+    # Model catalogue registered in the capability registry: comma-separated
+    # model_name:context_window entries.
+    anthropic_chat_models: str = Field(
+        default="claude-opus-5-5:1000000,claude-sonnet-5-5:1000000,claude-haiku-5-5:1000000",
+        max_length=4000,
+    )
+    # The Messages API requires max_tokens; used when a request sets none.
+    anthropic_max_output_tokens: int = Field(default=16000, ge=1, le=128000)
+    anthropic_timeout_seconds: float = Field(default=60.0, ge=1.0, le=600.0)
+    # Current Claude models reject non-default temperature/top_p/top_k and forced tool choice
+    # (tool_choice any/tool) with a 400, so both stay off unless the configured models take them.
+    anthropic_send_sampling_params: bool = False
+    anthropic_forced_tool_choice_enabled: bool = False
 
-    @field_validator("openai_embedding_model", "openai_llm_model")
+    @field_validator("openai_embedding_model", "openai_llm_model", "anthropic_llm_model")
     @classmethod
     def validate_model_names(cls, value: str) -> str:
         cleaned = value.strip()
@@ -108,8 +127,58 @@ def validate_model_credential_keys(settings: Settings) -> None:
                 ) from exc
 
 
+_CATALOG_MODEL_RE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
+_MAX_CONTEXT_WINDOW = 10_000_000
+
+
+def parse_model_catalog(raw: str) -> list[tuple[str, int]]:
+    """``model_name:context_window`` entries, comma-separated, as ``(name, window)`` pairs.
+    Blank entries are skipped; names must be unique."""
+    entries: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    for item in raw.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        name, sep, window = item.rpartition(":")
+        name = name.strip()
+        if not sep or not _CATALOG_MODEL_RE.fullmatch(name):
+            raise ValueError("each entry must be model_name:context_window")
+        try:
+            context_window = int(window.strip())
+        except ValueError as exc:
+            raise ValueError("context_window must be an integer") from exc
+        if not 1 <= context_window <= _MAX_CONTEXT_WINDOW:
+            raise ValueError("context_window is out of range")
+        if name in seen:
+            raise ValueError("model names must be unique")
+        seen.add(name)
+        entries.append((name, context_window))
+    return entries
+
+
+def validate_anthropic(settings: Settings) -> None:
+    """Reject a malformed Anthropic model catalogue, embeddings routed to Anthropic, and an
+    Anthropic default chat provider without a key (R11-05)."""
+    try:
+        parse_model_catalog(settings.anthropic_chat_models)
+    except ValueError as exc:
+        raise ValueError(f"ANTHROPIC_CHAT_MODELS is invalid: {exc}") from exc
+    if settings.embedding_default_provider == "anthropic":
+        raise ValueError("embedding_default_provider=anthropic is not supported (no embeddings)")
+    needs_key = (
+        settings.feature_enable_llm or settings.feature_enable_evaluations
+    ) and settings.llm_default_provider == "anthropic"
+    if needs_key and settings.anthropic_api_key is None:
+        raise ValueError(
+            "anthropic_api_key is required when llm_default_provider=anthropic and the "
+            "corresponding feature is enabled"
+        )
+
+
 def validate_ai_providers(settings: Settings) -> None:
     validate_model_credential_keys(settings)
+    validate_anthropic(settings)
     needs_openai_for_llm = (
         settings.feature_enable_llm or settings.feature_enable_evaluations
     ) and settings.llm_default_provider == "openai"

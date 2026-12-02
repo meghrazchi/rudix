@@ -55,6 +55,32 @@ class ProviderPolicyBlockedError(ProviderError):
     """Request was blocked by provider content policy."""
 
 
+class ProviderAuthenticationError(ProviderPolicyBlockedError):
+    """The provider rejected the API key (R11-05). The credential that made the call should
+    be marked ``invalid``; ``credential_invalid`` says so to callers that hold it."""
+
+    credential_invalid = True
+
+
+class ProviderContentFilterError(ProviderPolicyBlockedError):
+    """The model declined to answer (a safety refusal or content filter, R11-05)."""
+
+
+class ProviderContextLengthError(ProviderError):
+    """The request does not fit the model's context window (R11-05); retrying the same
+    request cannot succeed."""
+
+
+class ProviderOverloadedError(ProviderUnavailableError):
+    """The provider is temporarily overloaded (Anthropic 529, R11-05). Transient: it counts
+    towards the circuit breaker and is retried; ``retry_after_seconds`` is the provider's
+    ``Retry-After`` when it sent one."""
+
+    def __init__(self, *args: object, retry_after_seconds: float | None = None) -> None:
+        super().__init__(*args)
+        self.retry_after_seconds = retry_after_seconds
+
+
 class ProviderInternalError(ProviderError):
     """Provider reported an internal error."""
 

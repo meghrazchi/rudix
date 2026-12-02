@@ -1,9 +1,12 @@
 """AI provider package.
 
-Importing this package registers known OpenAI models with the default
-capability registry so capability checks work at startup.
+Importing this package registers known OpenAI models and the Anthropic model catalogue
+(``ANTHROPIC_CHAT_MODELS``) with the default capability registry so capability checks work
+at startup.
 """
 
+from app.core.config import settings
+from app.domains.ai.providers.anthropic.catalog import register_anthropic
 from app.domains.ai.providers.capability_registry import default_capability_registry
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
@@ -42,6 +45,10 @@ default_capability_registry.register_provider(
 default_capability_registry.register_provider(
     ProviderCapabilities(provider="local", supports_embeddings=True)
 )
+
+# Anthropic (R11-05): native tools, cache_control prompt caching, structured outputs, no
+# embeddings; models from settings.
+register_anthropic(default_capability_registry, settings.anthropic_chat_models)
 
 # Register known OpenAI chat models
 default_capability_registry.register(

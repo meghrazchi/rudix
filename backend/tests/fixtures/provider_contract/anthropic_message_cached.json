@@ -1,0 +1,15 @@
+{
+  "id": "msg_contract_cached",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-contract-1",
+  "content": [{"type": "text", "text": "{\"answer\": \"partial"}],
+  "stop_reason": "max_tokens",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 64,
+    "output_tokens": 256,
+    "cache_read_input_tokens": 1536,
+    "cache_creation_input_tokens": 512
+  }
+}

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from app.domains.ai.providers.errors import ProviderError, ProviderUnavailableError
+from app.domains.ai.providers.errors import (
+    ProviderError,
+    ProviderUnavailableError,
+    UnsupportedCapabilityError,
+)
 from app.domains.ai.providers.protocols import ChatCompletionProvider, EmbeddingProvider
 from app.domains.ai.providers.resilience import ResilientChatProvider
 
@@ -49,6 +53,8 @@ class ProviderFactory:
             return self._build_openai_chat_provider()
         if key == "local":
             return self._build_local_chat_provider()
+        if key == "anthropic":
+            return self._build_anthropic_chat_provider()
         raise UnknownProviderError(f"No chat provider registered for key '{key}'")
 
     def _build_embedding_provider(self, key: str) -> EmbeddingProvider:
@@ -56,6 +62,8 @@ class ProviderFactory:
             return self._build_openai_embedding_provider()
         if key == "local":
             return self._build_local_embedding_provider()
+        if key == "anthropic":
+            raise UnsupportedCapabilityError("Anthropic does not provide embeddings")
         raise UnknownProviderError(f"No embedding provider registered for key '{key}'")
 
     def _build_openai_chat_provider(self) -> ChatCompletionProvider:
@@ -75,6 +83,29 @@ class ProviderFactory:
             max_retries=0,
         )
         return OpenAIChatProvider(client=client, model_name=settings.openai_llm_model)
+
+    def _build_anthropic_chat_provider(self) -> ChatCompletionProvider:
+        from anthropic import AsyncAnthropic
+
+        from app.core.config import settings
+        from app.domains.ai.providers.anthropic.adapter import AnthropicChatProvider
+
+        if settings.anthropic_api_key is None:
+            raise ProviderUnavailableError(
+                "Anthropic API key is not configured (ANTHROPIC_API_KEY)"
+            )
+        client = AsyncAnthropic(
+            api_key=settings.anthropic_api_key.get_secret_value(),
+            timeout=settings.anthropic_timeout_seconds,
+            max_retries=0,
+        )
+        return AnthropicChatProvider(
+            client=client,
+            model_name=settings.anthropic_llm_model,
+            max_output_tokens=settings.anthropic_max_output_tokens,
+            send_sampling_params=settings.anthropic_send_sampling_params,
+            forced_tool_choice=settings.anthropic_forced_tool_choice_enabled,
+        )
 
     def _build_openai_embedding_provider(self) -> EmbeddingProvider:
         from openai import AsyncOpenAI

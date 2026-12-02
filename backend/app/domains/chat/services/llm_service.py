@@ -100,6 +100,14 @@ _CONTEXT_WINDOW_PROMPT_BUDGET = 0.85
 
 
 class LLMService:
+    def _honour_retry_after(self, exc: Exception, backoff: float) -> float:
+        """The provider's ``Retry-After`` (rate limit, overload; R11-05) when it is longer
+        than the computed backoff, capped at ``retry_max_seconds``."""
+        retry_after = getattr(exc, "retry_after_seconds", None)
+        if isinstance(retry_after, int | float) and retry_after > backoff:
+            return min(float(retry_after), self.retry_max_seconds)
+        return backoff
+
     def __init__(
         self,
         *,
@@ -226,7 +234,7 @@ class LLMService:
                 backoff = min(
                     self.retry_base_seconds * (2 ** (attempt - 1)), self.retry_max_seconds
                 )
-                await asyncio.sleep(backoff)
+                await asyncio.sleep(self._honour_retry_after(exc, backoff))
                 attempt += 1
                 continue
             except Exception as exc:

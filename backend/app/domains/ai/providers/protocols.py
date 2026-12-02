@@ -177,6 +177,8 @@ class ChatCompletionChunk:
     cached_prompt_tokens: int | None = None
     model: str | None = None
     finish_reason: str | None = None
+    # Prompt tokens written to the provider cache (Anthropic, R11-05); ``None`` elsewhere.
+    cache_write_tokens: int | None = None
 
 
 @runtime_checkable
