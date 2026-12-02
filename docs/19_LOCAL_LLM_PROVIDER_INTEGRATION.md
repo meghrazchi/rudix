@@ -49,6 +49,44 @@ Compatible local providers:
 - **LiteLLM gateway** — `make up-litellm`, base URL `http://litellm:4000`
 - **LocalAI**, **llama.cpp**, any server that implements the OpenAI chat completions API
 
+### Provider request contract (R11-04)
+
+Every chat adapter takes the same `ChatCompletionRequest`
+(`backend/app/domains/ai/providers/protocols.py`). Besides the original `prompt` and
+`system_message`, a request may carry these optional parts, all defaulting to the original
+behaviour:
+
+| Field | Meaning |
+|---|---|
+| `messages` | A whole conversation (`system`, `user`, `assistant`, `tool` turns, text or text parts). Replaces `prompt`; `system_message` is sent first unless it is empty or the first message is a system message. |
+| `tools`, `tool_choice` | Native tool calling. `tool_choice` is `auto`, `none`, `required`, or the name of a declared tool. |
+| `cache_hints` | Prompt-cache breakpoints (after the system message, the tool list, or a message). |
+| `response_schema` | A JSON Schema for structured output; implies JSON output. |
+
+Inconsistent combinations (a `tool_choice` naming an undeclared tool, a cache hint pointing
+past the last message, a tool turn without `tool_call_id`) are rejected when the request is
+built, with a message that names the field and never echoes content.
+
+Results (`ChatCompletionResponse`) add `tool_calls` (id, name, and the model's JSON argument
+text, which callers validate before running anything), a provider-neutral `stop_reason`
+(`end_turn`, `max_tokens`, `tool_use`, `content_filter`, `other`), `cached_input_tokens`, and
+`cache_write_tokens`.
+
+Adapters accept every field and drop what their provider does not support, so callers never
+branch on the provider. What is sent natively is recorded per provider as
+`ProviderCapabilities` in the capability registry:
+
+| Provider | Native tools | Prompt caching | JSON schema output | Max context | Embeddings |
+|---|---|---|---|---|---|
+| `openai` | yes | automatic (`cache_hints` not needed) | yes | 128,000 | yes |
+| `local` | no | no | no (JSON object mode) | served model | yes |
+
+For `local`, tools and `tool_choice` are not sent, tool results become plain user turns,
+text parts are joined, and a `response_schema` falls back to JSON object mode (when
+`LOCAL_LLM_JSON_MODE_ENABLED`). Streaming sends the same request; tool-call deltas are not
+surfaced on the stream yet. The contract is enforced by `backend/tests/test_provider_contract.py`
+against recorded responses (no network).
+
 ---
 
 ## Quick start (Ollama, development)
