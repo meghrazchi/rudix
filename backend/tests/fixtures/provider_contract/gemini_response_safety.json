@@ -1,0 +1,11 @@
+{
+  "candidates": [
+    {
+      "finishReason": "SAFETY",
+      "index": 0,
+      "safetyRatings": [{"category": "HARM_CATEGORY_HARASSMENT", "probability": "HIGH", "blocked": true}]
+    }
+  ],
+  "usageMetadata": {"promptTokenCount": 40, "totalTokenCount": 40},
+  "modelVersion": "gemini-contract-1"
+}

@@ -1,0 +1,18 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {"text": "Looking that up."},
+          {"functionCall": {"name": "search_documents", "args": {"query": "retention"}}},
+          {"functionCall": {"id": "fc_live_7", "name": "get_policy", "args": {"id": "p1"}}}
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {"promptTokenCount": 90, "candidatesTokenCount": 30},
+  "modelVersion": "gemini-contract-1"
+}

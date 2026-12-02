@@ -60,6 +60,7 @@ from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
 )
+from app.core.settings.gemini import GeminiSettings, validate_gemini
 from app.core.settings.graph import (
     GraphSettings,
     validate_enterprise_graph,
@@ -123,6 +124,7 @@ class Settings(
     CelerySettings,
     AuthSettings,
     AiProvidersSettings,
+    GeminiSettings,
     RagSettings,
     GraphSettings,
     McpSettings,
@@ -196,6 +198,7 @@ class Settings(
         validate_timeouts(self)
         validate_auth_provider(self)
         validate_ai_providers(self)
+        validate_gemini(self)
         validate_account_security(self)
         validate_billing(self)
         validate_environment_rules(self)

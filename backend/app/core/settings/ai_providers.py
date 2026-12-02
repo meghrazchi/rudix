@@ -1,4 +1,4 @@
-"""LLM and embedding provider settings (OpenAI, Anthropic, and local)."""
+"""LLM and embedding provider settings (OpenAI, Anthropic, and local; Gemini in ``gemini``)."""
 
 from __future__ import annotations
 
@@ -131,8 +131,11 @@ _CATALOG_MODEL_RE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
 _MAX_CONTEXT_WINDOW = 10_000_000
 
 
-def parse_model_catalog(raw: str) -> list[tuple[str, int]]:
-    """``model_name:context_window`` entries, comma-separated, as ``(name, window)`` pairs.
+def parse_model_catalog(
+    raw: str, *, value_name: str = "context_window", max_value: int = _MAX_CONTEXT_WINDOW
+) -> list[tuple[str, int]]:
+    """``model_name:<value_name>`` entries, comma-separated, as ``(name, value)`` pairs
+    (the value is a context window for chat models, a vector dimension for embedding models).
     Blank entries are skipped; names must be unique."""
     entries: list[tuple[str, int]] = []
     seen: set[str] = set()
@@ -143,13 +146,13 @@ def parse_model_catalog(raw: str) -> list[tuple[str, int]]:
         name, sep, window = item.rpartition(":")
         name = name.strip()
         if not sep or not _CATALOG_MODEL_RE.fullmatch(name):
-            raise ValueError("each entry must be model_name:context_window")
+            raise ValueError(f"each entry must be model_name:{value_name}")
         try:
             context_window = int(window.strip())
         except ValueError as exc:
-            raise ValueError("context_window must be an integer") from exc
-        if not 1 <= context_window <= _MAX_CONTEXT_WINDOW:
-            raise ValueError("context_window is out of range")
+            raise ValueError(f"{value_name} must be an integer") from exc
+        if not 1 <= context_window <= max_value:
+            raise ValueError(f"{value_name} is out of range")
         if name in seen:
             raise ValueError("model names must be unique")
         seen.add(name)

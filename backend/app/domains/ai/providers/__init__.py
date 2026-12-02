@@ -1,8 +1,8 @@
 """AI provider package.
 
-Importing this package registers known OpenAI models and the Anthropic model catalogue
-(``ANTHROPIC_CHAT_MODELS``) with the default capability registry so capability checks work
-at startup.
+Importing this package registers known OpenAI models and the Anthropic and Gemini model
+catalogues (``ANTHROPIC_CHAT_MODELS``, ``GEMINI_CHAT_MODELS``, ``GEMINI_EMBEDDING_MODELS``)
+with the default capability registry so capability checks work at startup.
 """
 
 from app.core.config import settings
@@ -19,6 +19,7 @@ from app.domains.ai.providers.errors import (
     UnsupportedCapabilityError,
 )
 from app.domains.ai.providers.factory import UnknownProviderError, default_provider_factory
+from app.domains.ai.providers.gemini.catalog import register_gemini
 from app.domains.ai.providers.local.adapter import OpenAICompatibleChatProvider
 from app.domains.ai.providers.protocols import (
     ChatCompletionProvider,
@@ -49,6 +50,15 @@ default_capability_registry.register_provider(
 # Anthropic (R11-05): native tools, cache_control prompt caching, structured outputs, no
 # embeddings; models from settings.
 register_anthropic(default_capability_registry, settings.anthropic_chat_models)
+
+# Gemini (R11-06): native function calling, implicit prompt caching, JSON schema output, and
+# embeddings with catalogue dimensions; models from settings.
+register_gemini(
+    default_capability_registry,
+    chat_catalog=settings.gemini_chat_models,
+    embedding_catalog=settings.gemini_embedding_models,
+    embedding_max_input_tokens=settings.gemini_embedding_max_input_tokens,
+)
 
 # Register known OpenAI chat models
 default_capability_registry.register(
