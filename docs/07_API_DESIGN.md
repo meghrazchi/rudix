@@ -3372,6 +3372,23 @@ Safe update semantics:
 
 The endpoint returns the updated effective policy, changed field names, and whether an audit record was written.
 
+### POST `/admin/model-providers/test`
+
+Live connectivity probe for a chat or embedding provider (F221). With
+`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true` (R11-07) the probe runs on the caller's
+organization key, resolved like any other model call (see
+`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`). Two extra outcomes report as the existing
+`configuration_error` status, with safe messages that name no key or provider detail:
+
+- no usable key (none, revoked or `invalid`, and the platform key is not allowed):
+  "No usable key is configured for this provider in your organization."
+- the provider is blocked by the organization's governance policy:
+  "Your organization's policy does not allow this provider."
+
+A provider that rejects the organization key during the probe (OpenAI `401`, Anthropic or
+Gemini authentication errors) marks that key `invalid`, as any call does; the probe itself
+reports the generic `error` status.
+
 ### GET /admin/vector-index/status
 
 Read-only status of the vector index generations (R06-08). Roles `owner` and `admin`

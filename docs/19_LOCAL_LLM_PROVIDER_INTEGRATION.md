@@ -340,10 +340,14 @@ Failures:
 - A governance block (`local_only_mode` or a provider outside the allow list) raises
   `provider_not_allowed` with a code-only reason (`local_only_mode`, `not_in_allow_list`); the
   provider and the allow list go to the `provider.governance.not_allowed` log line only.
-- When the provider rejects an organization key (`ProviderAuthenticationError`), the clients are
+- When the provider rejects an organization key (`ProviderAuthenticationError`: an OpenAI
+  `401`, or an Anthropic or Gemini authentication error), the clients are
   dropped, the credential is marked `invalid` (`last_error_code=auth_failed`, event
   `marked_invalid`), the owners get the `security_alert` email naming the provider only, and the
-  error propagates: the call is not retried on the platform key.
+  error propagates: the call is not retried on the platform key. An OpenAI `403`
+  (`PermissionDeniedError`: the key is valid but not allowed this model or project) stays a
+  policy block and leaves the key `active`. Local OpenAI-compatible servers never mark a key
+  invalid (they use platform configuration).
 - The admin probe (`POST /admin/model-providers/test`) runs on the caller's organization key and
   reports a missing, invalid, or disallowed key as `configuration_error` with a safe message.
 
