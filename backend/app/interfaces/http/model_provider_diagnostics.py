@@ -197,14 +197,15 @@ def _classify_probe_error(exc: Exception) -> tuple[str, str]:
     """
     if isinstance(exc, UnknownProviderError):
         return "unknown_provider", "Provider type is not recognised by the server."
-    # R11-07: organization key resolution; the messages name no key or provider detail.
+    # R11-07: organization key resolution. Reported as the existing configuration_error
+    # status (the UI knows it); the messages name no key or provider detail.
     if isinstance(exc, ProviderNotConfiguredError):
         return (
-            "provider_not_configured",
+            "configuration_error",
             "No usable key is configured for this provider in your organization.",
         )
     if isinstance(exc, ProviderNotAllowedError):
-        return "provider_not_allowed", "Your organization's policy does not allow this provider."
+        return "configuration_error", "Your organization's policy does not allow this provider."
     if isinstance(exc, ProviderUnavailableError):
         return "configuration_error", "Provider is not configured in the environment."
     if isinstance(exc, ProviderTimeoutError):

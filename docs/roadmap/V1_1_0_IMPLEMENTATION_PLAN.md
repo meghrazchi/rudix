@@ -172,6 +172,15 @@ The factory is a process-wide cache keyed by provider name
 - Tests: resolution order, `own_keys_only`, cache invalidation on rotate, breaker isolation,
   governance block, a cross-organization test proving organization A's call never uses
   organization B's key.
+- As built: the switch is `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` (F159 flag
+  `org_model_credentials`; an org override can only turn it off while the env switch is on, so
+  R11-12 decides how per-org opt-in works). Callers are wired through the tenant context: the
+  factory's providers resolve the organization on every call, so the listed callers need no code
+  change; `get_*_for(ctx)` binds one organization explicitly. `ProviderContext` holds the
+  organization, task type, and request id; the credential source travels in `PreparedCall` and
+  `ResolvedCredential`. An `invalid` key blocks the provider until replaced. `disabled_models`
+  applies to chat only. The credential's `base_url` is ignored until R11-09's allowlist exists.
+  `ProviderFactory.drop_org_clients` is the hook for R11-09's rotate and revoke.
 
 ### R11-08 — Embeddings and index consistency
 

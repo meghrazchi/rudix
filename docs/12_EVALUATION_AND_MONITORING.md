@@ -666,6 +666,16 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers
   (`CHAT_RESUME_BUFFER_TTL_SECONDS`) or clients resuming the wrong message id.
+- Organization keys (1.1.0, R11-07): with `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` on, calls on
+  an organization's own key use a breaker per organization, provider, and model; those breakers
+  count transitions but do not set `rudix_llm_breaker_state`. `rudix_provider_client_cache_size`
+  (gauge, no labels) is the number of organization-key clients held by the process (bounded by
+  `PROVIDER_CLIENT_CACHE_MAX_SIZE`). Logs: `provider.credential.not_configured` (organization,
+  provider, reason `no_credential`/`credential_invalid`/`credential_unavailable`),
+  `provider.credential.marked_invalid`, `provider.credential.decrypt_failed` (error type only),
+  `provider.credential.touch_failed`, and `provider.factory.unscoped_call` (a model call with no
+  organization; once per provider and process). No key, key fragment, or provider message is
+  logged.
 - Logs: `llm.breaker.transition` (provider, model, states), `llm.org_semaphore.rejected`,
   `llm.org_semaphore.unavailable`, `chat.ws.resume` (outcome, replayed count),
   `chat.ws.dropped_run` (outcome), and `chat.resume.buffer_failed` (error type). No question,

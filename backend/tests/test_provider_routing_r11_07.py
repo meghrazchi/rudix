@@ -587,11 +587,11 @@ def test_diagnostics_classify_resolution_errors_safely() -> None:
     from app.interfaces.http.model_provider_diagnostics import _classify_probe_error
 
     code, message = _classify_probe_error(ProviderNotConfiguredError("credential_invalid"))
-    assert code == "provider_not_configured" and "credential_invalid" not in message
+    assert code == "configuration_error" and "credential_invalid" not in message
     code, message = _classify_probe_error(
         ProviderNotAllowedError("provider_not_allowed: provider 'openai' ...")
     )
-    assert code == "provider_not_allowed" and "openai" not in message
+    assert code == "configuration_error" and "openai" not in message
 
 
 @pytest.mark.usefixtures("enabled")

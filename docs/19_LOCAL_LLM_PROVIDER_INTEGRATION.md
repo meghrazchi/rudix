@@ -279,6 +279,82 @@ reindex (see "Embedding dimension mismatch" below).
 | `GEMINI_TIMEOUT_SECONDS` | `60` | HTTP timeout per call |
 | `GEMINI_SEND_SAMPLING_PARAMS` | `false` | Send the request `temperature` |
 
+### Organization-aware provider resolution (R11-07)
+
+With `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=false` (the default) every model call uses the
+platform keys above exactly as before. When it is on, every chat and embedding call made for an
+organization picks the key itself, on each call:
+
+1. the organization's `active` key for the provider (`credential_source=organization`);
+2. else the platform key, when `PLATFORM_KEY_FALLBACK_ENABLED=true` (the default, decision D2)
+   and the organization has not set `own_keys_only` (`credential_source=platform`);
+3. else the call fails with `ProviderNotConfiguredError`, whose message is always
+   `provider_not_configured` (no provider, key, or organization detail). Chat answers it as the
+   usual generic generation failure.
+
+| Case | Result |
+|---|---|
+| Key `active` | That key; the platform key is never tried for the call. |
+| Key `invalid` (the provider rejected it) | Refused with `provider_not_configured` until an owner sets a new key; never a silent move to the platform key. |
+| Key revoked, or none | Platform key when allowed, else refused. |
+| `local` provider | Platform configuration (organizations do not store local keys). |
+| F225 `local_only_mode` with `openai`, `anthropic`, or `gemini` | `ProviderNotAllowedError` before any key is read. |
+| Provider outside a non-empty `allowed_provider_profiles` | `ProviderNotAllowedError`. |
+| Chat model in `org_model_provider_settings.disabled_models` | Replaced by `fallback_model` when that one is not disabled, else `ModelProfileNotAllowedError` (`model_disabled`). Embedding models are not switched (vectors of two models cannot share an index; see R11-08). |
+
+How the organization is found: `default_provider_factory.get_chat_provider(key)` and
+`get_embedding_provider(key)` return routed providers that read the tenant context of the call
+(set by authentication, the chat pipeline, and every worker task that carries
+`organization_id`), so `LLMService`, auxiliary stages, rerank, query and ingestion embeddings,
+graph extraction, agent tools, evaluations, and the diagnostics probe all use the organization's
+key without code changes. `get_chat_provider_for(ProviderContext(...), key)` and
+`get_embedding_provider_for(...)` bind one organization explicitly and refuse a call made inside
+another organization's tenant context (`ProviderContextMismatchError`). A call with no
+organization at all (scripts, beat tasks) uses the platform key and logs
+`provider.factory.unscoped_call` once per provider and process.
+
+Caching and rotation:
+
+- The resolution state (credential ids, versions, statuses, `own_keys_only`, disabled and
+  fallback models, governance) is cached under the organization's cache scope (namespace
+  `provider_resolution`, TTL `CACHE_TTL_POLICIES_SECONDS`). Writes to
+  `org_provider_credentials`, `org_model_provider_settings`, or
+  `organization_governance_policies` bump the organization's cache version on commit.
+- The encrypted key is read and decrypted only to build a client. Clients live in a per-process
+  LRU keyed by `(organization, provider, credential version)`
+  (`PROVIDER_CLIENT_CACHE_MAX_SIZE`, default 256; `PROVIDER_CLIENT_CACHE_TTL_SECONDS`, default
+  3600); the decrypted key exists only inside the SDK client. A rotate builds a new client and
+  drops the old version; a revoke or an `invalid` key drops the clients on the next call
+  (`ProviderFactory.drop_org_clients` drops them at once).
+- Organization-key clients use the platform base URLs and timeouts; the credential's
+  `base_url` column is not used until the host allowlist of R11-09 exists.
+- `last_used_at` is written at most once per hour per key and process.
+
+Failures:
+
+- Circuit breakers on organization keys are per `(organization, provider, model)`, so one
+  organization's failing key cannot open the breaker for the others. These breakers count
+  transitions in `rudix_llm_breaker_transitions_total` but set no `rudix_llm_breaker_state`
+  gauge (no organization label); the transition log carries `organization_id`.
+- When the provider rejects an organization key (`ProviderAuthenticationError`), the clients are
+  dropped, the credential is marked `invalid` (`last_error_code=auth_failed`, event
+  `marked_invalid`), the owners get the `security_alert` email naming the provider only, and the
+  error propagates: the call is not retried on the platform key.
+- The admin probe (`POST /admin/model-providers/test`) runs on the caller's organization key and
+  reports a missing, invalid, or disallowed key as `configuration_error` with a safe message.
+
+The switch is also the F159 flag `org_model_credentials`: with the environment switch on, an
+organization override set to `false` keeps that organization on the platform keys with no
+organization policy applied. Turning the flag on for one organization while the environment
+switch is off is not supported yet (R11-12 rollout).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` | `false` | Organization-aware resolution on or off |
+| `PLATFORM_KEY_FALLBACK_ENABLED` | `true` | Organizations without their own key use the platform key |
+| `PROVIDER_CLIENT_CACHE_MAX_SIZE` | `256` | Organization-key clients kept per process |
+| `PROVIDER_CLIENT_CACHE_TTL_SECONDS` | `3600` | Age after which a client is rebuilt |
+
 ---
 
 ## Quick start (Ollama, development)
