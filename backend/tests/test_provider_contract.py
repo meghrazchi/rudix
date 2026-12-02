@@ -233,7 +233,7 @@ async def _empty_stream() -> AsyncIterator[Any]:
     yield  # pragma: no cover - makes this an async generator
 
 
-async def test_openai_stream_sends_tools_and_schema() -> None:
+async def test_openai_stream_sends_schema_but_no_native_tools() -> None:
     client = _Client(_empty_stream())
     provider = OpenAIChatProvider(client=client, model_name="gpt-contract-1")
 
@@ -242,8 +242,52 @@ async def test_openai_stream_sends_tools_and_schema() -> None:
     assert chunks == []
     payload = client.calls[0]
     assert payload["stream"] is True
-    assert payload["tools"][0]["function"]["name"] == "search_documents"
+    # Tool-call deltas are not surfaced on the stream yet, so no tools are offered.
+    assert "tools" not in payload and "tool_choice" not in payload
+    assert [message["role"] for message in payload["messages"]][-1] == "user"
     assert payload["response_format"]["type"] == "json_schema"
+
+
+async def test_proxy_stream_sends_no_native_tools() -> None:
+    client = _Client(_empty_stream())
+    proxy = _ChatCompletionProviderProxy(lambda: client)
+
+    chunks = [chunk async for chunk in proxy.stream(_extended_request())]
+
+    assert chunks == []
+    payload = client.calls[0]
+    assert payload["stream"] is True
+    assert "tools" not in payload and "tool_choice" not in payload
+
+
+async def test_local_stream_sends_no_native_tools() -> None:
+    client = _Client(_empty_stream())
+    provider = OpenAICompatibleChatProvider(client=client, model_name="local-contract")
+
+    chunks = [chunk async for chunk in provider.stream(_extended_request())]
+
+    assert chunks == []
+    assert "tools" not in client.calls[0]
+
+
+@pytest.mark.parametrize(("adapter_id", "provider", "build"), _ADAPTERS, ids=_IDS)
+async def test_tools_with_default_json_mode_are_not_forced_to_json_text(
+    adapter_id: str, provider: str, build: AdapterBuilder
+) -> None:
+    caps = default_capability_registry.provider_capabilities(provider)
+    client = _Client(_recorded("tool_calls"))
+    request = ChatCompletionRequest(prompt="Q", tools=[_SEARCH], tool_choice="auto")
+    assert request.json_mode is True
+
+    result = await build(client).complete(request)
+
+    assert result.stop_reason == StopReason.tool_use
+    payload = client.calls[0]
+    if caps.native_tools:
+        assert payload["tools"][0]["function"]["name"] == "search_documents"
+        assert "response_format" not in payload
+    else:
+        assert payload["response_format"] == {"type": "json_object"}
 
 
 async def test_local_response_schema_without_json_mode_still_asks_for_json() -> None:

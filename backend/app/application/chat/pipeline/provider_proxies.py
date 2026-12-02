@@ -34,11 +34,13 @@ from app.domains.chat.services.query_retrieval_service import QueryRetrievalServ
 ClientGetter = Callable[[], Any | None]
 
 
-def _create_kwargs(request: ChatCompletionRequest) -> dict[str, Any]:
+def _create_kwargs(request: ChatCompletionRequest, *, streaming: bool = False) -> dict[str, Any]:
     if request.uses_extended_fields:
         # R11-04 fields go through the OpenAI adapter's mapping; the legacy single system
         # message below stays byte-identical for the recorded chat fixtures.
-        return build_chat_payload(request, model=request.model, json_mode=request.json_mode)
+        return build_chat_payload(
+            request, model=request.model, json_mode=request.json_mode, streaming=streaming
+        )
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": f"{request.system_message}\n\n{request.prompt}"},
     ]
@@ -124,7 +126,7 @@ class _ChatCompletionProviderProxy:
             yield _single_chunk(await provider.complete(request))
             return
 
-        create_kwargs = _create_kwargs(request)
+        create_kwargs = _create_kwargs(request, streaming=True)
         create_kwargs["stream"] = True
         create_kwargs["stream_options"] = {"include_usage": True}
         started = perf_counter()

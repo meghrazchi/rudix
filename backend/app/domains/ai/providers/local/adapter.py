@@ -172,7 +172,11 @@ class OpenAICompatibleChatProvider:
         model = request.model or self._model_name
         use_json_mode = request.wants_json and self._json_mode_enabled
         payload = build_chat_payload(
-            request, model=model, json_mode=use_json_mode, features=LOCAL_FEATURES
+            request,
+            model=model,
+            json_mode=use_json_mode,
+            features=LOCAL_FEATURES,
+            streaming=True,
         )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}

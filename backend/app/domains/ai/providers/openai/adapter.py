@@ -146,7 +146,9 @@ class OpenAIChatProvider:
         """Stream the completion (R05-03); usage arrives on the last chunk
         (``stream_options.include_usage``). Closing this iterator closes the HTTP stream."""
         model = request.model or self._model_name
-        payload = build_chat_payload(request, model=model, json_mode=request.json_mode)
+        payload = build_chat_payload(
+            request, model=model, json_mode=request.json_mode, streaming=True
+        )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
         try:

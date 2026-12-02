@@ -59,7 +59,7 @@ behaviour:
 | Field | Meaning |
 |---|---|
 | `messages` | A whole conversation (`system`, `user`, `assistant`, `tool` turns, text or text parts). Replaces `prompt`, which must then be empty; `system_message` is sent first unless it is empty or the first message is a system message. |
-| `tools`, `tool_choice` | Native tool calling. `tool_choice` is `auto`, `none`, `required`, or the name of a declared tool. `json_mode` still defaults to true, so tool requests should pass `json_mode=false` (OpenAI JSON object mode also needs the word "json" in the messages). |
+| `tools`, `tool_choice` | Native tool calling. `tool_choice` is `auto`, `none`, `required`, or the name of a declared tool. When native tools are sent, JSON object mode is left out even though `json_mode` defaults to true (it would force a JSON text reply instead of a tool call); a `response_schema` is still sent. |
 | `cache_hints` | Prompt-cache breakpoints (after the system message, the tool list, or a message). A message hint's `message_index` counts positions in `messages`, before `system_message` is put first. |
 | `response_schema` | A JSON Schema for structured output; implies JSON output. |
 
@@ -84,8 +84,9 @@ branch on the provider. What is sent natively is recorded per provider as
 
 For `local`, tools and `tool_choice` are not sent, tool results become plain user turns,
 text parts are joined, and a `response_schema` falls back to JSON object mode (when
-`LOCAL_LLM_JSON_MODE_ENABLED`). Streaming sends the same request; tool-call deltas are not
-surfaced on the stream yet. The contract is enforced by `backend/tests/test_provider_contract.py`
+`LOCAL_LLM_JSON_MODE_ENABLED`). Streaming sends the same request without native tools (tool
+turns are flattened as for `local`), because tool-call deltas are not surfaced on the stream
+yet; use `complete` for tool calling. The contract is enforced by `backend/tests/test_provider_contract.py`
 against recorded responses (no network).
 
 ---

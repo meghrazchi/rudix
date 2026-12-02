@@ -7,6 +7,7 @@ provider stream when the consumer stops early (cancellation).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from app.domains.ai.providers.openai.wire import (
@@ -25,10 +26,16 @@ def build_chat_payload(
     model: str,
     json_mode: bool,
     features: WireFeatures = OPENAI_FEATURES,
+    streaming: bool = False,
 ) -> dict[str, object]:
     """The ``chat.completions.create`` arguments. ``features`` decides which R11-04 parts
-    are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically)."""
+    are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically).
+
+    A streamed request sends no native tools: ``parse_stream_chunk`` does not surface
+    tool-call deltas yet, so tools are dropped (tool turns flattened) as for local endpoints."""
     request.validate()
+    if streaming:
+        features = replace(features, native_tools=False)
     payload: dict[str, object] = {
         "model": model,
         "messages": wire_messages(request, features),
