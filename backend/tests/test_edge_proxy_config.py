@@ -21,7 +21,7 @@ _EDGE = _REPO / "deploy" / "compose" / "edge"
 _CADDYFILE = _EDGE / "Caddyfile"
 _CI = _REPO / ".github" / "workflows" / "ci.yml"
 _IMPORT_VARIANTS = {
-    "tls_{$EDGE_TLS_MODE:acme}": ("tls_acme", "tls_files"),
+    "tls_{$EDGE_TLS_MODE:acme}": ("tls_acme", "tls_files", "tls_internal"),
     "noindex_{$EDGE_NOINDEX:false}": ("noindex_true", "noindex_false"),
     "matomo_{$EDGE_MATOMO:off}": ("matomo_off", "matomo_on"),
 }
@@ -153,6 +153,8 @@ def test_snippet_contents() -> None:
     # A block keeps `tls` valid when EDGE_ACME_EMAIL is empty; a bare `tls` fails to parse.
     assert _code(_EDGE / "tls_acme") == ("tls {$EDGE_ACME_EMAIL} {\n\tprotocols tls1.2 tls1.3\n}")
     assert _code(_EDGE / "tls_files") == "tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem"
+    # Behind a host reverse proxy: Caddy's local CA, no ACME requests.
+    assert _code(_EDGE / "tls_internal") == "tls internal"
     assert _code(_EDGE / "noindex_true") == 'header X-Robots-Tag "noindex, nofollow"'
     gitignore = (_REPO / ".gitignore").read_text(encoding="utf-8")
     assert "deploy/compose/edge/certs/" in gitignore.splitlines()
@@ -176,7 +178,7 @@ def test_ci_validates_every_caddyfile_variant() -> None:
     names = [step.get("name") for step in steps]
     assert names.index("Validate Caddyfile") == names.index("Check compose files") + 1
     script = steps[names.index("Validate Caddyfile")]["run"]
-    assert "for tls_mode in acme files" in script
+    assert "for tls_mode in acme files internal" in script
     assert "for noindex in true false" in script
     assert "for matomo in off on" in script
     assert re.search(r"caddy:2\.\d+ caddy validate --config /etc/caddy/Caddyfile", script)

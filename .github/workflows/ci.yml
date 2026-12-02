@@ -121,7 +121,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=app.example.invalid" \
             -keyout "$edge_dir/certs/key.pem" -out "$edge_dir/certs/cert.pem"
           chmod 644 "$edge_dir/certs/key.pem"
-          for tls_mode in acme files; do
+          for tls_mode in acme files internal; do
             for noindex in true false; do
               for matomo in off on; do
                 echo "EDGE_TLS_MODE=$tls_mode EDGE_NOINDEX=$noindex EDGE_MATOMO=$matomo"

@@ -576,6 +576,8 @@ fallback to the Helm chart ([docs/28](./28_KUBERNETES_HELM_DEPLOYMENT.md)).
   and `443/udp` (HTTP/3; harmless when the host firewall drops UDP). `frontend` (3000), `api`
   (8000), `mcp` (8010), and `matomo` (8081 in `0.7.0`) are no longer published; they are
   reached only on the compose network. Open only 80 and 443 in the host firewall.
+  `EDGE_HTTP_BIND` and `EDGE_HTTPS_BIND` (defaults `80` and `443`) set the host side of those
+  ports; see "Behind a host reverse proxy" below.
 - Configuration: `deploy/compose/edge/Caddyfile` plus snippet files, mounted read-only from
   `./edge` next to the compose file. Terraform and `deploy_compose_remote.sh` copy the
   directory; certificates and ACME state live in the `edge_data` and `edge_config` volumes.
@@ -586,7 +588,10 @@ fallback to the Helm chart ([docs/28](./28_KUBERNETES_HELM_DEPLOYMENT.md)).
 - TLS: `EDGE_TLS_MODE=acme` (default) obtains certificates automatically, with
   `EDGE_ACME_EMAIL` as the optional account contact; `EDGE_TLS_MODE=files` reads
   `./edge/certs/cert.pem` and `./edge/certs/key.pem`, which the operator places on the host
-  (git-ignored; one certificate must cover every edge host).
+  (git-ignored; one certificate must cover every edge host); `EDGE_TLS_MODE=internal` uses
+  Caddy's local CA and makes no ACME requests (for an edge behind a host reverse proxy).
+- Configuration upload: Terraform copies `deploy/compose/edge/` in one upload (one SSH
+  connection), so the rollout stays under host SSH rate limits such as `ufw limit` or fail2ban.
 - `EDGE_NOINDEX` (staging default `true`, production `false`) adds
   `X-Robots-Tag: noindex, nofollow` on every edge host. Security headers stay with the
   frontend and the API (both already send HSTS in staging and production), so the edge does not repeat them.
@@ -607,6 +612,42 @@ fallback to the Helm chart ([docs/28](./28_KUBERNETES_HELM_DEPLOYMENT.md)).
   `RUDIX_MATOMO_HOST` (DNS pointing at the host), and `NEXT_PUBLIC_MATOMO_URL` to
   `https://<that host>`. An empty `RUDIX_MATOMO_HOST` with `EDGE_MATOMO=on` leaves the edge
   without a valid site and it does not start.
+
+#### Behind a host reverse proxy
+
+When the host already runs nginx (or Apache) for other sites, that proxy keeps ports 80 and
+443 and its certificates, and the edge moves to loopback. Add to the environment file
+(`STAGING_ENV_FILE` / `PRODUCTION_ENV_FILE`):
+
+```bash
+EDGE_TLS_MODE=internal
+EDGE_HTTP_BIND=127.0.0.1:8080
+EDGE_HTTPS_BIND=127.0.0.1:8443
+```
+
+Then proxy each Rudix host (`RUDIX_APP_HOST`, `RUDIX_API_HOST`) to the edge over TLS, sending
+the host name as SNI so Caddy picks the matching site. An nginx `server` block per host, with
+the host's existing `listen 443 ssl`, `server_name`, and certificate lines:
+
+```nginx
+location / {
+    proxy_pass https://127.0.0.1:8443;
+    proxy_ssl_server_name on;
+    proxy_ssl_name $host;
+    proxy_set_header Host $host;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_buffering off;
+    proxy_read_timeout 1d;
+    client_max_body_size 26m;
+}
+```
+
+The certificate between nginx and the edge comes from Caddy's local CA and stays on the
+loopback interface, so nginx does not verify it (`proxy_ssl_verify` stays off). The edge
+does not trust forwarded headers, so in this layout the API records the proxy's address
+(the Docker bridge gateway) as the client IP for `last_used_ip` and per-IP limits.
 
 The Caddyfile is validated in CI (`deploy-config`, step "Validate Caddyfile", every TLS,
 noindex, and Matomo variant); Caddy is not needed locally. The external reachability check and

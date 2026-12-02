@@ -59,6 +59,7 @@ _EDGE_FILES = (
     "Caddyfile",
     "tls_acme",
     "tls_files",
+    "tls_internal",
     "noindex_true",
     "noindex_false",
     "matomo_on",
@@ -74,12 +75,17 @@ def test_terraform_uploads_and_hashes_the_edge_configuration() -> None:
     text = _read(_TERRAFORM)
     assert 'edge_config_dir = "${path.module}/../compose/edge"' in text
     assert "mkdir -p '${var.app_path}/edge'" in text
-    edge_list = text.split("edge_files      = [")[1].split("]")[0]
+    edge_list = text.split("edge_files = [")[1].split("]")[0]
     for name in _EDGE_FILES:
-        assert f'source      = "${{local.edge_config_dir}}/{name}"' in text
-        assert f'destination = "${{var.app_path}}/edge/{name}"' in text
         assert f'"{name}"' in edge_list
         assert (_REPO / "deploy" / "compose" / "edge" / name).is_file()
+    # Every tracked edge file is in the hashed list, so none is uploaded without a rollout.
+    on_disk = {path.name for path in (_REPO / "deploy" / "compose" / "edge").iterdir()}
+    assert on_disk - {"certs"} == set(_EDGE_FILES)
+    # One upload for the whole directory: one SSH connection instead of one per file.
+    assert 'source      = "${local.edge_config_dir}/"' in text
+    assert 'destination = "${var.app_path}/edge"' in text
+    assert text.count("${local.edge_config_dir}/") == 2  # the upload and the hash
     # A changed edge file triggers a rollout.
     assert 'filesha256("${local.edge_config_dir}/${name}")' in text
 

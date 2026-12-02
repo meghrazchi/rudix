@@ -69,7 +69,7 @@ ssh $ssh_opts "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" "mkdir -p '$DEPLOY_APP_PATH/ra
 scp $scp_opts infra/rabbitmq/rabbitmq.conf infra/rabbitmq/enabled_plugins "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/rabbitmq/"
 # Edge proxy configuration (R08-01), mounted read-only from ./edge. Operator TLS files
 # (EDGE_TLS_MODE=files) live in ./edge/certs on the host and are not copied from here.
-edge_files="Caddyfile tls_acme tls_files noindex_true noindex_false matomo_on matomo_off"
+edge_files="Caddyfile tls_acme tls_files tls_internal noindex_true noindex_false matomo_on matomo_off"
 edge_sources=""
 for edge_file in $edge_files; do
   if [ ! -f "deploy/compose/edge/$edge_file" ]; then
