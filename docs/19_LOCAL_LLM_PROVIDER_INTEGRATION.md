@@ -88,7 +88,11 @@ text parts are joined, and a `response_schema` falls back to JSON object mode (w
 `LOCAL_LLM_JSON_MODE_ENABLED`). Streaming sends the same request without native tools (tool
 turns are flattened as for `local`), because tool-call deltas are not surfaced on the stream
 yet; use `complete` for tool calling. The contract is enforced by `backend/tests/test_provider_contract.py`
-against recorded responses (no network).
+against recorded responses (no network) for the OpenAI-compatible adapters; the Anthropic
+adapter's contract (legacy text result, tools turning default JSON mode off, tool-call and
+stop-reason mapping, cached tokens, safe errors) is enforced by
+`backend/tests/test_anthropic_adapter.py` and `backend/tests/test_anthropic_errors_and_wiring.py`
+against recorded Anthropic responses.
 
 ### Anthropic adapter (R11-05)
 
@@ -96,7 +100,9 @@ against recorded responses (no network).
 Messages API through the official `anthropic` SDK (SDK retries off; Rudix's own retries,
 circuit breaker, and organization slots apply as for OpenAI). With
 `LLM_DEFAULT_PROVIDER=anthropic` it uses the platform key `ANTHROPIC_API_KEY`; organization
-keys are resolved in R11-07.
+keys are resolved in R11-07. When no model profile applies, the platform default model follows
+`LLM_DEFAULT_PROVIDER`: `ANTHROPIC_LLM_MODEL` for `anthropic`, `LOCAL_LLM_MODEL` (when set) for
+`local`, otherwise `OPENAI_LLM_MODEL`.
 
 Request mapping:
 
@@ -105,7 +111,9 @@ Request mapping:
   share one user turn); assistant `tool_calls` become `tool_use` blocks.
 - `cache_hints` become `cache_control` on the system, tool, or message block named, at most
   four per request (the API limit; later hints are dropped). `ttl_seconds` above 300 asks for
-  the one-hour cache, otherwise the five-minute default.
+  the one-hour cache, otherwise the five-minute default. The API needs every one-hour
+  breakpoint before any five-minute one in prompt order (tools, system, messages), so a
+  one-hour breakpoint after a five-minute one is sent as five minutes.
 - A `response_schema` is sent as structured output (`output_config.format`). Plain JSON mode
   adds the instruction "Respond with a single JSON object and nothing else." to the system
   text; with `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED=true` (non-streamed calls only) it uses a
