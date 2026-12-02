@@ -460,3 +460,67 @@ def test_default_session_factory_is_the_application_session() -> None:
     from app.domains.ai.providers.credential_resolver import _default_session_factory
 
     assert _default_session_factory() is SessionLocal
+
+
+@pytest.mark.asyncio
+async def test_credential_policy_and_governance_writes_invalidate_the_org_state(
+    db_session: AsyncSession,
+) -> None:
+    """Rotate, revoke, own_keys_only, and governance changes bump the organization's cache
+    version on commit, so cached resolution state and clients stop using the old key."""
+    from app.core.cache_invalidation import (
+        has_pending_org_invalidation,
+        install_cache_invalidation_listeners,
+    )
+
+    install_cache_invalidation_listeners()
+    org = await _org(db_session)
+    await db_session.commit()
+    row = await _credential(db_session, org)
+    assert has_pending_org_invalidation(db_session, org.id)
+    await db_session.commit()
+    await repo.revoke(db_session, row, actor_user_id=None)
+    assert has_pending_org_invalidation(db_session, org.id)
+    await db_session.commit()
+    db_session.add(OrgModelProviderSettings(organization_id=org.id, own_keys_only=True))
+    await db_session.flush()
+    assert has_pending_org_invalidation(db_session, org.id)
+    await db_session.commit()
+    db_session.add(OrganizationGovernancePolicy(organization_id=org.id, local_only_mode=True))
+    await db_session.flush()
+    assert has_pending_org_invalidation(db_session, org.id)
+
+
+@pytest.mark.isolation
+@pytest.mark.asyncio
+async def test_end_to_end_org_a_client_carries_only_org_a_key(db_session: AsyncSession) -> None:
+    """Real resolver, real SDK clients (no request is sent): the client a call under org A's
+    tenant gets is built from org A's key, and org B never gets a client for it."""
+    from app.db.tenant_context import tenant_context_scope
+    from app.domains.ai.providers.factory import ProviderFactory
+    from app.domains.ai.providers.resilience import unwrap
+
+    org_a = await _org(db_session, "A")
+    org_b = await _org(db_session, "B")
+    await _credential(db_session, org_a, secret=ORG_KEY_A)
+    await _credential(db_session, org_b, secret="sk-org-b-0000000000000000BBBB")
+    await db_session.flush()
+    factory = ProviderFactory()
+    factory.resolver = CredentialResolver(session_factory=SessionFactory(db_session))
+    routed = unwrap(factory.get_chat_provider("openai"))
+
+    with tenant_context_scope(org_a.id):
+        prepared_a = await routed.prepare_call(_chat_request())
+    with tenant_context_scope(org_b.id):
+        prepared_b = await routed.prepare_call(_chat_request())
+
+    assert prepared_a.target._client.api_key == ORG_KEY_A
+    assert prepared_b.target._client.api_key == "sk-org-b-0000000000000000BBBB"
+    assert prepared_a.breaker_scope == str(org_a.id) != prepared_b.breaker_scope
+    assert ORG_KEY_A not in repr(prepared_a)
+
+
+def _chat_request() -> Any:
+    from app.domains.ai.providers.protocols import ChatCompletionRequest
+
+    return ChatCompletionRequest(prompt="q", model="gpt-x", json_mode=False)

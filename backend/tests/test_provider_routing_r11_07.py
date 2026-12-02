@@ -592,3 +592,27 @@ def test_diagnostics_classify_resolution_errors_safely() -> None:
         ProviderNotAllowedError("provider_not_allowed: provider 'openai' ...")
     )
     assert code == "provider_not_allowed" and "openai" not in message
+
+
+@pytest.mark.usefixtures("enabled")
+async def test_revoked_or_refused_keys_drop_their_clients(
+    built: dict[str, OrgProviderClients],
+) -> None:
+    factory, resolver = _factory()
+    resolver.keys[ORG_A] = {"openai": (1, "key-a")}
+    provider = factory.get_chat_provider()
+    with tenant_context_scope(ORG_A):
+        await provider.complete(_req())
+        assert len(factory.client_cache) == 1
+        resolver.keys.pop(ORG_A)  # revoked: the platform key answers, the client is dropped
+        assert (await provider.complete(_req())).content == "platform"
+        assert len(factory.client_cache) == 0
+        resolver.keys[ORG_A] = {"openai": (2, "key-a2")}
+        await provider.complete(_req())
+        resolver.keys.pop(ORG_A)
+        resolver.states[ORG_A] = OrgProviderResolutionState(own_keys_only=True)
+        with pytest.raises(ProviderNotConfiguredError):
+            await provider.complete(_req())
+    assert len(factory.client_cache) == 0
+    factory.client_cache.put((ORG_B, "openai", 1), built["key-a"])
+    assert factory.drop_org_clients(ORG_B) == 1

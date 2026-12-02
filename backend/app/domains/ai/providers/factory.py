@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from app.domains.ai.providers.client_cache import OrgProviderClients, ProviderClientCache
 from app.domains.ai.providers.context import ProviderContext
@@ -209,6 +210,11 @@ class ProviderFactory:
         if key not in self._embedding_providers:
             self._embedding_providers[key] = self._build_embedding_provider(key)
         return self._embedding_providers[key]
+
+    def drop_org_clients(self, organization_id: UUID, provider: str | None = None) -> int:
+        """Drop this process's clients for an organization's keys (rotate, revoke); other
+        processes drop theirs on their next resolution of the organization."""
+        return self.client_cache.drop(organization_id, provider)
 
     async def org_clients(
         self, ctx: ProviderContext, credential: ResolvedCredential

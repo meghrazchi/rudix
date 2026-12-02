@@ -33,6 +33,7 @@ from app.domains.ai.providers.credential_resolver import (
 from app.domains.ai.providers.errors import (
     ModelProfileNotAllowedError,
     ProviderContextMismatchError,
+    ProviderNotConfiguredError,
     UnsupportedCapabilityError,
 )
 from app.domains.ai.providers.protocols import (
@@ -110,7 +111,14 @@ class _RoutedBase:
         ctx = self._context()
         if ctx is None:
             return None, None, None
-        route = await self._factory.resolver.resolve(ctx, self.provider_key)
+        try:
+            route = await self._factory.resolver.resolve(ctx, self.provider_key)
+        except ProviderNotConfiguredError:
+            # Revoked or invalid: drop clients still holding the old key.
+            self._factory.client_cache.drop(ctx.organization_id, self.provider_key)
+            raise
+        if route.credential.source is not CredentialSource.organization:
+            self._factory.client_cache.drop(ctx.organization_id, self.provider_key)
         if route.state is None:
             return ctx, None, None
         return ctx, route.credential, route.state
