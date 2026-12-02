@@ -267,6 +267,14 @@ class CredentialResolver:
                 secret=SecretStr(secret),
             )
 
+    def _prune_last_touched(self, now: float) -> None:
+        """Forget throttle entries older than the interval, so the map holds only the keys
+        used within the last interval (rotated and revoked keys age out)."""
+        horizon = LAST_USED_MIN_INTERVAL.total_seconds()
+        stale = [key for key, at in self._last_touched.items() if now - at >= horizon]
+        for key in stale:
+            del self._last_touched[key]
+
     async def touch_last_used(self, ctx: ProviderContext, credential: ResolvedCredential) -> None:
         """Record use of an organization key at most once per hour per process; never raises."""
         credential_id = credential.credential_id
@@ -276,6 +284,7 @@ class CredentialResolver:
         last = self._last_touched.get(credential_id)
         if last is not None and now - last < LAST_USED_MIN_INTERVAL.total_seconds():
             return
+        self._prune_last_touched(now)
         self._last_touched[credential_id] = now
         try:
             async with self._org_session(ctx.organization_id) as session:

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import OrgScope, get_or_load
 from app.core.config import settings as app_settings
+from app.core.logging import get_logger
 from app.domains.admin.schemas.governance import ProviderSecurityPolicy
 from app.domains.ai.profile.schemas import (
     ALL_TASK_TYPES,
@@ -38,6 +39,8 @@ from app.domains.ai.providers.errors import (
     ProviderNotAllowedError,
 )
 from app.models.model_profile import OrgModelProfile, OrgModelProfileChangeLog
+
+_logger = get_logger("ai.profile")
 
 # R11-07: every hosted provider is a cloud provider for F225 governance.
 _CLOUD_PROVIDER_KEYS = frozenset({"openai", "anthropic", "gemini"})
@@ -271,17 +274,22 @@ def check_provider_key_governance(provider: str, policy: ProviderSecurityPolicy)
     provider under ``local_only_mode``, or a provider outside a non-empty allow list. The
     provider resolver (R11-07) runs it before every resolution."""
     if policy.local_only_mode and provider in _CLOUD_PROVIDER_KEYS:
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is a cloud provider but "
-            "local_only_mode is enabled for this organisation."
-        )
+        _log_provider_not_allowed(provider, "local_only_mode", policy)
+        raise ProviderNotAllowedError("provider_not_allowed: local_only_mode")
 
     if policy.allowed_provider_profiles and provider not in policy.allowed_provider_profiles:
-        allowed = ", ".join(sorted(policy.allowed_provider_profiles))
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is not in the org's "
-            f"allowed provider list ({allowed})."
-        )
+        _log_provider_not_allowed(provider, "not_in_allow_list", policy)
+        raise ProviderNotAllowedError("provider_not_allowed: not_in_allow_list")
+
+
+def _log_provider_not_allowed(provider: str, reason: str, policy: ProviderSecurityPolicy) -> None:
+    """Keep the provider and allow-list detail in structured logs, never in the message."""
+    _logger.info(
+        "provider.governance.not_allowed",
+        provider=provider,
+        reason=reason,
+        allowed_providers=sorted(policy.allowed_provider_profiles),
+    )
 
 
 def check_provider_governance(

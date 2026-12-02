@@ -153,8 +153,10 @@ def test_governance_blocks_before_resolution() -> None:
                 _state(provider_security=local_only, credentials={provider: _ref()}), provider
             )
     allow = ProviderSecurityPolicy(allowed_provider_profiles=["gemini"])
-    with pytest.raises(ProviderNotAllowedError):
+    with pytest.raises(ProviderNotAllowedError) as caught:
         select_credential(_state(provider_security=allow), "openai")
+    # Code-only message: no provider name and no allow-list contents.
+    assert str(caught.value) == "provider_not_allowed: not_in_allow_list"
     assert select_credential(_state(provider_security=allow), "gemini").source == "platform"
 
 
@@ -350,6 +352,16 @@ async def test_touch_last_used_is_throttled_and_skips_platform(db_session: Async
     clock[0] += 3600
     await resolver.touch_last_used(ctx, org_credential)
     assert len(calls) == 1
+
+
+def test_touch_throttle_map_forgets_keys_older_than_the_interval() -> None:
+    clock = [0.0]
+    resolver = CredentialResolver(clock=lambda: clock[0])
+    old_key, recent_key = uuid4(), uuid4()
+    resolver._last_touched = {old_key: 0.0, recent_key: 3000.0}
+    clock[0] = 3600.0
+    resolver._prune_last_touched(clock[0])
+    assert resolver._last_touched == {recent_key: 3000.0}
 
 
 @pytest.mark.asyncio
