@@ -19,7 +19,10 @@ locals {
   # Edge proxy (R08-01): the Caddyfile and its snippets, mounted read-only from ./edge next to
   # the compose file. Operator TLS files (EDGE_TLS_MODE=files) stay on the host in ./edge/certs.
   edge_config_dir = "${path.module}/../compose/edge"
-  edge_files      = ["Caddyfile", "tls_acme", "tls_files", "noindex_true", "noindex_false", "matomo_on", "matomo_off"]
+  edge_files = [
+    "Caddyfile", "tls_acme", "tls_files", "tls_internal",
+    "noindex_true", "noindex_false", "matomo_on", "matomo_off",
+  ]
   # The remote backup gate runs in the release workflow
   # (deploy/scripts/check_remote_backups.sh) before Terraform starts, so it is
   # no longer repeated here.
@@ -101,39 +104,13 @@ resource "null_resource" "compose_rollout" {
     destination = "${var.app_path}/rabbitmq/enabled_plugins"
   }
 
+  # The whole edge directory in one upload (the trailing slash copies its contents): one
+  # SSH connection instead of one per file, which keeps the rollout under host SSH
+  # rate limits (ufw limit, fail2ban, MaxStartups). Files already on the host, such as
+  # ./edge/certs for EDGE_TLS_MODE=files, are left in place.
   provisioner "file" {
-    source      = "${local.edge_config_dir}/Caddyfile"
-    destination = "${var.app_path}/edge/Caddyfile"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/tls_acme"
-    destination = "${var.app_path}/edge/tls_acme"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/tls_files"
-    destination = "${var.app_path}/edge/tls_files"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/noindex_true"
-    destination = "${var.app_path}/edge/noindex_true"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/noindex_false"
-    destination = "${var.app_path}/edge/noindex_false"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/matomo_on"
-    destination = "${var.app_path}/edge/matomo_on"
-  }
-
-  provisioner "file" {
-    source      = "${local.edge_config_dir}/matomo_off"
-    destination = "${var.app_path}/edge/matomo_off"
+    source      = "${local.edge_config_dir}/"
+    destination = "${var.app_path}/edge"
   }
 
   provisioner "file" {

@@ -856,11 +856,15 @@ and ingress").
   any other published port. Matomo's public 8081 is closed; it is served through the edge on
   its own host when `EDGE_MATOMO=on`.
 - TLS: automatic ACME certificates (`EDGE_TLS_MODE=acme`) or operator files
-  (`EDGE_TLS_MODE=files`, `deploy/compose/edge/certs/`, git-ignored). HSTS comes from the
+  (`EDGE_TLS_MODE=files`, `deploy/compose/edge/certs/`, git-ignored), or Caddy's local CA
+  (`EDGE_TLS_MODE=internal`) when a host reverse proxy terminates public TLS and the edge is
+  published on loopback only (`EDGE_HTTP_BIND`/`EDGE_HTTPS_BIND`). Never publish the
+  `internal` edge on a public address. HSTS comes from the
   frontend and the API, not the edge.
 - Forwarded headers: the edge has no `trusted_proxies`, so client-sent `X-Forwarded-*` values
   are replaced. The API's `last_used_ip` reads the leftmost `X-Forwarded-For`, which is then
-  the edge's view of the client. `FORWARDED_ALLOW_IPS` defaults to `*` on api and mcp because
+  the edge's view of the client; behind a host reverse proxy that is the proxy's address,
+  so per-IP limits see one client. `FORWARDED_ALLOW_IPS` defaults to `*` on api and mcp because
   only compose-network containers can reach them; narrow it to the compose subnet on a shared
   network. On Kubernetes, keep the ingress-nginx default `use-forwarded-headers: "false"`
   unless a trusted load balancer sits in front.

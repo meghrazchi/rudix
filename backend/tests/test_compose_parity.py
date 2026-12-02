@@ -157,9 +157,10 @@ def test_dependencies_on_profiled_services_are_optional(
 
 
 def _published(port: Any) -> str:
+    """Host port with compose ``${VAR:-default}`` placeholders resolved to their defaults."""
     if isinstance(port, dict):
         return str(port.get("published", ""))
-    text = str(port).split("/")[0]
+    text = re.sub(r"\$\{[A-Z_]+:-([^}]*)\}", r"\1", str(port)).split("/")[0]
     parts = text.split(":")
     return parts[-2] if len(parts) >= 2 else ""
 
@@ -174,7 +175,13 @@ def test_only_edge_publishes_ports_80_and_443(name: str) -> None:
     }
     assert published == {"edge": ["443", "80"]}
     assert all("expose" not in service for service in services.values())
-    assert "443:443/udp" in services["edge"]["ports"]
+    # The host side can move (e.g. to loopback behind a host reverse proxy); the defaults
+    # keep the public 80 and 443.
+    assert services["edge"]["ports"] == [
+        "${EDGE_HTTP_BIND:-80}:80",
+        "${EDGE_HTTPS_BIND:-443}:443",
+        "${EDGE_HTTPS_BIND:-443}:443/udp",
+    ]
 
 
 def test_published_port_parser() -> None:
@@ -182,6 +189,8 @@ def test_published_port_parser() -> None:
     assert _published("127.0.0.1:8000:8000") == "8000"
     assert _published("443:443/udp") == "443"
     assert _published("3000") == ""
+    assert _published("${EDGE_HTTP_BIND:-80}:80") == "80"
+    assert _published("${EDGE_HTTPS_BIND:-443}:443/udp") == "443"
     assert _published({"published": 8081, "target": 80}) == "8081"
 
 

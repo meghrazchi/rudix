@@ -1,6 +1,7 @@
 # Rudix edge proxy for the staging and production compose files (0.8.0, R08-01).
 #
-# The `edge` service is the only container with published ports (80 and 443). It terminates
+# The `edge` service is the only container with published ports (80 and 443 by default;
+# EDGE_HTTP_BIND and EDGE_HTTPS_BIND move them, e.g. to loopback behind nginx). It terminates
 # TLS and proxies:
 #   {$RUDIX_APP_HOST}           -> frontend:3000
 #   {$RUDIX_API_HOST}           -> api:8000, and /mcp* -> mcp:8010 (profile `mcp`)
@@ -8,7 +9,8 @@
 #
 # Environment placeholders ({$NAME} and {$NAME:default}) are substituted before the file is
 # parsed, so the snippet imports below select a file by name:
-#   tls_{$EDGE_TLS_MODE}       tls_acme (automatic certificates) or tls_files (operator files)
+#   tls_{$EDGE_TLS_MODE}       tls_acme (automatic certificates), tls_files (operator files),
+#                              or tls_internal (behind a host reverse proxy)
 #   noindex_{$EDGE_NOINDEX}    noindex_true (X-Robots-Tag) or noindex_false
 #   matomo_{$EDGE_MATOMO}      matomo_on (Matomo site) or matomo_off
 #
