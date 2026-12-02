@@ -55,12 +55,16 @@ def test_state_targets_and_vector_fallback() -> None:
             _row("active", 3),
             _row("building", 4, size=7),
             _row("dropped", 5),
+            _row("failed", 6, size=8),
         ],
     )
     assert state.active is not None and state.active.generation == 3
     assert state.active.organization_id == ORG and state.active.embedding_provider == "gemini"
     assert [t.generation for t in state.retired] == [2, 1]
-    assert state.delete_collections == ["c3", "c2", "c1", "c4"]
+    # A failed build may hold points: deletes reach it, queries never read it.
+    assert [t.generation for t in state.failed] == [6]
+    assert state.delete_collections == ["c3", "c2", "c1", "c4", "c6"]
+    assert state.target_for_vector(8) is None
     assert state.target_for_vector(6) is state.active
     assert state.target_for_vector(4) is state.retired[1]
     assert state.target_for_vector(9) is None

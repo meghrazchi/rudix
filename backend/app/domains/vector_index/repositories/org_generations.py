@@ -22,8 +22,9 @@ from app.models.org_embedding_generation import (
     OrgEmbeddingGenerationDocument,
 )
 
-# States whose collection may still hold the organization's points.
-LIVE_STATES = ("building", "active", "retired")
+# States whose collection may still hold the organization's points: a failed (superseded or
+# broken) build may have written some before it stopped. ``dropped`` rows hold none.
+LIVE_STATES = ("building", "active", "retired", "failed")
 
 
 def organizations_with_own_index() -> Select[Any]:

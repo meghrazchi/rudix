@@ -20,6 +20,10 @@ platform index) ``retired``. Until then every query uses the previous generation
 previous points are purged after ``ORG_EMBEDDING_RETIRE_GRACE_SECONDS``
 (``purge_expired``); a platform generation that is building loses the organization's points
 at once, so its verification does not count them.
+
+A build that is superseded (another switch) or cannot finish (``mark_failed``) becomes
+``failed``; the points it wrote are purged after the same grace period, and a running build
+stops at its next page once its generation is no longer building.
 """
 
 from __future__ import annotations
@@ -185,6 +189,11 @@ async def _load_row(organization_id: UUID, generation_id: UUID) -> OrgEmbeddingG
         return row
 
 
+async def _still_building(organization_id: UUID, generation_id: UUID) -> bool:
+    row = await _load_row(organization_id, generation_id)
+    return row is not None and row.state == "building"
+
+
 async def _refresh_progress(organization_id: UUID, generation_id: UUID) -> tuple[int, int]:
     async with _session(organization_id) as session, session.begin():
         total = await repo.count_indexed_documents(session, organization_id=organization_id)
@@ -246,35 +255,53 @@ async def activate(*, organization_id: UUID, generation_id: UUID, qdrant_service
     return True
 
 
+def _purge_due(row: OrgEmbeddingGeneration, moment: datetime) -> bool:
+    """A retired or failed generation whose grace period is over (one without a time is due
+    at once)."""
+    if row.state not in ("retired", "failed"):
+        return False
+    due = _aware(row.retire_after)
+    return due is None or due <= moment
+
+
+def _platform_due(row: OrgEmbeddingGeneration) -> datetime:
+    return _aware(row.platform_purge_after) or now_utc()
+
+
 async def purge_expired(
     *, organization_id: UUID, qdrant_service: Any, now: datetime | None = None
 ) -> list[str]:
-    """Delete the organization's points of retired generations (and of the platform index
-    it left) whose grace period is over; returns the collections purged."""
+    """Delete the organization's points of retired and failed generations (and of the
+    platform index it left) whose grace period is over; returns the collections purged.
+
+    A collection another live generation still uses (active, building, or retired or failed
+    and not due yet) keeps its points: that generation's own purge deletes them later, and
+    document deletes reach it meanwhile.
+    """
     moment = now or now_utc()
     purged: list[str] = []
     async with _session(organization_id) as session, session.begin():
         rows = await repo.list_for_org(session, organization_id=organization_id)
-        in_use = {r.collection_name for r in rows if r.state in ("active", "building")}
-        for row in rows:
-            due = _aware(row.retire_after)
-            if row.state != "retired" or due is None or due > moment:
-                continue
-            if row.collection_name not in in_use:
+        due = [r for r in rows if _purge_due(r, moment)]
+        keep = {r.collection_name for r in rows if r.state in repo.LIVE_STATES and r not in due}
+        for row in due:
+            if row.collection_name not in keep and row.collection_name not in purged:
                 await qdrant_service.delete_organization_points(
                     collection_name=row.collection_name, organization_id=organization_id
                 )
                 purged.append(row.collection_name)
             row.state = "dropped"
-        active = next((r for r in rows if r.state == "active"), None)
-        platform_due = _aware(active.platform_purge_after) if active is not None else None
-        if active is not None and platform_due is not None and platform_due <= moment:
+        # Any row may carry it: a second switch inside the grace period retires the row
+        # that replaced the platform index before its platform points are purged.
+        platform = {r: _platform_due(r) for r in rows if r.platform_purge_after is not None}
+        if any(due <= moment for due in platform.values()):
             for collection in await generation_service.resolve_delete_collections():
                 await qdrant_service.delete_organization_points(
                     collection_name=collection, organization_id=organization_id
                 )
                 purged.append(collection)
-            active.platform_purge_after = None
+            for row in platform:
+                row.platform_purge_after = None
     if purged:
         org_index_service.registry.invalidate(organization_id)
         logger.info(
@@ -283,6 +310,37 @@ async def purge_expired(
             collections=len(purged),
         )
     return purged
+
+
+async def next_purge_at(organization_id: UUID) -> datetime | None:
+    """When the organization's next purge is due, or None when nothing waits for one."""
+    async with _session(organization_id) as session:
+        rows = await repo.list_for_org(session, organization_id=organization_id)
+    times = [_aware(r.retire_after) or now_utc() for r in rows if r.state in ("retired", "failed")]
+    times.extend(_platform_due(r) for r in rows if r.platform_purge_after is not None)
+    return min(times) if times else None
+
+
+async def mark_failed(*, organization_id: UUID, generation_id: UUID, error_code: str) -> bool:
+    """Stop a building generation that cannot finish (``error_code`` is safe to show); its
+    points are purged after the grace period. False when it is no longer building."""
+    grace = timedelta(seconds=settings.org_embedding_retire_grace_seconds)
+    async with _session(organization_id) as session, session.begin():
+        row = await repo.get_for_org(
+            session, organization_id=organization_id, generation_id=generation_id
+        )
+        if row is None or row.state != "building":
+            return False
+        row.state, row.error_code = "failed", error_code
+        row.retire_after = now_utc() + grace
+    org_index_service.registry.invalidate(organization_id)
+    logger.warning(
+        "vector_index.org.build_failed",
+        organization_id=str(organization_id),
+        generation_id=str(generation_id),
+        error_code=error_code,
+    )
+    return True
 
 
 async def build_org_generation(
@@ -311,6 +369,11 @@ async def build_org_generation(
         )
         page_size = settings.vector_index_build_batch_documents
         while max_pages is None or progress.pages < max_pages:
+            if progress.pages and not await _still_building(organization_id, generation_id):
+                # Superseded mid-run: stop writing into a generation that will be purged.
+                progress.finished = True
+                progress.skipped_reason = "not_building"
+                return progress
             async with _session(organization_id) as session:
                 page = await repo.pending_documents(
                     session,

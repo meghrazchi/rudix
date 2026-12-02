@@ -14,8 +14,13 @@
   organization into the generation its owner chose (``org_reindex_service``), bound to that
   organization, re-enqueuing itself until the generation is active; then schedules
   ``vector_index.org_purge`` after ``ORG_EMBEDDING_RETIRE_GRACE_SECONDS``.
-- ``vector_index.org_purge``: deletes the organization's points of the index it left once
-  the grace period is over (also run at the start of every ``org_build``).
+  A permanent error, or a transient one once its retries are exhausted, marks the
+  generation ``failed`` (``embedding_failed`` or ``build_incomplete``) so it does not stay
+  ``building``; its points are purged after the grace period.
+- ``vector_index.org_purge``: deletes the organization's points of the index it left, and of
+  failed builds, once the grace period is over (also run at the start of every
+  ``org_build``). While something still waits for its grace period it schedules itself again
+  for that time.
 
 Embedding, Qdrant and usage collaborators are the ingestion worker's
 (``app.workers.ingestion.deps.current_deps()``), so tests rebind them in one place.
@@ -23,11 +28,18 @@ Embedding, Qdrant and usage collaborators are the ingestion worker's
 
 from __future__ import annotations
 
+import math
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.domains.ai.providers.errors import (
+    ProviderQuotaExceededError,
+    ProviderTimeoutError,
+    ProviderUnavailableError,
+)
 from app.domains.vector_index.services import (
     lifecycle_service,
     org_reindex_service,
@@ -42,6 +54,17 @@ BUILD_TASK_NAME = "vector_index.build"
 DROP_TASK_NAME = "vector_index.drop_retired"
 ORG_BUILD_TASK_NAME = "vector_index.org_build"
 ORG_PURGE_TASK_NAME = "vector_index.org_purge"
+
+# Errors an ``org_build`` retries; anything else stops the generation at once.
+_ORG_BUILD_TRANSIENT = (
+    org_reindex_service.OrgIndexBuildError,
+    ProviderUnavailableError,
+    ProviderTimeoutError,
+    ProviderQuotaExceededError,
+    ConnectionError,
+    TimeoutError,
+    OSError,
+)
 
 _logger = get_logger("vector_index")
 
@@ -122,8 +145,17 @@ def build_org_embedding_index(
                 max_pages=pages,
             )
         )
-    except org_reindex_service.OrgIndexBuildError as exc:
-        raise TransientTaskError("organization embedding build document mismatch") from exc
+    except Exception as exc:
+        transient = isinstance(exc, _ORG_BUILD_TRANSIENT)
+        if transient and self.request.retries < (self.max_retries or 0):
+            raise TransientTaskError("organization embedding build failed, retrying") from exc
+        code = (
+            "build_incomplete"
+            if isinstance(exc, org_reindex_service.OrgIndexBuildError)
+            else "embedding_failed"
+        )
+        _fail_org_build(organization_id, generation_id, code, exc)
+        raise PermanentTaskError(code) from exc
     if not progress.finished:
         build_org_embedding_index.apply_async(
             kwargs={
@@ -140,15 +172,46 @@ def build_org_embedding_index(
     return progress.as_dict()
 
 
-async def run_org_purge(*, organization_id: UUID) -> list[str]:
+def _fail_org_build(organization_id: str, generation_id: str, code: str, exc: Exception) -> None:
+    """Mark the generation failed and schedule the purge of the points it wrote."""
+    _logger.warning(
+        "vector_index.org_build.failed",
+        organization_id=organization_id,
+        generation_id=generation_id,
+        error_code=code,
+        error_type=type(exc).__name__,
+    )
+    failed = run_async(
+        org_reindex_service.mark_failed(
+            organization_id=UUID(organization_id),
+            generation_id=UUID(generation_id),
+            error_code=code,
+        )
+    )
+    if failed:
+        purge_org_embedding_index.apply_async(
+            kwargs={"organization_id": organization_id},
+            countdown=settings.org_embedding_retire_grace_seconds + 1,
+        )
+
+
+async def run_org_purge(*, organization_id: UUID) -> tuple[list[str], datetime | None]:
+    """Purge what is due; returns the collections purged and when the next purge is due."""
     from app.workers.ingestion.deps import current_deps
 
-    return await org_reindex_service.purge_expired(
+    purged = await org_reindex_service.purge_expired(
         organization_id=organization_id, qdrant_service=current_deps().qdrant_service
     )
+    return purged, await org_reindex_service.next_purge_at(organization_id)
 
 
 @celery_app.task(name=ORG_PURGE_TASK_NAME, bind=True, base=RudixTask, ignore_result=True)
 def purge_org_embedding_index(self: RudixTask, organization_id: str) -> dict[str, Any]:
-    purged = run_async(run_org_purge(organization_id=UUID(organization_id)))
-    return {"purged": len(purged)}
+    purged, next_at = run_async(run_org_purge(organization_id=UUID(organization_id)))
+    if next_at is not None:
+        wait = (next_at - org_reindex_service.now_utc()).total_seconds()
+        purge_org_embedding_index.apply_async(
+            kwargs={"organization_id": organization_id},
+            countdown=max(0, math.ceil(wait)) + 1,
+        )
+    return {"purged": len(purged), "rescheduled": next_at is not None}

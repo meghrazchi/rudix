@@ -11,7 +11,10 @@ organization that chose its own embedding provider or model has:
   index) until the new one is complete, so query-time embedding always uses the model of
   the generation it searches, never the newly chosen one;
 - ``retired`` generations, still readable for ``ORG_EMBEDDING_RETIRE_GRACE_SECONDS`` after a
-  switch (a process may still hold the old target), then purged.
+  switch (a process may still hold the old target), then purged;
+- ``failed`` generations (a build superseded by another switch, or stopped by a permanent
+  error): never read, but their collection may hold some of the organization's points, so
+  document deletes still reach it until they are purged after the same grace period.
 
 Collections are shared by every organization with the same identity
 (``{QDRANT_COLLECTION}_org_{provider}_{model}_d{size}``); every read, write, and delete
@@ -48,6 +51,8 @@ class OrgIndexState:
     building: GenerationTarget | None = None
     # Retired generations whose points are not purged yet, newest first.
     retired: tuple[GenerationTarget, ...] = ()
+    # Failed builds whose points are not purged yet (never read, only deleted from).
+    failed: tuple[GenerationTarget, ...] = ()
 
     @property
     def delete_collections(self) -> list[str]:
@@ -55,6 +60,7 @@ class OrgIndexState:
         targets = [*([self.active] if self.active else []), *self.retired]
         if self.building is not None:
             targets.append(self.building)
+        targets.extend(self.failed)
         return list(dict.fromkeys(t.collection_name for t in targets))
 
     def target_for_vector(self, dimension: int) -> GenerationTarget | None:
@@ -98,16 +104,21 @@ def build_state(organization_id: UUID, rows: list[OrgEmbeddingGeneration]) -> Or
         return max(matching, key=lambda row: row.generation) if matching else None
 
     active, building = newest("active"), newest("building")
-    retired = sorted(
-        (row for row in rows if row.state == "retired"),
-        key=lambda row: row.generation,
-        reverse=True,
-    )
+
+    def by_state(state: str) -> list[OrgEmbeddingGeneration]:
+        return sorted(
+            (row for row in rows if row.state == state),
+            key=lambda row: row.generation,
+            reverse=True,
+        )
+
+    retired, failed = by_state("retired"), by_state("failed")
     return OrgIndexState(
         organization_id=organization_id,
         active=to_target(active) if active is not None else None,
         building=to_target(building) if building is not None else None,
         retired=tuple(to_target(row) for row in retired),
+        failed=tuple(to_target(row) for row in failed),
     )
 
 

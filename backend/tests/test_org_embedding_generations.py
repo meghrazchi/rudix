@@ -429,9 +429,11 @@ def test_tasks_reenqueue_activate_and_schedule_the_purge(
     again = vector_index_tasks.build_org_embedding_index.run(**kwargs)
     assert again["skipped_reason"] == "not_building" and len(purges) == 1
 
+    # Still in the grace period: nothing purged, the task waits for the platform purge.
     assert vector_index_tasks.purge_org_embedding_index.run(
         organization_id=kwargs["organization_id"]
-    ) == {"purged": 0}  # still in the grace period
+    ) == {"purged": 0, "rescheduled": True}
+    assert len(purges) == 2 and 1 < purges[1][1] <= 62
 
     second = _request(vi, a1, "openai", SECOND_MODEL)
 
@@ -443,3 +445,4 @@ def test_tasks_reenqueue_activate_and_schedule_the_purge(
         vector_index_tasks.build_org_embedding_index.run(
             organization_id=kwargs["organization_id"], generation_id=str(second.id)
         )
+    assert _rows(vi, a1.organization_id)[2].state == "building"  # retried, not failed

@@ -4,7 +4,9 @@ Both operations exist only while organization keys are on for the organization
 (``FEATURE_ENABLE_ORG_MODEL_CREDENTIALS`` and the F159 flag ``org_model_credentials``);
 otherwise they report ``not_found``. A change commits the new ``building`` generation and
 its ``vector_index.org_build`` dispatch in one transaction (transactional outbox), so the
-re-embed job runs exactly when the generation exists.
+re-embed job runs exactly when the generation exists. A superseded build gets a
+``vector_index.org_purge`` dispatch in the same transaction; the purge task waits out the
+grace period before it deletes the superseded build's points.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from app.domains.vector_index.services.org_embedding_service import OrgEmbedding
 logger = get_logger("vector_index.org")
 
 BUILD_TASK_NAME = "vector_index.org_build"
+PURGE_TASK_NAME = "vector_index.org_purge"
 
 
 async def _require_enabled(session: AsyncSession, organization_id: UUID) -> None:
@@ -72,6 +75,17 @@ async def change_embedding(
                 kwargs={"organization_id": str(organization_id), "generation_id": str(row.id)},
                 queue=settings.celery_queue_documents_reindex,
                 dedupe_key=f"org-embedding-build:{row.id}",
+            )
+        for failed in await org_embedding_service.awaiting_purge(
+            session, organization_id=organization_id
+        ):
+            await outbox.enqueue(
+                session,
+                organization_id=organization_id,
+                task_name=PURGE_TASK_NAME,
+                kwargs={"organization_id": str(organization_id)},
+                queue=settings.celery_task_default_queue,
+                dedupe_key=f"org-embedding-purge:{failed.id}",
             )
         await session.commit()
     except IntegrityError as exc:

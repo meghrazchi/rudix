@@ -8,13 +8,16 @@ allowed, or must add an OpenAI or Gemini key.
 
 ``request_change`` validates a new provider and model against the catalogues
 (``OPENAI_EMBEDDING_MODELS``, ``GEMINI_EMBEDDING_MODELS``) and the organization's keys, and
-creates a ``building`` generation. The caller enqueues the re-embed job in the same
-transaction (``app.application.org_embedding``).
+creates a ``building`` generation. A running build of another identity becomes ``failed``
+(``superseded``) and its points are purged after ``ORG_EMBEDDING_RETIRE_GRACE_SECONDS``. The
+caller enqueues the re-embed job and the purge in the same transaction
+(``app.application.admin.org_embedding``).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -225,6 +228,14 @@ def validate_choice(provider: str, model: str) -> Identity:
     return Identity(provider=key, model=model.strip(), vector_size=size)
 
 
+async def awaiting_purge(
+    session: AsyncSession, *, organization_id: UUID
+) -> list[OrgEmbeddingGeneration]:
+    """Failed builds whose points are not purged yet (each needs a purge scheduled)."""
+    rows = await repo.list_for_org(session, organization_id=organization_id)
+    return [row for row in rows if row.state == "failed"]
+
+
 async def request_change(
     session: AsyncSession,
     *,
@@ -251,7 +262,11 @@ async def request_change(
         same = Identity(building.embedding_provider, building.embedding_model, building.vector_size)
         if same == wanted:
             return building
+        # Its partial points are purged after the grace period (a page of the superseded
+        # build may still be in flight); the caller schedules ``vector_index.org_purge``.
+        grace = timedelta(seconds=settings.org_embedding_retire_grace_seconds)
         building.state, building.error_code = "failed", "superseded"
+        building.retire_after = datetime.now(UTC) + grace
         await session.flush()
     if current == wanted:
         return None

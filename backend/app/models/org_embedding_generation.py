@@ -93,7 +93,7 @@ class OrgEmbeddingGeneration(UUIDPrimaryKeyMixin, Base):
     platform_purge_after: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    # Set when the generation is retired: its points are purged after this time.
+    # Set when the generation is retired or fails: its points are purged after this time.
     retire_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
