@@ -8,6 +8,9 @@ Each adapter runs against recorded chat-completion responses in
   ``ProviderCapabilities``) is dropped, never an error;
 - results carry text, tool calls, a provider-neutral stop reason, and cached tokens;
 - SDK errors become provider-neutral errors without secrets.
+
+The Anthropic and Gemini adapters do not speak this wire format; they run through the same
+result-level contract in ``test_provider_contract_native.py``.
 """
 
 from __future__ import annotations
