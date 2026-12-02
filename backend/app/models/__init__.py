@@ -84,6 +84,10 @@ from app.models.model_provider_settings import (
 )
 from app.models.notification import Notification
 from app.models.org_domain_verification import OrgDomainVerification
+from app.models.org_embedding_generation import (
+    OrgEmbeddingGeneration,
+    OrgEmbeddingGenerationDocument,
+)
 from app.models.org_freshness_policy import OrgFreshnessPolicy
 from app.models.org_login_policy import OrgLoginPolicy
 from app.models.org_memory import OrgWorkflow, UserMemoryPreference
@@ -184,6 +188,8 @@ __all__ = [
     "Notification",
     "OrgAiResponsePolicy",
     "OrgDomainVerification",
+    "OrgEmbeddingGeneration",
+    "OrgEmbeddingGenerationDocument",
     "OrgFeatureFlagOverride",
     "OrgFreshnessPolicy",
     "OrgLoginPolicy",

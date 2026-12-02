@@ -200,10 +200,13 @@ RLS_STRICT_TABLES_0_6_0: tuple[str, ...] = (
 # 0.9.0: migration 20261129_0003 created it.
 RLS_STRICT_TABLES_0_9_0: tuple[str, ...] = ("billing_invoices",)
 
-# 1.1.0: migration 20261201_0001 created them (organization-owned model provider keys).
+# 1.1.0: migration 20261201_0001 created the first two (organization-owned model provider
+# keys), 20261202_0001 the next two (per-organization embedding generations, R11-08).
 RLS_STRICT_TABLES_1_1_0: tuple[str, ...] = (
     "org_provider_credentials",
     "org_provider_credential_events",
+    "org_embedding_generations",
+    "org_embedding_generation_documents",
 )
 
 RLS_STRICT_TABLES: tuple[str, ...] = (

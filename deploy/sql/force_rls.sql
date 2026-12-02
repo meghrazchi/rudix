@@ -70,6 +70,8 @@ ALTER TABLE metadata_fields FORCE ROW LEVEL SECURITY;
 ALTER TABLE notifications FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_ai_response_policies FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_domain_verifications FORCE ROW LEVEL SECURITY;
+ALTER TABLE org_embedding_generation_documents FORCE ROW LEVEL SECURITY;
+ALTER TABLE org_embedding_generations FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_feature_flag_overrides FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_freshness_policies FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_login_policies FORCE ROW LEVEL SECURITY;
