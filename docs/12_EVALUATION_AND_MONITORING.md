@@ -641,7 +641,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 | Metric | Labels | Meaning |
 |---|---|---|
 | `rudix_llm_breaker_state` | `provider`, `model` | Breaker state: `0` closed, `1` half-open, `2` open (per API replica). |
-| `rudix_llm_breaker_transitions_total` | `provider`, `model`, `state` | Transitions, by the state entered (`open`, `half_open`, `closed`). |
+| `rudix_llm_breaker_transitions_total` | `provider`, `model`, `state`, `scope` | Transitions, by the state entered (`open`, `half_open`, `closed`). `scope` is `platform` (the platform key) or `organization` (an organization's own key, R11-07); filter on `scope="platform"` for platform-wide alerts. |
 | `rudix_llm_org_concurrency_rejected_total` | none | Calls answered `provider_busy` because the organisation's limit stayed reached for `LLM_ORG_SEMAPHORE_WAIT_MS`. |
 | `rudix_llm_org_semaphore_unavailable_total` | none | Calls admitted without a lease because Redis was missing or failing (fail open). |
 | `rudix_llm_cached_prompt_tokens_total` | `provider`, `model` | Prompt tokens the provider reported as served from its prompt cache (OpenAI `prompt_tokens_details.cached_tokens`). |
@@ -668,7 +668,8 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   (`CHAT_RESUME_BUFFER_TTL_SECONDS`) or clients resuming the wrong message id.
 - Organization keys (1.1.0, R11-07): with `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` on, calls on
   an organization's own key use a breaker per organization, provider, and model; those breakers
-  count transitions but do not set `rudix_llm_breaker_state`. `rudix_provider_client_cache_size`
+  count transitions under `scope="organization"` (no organization label) but do not set
+  `rudix_llm_breaker_state`, so one organization's failing key never fires a platform alert. `rudix_provider_client_cache_size`
   (gauge, no labels) is the number of organization-key clients held by the process (bounded by
   `PROVIDER_CLIENT_CACHE_MAX_SIZE`). Logs: `provider.credential.not_configured` (organization,
   provider, reason `no_credential`/`credential_invalid`/`credential_unavailable`),

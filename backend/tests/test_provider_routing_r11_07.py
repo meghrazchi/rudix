@@ -42,8 +42,6 @@ from app.domains.ai.providers.protocols import (
 )
 from app.domains.ai.providers.resilience import BreakerOpenError, BreakerRegistry, unwrap
 
-pytestmark = pytest.mark.asyncio
-
 ORG_A = UUID("00000000-0000-0000-0000-00000000000a")
 ORG_B = UUID("00000000-0000-0000-0000-00000000000b")
 
@@ -388,7 +386,21 @@ async def test_one_org_failing_key_does_not_open_the_breaker_for_others(
         assert (await provider.complete(_req())).content == "platform"
     assert registry.get("openai", "gpt-x", str(ORG_A)).state.name == "open"
     assert registry.get("openai", "gpt-x").state.name == "closed"
+    # The org breaker's transition counts under scope="organization", not the platform.
+    assert _transitions("openai", "gpt-x", "open", "organization") >= 1
     registry.reset()
+
+
+def _transitions(provider: str, model: str, state: str, scope: str) -> float:
+    from app.core.metrics import LLM_BREAKER_TRANSITIONS_TOTAL
+
+    wanted = {"provider": provider, "model": model, "state": state, "scope": scope}
+    return sum(
+        sample.value
+        for metric in LLM_BREAKER_TRANSITIONS_TOTAL.collect()
+        for sample in metric.samples
+        if sample.name.endswith("_total") and sample.labels == wanted
+    )
 
 
 # --- streaming ------------------------------------------------------------------------------

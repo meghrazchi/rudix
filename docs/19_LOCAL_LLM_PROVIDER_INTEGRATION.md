@@ -334,8 +334,12 @@ Failures:
 
 - Circuit breakers on organization keys are per `(organization, provider, model)`, so one
   organization's failing key cannot open the breaker for the others. These breakers count
-  transitions in `rudix_llm_breaker_transitions_total` but set no `rudix_llm_breaker_state`
-  gauge (no organization label); the transition log carries `organization_id`.
+  transitions in `rudix_llm_breaker_transitions_total` with `scope="organization"` (platform
+  breakers use `scope="platform"`) but set no `rudix_llm_breaker_state` gauge (no organization
+  label); the transition log carries `organization_id`.
+- A governance block (`local_only_mode` or a provider outside the allow list) raises
+  `provider_not_allowed` with a code-only reason (`local_only_mode`, `not_in_allow_list`); the
+  provider and the allow list go to the `provider.governance.not_allowed` log line only.
 - When the provider rejects an organization key (`ProviderAuthenticationError`), the clients are
   dropped, the credential is marked `invalid` (`last_error_code=auth_failed`, event
   `marked_invalid`), the owners get the `security_alert` email naming the provider only, and the

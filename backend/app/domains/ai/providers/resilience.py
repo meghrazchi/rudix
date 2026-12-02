@@ -117,7 +117,8 @@ class CircuitBreaker:
         labels = {"provider": self.provider_key, "model": self.model}
         if self.scope is None:
             LLM_BREAKER_STATE.labels(**labels).set(int(state))
-        LLM_BREAKER_TRANSITIONS_TOTAL.labels(**labels, state=state.name).inc()
+        scope = "platform" if self.scope is None else "organization"
+        LLM_BREAKER_TRANSITIONS_TOTAL.labels(**labels, state=state.name, scope=scope).inc()
         logger.warning(
             "llm.breaker.transition",
             provider=self.provider_key,

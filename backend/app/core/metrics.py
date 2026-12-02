@@ -361,7 +361,9 @@ LLM_BREAKER_STATE = Gauge(
 LLM_BREAKER_TRANSITIONS_TOTAL = Counter(
     "rudix_llm_breaker_transitions_total",
     "LLM provider circuit breaker transitions, by the state entered",
-    ["provider", "model", "state"],
+    # R11-07: scope is "platform" (the platform key) or "organization" (an org's own key),
+    # never the organization id (cardinality).
+    ["provider", "model", "state", "scope"],
     registry=registry,
 )
 
