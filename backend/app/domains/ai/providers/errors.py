@@ -95,3 +95,26 @@ class ProviderNotAllowedError(ProviderError):
 
 class ModelProfileNotAllowedError(ProviderError):
     """The resolved model profile is blocked by org governance policy."""
+
+
+class ProviderNotConfiguredError(ProviderError):
+    """No usable key for the provider in this organization (R11-07).
+
+    The message is always ``provider_not_configured`` and names no provider, key, or
+    organization; ``reason`` (``no_credential``, ``credential_invalid``,
+    ``credential_unavailable``) is for logs and metrics only.
+    """
+
+    code = "provider_not_configured"
+
+    def __init__(self, reason: str = "no_credential") -> None:
+        super().__init__(self.code)
+        self.reason = reason
+
+
+class ProviderContextMismatchError(ProviderError):
+    """A provider bound to one organization was called inside another organization's
+    tenant context (R11-07). Never resolves a key; the call is refused."""
+
+    def __init__(self) -> None:
+        super().__init__("provider_context_mismatch")

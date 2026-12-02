@@ -51,6 +51,7 @@ _SETTINGS_ATTR: dict[str, str] = {
     "conflict_detection": "feature_enable_conflict_detection",
     "planner_critic_refiner": "feature_enable_planner_critic_refiner",
     "chat_tool_orchestration": "feature_enable_chat_tool_orchestration",
+    "org_model_credentials": "feature_enable_org_model_credentials",
 }
 
 _OVERRIDE_MAP_ADAPTER: TypeAdapter[dict[str, bool]] = TypeAdapter(dict[str, bool])

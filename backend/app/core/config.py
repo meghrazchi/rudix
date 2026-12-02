@@ -70,6 +70,7 @@ from app.core.settings.mcp import (
     McpSettings,
     validate_mcp_settings,
 )
+from app.core.settings.model_credentials import ModelCredentialsSettings
 from app.core.settings.observability import ObservabilitySettings
 from app.core.settings.rag import (
     RagSettings,
@@ -125,6 +126,7 @@ class Settings(
     AuthSettings,
     AiProvidersSettings,
     GeminiSettings,
+    ModelCredentialsSettings,
     RagSettings,
     GraphSettings,
     McpSettings,
