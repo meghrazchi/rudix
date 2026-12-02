@@ -23,3 +23,20 @@ class ModelCapability:
     supports_streaming: bool = True
     supports_tool_calling: bool = False
     cost_behavior: CostBehavior = CostBehavior.per_token
+
+
+@dataclass(frozen=True)
+class ProviderCapabilities:
+    """What a provider adapter supports natively (R11-04).
+
+    Adapters accept every ``ChatCompletionRequest`` field and drop what is not supported, so
+    callers never branch on the provider; these flags say what is actually sent.
+    ``max_context_tokens`` ``None`` means it depends on the served model (local servers).
+    """
+
+    provider: str
+    native_tools: bool = False
+    prompt_caching: bool = False
+    json_schema_output: bool = False
+    max_context_tokens: int | None = None
+    supports_embeddings: bool = False

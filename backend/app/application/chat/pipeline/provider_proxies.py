@@ -12,7 +12,12 @@ from types import MethodType
 from typing import Any
 
 from app.domains.ai.providers.factory import default_provider_factory
-from app.domains.ai.providers.openai.streaming import close_stream, parse_stream_chunk
+from app.domains.ai.providers.openai.streaming import (
+    build_chat_payload,
+    close_stream,
+    parse_stream_chunk,
+)
+from app.domains.ai.providers.openai.wire import normalize_stop_reason, parse_tool_calls
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
     ChatCompletionProvider,
@@ -29,6 +34,10 @@ ClientGetter = Callable[[], Any | None]
 
 
 def _create_kwargs(request: ChatCompletionRequest) -> dict[str, Any]:
+    if request.uses_extended_fields:
+        # R11-04 fields go through the OpenAI adapter's mapping; the legacy single system
+        # message below stays byte-identical for the recorded chat fixtures.
+        return build_chat_payload(request, model=request.model, json_mode=request.json_mode)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": f"{request.system_message}\n\n{request.prompt}"},
     ]
@@ -61,6 +70,8 @@ def _response_from_completion(
         completion_tokens=completion_tokens,
         total_tokens=total_tokens,
         latency_ms=latency_ms,
+        tool_calls=parse_tool_calls(message),
+        stop_reason=normalize_stop_reason(getattr(choice, "finish_reason", None)),
     )
 
 

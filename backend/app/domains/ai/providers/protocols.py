@@ -1,18 +1,106 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
+
+# R11-04: the provider-neutral request parts (messages, tools, cache hints, response schema)
+# live in ``request_parts``; they are re-exported here so callers import one module.
+from app.domains.ai.providers.request_parts import (
+    TOOL_CHOICE_MODES,
+    CacheHint,
+    ChatMessage,
+    ContentPart,
+    InvalidChatRequestError,
+    ProviderToolCall,
+    ProviderToolSpec,
+    ResponseSchema,
+    StopReason,
+    validate_request_parts,
+)
+
+__all__ = [
+    "TOOL_CHOICE_MODES",
+    "CacheHint",
+    "ChatCompletionChunk",
+    "ChatCompletionProvider",
+    "ChatCompletionRequest",
+    "ChatCompletionResponse",
+    "ChatMessage",
+    "ContentPart",
+    "EmbeddingProvider",
+    "EmbeddingRequest",
+    "EmbeddingResponse",
+    "InvalidChatRequestError",
+    "ProviderToolCall",
+    "ProviderToolSpec",
+    "ResponseSchema",
+    "StopReason",
+    "StreamingChatCompletionProvider",
+]
 
 
 @dataclass
 class ChatCompletionRequest:
+    """One chat completion call.
+
+    The legacy shape is ``system_message`` plus one ``prompt``. R11-04 adds optional fields,
+    all defaulting to that behaviour:
+
+    - ``messages``: a whole conversation; when set it replaces ``prompt`` (pass ``""``) and
+      ``system_message`` is sent first unless it is empty or the first message is a system one.
+    - ``tools`` / ``tool_choice``: native tool calling (``auto``, ``none``, ``required``, or a
+      declared tool name; ``None`` keeps the provider default).
+    - ``cache_hints``: prompt-cache breakpoints; providers with automatic caching ignore them.
+    - ``response_schema``: structured JSON output; implies JSON output.
+
+    Adapters ignore what their provider does not support (see ``ProviderCapabilities``), so
+    callers never branch on the provider. Inconsistent combinations raise
+    ``InvalidChatRequestError`` at construction.
+    """
+
     prompt: str
     model: str = ""
     temperature: float = 0.0
     json_mode: bool = True
     max_tokens: int | None = None
     system_message: str = "Answer questions only from retrieved document context."
+    messages: list[ChatMessage] = field(default_factory=list)
+    tools: list[ProviderToolSpec] = field(default_factory=list)
+    tool_choice: str | None = None
+    cache_hints: list[CacheHint] = field(default_factory=list)
+    response_schema: ResponseSchema | None = None
+
+    def __post_init__(self) -> None:
+        validate_request_parts(
+            messages=self.messages,
+            tools=self.tools,
+            tool_choice=self.tool_choice,
+            cache_hints=self.cache_hints,
+        )
+
+    @property
+    def uses_extended_fields(self) -> bool:
+        """True when any R11-04 field is set (the legacy two-message shape does not apply)."""
+        return bool(
+            self.messages or self.tools or self.cache_hints or self.response_schema is not None
+        )
+
+    @property
+    def wants_json(self) -> bool:
+        """JSON output was asked for, through ``json_mode`` or a ``response_schema``."""
+        return self.json_mode or self.response_schema is not None
+
+    def effective_messages(self) -> list[ChatMessage]:
+        """The conversation as sent: the legacy shape is always system then user."""
+        if not self.messages:
+            return [
+                ChatMessage(role="system", content=self.system_message),
+                ChatMessage(role="user", content=self.prompt),
+            ]
+        if self.system_message and self.messages[0].role != "system":
+            return [ChatMessage(role="system", content=self.system_message), *self.messages]
+        return list(self.messages)
 
 
 @dataclass(frozen=True)
@@ -28,6 +116,17 @@ class ChatCompletionResponse:
     # Prompt tokens served from the provider's prompt cache (OpenAI
     # usage.prompt_tokens_details.cached_tokens); 0 when not reported (R05-06).
     cached_prompt_tokens: int = 0
+    # R11-04: tool calls the model asked for (empty when it answered in text), the
+    # provider-neutral stop reason (``StopReason`` value, ``None`` when not reported), and the
+    # prompt tokens written to the provider cache (Anthropic; 0 elsewhere).
+    tool_calls: tuple[ProviderToolCall, ...] = ()
+    stop_reason: str | None = None
+    cache_write_tokens: int = 0
+
+    @property
+    def cached_input_tokens(self) -> int:
+        """Provider-neutral name of ``cached_prompt_tokens`` (R11-04)."""
+        return self.cached_prompt_tokens
 
 
 @dataclass

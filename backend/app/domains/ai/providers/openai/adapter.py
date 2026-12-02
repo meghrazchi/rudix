@@ -30,6 +30,7 @@ from app.domains.ai.providers.openai.streaming import (
     close_stream,
     parse_stream_chunk,
 )
+from app.domains.ai.providers.openai.wire import normalize_stop_reason, parse_tool_calls
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
     ChatCompletionRequest,
@@ -118,7 +119,8 @@ class OpenAIChatProvider:
         if not choices:
             raise InvalidProviderResponseError("OpenAI response contained no choices")
 
-        content = _extract_content(choices[0].message.content)
+        message = choices[0].message
+        content = _extract_content(message.content)
         resolved_model = str(getattr(response, "model", model))
         usage = getattr(response, "usage", None)
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0)) if usage is not None else 0
@@ -136,6 +138,8 @@ class OpenAIChatProvider:
             total_tokens=total_tokens,
             latency_ms=latency_ms,
             cached_prompt_tokens=cached_prompt_tokens(usage),
+            tool_calls=parse_tool_calls(message),
+            stop_reason=normalize_stop_reason(getattr(choices[0], "finish_reason", None)),
         )
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatCompletionChunk]:
