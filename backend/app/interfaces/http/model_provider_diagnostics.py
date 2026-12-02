@@ -30,6 +30,8 @@ from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.ai.providers.capability_registry import default_capability_registry
 from app.domains.ai.providers.errors import (
     ProviderError,
+    ProviderNotAllowedError,
+    ProviderNotConfiguredError,
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
@@ -195,6 +197,14 @@ def _classify_probe_error(exc: Exception) -> tuple[str, str]:
     """
     if isinstance(exc, UnknownProviderError):
         return "unknown_provider", "Provider type is not recognised by the server."
+    # R11-07: organization key resolution; the messages name no key or provider detail.
+    if isinstance(exc, ProviderNotConfiguredError):
+        return (
+            "provider_not_configured",
+            "No usable key is configured for this provider in your organization.",
+        )
+    if isinstance(exc, ProviderNotAllowedError):
+        return "provider_not_allowed", "Your organization's policy does not allow this provider."
     if isinstance(exc, ProviderUnavailableError):
         return "configuration_error", "Provider is not configured in the environment."
     if isinstance(exc, ProviderTimeoutError):
@@ -285,6 +295,7 @@ async def test_provider_connection(
 
         start = time.monotonic()
         try:
+            # R11-07: the request's tenant context routes the probe to the organization's key.
             provider = default_provider_factory.get_chat_provider()
             req = ChatCompletionRequest(
                 prompt="Respond with OK.",
@@ -326,6 +337,7 @@ async def test_provider_connection(
 
         start = time.monotonic()
         try:
+            # R11-07: the request's tenant context routes the probe to the organization's key.
             provider = default_provider_factory.get_embedding_provider()
             req = EmbeddingRequest(texts=["test"], model=model_name)
             await asyncio.wait_for(provider.embed(req), timeout=_PROBE_TIMEOUT_SECONDS)
