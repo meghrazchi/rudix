@@ -102,7 +102,9 @@ circuit breaker, and organization slots apply as for OpenAI). With
 `LLM_DEFAULT_PROVIDER=anthropic` it uses the platform key `ANTHROPIC_API_KEY`; organization
 keys are resolved in R11-07. When no model profile applies, the platform default model follows
 `LLM_DEFAULT_PROVIDER`: `ANTHROPIC_LLM_MODEL` for `anthropic`, `LOCAL_LLM_MODEL` (when set) for
-`local`, otherwise `OPENAI_LLM_MODEL`.
+`local`, otherwise `OPENAI_LLM_MODEL`. This covers the answer, the auxiliary calls (query
+rewriting, conflict detection, grounded verification, answer refiner), evaluation runs that name
+no model, and the `llm_model` reported by the readiness check.
 
 Request mapping:
 
@@ -134,6 +136,17 @@ Results: text blocks are joined (thinking blocks are skipped), `tool_use` blocks
 `input_tokens` excludes both), `cached_input_tokens` is `cache_read_input_tokens`, and
 `cache_write_tokens` is `cache_creation_input_tokens`; streamed chunks carry the same counts
 (`message_start` for input, `message_delta` for output).
+
+Known limitations (follow-up with R11-07 and the agents work):
+
+- Thinking blocks are not kept on the result, and assistant turns are rebuilt from text and
+  `tool_calls` only. Anthropic asks for thinking blocks to be sent back unchanged in tool-use
+  loops, so a multi-turn native tool loop through this adapter loses the reasoning context and
+  may be rejected by models that need the thinking block before `tool_use`. No current caller
+  runs a native Anthropic tool loop. The planned fix keeps the raw blocks in an opaque provider
+  state on the result and replays them for assistant `tool_use` turns.
+- No `output_config.effort` is sent, so the model's API default effort applies (`medium` on
+  Claude Opus 5.5). There is no Rudix setting for it yet.
 
 Errors (messages name the HTTP status and the API error type only, never the SDK's message,
 the prompt, or key material):
