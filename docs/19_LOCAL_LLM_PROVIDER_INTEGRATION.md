@@ -58,14 +58,15 @@ behaviour:
 
 | Field | Meaning |
 |---|---|
-| `messages` | A whole conversation (`system`, `user`, `assistant`, `tool` turns, text or text parts). Replaces `prompt`; `system_message` is sent first unless it is empty or the first message is a system message. |
-| `tools`, `tool_choice` | Native tool calling. `tool_choice` is `auto`, `none`, `required`, or the name of a declared tool. |
-| `cache_hints` | Prompt-cache breakpoints (after the system message, the tool list, or a message). |
+| `messages` | A whole conversation (`system`, `user`, `assistant`, `tool` turns, text or text parts). Replaces `prompt`, which must then be empty; `system_message` is sent first unless it is empty or the first message is a system message. |
+| `tools`, `tool_choice` | Native tool calling. `tool_choice` is `auto`, `none`, `required`, or the name of a declared tool. `json_mode` still defaults to true, so tool requests should pass `json_mode=false` (OpenAI JSON object mode also needs the word "json" in the messages). |
+| `cache_hints` | Prompt-cache breakpoints (after the system message, the tool list, or a message). A message hint's `message_index` counts positions in `messages`, before `system_message` is put first. |
 | `response_schema` | A JSON Schema for structured output; implies JSON output. |
 
 Inconsistent combinations (a `tool_choice` naming an undeclared tool, a cache hint pointing
 past the last message, a tool turn without `tool_call_id`) are rejected when the request is
-built, with a message that names the field and never echoes content.
+built (and again before an adapter sends it), with a message that names the field and never
+echoes content. A request must not be changed after it is built.
 
 Results (`ChatCompletionResponse`) add `tool_calls` (id, name, and the model's JSON argument
 text, which callers validate before running anything), a provider-neutral `stop_reason`
@@ -78,7 +79,7 @@ branch on the provider. What is sent natively is recorded per provider as
 
 | Provider | Native tools | Prompt caching | JSON schema output | Max context | Embeddings |
 |---|---|---|---|---|---|
-| `openai` | yes | automatic (`cache_hints` not needed) | yes | 128,000 | yes |
+| `openai` | yes | automatic (`cache_hints` not needed) | yes | per model | yes |
 | `local` | no | no | no (JSON object mode) | served model | yes |
 
 For `local`, tools and `tool_choice` are not sent, tool results become plain user turns,
