@@ -271,7 +271,13 @@ async def test_delete_in_every_generation_filters_on_the_organisation(
     async def _targets() -> list[str]:
         return ["documents_g1", "documents_g2"]
 
+    async def _no_org_collections(_org: UUID) -> list[str]:
+        return []
+
+    from app.domains.vector_index.services import org_index_service
+
     monkeypatch.setattr(generation_service, "resolve_delete_collections", _targets)
+    monkeypatch.setattr(org_index_service, "delete_collections", _no_org_collections)
     service = _RecordingQdrantService()
     await service.delete_document_points(organization_id=ORG, document_id=DOC_A)
     assert [kwargs["collection_name"] for _, kwargs in service.requests] == [
@@ -280,6 +286,55 @@ async def test_delete_in_every_generation_filters_on_the_organisation(
     ]
     for _, kwargs in service.requests:
         _assert_org_scoped(kwargs["points_selector"])
+
+
+async def test_delete_reaches_org_generations_with_the_flag_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # R11-08: an organization that switched before FEATURE_ENABLE_ORG_MODEL_CREDENTIALS was
+    # turned off keeps points in its own collections; deleting a document must reach them.
+    from app.core.config import settings
+    from app.domains.vector_index.services import generation_service, org_index_service
+    from app.models.org_embedding_generation import OrgEmbeddingGeneration
+
+    async def _targets() -> list[str]:
+        return ["documents"]
+
+    async def _load(_org: UUID) -> list[OrgEmbeddingGeneration]:
+        return [
+            OrgEmbeddingGeneration(
+                id=uuid4(),
+                organization_id=ORG,
+                generation=1,
+                embedding_provider="gemini",
+                embedding_model="m",
+                vector_size=6,
+                collection_name="documents_org_gemini_m_d6",
+                state="active",
+            )
+        ]
+
+    organization_deletes: list[dict[str, Any]] = []
+
+    async def _delete_org_points(_self: QdrantService, **kwargs: Any) -> bool:
+        organization_deletes.append(kwargs)
+        return True
+
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", False)
+    monkeypatch.setattr(generation_service, "resolve_delete_collections", _targets)
+    monkeypatch.setattr(org_index_service.registry, "_load", _load)
+    monkeypatch.setattr(QdrantService, "delete_organization_points", _delete_org_points)
+    org_index_service.registry.invalidate()
+    service = _RecordingQdrantService()
+    try:
+        await service.delete_document_points(organization_id=ORG, document_id=DOC_A)
+    finally:
+        org_index_service.registry.invalidate()
+    assert [kwargs["collection_name"] for _, kwargs in service.requests] == ["documents"]
+    assert [kwargs["collection_name"] for kwargs in organization_deletes] == [
+        "documents_org_gemini_m_d6"
+    ]
+    _assert_org_scoped(organization_deletes[0]["points_selector"])
 
 
 # --- keyword path -----------------------------------------------------------------------

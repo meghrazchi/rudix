@@ -184,7 +184,35 @@ def test_provider_for_uses_the_factory(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_delete_collections_without_state(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _load(_org: Any) -> list[Any]:
+        return []
+
+    monkeypatch.setattr(svc.registry, "_load", _load)
+    assert await svc.delete_collections(ORG) == []
+
+
+async def test_delete_collections_reads_rows_with_the_flag_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # An organization that switched before the flag was turned off still has points in its
+    # collections; document deletes must reach them (F143), while reads stay off.
+    async def _load(_org: Any) -> list[Any]:
+        return [_row("active", 2), _row("retired", 1)]
+
     monkeypatch.setattr(settings, "feature_enable_org_model_credentials", False)
+    monkeypatch.setattr(svc.registry, "_load", _load)
+    assert await svc.delete_collections(ORG) == ["c2", "c1"]
+    assert await svc.write_targets(ORG) is None
+    assert svc.registry.cached(ORG) is None
+    with tenant_context_scope(ORG):
+        assert svc.current_read_target() is None
+
+
+async def test_delete_collections_flag_off_read_failure_keeps_platform_delete(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", False)
+    monkeypatch.setattr(svc.registry, "_load", lambda _org: _raise())
     assert await svc.delete_collections(ORG) == []
 
 

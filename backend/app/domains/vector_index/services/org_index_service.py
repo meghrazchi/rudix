@@ -22,7 +22,8 @@ filters on ``organization_id``, as in the platform collection.
 
 The state is read in a session bound to the organization and cached per process for
 ``VECTOR_INDEX_REGISTRY_CACHE_SECONDS``. With ``FEATURE_ENABLE_ORG_MODEL_CREDENTIALS`` off
-nothing is read and every organization uses the platform index.
+every organization reads and writes the platform index; document deletes still read the
+organization's generation rows so they reach the points written while the switch was on.
 """
 
 from __future__ import annotations
@@ -148,8 +149,10 @@ class OrgIndexRegistry:
         entry = self._entries.get(organization_id)
         return entry[1] if entry is not None else None
 
-    async def state(self, organization_id: UUID, *, force: bool = False) -> OrgIndexState | None:
-        if not enabled():
+    async def state(
+        self, organization_id: UUID, *, force: bool = False, ignore_flag: bool = False
+    ) -> OrgIndexState | None:
+        if not enabled() and not ignore_flag:
             return None
         entry = self._entries.get(organization_id)
         ttl = settings.vector_index_registry_cache_seconds
@@ -219,5 +222,23 @@ async def write_targets(organization_id: UUID) -> list[GenerationTarget] | None:
 
 
 async def delete_collections(organization_id: UUID) -> list[str]:
-    state = await org_state(organization_id)
+    """Every organization collection that may hold the organization's points.
+
+    Read whatever the flag state: an organization that switched while
+    ``FEATURE_ENABLE_ORG_MODEL_CREDENTIALS`` was on keeps points in its collections after the
+    switch is turned off, and deleted documents must leave them too (F143). With the flag off
+    a failed read is logged and the platform delete goes ahead.
+    """
+    if enabled():
+        state = await org_state(organization_id)
+    else:
+        try:
+            state = await registry.state(organization_id, ignore_flag=True)
+        except Exception as exc:
+            logger.warning(
+                "vector_index.org.delete_state_failed",
+                organization_id=str(organization_id),
+                error_type=type(exc).__name__,
+            )
+            return []
     return state.delete_collections if state is not None else []
