@@ -82,6 +82,7 @@ branch on the provider. What is sent natively is recorded per provider as
 | `openai` | yes | automatic (`cache_hints` not needed) | yes | per model | yes |
 | `local` | no | no | no (JSON object mode) | served model | yes |
 | `anthropic` | yes | explicit (`cache_hints` become `cache_control`) | yes (`output_config.format`) | per model (catalogue) | no |
+| `gemini` | yes | implicit (`cache_hints` not needed; cached tokens reported) | yes (`response_json_schema`) | per model (catalogue) | yes (catalogue dimensions) |
 
 For `local`, tools and `tool_choice` are not sent, tool results become plain user turns,
 text parts are joined, and a `response_schema` falls back to JSON object mode (when
@@ -92,7 +93,9 @@ against recorded responses (no network) for the OpenAI-compatible adapters; the 
 adapter's contract (legacy text result, tools turning default JSON mode off, tool-call and
 stop-reason mapping, cached tokens, safe errors) is enforced by
 `backend/tests/test_anthropic_adapter.py` and `backend/tests/test_anthropic_errors_and_wiring.py`
-against recorded Anthropic responses.
+against recorded Anthropic responses, and the Gemini adapters' contract by
+`backend/tests/test_gemini_adapter.py`, `backend/tests/test_gemini_errors_and_wiring.py`, and
+`backend/tests/test_gemini_embeddings.py` against recorded Gemini responses.
 
 ### Anthropic adapter (R11-05)
 
@@ -181,6 +184,94 @@ startup.
 | `ANTHROPIC_TIMEOUT_SECONDS` | `60` | HTTP timeout per call |
 | `ANTHROPIC_SEND_SAMPLING_PARAMS` | `false` | Send `temperature` (only for models that accept it) |
 | `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED` | `false` | Send forced tool choice and use the tool-forced JSON schema (only for models that accept it) |
+
+### Gemini adapters (R11-06)
+
+`GeminiChatProvider` and `GeminiEmbeddingProvider` (`backend/app/domains/ai/providers/gemini/`)
+call the Gemini Developer API through the official `google-genai` SDK (SDK retries off, never
+Vertex AI from the environment; Rudix's own retries, circuit breaker, and organization slots
+apply as for OpenAI). With `LLM_DEFAULT_PROVIDER=gemini` or `EMBEDDING_DEFAULT_PROVIDER=gemini`
+they use the platform key `GEMINI_API_KEY`; organization keys are resolved in R11-07. When no
+model profile applies, the platform default chat model for `gemini` is `GEMINI_LLM_MODEL`.
+
+Request mapping (`generate_content`):
+
+- `system_message` and any `system` messages become `system_instruction`; the other turns keep
+  their order with roles `user` and `model`.
+- Assistant `tool_calls` become `function_call` parts; `tool` turns become `function_response`
+  parts in a user turn (results of parallel calls share one turn), named after the call they
+  answer. A tool result whose `tool_call_id` matches no earlier assistant call is rejected with
+  `InvalidChatRequestError`. Gemini often returns function calls without ids; the adapter then
+  makes `gemini_call_<n>` ids and never sends them back to the API.
+- `tools` become `function_declarations` (JSON Schema parameters); `tool_choice` maps to the
+  function-calling mode: `auto` AUTO, `none` NONE, `required` ANY, a tool name ANY limited to
+  that function.
+- A `response_schema` is sent as `response_json_schema` with `response_mime_type`
+  `application/json`; plain JSON mode sends the MIME type only. Native tools turn plain JSON
+  mode off, as for OpenAI; a `response_schema` sent with native tools becomes a system
+  instruction (Gemini 2.5 models reject JSON output together with function calling).
+- `cache_hints` are ignored: Gemini caches repeated prompt prefixes implicitly.
+- `temperature` is sent only with `GEMINI_SEND_SAMPLING_PARAMS=true` (Gemini 3 models are tuned
+  for the default temperature); `max_output_tokens` only when the request sets `max_tokens`.
+- Streamed calls send no native tools (tool turns are flattened), as for the other adapters.
+
+Results: text parts are joined (thought parts are skipped), `function_call` parts become
+`tool_calls` (`STOP` with function calls is reported as `tool_use`), and `finish_reason` is
+mapped (`STOP` to `end_turn`, `MAX_TOKENS` to `max_tokens`, other reasons to `other`). Usage:
+`prompt_tokens` is `prompt_token_count` (which includes cached content) plus
+`tool_use_prompt_token_count`, `completion_tokens` is `candidates_token_count` plus
+`thoughts_token_count` (thinking is billed as output), `cached_input_tokens` is
+`cached_content_token_count`, and `cache_write_tokens` is 0. Streamed chunks carry the usage so
+far; the last one has the final counts.
+
+Safety: a prompt with `prompt_feedback.block_reason`, or a candidate finishing with `SAFETY`,
+`RECITATION`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`, or an image safety reason, raises
+`ProviderContentFilterError` naming the reason only (also mid-stream).
+
+Known limitations: thought signatures are not kept on the result, so a multi-turn native
+function-calling loop on Gemini 3 models (which require them) may be rejected; Gemini 2.5
+models accept the turns without them. No current caller runs a native Gemini tool loop.
+Explicit context caches (`cachedContents`) are not created.
+
+Errors (messages name the HTTP status and the API status token only, never the SDK's message,
+the response body, the prompt, or key material):
+
+| Gemini | Provider error | Retried / breaker |
+|---|---|---|
+| 401, or 400/403 with `API_KEY_INVALID` / `API_KEY_EXPIRED` ("API key not valid") | `ProviderAuthenticationError` (`credential_invalid`); the `on_auth_failure` hook runs first | no |
+| other 403 | `ProviderPolicyBlockedError` | no |
+| 413, or 400 "exceeds the maximum number of tokens" | `ProviderContextLengthError` | no |
+| 429 `RESOURCE_EXHAUSTED` | `ProviderQuotaExceededError` with `retry_after_seconds` from `RetryInfo.retryDelay` or `Retry-After` | retried, not counted |
+| 503 `UNAVAILABLE` (model overloaded) | `ProviderOverloadedError` with `retry_after_seconds` | retried, counted |
+| 504 / timeout | `ProviderTimeoutError` | retried, counted |
+| 500 / other 5xx / unreachable | `ProviderInternalError` / `ProviderUnavailableError` | retried, counted |
+| blocked prompt or safety finish (HTTP 200) | `ProviderContentFilterError` | no |
+| other 4xx | `InvalidProviderResponseError` | no |
+
+Embeddings (`embed_content`): the model must be in `GEMINI_EMBEDDING_MODELS`
+(`model_name:dimension`); its dimension is sent as `output_dimensionality`, every returned
+vector is checked against it, and a batch that returns another number of vectors fails with
+`InvalidProviderResponseError`, so a vector of the wrong size never reaches Qdrant. The
+dimension is recorded in the capability registry (`embedding_dimension`) and is the one R11-08
+stores with the index. With `EMBEDDING_DEFAULT_PROVIDER=gemini`, `GEMINI_EMBEDDING_MODEL` must
+be in the catalogue and its dimension must equal `QDRANT_VECTOR_SIZE`, or startup fails.
+Texts go in batches of `GEMINI_EMBEDDING_BATCH_SIZE` (at most 100, the API limit) and come back
+in input order. Vectors are L2-normalised (Gemini normalises only full-size output). The
+Gemini Developer API reports no embedding token usage, so `prompt_tokens` is estimated as
+characters / 4. Changing the embedding model or dimension after documents are indexed needs a
+reindex (see "Embedding dimension mismatch" below).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | unset | Platform key; required when `LLM_DEFAULT_PROVIDER=gemini` (LLM or evaluation features on) or `EMBEDDING_DEFAULT_PROVIDER=gemini` (embeddings on). Never logged or returned. |
+| `GEMINI_LLM_MODEL` | `gemini-2.5-flash` | Chat model used when a request names none |
+| `GEMINI_CHAT_MODELS` | `gemini-2.5-pro:1048576,gemini-2.5-flash:1048576,gemini-2.5-flash-lite:1048576` | Chat catalogue (`model_name:context_window`) |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding model used when a request names none |
+| `GEMINI_EMBEDDING_MODELS` | `gemini-embedding-001:3072` | Embedding catalogue (`model_name:dimension`, dimension at most 8192) |
+| `GEMINI_EMBEDDING_MAX_INPUT_TOKENS` | `2048` | Input limit recorded for embedding models in the capability registry |
+| `GEMINI_EMBEDDING_BATCH_SIZE` | `100` | Texts per `embed_content` call (1-100) |
+| `GEMINI_TIMEOUT_SECONDS` | `60` | HTTP timeout per call |
+| `GEMINI_SEND_SAMPLING_PARAMS` | `false` | Send the request `temperature` |
 
 ---
 
