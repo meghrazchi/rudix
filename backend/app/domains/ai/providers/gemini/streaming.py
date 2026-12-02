@@ -1,8 +1,9 @@
 """Gemini stream chunks as ``ChatCompletionChunk`` items (R11-06).
 
 Every streamed ``GenerateContentResponse`` carries a text increment and, usually, the usage
-so far (the last one carries the final counts, so later chunks replace earlier ones). The
-chunk with a ``finish_reason`` ends the answer. A blocked prompt or a safety finish raises
+so far (the last one carries the final counts, so later chunks replace earlier ones).
+Cached prompt tokens are reported on the final chunk only, since they are summed per chunk.
+The chunk with a ``finish_reason`` ends the answer. A blocked prompt or a safety finish raises
 the content-filter error. Thought parts are skipped.
 """
 
@@ -37,7 +38,11 @@ def parse_stream_chunk(response: Any) -> ChatCompletionChunk | None:
         text_delta=text,
         prompt_tokens=counts.prompt_tokens,
         completion_tokens=counts.completion_tokens,
-        cached_prompt_tokens=counts.cached_tokens if usage is not None else None,
+        # Usage is cumulative and repeated on most chunks; the metric layer adds every
+        # chunk's cached count, so only the final (finish_reason) chunk reports it.
+        cached_prompt_tokens=(
+            counts.cached_tokens if usage is not None and reason is not None else None
+        ),
         model=str(model) if model else None,
         finish_reason=reason,
     )

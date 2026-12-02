@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from google.genai import types
 
+from app.core.metrics import LLM_CACHED_PROMPT_TOKENS_TOTAL
 from app.domains.ai.providers import default_capability_registry
 from app.domains.ai.providers.errors import ProviderContentFilterError
 from app.domains.ai.providers.gemini.adapter import GeminiChatProvider
@@ -41,6 +42,7 @@ from app.domains.ai.providers.protocols import (
     ResponseSchema,
     StopReason,
 )
+from app.domains.ai.providers.resilience import ResilientChatProvider
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "provider_contract"
 
@@ -494,7 +496,9 @@ async def test_stream_maps_text_usage_and_finish_and_closes() -> None:
     assert len(chunks) == 3
     first, _, last = chunks
     assert first.prompt_tokens == 120
-    assert first.cached_prompt_tokens == 100
+    # Usage repeats on non-final chunks; cached tokens are reported on the final one only.
+    assert first.cached_prompt_tokens is None
+    assert last.cached_prompt_tokens == 100
     assert first.completion_tokens is None
     assert first.model == "gemini-contract-1"
     assert last.completion_tokens == 12
@@ -512,6 +516,29 @@ async def test_stream_raises_content_filter_on_safety_chunk() -> None:
         async for _ in provider.stream(ChatCompletionRequest(prompt="Q")):
             pass  # pragma: no cover - the first chunk raises
     assert stream.closed is True
+
+
+def _cached_metric(provider: str, model: str) -> float:
+    for metric in LLM_CACHED_PROMPT_TOKENS_TOTAL.collect():
+        for sample in metric.samples:
+            if sample.name.endswith("_total") and sample.labels == {
+                "provider": provider,
+                "model": model,
+            }:
+                return float(sample.value)
+    return 0.0
+
+
+async def test_stream_through_resilience_counts_cached_tokens_once() -> None:
+    model = "gemini-cached-metric"
+    provider = GeminiChatProvider(client=_Client(_FakeStream(_recorded_stream())), model_name=model)
+    wrapped = ResilientChatProvider(provider, "gemini")
+    before = _cached_metric("gemini", model)
+
+    chunks = [chunk async for chunk in wrapped.stream(ChatCompletionRequest(prompt="Q"))]
+
+    assert len(chunks) == 3
+    assert _cached_metric("gemini", model) - before == 100
 
 
 def test_parse_stream_chunk_skips_empty_chunks() -> None:
