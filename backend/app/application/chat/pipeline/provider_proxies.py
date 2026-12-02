@@ -14,6 +14,7 @@ from typing import Any
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.ai.providers.openai.streaming import (
     build_chat_payload,
+    cached_prompt_tokens,
     close_stream,
     parse_stream_chunk,
 )
@@ -70,6 +71,7 @@ def _response_from_completion(
         completion_tokens=completion_tokens,
         total_tokens=total_tokens,
         latency_ms=latency_ms,
+        cached_prompt_tokens=cached_prompt_tokens(usage),
         tool_calls=parse_tool_calls(message),
         stop_reason=normalize_stop_reason(getattr(choice, "finish_reason", None)),
     )

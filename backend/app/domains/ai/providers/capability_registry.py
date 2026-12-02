@@ -19,7 +19,7 @@ class ModelCapabilityRegistry:
         self._registry[(capability.provider, capability.model_name)] = capability
 
     def register_provider(self, capabilities: ProviderCapabilities) -> None:
-        self._providers[capabilities.provider] = capabilities
+        self._providers[capabilities.provider.strip().lower()] = capabilities
 
     def provider_capabilities(self, provider: str) -> ProviderCapabilities:
         """The provider's capabilities; an unknown provider gets the conservative default

@@ -8,6 +8,7 @@ import pytest
 
 from app.domains.ai.providers import default_capability_registry
 from app.domains.ai.providers.capability_registry import ModelCapabilityRegistry
+from app.domains.ai.providers.openai.streaming import build_chat_payload
 from app.domains.ai.providers.openai.wire import (
     LOCAL_FEATURES,
     OPENAI_FEATURES,
@@ -331,7 +332,7 @@ def test_registered_provider_capabilities() -> None:
     openai_caps = default_capability_registry.provider_capabilities("openai")
     assert openai_caps.native_tools and openai_caps.prompt_caching
     assert openai_caps.json_schema_output and openai_caps.supports_embeddings
-    assert openai_caps.max_context_tokens == 128000
+    assert openai_caps.max_context_tokens is None
 
     local_caps = default_capability_registry.provider_capabilities(" Local ")
     assert local_caps == ProviderCapabilities(provider="local", supports_embeddings=True)
@@ -354,3 +355,36 @@ def test_register_provider_replaces_capabilities() -> None:
 
     caps = registry.provider_capabilities("x")
     assert caps.prompt_caching and not caps.native_tools
+
+
+def test_register_provider_normalizes_key() -> None:
+    registry = ModelCapabilityRegistry()
+    registry.register_provider(ProviderCapabilities(provider=" OpenAI ", native_tools=True))
+
+    assert registry.provider_capabilities("openai").native_tools
+
+
+# ---------------------------------------------------------------------------
+# Review follow-ups: prompt with messages, re-validation, hashing
+# ---------------------------------------------------------------------------
+
+
+def test_prompt_with_messages_is_rejected() -> None:
+    with pytest.raises(InvalidChatRequestError, match="prompt must be empty"):
+        ChatCompletionRequest(prompt=_PRIVATE, messages=[ChatMessage(role="user", content="Q")])
+
+
+def test_request_changed_after_construction_is_revalidated_before_sending() -> None:
+    request = ChatCompletionRequest(prompt="", tools=[_TOOL])
+    request.tool_choice = "undeclared_tool"
+
+    with pytest.raises(InvalidChatRequestError, match="not declared"):
+        build_chat_payload(request, model="m", json_mode=False)
+
+
+def test_tool_spec_and_response_schema_are_hashable_by_name() -> None:
+    schema = ResponseSchema(name="answer", schema={"type": "object"})
+    same = ResponseSchema(name="answer", schema={"type": "object"})
+
+    assert len({_TOOL, ProviderToolSpec(name="search_documents")}) == 1
+    assert hash(schema) == hash(same) and len({schema, same}) == 1

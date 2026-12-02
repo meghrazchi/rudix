@@ -28,14 +28,14 @@ from app.domains.ai.providers.protocols import (
 from app.domains.ai.providers.schemas import CostBehavior, ModelCapability, ProviderCapabilities
 
 # Provider-level capabilities (R11-04). OpenAI caches prompts automatically and reports cached
-# tokens; local OpenAI-compatible servers get plain text and JSON object mode only.
+# tokens; local OpenAI-compatible servers get plain text and JSON object mode only. Context size
+# depends on the model, so it is left to the per-model ``ModelCapability`` entries.
 default_capability_registry.register_provider(
     ProviderCapabilities(
         provider="openai",
         native_tools=True,
         prompt_caching=True,
         json_schema_output=True,
-        max_context_tokens=128000,
         supports_embeddings=True,
     )
 )

@@ -199,7 +199,7 @@ async def test_tool_calls_and_stop_reason_are_mapped(
     )
 
 
-@pytest.mark.parametrize(("adapter_id", "provider", "build"), _TRANSLATING, ids=_IDS[:2])
+@pytest.mark.parametrize(("adapter_id", "provider", "build"), _ADAPTERS, ids=_IDS)
 async def test_cached_tokens_and_length_stop_are_mapped(
     adapter_id: str, provider: str, build: AdapterBuilder
 ) -> None:

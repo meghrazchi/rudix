@@ -93,7 +93,8 @@ def _empty_object_schema() -> dict[str, object]:
 
 @dataclass(frozen=True)
 class ProviderToolSpec:
-    """A tool offered to the model: name, description, and a JSON Schema for its input."""
+    """A tool offered to the model: name, description, and a JSON Schema for its input.
+    Hashed by name (names are unique within a request); equality compares every field."""
 
     name: str
     description: str = ""
@@ -103,11 +104,17 @@ class ProviderToolSpec:
         if not _TOOL_NAME_RE.fullmatch(self.name):
             raise InvalidChatRequestError("tool name must be 1-64 letters, digits, _ or -")
 
+    def __hash__(self) -> int:
+        return hash((ProviderToolSpec, self.name))
+
 
 @dataclass(frozen=True)
 class CacheHint:
     """A prompt-cache breakpoint: after the system message, after the tool list, or after
-    ``messages[message_index]``. ``ttl_seconds`` ``None`` keeps the provider default."""
+    ``messages[message_index]``. ``message_index`` counts positions in ``request.messages``,
+    before ``system_message`` is put first on the wire, so adapters must shift it by one when
+    they send ``system_message`` as a message. ``ttl_seconds`` ``None`` keeps the provider
+    default."""
 
     target: CacheTarget = "system"
     message_index: int | None = None
@@ -116,7 +123,8 @@ class CacheHint:
 
 @dataclass(frozen=True)
 class ResponseSchema:
-    """JSON Schema the answer must follow; ``strict`` asks the provider to enforce it."""
+    """JSON Schema the answer must follow; ``strict`` asks the provider to enforce it.
+    Hashed by name; equality compares every field."""
 
     name: str
     schema: Mapping[str, object]
@@ -127,6 +135,9 @@ class ResponseSchema:
             raise InvalidChatRequestError(
                 "response schema name must be 1-64 letters, digits, _ or -"
             )
+
+    def __hash__(self) -> int:
+        return hash((ResponseSchema, self.name))
 
 
 def _validate_tool_choice(tool_choice: str | None, tool_names: set[str]) -> None:

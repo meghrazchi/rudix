@@ -47,16 +47,20 @@ class ChatCompletionRequest:
     The legacy shape is ``system_message`` plus one ``prompt``. R11-04 adds optional fields,
     all defaulting to that behaviour:
 
-    - ``messages``: a whole conversation; when set it replaces ``prompt`` (pass ``""``) and
-      ``system_message`` is sent first unless it is empty or the first message is a system one.
+    - ``messages``: a whole conversation; when set it replaces ``prompt`` (which must then be
+      ``""``) and ``system_message`` is sent first unless it is empty or the first message is a
+      system one.
     - ``tools`` / ``tool_choice``: native tool calling (``auto``, ``none``, ``required``, or a
-      declared tool name; ``None`` keeps the provider default).
+      declared tool name; ``None`` keeps the provider default). ``json_mode`` still defaults to
+      True, so tool-calling requests should pass ``json_mode=False`` (OpenAI JSON object mode
+      also requires the word "json" in the messages).
     - ``cache_hints``: prompt-cache breakpoints; providers with automatic caching ignore them.
     - ``response_schema``: structured JSON output; implies JSON output.
 
     Adapters ignore what their provider does not support (see ``ProviderCapabilities``), so
     callers never branch on the provider. Inconsistent combinations raise
-    ``InvalidChatRequestError`` at construction.
+    ``InvalidChatRequestError`` at construction; adapters validate again before sending, so
+    a request changed after construction is checked too (but should not be changed).
     """
 
     prompt: str
@@ -72,6 +76,12 @@ class ChatCompletionRequest:
     response_schema: ResponseSchema | None = None
 
     def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self) -> None:
+        """Raise ``InvalidChatRequestError`` when the optional parts are inconsistent."""
+        if self.messages and self.prompt:
+            raise InvalidChatRequestError("prompt must be empty when messages are set")
         validate_request_parts(
             messages=self.messages,
             tools=self.tools,

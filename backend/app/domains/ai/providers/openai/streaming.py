@@ -28,6 +28,7 @@ def build_chat_payload(
 ) -> dict[str, object]:
     """The ``chat.completions.create`` arguments. ``features`` decides which R11-04 parts
     are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically)."""
+    request.validate()
     payload: dict[str, object] = {
         "model": model,
         "messages": wire_messages(request, features),
