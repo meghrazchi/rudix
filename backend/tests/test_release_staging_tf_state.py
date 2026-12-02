@@ -68,6 +68,10 @@ def _deploy(env: dict[str, str], tmp_path: Path) -> tuple[list[str], Path]:
     fake.chmod(0o755)
     workdir = tmp_path / "terraform"
     workdir.mkdir()
+    # The step runs in deploy/terraform and calls ../scripts/known_hosts_key.sh.
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    shutil.copy(RELEASE.parents[2] / "deploy" / "scripts" / "known_hosts_key.sh", scripts)
     run_env = {
         "RUNNER_TEMP": str(tmp_path),
         "SSH_KNOWN_HOSTS": REQUIRED["STAGING_SSH_KNOWN_HOSTS"],
@@ -135,3 +139,44 @@ def test_production_still_requires_remote_state() -> None:
         assert name in production
     assert "local_backend_override" not in production
     assert "Staging Terraform state is local" not in production
+
+
+def test_deploy_pins_the_parsed_host_key(tmp_path: Path) -> None:
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    seen = tmp_path / "host_key.txt"
+    fake = fake_bin / "terraform"
+    fake.write_text(f'#!/bin/sh\nprintf "%s" "$TF_VAR_ssh_host_key" > "{seen}"\n')
+    fake.chmod(0o755)
+    (tmp_path / "terraform").mkdir()
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(
+        RELEASE.parents[2] / "deploy" / "scripts" / "known_hosts_key.sh", tmp_path / "scripts"
+    )
+    script = (
+        f'export PATH="{fake_bin}:$PATH"\n'
+        + (_steps("deploy-staging")["Deploy staging with Terraform"]["run"])
+    )
+    env = {
+        "RUNNER_TEMP": str(tmp_path),
+        "TF_STATE_BUCKET": "",
+        "TF_STATE_ENDPOINT": "",
+        "SSH_KNOWN_HOSTS": "# keyscan\r\n203.0.113.10 ssh-ed25519 AAAAexample\r\n",
+    }
+    result = _run(script, env, tmp_path / "terraform")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert seen.read_text() == "ssh-ed25519 AAAAexample"
+
+
+def test_deploy_stops_with_a_clear_error_on_an_unusable_known_hosts(tmp_path: Path) -> None:
+    (tmp_path / "terraform").mkdir()
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(
+        RELEASE.parents[2] / "deploy" / "scripts" / "known_hosts_key.sh", tmp_path / "scripts"
+    )
+    env = {"RUNNER_TEMP": str(tmp_path), "TF_STATE_BUCKET": "", "SSH_KNOWN_HOSTS": "staging-host"}
+    script = _steps("deploy-staging")["Deploy staging with Terraform"]["run"]
+    result = _run(script, env, tmp_path / "terraform")
+    assert result.returncode == 1
+    assert "::error title=STAGING_SSH_KNOWN_HOSTS has no usable host key::" in result.stdout
+    assert "field counts [1]" in result.stderr
