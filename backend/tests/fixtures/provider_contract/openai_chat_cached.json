@@ -1,0 +1,19 @@
+{
+  "id": "chatcmpl-contract-cached",
+  "object": "chat.completion",
+  "created": 1764633602,
+  "model": "gpt-contract-1",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "length",
+      "message": {"role": "assistant", "content": "{\"answer\": \"partial", "refusal": null}
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 2048,
+    "completion_tokens": 64,
+    "total_tokens": 2112,
+    "prompt_tokens_details": {"cached_tokens": 1536}
+  }
+}
