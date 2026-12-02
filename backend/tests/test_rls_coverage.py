@@ -25,6 +25,7 @@ MIGRATIONS_0_9_0_PATHS = (
     MIGRATION_PATH.with_name("20261129_0002_mfa_and_login_policy.py"),
     MIGRATION_PATH.with_name("20261129_0003_billing_and_stage_limits.py"),
 )
+MIGRATION_1_1_0_PATH = MIGRATION_PATH.with_name("20261201_0001_org_provider_credentials.py")
 
 
 def _load_migration(path: Path = MIGRATION_PATH) -> ModuleType:
@@ -120,7 +121,10 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
     created = tuple(migration.STRICT_TABLES)
     assert created == rls.RLS_STRICT_TABLES_0_6_0[: len(created)]
     assert rls.RLS_STRICT_TABLES == (
-        rls.RLS_STRICT_TABLES_0_4_0 + rls.RLS_STRICT_TABLES_0_6_0 + rls.RLS_STRICT_TABLES_0_9_0
+        rls.RLS_STRICT_TABLES_0_4_0
+        + rls.RLS_STRICT_TABLES_0_6_0
+        + rls.RLS_STRICT_TABLES_0_9_0
+        + rls.RLS_STRICT_TABLES_1_1_0
     )
 
 
@@ -198,3 +202,10 @@ def test_builders_reject_unsafe_identifiers() -> None:
         rls.build_strict_policy_sql("documents; DROP TABLE users")
     with pytest.raises(ValueError):
         rls.build_lookup_policy_sql("Users")
+
+
+def test_1_1_0_migration_literal_matches_the_1_1_0_list() -> None:
+    migration = _load_migration(MIGRATION_1_1_0_PATH)
+    assert migration.revision == "20261201_0001"
+    assert migration.down_revision == "20261130_0002"
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_1_1_0

@@ -200,8 +200,17 @@ RLS_STRICT_TABLES_0_6_0: tuple[str, ...] = (
 # 0.9.0: migration 20261129_0003 created it.
 RLS_STRICT_TABLES_0_9_0: tuple[str, ...] = ("billing_invoices",)
 
+# 1.1.0: migration 20261201_0001 created them (organization-owned model provider keys).
+RLS_STRICT_TABLES_1_1_0: tuple[str, ...] = (
+    "org_provider_credentials",
+    "org_provider_credential_events",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
-    RLS_STRICT_TABLES_0_4_0 + RLS_STRICT_TABLES_0_6_0 + RLS_STRICT_TABLES_0_9_0
+    RLS_STRICT_TABLES_0_4_0
+    + RLS_STRICT_TABLES_0_6_0
+    + RLS_STRICT_TABLES_0_9_0
+    + RLS_STRICT_TABLES_1_1_0
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

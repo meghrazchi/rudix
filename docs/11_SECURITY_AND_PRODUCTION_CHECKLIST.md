@@ -394,7 +394,7 @@ Collaboration bot operations must also enforce:
 - The cite filter fails closed: chunks whose document cannot be found in the organization are
   dropped. WebSocket quota refusals send only `quota_type`, `retryable`, and `next_reset_at`, and
   are counted in `rudix_chat_quota_denied_total{transport}`.
-- PostgreSQL row-level security (`R04-08`) backs the application filters on the 87 tables
+- PostgreSQL row-level security (`R04-08`) backs the application filters on the 89 tables
   with `organization_id` other than the user-scoped identity tables (`users`,
   `organization_members`, `auth_refresh_sessions`), which keep RLS disabled. `RLS_ENFORCEMENT` is `off`, `soft` (default in staging and
   production), or `strict` (the default in development and test since `0.5.0`). It only

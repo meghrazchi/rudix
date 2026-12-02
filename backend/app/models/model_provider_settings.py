@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -13,6 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql import false as sa_false
 from sqlalchemy.sql import func
 
 from app.db.base import Base
@@ -58,6 +60,10 @@ class OrgModelProviderSettings(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     fallback_model: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # JSON array of model name strings that are explicitly disabled for this org
     disabled_models: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    # 1.1.0: when true, only the organization's own provider keys are used (no platform key)
+    own_keys_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa_false()
+    )
     # Monotonically increasing; bumped on every update
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     updated_by_id: Mapped[UUID | None] = mapped_column(

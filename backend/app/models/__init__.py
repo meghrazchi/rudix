@@ -96,6 +96,7 @@ from app.models.outbox import OutboxMessage
 from app.models.pipeline import PipelineEvent, PipelineRun
 from app.models.portability import WorkspacePortabilityJob
 from app.models.prompt_template import PromptTemplate, PromptTemplateVersion
+from app.models.provider_credential import OrgProviderCredential, OrgProviderCredentialEvent
 from app.models.quality_gate import QualityGate, QualityGateRun
 from app.models.query_analytics import KnowledgeGap
 from app.models.quotas import OrgQuotaChangeLog, OrgQuotaOverride, OrgQuotaPolicy, OrgQuotaUsage
@@ -191,6 +192,8 @@ __all__ = [
     "OrgModelProfileChangeLog",
     "OrgModelProviderChangeLog",
     "OrgModelProviderSettings",
+    "OrgProviderCredential",
+    "OrgProviderCredentialEvent",
     "OrgQuotaChangeLog",
     "OrgQuotaOverride",
     "OrgQuotaPolicy",

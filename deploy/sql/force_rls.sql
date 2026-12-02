@@ -78,6 +78,8 @@ ALTER TABLE org_model_profile_change_log FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_profiles FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_provider_change_log FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_provider_settings FORCE ROW LEVEL SECURITY;
+ALTER TABLE org_provider_credential_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE org_provider_credentials FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_quota_change_log FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_quota_override FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_quota_policy FORCE ROW LEVEL SECURITY;
