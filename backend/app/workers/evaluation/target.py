@@ -18,6 +18,7 @@ from uuid import UUID
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.core.metrics_workers import record_evaluation_question_in_flight
+from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationQuestionMetrics,
@@ -151,21 +152,24 @@ async def _evaluate_one(
         "index_version": index_version,
     }
     try:
-        computed = await facade()._evaluate_question_pipeline_async(
-            question_text=question.question,
-            expected_answer=question.expected_answer,
-            expected_document_id=question.expected_document_id,
-            expected_page_number=question.expected_page_number,
-            organization_id=ctx.owner_organization_id,
-            config=ctx.run_config,
-            llm_service=ctx.llm_service,
-            index_version=index_version,
-            prompt_template_content=ctx.prompt_template_content,
-            prompt_template_metadata=ctx.prompt_template_metadata,
-            resolved_profile=ctx.resolved_profile,
-            retrieval_service=retrieval_service,
-            offload_blocking=offload_blocking,
-        )
+        # R11-08: the run task is not bound to a tenant; a baseline target must embed and
+        # search with the organization's own index, as its chat queries do.
+        with tenant_context_scope(ctx.owner_organization_id):
+            computed = await facade()._evaluate_question_pipeline_async(
+                question_text=question.question,
+                expected_answer=question.expected_answer,
+                expected_document_id=question.expected_document_id,
+                expected_page_number=question.expected_page_number,
+                organization_id=ctx.owner_organization_id,
+                config=ctx.run_config,
+                llm_service=ctx.llm_service,
+                index_version=index_version,
+                prompt_template_content=ctx.prompt_template_content,
+                prompt_template_metadata=ctx.prompt_template_metadata,
+                resolved_profile=ctx.resolved_profile,
+                retrieval_service=retrieval_service,
+                offload_blocking=offload_blocking,
+            )
     except Exception as exc:
         computed = _failed_computation(ctx, question, exc, started)
         ok = False

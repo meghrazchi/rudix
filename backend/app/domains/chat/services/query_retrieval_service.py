@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.core.tracing_context import operation_span, tracing_active
+from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
 from app.domains.chat.services import query_index_target
 from app.domains.documents.services.qdrant_filters import build_organization_filter
@@ -247,12 +248,13 @@ class QueryRetrievalService:
             index_versions=index_versions,
         )
         client = qdrant_client or self._resolve_qdrant_client()
-        results = self._search_results(
-            qdrant_client=client,
-            query_vector=query_vector,
-            query_filter=query_filter,
-            limit=initial_top_k,
-        )
+        with tenant_context_scope(organization_id):
+            results = self._search_results(
+                qdrant_client=client,
+                query_vector=query_vector,
+                query_filter=query_filter,
+                limit=initial_top_k,
+            )
         return self._to_candidates(results, organization_id, document_ids)
 
     async def aretrieve_candidates(
@@ -277,6 +279,32 @@ class QueryRetrievalService:
         if document_ids is not None and len(document_ids) == 0:
             return []
 
+        # R11-08: the search collection follows the organization's own index.
+        with tenant_context_scope(organization_id):
+            candidates = await self._asearch(
+                query_vector=query_vector,
+                organization_id=organization_id,
+                document_ids=document_ids,
+                initial_top_k=initial_top_k,
+                index_version=index_version,
+                qdrant_client=qdrant_client,
+                index_versions=index_versions,
+            )
+        if settings.qdrant_store_parent_text:
+            return candidates
+        return await self.resolve_parent_texts(candidates, organization_id=organization_id)
+
+    async def _asearch(
+        self,
+        *,
+        query_vector: list[float],
+        organization_id: UUID,
+        document_ids: list[UUID] | None,
+        initial_top_k: int,
+        index_version: str | None,
+        qdrant_client: QdrantClientLike | None,
+        index_versions: Sequence[str] | None,
+    ) -> list[RetrievedCandidate]:
         await self.refresh_index_target()
         client = qdrant_client or self._resolve_async_path_client()
         # R08-10: one span per vector search; the collection name only, never the vector.
@@ -305,9 +333,7 @@ class QueryRetrievalService:
                     index_version=index_version,
                     index_versions=index_versions,
                 )
-        if settings.qdrant_store_parent_text:
-            return candidates
-        return await self.resolve_parent_texts(candidates, organization_id=organization_id)
+        return candidates
 
     async def _search_async(
         self,
@@ -463,21 +489,25 @@ class QueryRetrievalService:
         qdrant_client: QdrantClientLike | None = None,
         index_versions: Sequence[str] | None = None,
     ) -> QueryRetrievalResult:
-        query_vector, prompt_tokens = await self.embed_query(
-            question=question,
-            provider=provider,
-        )
-        candidates = await self.aretrieve_candidates(
-            query_vector=query_vector,
-            organization_id=organization_id,
-            document_ids=document_ids,
-            initial_top_k=initial_top_k,
-            index_version=index_version,
-            qdrant_client=qdrant_client,
-            index_versions=index_versions,
-        )
+        # R11-08: callers outside the chat pipeline (agent tools, MCP) may run without the
+        # tenant bound; the organization's own index and embedding model depend on it.
+        with tenant_context_scope(organization_id):
+            query_vector, prompt_tokens = await self.embed_query(
+                question=question,
+                provider=provider,
+            )
+            candidates = await self.aretrieve_candidates(
+                query_vector=query_vector,
+                organization_id=organization_id,
+                document_ids=document_ids,
+                initial_top_k=initial_top_k,
+                index_version=index_version,
+                qdrant_client=qdrant_client,
+                index_versions=index_versions,
+            )
+            embedding_model = self.embedding_model
         return QueryRetrievalResult(
-            embedding_model=self.embedding_model,
+            embedding_model=embedding_model,
             embedding_prompt_tokens=prompt_tokens,
             query_vector=query_vector,
             candidates=candidates,
