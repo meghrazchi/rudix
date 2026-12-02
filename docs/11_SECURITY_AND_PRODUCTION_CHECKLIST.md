@@ -195,6 +195,13 @@ WebSocket chat (`/chat/ws`):
   `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. Staging and production refuse to
   start when `org_provider_credentials` holds any row but the ring is empty (checked with the
   maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization). Only the API enforces this (workers do not); the check is skipped with a warning when the table is not migrated or the database is down, and a warning is logged when `DATABASE_MAINTENANCE_URL` is unset. Credentials are only revoked, never hard-deleted.
+- Model credential permissions (1.1.0, R11-03): `model_credentials:view` and
+  `model_credentials:manage` belong to the built-in `owner` role only. Custom roles (and their base
+  roles), API keys, and service accounts can never hold them: role create/update and credential
+  scope validation reject them, and custom-role resolution strips them. The
+  `require_owner_permission` dependency (`app/auth/owner_permissions.py`) checks both the
+  permission and the `owner` membership role and always refuses API-key and service-account
+  principals with `403`. Admin, developer, member, viewer, and billing_admin are denied.
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
   (deferred: operator, 1.0.0 tag)

@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models.permissions import OWNER_ONLY_PERMISSIONS
+
 VALID_SCOPES = frozenset(
     {
         "documents:read",
@@ -45,6 +47,8 @@ class CreateServiceAccountRequest(BaseModel):
     @field_validator("scopes")
     @classmethod
     def validate_scopes(cls, values: list[str]) -> list[str]:
+        if any(s in OWNER_ONLY_PERMISSIONS for s in values):
+            raise ValueError("owner-only permissions cannot be granted to credentials")
         unknown = [s for s in values if s not in VALID_SCOPES]
         if unknown:
             raise ValueError(f"unknown scopes: {unknown}")

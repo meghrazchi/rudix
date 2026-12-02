@@ -5,10 +5,16 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import OrganizationRole
-from app.models.permissions import PERMISSION_CATALOG, ROLE_PERMISSIONS
+from app.models.permissions import OWNER_ONLY_PERMISSIONS, PERMISSION_CATALOG, ROLE_PERMISSIONS
 
 _ALL_VALID_PERMISSIONS = {entry["permission"] for entry in PERMISSION_CATALOG}
 _ALL_ROLE_VALUES = {r.value for r in OrganizationRole}
+
+
+def _reject_owner_only(values: list[str]) -> None:
+    restricted = sorted(p for p in values if p in OWNER_ONLY_PERMISSIONS)
+    if restricted:
+        raise ValueError(f"permissions reserved for the owner role: {restricted}")
 
 
 class PermissionEntry(BaseModel):
@@ -76,6 +82,7 @@ class CreateCustomRoleRequest(BaseModel):
     @field_validator("permissions")
     @classmethod
     def validate_permissions(cls, values: list[str]) -> list[str]:
+        _reject_owner_only(values)
         unknown = [p for p in values if p not in _ALL_VALID_PERMISSIONS]
         if unknown:
             raise ValueError(f"unknown permissions: {unknown}")
@@ -114,6 +121,7 @@ class UpdateCustomRoleRequest(BaseModel):
     def validate_permissions(cls, values: list[str] | None) -> list[str] | None:
         if values is None:
             return None
+        _reject_owner_only(values)
         unknown = [p for p in values if p not in _ALL_VALID_PERMISSIONS]
         if unknown:
             raise ValueError(f"unknown permissions: {unknown}")

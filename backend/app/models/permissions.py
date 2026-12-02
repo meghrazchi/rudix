@@ -78,6 +78,20 @@ class PermissionType(StrEnum):
     graph_governance_configure = "graph:governance:configure"
     graph_audit_logs_view = "graph:audit_logs:view"
 
+    # Organization model credentials (owner-only, never delegable)
+    model_credentials_view = "model_credentials:view"
+    model_credentials_manage = "model_credentials:manage"
+
+
+# Permissions held by the built-in ``owner`` role alone. Custom roles, their base roles,
+# API keys, and service accounts can never carry them (R11-03).
+OWNER_ONLY_PERMISSIONS: frozenset[str] = frozenset(
+    {
+        PermissionType.model_credentials_view.value,
+        PermissionType.model_credentials_manage.value,
+    }
+)
+
 
 def __getattr__(name: str) -> Any:
     if name == "AuthorizationConflict":
@@ -328,6 +342,17 @@ PERMISSION_CATALOG: list[dict[str, str]] = [
         "category": "graph",
         "description": "View graph operation audit logs",
     },
+    # Model credentials (owner-only)
+    {
+        "permission": PermissionType.model_credentials_view,
+        "category": "model_credentials",
+        "description": "View organization model provider keys (metadata only, owner only)",
+    },
+    {
+        "permission": PermissionType.model_credentials_manage,
+        "category": "model_credentials",
+        "description": "Add, rotate, verify, and remove model provider keys (owner only)",
+    },
 ]
 
 
@@ -515,6 +540,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.graph_relations_manage,
             PermissionType.graph_governance_configure,
             PermissionType.graph_audit_logs_view,
+            PermissionType.model_credentials_view,
+            PermissionType.model_credentials_manage,
         }
     ),
 }

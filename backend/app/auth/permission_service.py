@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cache import NAMESPACE_PERMISSION_SET, OrgScope, get_or_load
 from app.core.config import settings
 from app.models.custom_role import CustomRole, CustomRolePermission
-from app.models.permissions import ROLE_PERMISSIONS
+from app.models.permissions import OWNER_ONLY_PERMISSIONS, ROLE_PERMISSIONS
 
 _PERMISSION_LIST_ADAPTER: TypeAdapter[list[str]] = TypeAdapter(list[str])
 
@@ -74,7 +74,8 @@ class PermissionService:
             base_perms = ROLE_PERMISSIONS.get(base_role)
             if base_perms:
                 permissions.update(base_perms)
-        return sorted(permissions)
+        # R11-03: a custom role (or its base role) never carries owner-only permissions.
+        return sorted(permissions - OWNER_ONLY_PERMISSIONS)
 
     def get_builtin_permissions(self, roles: list[str]) -> frozenset[str]:
         permissions: set[str] = set()
