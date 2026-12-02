@@ -1,7 +1,9 @@
 """Re-encrypt organization model credentials under the first key in the key ring (R11-01).
 
 Run after adding a new first entry to MODEL_CREDENTIAL_ENCRYPTION_KEYS (keep the old entries
-until this reports ``failed=0`` and ``pending=0``). Idempotent; reports counts only.
+until this reports ``failed=0`` and ``remaining=0``). Idempotent; reports counts only.
+Runs on the maintenance session (``DATABASE_MAINTENANCE_URL``, BYPASSRLS) so it sees every
+organization's rows.
 
 Usage (inside the API container):
     python scripts/rotate_model_credentials.py --batch-size 100
@@ -15,9 +17,9 @@ import importlib
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.db.session import SessionLocal
+from app.db.session import maintenance_session
 from app.shared.crypto.credential_cipher import CredentialCipher, CredentialEncryptionError
 from app.shared.crypto.rotation import RotationCounts, rotate_rows
 
@@ -42,7 +44,7 @@ def load_model() -> Any | None:
 async def run(
     args: argparse.Namespace,
     *,
-    session_factory: Callable[[], Any] = SessionLocal,
+    session_factory: Callable[[], Any] = maintenance_session,
     out: Callable[[str], None] = print,
 ) -> int:
     if args.batch_size < 1:
@@ -70,8 +72,19 @@ async def run(
             last_id = rows[-1].id
             totals.add(rotate_rows(rows, cipher))
             await session.commit()
-    out(f"rotated={totals.rotated} skipped={totals.skipped} failed={totals.failed}")
-    return 1 if totals.failed else 0
+        count_query = (
+            select(func.count()).select_from(model).where(model.encryption_key_id != cipher.key_id)
+        )
+        remaining = int((await session.execute(count_query)).scalar_one())
+    out(
+        f"rotated={totals.rotated} skipped={totals.skipped} failed={totals.failed} "
+        f"remaining={remaining}"
+    )
+    if remaining == 0 and not totals.failed:
+        out("All rows use the active key; older key entries can be dropped.")
+    else:
+        out("Keep older key entries until failed=0 and remaining=0.")
+    return 1 if totals.failed or remaining else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:

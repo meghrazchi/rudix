@@ -191,7 +191,8 @@ WebSocket chat (`/chat/ws`):
 - [ ] Model credentials (1.1.0): set `MODEL_CREDENTIAL_ENCRYPTION_KEYS` before any organization
   stores a provider key; keep it in the secret manager, never reuse `APP_AUTH_SECRET` (staging and
   production refuse to start if it does), and rotate with `scripts/rotate_model_credentials.py`.
-  Keep old entries until the script reports `failed=0`. The check that refuses startup when
+  Keep old entries until the script reports `failed=0 remaining=0`; it needs
+  `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. The check that refuses startup when
   stored credentials exist but the ring is empty is wired with the storage in R11-02.
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)

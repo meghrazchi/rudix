@@ -118,9 +118,13 @@ class CredentialCipher:
         except InvalidToken as exc:
             raise CredentialEncryptionError("connector credential could not be decrypted") from exc
 
-    def fingerprint(self, cleartext: str) -> str:
+    def fingerprint(self, cleartext: str, *, key_id: str | None = None) -> str:
+        """HMAC fingerprint; pass a row's ``key_id`` to compare against rows not yet rotated."""
+        key = self._keys.get(key_id if key_id is not None else self.key_id)
+        if key is None:
+            raise CredentialKeyUnavailableError(key_id)
         return hmac.new(
-            self._keys[self.key_id].fingerprint_key,
+            key.fingerprint_key,
             cleartext.encode("utf-8"),
             hashlib.sha256,
         ).hexdigest()

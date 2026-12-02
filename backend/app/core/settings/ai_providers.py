@@ -83,6 +83,8 @@ class AiProvidersSettings(BaseModel):
 
 def validate_model_credential_keys(settings: Settings) -> None:
     """Reject a malformed key ring, and in staging/production a ring reusing the auth secret."""
+    from cryptography.fernet import Fernet
+
     from app.core.settings.enums import Environment
     from app.shared.crypto.key_ring import parse_key_ring
 
@@ -97,6 +99,13 @@ def validate_model_credential_keys(settings: Settings) -> None:
         auth_secret = settings.app_auth_secret.get_secret_value()
         if any(secret == auth_secret for _, secret in entries):
             raise ValueError("MODEL_CREDENTIAL_ENCRYPTION_KEYS must not reuse APP_AUTH_SECRET")
+        for _, secret in entries:
+            try:
+                Fernet(secret.encode("ascii"))
+            except (ValueError, UnicodeEncodeError) as exc:
+                raise ValueError(
+                    "MODEL_CREDENTIAL_ENCRYPTION_KEYS entries must be valid Fernet keys"
+                ) from exc
 
 
 def validate_ai_providers(settings: Settings) -> None:

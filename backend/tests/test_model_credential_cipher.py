@@ -185,6 +185,7 @@ class _Base(DeclarativeBase):
 class _Model(_Base):
     __tablename__ = "fake_credentials"
     id: Mapped[int] = mapped_column(primary_key=True)
+    encryption_key_id: Mapped[str] = mapped_column()
 
 
 class _Result:
@@ -194,11 +195,15 @@ class _Result:
     def scalars(self) -> list[Any]:
         return self._rows
 
+    def scalar_one(self) -> int:
+        return len(self._rows)
+
 
 class _Session:
     def __init__(self, batches: list[list[Any]]) -> None:
         self.batches = batches
         self.commits = 0
+        self.remaining = 0
 
     async def __aenter__(self) -> _Session:
         return self
@@ -207,6 +212,8 @@ class _Session:
         return None
 
     async def execute(self, query: Any) -> _Result:
+        if "count(" in str(query):
+            return _Result([object()] * self.remaining)
         return _Result(self.batches.pop(0) if self.batches else [])
 
     async def commit(self) -> None:
@@ -270,7 +277,8 @@ async def test_script_rotates_in_batches_and_reports_counts_only(
         SimpleNamespace(batch_size=2), session_factory=lambda: session, out=out.append
     )
     assert code == 0 and session.commits == 2
-    assert out == ["rotated=3 skipped=0 failed=0"]
+    assert out[0] == "rotated=3 skipped=0 failed=0 remaining=0"
+    assert "can be dropped" in out[1]
 
 
 @pytest.mark.asyncio
@@ -284,7 +292,8 @@ async def test_script_exit_code_one_when_rows_fail(monkeypatch: pytest.MonkeyPat
     code = await module.run(
         SimpleNamespace(batch_size=5), session_factory=lambda: session, out=out.append
     )
-    assert code == 1 and out == ["rotated=0 skipped=0 failed=1"]
+    assert code == 1 and out[0] == "rotated=0 skipped=0 failed=1 remaining=0"
+    assert "Keep older" in out[1]
 
 
 def test_main_runs_script(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -295,3 +304,55 @@ def test_main_runs_script(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(module, "run", fake_run)
     assert module.main([]) == 0
+
+
+@pytest.mark.asyncio
+async def test_script_fails_when_rows_remain_on_old_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_script()
+    monkeypatch.setattr(settings, "model_credential_encryption_keys", SecretStr(f"k2:{K2}"))
+    monkeypatch.setattr(module, "load_model", lambda: _Model)
+    session = _Session([])
+    session.remaining = 2
+    out: list[str] = []
+    code = await module.run(
+        SimpleNamespace(batch_size=5), session_factory=lambda: session, out=out.append
+    )
+    assert code == 1 and out[0].endswith("remaining=2")
+
+
+def test_script_defaults_to_maintenance_session() -> None:
+    from app.db.session import maintenance_session
+
+    module = _load_script()
+    assert module.maintenance_session is maintenance_session
+    import inspect
+
+    default = inspect.signature(module.run).parameters["session_factory"].default
+    assert default is maintenance_session
+
+
+def test_fingerprint_with_row_key_id() -> None:
+    ring = CredentialCipher.from_key_ring([("k2", K2), ("k1", K1)])
+    old = CredentialCipher.from_key_ring([("k1", K1)])
+    assert ring.fingerprint("x", key_id="k1") == old.fingerprint("x")
+    assert ring.fingerprint("x") != ring.fingerprint("x", key_id="k1")
+    with pytest.raises(CredentialKeyUnavailableError):
+        ring.fingerprint("x", key_id="zz")
+
+
+def test_staging_rejects_non_fernet_ring_entry() -> None:
+    kwargs = valid_settings_kwargs()
+    with pytest.raises(ValidationError, match="valid Fernet"):
+        Settings(
+            _env_file=None,
+            **{**kwargs, **_STAGING, "model_credential_encryption_keys": "a:short-passphrase"},
+        )  # type: ignore[arg-type]
+    with pytest.raises(ValidationError, match="valid Fernet"):
+        Settings(
+            _env_file=None,
+            **{**kwargs, **_STAGING, "model_credential_encryption_keys": "a:pässword"},
+        )  # type: ignore[arg-type]
+    ok = Settings(
+        _env_file=None, **{**kwargs, **_STAGING, "model_credential_encryption_keys": f"a:{K1}"}
+    )  # type: ignore[arg-type]
+    assert ok.model_credential_encryption_keys is not None

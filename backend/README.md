@@ -396,7 +396,9 @@ Relevant settings:
   `key_id`); a missing key raises `CredentialKeyUnavailableError`. There is no fallback to
   `APP_AUTH_SECRET`. To rotate: prepend a new entry, deploy, run
   `python scripts/rotate_model_credentials.py --batch-size 100` (idempotent, prints counts only),
-  and drop the old entry once it reports `failed=0`.
+  and drop the old entry only once it reports `failed=0 remaining=0`. The script uses the
+  maintenance session (`DATABASE_MAINTENANCE_URL`, a BYPASSRLS role) to see every organization.
+  Staging and production require each entry to be a valid Fernet key.
 - `CONNECTOR_OAUTH_STATE_TTL_SECONDS`
 - `CONNECTOR_OAUTH_CLIENTS`
 - `FEATURE_ENABLE_CONNECTORS`
