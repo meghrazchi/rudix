@@ -50,10 +50,6 @@ class OrgIndexState:
     retired: tuple[GenerationTarget, ...] = ()
 
     @property
-    def has_own_index(self) -> bool:
-        return self.active is not None
-
-    @property
     def delete_collections(self) -> list[str]:
         """Every organization collection that may hold the organization's points."""
         targets = [*([self.active] if self.active else []), *self.retired]

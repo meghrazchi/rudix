@@ -57,10 +57,6 @@ class GenerationTarget:
     def is_legacy(self) -> bool:
         return self.generation_id is None
 
-    @property
-    def is_organization(self) -> bool:
-        return self.organization_id is not None
-
 
 @dataclass(frozen=True)
 class RegistrySnapshot:
