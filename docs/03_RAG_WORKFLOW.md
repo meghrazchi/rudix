@@ -536,6 +536,56 @@ is read. With the alias set, every Qdrant collection is a *generation* registere
 
 Operator steps: docs/27 "Reindex and alias swap".
 
+### Organization embedding generations (1.1.0, R11-08)
+
+Vectors from different embedding models cannot be mixed in one index, so the index identity
+is the embedding **provider, model, and vector size**. With
+`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` on, an organization's owner can move its documents to
+another provider and model (`PUT /admin/vector-index/embedding`, docs/07). Organizations that
+never do keep using the platform index above, unchanged.
+
+- **Identity and storage.** The choice is a row in `org_embedding_generations` (tenant table,
+  strict RLS) with provider, model, vector size (from `OPENAI_EMBEDDING_MODELS` or
+  `GEMINI_EMBEDDING_MODELS`), and collection `{QDRANT_COLLECTION}_org_{provider}_{model}_d{size}`.
+  Organizations with the same identity share that collection; every point carries
+  `organization_id` and `embedding_model`, and every read, write, and delete filters on the
+  organization. Anthropic has no embeddings and cannot be chosen.
+- **Switch.** The change creates a `building` generation and dispatches
+  `vector_index.org_build` on the reindex queue through the outbox (same transaction). A
+  running switch to another identity is marked `failed` (`superseded`); choosing the current
+  identity again cancels it. The job re-embeds the organization's indexed documents from
+  their PostgreSQL chunk rows (no re-extraction), reusing vectors already in the target, and
+  records each document in `org_embedding_generation_documents` with its
+  `document.embedding` usage event (`metadata.reason=org_embedding_reindex`). It resumes after
+  a kill without duplicates (deterministic point ids, one row per document).
+- **Mixed state.** Until the job is complete, queries embed with the **current** generation's
+  provider and model and search its collection (the platform index for a first switch);
+  the newly chosen model is never used for queries mid-migration. Ingestion keeps writing the
+  current index; a document ingested again during the build loses its row in the building
+  generation and is re-embedded by the job.
+- **Activation.** When no indexed document is missing, the generation becomes `active` and the
+  previous one `retired` (`retire_after = now + ORG_EMBEDDING_RETIRE_GRACE_SECONDS`). Queries,
+  ingestion, and deletes then follow the new generation. A query vector embedded just before
+  the switch is searched in the retired collection of its dimension. A first switch also
+  drops the organization from the platform index: its `vector_index_generation_documents`
+  rows are deleted, a building platform generation loses its points at once, and the platform
+  build, totals, and verify leave the organization out.
+- **Purge.** `vector_index.org_purge` (scheduled after the grace period, and run at the start
+  of every `org_build`) deletes the organization's points from retired collections not used
+  by its active or building generation (state `dropped`) and, after a first switch, from the
+  platform collections.
+- **Keys.** Embeddings follow the organization key rules (R11-07): the organization's key for
+  the generation's provider, else the platform key when allowed. An organization whose only
+  key is Anthropic uses the platform embedding key when `PLATFORM_KEY_FALLBACK_ENABLED` is on
+  and it has not chosen "own keys only"; otherwise it must add an OpenAI or Gemini key.
+  `GET /admin/vector-index/embedding` states which.
+- **Limits.** A document that finishes ingestion on the old index in the moment between the
+  job's last page and activation is not re-embedded; reprocess it (`documents.reindex`). The
+  per-process state cache (`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`) can serve the old generation
+  for that long after activation; the grace period covers it. Turning
+  `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` off after a switch sends the organization back to the
+  platform index, whose points were purged: reindex its documents first.
+
 ### Caches and shortcuts
 
 Since 0.5.0 (R05-05, R05-04) the query path reads less and waits less. Every cache below is

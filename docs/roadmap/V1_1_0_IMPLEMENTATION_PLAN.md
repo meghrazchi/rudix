@@ -196,6 +196,20 @@ Vectors from different embedding models cannot be mixed in one index.
   which.
 - Query-time embedding uses the generation's model, never the "current" setting mid-migration.
 - Tests: generation switch, mixed-state queries, missing-embedding-provider message.
+- As built: generations are per organization (`org_embedding_generations`,
+  `org_embedding_generation_documents`, migration `20261202_0001`, strict RLS), because the
+  R06-08 generations are global and serve every organization. An organization without a row
+  uses the platform index unchanged. Collections are shared per identity
+  (`{QDRANT_COLLECTION}_org_{provider}_{model}_d{size}`) and always filtered by organization.
+  The owner endpoints are `GET`/`PUT /admin/vector-index/embedding` (owner permissions from
+  R11-03, `404` while the flag is off); R11-11 renders them on the settings page. The re-embed
+  job is `vector_index.org_build` on the reindex queue (dispatched through the outbox); the
+  building generation is not dual-written by ingestion, instead a re-ingested document loses
+  its row and the job redoes it. OpenAI embedding dimensions come from the new
+  `OPENAI_EMBEDDING_MODELS` catalogue (settings, like Gemini's). A first switch removes the
+  organization from the platform index (rows, build walk, totals, verify), and its platform
+  points are purged after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. Reads gate on the env switch
+  only, so turning it off after a switch needs a reindex of that organization (docs/03).
 
 ### R11-09 — API and security controls
 

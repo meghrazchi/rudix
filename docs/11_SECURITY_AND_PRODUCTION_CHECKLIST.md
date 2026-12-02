@@ -205,6 +205,13 @@ WebSocket chat (`/chat/ws`):
   organization. Errors say only `provider_not_configured`; keys never enter prompts, tool results,
   logs, or alerts. Set `PLATFORM_KEY_FALLBACK_ENABLED=false` when organizations must never run
   on the platform keys.
+- Organization embedding generations (1.1.0, R11-08): only the owner can read or change the
+  organization's embedding provider and model (`/admin/vector-index/embedding`, `404` while
+  organization keys are off). `org_embedding_generations` and
+  `org_embedding_generation_documents` are strict-RLS tenant tables; collections shared by
+  organizations with the same embedding identity are always filtered by `organization_id`
+  (reads, writes, reuse lookups, deletes, purges). The re-embed job runs bound to the
+  organization. Responses never carry collection names or keys; errors are safe codes.
 - Model credential permissions (1.1.0, R11-03): `model_credentials:view` and
   `model_credentials:manage` belong to the built-in `owner` role only. Custom roles (and their base
   roles), API keys, and service accounts can never hold them: role create/update and credential

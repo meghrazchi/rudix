@@ -677,6 +677,15 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `provider.credential.touch_failed`, and `provider.factory.unscoped_call` (a model call with no
   organization; once per provider and process). No key, key fragment, or provider message is
   logged.
+- Organization embedding generations (1.1.0, R11-08): logs `vector_index.org.change_requested`
+  and `.change_unchanged` (organization, provider, model, generation),
+  `vector_index.org.build_progress` (documents done and total of the organization),
+  `vector_index.org.generation_activated` (`replaced_platform`), `vector_index.org.purged`
+  (collection count), and `vector_index.org.refresh_failed` (error type). Re-embed tokens are
+  `document.embedding` usage events with `metadata.reason=org_embedding_reindex` and
+  `embedding_provider`. A switch that stays `building` means `vector_index.org_build` is not
+  running on the reindex queue, or a document keeps failing its point count (transient
+  retries); check the task's failed-job rows.
 - Logs: `llm.breaker.transition` (provider, model, states), `llm.org_semaphore.rejected`,
   `llm.org_semaphore.unavailable`, `chat.ws.resume` (outcome, replayed count),
   `chat.ws.dropped_run` (outcome), and `chat.resume.buffer_failed` (error type). No question,

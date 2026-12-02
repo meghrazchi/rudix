@@ -3392,8 +3392,9 @@ reports the generic `error` status.
 ### GET /admin/vector-index/status
 
 Read-only status of the vector index generations (R06-08). Roles `owner` and `admin`
-(`403` for other roles), rate limit scope `admin`. Build, swap, and rollback are operator
-commands (`scripts/vector_index.py`); there is no write endpoint.
+(`403` for other roles), rate limit scope `admin`. Build, swap, and rollback of the platform
+index are operator commands (`scripts/vector_index.py`). An organization's own embedding
+generation (R11-08) is managed through `/admin/vector-index/embedding` below.
 
 ```json
 {
@@ -3423,6 +3424,74 @@ commands (`scripts/vector_index.py`); there is no write endpoint.
   documents the building generation holds. Other organisations' counts, collection names,
   and point counts are never returned (cross-tenant progress is the metric
   `rudix_reindex_progress`).
+
+### GET /admin/vector-index/embedding and PUT /admin/vector-index/embedding
+
+The organization's embedding provider and model (1.1.0, R11-08). Owner only
+(`model_credentials:view` for `GET`, `model_credentials:manage` for `PUT`; `403` for every
+other role, API keys, and service accounts), rate limit scope `admin`. Both return `404`
+(`not_found`) unless `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` is on and the F159 flag
+`org_model_credentials` is on for the organization. No key, key fragment, collection name, or
+other organization's data is ever returned.
+
+`GET` response:
+
+```json
+{
+  "current": {
+    "index": "platform",
+    "provider": "openai",
+    "model": "text-embedding-3-small",
+    "vector_size": 1536,
+    "generation": null,
+    "activated_at": null,
+    "key_source": "platform",
+    "available": true
+  },
+  "building": {
+    "generation": 1,
+    "provider": "gemini",
+    "model": "gemini-embedding-001",
+    "vector_size": 3072,
+    "documents_total": 120,
+    "documents_done": 45,
+    "started_at": "2026-12-02T10:00:00Z"
+  },
+  "providers": [
+    {"provider": "openai", "supports_embeddings": true, "available": true,
+     "key_source": "platform", "reason": null,
+     "models": [{"model": "text-embedding-3-small", "vector_size": 1536}]},
+    {"provider": "anthropic", "supports_embeddings": false, "available": true,
+     "key_source": "organization", "reason": null, "models": []},
+    {"provider": "gemini", "supports_embeddings": true, "available": true,
+     "key_source": "organization", "reason": null,
+     "models": [{"model": "gemini-embedding-001", "vector_size": 3072}]}
+  ],
+  "notice": "platform_embedding_key",
+  "message": "Anthropic does not provide embeddings. Documents are embedded with the platform key; add an OpenAI or Gemini key to use your own."
+}
+```
+
+- `current.index` is `platform` until the organization's first switch completes, then
+  `organization` with its `generation`. `key_source` is `organization` (its own key) or
+  `platform`; `available: false` means no key can embed its documents.
+- `notice`: `add_embedding_key` (no usable key: Anthropic has no embeddings, so add an OpenAI
+  or Gemini key or allow the platform key), `platform_embedding_key` (the organization has an
+  Anthropic key and embeddings use the platform key), or `null`.
+- `providers[].reason` is a safe code when unavailable (`no_credential`, `credential_invalid`,
+  `credential_unavailable`, `provider_not_allowed`).
+- `building.documents_*` count only the caller's organization.
+
+`PUT` body `{"provider": "gemini", "model": "gemini-embedding-001"}` (unknown fields `422`).
+Response `{"status": "building", "generation": 2, "provider": "gemini", "model": "...",
+"vector_size": 3072}`, or `status: "unchanged"` with `generation: null` when the choice is
+already the organization's index (a running switch to another model is then cancelled).
+Errors (`detail` is the code): `422` `embeddings_not_supported` (Anthropic),
+`provider_not_supported`, `model_not_in_catalogue` (not in `OPENAI_EMBEDDING_MODELS` or
+`GEMINI_EMBEDDING_MODELS`); `409` `embedding_provider_not_configured` (no organization or
+allowed platform key for the provider), `change_in_progress` (a concurrent switch). The
+re-embed job runs on the reindex queue; the current index serves queries until it completes
+(docs/03 "Organization embedding generations").
 
 ## Response schemas for formerly untyped routes (R07-05)
 

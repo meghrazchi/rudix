@@ -516,6 +516,17 @@ Rollback:
   are missing or stale in it (deletes do reach it): reindex them after a rollback
   (those indexed after the swap time).
 
+Organization embedding switches (1.1.0, R11-08). An owner's
+`PUT /admin/vector-index/embedding` queues `vector_index.org_build` (organization and
+generation ids) on `CELERY_QUEUE_DOCUMENTS_REINDEX`; it re-enqueues itself every
+`VECTOR_INDEX_BUILD_MAX_PAGES_PER_TASK` pages and, once no indexed document of the
+organization is missing, activates the generation and schedules `vector_index.org_purge`
+after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. A stuck switch: check the reindex workers and the
+failed-job rows of `vector_index.org_build` (a document whose point count never matches is
+retried as transient). Rerunning the task is safe (documents already recorded are skipped).
+The organization switch is independent of the platform alias above; organizations with
+their own active generation are not walked or counted by `vector_index.build`.
+
 Grace period and drop:
 
 - `python scripts/vector_index.py drop-retired` lists retired generations whose
