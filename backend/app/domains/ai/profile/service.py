@@ -39,7 +39,8 @@ from app.domains.ai.providers.errors import (
 )
 from app.models.model_profile import OrgModelProfile, OrgModelProfileChangeLog
 
-_CLOUD_PROVIDER_KEYS = frozenset({"openai"})
+# R11-07: every hosted provider is a cloud provider for F225 governance.
+_CLOUD_PROVIDER_KEYS = frozenset({"openai", "anthropic", "gemini"})
 
 # ---------------------------------------------------------------------------
 # Env-level defaults per task type
@@ -265,6 +266,24 @@ def _profile_to_resolved(profile: OrgModelProfile) -> ResolvedTaskProfile:
     )
 
 
+def check_provider_key_governance(provider: str, policy: ProviderSecurityPolicy) -> None:
+    """Raise ``ProviderNotAllowedError`` when the org policy blocks ``provider``: a cloud
+    provider under ``local_only_mode``, or a provider outside a non-empty allow list. The
+    provider resolver (R11-07) runs it before every resolution."""
+    if policy.local_only_mode and provider in _CLOUD_PROVIDER_KEYS:
+        raise ProviderNotAllowedError(
+            f"provider_not_allowed: provider '{provider}' is a cloud provider but "
+            "local_only_mode is enabled for this organisation."
+        )
+
+    if policy.allowed_provider_profiles and provider not in policy.allowed_provider_profiles:
+        allowed = ", ".join(sorted(policy.allowed_provider_profiles))
+        raise ProviderNotAllowedError(
+            f"provider_not_allowed: provider '{provider}' is not in the org's "
+            f"allowed provider list ({allowed})."
+        )
+
+
 def check_provider_governance(
     profile: ResolvedTaskProfile,
     policy: ProviderSecurityPolicy,
@@ -280,21 +299,7 @@ def check_provider_governance(
         CloudFallbackDisabledError: profile has a cloud fallback key but
             cloud_fallback_allowed=False.
     """
-    provider = profile.provider_type
-    is_cloud = provider in _CLOUD_PROVIDER_KEYS
-
-    if policy.local_only_mode and is_cloud:
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is a cloud provider but "
-            "local_only_mode is enabled for this organisation."
-        )
-
-    if policy.allowed_provider_profiles and provider not in policy.allowed_provider_profiles:
-        allowed = ", ".join(sorted(policy.allowed_provider_profiles))
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is not in the org's "
-            f"allowed provider list ({allowed})."
-        )
+    check_provider_key_governance(profile.provider_type, policy)
 
     fallback = profile.fallback_provider_key
     if fallback and not policy.cloud_fallback_allowed:
