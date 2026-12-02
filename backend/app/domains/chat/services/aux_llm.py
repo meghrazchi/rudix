@@ -3,8 +3,9 @@
 Query rewriting, conflict detection, grounded verification, and the answer refiner (and
 the reranker when no rerank model is configured) run on the organisation's resolved
 ``chat`` model profile when the pipeline passes one. Without a profile (callers outside
-the chat pipeline, such as evaluations) they keep the environment default provider and
-``OPENAI_LLM_MODEL``, as before.
+the chat pipeline, such as evaluations) they keep the environment default provider and its
+platform-default model (``default_chat_model_name``: ``ANTHROPIC_LLM_MODEL`` when
+``LLM_DEFAULT_PROVIDER=anthropic``, otherwise ``OPENAI_LLM_MODEL`` as before).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from decimal import Decimal
 
 from app.core.config import settings
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
+from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.ai.providers.protocols import ChatCompletionResponse
 
 
@@ -52,7 +54,7 @@ def resolve_aux_route(resolved_profile: ResolvedTaskProfile | None) -> AuxRoute:
             provider_key=resolved_profile.provider_type,
             model_name=resolved_profile.base_model,
         )
-    return AuxRoute(provider_key=None, model_name=settings.openai_llm_model)
+    return AuxRoute(provider_key=None, model_name=default_chat_model_name())
 
 
 def estimate_llm_cost(prompt_tokens: int, completion_tokens: int) -> Decimal:

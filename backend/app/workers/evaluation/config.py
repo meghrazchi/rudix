@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
+from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
@@ -177,7 +178,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
 
     raw_model_name = raw_config.get("model_name")
     if raw_model_name is None:
-        model_name = settings.openai_llm_model
+        model_name = default_chat_model_name()
     elif isinstance(raw_model_name, str) and raw_model_name.strip():
         model_name = raw_model_name.strip()
     else:

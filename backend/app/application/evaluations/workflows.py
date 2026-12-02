@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.admin.services.chunking_profile_service import ChunkingProfileService
+from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import RunEvaluationRequest, RunEvaluationResponse
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
@@ -142,7 +143,7 @@ async def trigger_evaluation_workflow(
         if payload.config.top_k is not None
         else settings.retrieval_final_top_k,
         "rerank": payload.config.rerank,
-        "model_name": payload.config.model_name or settings.openai_llm_model,
+        "model_name": payload.config.model_name or default_chat_model_name(),
         "selected_document_ids": selected_document_ids_as_strings,
         "metric_options": dict(payload.config.metric_options),
         "comparison_targets": normalized_comparison_targets,

@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.metrics import set_dependency_readiness
 from app.core.sentry import capture_sentry_test_event
 from app.db.session import check_database_health
+from app.domains.ai.providers.factory import default_chat_model_name
 from app.shared.schemas.common import HealthDependency, HealthMetadataValue, HealthResponse
 
 router = APIRouter(tags=["health"])
@@ -52,8 +53,9 @@ def _openai_configuration_health() -> HealthDependency:
     evaluations_enabled = settings.feature_enable_evaluations
     requires_openai = embeddings_enabled or llm_enabled or evaluations_enabled
 
+    llm_model = default_chat_model_name()
     missing_model = (embeddings_enabled and not settings.openai_embedding_model.strip()) or (
-        llm_enabled and not settings.openai_llm_model.strip()
+        llm_enabled and not llm_model.strip()
     )
 
     ok = (not requires_openai or key_set) and not missing_model
@@ -69,7 +71,7 @@ def _openai_configuration_health() -> HealthDependency:
         metadata={
             "api_key_set": key_set,
             "embedding_model": settings.openai_embedding_model if embeddings_enabled else None,
-            "llm_model": settings.openai_llm_model if llm_enabled else None,
+            "llm_model": llm_model if llm_enabled else None,
             "embeddings_enabled": embeddings_enabled,
             "llm_enabled": llm_enabled,
             "evaluations_enabled": evaluations_enabled,
