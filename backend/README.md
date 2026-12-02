@@ -391,6 +391,12 @@ Relevant settings:
 
 - `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`
 - `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY_ID`
+- `MODEL_CREDENTIAL_ENCRYPTION_KEYS` (1.1.0): key ring `key_id:fernet_key,...` for organization
+  model credentials. The first entry encrypts, all entries decrypt (selected by the stored
+  `key_id`); a missing key raises `CredentialKeyUnavailableError`. There is no fallback to
+  `APP_AUTH_SECRET`. To rotate: prepend a new entry, deploy, run
+  `python scripts/rotate_model_credentials.py --batch-size 100` (idempotent, prints counts only),
+  and drop the old entry once it reports `failed=0`.
 - `CONNECTOR_OAUTH_STATE_TTL_SECONDS`
 - `CONNECTOR_OAUTH_CLIENTS`
 - `FEATURE_ENABLE_CONNECTORS`

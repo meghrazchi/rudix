@@ -21,6 +21,9 @@ class AiProvidersSettings(BaseModel):
     llm_default_provider: str = Field(default="openai", min_length=1, max_length=64)
     embedding_default_provider: str = Field(default="openai", min_length=1, max_length=64)
     openai_api_key: SecretStr | None = None
+    # R11-01: comma-separated key_id:fernet_key. The first entry encrypts organization model
+    # credentials; every entry decrypts. Never falls back to app_auth_secret.
+    model_credential_encryption_keys: SecretStr | None = None
     openai_embedding_model: str = Field(
         default="text-embedding-3-small", min_length=3, max_length=128
     )
@@ -78,7 +81,26 @@ class AiProvidersSettings(BaseModel):
         return cleaned
 
 
+def validate_model_credential_keys(settings: Settings) -> None:
+    """Reject a malformed key ring, and in staging/production a ring reusing the auth secret."""
+    from app.core.settings.enums import Environment
+    from app.shared.crypto.key_ring import parse_key_ring
+
+    raw = settings.model_credential_encryption_keys
+    if raw is None:
+        return
+    try:
+        entries = parse_key_ring(raw.get_secret_value())
+    except ValueError as exc:
+        raise ValueError(f"MODEL_CREDENTIAL_ENCRYPTION_KEYS is invalid: {exc}") from exc
+    if settings.environment in {Environment.staging, Environment.production}:
+        auth_secret = settings.app_auth_secret.get_secret_value()
+        if any(secret == auth_secret for _, secret in entries):
+            raise ValueError("MODEL_CREDENTIAL_ENCRYPTION_KEYS must not reuse APP_AUTH_SECRET")
+
+
 def validate_ai_providers(settings: Settings) -> None:
+    validate_model_credential_keys(settings)
     needs_openai_for_llm = (
         settings.feature_enable_llm or settings.feature_enable_evaluations
     ) and settings.llm_default_provider == "openai"
