@@ -9,9 +9,14 @@ else it fails with a safe ``provider_not_configured`` error.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.settings.ai_providers import parse_model_catalog
+
+if TYPE_CHECKING:
+    from app.core.config import Settings
 
 # Largest embedding output the vector store accepts.
 _MAX_EMBEDDING_DIMENSION = 8192
@@ -34,6 +39,7 @@ class ModelCredentialsSettings(BaseModel):
     )
     # After an organization's new embedding generation becomes active, the previous one stays
     # readable this long (processes still holding the old target), then its points are purged.
+    # Must be at least VECTOR_INDEX_REGISTRY_CACHE_SECONDS, the per-process state cache TTL.
     org_embedding_retire_grace_seconds: int = Field(default=900, ge=0, le=7 * 86_400)
 
     @field_validator("openai_embedding_models")
@@ -48,3 +54,17 @@ def openai_embedding_dimensions(raw: str) -> dict[str, int]:
     return dict(
         parse_model_catalog(raw, value_name="dimension", max_value=_MAX_EMBEDDING_DIMENSION)
     )
+
+
+def validate_model_credentials(settings: Settings) -> None:
+    """Reject a retire grace period shorter than the per-process index state cache (R11-08).
+
+    A process can keep searching the previous generation (or the platform index) for up to
+    ``VECTOR_INDEX_REGISTRY_CACHE_SECONDS`` after a switch; purging its points sooner would
+    make those queries return not-found until the cache expires.
+    """
+    if settings.org_embedding_retire_grace_seconds < settings.vector_index_registry_cache_seconds:
+        raise ValueError(
+            "ORG_EMBEDDING_RETIRE_GRACE_SECONDS must be at least "
+            "VECTOR_INDEX_REGISTRY_CACHE_SECONDS"
+        )

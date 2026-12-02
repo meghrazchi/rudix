@@ -521,7 +521,9 @@ Organization embedding switches (1.1.0, R11-08). An owner's
 generation ids) on `CELERY_QUEUE_DOCUMENTS_REINDEX`; it re-enqueues itself every
 `VECTOR_INDEX_BUILD_MAX_PAGES_PER_TASK` pages and, once no indexed document of the
 organization is missing, activates the generation and schedules `vector_index.org_purge`
-after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. A stuck switch: check the reindex workers and the
+after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (it must be at least
+`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, or settings validation fails at startup: processes
+cache the organization's index state that long). A stuck switch: check the reindex workers and the
 failed-job rows of `vector_index.org_build` (a document whose point count never matches is
 retried as transient). When retries run out, or the error is permanent (for example the
 organization's key was revoked), the task logs `vector_index.org_build.failed`, marks the
