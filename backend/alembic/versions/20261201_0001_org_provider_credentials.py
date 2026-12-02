@@ -87,13 +87,9 @@ def _create_credentials() -> None:
         sa.Column(
             "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
-        sa.CheckConstraint(
-            f"provider IN ({PROVIDERS})", name="ck_org_provider_credentials_provider_allowed"
-        ),
-        sa.CheckConstraint(
-            f"status IN ({STATUSES})", name="ck_org_provider_credentials_status_allowed"
-        ),
-        sa.CheckConstraint("version >= 1", name="ck_org_provider_credentials_version_positive"),
+        sa.CheckConstraint(f"provider IN ({PROVIDERS})", name="provider_allowed"),
+        sa.CheckConstraint(f"status IN ({STATUSES})", name="status_allowed"),
+        sa.CheckConstraint("version >= 1", name="version_positive"),
     )
     op.create_index(
         "idx_org_provider_credentials_org_id", "org_provider_credentials", ["organization_id"]
@@ -133,7 +129,7 @@ def _create_events() -> None:
         ),
         sa.CheckConstraint(
             f"event_type IN ({EVENT_TYPES})",
-            name="ck_org_provider_credential_events_type_allowed",
+            name="type_allowed",
         ),
     )
     op.create_index(

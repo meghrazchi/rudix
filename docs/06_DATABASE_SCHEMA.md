@@ -3775,7 +3775,7 @@ RLS class: `strict`; organization column: yes.
   - `(credential_id) -> org_provider_credentials.id ON DELETE CASCADE`
   - `(organization_id) -> organizations.id ON DELETE CASCADE`
 - Check constraints:
-  - `ck_org_provider_credential_events_ck_org_provider_credential_events_type_allowed: event_type IN ('set', 'rotated', 'verified', 'verification_failed', 'revoked', 'marked_invalid')`
+  - `ck_org_provider_credential_events_type_allowed: event_type IN ('set', 'rotated', 'verified', 'verification_failed', 'revoked', 'marked_invalid')`
 - Indexes:
   - `idx_org_provider_credential_events_actor: (actor_user_id)`
   - `idx_org_provider_credential_events_credential: (credential_id, created_at)`
@@ -3813,9 +3813,9 @@ RLS class: `strict`; organization column: yes.
   - `(organization_id) -> organizations.id ON DELETE CASCADE`
   - `(updated_by_id) -> users.id ON DELETE SET NULL`
 - Check constraints:
-  - `ck_org_provider_credentials_ck_org_provider_credentials_provider_allowed: provider IN ('openai', 'anthropic', 'gemini')`
-  - `ck_org_provider_credentials_ck_org_provider_credentials_status_allowed: status IN ('active', 'invalid', 'revoked')`
-  - `ck_org_provider_credentials_ck_org_provider_credentials_version_positive: version >= 1`
+  - `ck_org_provider_credentials_provider_allowed: provider IN ('openai', 'anthropic', 'gemini')`
+  - `ck_org_provider_credentials_status_allowed: status IN ('active', 'invalid', 'revoked')`
+  - `ck_org_provider_credentials_version_positive: version >= 1`
 - Indexes:
   - `idx_org_provider_credentials_created_by: (created_by_id)`
   - `idx_org_provider_credentials_org_id: (organization_id)`

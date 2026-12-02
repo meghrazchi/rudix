@@ -194,7 +194,7 @@ WebSocket chat (`/chat/ws`):
   Keep old entries until the script reports `failed=0 remaining=0`; it needs
   `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. Staging and production refuse to
   start when `org_provider_credentials` holds any row but the ring is empty (checked with the
-  maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization).
+  maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization). Only the API enforces this (workers do not); the check is skipped with a warning when the table is not migrated or the database is down, and a warning is logged when `DATABASE_MAINTENANCE_URL` is unset. Credentials are only revoked, never hard-deleted.
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
   (deferred: operator, 1.0.0 tag)

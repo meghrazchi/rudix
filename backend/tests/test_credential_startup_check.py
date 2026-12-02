@@ -76,6 +76,34 @@ async def test_database_error_is_logged_and_skipped(
 
 
 @pytest.mark.asyncio
+async def test_missing_table_is_skipped_with_distinct_warning(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from sqlalchemy.exc import ProgrammingError
+
+    session = _use(monkeypatch, env=Environment.staging, ring=None, row=None)
+    session.execute = AsyncMock(side_effect=ProgrammingError("s", {}, Exception("x")))
+    with caplog.at_level("WARNING"):
+        await ensure_key_ring_for_stored_credentials()
+    assert any(r.message == "startup.credential_key_check_table_missing" for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_missing_maintenance_url_warns(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from app.core.config import settings
+
+    _use(monkeypatch, env=Environment.production, ring=None, row=None)
+    monkeypatch.setattr(settings, "database_maintenance_url", None)
+    with caplog.at_level("WARNING"):
+        await ensure_key_ring_for_stored_credentials()
+    assert any(
+        r.message == "startup.credential_key_check_no_maintenance_url" for r in caplog.records
+    )
+
+
+@pytest.mark.asyncio
 async def test_lifespan_hook_delegates(monkeypatch: pytest.MonkeyPatch) -> None:
     mock = AsyncMock()
     monkeypatch.setattr(startup_check, "ensure_key_ring_for_stored_credentials", mock)

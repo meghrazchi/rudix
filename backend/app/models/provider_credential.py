@@ -37,6 +37,9 @@ def _in_list(column: str, values: tuple[str, ...]) -> str:
 class OrgProviderCredential(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """An organization's own model-provider API key, encrypted at rest (1.1.0, R11-02).
 
+    Credentials are only ever revoked, never hard-deleted: events cascade with the row, so a
+    hard delete would erase history (only organization deletion may remove them).
+
     At most one non-revoked credential per organization and provider. ``encrypted_secret``
     must be deferred by list queries; the plaintext never leaves the cipher.
     """
@@ -56,13 +59,13 @@ class OrgProviderCredential(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint(
             _in_list("provider", PROVIDER_CREDENTIAL_PROVIDERS),
-            name="ck_org_provider_credentials_provider_allowed",
+            name="provider_allowed",
         ),
         CheckConstraint(
             _in_list("status", PROVIDER_CREDENTIAL_STATUSES),
-            name="ck_org_provider_credentials_status_allowed",
+            name="status_allowed",
         ),
-        CheckConstraint("version >= 1", name="ck_org_provider_credentials_version_positive"),
+        CheckConstraint("version >= 1", name="version_positive"),
     )
 
     organization_id: Mapped[UUID] = mapped_column(
@@ -94,7 +97,7 @@ class OrgProviderCredential(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class OrgProviderCredentialEvent(UUIDPrimaryKeyMixin, Base):
-    """Append-only credential history. Never holds secret material."""
+    """Credential history, append-only by convention (no DB trigger). Holds no secret material."""
 
     __tablename__ = "org_provider_credential_events"
     __table_args__ = (
@@ -103,7 +106,7 @@ class OrgProviderCredentialEvent(UUIDPrimaryKeyMixin, Base):
         Index("idx_org_provider_credential_events_credential", "credential_id", "created_at"),
         CheckConstraint(
             _in_list("event_type", PROVIDER_CREDENTIAL_EVENT_TYPES),
-            name="ck_org_provider_credential_events_type_allowed",
+            name="type_allowed",
         ),
     )
 
