@@ -37,7 +37,6 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.tenant_context import tenant_context_scope
 from app.domains.admin.schemas.governance import ProviderSecurityPolicy
-from app.domains.ai.profile.service import check_provider_key_governance
 from app.domains.ai.providers.context import CredentialSource, ProviderContext
 from app.domains.ai.providers.credential_alerts import owner_recipients, send_key_rejected_alerts
 from app.domains.ai.providers.errors import ProviderNotConfiguredError
@@ -96,6 +95,9 @@ class ResolvedRoute:
 
 def select_credential(state: OrgProviderResolutionState, provider: str) -> ResolvedCredential:
     """Apply governance and the resolution order to a loaded state (no I/O)."""
+    # Imported here: the profile service imports the providers package (import cycle).
+    from app.domains.ai.profile.service import check_provider_key_governance
+
     check_provider_key_governance(provider, state.provider_security)
     ref = state.credentials.get(provider)
     if ref is not None and ref.status == "active":
