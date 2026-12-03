@@ -120,7 +120,11 @@ def test_a_denied_tool_keeps_its_denial_after_recording() -> None:
     )
     record_executions(result, ChatExecutionFacts(retrieval_ran=True))
     search = next(r for r in result.tool_calls if r.tool_name == "document_search")
-    assert search.authorized is False and search.executed is False and search.fallback_used
+    # Orchestration is advisory: retrieval ran anyway, so the record says so and keeps the
+    # denial reason instead of claiming the capability did not run.
+    assert search.authorized is False and search.fallback_used
+    assert search.executed is True and search.succeeded is True
+    assert search.denial_reason == "org_policy_disabled"
 
 
 @pytest.mark.asyncio

@@ -636,13 +636,18 @@ Guardrails and policy on every step (1.3.0, R13-05):
   surface (`plan` and `tool_loop` runs, MCP tools and resources): `enabled = false` refuses
   the call with `tool_unavailable` ("Tool is disabled by organization policy."),
   `required_roles` and `approval_required` replace the tool's own, and the budget fields
-  replace its budget (calls per run, input and output bytes, timeout, retries). Before
+  replace its budget (calls per run, input and output bytes, timeout, retries), each capped
+  at its deployment ceiling (`AGENT_TOOL_MAX_CALLS_PER_RUN`, `AGENT_TOOL_MAX_INPUT_BYTES`,
+  `AGENT_TOOL_MAX_OUTPUT_BYTES`, `AGENT_TOOL_TIMEOUT_MS`, `AGENT_TOOL_MAX_RETRY_ATTEMPTS`):
+  an override can lower a budget, never raise it above the environment limit. Before
   1.3.0 the executor applied none of them; only `tool_loop` selection and chat read
   `enabled`. The override is read for the principal's organization, never the call's, so
   another organization's policy is never consulted (the call is refused as
   cross-organization). Overrides come from `AgentToolPolicyRepository.overrides_cached`
-  (namespace `chat_tool_policy`, invalidated on any override write). MCP adapters have no
-  request session and open one; if that lookup fails, the error is logged and the tool's own
+  (namespace `chat_tool_policy`, one entry per organization, invalidated on any override
+  write). MCP adapters have no request session and open one, bound to the calling
+  organization before the query (the table is under strict row-level security); if that
+  lookup fails, the error is logged and the tool's own
   specification applies (the same rule as the MCP trust guard; the tool handlers need the
   same database). `tool_loop` selection applies `required_roles` overrides too, so a tool the
   executor would refuse for the principal's role is not offered (`role`).
@@ -678,7 +683,8 @@ Guardrails and policy on every step (1.3.0, R13-05):
 - Approvals and side effects (`tool_loop_step.py`). A tool that requires approval (its own
   flag or an organization override) pauses the run in `waiting_approval` each time the model
   calls it: a model-chosen call never carries an approval ID, so an approval covers the one
-  call it was requested for. In worker mode, approving it resumes the run, and
+  call it was requested for. The executor refuses an approved approval whose
+  `request_payload.tool_name` names another tool (`authorization_failed`). In worker mode, approving it resumes the run, and
   `tool_loop_resume.py` runs that call (the waiting step's tool and stored arguments) on the
   same step row with the approval ID before the first model call; its result opens the new
   conversation. A rejected or expired approval at that point fails the run
@@ -697,8 +703,12 @@ Guardrails and policy on every step (1.3.0, R13-05):
   marks only what the pipeline ran (`document_search` when retrieval ran,
   `collection_search` when it ran in collection scope, `graph_search` attempted and
   succeeded unless graph context was unavailable, `citation_preview` when the answer has
-  citations); the other capabilities stay not executed. Chat questions do not run through
-  the `tool_loop` engine in 1.3.0.
+  citations); the other capabilities stay not executed. Orchestration is advisory in 1.3.0:
+  the pipeline runs retrieval and graph context whatever the decision, so `record_executions`
+  marks denied records too, keeping their denial reason. A denied `document_search` whose
+  retrieval ran shows `authorized = false` and `executed = true`, never a false "not run".
+  Gating the retrieval and graph stages on the decision is a planned follow-up. Chat
+  questions do not run through the `tool_loop` engine in 1.3.0.
 
 ## Observability, Audit, and Metrics (F106)
 

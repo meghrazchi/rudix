@@ -17,7 +17,9 @@ denies (``org_policy_disabled``), ``required_roles`` replaces the capability's r
 for an approval). Records no longer claim execution: ``orchestrate`` marks authorized tools
 as not yet executed, and ``record_executions`` sets ``executed`` and ``succeeded`` from what
 the chat pipeline actually ran (``ChatExecutionFacts``) before the trust metadata is built.
-Capabilities the pipeline never runs stay ``executed = false``.
+Capabilities the pipeline never runs stay ``executed = false``. Orchestration is advisory:
+the pipeline runs retrieval and graph context whatever the decision, so denied records are
+marked too (their denial reason stays) and never claim a capability did not run when it did.
 """
 
 from __future__ import annotations
@@ -364,8 +366,7 @@ def record_executions(
     if result is None:
         return None
     for record in result.tool_calls:
-        if record.authorized:
-            record.executed, record.succeeded = _execution(record.tool_name, facts)
+        record.executed, record.succeeded = _execution(record.tool_name, facts)
     return result
 
 
