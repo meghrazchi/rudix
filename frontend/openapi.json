@@ -34637,6 +34637,62 @@
         ],
         "title": "AuthSessionResponse"
       },
+      "BackfillProgress": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["running", "completed"],
+            "title": "Status"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_processed": {
+            "type": "integer",
+            "title": "Documents Processed"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "documents_total",
+          "documents_processed",
+          "batches",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "BackfillProgress",
+        "description": "Progress of the latest backfill job (counts and timestamps only)."
+      },
       "BackfillStartedResponse": {
         "properties": {
           "job_id": {
@@ -66275,6 +66331,16 @@
           "failures": {
             "type": "integer",
             "title": "Failures"
+          },
+          "backfill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackfillProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

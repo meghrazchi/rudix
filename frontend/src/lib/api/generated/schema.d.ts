@@ -10693,6 +10693,31 @@ export interface components {
             /** Mfa Enrolment Due At */
             mfa_enrolment_due_at?: string | null;
         };
+        /**
+         * BackfillProgress
+         * @description Progress of the latest backfill job (counts and timestamps only).
+         */
+        BackfillProgress: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed";
+            /** Documents Total */
+            documents_total: number;
+            /** Documents Processed */
+            documents_processed: number;
+            /** Batches */
+            batches: number;
+            /** Started At */
+            started_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
         /** BackfillStartedResponse */
         BackfillStartedResponse: {
             /** Job Id */
@@ -21601,6 +21626,7 @@ export interface components {
             documents: components["schemas"]["RelationSyncCounts"];
             /** Failures */
             failures: number;
+            backfill?: components["schemas"]["BackfillProgress"] | null;
         };
         /**
          * RelationSyncCounts
