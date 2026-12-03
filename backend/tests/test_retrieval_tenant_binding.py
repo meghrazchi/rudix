@@ -159,6 +159,7 @@ async def test_evaluation_questions_run_bound_to_the_run_organization(
         prompt_template_content=None,
         prompt_template_metadata=None,
         resolved_profile=None,
+        pipeline_principal=None,
     )
     target: Any = SimpleNamespace(
         label="baseline",
