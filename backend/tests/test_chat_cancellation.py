@@ -172,7 +172,7 @@ def _fake_ctx(
 
     sessions = SimpleNamespace(write=lambda: _Write())
     llm_service = SimpleNamespace(
-        _estimate_cost=lambda prompt_tokens, completion_tokens: (
+        _estimate_cost=lambda prompt_tokens, completion_tokens, **_: (
             Decimal(prompt_tokens + completion_tokens) / Decimal(1_000_000)
         )
     )

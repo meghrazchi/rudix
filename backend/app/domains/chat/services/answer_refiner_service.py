@@ -24,6 +24,7 @@ from time import perf_counter
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.chat.services.aux_llm import (
@@ -246,7 +247,8 @@ class AnswerRefinerService:
                 json_mode=True,
                 system_message=with_untrusted_rule(_REFINER_SYSTEM_MESSAGE, boundary),
             )
-            response = await provider.complete(request)
+            with llm_task("answer_refinement"):
+                response = await provider.complete(request)
             usage = usage_from_response(route, response)
             raw_text = response.content or ""
             parsed = _RefinerOutput.parse(raw_text)

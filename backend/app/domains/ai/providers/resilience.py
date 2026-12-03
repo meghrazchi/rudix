@@ -47,6 +47,12 @@ from app.core.metrics import (
     LLM_CACHED_PROMPT_TOKENS_TOTAL,
 )
 from app.core.tracing_context import operation_span
+from app.domains.ai.providers.call_tracing import (
+    call_organization,
+    prepare_call_tracing,
+    trace_chat_call,
+    usage_from_chunk,
+)
 from app.domains.ai.providers.context import PreparedCall
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
@@ -260,10 +266,38 @@ class ResilientChatProvider:
             },
         )
 
+    def _trace(
+        self,
+        prepared: PreparedCall,
+        breaker: CircuitBreaker,
+        organization_id: str | None,
+        started: float,
+        *,
+        model: str | None = None,
+        usage: dict[str, int] | None = None,
+        error: BaseException | None = None,
+    ) -> None:
+        """R11-10: one trace per call (``trace_llm_call``); metadata only."""
+        usage = usage or {}
+        trace_chat_call(
+            provider=self.provider_key,
+            model=model or breaker.model,
+            organization_id=organization_id,
+            credential_source=prepared.credential_source.value,
+            started=started,
+            input_tokens=usage.get("input", 0),
+            output_tokens=usage.get("output", 0),
+            cached_input_tokens=usage.get("cached", 0),
+            error=error,
+        )
+
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         prepared = await self._prepare(request)
         breaker = self._breaker(prepared.request, prepared.breaker_scope)
         probe = breaker.before_call()
+        organization_id = call_organization(prepared.organization_id)
+        await prepare_call_tracing(organization_id)
+        started = time.perf_counter()
         try:
             with self._span(breaker, current=True):
                 async with org_call_slot(self.provider_key):
@@ -271,9 +305,22 @@ class ResilientChatProvider:
         except BaseException as exc:
             breaker.record_error(exc, probe)
             await prepared.notify_error(exc)
+            self._trace(prepared, breaker, organization_id, started, error=exc)
             raise
         breaker.record_success(probe)
         _count_cached(self.provider_key, breaker.model, response.cached_prompt_tokens)
+        self._trace(
+            prepared,
+            breaker,
+            organization_id,
+            started,
+            model=response.model,
+            usage={
+                "input": response.prompt_tokens,
+                "output": response.completion_tokens,
+                "cached": response.cached_prompt_tokens,
+            },
+        )
         return response
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatCompletionChunk]:
@@ -281,6 +328,11 @@ class ResilientChatProvider:
         request = prepared.request
         breaker = self._breaker(request, prepared.breaker_scope)
         probe = breaker.before_call()
+        organization_id = call_organization(prepared.organization_id)
+        await prepare_call_tracing(organization_id)
+        started = time.perf_counter()
+        usage: dict[str, int] = {}
+        model: str | None = None
         finished = False
         try:
             # Not the current span: the generator yields across the consumer's tasks.
@@ -293,6 +345,18 @@ class ResilientChatProvider:
                             self.provider_key, breaker.model, response.cached_prompt_tokens
                         )
                         finished = True
+                        self._trace(
+                            prepared,
+                            breaker,
+                            organization_id,
+                            started,
+                            model=response.model,
+                            usage={
+                                "input": response.prompt_tokens,
+                                "output": response.completion_tokens,
+                                "cached": response.cached_prompt_tokens,
+                            },
+                        )
                         yield _single_chunk(response)
                         return
                     async with aclosing(stream_fn(request)) as chunks:
@@ -300,18 +364,35 @@ class ResilientChatProvider:
                             _count_cached(
                                 self.provider_key, breaker.model, chunk.cached_prompt_tokens
                             )
+                            usage_from_chunk(usage, chunk)
+                            model = chunk.model or model
                             yield chunk
                     finished = True
+                    self._trace(
+                        prepared, breaker, organization_id, started, model=model, usage=usage
+                    )
         except GeneratorExit:
             # The consumer closed the stream early: the call neither failed nor succeeded.
             if finished:
                 breaker.record_success(probe)
             else:
                 breaker.record_error(asyncio.CancelledError(), probe)
+                self._trace(
+                    prepared,
+                    breaker,
+                    organization_id,
+                    started,
+                    model=model,
+                    usage=usage,
+                    error=asyncio.CancelledError(),
+                )
             raise
         except BaseException as exc:
             breaker.record_error(exc, probe)
             await prepared.notify_error(exc)
+            self._trace(
+                prepared, breaker, organization_id, started, model=model, usage=usage, error=exc
+            )
             raise
         if finished:
             breaker.record_success(probe)

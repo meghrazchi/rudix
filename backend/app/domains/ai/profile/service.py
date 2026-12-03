@@ -266,6 +266,7 @@ def _profile_to_resolved(profile: OrgModelProfile) -> ResolvedTaskProfile:
         fallback_provider_key=profile.fallback_provider_key,
         source=ProfileSource.org_profile,
         version=profile.version,
+        cost_metadata=dict(profile.cost_metadata or {}),
     )
 
 

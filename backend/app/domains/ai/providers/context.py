@@ -46,6 +46,8 @@ class PreparedCall:
     # Set for organization keys: the breaker is per (organization, provider, model).
     breaker_scope: str | None = None
     on_error: ErrorHook | None = None
+    # R11-10: the organization the call is traced against (None: the tenant context).
+    organization_id: UUID | None = None
 
     async def notify_error(self, exc: BaseException) -> None:
         """Report ``exc`` to the hook; never raises (the caller re-raises ``exc``)."""

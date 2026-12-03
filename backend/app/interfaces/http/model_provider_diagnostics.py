@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.core.llm_call_context import llm_task
 from app.core.settings.ai_providers import default_embedding_model_name
 from app.db.session import get_db_session
 from app.domains.admin.audit_events import PROVIDER_TEST_CONNECTION
@@ -306,7 +307,8 @@ async def test_provider_connection(
                 max_tokens=1,
                 system_message="",
             )
-            await asyncio.wait_for(provider.complete(req), timeout=_PROBE_TIMEOUT_SECONDS)
+            with llm_task("diagnostics"):
+                await asyncio.wait_for(provider.complete(req), timeout=_PROBE_TIMEOUT_SECONDS)
             latency_ms = int((time.monotonic() - start) * 1000)
             response = TestProviderResponse(
                 provider_key="chat",
@@ -341,7 +343,8 @@ async def test_provider_connection(
             # R11-07: the request's tenant context routes the probe to the organization's key.
             provider = default_provider_factory.get_embedding_provider()
             req = EmbeddingRequest(texts=["test"], model=model_name)
-            await asyncio.wait_for(provider.embed(req), timeout=_PROBE_TIMEOUT_SECONDS)
+            with llm_task("diagnostics"):
+                await asyncio.wait_for(provider.embed(req), timeout=_PROBE_TIMEOUT_SECONDS)
             latency_ms = int((time.monotonic() - start) * 1000)
             response = TestProviderResponse(
                 provider_key="embeddings",

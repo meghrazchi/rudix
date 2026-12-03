@@ -26,6 +26,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app.core.llm_call_context import llm_task
 from app.core.logging import get_logger
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
@@ -296,17 +297,18 @@ class EntityExtractionService:
 
             for attempt in range(self._max_retries + 1):
                 try:
-                    response = await asyncio.wait_for(
-                        provider.complete(
-                            ChatCompletionRequest(
-                                system_message=with_untrusted_rule(_SYSTEM_PROMPT, boundary),
-                                prompt=prompt,
-                                temperature=0.0,
-                                json_mode=True,
-                            )
-                        ),
-                        timeout=self._timeout_seconds,
-                    )
+                    with llm_task("graph_extraction"):
+                        response = await asyncio.wait_for(
+                            provider.complete(
+                                ChatCompletionRequest(
+                                    system_message=with_untrusted_rule(_SYSTEM_PROMPT, boundary),
+                                    prompt=prompt,
+                                    temperature=0.0,
+                                    json_mode=True,
+                                )
+                            ),
+                            timeout=self._timeout_seconds,
+                        )
                     raw_response = response.content
                     break
                 except TimeoutError:

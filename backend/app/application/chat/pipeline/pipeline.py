@@ -41,6 +41,7 @@ from app.application.chat.pipeline.stages.rewrite import RewriteStage
 from app.application.chat.pipeline.stages.shortcut import ShortcutStage
 from app.application.chat.pipeline.stages.verify import VerifyStage
 from app.auth.models import AuthenticatedPrincipal
+from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.db.tenant_context import tenant_context_scope
 from app.domains.chat.schemas.chat import ChatQueryRequest
 
@@ -120,7 +121,12 @@ class ChatPipeline:
         )
         # R05-04: the optional-stage deadline starts with the run (off when 0).
         start_deadline(ctx)
-        with tenant_context_scope(organization_id):
+        # R11-10: model calls are traced for the user and collected for the usage row.
+        with (
+            tenant_context_scope(organization_id),
+            llm_task(user_id=user_id),
+            llm_usage_ledger(),
+        ):
             try:
                 return await self._runner.run(ctx)
             except asyncio.CancelledError:

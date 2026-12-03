@@ -23,6 +23,7 @@ from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
+from app.core.llm_call_context import credential_source_scope
 from app.core.logging import get_logger
 from app.db.tenant_context import get_current_tenant_id
 from app.domains.ai.providers.context import CredentialSource, PreparedCall, ProviderContext
@@ -144,14 +145,19 @@ class RoutedChatProvider(_RoutedBase):
 
     async def prepare_call(self, request: ChatCompletionRequest) -> PreparedCall:
         ctx, credential, state = await self._resolve()
+        organization_id = ctx.organization_id if ctx is not None else None
         if ctx is None or credential is None:
             return PreparedCall(
-                target=self._factory.platform_chat_provider(self.provider_key), request=request
+                target=self._factory.platform_chat_provider(self.provider_key),
+                request=request,
+                organization_id=organization_id,
             )
         request = apply_model_policy(state, request, self._model_name)
         if credential.source is CredentialSource.platform:
             return PreparedCall(
-                target=self._factory.platform_chat_provider(self.provider_key), request=request
+                target=self._factory.platform_chat_provider(self.provider_key),
+                request=request,
+                organization_id=organization_id,
             )
         clients, used = await self._factory.org_clients(ctx, credential)
         await self._factory.resolver.touch_last_used(ctx, used)
@@ -161,6 +167,7 @@ class RoutedChatProvider(_RoutedBase):
             credential_source=CredentialSource.organization,
             breaker_scope=str(ctx.organization_id),
             on_error=self._error_hook(ctx, used),
+            organization_id=organization_id,
         )
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
@@ -200,9 +207,11 @@ class RoutedEmbeddingProvider(_RoutedBase):
 
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         ctx, credential, _ = await self._resolve()
+        organization_id = ctx.organization_id if ctx is not None else None
         if ctx is None or credential is None or credential.source is CredentialSource.platform:
             platform = self._factory.platform_embedding_provider(self.provider_key)
-            result: EmbeddingResponse = await platform.embed(request)
+            with credential_source_scope(CredentialSource.platform.value, organization_id):
+                result: EmbeddingResponse = await platform.embed(request)
             return result
         clients, used = await self._factory.org_clients(ctx, credential)
         if clients.embedding is None:
@@ -215,7 +224,8 @@ class RoutedEmbeddingProvider(_RoutedBase):
             on_error=self._error_hook(ctx, used),
         )
         try:
-            response: EmbeddingResponse = await clients.embedding.embed(request)
+            with credential_source_scope(CredentialSource.organization.value, organization_id):
+                response: EmbeddingResponse = await clients.embedding.embed(request)
         except Exception as exc:
             await prepared.notify_error(exc)
             raise

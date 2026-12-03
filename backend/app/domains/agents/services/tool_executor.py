@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
+from app.core.llm_call_context import llm_task
 from app.core.logging import get_logger, log_agent_event
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.admin.services.audit_service import AuditLogService
@@ -124,9 +125,14 @@ class AgentToolExecutor:
                 started_at=started_at_dt,
             )
 
-            raw_output = await self._run_with_timeout(
-                handler=handler, call=call, principal=principal, timeout_ms=spec.budget.timeout_ms
-            )
+            # R11-10: model calls made by the tool are traced as agent tool calls.
+            with llm_task("agent_tool", user_id=principal.user_id):
+                raw_output = await self._run_with_timeout(
+                    handler=handler,
+                    call=call,
+                    principal=principal,
+                    timeout_ms=spec.budget.timeout_ms,
+                )
             safe_output = redact_tool_payload(spec, raw_output or {}, is_output=True)
             result = build_tool_success_result(
                 spec,

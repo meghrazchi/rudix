@@ -12,6 +12,7 @@ from openai import (
     RateLimitError,
 )
 
+from app.domains.ai.providers.call_tracing import traced_embedding
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
     ProviderInternalError,
@@ -55,6 +56,7 @@ class OpenAICompatibleEmbeddingProvider:
         self._client = client
         self._model_name = model_name
 
+    @traced_embedding("local")
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         model = request.model or self._model_name
         started = perf_counter()

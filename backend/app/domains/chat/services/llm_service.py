@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from time import perf_counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
+from app.domains.ai.pricing import estimate_cost
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
     ProviderQuotaExceededError,
@@ -125,6 +128,11 @@ class LLMService:
         self.retry_max_attempts = retry_max_attempts or settings.llm_retry_max_attempts
         self.retry_base_seconds = retry_base_seconds or settings.llm_retry_base_seconds
         self.retry_max_seconds = retry_max_seconds or settings.llm_retry_max_seconds
+        # R11-10: without explicit rates, costs come from the price catalogue (``pricing``).
+        self._explicit_rates = (
+            input_cost_per_million_tokens_usd is not None
+            or output_cost_per_million_tokens_usd is not None
+        )
         self.input_cost_per_million_tokens_usd = (
             input_cost_per_million_tokens_usd
             if input_cost_per_million_tokens_usd is not None
@@ -162,7 +170,25 @@ class LLMService:
         payload = json.loads(raw_text[start : end + 1])
         return ParsedLLMOutput.model_validate(payload)
 
-    def _estimate_cost(self, *, prompt_tokens: int, completion_tokens: int) -> Decimal:
+    def _estimate_cost(
+        self,
+        *,
+        prompt_tokens: int,
+        completion_tokens: int,
+        provider_key: str | None = None,
+        model: str | None = None,
+        cached_prompt_tokens: int = 0,
+        cost_metadata: Mapping[str, Any] | None = None,
+    ) -> Decimal:
+        if not self._explicit_rates:
+            return estimate_cost(
+                provider_key or settings.llm_default_provider,
+                model or self.model_name,
+                input_tokens=prompt_tokens,
+                output_tokens=completion_tokens,
+                cached_input_tokens=cached_prompt_tokens,
+                cost_metadata=cost_metadata,
+            )
         input_cost = (Decimal(prompt_tokens) / Decimal(1_000_000)) * Decimal(
             str(self.input_cost_per_million_tokens_usd)
         )
@@ -297,6 +323,7 @@ class LLMService:
         fallback_from: str | None = None,
         fallback_to: str | None = None,
         fallback_reason: str | None = None,
+        cost_metadata: Mapping[str, Any] | None = None,
     ) -> LLMAnswerResult:
         answer, not_found, citations = self._normalise_answer(parsed)
         return LLMAnswerResult(
@@ -310,6 +337,10 @@ class LLMService:
             approximate_cost_usd=self._estimate_cost(
                 prompt_tokens=response.prompt_tokens,
                 completion_tokens=response.completion_tokens,
+                provider_key=provider_key,
+                model=response.model,
+                cached_prompt_tokens=response.cached_prompt_tokens,
+                cost_metadata=cost_metadata,
             ),
             latency_ms=int((perf_counter() - started) * 1000),
             retry_count=retry_count,
@@ -359,6 +390,21 @@ class LLMService:
         )
 
     async def _answer(
+        self,
+        *,
+        prompt: str,
+        resolved_profile: ResolvedTaskProfile | None,
+        stream: AnswerStream | None = None,
+    ) -> LLMAnswerResult:
+        # R11-10: the calls are traced as this profile's task, costed at its rates.
+        task_type = resolved_profile.task_type.value if resolved_profile is not None else None
+        cost_metadata = resolved_profile.cost_metadata if resolved_profile is not None else None
+        with llm_task(task_type, cost_metadata=cost_metadata):
+            return await self._answer_in_task(
+                prompt=prompt, resolved_profile=resolved_profile, stream=stream
+            )
+
+    async def _answer_in_task(
         self,
         *,
         prompt: str,
@@ -457,4 +503,5 @@ class LLMService:
             retry_count=retry_count,
             started=started,
             provider_key=primary_provider_key,
+            cost_metadata=resolved_profile.cost_metadata if resolved_profile is not None else None,
         )

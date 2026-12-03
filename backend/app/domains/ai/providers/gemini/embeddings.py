@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from time import perf_counter
 from typing import Any, Protocol
 
+from app.domains.ai.providers.call_tracing import traced_embedding
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
     UnsupportedCapabilityError,
@@ -114,6 +115,7 @@ class GeminiEmbeddingProvider:
             vectors.append(_normalised(values))
         return vectors
 
+    @traced_embedding("gemini")
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         model = request.model or self._model_name
         dimension = self.dimension_for(model)

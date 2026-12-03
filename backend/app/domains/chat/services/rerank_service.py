@@ -10,6 +10,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
 from app.core.logging import get_logger
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.errors import (
@@ -287,7 +288,8 @@ class RerankService:
         )
 
         started = perf_counter()
-        response = await asyncio.wait_for(provider.complete(request), timeout=timeout_seconds)
+        with llm_task("rerank"):
+            response = await asyncio.wait_for(provider.complete(request), timeout=timeout_seconds)
         if usage_sink is not None:
             # Recorded before validation: a rejected batch still consumed tokens.
             usage_sink.append(

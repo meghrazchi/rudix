@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -148,6 +149,8 @@ class ResolvedTaskProfile(BaseModel):
     fallback_provider_key: str | None = None
     source: ProfileSource
     version: int
+    # R11-10: the profile's own token rates win over MODEL_PRICE_CATALOG (``pricing``).
+    cost_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class EffectiveModelPolicyResponse(BaseModel):

@@ -41,7 +41,11 @@ def record_generation_attempts(ctx: ChatContext) -> None:
             completion_tokens,
             cached_tokens=cached,
             cost_usd=llm_service._estimate_cost(
-                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                provider_key=attempt.provider_key or None,
+                model=attempt.model,
+                cached_prompt_tokens=cached,
             ),
             estimated=estimated,
         )

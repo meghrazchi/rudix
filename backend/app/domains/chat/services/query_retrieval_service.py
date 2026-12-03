@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
 from app.core.tracing_context import operation_span, tracing_active
 from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
@@ -196,7 +197,10 @@ class QueryRetrievalService:
         model = embedding_model or self.embedding_model
         expected_size = vector_size or self.vector_size
         embedding_provider = provider or self._provider_for_target()
-        response = await embedding_provider.embed(EmbeddingRequest(texts=[question], model=model))
+        with llm_task("query_embedding"):
+            response = await embedding_provider.embed(
+                EmbeddingRequest(texts=[question], model=model)
+            )
         if not response.vectors:
             raise RuntimeError("Embedding response did not include vectors")
 
