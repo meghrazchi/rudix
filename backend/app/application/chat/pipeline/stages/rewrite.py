@@ -43,7 +43,10 @@ class RewriteStage:
             profile_max_sub_queries = profile_cfg.query_rewriting_max_sub_queries
         # R12-07: simple questions skip rewriting; decomposition is capped by complexity.
         plan = await plan_rewrite(
-            ctx, profile_max_sub_queries, decomposition_enabled=profile_decomposition
+            ctx,
+            profile_max_sub_queries,
+            rewriting_enabled=profile_rewriting,
+            decomposition_enabled=profile_decomposition,
         )
         if plan.skip:
             return

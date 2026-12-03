@@ -235,6 +235,14 @@ async def test_simple_question_skips_rewrite(
     ]
     # The question text is never logged.
     assert "refund policy" not in caplog.text
+    # With rewriting off in the profile, the skip is recorded on decomposition.
+    sub_queries_only = _ctx()
+    assert await plan_rewrite(sub_queries_only, None, rewriting_enabled=False) == RewritePlan(
+        skip=True
+    )
+    assert [(d.stage, d.decision) for d in sub_queries_only.depth.decisions] == [
+        ("query_decomposition", "skipped")
+    ]
 
 
 @pytest.mark.asyncio
@@ -257,6 +265,21 @@ async def test_moderate_question_caps_and_complex_keeps_configured(
         max_sub_queries=2
     )
     assert [d.stage for d in no_decomposition.depth.decisions] == ["query_rewriting"]
+    # A profile with rewriting off records the decision on decomposition only.
+    sub_queries_only = _ctx("Refunds and returns")
+    assert await plan_rewrite(sub_queries_only, None, rewriting_enabled=False) == RewritePlan(
+        max_sub_queries=2
+    )
+    assert [(d.stage, d.decision, d.max_sub_queries) for d in sub_queries_only.depth.decisions] == [
+        ("query_decomposition", "capped", 2)
+    ]
+    uncapped = _ctx("Refunds and returns")
+    assert await plan_rewrite(uncapped, 2, rewriting_enabled=False) == RewritePlan(
+        max_sub_queries=2
+    )
+    assert [(d.stage, d.decision) for d in uncapped.depth.decisions] == [
+        ("query_decomposition", "ran")
+    ]
     complex_ = _ctx("Compare refunds versus returns")
     assert await plan_rewrite(complex_, None) == RewritePlan(max_sub_queries=4)
     assert [(d.reason, d.max_sub_queries) for d in complex_.depth.decisions] == [
@@ -343,7 +366,7 @@ async def test_conflict_decisions(adaptive: pytest.MonkeyPatch) -> None:
     quiet = _ctx()
     assert await conflict_detection_should_run(quiet, agree) is False
     assert quiet.steps == [
-        ("checking_conflicts", "skipped", "Sources agree on numbers, dates, and negations")
+        ("checking_conflicts", "skipped", "No disagreement found on numbers, dates, or negations")
     ]
     assert quiet.depth.decisions[0].reason == "no_source_disagreement"
 

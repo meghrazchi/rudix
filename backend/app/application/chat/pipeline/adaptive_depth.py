@@ -33,6 +33,7 @@ from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_stage_skipped
 from app.domains.chat.schemas.pipeline_depth import (
+    AdaptiveDecision,
     AdaptiveReason,
     AdaptiveStage,
     PipelineDepthRecord,
@@ -53,6 +54,12 @@ _SKIP_STEPS: dict[AdaptiveStage, tuple[str, str, str, str]] = {
         "rewrite",
         "Simple question: searched with your wording",
     ),
+    "query_decomposition": (
+        "rewriting_query",
+        "Refining your question",
+        "rewrite",
+        "Simple question: searched with your wording",
+    ),
     "grounded_verification": (
         "verifying_claims",
         "Checking claims against sources",
@@ -63,7 +70,7 @@ _SKIP_STEPS: dict[AdaptiveStage, tuple[str, str, str, str]] = {
         "checking_conflicts",
         "Comparing sources",
         "conflict",
-        "Sources agree on numbers, dates, and negations",
+        "No disagreement found on numbers, dates, or negations",
     ),
 }
 _SAMPLE_BUCKETS = 10_000
@@ -129,18 +136,24 @@ async def plan_rewrite(
     ctx: ChatContext,
     profile_max_sub_queries: int | None,
     *,
+    rewriting_enabled: bool = True,
     decomposition_enabled: bool = True,
 ) -> RewritePlan:
     """Rewrite plan for a run the stage gate allows to rewrite.
 
     ``decomposition_enabled=False`` (the RAG profile turned decomposition off) records no
-    ``capped`` decision, since there is nothing to limit.
+    ``capped`` decision, since there is nothing to limit. ``rewriting_enabled=False`` with
+    decomposition on (the profile allows sub-queries only) records the decision on
+    ``query_decomposition`` alone, so the trust panel never reports a rewrite the service
+    discards.
     """
     if not settings.chat_adaptive_rewrite_enabled:
         return RewritePlan()
     complexity = question_complexity(ctx)
+    decomposition_only = decomposition_enabled and not rewriting_enabled
     if complexity.level == "simple":
-        await _skip(ctx, "query_rewriting", "simple_question")
+        stage: AdaptiveStage = "query_decomposition" if decomposition_only else "query_rewriting"
+        await _skip(ctx, stage, "simple_question")
         return RewritePlan(skip=True)
     configured = profile_max_sub_queries or settings.query_rewriting_max_sub_queries
     cap = max_sub_queries_for(
@@ -151,6 +164,10 @@ async def plan_rewrite(
     reason: AdaptiveReason = (
         "moderate_question" if complexity.level == "moderate" else "complex_question"
     )
+    if decomposition_only:
+        decision: AdaptiveDecision = "capped" if cap < configured else "ran"
+        ctx.depth.add("query_decomposition", decision, reason, max_sub_queries=cap)
+        return RewritePlan(max_sub_queries=cap)
     ctx.depth.add("query_rewriting", "ran", reason, max_sub_queries=cap)
     if decomposition_enabled and cap < configured:
         ctx.depth.add("query_decomposition", "capped", reason, max_sub_queries=cap)

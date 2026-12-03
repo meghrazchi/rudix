@@ -995,7 +995,9 @@ new defaults.
   allows rewriting only); a complex one keeps the configured maximum (profile, else
   `QUERY_REWRITING_MAX_SUB_QUERIES`). A follow-up is never simple. German capitalises every
   noun, so German questions reach the entity signal sooner (they are rewritten more often,
-  never less).
+  never less). When the RAG profile turns rewriting off but keeps decomposition, the decision
+  is recorded on `query_decomposition` only (`skipped`, `capped`, or `ran`), so the trust
+  panel never reports a rewrite that the service discards.
 - **Grounded verification** (`CHAT_ADAPTIVE_VERIFIER_ENABLED`): runs in strict mode (never
   skipped), when the AI response policy sets a verification mode, for planner high-risk
   questions, when the answer's confidence is below
