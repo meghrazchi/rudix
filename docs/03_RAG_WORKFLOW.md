@@ -1020,8 +1020,10 @@ counts in `rudix_chat_stage_skipped_total{stage,reason}` (stages `rewrite`, `ver
 logged as `query.adaptive_depth.skipped` with names and reasons only. Trust metadata gains
 `pipeline_depth` (null when every switch is off): the complexity level and signals, and one
 `{stage, decision, reason, max_sub_queries, signals}` entry per decision (`ran`, `skipped`,
-or `capped`). The trust panel shows it as "Checks for this question". No question or
-document text is recorded.
+or `capped`). `ran` means adaptive depth let the stage run; an already used-up stage budget
+can still skip it, and that skip is reported in `stage_degradations`. No `capped` decision is
+recorded when the RAG profile turned decomposition off. The trust panel shows it as "Checks
+for this question". No question or document text is recorded.
 
 ## Citation requirements
 

@@ -15,7 +15,9 @@ enabled actually run:
   disagree on a cheap signal (numbers, dates, negation); skipped otherwise.
 
 These checks run only after the stage gate allowed the stage, so they can only remove model
-calls, never add one or override a plan exclusion. Every decision is recorded in trust
+calls, never add one or override a plan exclusion. A ``ran`` decision means adaptive depth let
+the stage run; a stage budget that is already used up can still skip it afterwards, and that
+skip is reported in ``stage_degradations``, not here. Every decision is recorded in trust
 metadata (``pipeline_depth``); every skip also emits a ``skipped`` activity step, counts in
 ``rudix_chat_stage_skipped_total``, and is logged with names and reasons only.
 """
@@ -123,8 +125,17 @@ async def _skip(
     await ctx.emit_step(step_key, label, "skipped", detail=detail)
 
 
-async def plan_rewrite(ctx: ChatContext, profile_max_sub_queries: int | None) -> RewritePlan:
-    """Rewrite plan for a run the stage gate allows to rewrite."""
+async def plan_rewrite(
+    ctx: ChatContext,
+    profile_max_sub_queries: int | None,
+    *,
+    decomposition_enabled: bool = True,
+) -> RewritePlan:
+    """Rewrite plan for a run the stage gate allows to rewrite.
+
+    ``decomposition_enabled=False`` (the RAG profile turned decomposition off) records no
+    ``capped`` decision, since there is nothing to limit.
+    """
     if not settings.chat_adaptive_rewrite_enabled:
         return RewritePlan()
     complexity = question_complexity(ctx)
@@ -141,7 +152,7 @@ async def plan_rewrite(ctx: ChatContext, profile_max_sub_queries: int | None) ->
         "moderate_question" if complexity.level == "moderate" else "complex_question"
     )
     ctx.depth.add("query_rewriting", "ran", reason, max_sub_queries=cap)
-    if cap < configured:
+    if decomposition_enabled and cap < configured:
         ctx.depth.add("query_decomposition", "capped", reason, max_sub_queries=cap)
     return RewritePlan(max_sub_queries=cap)
 

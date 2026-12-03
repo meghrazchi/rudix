@@ -34,6 +34,7 @@ from test_chat_query_api import chat_query_client  # noqa: F401  (pytest fixture
 
 from app.core.config import settings
 from app.models.enums import OrganizationRole
+from app.models.rag_profile import RagProfile
 
 MEMBER = OrganizationRole.member
 MODERATE_QUESTION = "How much leave do employees and contractors get?"
@@ -56,6 +57,21 @@ async def _rewrite_moderate(db: AsyncSession, mp: pytest.MonkeyPatch, world: Gol
     mp.setattr(settings, "chat_adaptive_rewrite_enabled", True)
     await seed_documents(db, world, _two_docs())
     world.payload["question"] = MODERATE_QUESTION
+
+
+async def _rewrite_profile(db: AsyncSession, mp: pytest.MonkeyPatch, world: GoldenWorld) -> None:
+    # The org RAG profile turns decomposition off: the moderate question still rewrites,
+    # and no capped decision is recorded because there is nothing to decompose.
+    await _rewrite_moderate(db, mp, world)
+    profile = RagProfile(
+        organization_id=world.organization.id,
+        name="Golden adaptive",
+        is_default=True,
+        config={"query_decomposition_enabled": False, "query_rewriting_max_sub_queries": 3},
+    )
+    db.add(profile)
+    await db.commit()
+    world.label(profile.id, "rag_profile")
 
 
 def _verifier(mp: pytest.MonkeyPatch, threshold: float) -> None:
@@ -91,6 +107,12 @@ SCENARIOS: dict[str, ScenarioSpec] = {
     "adaptive_rewrite_simple": (_rewrite_simple, MEMBER, {"rewrite": _decompose}, frozenset()),
     "adaptive_rewrite_moderate": (
         _rewrite_moderate,
+        MEMBER,
+        {"rewrite": _decompose},
+        frozenset(),
+    ),
+    "adaptive_rewrite_profile": (
+        _rewrite_profile,
         MEMBER,
         {"rewrite": _decompose},
         frozenset(),

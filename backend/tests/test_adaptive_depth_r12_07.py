@@ -251,6 +251,12 @@ async def test_moderate_question_caps_and_complex_keeps_configured(
     profile_capped = _ctx("Refunds and returns")
     assert await plan_rewrite(profile_capped, 1) == RewritePlan(max_sub_queries=1)
     assert [d.decision for d in profile_capped.depth.decisions] == ["ran"]
+    # A profile with decomposition off has nothing to cap, so no capped record.
+    no_decomposition = _ctx("Refunds and returns")
+    assert await plan_rewrite(no_decomposition, None, decomposition_enabled=False) == RewritePlan(
+        max_sub_queries=2
+    )
+    assert [d.stage for d in no_decomposition.depth.decisions] == ["query_rewriting"]
     complex_ = _ctx("Compare refunds versus returns")
     assert await plan_rewrite(complex_, None) == RewritePlan(max_sub_queries=4)
     assert [(d.reason, d.max_sub_queries) for d in complex_.depth.decisions] == [
