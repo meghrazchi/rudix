@@ -38,6 +38,11 @@ class FeaturesSettings(BaseModel):
     agent_run_max_cost_usd: Decimal = Field(
         default=Decimal("1.00"), ge=Decimal("0"), le=Decimal("1000000")
     )
+    # R13-02: token budget of one tool's serialized specification (name, model description,
+    # input schema) in the ``tool_loop`` static prefix; a tool over it is not offered.
+    agent_tool_spec_max_tokens: int = Field(default=250, ge=50, le=4000)
+    # R13-02: estimated tokens of chunk text one ``read_chunks`` call returns.
+    agent_read_chunks_max_tokens: int = Field(default=2000, ge=100, le=20000)
     # F220: Model profiles and provider policy
     # feature_enable_local_llm_profiles — show local provider in admin model profile UI/API.
     # feature_enable_local_embedding_profiles — same for embedding task profiles.

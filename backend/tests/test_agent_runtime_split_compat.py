@@ -77,8 +77,12 @@ DEFAULT_TOOL_SURFACES = [
     ("documents.reindex", ("api",), "side_effect"),
     ("evaluations.run", ("api",), "side_effect"),
     ("get_document_detail", ("api", "mcp"), "read_only"),
+    # R13-02: compact navigation tools for ``tool_loop`` runs, API only.
+    ("get_document_outline", ("api",), "read_only"),
     ("list_document_chunks", ("api", "mcp"), "read_only"),
+    ("list_documents", ("api",), "read_only"),
     ("pipeline.runs.get", ("api", "mcp"), "read_only"),
+    ("read_chunks", ("api",), "read_only"),
     ("search_documents", ("api", "mcp"), "read_only"),
     ("summarize_document", ("api", "mcp"), "read_only"),
 ]

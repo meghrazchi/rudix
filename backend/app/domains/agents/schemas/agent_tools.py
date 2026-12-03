@@ -76,6 +76,17 @@ class ToolSpec(BaseModel):
     surfaces: list[ToolSurface] = Field(default_factory=lambda: [ToolSurface.api], max_length=2)
     budget: ToolBudget = Field(default_factory=ToolBudget)
     redaction: ToolRedactionPolicy = Field(default_factory=ToolRedactionPolicy)
+    # R13-02: the one-sentence text sent to the model in a ``tool_loop`` run (part of the
+    # cached static prefix); ``description`` stays the long text for documentation and MCP.
+    model_description: str | None = Field(default=None, min_length=8, max_length=240)
+    # R13-02: JSON Schema of the compact result (IDs, titles, summaries, scores first); the
+    # contract later result shaping and history compaction keep to.
+    result_summary_schema: dict[str, Any] | None = None
+
+    @property
+    def text_for_model(self) -> str:
+        """The description a model sees: ``model_description``, else ``description``."""
+        return self.model_description or self.description
 
     @field_validator("required_roles")
     @classmethod

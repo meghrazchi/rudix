@@ -13,6 +13,10 @@ from app.domains.agents.schemas import (
     ToolSpec,
     ToolSurface,
 )
+from app.domains.agents.services.tool_model_texts import (
+    MODEL_DESCRIPTIONS,
+    RESULT_SUMMARY_SCHEMAS,
+)
 from app.models.enums import OrganizationRole
 
 ToolHandler = Callable[
@@ -102,7 +106,7 @@ def build_default_tool_specs(
         output_keys=["authorization", "token", "password", "content", "text", "answer"],
     )
 
-    return (
+    specs = (
         ToolSpec(
             name="documents.list",
             description="List accessible documents for the active organization context.",
@@ -246,4 +250,59 @@ def build_default_tool_specs(
             budget=write_budget,
             redaction=default_redaction,
         ),
+        # R13-02: compact read-only navigation tools for ``tool_loop`` runs. API only: the
+        # MCP surface keeps its tool set (``ToolSpec.surfaces``).
+        ToolSpec(
+            name="list_documents",
+            description=(
+                "List accessible documents page by page with compact rows (ID, filename, "
+                "file type, status, page count) and paging fields."
+            ),
+            capability="documents.read",
+            effect_policy=ToolEffectPolicy.read_only,
+            required_roles=[role.value for role in OrganizationRole],
+            surfaces=[ToolSurface.api],
+            budget=read_budget,
+            redaction=default_redaction,
+        ),
+        ToolSpec(
+            name="get_document_outline",
+            description=(
+                "Outline one accessible document: its sections (or pages) in order with page "
+                "ranges, chunk counts, and the first chunk ID of each, without chunk text."
+            ),
+            capability="documents.chunks.read",
+            effect_policy=ToolEffectPolicy.read_only,
+            required_roles=[role.value for role in OrganizationRole],
+            surfaces=[ToolSurface.api],
+            budget=read_budget,
+            redaction=default_redaction,
+        ),
+        ToolSpec(
+            name="read_chunks",
+            description=(
+                "Read the text of accessible indexed chunks by chunk ID, capped per call by "
+                "AGENT_READ_CHUNKS_MAX_TOKENS; unknown or inaccessible IDs are listed as "
+                "unavailable."
+            ),
+            capability="documents.chunks.read",
+            effect_policy=ToolEffectPolicy.read_only,
+            required_roles=[role.value for role in OrganizationRole],
+            surfaces=[ToolSurface.api],
+            budget=read_budget,
+            redaction=default_redaction,
+        ),
+    )
+    return tuple(_with_model_texts(spec) for spec in specs)
+
+
+def _with_model_texts(spec: ToolSpec) -> ToolSpec:
+    """The spec with its model description and result summary schema (R13-02)."""
+    if spec.name not in MODEL_DESCRIPTIONS:
+        return spec
+    return spec.model_copy(
+        update={
+            "model_description": MODEL_DESCRIPTIONS[spec.name],
+            "result_summary_schema": RESULT_SUMMARY_SCHEMAS[spec.name],
+        }
     )
