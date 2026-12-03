@@ -2,6 +2,12 @@
 //! instance for the language set it last used, so the traineddata is loaded once per thread
 //! and language set instead of once per page. Pages are handed over as raw grey pixels
 //! (`TessBaseAPISetImage`, bounds-checked by the bindings).
+//!
+//! A reused instance must not carry state from one page (or tenant) to the next: the
+//! bindings offer no `ClearAdaptiveClassifier`, so the legacy adaptive classifier (learning
+//! and matching) and the document dictionary are switched off when the instance is created
+//! ([`ISOLATION_VARIABLES`]). The Python path starts a fresh instance per page, where neither
+//! holds anything yet; with the default LSTM engine the switches change no output.
 
 use std::cell::RefCell;
 use std::ffi::CString;
@@ -16,6 +22,14 @@ use crate::{PageImage, Recognition, RecognizeError, Recognizer};
 /// detection (`PSM_AUTO`, the `tesseract` command's default). With it the R15-04 parity run
 /// matches the Python goldens (see `docs/roadmap/V1_5_0_OCR_PARITY.md`).
 pub const PAGE_SEGMENTATION_MODE: &str = "3";
+
+/// Variables that keep a reused instance stateless across pages: no adaptive learning or
+/// matching, no document dictionary.
+pub const ISOLATION_VARIABLES: [(Variable, &str); 3] = [
+    (Variable::ClassifyEnableLearning, "0"),
+    (Variable::ClassifyEnableAdaptiveMatcher, "0"),
+    (Variable::TesseditEnableDocDict, "0"),
+];
 
 /// Recognizes with Tesseract and the installed traineddata.
 #[derive(Clone, Default)]
@@ -68,11 +82,16 @@ impl TesseractRecognizer {
         }
         let mut tesseract =
             TessApi::new(self.data_path.as_deref(), languages).map_err(|_| RecognizeError)?;
-        let mode = CString::new(PAGE_SEGMENTATION_MODE).map_err(|_| RecognizeError)?;
-        tesseract
-            .raw
-            .set_variable(Variable::TesseditPagesegMode.as_cstr(), &mode)
-            .map_err(|_| RecognizeError)?;
+        let settings = [(Variable::TesseditPagesegMode, PAGE_SEGMENTATION_MODE)]
+            .into_iter()
+            .chain(ISOLATION_VARIABLES);
+        for (variable, value) in settings {
+            let value = CString::new(value).map_err(|_| RecognizeError)?;
+            tesseract
+                .raw
+                .set_variable(variable.as_cstr(), &value)
+                .map_err(|_| RecognizeError)?;
+        }
         Ok(tesseract)
     }
 }

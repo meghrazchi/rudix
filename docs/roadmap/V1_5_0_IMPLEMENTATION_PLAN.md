@@ -228,6 +228,10 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   bounded time and nightly for longer.
 - Tests: oversized file, zip bomb, timeout, cross-organization object key refused, expired
   and replayed token refused, no text in logs.
+- Carried from R15-04 (decided, to record in the threat model): pool threads reuse one
+  Tesseract instance across pages and organizations; adaptive learning and matching and the
+  document dictionary are switched off at creation so no recognition state crosses tenants
+  (tested in `crates/ocr/src/tesseract_tests.rs`, see `V1_5_0_OCR_PARITY.md`).
 - Follow-up carried from R15-02: with `networkPolicy.egress` enabled, docproc gets the
   release-wide egress (DNS, all release pods, `extraRules` such as model providers); give it
   its own egress policy limited to object storage and DNS.

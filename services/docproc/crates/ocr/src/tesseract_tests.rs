@@ -77,3 +77,36 @@ fn dimensions_must_match_the_buffer() {
     assert_eq!(dimensions(&image(u32::MAX, 1, 0)), None);
     assert_eq!(dimensions(&image(70_000, 70_000, 0)), None);
 }
+
+#[test]
+fn a_reused_instance_does_not_depend_on_earlier_pages() {
+    let recognizer = TesseractRecognizer::new(None);
+    if !tesseract_available(&recognizer) {
+        return;
+    }
+    let image = fixture_image("two_lines.png");
+    // A different page: the fixture's top half.
+    let rows = image.height / 2;
+    let top = PageImage {
+        width: image.width,
+        height: rows,
+        pixels: image.pixels[..(image.width * rows) as usize].to_vec(),
+    };
+    let run = |pages: Vec<PageImage>| {
+        let recognizer = recognizer.clone();
+        // A new thread, so a new instance: only these pages ran on it.
+        std::thread::spawn(move || {
+            // Every page runs; the last one's result is compared.
+            pages
+                .iter()
+                .fold(None, |_, page| Some(recognizer.recognize(page, "eng", 200)))
+        })
+        .join()
+        .ok()
+        .flatten()
+    };
+    let fresh = run(vec![image.clone()]);
+    assert!(fresh.as_ref().is_some_and(Result::is_ok));
+    let after_other = run(vec![top.clone(), top, image.clone(), image]);
+    assert_eq!(after_other, fresh);
+}
