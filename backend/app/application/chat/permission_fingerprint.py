@@ -191,8 +191,11 @@ async def readable_document_ids(
     user_id: UUID,
     user_roles: Sequence[str],
     max_documents: int,
+    only_ids: Sequence[UUID] | None = None,
 ) -> list[str] | None:
     """Ids of the documents of the organization the principal may view (R14-08).
+
+    ``only_ids`` restricts the check to those documents (no cap pressure from the rest).
 
     ``None`` means every document of the organization (owners and admins bypass the policy
     check, as in retrieval). Deleted documents are never included. At most ``max_documents``
@@ -203,7 +206,7 @@ async def readable_document_ids(
     rows = await _load_rows(
         db_session,
         organization_id=organization_id,
-        document_ids=None,
+        document_ids=only_ids,
         statuses=NOT_DELETED,
         limit=max_documents,
     )

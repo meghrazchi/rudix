@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.permission_fingerprint import readable_document_ids
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
-from app.domains.graph.repositories.document_relation_queries import clamp_limit
 from app.domains.graph.schemas.document_relation_api import (
     DocumentRef,
     GraphEdge,
@@ -93,6 +92,7 @@ class DocumentRelationApiService:
         organization_id: UUID,
         user_id: UUID,
         always: Sequence[UUID],
+        ends: Sequence[UUID] | None = None,
     ) -> list[str] | None:
         """Readable ids (``None``: every document); ``always`` were authorised by the route."""
         allowed = await readable_document_ids(
@@ -105,7 +105,20 @@ class DocumentRelationApiService:
         )
         if allowed is None:
             return None
-        return sorted({*allowed, *(str(doc_id) for doc_id in always)})
+        extra = {str(doc_id) for doc_id in always}
+        if ends:
+            # path ends are checked directly so the readable-set cap never hides them
+            checked = await readable_document_ids(
+                session,
+                principal=principal,
+                organization_id=organization_id,
+                user_id=user_id,
+                user_roles=list(principal.roles or []),
+                max_documents=len(ends),
+                only_ids=ends,
+            )
+            extra |= set(checked or [])
+        return sorted({*allowed, *extra})
 
     async def related(
         self,
@@ -135,8 +148,6 @@ class DocumentRelationApiService:
         refs = await _refs(session, organization_id, [r.document_id for r in found])
         known = [r for r in found if r.document_id in refs]
         page = known[offset : offset + limit]
-        # The read is capped; a full capped read may hide more rows than were returned.
-        truncated = wanted > clamp_limit(wanted) and len(found) >= clamp_limit(wanted)
         by_type: dict[DocumentRelationType, list[RelatedDocumentItem]] = {}
         for related in page:
             item = RelatedDocumentItem.build(related, refs[related.document_id])
@@ -154,7 +165,7 @@ class DocumentRelationApiService:
             count=len(page),
             limit=limit,
             offset=offset,
-            has_more=len(known) > offset + limit or (truncated and bool(page)),
+            has_more=len(known) > offset + limit,
         )
 
     async def graph(
@@ -198,11 +209,11 @@ class DocumentRelationApiService:
             for n in hood.nodes
             if n.document_id in refs and n.document_id not in seeds
         ]
+        edges = _edges_between(hood.edges, {node.document.document_id for node in nodes})
+        linked = {e.from_document_id for e in edges} | {e.to_document_id for e in edges}
+        nodes = [n for n in nodes if n.is_seed or n.document.document_id in linked]
         return RelationGraphResponse(
-            document_id=str(document_id),
-            depth=depth,
-            nodes=nodes,
-            edges=_edges_between(hood.edges, {node.document.document_id for node in nodes}),
+            document_id=str(document_id), depth=depth, nodes=nodes, edges=edges
         )
 
     async def path(
@@ -222,7 +233,7 @@ class DocumentRelationApiService:
             raise InvalidRelationRequestError("the two documents must differ")
         ends = [from_document_id, to_document_id]
         refs = await _refs(session, organization_id, [str(d) for d in ends])
-        allowed = await self._allowed(session, principal, organization_id, user_id, [])
+        allowed = await self._allowed(session, principal, organization_id, user_id, [], ends)
         # Both ends must exist and be readable; the answer never tells which one is not.
         if len(refs) != 2 or (allowed is not None and not {str(d) for d in ends} <= set(allowed)):
             raise DocumentNotReadableError

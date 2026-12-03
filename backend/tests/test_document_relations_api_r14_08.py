@@ -155,7 +155,7 @@ async def test_related_paginates_and_filters_types(
     assert only["count"] == 2
 
 
-async def test_related_has_more_stays_true_when_the_read_cap_cut_results(
+async def test_related_has_more_only_when_a_next_page_can_be_fetched(
     cov_client: AsyncClient,
     db_session: AsyncSession,
     graph: QueryFakeGraph,
@@ -170,7 +170,11 @@ async def test_related_has_more_stays_true_when_the_read_cap_cut_results(
             _url(w, "a"), headers=w.admin_headers, params={"limit": 2, "offset": 1}
         )
     ).json()
-    assert (page["count"], page["has_more"]) == (2, True)
+    assert (page["count"], page["has_more"]) == (2, False)
+    first = (
+        await cov_client.get(_url(w, "a"), headers=w.admin_headers, params={"limit": 2})
+    ).json()
+    assert (first["count"], first["has_more"]) == (2, True)
     past = (
         await cov_client.get(_url(w, "a"), headers=w.admin_headers, params={"offset": 10})
     ).json()
@@ -318,7 +322,47 @@ async def test_readable_set_cap_leaves_documents_out_but_keeps_the_anchor(
     _link(graph, w, "SIMILAR_TO", "a", "b", confidence=0.9)
     _link(graph, w, "SIMILAR_TO", "a", "c", confidence=0.9)
     body = (await cov_client.get(_url(w, "a"), headers=headers)).json()
-    assert body["count"] <= 1
+    lowest = min(w.id("a"), w.id("b"), w.id("c"))
+    returned = {i["document"]["document_id"] for g in body["groups"] for i in g["items"]}
+    # the cap keeps only the lowest readable id; the anchor is always included
+    assert returned == {lowest} - {w.id("a")}
+
+
+async def test_path_ends_past_the_readable_cap_are_still_readable(
+    cov_client: AsyncClient,
+    db_session: AsyncSession,
+    graph: QueryFakeGraph,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "graph_relation_readable_max_documents", 1)
+    w = await _world(db_session, "a", "b")
+    _, headers = await seed_user(db_session, w.org, OrganizationRole.viewer)
+    _link(graph, w, "SIMILAR_TO", "a", "b", confidence=0.9)
+    resp = await cov_client.get(
+        "/api/v1/documents/relations/path",
+        headers=headers,
+        params={"from_document_id": w.id("a"), "to_document_id": w.id("b")},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["found"] is True
+
+
+async def test_graph_drops_nodes_left_without_an_edge(
+    cov_client: AsyncClient, db_session: AsyncSession, graph: QueryFakeGraph
+) -> None:
+    w = await _world(db_session, "a", "c")
+    ghost = str(uuid4())
+    graph.add_relation("SIMILAR_TO", str(w.org.id), w.id("a"), ghost, confidence=0.9)
+    graph.add_relation("SIMILAR_TO", str(w.org.id), ghost, w.id("c"), confidence=0.9)
+    body = (
+        await cov_client.get(
+            f"/api/v1/documents/{w.id('a')}/relations/graph",
+            headers=w.admin_headers,
+            params={"depth": 2},
+        )
+    ).json()
+    assert [n["document"]["document_id"] for n in body["nodes"]] == [w.id("a")]
+    assert body["edges"] == []
 
 
 async def test_stale_and_deleted_documents_are_dropped(

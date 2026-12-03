@@ -7,6 +7,7 @@ cannot be read reports ``unavailable`` with empty counts instead of failing the 
 
 from __future__ import annotations
 
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -48,12 +49,12 @@ async def relation_status(session: AsyncSession, organization_id: UUID) -> Relat
         if not DocumentRelationQueries().is_available():
             raise GraphReadFailed("graph_unavailable")
         counts = await relation_counts(organization_id)
-        graph_status = "ok"
+        graph_status: Literal["ok", "unavailable"] = "ok"
     except GraphReadFailed:
         counts = RelationCounts(by_type={}, last_changed_at=None)
         graph_status = "unavailable"
     return RelationStatusResponse(
-        graph_status=graph_status,  # type: ignore[arg-type]
+        graph_status=graph_status,
         relations_by_type=counts.by_type,
         relations_total=sum(counts.by_type.values()),
         last_relation_change_at=counts.last_changed_at,
