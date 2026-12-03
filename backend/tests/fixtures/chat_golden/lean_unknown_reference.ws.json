@@ -562,7 +562,7 @@
   "provider_calls": [
     {
       "kind": "answer",
-      "prompt_sha256": "a35290e0198b3c5f58c30bab4cec68cf80e9a2f41a9257da34f0431eafd5f94d"
+      "prompt_sha256": "9cbae734a613c1d2af941f1cb13022e0bad5837e245245abea1e102335dbfd67"
     }
   ],
   "questions_quota_delta": 1,

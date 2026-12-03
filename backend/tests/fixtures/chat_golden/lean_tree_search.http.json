@@ -333,15 +333,15 @@
   "provider_calls": [
     {
       "kind": "tree_search",
-      "prompt_sha256": "05ef26994bae09a9aecbf0e800104475ee9f58561b255e66ca0aa8a9e65a5193"
+      "prompt_sha256": "b0db29203ce31eedbcc84dd5a2efcc9ea7bb36b16f2c1a6c23da45b2335e7165"
     },
     {
       "kind": "tree_search",
-      "prompt_sha256": "5ee8a32942989c5dacfcf3b7f4015c45c9bfbc3179f8b5be45fb3ac59e6276fc"
+      "prompt_sha256": "f486d1c2881486fcccebc3e939781dbb910cd5d0d83e1aebb45c03e669e80fa5"
     },
     {
       "kind": "tree_search",
-      "prompt_sha256": "0f93eb05cd6d49f5ea692df10c14f1b887ebf24b45f633cdf4c5a5bc9df69aa5"
+      "prompt_sha256": "8aae807369796e94ff8951bc12163c637ccfbc82814526e799500d9a1cce8f55"
     }
   ],
   "questions_quota_delta": 1,

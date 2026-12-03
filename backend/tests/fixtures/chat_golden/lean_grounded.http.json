@@ -341,7 +341,7 @@
   "provider_calls": [
     {
       "kind": "answer",
-      "prompt_sha256": "91aeeece3d197b745f36d8f88b81fd2815f256a5c233326b589e6391026cbe21"
+      "prompt_sha256": "cd725b59d0777e6036b0fd8b4775bd7186e7b0ddd64b535490ade775d65603f3"
     }
   ],
   "questions_quota_delta": 1,

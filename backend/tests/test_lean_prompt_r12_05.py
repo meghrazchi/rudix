@@ -265,6 +265,10 @@ def test_lean_cache_keys_stay_per_organization(lean: None, cache_layout: None) -
     assert _layout(organization_id=None).cache_key is None
 
 
+def test_lean_rules_keep_references_out_of_the_answer_text() -> None:
+    assert "never write them in the answer text" in LEAN_ANSWER_SYSTEM_TEMPLATE
+
+
 def test_lean_and_legacy_system_messages_differ(
     lean: None, cache_layout: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
