@@ -303,7 +303,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
     The per-process cache holds SHA-256 digests until expiry and is bounded
     (`DOCPROC_NONCE_CACHE_SIZE`, 100,000); when full it answers `429` instead of forgetting
     a live nonce.
-  - Hostile files: bytes without a `%PDF` header in the first 1024 bytes never reach PDFium
+  - Hostile files: bytes without a `%PDF` header starting at offset 0 to 1024 never reach PDFium
     (`crates/core/src/sniff.rs`, PDFium's own rule, so parity is unchanged). Text jobs now
     apply the job memory budget (staged input size times 8; `payload_too_large`, the
     backend falls back), closing the R15-06 follow-up.

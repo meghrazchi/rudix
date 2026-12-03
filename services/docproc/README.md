@@ -108,7 +108,7 @@ that never echo request values:
 | `object_not_found` | 404 | no | The object does not exist |
 | `internal` | 500 | yes | Anything else, including a panic inside a job |
 | `pdf_encrypted` | 422 | no | `/v1/extract`: the PDF needs a password (backend `PDF_ENCRYPTED`) |
-| `pdf_malformed` | 422 | no | `/v1/extract`: no `%PDF` header in the first 1024 bytes (checked before PDFium, R15-07) or PDFium cannot open the PDF (the backend retries it with Python) |
+| `pdf_malformed` | 422 | no | `/v1/extract`: no `%PDF` header starting at offset 0 to 1024 (checked before PDFium, R15-07) or PDFium cannot open the PDF (the backend retries it with Python) |
 
 ## OCR (`POST /v1/ocr`, R15-04)
 
