@@ -8,8 +8,9 @@
 //! the bindings, so the budget is checked when the page returns, and the request timeout
 //! bounds the job as a whole. The budget (and the page's `duration_ms`) counts rendering
 //! and recognition only, not the time a rendered page waits for a pool thread, so pages of
-//! concurrent jobs sharing the pool are not failed for contention. A cancelled job (the request stopped waiting) starts no
-//! further page. A panic in rendering or recognition fails that page only.
+//! concurrent jobs sharing the pool are not failed for contention. A cancelled job (the
+//! request stopped waiting) renders and starts no further page, also when the cancellation
+//! came while it waited for an in-flight permit. A panic in rendering or recognition fails that page only.
 
 use std::fmt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -150,7 +151,12 @@ impl OcrEngine {
         let results_ref = &results;
         self.pool.in_place_scope(|scope| {
             for (index, &page_number) in job.pages.iter().enumerate() {
-                if cancel.load(Ordering::SeqCst) || waiting.recv().is_err() {
+                // Checked again after the wait: a job cancelled while waiting for a permit
+                // renders no further page.
+                if cancel.load(Ordering::SeqCst)
+                    || waiting.recv().is_err()
+                    || cancel.load(Ordering::SeqCst)
+                {
                     store(
                         results_ref,
                         index,

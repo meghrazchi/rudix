@@ -18,6 +18,7 @@ struct FakeRasterizer {
     fail_size: HashSet<u32>,
     fail_render: HashSet<u32>,
     panic_render: HashSet<u32>,
+    rendered: Mutex<Vec<u32>>,
 }
 
 struct FakeDocument<'a>(&'a FakeRasterizer);
@@ -38,6 +39,7 @@ impl RasterDocument for FakeDocument<'_> {
     }
 
     fn render(&self, page: u32, _width: u32, _height: u32) -> Result<PageImage, RenderError> {
+        self.0.rendered.lock().unwrap().push(page);
         if self.0.panic_render.contains(&page) {
             panic!("hostile page");
         }
@@ -274,12 +276,15 @@ fn cancellation_stops_further_pages() {
     };
     let mut serial = job(&[1, 2, 3, 4, 5, 6]);
     serial.max_in_flight = 1;
-    let engine = engine(rasterizer, recognizer, 1);
+    let rasterizer = Arc::new(rasterizer);
+    let engine = OcrEngine::new(rasterizer.clone(), recognizer, 1).unwrap();
     let pages = engine.run(b"%PDF", &serial, &flag);
     assert_eq!(pages[0].warning, None);
-    assert!(pages[2..]
+    assert!(pages[1..]
         .iter()
         .all(|p| p.warning == Some(PageWarning::Cancelled)));
+    // Page 2 waited for page 1's permit; cancelled meanwhile, it is never rendered.
+    assert_eq!(*rasterizer.rendered.lock().unwrap(), vec![1]);
 }
 
 #[test]
