@@ -1527,7 +1527,7 @@ RLS class: `lookup`; organization column: yes.
 - Check constraints:
   - `ck_auth_one_time_tokens_attempt_count_non_negative: attempt_count >= 0`
   - `ck_auth_one_time_tokens_max_attempts_positive: max_attempts >= 1`
-  - `ck_auth_one_time_tokens_purpose_allowed: purpose IN ('email_verification', 'password_reset', 'mfa_challenge', 'mfa_enrolment', 'step_up', 'saml_request', 'saml_assertion')`
+  - `ck_auth_one_time_tokens_purpose_allowed: purpose IN ('email_verification', 'password_reset', 'mfa_challenge', 'mfa_enrolment', 'step_up', 'saml_request', 'saml_assertion', 'reauth')`; `reauth` (password re-authentication, 1.1.0 R11-09) was added by migration `20261203_0001` (PostgreSQL `NOT VALID` replacement; its downgrade deletes outstanding `reauth` tokens and restores the previous list)
 - Indexes:
   - `idx_auth_one_time_tokens_expires: (expires_at)`
   - `idx_auth_one_time_tokens_org: (organization_id)`

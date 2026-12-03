@@ -686,6 +686,14 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `embedding_provider`. A switch that stays `building` means `vector_index.org_build` is not
   running on the reindex queue, or a document keeps failing its point count (transient
   retries); check the task's failed-job rows.
+- Organization key API (1.1.0, R11-09): logs `model_credential.stored` (organization,
+  provider, outcome, version), `model_credential.revoked`, `model_credential.verification_failed`
+  (provider, reason code, error type), `auth.reauth.consumed` / `.rejected`,
+  `rate_limit.org_action.exceeded`, `provider.credential.base_url_not_allowed`, and
+  `egress_guard.blocked{target="model_provider"}`; audit actions `model_credential.*` and
+  `auth.reauth.succeeded` / `.failed`. Repeated `verification_failed` with `network` points at
+  the provider or the egress path; `invalid_key` means the owner must set a new key. No key,
+  key fragment, or provider message is logged.
 - Logs: `llm.breaker.transition` (provider, model, states), `llm.org_semaphore.rejected`,
   `llm.org_semaphore.unavailable`, `chat.ws.resume` (outcome, replayed count),
   `chat.ws.dropped_run` (outcome), and `chat.resume.buffer_failed` (error type). No question,

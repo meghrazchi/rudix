@@ -244,6 +244,21 @@ route behind R11-03:
   cross-organization isolation, redaction (key absent from logs, audit rows, error bodies,
   OpenAPI examples), SSRF rejection, rate limit.
 
+- As built: the request model uses `SecretStr`, but Pydantic still echoes the rejected input in
+  validation errors, so the shared validation handler now masks secret-named fields, secret keys
+  of an echoed body, and provider key shapes on every route. Re-authentication reuses the MFA
+  step-up when it applies to the owner and otherwise uses a new password check
+  (`POST /auth/reauthenticate`, single-use token purpose `reauth`, migration `20261203_0001`);
+  SSO-only owners without a password need MFA, and Clerk/Supabase principals are exempt as for
+  the step-up. Verification lists one page of models (no tokens); reason codes add
+  `provider_error` and, for re-verify, `credential_unavailable`. `PUT` and `verify` share one
+  per-organization budget (`RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS`). The events endpoint pages
+  with `limit`/`offset`. Owners are emailed on set, rotate, and revoke (F251
+  `security_alert`). A stored `base_url` is now used by organization clients and rechecked
+  against the allowlist when a client is built. An admin's F152 reset keeps `own_keys_only`.
+  Setting a key does not consult F225 governance (a governed organization's key simply cannot
+  be used at call time).
+
 ### R11-10 — Tracing and cost per organization
 
 - One entry point `trace_llm_call(...)` in `backend/app/core/langfuse_tracer.py`, used by

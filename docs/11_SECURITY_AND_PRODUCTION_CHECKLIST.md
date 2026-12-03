@@ -212,6 +212,27 @@ WebSocket chat (`/chat/ws`):
   organizations with the same embedding identity are always filtered by `organization_id`
   (reads, writes, reuse lookups, deletes, purges). The re-embed job runs bound to the
   organization. Responses never carry collection names or keys; errors are safe codes.
+- Model key API (1.1.0, R11-09): `/model-credentials` is owner only, `404` while organization
+  keys are off, and write-only for the key (`SecretStr` request, `last4` hint only). Keys are
+  verified with one minimal provider call before they are stored; failures return safe reason
+  codes, never the provider's message. `PUT` and `DELETE` need a re-authentication within ten
+  minutes (MFA step-up when it applies, else `POST /auth/reauthenticate`, single-use tokens
+  bound to the session; a wrong password counts towards the lockout); `PUT` and `verify` are
+  rate limited per organization (`RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS`); every change is
+  audited (`model_credential.*`, provider, version, fingerprint prefix) and emailed to every
+  owner. Provider key shapes (`sk-`, `sk-ant-`, `AIza`) are masked in structlog fields, the
+  uvicorn log filter, audit metadata (so troubleshooting bundles), Sentry strings, and
+  validation error bodies (which also mask secret-named fields; Pydantic echoes `SecretStr`
+  inputs otherwise). SSO-only owners without a password must enrol MFA to change keys;
+  owners signed in through Clerk or Supabase are exempt like the step-up.
+- [ ] Custom model key hosts (R11-09): leave `MODEL_PROVIDER_ALLOWED_HOSTS` empty unless an
+  organization needs a gateway; list exact host names only. A `base_url` must be `https`, on the
+  list, and resolve to public addresses when set or verified; at call time the list is checked
+  again, so removing a host blocks its keys (`provider_not_configured`) rather than sending them
+  to the default host. Keep `AUTH_STEP_UP_TTL_SECONDS` at 600 or below so a step-up token is
+  never older than the ten-minute re-authentication window.
+- Own keys only (R11-09): only the owner changes it (`PATCH /model-credentials/policy`); an
+  admin's reset of the model provider settings (F152 `DELETE`) keeps it.
 - Model credential permissions (1.1.0, R11-03): `model_credentials:view` and
   `model_credentials:manage` belong to the built-in `owner` role only. Custom roles (and their base
   roles), API keys, and service accounts can never hold them: role create/update and credential

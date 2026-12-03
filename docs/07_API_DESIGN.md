@@ -3493,6 +3493,67 @@ allowed platform key for the provider), `change_in_progress` (a concurrent switc
 re-embed job runs on the reindex queue; the current index serves queries until it completes
 (docs/03 "Organization embedding generations").
 
+### /model-credentials: organization model keys
+
+An organization's own OpenAI, Anthropic, and Gemini API keys (1.1.0, R11-09). Owner only
+(`model_credentials:view` for the `GET` routes, `model_credentials:manage` for the rest, plus
+the `owner` membership role; `403` for admin, developer, member, viewer, billing_admin, API
+keys, and service accounts). Every route returns `404` (`not_found`) unless
+`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` is on and the F159 flag `org_model_credentials` is on
+for the organization. The key is write-only: no response, error, audit row, log line, or
+OpenAPI example contains it (`last4` is the display hint). Errors carry
+`{"code", "message"}` under `detail` (plus `reason` for a failed verification).
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/model-credentials` | `{"items": [...], "own_keys_only": false, "platform_key_fallback_enabled": true}`; one item per non-revoked key: `provider`, `label`, `last4`, `status` (`active`, `invalid`), `base_url`, `last_verified_at`, `last_used_at`, `last_error_code`, `version`, `created_at`, `updated_at` |
+| `PUT` | `/model-credentials/{provider}` | Set or rotate. Body `{"api_key": "...", "label": "Production", "base_url": null}`. The key is verified first and stored only if the provider accepts it. Response `{"outcome": "set"\|"rotated"\|"unchanged", "credential": {...}}`; `unchanged` (same key and base URL) only updates the label and verification time |
+| `POST` | `/model-credentials/{provider}/verify` | Re-verify the stored key: `{"verified": true, "reason": null, "credential": {...}}`. A rejected key (`invalid_key`) becomes `invalid`; other failures only record `last_error_code` |
+| `DELETE` | `/model-credentials/{provider}` | Revoke (`204`). The process's clients built from it are dropped; other processes rebuild on their next resolution |
+| `GET` | `/model-credentials/events` | History, newest first: `?provider=&limit=` (1-100, default 50) `&offset=` (0-10000). `{"items": [{"id", "provider", "event_type", "version", "fingerprint_prefix", "actor_user_id", "error_code", "created_at"}], "limit", "offset", "has_more"}` |
+| `PATCH` | `/model-credentials/policy` | `{"own_keys_only": true}`: the organization never uses the platform key. An admin's `DELETE /admin/model-provider-settings` reset keeps it |
+
+- `provider` is `openai`, `anthropic`, or `gemini` (anything else `422`).
+- `api_key` is 8-512 characters of one token (letters, digits, `-_.~+/=:`), `label` 1-80
+  characters, unknown fields `422`. Validation errors never echo the key: the input of a
+  secret-named field is `***`, secret keys inside an echoed body are masked, and provider key
+  shapes (`sk-`, `sk-ant-`, `AIza`) are masked anywhere (this applies to every route).
+- `base_url` (optional): `https`, a host on `MODEL_PROVIDER_ALLOWED_HOSTS`, no user info or
+  privileged port, and every resolved address public (the egress guard refuses private,
+  loopback, link-local, and metadata targets). Otherwise `422` `base_url_not_allowed`, before
+  any provider call. Omit it for the provider's default host.
+- Verification makes one minimal call (one page of the provider's model list, no tokens) with
+  `MODEL_CREDENTIAL_VERIFY_TIMEOUT_SECONDS`. A failed `PUT` is `422`
+  `{"code": "verification_failed", "reason": "invalid_key"}`; `reason` is `invalid_key`,
+  `insufficient_quota`, `network`, `provider_error`, or (verify only)
+  `credential_unavailable` (the stored key cannot be decrypted with the current key ring),
+  never the provider's message.
+- Other errors: `404` `not_found` (no key for the provider), `409` `conflict` (another owner
+  stored a key at the same moment), `503` `encryption_unavailable`
+  (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty).
+- Rate limits: `PUT` and `verify` share `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` per organization
+  per `RATE_LIMIT_WINDOW_SECONDS` (`429` `rate_limit_exceeded`, `X-RateLimit-Scope:
+  organization`); the other routes use the `admin` scope.
+- Re-authentication: `PUT` and `DELETE` need, within the last ten minutes, the MFA step-up
+  (`X-Rudix-Step-Up` from `POST /auth/mfa/step-up`) when the step-up applies to the owner
+  (factor enrolled and `AUTH_STEP_UP_MODE` not `off`, or `required`), otherwise a password
+  re-authentication token (`X-Rudix-Reauth`). Missing or used tokens: `403`
+  `step_up_required` / `step_up_requires_mfa` / `reauth_required`. Both tokens are single use.
+- Audit actions: `model_credential.set`, `.rotated`, `.verified`, `.verification_failed`,
+  `.revoked`, `.marked_invalid` (also written when the provider rejects the key during a model
+  call), `.policy_changed`; metadata holds the provider, version, fingerprint prefix, and
+  reason codes. Every owner gets a security email when a key is set, rotated, or removed.
+
+### POST /auth/reauthenticate
+
+Password re-authentication (1.1.0, R11-09) for routes guarded by a fresh re-authentication
+when the MFA step-up does not apply to the user. Body `{"password": "..."}` (1-1024
+characters). Response `{"reauth_token": "...", "expires_in": 600}`: single use, bound to the
+caller's user and session, lifetime `AUTH_REAUTH_TTL_SECONDS` (60-600). Errors under
+`detail`: `401` `invalid_password` (counts towards the login lockout), `423`
+`account_locked`, `409` `reauth_unavailable` (an account without a password, a session-less
+token, or an external identity provider). Rate limited per user like the login.
+
 ## Response schemas for formerly untyped routes (R07-05)
 
 Four routes the frontend consumes had no `response_model`, so OpenAPI described their 2xx body
