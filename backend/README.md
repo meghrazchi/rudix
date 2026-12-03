@@ -329,6 +329,10 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
     not offered) and `AGENT_READ_CHUNKS_MAX_TOKENS` (2000; chunk text one `read_chunks` call
     returns). A `tool_loop` run offers 3 to 6 tools chosen before the run by question class,
     scope, roles, and org-disabled tools (`tool_selector.py`).
+  - Tool output over `max_output_bytes` is truncated (largest list first, then long strings)
+    with a `truncation` block (`omitted_items`, `omitted_ids`, `continuation`) instead of
+    failing; redaction runs first. `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) keeps the newest
+    tool results of a `tool_loop` run in full and compacts older ones, keeping their IDs.
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:

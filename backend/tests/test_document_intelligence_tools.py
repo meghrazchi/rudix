@@ -181,6 +181,8 @@ async def test_document_intelligence_read_only_tools_success(
     assert search_result.success is True
     assert search_result.output is not None
     assert search_result.output["total"] == 1
+    assert search_result.output["has_more"] is False
+    assert search_result.output["next_offset"] is None
     assert search_result.output["items"][0]["document_id"] == str(seeded_documents["doc_a_id"])
 
     detail_call = ToolCall(
@@ -210,6 +212,8 @@ async def test_document_intelligence_read_only_tools_success(
     assert chunks_result.success is True
     assert chunks_result.output is not None
     assert chunks_result.output["total"] == 1
+    assert chunks_result.output["has_more"] is False
+    assert chunks_result.output["next_offset"] is None
     assert "preview" in chunks_result.output["items"][0]
 
 

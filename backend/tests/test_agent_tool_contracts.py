@@ -273,5 +273,10 @@ def test_tool_contract_rejects_output_over_the_output_budget() -> None:
         arguments={},
     )
 
+    # R13-03: a long string is shortened rather than rejected.
+    result = build_tool_success_result(spec, call, output={"status": "x" * 600})
+    assert result.output is not None
+    assert result.output["truncation"]["truncated"] is True
+    # An output with nothing to cut under the budget is still rejected.
     with pytest.raises(ValueError, match="max_output_bytes budget"):
-        build_tool_success_result(spec, call, output={"status": "x" * 600})
+        build_tool_success_result(spec, call, output={f"k{i}": i for i in range(300)})

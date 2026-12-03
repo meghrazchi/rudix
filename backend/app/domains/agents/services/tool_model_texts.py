@@ -101,7 +101,8 @@ RESULT_SUMMARY_SCHEMAS: dict[str, dict[str, Any]] = {
     "list_document_chunks": _list_of(
         {"chunk_id": _ID, "chunk_index": _INT, "page_number": _INT, "preview": _TEXT},
         document_id=_ID,
-        total=_INT,
+        next_offset=_INT,
+        **_PAGING,
     ),
     "list_documents": _list_of(_DOCUMENT_ROW, next_offset=_INT, **_PAGING),
     "read_chunks": _list_of(
@@ -117,7 +118,7 @@ RESULT_SUMMARY_SCHEMAS: dict[str, dict[str, Any]] = {
         deferred_chunk_ids={"type": "array", "items": _ID},
         token_cap=_INT,
     ),
-    "search_documents": _list_of(_DOCUMENT_ROW, **_PAGING),
+    "search_documents": _list_of(_DOCUMENT_ROW, next_offset=_INT, **_PAGING),
     "summarize_document": _object(
         {
             "document_id": _ID,

@@ -249,6 +249,7 @@ class DocumentIntelligenceToolService:
             # Paging follows the unfiltered page (as the cursor of ``GET /documents`` does), so
             # a page whose rows are all hidden does not end the listing.
             has_more = offset + len(documents) < total
+            next_offset = offset + len(documents) if has_more else None
 
             # C1 (R10-04): the same policy filter as ``GET /documents`` (Action.list); for
             # members the total counts this page's visible rows, as that route does.
@@ -294,6 +295,7 @@ class DocumentIntelligenceToolService:
             "offset": offset,
             "total": total,
             "has_more": has_more,
+            "next_offset": next_offset,
             "items": items,
         }
 
@@ -374,12 +376,16 @@ class DocumentIntelligenceToolService:
                 index_version=settings.document_index_version,
             )
 
+        # R13-03: IDs and paging first; ``next_offset`` is the continuation of the listing.
+        has_more = offset + len(chunks) < total
         return {
             "document_id": str(document.id),
             "status": document.status,
             "limit": limit,
             "offset": offset,
             "total": total,
+            "has_more": has_more,
+            "next_offset": offset + len(chunks) if has_more else None,
             "items": [
                 {
                     "chunk_id": str(chunk.id),

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.domains.admin.services.audit_service import sanitize_metadata
+from app.domains.agents.schemas.tool_truncation import truncate_tool_output
 from app.models.enums import OrganizationRole
 
 _ALLOWED_ORG_ROLES = {role.value for role in OrganizationRole}
@@ -246,6 +247,13 @@ def build_tool_success_result(
 ) -> ToolResult:
     safe_output = redact_tool_payload(spec, output, is_output=True)
     output_size = _payload_size_bytes(safe_output)
+    if output_size > spec.budget.max_output_bytes:
+        # R13-03: redaction ran above; only redacted data is cut. An output that cannot be
+        # shortened under the budget is still rejected.
+        truncated = truncate_tool_output(safe_output, spec.budget.max_output_bytes)
+        if truncated is not None:
+            safe_output = truncated
+            output_size = _payload_size_bytes(safe_output)
     if output_size > spec.budget.max_output_bytes:
         raise ValueError(
             f"Tool output exceeded max_output_bytes budget ({output_size} > {spec.budget.max_output_bytes})"

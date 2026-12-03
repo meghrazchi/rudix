@@ -478,6 +478,24 @@ Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
   denied) is listed in `unavailable_chunk_ids` without saying why. Passages are stored with
   the run; trace redaction (shared traces, `redact_raw_content`) removes them at any depth.
 
+Compact results, truncation, and compaction (R13-03):
+
+- Paged results (`search_documents`, `list_document_chunks`, `list_documents`) put IDs and
+  paging first and carry `has_more` and `next_offset`.
+- A tool output over `max_output_bytes` is shortened instead of rejected, after redaction (so
+  redacted values stay redacted): the largest list loses its tail, then long top-level
+  strings are cut. The output gains `truncation` with `truncated: true`, `omitted_items`,
+  `omitted_ids` (up to 20 chunk or document IDs of dropped items, to fetch by ID), and
+  `continuation` (`{"argument": "offset", "value": N}`) for a page with an `offset`. An
+  output that cannot be shortened under the budget is still `budget_exceeded`. The same
+  applies on the MCP surface, which keeps the server-side budget.
+- History compaction: before each model call, all but the newest
+  `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) tool results are replaced by a deterministic
+  summary (scalar fields, list counts, and every chunk, document, and citation ID; free text
+  is dropped and can be fetched again by ID). It is local to the model context: stored steps
+  and the grounded output are unchanged, and a summary is never summarized again. No model
+  (`utility`) call is used.
+
 One iteration:
 
 1. Budget check before the model call: model calls against `max_steps`, runtime, and the

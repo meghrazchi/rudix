@@ -71,6 +71,7 @@ from app.domains.agents.services.tool_loop_calls import (
     check_tool_call,
     tool_error_message,
 )
+from app.domains.agents.services.tool_loop_compaction import compact_history
 from app.domains.agents.services.tool_loop_setup import (
     SYSTEM_RULES,
     EngineSetup,
@@ -168,6 +169,7 @@ class AgentToolLoop:
         schemas = {tool.name: tool.parameters for tool in tools}
         messages: list[ChatMessage] = [initial_user_message(ctx)]
         while True:
+            compact_history(messages, keep_recent=settings.agent_history_keep_recent_results)
             stopped = await self._before_model_call(ctx, messages, tools)
             if stopped is not None:
                 return stopped

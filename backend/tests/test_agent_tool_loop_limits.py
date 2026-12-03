@@ -289,3 +289,34 @@ async def test_no_tool_for_the_principal_falls_back_to_plan(
     assert provider.requests == []
     steps = await run_steps(db_session, result.run_id, org)
     assert "selections" in steps[0].outputs_json
+
+
+@pytest.mark.asyncio
+async def test_older_tool_results_are_compacted_before_later_model_calls(
+    db_session: AsyncSession,
+    subjects: tuple[UUID, UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R13-03: only the newest result stays in full; IDs of older ones survive."""
+    monkeypatch.setattr(settings, "agent_history_keep_recent_results", 1)
+    org, user, _ = subjects
+    provider = ScriptedProvider(
+        [
+            tool_calls(("search_documents", {})),
+            tool_calls(("search_documents", {})),
+            tool_calls(("search_documents", {})),
+            final(),
+        ]
+    )
+    result = await loop_runtime(provider).execute(
+        session=db_session, principal=principal(user, org), request=loop_request()
+    )
+    assert result.status == AgentRunStatus.completed.value
+    tool_messages = [m for m in provider.requests[-1].messages if m.role == "tool"]
+    assert len(tool_messages) == 3
+    older = [json.loads(str(m.content)) for m in tool_messages[:-1]]
+    assert all(entry["compacted"] is True and entry["items_count"] == 1 for entry in older)
+    assert all(len(entry["ids"]) == 1 for entry in older)
+    newest = json.loads(str(tool_messages[-1].content))
+    assert "compacted" not in newest
+    assert newest["items"][0]["status"] == "indexed"
