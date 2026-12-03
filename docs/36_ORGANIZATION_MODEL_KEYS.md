@@ -8,8 +8,10 @@ settings, and the rollout steps. Detail lives in the linked docs; this page is t
 
 ## Summary
 
-- Off by default. `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=false` and the F159 flag
-  `org_model_credentials` (per-organization override) both gate the feature. With either off,
+- Off by default (`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=false`). The environment switch is the
+  default for every organization; the F159 flag `org_model_credentials` can override it per
+  organization, and an organization without an override inherits the environment value. With the
+  switch off (or an organization override of `false`),
   `/model-credentials` and `/admin/vector-index/embedding` return `404` and every model call uses
   the platform key exactly as in `1.0.0`.
 - Only the organization owner can set, rotate, verify, or remove a key. Admins and members cannot,
@@ -61,7 +63,8 @@ Controls in detail: docs/11 (model credentials, resolution, key API).
 | `LANGFUSE_ORG_PROJECTS_ENABLED`, `LANGFUSE_ORG_ALLOWED_HOSTS` | `false`, empty | Per-organization Langfuse project |
 | `OPENAI_EMBEDDING_MODELS`, `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` | see `.env.example` | Embedding choices and old-index retirement |
 
-All are listed with comments in `.env.example`. Production and staging refuse to start when
+All are listed in `.env.example` (some, such as `AUTH_REAUTH_TTL_SECONDS` and
+`DATABASE_MAINTENANCE_URL`, as commented-out examples). Production and staging refuse to start when
 organization keys exist and the key ring is empty.
 
 ## Rotation runbook (encryption key ring)
@@ -91,15 +94,22 @@ unless `own_keys_only` is set, in which case calls fail with `provider_not_confi
 
 1. Prerequisites: migrations through `20261203_0002` applied, key ring set in the secret
    manager, `DATABASE_MAINTENANCE_URL` configured, `MODEL_PROVIDER_ALLOWED_HOSTS` decided.
-2. Set `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true` on API and workers; the F159 flag
-   `org_model_credentials` stays off for every organization.
-3. Enable the F159 flag for one internal organization. Have its owner add a key for each provider,
-   run a chat question per provider, and confirm in Langfuse and `usage_events` that
+2. Create an explicit `false` override of the F159 flag `org_model_credentials` for every
+   existing organization (admin feature-flag API). Decision: there is no separate per-organization
+   opt-in default in code, so an organization without an override inherits the environment value.
+   Turning the environment switch on without these overrides enables the feature for all
+   organizations at once.
+3. Set `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true` on API and workers. Organizations with a
+   `false` override stay on the platform keys. Organizations created later inherit `true`, so
+   create their `false` override on creation until they are ready.
+4. Set the flag to `true` for one internal organization. Have its owner add a key for each
+   provider, run a chat question per provider, and confirm in Langfuse and `usage_events` that
    `credential_source=organization` and the cost is plausible.
-4. Verify the isolation, redaction, and guardrail test markers and that no key shape appears in
+5. Verify the isolation, redaction, and guardrail test markers and that no key shape appears in
    logs.
-5. Enable the flag per organization on request. Rollback: turn the flag off (calls return to the
-   platform key at once; stored keys stay encrypted and unused).
+6. Set the flag to `true` per organization on request. Rollback: set the override to `false`
+   (calls return to the platform key at once; stored keys stay encrypted and unused), or turn the
+   environment switch off for everyone.
 
 ## Related docs
 

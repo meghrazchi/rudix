@@ -352,3 +352,10 @@ route behind R11-03:
 | Embedding provider change forces a large re-embed | Generations (R11-08), progress shown to the owner, platform key for embeddings as an option |
 | Key ring misconfiguration locks out all organizations | Startup validation, `CredentialKeyUnavailableError` surfaced as a health warning, rotation runbook |
 | Per-org client cache grows without bound | LRU size and TTL settings, metric for cache size |
+
+### R11-12 as-built note: per-organization opt-in
+
+Decision: no code change. `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` is the master switch and the
+default for organizations without an F159 override, so staged rollout creates explicit `false`
+overrides for every organization before the switch is turned on, then flips organizations to
+`true` one at a time. See docs/36_ORGANIZATION_MODEL_KEYS.md.

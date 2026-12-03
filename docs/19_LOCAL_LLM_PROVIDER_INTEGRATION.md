@@ -354,7 +354,9 @@ Failures:
 The switch is also the F159 flag `org_model_credentials`: with the environment switch on, an
 organization override set to `false` keeps that organization on the platform keys with no
 organization policy applied. Turning the flag on for one organization while the environment
-switch is off is not supported yet (R11-12 rollout).
+switch is off is not supported: the environment switch is the master switch, and an organization
+without an override inherits it. For a staged rollout, create `false` overrides first (see
+docs/36_ORGANIZATION_MODEL_KEYS.md, Rollout).
 
 | Variable | Default | Purpose |
 |---|---|---|
