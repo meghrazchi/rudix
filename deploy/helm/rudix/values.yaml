@@ -496,6 +496,18 @@ autoscaling:
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 80
     scaleDownStabilizationSeconds: 300
+  # R15-08: docproc scales with keda only (hpa mode leaves it at docproc.replicas), and only
+  # when docproc.enabled. Never below two replicas, so one pod restart does not stop the
+  # rust engines (the workers fall back to Python meanwhile, counted in
+  # rudix_docproc_fallback_total).
+  docproc:
+    minReplicas: 2
+    maxReplicas: 6
+    # Jobs waiting for a slot per replica (rudix_docproc_jobs_queued, scraped from the
+    # metrics port). Each replica runs DOCPROC_MAX_CONCURRENT_JOBS jobs at once.
+    targetQueuedJobs: 2
+    targetCPUUtilizationPercentage: 70
+    scaleDownStabilizationSeconds: 300
   workers:
     pollingInterval: 30
     cooldownPeriod: 300

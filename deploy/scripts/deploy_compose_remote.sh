@@ -37,6 +37,10 @@ RUDIX_API_IMAGE=$DEPLOY_API_IMAGE
 RUDIX_WORKER_IMAGE=$DEPLOY_WORKER_IMAGE
 RUDIX_FRONTEND_IMAGE=$DEPLOY_FRONTEND_IMAGE
 EOF
+# docproc image (1.5.0, R15-08): optional, only the docproc profile uses it.
+if [ -n "${DEPLOY_DOCPROC_IMAGE:-}" ]; then
+  printf 'RUDIX_DOCPROC_IMAGE=%s\n' "$DEPLOY_DOCPROC_IMAGE" >> "$tmp_dir/.env"
+fi
 # Compose profiles (R08-12): DEPLOY_COMPOSE_PROFILES wins when set (even empty); otherwise a
 # COMPOSE_PROFILES line in the env file is kept; otherwise the release defaults (staging runs
 # Neo4j, production runs Matomo). docker compose reads COMPOSE_PROFILES from .env.

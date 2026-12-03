@@ -764,6 +764,7 @@ jobs:
         # Staging reports findings as warnings only.
         env:
           DEPLOY_ENV_FILE_CONTENT: ${{ secrets.STAGING_ENV_FILE }}
+          RUDIX_DOCPROC_IMAGE: ${{ needs.build-images.outputs.docproc_image }}
         run: deploy/scripts/check_deploy_env.sh staging
 
       - name: Setup Terraform
@@ -798,6 +799,7 @@ jobs:
           TF_VAR_api_image: ${{ needs.build-images.outputs.api_image }}
           TF_VAR_worker_image: ${{ needs.build-images.outputs.worker_image }}
           TF_VAR_frontend_image: ${{ needs.build-images.outputs.frontend_staging_image }}
+          TF_VAR_docproc_image: ${{ needs.build-images.outputs.docproc_image }}
           TF_VAR_backup_check_enabled: "false"
           # Staging compose defines neo4j; production uses the variable default.
           TF_VAR_infra_services: "postgres rabbitmq redis minio qdrant neo4j"
@@ -889,8 +891,9 @@ jobs:
           API_IMAGE: ${{ needs.build-images.outputs.api_image }}
           WORKER_IMAGE: ${{ needs.build-images.outputs.worker_image }}
           FRONTEND_STAGING_IMAGE: ${{ needs.build-images.outputs.frontend_staging_image }}
+          DOCPROC_IMAGE: ${{ needs.build-images.outputs.docproc_image }}
         run: |
-          for pair in "api=${API_IMAGE}" "worker=${WORKER_IMAGE}" "frontend-staging=${FRONTEND_STAGING_IMAGE}"; do
+          for pair in "api=${API_IMAGE}" "worker=${WORKER_IMAGE}" "frontend-staging=${FRONTEND_STAGING_IMAGE}" "docproc=${DOCPROC_IMAGE}"; do
             name="${pair%%=*}"
             ref="${pair#*=}"
             docker buildx imagetools create \
@@ -903,6 +906,7 @@ jobs:
           DEPLOY_API_IMAGE: ${{ needs.build-images.outputs.api_image }}
           DEPLOY_WORKER_IMAGE: ${{ needs.build-images.outputs.worker_image }}
           DEPLOY_FRONTEND_IMAGE: ${{ needs.build-images.outputs.frontend_staging_image }}
+          DEPLOY_DOCPROC_IMAGE: ${{ needs.build-images.outputs.docproc_image }}
           STAGING_ENV_URL: ${{ secrets.STAGING_ENV_URL }}
         run: |
           mkdir -p artifacts/deployment
@@ -918,6 +922,7 @@ jobs:
                   "api": os.environ["DEPLOY_API_IMAGE"],
                   "worker": os.environ["DEPLOY_WORKER_IMAGE"],
                   "frontend": os.environ["DEPLOY_FRONTEND_IMAGE"],
+                  "docproc": os.environ["DEPLOY_DOCPROC_IMAGE"],
               },
               "pipeline_url": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
               "deploy_user": os.environ["GITHUB_ACTOR"],
@@ -961,6 +966,7 @@ jobs:
       api_image: ${{ steps.digests.outputs.api_image }}
       worker_image: ${{ steps.digests.outputs.worker_image }}
       frontend_image: ${{ steps.digests.outputs.frontend_image }}
+      docproc_image: ${{ steps.digests.outputs.docproc_image }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -1028,6 +1034,7 @@ jobs:
           }
           api_image="$(resolve "${IMAGE_BASE}/api:staging-passed-${COMMIT_SHA}")"
           worker_image="$(resolve "${IMAGE_BASE}/worker:staging-passed-${COMMIT_SHA}")"
+          docproc_image="$(resolve "${IMAGE_BASE}/docproc:staging-passed-${COMMIT_SHA}")"
           # The production frontend cannot be the staging digest (public URLs are
           # baked in at build time); it is the frontend-production image built in
           # the same main run, and that run must have passed staging (checked above).
@@ -1036,10 +1043,12 @@ jobs:
             echo "api_image=${api_image}"
             echo "worker_image=${worker_image}"
             echo "frontend_image=${frontend_image}"
+            echo "docproc_image=${docproc_image}"
           } >> "$GITHUB_OUTPUT"
           echo "api:      ${api_image}"
           echo "worker:   ${worker_image}"
           echo "frontend: ${frontend_image}"
+          echo "docproc:  ${docproc_image}"
 
   deploy-production:
     name: Deploy production
@@ -1059,6 +1068,7 @@ jobs:
       DEPLOY_API_IMAGE: ${{ needs.verify-staged.outputs.api_image }}
       DEPLOY_WORKER_IMAGE: ${{ needs.verify-staged.outputs.worker_image }}
       DEPLOY_FRONTEND_IMAGE: ${{ needs.verify-staged.outputs.frontend_image }}
+      DEPLOY_DOCPROC_IMAGE: ${{ needs.verify-staged.outputs.docproc_image }}
     steps:
       - name: Checkout release commit
         uses: actions/checkout@v7
@@ -1122,6 +1132,7 @@ jobs:
         env:
           DEPLOY_ENV_FILE_CONTENT: ${{ secrets.PRODUCTION_ENV_FILE }}
           DEPLOY_ALLOW_UNPINNED_IMAGES: ${{ vars.DEPLOY_ALLOW_UNPINNED_IMAGES || 'false' }}
+          RUDIX_DOCPROC_IMAGE: ${{ needs.verify-staged.outputs.docproc_image }}
         run: deploy/scripts/check_deploy_env.sh production
 
       - name: Log in to GHCR
@@ -1140,7 +1151,7 @@ jobs:
         run: |
           repo_regex="$(printf '%s' "${GITHUB_REPOSITORY}" | sed 's/[.[\*^$()+?{|]/\\&/g')"
           identity_regex="^https://github\.com/${repo_regex}/\.github/workflows/release\.yml@refs/heads/main$"
-          for ref in "${DEPLOY_API_IMAGE}" "${DEPLOY_WORKER_IMAGE}" "${DEPLOY_FRONTEND_IMAGE}"; do
+          for ref in "${DEPLOY_API_IMAGE}" "${DEPLOY_WORKER_IMAGE}" "${DEPLOY_FRONTEND_IMAGE}" "${DEPLOY_DOCPROC_IMAGE}"; do
             cosign verify \
               --certificate-identity-regexp "${identity_regex}" \
               --certificate-oidc-issuer "${COSIGN_OIDC_ISSUER}" \
@@ -1209,6 +1220,7 @@ jobs:
           TF_VAR_api_image: ${{ needs.verify-staged.outputs.api_image }}
           TF_VAR_worker_image: ${{ needs.verify-staged.outputs.worker_image }}
           TF_VAR_frontend_image: ${{ needs.verify-staged.outputs.frontend_image }}
+          TF_VAR_docproc_image: ${{ needs.verify-staged.outputs.docproc_image }}
           TF_VAR_backup_check_enabled: "true"
           TF_VAR_postgres_backup_path: ${{ secrets.PRODUCTION_POSTGRES_BACKUP_PATH }}
           TF_VAR_minio_backup_path: ${{ secrets.PRODUCTION_MINIO_BACKUP_PATH }}
@@ -1275,19 +1287,19 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Tag released digests and assert promotion
-        # api and worker must be byte-identical to what staging passed. The
+        # api, worker, and docproc must be byte-identical to what staging passed. The
         # frontend is the frontend-production image of the same main run (its
         # URLs are baked in, so it cannot equal the staging digest).
         run: |
           digest_of() {
             docker buildx imagetools inspect --format '{{ .Manifest.Digest }}' "$1"
           }
-          for pair in "api=${DEPLOY_API_IMAGE}" "worker=${DEPLOY_WORKER_IMAGE}" "frontend-production=${DEPLOY_FRONTEND_IMAGE}"; do
+          for pair in "api=${DEPLOY_API_IMAGE}" "worker=${DEPLOY_WORKER_IMAGE}" "frontend-production=${DEPLOY_FRONTEND_IMAGE}" "docproc=${DEPLOY_DOCPROC_IMAGE}"; do
             name="${pair%%=*}"
             ref="${pair#*=}"
             docker buildx imagetools create --tag "${IMAGE_BASE}/${name}:${RELEASE_TAG}" "${ref}"
           done
-          for name in api worker; do
+          for name in api worker docproc; do
             deployed_ref_var="DEPLOY_$(printf '%s' "${name}" | tr '[:lower:]' '[:upper:]')_IMAGE"
             deployed_digest="${!deployed_ref_var##*@}"
             staged_digest="$(digest_of "${IMAGE_BASE}/${name}:staging-passed-${RELEASE_SHA}")"
@@ -1317,6 +1329,7 @@ jobs:
                   "api": os.environ["DEPLOY_API_IMAGE"],
                   "worker": os.environ["DEPLOY_WORKER_IMAGE"],
                   "frontend": os.environ["DEPLOY_FRONTEND_IMAGE"],
+                  "docproc": os.environ["DEPLOY_DOCPROC_IMAGE"],
               },
               "pipeline_url": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
               "deploy_user": os.environ["GITHUB_ACTOR"],

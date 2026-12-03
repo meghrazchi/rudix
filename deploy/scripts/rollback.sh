@@ -8,6 +8,8 @@
 #   api       <base>/api:vX.Y.Z
 #   worker    <base>/worker:vX.Y.Z
 #   frontend  <base>/frontend-<environment>:<commit sha of vX.Y.Z>
+#   docproc   <base>/docproc:vX.Y.Z (1.5.0, optional: releases before 1.5.0 have none; then
+#             RUDIX_DOCPROC_IMAGE is left unset and the engine switches must be `python`)
 # The frontend is resolved by commit because its public URLs are baked in at build
 # time: each environment has its own frontend image per commit.
 #
@@ -66,11 +68,16 @@ resolve_digest() {
 api_image="$(resolve_digest "${image_base}/api:${tag}")"
 worker_image="$(resolve_digest "${image_base}/worker:${tag}")"
 frontend_image="$(resolve_digest "${image_base}/frontend-${environment_name}:${commit_sha}")"
+docproc_image=""
+if ! docproc_image="$(resolve_digest "${image_base}/docproc:${tag}" 2>/dev/null)"; then
+  docproc_image=""
+fi
 
 echo "Rollback ${environment_name} to ${tag} (commit ${commit_sha}):"
 echo "  api:      ${api_image}"
 echo "  worker:   ${worker_image}"
 echo "  frontend: ${frontend_image}"
+echo "  docproc:  ${docproc_image:-<none: ${tag} has no docproc image; engines must be python>}"
 
 cat <<EOF
 Database: this rollback does not run migrations. Before continuing, compare the
@@ -91,4 +98,5 @@ DEPLOY_ENVIRONMENT="$environment_name" \
   ROLLBACK_API_IMAGE="$api_image" \
   ROLLBACK_WORKER_IMAGE="$worker_image" \
   ROLLBACK_FRONTEND_IMAGE="$frontend_image" \
+  ROLLBACK_DOCPROC_IMAGE="$docproc_image" \
   "$(dirname "$0")/rollback_compose_remote.sh"

@@ -64,6 +64,7 @@ def test_all_features_renders_every_docproc_object() -> None:
         "NetworkPolicy/rudix-docproc-from-workers",
         "NetworkPolicy/rudix-docproc-metrics-from-monitoring",
         "PodDisruptionBudget/rudix-docproc",
+        "ScaledObject/rudix-docproc",
         "Service/rudix-docproc",
     ]
 

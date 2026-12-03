@@ -1,0 +1,38 @@
+{{- /*
+KEDA ScaledObject for docproc (1.5.0, R15-08): jobs waiting for a slot per replica
+(rudix_docproc_jobs_queued, summed over the pods) and CPU utilization. keda mode only.
+minReplicaCount defaults to 2: a pod restart never leaves the rust engines without a replica.
+*/ -}}
+{{- if and (include "rudix.c1.kedaEnabled" .) .Values.docproc.enabled -}}
+{{- $scaling := .Values.autoscaling -}}
+{{- $docproc := $scaling.docproc -}}
+{{- $ctx := dict "root" . "component" "docproc" -}}
+{{- $m := include "rudix.c1.promMatchers" . -}}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "rudix.componentName" $ctx }}
+  labels:
+    {{- include "rudix.labels" $ctx | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "rudix.componentName" $ctx }}
+  minReplicaCount: {{ int $docproc.minReplicas }}
+  maxReplicaCount: {{ int $docproc.maxReplicas }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        {{- include "rudix.c1.hpaBehavior" $docproc.scaleDownStabilizationSeconds | nindent 8 }}
+  triggers:
+    - type: prometheus
+      name: queued-jobs
+      metricType: AverageValue
+      metadata:
+        serverAddress: {{ $scaling.prometheus.serverAddress | quote }}
+        query: {{ printf "sum(rudix_docproc_jobs_queued{%s}) or vector(0)" $m | quote }}
+        threshold: {{ int $docproc.targetQueuedJobs | quote }}
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ int $docproc.targetCPUUtilizationPercentage | quote }}
+{{- end }}

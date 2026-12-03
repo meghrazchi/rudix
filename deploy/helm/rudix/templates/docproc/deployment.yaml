@@ -27,7 +27,10 @@ metadata:
   labels:
     {{- include "rudix.labels" $ctx | nindent 4 }}
 spec:
+  {{- /* KEDA owns the replica count when docproc is autoscaled (R15-08). */}}
+  {{- if not (include "rudix.c1.kedaEnabled" .) }}
   replicas: {{ int $docproc.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "rudix.selectorLabels" $ctx | nindent 6 }}

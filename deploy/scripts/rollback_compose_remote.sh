@@ -31,6 +31,10 @@ RUDIX_API_IMAGE=$ROLLBACK_API_IMAGE
 RUDIX_WORKER_IMAGE=$ROLLBACK_WORKER_IMAGE
 RUDIX_FRONTEND_IMAGE=$ROLLBACK_FRONTEND_IMAGE
 EOF
+# docproc image (1.5.0, R15-08): optional; releases before 1.5.0 have none.
+if [ -n "${ROLLBACK_DOCPROC_IMAGE:-}" ]; then
+  printf 'RUDIX_DOCPROC_IMAGE=%s\n' "$ROLLBACK_DOCPROC_IMAGE" >> "$tmp_dir/.rollback-images.env"
+fi
 
 # shellcheck disable=SC2086
 scp $scp_opts "$tmp_dir/.rollback-images.env" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/.rollback-images.env"
