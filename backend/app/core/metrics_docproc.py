@@ -35,6 +35,14 @@ DOCPROC_SHADOW_DIFF_FIELDS_TOTAL = Counter(
     ["stage", "field"],
     registry=registry,
 )
+# reason: the docproc error reason a stage turned into its own permanent error
+# (pdf: pdf_encrypted).
+DOCPROC_PERMANENT_TOTAL = Counter(
+    "rudix_docproc_permanent_total",
+    "Ingestion stages on the rust engine that docproc ended with a permanent error, by reason",
+    ["stage", "reason"],
+    registry=registry,
+)
 # outcome: ok, retry, error (after retries), circuit_open.
 DOCPROC_CLIENT_CALLS_TOTAL = Counter(
     "rudix_docproc_client_calls_total",
@@ -55,6 +63,10 @@ def _inc(counter: Counter, **labels: str) -> None:
 
 def record_docproc_fallback(stage: str, reason: str) -> None:
     _inc(DOCPROC_FALLBACK_TOTAL, stage=stage, reason=reason)
+
+
+def record_docproc_permanent(stage: str, reason: str) -> None:
+    _inc(DOCPROC_PERMANENT_TOTAL, stage=stage, reason=reason)
 
 
 def record_docproc_shadow(stage: str, outcome: str, differing: list[str]) -> None:

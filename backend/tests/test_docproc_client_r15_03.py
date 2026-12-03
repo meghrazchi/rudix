@@ -537,6 +537,11 @@ def test_metrics_record_when_enabled_and_skip_when_disabled(
     metrics_docproc.record_docproc_shadow("chunk", "mismatch", ["text"])
     assert _value("rudix_docproc_shadow_diff_fields_total", field_labels) == before_field + 1
 
+    permanent_labels = {"stage": "pdf", "reason": "pdf_encrypted"}
+    before_permanent = _value("rudix_docproc_permanent_total", permanent_labels)
+    metrics_docproc.record_docproc_permanent("pdf", "pdf_encrypted")
+    assert _value("rudix_docproc_permanent_total", permanent_labels) == before_permanent + 1
+
     call_labels = {"operation": "ocr", "outcome": "ok"}
     before_call = _value("rudix_docproc_client_calls_total", call_labels)
     metrics_docproc.record_docproc_client_call("ocr", "ok")

@@ -67,7 +67,7 @@ class _Ctx:
 
 @pytest.fixture
 def switch(monkeypatch: pytest.MonkeyPatch) -> Any:
-    state = SimpleNamespace(outcome={"pages": 1}, fallbacks=[], python_runs=0)
+    state = SimpleNamespace(outcome={"pages": 1}, fallbacks=[], permanents=[], python_runs=0)
 
     class Client:
         async def __aenter__(self) -> Client:
@@ -84,6 +84,9 @@ def switch(monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(factory, "create_docproc_client", lambda _config: Client())
     monkeypatch.setattr(
         engines, "record_docproc_fallback", lambda s, r: state.fallbacks.append((s, r))
+    )
+    monkeypatch.setattr(
+        engines, "record_docproc_permanent", lambda s, r: state.permanents.append((s, r))
     )
     monkeypatch.setattr(settings, "ingest_pdf_engine", "rust")
     return state
@@ -147,6 +150,7 @@ async def test_a_permanent_docproc_error_ends_the_stage(switch: Any) -> None:
         await _run(switch, ctx, permanent=extract_stage._docproc_permanent)
     assert caught.value.error_details["code"] == "PDF_ENCRYPTED"
     assert switch.python_runs == 0 and switch.fallbacks == []
+    assert switch.permanents == [("pdf", "pdf_encrypted")]
     assert ctx.events[-1]["outputs"] == {
         "stage": "pdf",
         "engine": "rust",
@@ -158,6 +162,7 @@ async def test_a_permanent_docproc_error_ends_the_stage(switch: Any) -> None:
     assert await _run(switch, _Ctx(), permanent=extract_stage._docproc_permanent) == "python"
     assert await _run(switch, _Ctx()) == "python"
     assert switch.fallbacks == [("pdf", "pdf_malformed"), ("pdf", "pdf_malformed")]
+    assert switch.permanents == [("pdf", "pdf_encrypted")]
 
 
 def test_service_pdf_codes_map_to_their_reasons() -> None:

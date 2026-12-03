@@ -1824,6 +1824,7 @@ the last result; alert on `0` for several intervals. Enabling probes is an opera
 | `rudix_docproc_fallback_total` | `stage`, `reason` | A stage on the `rust` engine ran the Python path instead |
 | `rudix_docproc_shadow_total` | `stage`, `outcome` | Shadow comparisons: `match`, `mismatch`, or the reason the docproc call failed |
 | `rudix_docproc_shadow_diff_fields_total` | `stage`, `field` | Fingerprint fields (counts or hashes) that differed |
+| `rudix_docproc_permanent_total` | `stage`, `reason` | A stage on the `rust` engine that docproc ended with a permanent error instead of a fallback (`pdf`: `pdf_encrypted`) |
 | `rudix_docproc_client_calls_total` | `operation`, `outcome` | Client attempts: `ok`, `retry`, `error`, `circuit_open` |
 
 Service side (`rudix-docproc` `/metrics`, port 9091), OCR (R15-04):
@@ -1848,9 +1849,11 @@ Service side, PDF extraction (R15-05):
 | `rudix_docproc_extract_reused_total` | none | Extraction requests answered from a stored result (retries) |
 
 On the worker the same route reasons appear as
-`rudix_docproc_fallback_total{stage="pdf",reason}`, and `pdf_encrypted` and
-`pdf_malformed` as the reasons of service errors (an encrypted PDF fails the stage with
-`PDF_ENCRYPTED` instead of falling back). Parity is measured offline
+`rudix_docproc_fallback_total{stage="pdf",reason}` (in `shadow` mode as
+`rudix_docproc_shadow_total{stage="pdf",outcome=<route reason>}`, never as a `mismatch`),
+and `pdf_malformed` as the reason of a service error. An encrypted PDF fails the stage with
+`PDF_ENCRYPTED` instead of falling back and is counted as
+`rudix_docproc_permanent_total{stage="pdf",reason="pdf_encrypted"}`. Parity is measured offline
 ([roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)).
 
 Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
