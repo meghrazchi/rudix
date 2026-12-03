@@ -18,6 +18,7 @@ from app.workers.ingestion.deps import current_deps
 from app.workers.ingestion.errors import DocumentPipelineTransientError
 from app.workers.ingestion.graph_rows import (
     collect_entity_writes,
+    document_provenance,
     relation_rows,
     write_entity_rows,
 )
@@ -106,6 +107,7 @@ async def _run_document_graph_extraction_async(
     _rel_result = None
     _chunk_pairs = [(index, text) for index, text in chunk_pairs if text.strip()]
     _page_by_index = page_by_index
+    _provenance = await document_provenance(deps, document)
 
     _extraction_run_id = uuid4()
     if pipeline_recorder is not None:
@@ -138,6 +140,7 @@ async def _run_document_graph_extraction_async(
             chunk_id_by_index=chunk_id_by_index,
             page_by_index=_page_by_index,
             extraction_run_id=_extraction_run_id,
+            provenance=_provenance,
         )
         await write_entity_rows(deps, document.organization_id, _entity_writes)
         entity_count = len(_entity_result.entities)
@@ -252,6 +255,7 @@ async def _run_document_graph_extraction_async(
                     chunk_id_by_index=chunk_id_by_index,
                     page_by_index=_page_by_index,
                     extraction_run_id=_rel_run_id,
+                    provenance=_provenance,
                 ),
             )
             relation_count = len(_rel_result.relations)

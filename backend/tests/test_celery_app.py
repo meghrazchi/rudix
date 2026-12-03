@@ -372,9 +372,10 @@ async def test_graph_extraction_helper_updates_status_and_prunes_existing_graph(
     assert any(name == "alias" for name, _ in graph_calls)
     assert any(name == "evidence" for name, _ in graph_calls)
     assert any(name == "relation" for name, _ in graph_calls)
-    # One batch call per kind, scoped to the document's organisation, in write order.
+    # One batch call per kind, scoped to the document's organisation, in write order:
+    # evidence (which MERGEs the Chunk) before aliases (which MATCH it for MENTIONS), R14-01.
     writes = [(name, kw) for name, kw in graph_calls if name in {"entity", "alias", "evidence"}]
-    assert [name for name, _ in writes] == ["entity", "alias", "evidence"]
+    assert [name for name, _ in writes] == ["entity", "evidence", "alias"]
     for name, kwargs in graph_calls:
         if name in {"entity", "alias", "evidence", "relation"}:
             assert kwargs["organization_id"] == document.organization_id

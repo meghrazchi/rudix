@@ -15,7 +15,10 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
+
 from app.core.config import settings
+from app.core.logging import get_logger
 from app.domains.graph.repositories.batch_writes import (
     AliasWriteRow,
     EntityWriteRow,
@@ -23,6 +26,68 @@ from app.domains.graph.repositories.batch_writes import (
     RelationWriteRow,
 )
 from app.domains.graph.services.entity_resolution_service import EntityResolutionInput
+from app.models.connector import ConnectorConnection, ConnectorProvider, ExternalItem
+from app.models.enums import DocumentIngestionSource
+
+logger = get_logger("worker.ingestion.graph_rows")
+
+
+@dataclass(frozen=True)
+class DocumentProvenance:
+    """Provenance written on every alias, evidence link and relation of one document (R14-01).
+
+    ``workspace_id`` is the organization id: a Rudix workspace is an organization.
+    ``source_connector`` is the connector provider key (``jira``, ``google_drive``...) for
+    connector documents and ``None`` for uploads. ``document_version_id`` is the document's
+    current version.
+    """
+
+    workspace_id: str
+    source_connector: str | None = None
+    document_version_id: str | None = None
+
+
+async def _connector_key(deps: Any, document: Any) -> str | None:
+    """Provider key of a connector document, read in a short org-scoped session."""
+    item_id = getattr(document, "connector_external_item_id", None)
+    if item_id is None:
+        return None
+    try:
+        async with deps.SessionLocal() as session:
+            key = (
+                await session.execute(
+                    select(ConnectorProvider.key)
+                    .join(
+                        ConnectorConnection, ConnectorConnection.provider_id == ConnectorProvider.id
+                    )
+                    .join(ExternalItem, ExternalItem.connection_id == ConnectorConnection.id)
+                    .where(
+                        ExternalItem.id == item_id,
+                        ExternalItem.organization_id == document.organization_id,
+                    )
+                )
+            ).scalar_one_or_none()
+    except Exception as exc:  # provenance is best effort; never fails the extraction
+        logger.warning(
+            "graph.provenance.connector_lookup_failed",
+            document_id=str(document.id),
+            organization_id=str(document.organization_id),
+            error=exc.__class__.__name__,
+        )
+        return None
+    return str(key) if key else None
+
+
+async def document_provenance(deps: Any, document: Any) -> DocumentProvenance:
+    source_connector = None
+    if getattr(document, "ingestion_source", None) == DocumentIngestionSource.connector.value:
+        source_connector = await _connector_key(deps, document)
+    version_id = getattr(document, "current_version_id", None)
+    return DocumentProvenance(
+        workspace_id=str(document.organization_id),
+        source_connector=source_connector,
+        document_version_id=str(version_id) if version_id is not None else None,
+    )
 
 
 @dataclass
@@ -60,6 +125,7 @@ async def collect_entity_writes(
     chunk_id_by_index: dict[int, UUID | None],
     page_by_index: dict[int, int | None],
     extraction_run_id: UUID,
+    provenance: DocumentProvenance,
 ) -> EntityWrites:
     writes = EntityWrites()
     for item in entities:
@@ -73,6 +139,8 @@ async def collect_entity_writes(
             original_name=item.original_name,
             aliases=list(item.aliases),
             source_external_id=None,
+            # Kept out of the alias id so ids stay stable across releases (R14-01); the
+            # connector is written as a property on the alias row instead.
             source_connector=None,
             language=item.language,
         )
@@ -94,6 +162,7 @@ async def collect_entity_writes(
                 resolution_confidence=confidence,
                 language=item.language,
                 aliases=aliases,
+                workspace_id=provenance.workspace_id,
                 extra={
                     "original_name": item.original_name,
                     "aliases": aliases,
@@ -113,6 +182,8 @@ async def collect_entity_writes(
                 chunk_id=chunk_db_id,
                 confidence=item.confidence,
                 evidence_text=item.evidence_span,
+                workspace_id=provenance.workspace_id,
+                source_connector=provenance.source_connector,
             )
         )
         if chunk_db_id is not None:
@@ -126,17 +197,25 @@ async def collect_entity_writes(
                     citation_reference=f"{document.filename}, chunk {item.source_chunk_index}",
                     extraction_run_id=extraction_run_id,
                     page_number=page_by_index.get(item.source_chunk_index),
+                    workspace_id=provenance.workspace_id,
+                    source_connector=provenance.source_connector,
+                    document_version_id=provenance.document_version_id,
                 )
             )
     return writes
 
 
 async def write_entity_rows(deps: Any, organization_id: Any, writes: EntityWrites) -> None:
-    """Entities first (aliases MATCH them), then aliases, then evidence links."""
+    """Entities, then evidence links, then aliases.
+
+    Aliases MATCH their entity and ``OPTIONAL MATCH`` the chunk to write ``MENTIONS``; the
+    evidence write is what MERGEs the Chunk node, so it must land first or a document's first
+    run drops every ``MENTIONS`` edge (R14-01).
+    """
     graph = deps.graph_service
     await graph.upsert_entities_batch(organization_id=organization_id, rows=writes.entities)
-    await graph.upsert_entity_aliases_batch(organization_id=organization_id, rows=writes.aliases)
     await graph.link_evidence_batch(organization_id=organization_id, rows=writes.evidence)
+    await graph.upsert_entity_aliases_batch(organization_id=organization_id, rows=writes.aliases)
 
 
 def relation_rows(
@@ -147,6 +226,7 @@ def relation_rows(
     chunk_id_by_index: dict[int, UUID | None],
     page_by_index: dict[int, int | None],
     extraction_run_id: UUID,
+    provenance: DocumentProvenance,
 ) -> list[RelationWriteRow]:
     rows: list[RelationWriteRow] = []
     for item in relations:
@@ -169,6 +249,8 @@ def relation_rows(
                 extraction_run_id=extraction_run_id,
                 confidence=item.confidence,
                 initial_status=status,
+                workspace_id=provenance.workspace_id,
+                source_connector=provenance.source_connector,
             )
         )
     return rows
