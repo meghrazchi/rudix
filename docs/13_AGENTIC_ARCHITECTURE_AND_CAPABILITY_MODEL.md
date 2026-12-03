@@ -436,9 +436,10 @@ One iteration:
    - arguments that are not a JSON object or break the input schema get `validation_failed`
      (the message names the argument and rule, never its value);
    - an organization argument (`organization_id`, `org_id`, `organization`, `tenant_id`, at any
-     depth) naming another organization fails the run with `authorization_failed`; one naming
-     the principal's own organization is dropped (the executor scopes every call); one that
-     is not a non-empty string (null, a number, an object) gets `validation_failed`.
+     depth) whose value is a UUID naming another organization fails the run with
+     `authorization_failed`; one naming the principal's own organization is dropped (the
+     executor scopes every call); one that is not a UUID string (null, a number, an object,
+     or free text such as the organization's display name) gets `validation_failed`.
    Invalid calls are answered with a typed `ToolError` up to `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
    times per run; the next one fails the run. A handler `validation_failed` error counts the
    same way; any other tool error fails the run as in `plan` mode, and `approval_required`

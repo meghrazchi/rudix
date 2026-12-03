@@ -2992,8 +2992,8 @@ default) names the budget (`steps`, `tool_calls`, `runtime`, `tokens`, `cost`) t
 `provider_error` (the model provider failed; empty `details`, the exception class is only
 logged), `budget_exceeded` with `details.budget` (also when a model call outlives the
 runtime budget left), `validation_failed` or `tool_unavailable` after too many invalid tool
-calls (an organization argument that is not a non-empty string counts as invalid), and
-`authorization_failed` when the model named another organization in a tool argument. `plan` (the default) keeps the 1.2.0 behaviour.
+calls (an organization argument that is not an organization ID counts as invalid), and
+`authorization_failed` when the model named another organization's ID in a tool argument. `plan` (the default) keeps the 1.2.0 behaviour.
 
 Feature-gated behavior:
 

@@ -118,7 +118,11 @@ def test_every_loop_tool_has_a_closed_object_schema() -> None:
 # --- call checks -------------------------------------------------------------------------
 
 
-def _check(name: str, arguments: str, org: str = "org-a") -> Any:
+ORG_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+ORG_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+
+def _check(name: str, arguments: str, org: str = ORG_A) -> Any:
     return check_tool_call(
         ProviderToolCall(id="c1", name=name, arguments=arguments),
         schemas=TOOL_INPUT_SCHEMAS,
@@ -127,9 +131,11 @@ def _check(name: str, arguments: str, org: str = "org-a") -> Any:
 
 
 def test_check_tool_call_outcomes() -> None:
-    valid = _check("search_documents", json.dumps({"query": "x", "organization_id": "ORG-A"}))
+    valid = _check("search_documents", json.dumps({"query": "x", "organization_id": ORG_A.upper()}))
     assert valid.is_valid and valid.arguments == {"query": "x"}
     assert not valid.is_cross_organization
+    unhyphenated = _check("search_documents", json.dumps({"query": "x", "org_id": UUID(ORG_A).hex}))
+    assert unhyphenated.is_valid and unhyphenated.arguments == {"query": "x"}
 
     assert _check("search_documents", "").arguments == {}
     assert _check("search_documents", "[1]").error.code is ToolErrorCode.validation_failed
@@ -138,26 +144,36 @@ def test_check_tool_call_outcomes() -> None:
 
     nested = _check(
         "compare_documents",
-        json.dumps({"document_ids": [DOC, DOC], "filters": [{"tenant_id": "org-b"}]}),
+        json.dumps({"document_ids": [DOC, DOC], "filters": [{"tenant_id": ORG_B}]}),
     )
     assert nested.is_cross_organization
-    deep = _check("search_documents", json.dumps({"query": {"org_id": "org-b"}}))
+    deep = _check("search_documents", json.dumps({"query": {"org_id": ORG_B}}))
     assert deep.is_cross_organization
 
 
-@pytest.mark.parametrize("value", [None, "", "  ", True, 7, {"id": "org-a"}, ["org-a"]])
+@pytest.mark.parametrize(
+    "value", [None, "", "  ", True, 7, {"id": ORG_A}, [ORG_A], "Acme Corp", "org-b"]
+)
 def test_malformed_organization_argument_is_a_validation_error(value: Any) -> None:
     checked = _check("search_documents", json.dumps({"query": "x", "organization": value}))
     assert checked.error is not None
     assert checked.error.code is ToolErrorCode.validation_failed
     assert not checked.is_cross_organization
-    assert "org-a" not in checked.error.safe_message
+    assert ORG_A not in checked.error.safe_message
+    assert "Acme" not in checked.error.safe_message
+
+
+def test_another_organizations_uuid_is_a_cross_organization_attempt() -> None:
+    checked = _check("search_documents", json.dumps({"query": "x", "organization": ORG_B}))
+    assert checked.is_cross_organization
+    assert checked.error is not None
+    assert ORG_B not in checked.error.safe_message
 
 
 def test_cross_organization_wins_over_a_malformed_organization_argument() -> None:
     nested = _check(
         "search_documents",
-        json.dumps({"query": "x", "organization": {"organization_id": "org-b"}}),
+        json.dumps({"query": "x", "organization": {"organization_id": ORG_B}}),
     )
     assert nested.is_cross_organization
     sibling = _check(
@@ -166,7 +182,8 @@ def test_cross_organization_wins_over_a_malformed_organization_argument() -> Non
             {
                 "document_ids": [DOC, DOC],
                 "org_id": None,
-                "filters": [{"tenant_id": None}, {"tenant_id": "org-b"}],
+                "organization": "Acme Corp",
+                "filters": [{"tenant_id": None}, {"tenant_id": ORG_B}],
             }
         ),
     )

@@ -541,8 +541,8 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     the model is offered only read-only API tools the principal's roles allow (never
     side-effect tools), and each model tool call is checked before the executor: a tool
     outside the run's set is refused, arguments must match the tool's input schema
-    (errors name the argument, never its value), and an organization argument naming
-    another organization fails the run with `authorization_failed` (the executor takes the
+    (errors name the argument, never its value), and an organization argument holding
+    another organization's ID fails the run with `authorization_failed` (the executor takes the
     organization from the principal). The system rules state that tool results are data;
     the conversation (which holds document text) is never stored or logged, and model-call
     log events carry counts and token numbers only. Default run caps
