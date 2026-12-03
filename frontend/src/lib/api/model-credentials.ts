@@ -97,6 +97,8 @@ export async function reauthenticate(
     method: "POST",
     json: { password },
     retry: false,
+    // A wrong password is a 401 that must not look like session expiry.
+    skipAuthRefresh: true,
   });
   return reauthResponseSchema.parse(data);
 }

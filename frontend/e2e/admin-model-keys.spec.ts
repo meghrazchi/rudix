@@ -95,6 +95,14 @@ async function installMocks(page: Page, state: State) {
       });
     }
     if (path === "/auth/reauthenticate") {
+      const password = JSON.parse(request.postData() ?? "{}").password;
+      if (password === "wrong") {
+        return json(
+          route,
+          { detail: { code: "invalid_password", message: "Invalid password" } },
+          401,
+        );
+      }
       return json(route, { reauth_token: "e2e-reauth", expires_in: 300 });
     }
     if (path === "/model-credentials/openai" && method === "PUT") {
@@ -160,6 +168,13 @@ test.describe("organization model keys", () => {
 
     // The first PUT is refused for re-authentication; the password step retries it once.
     const reauth = page.getByRole("dialog", { name: "Confirm your password" });
+    // A wrong password shows the error and keeps the owner on the page.
+    await reauth.getByLabel("Password").fill("wrong");
+    await reauth.getByRole("button", { name: "Confirm" }).click();
+    await expect(
+      reauth.getByText("That password is not correct. Try again."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/model-keys/);
     await reauth.getByLabel("Password").fill("correct horse");
     await reauth.getByRole("button", { name: "Confirm" }).click();
 

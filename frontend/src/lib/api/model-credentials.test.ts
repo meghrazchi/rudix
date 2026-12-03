@@ -161,6 +161,27 @@ describe("model credentials client", () => {
     expect(captured[2].body).toEqual({ own_keys_only: true });
   });
 
+  it("keeps a wrong password from being treated as session expiry", async () => {
+    let refreshCalls = 0;
+    server.use(
+      http.post(`${base}/auth/reauthenticate`, () =>
+        HttpResponse.json(
+          { detail: { code: "invalid_password", message: "Wrong password" } },
+          { status: 401 },
+        ),
+      ),
+      http.post(`${base}/auth/refresh`, () => {
+        refreshCalls += 1;
+        return HttpResponse.json({}, { status: 200 });
+      }),
+    );
+    const error = await reauthenticate("bad").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiClientError);
+    expect((error as ApiClientError).status).toBe(401);
+    expect(JSON.stringify(error)).toContain("invalid_password");
+    expect(refreshCalls).toBe(0);
+  });
+
   it("reauthenticates with the password and returns the token", async () => {
     const result = await reauthenticate("pw");
     expect(result.reauth_token).toBe("tok");
