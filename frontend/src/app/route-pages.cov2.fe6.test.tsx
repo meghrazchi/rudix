@@ -26,6 +26,9 @@ vi.mock("@/components/admin/AdminModelProviderPage", () => ({
 vi.mock("@/components/admin/AdminWorkspacePortabilityPage", () => ({
   AdminWorkspacePortabilityPage: stub("portability"),
 }));
+vi.mock("@/components/admin/AdminModelKeysPage", () => ({
+  AdminModelKeysPage: stub("modelkeys"),
+}));
 vi.mock("@/components/admin/AdminSecurityCenterPage", () => ({
   AdminSecurityCenterPage: stub("security"),
 }));
@@ -57,6 +60,7 @@ import AdminRoutePage from "./(app)/admin/page";
 import BotsPage from "./(app)/admin/bots/page";
 import FeedbackPage from "./(app)/admin/feedback-review/page";
 import ModelPage from "./(app)/admin/model-provider/page";
+import ModelKeysPage from "./(app)/admin/model-keys/page";
 import PortabilityPage from "./(app)/admin/portability/page";
 import SecurityPage from "./(app)/admin/security-center/page";
 import TaxonomyPage from "./(app)/admin/taxonomy/page";
@@ -78,6 +82,7 @@ describe("thin app route pages", () => {
     ["bots", BotsPage],
     ["feedback", FeedbackPage],
     ["model", ModelPage],
+    ["modelkeys", ModelKeysPage],
     ["portability", PortabilityPage],
     ["security", SecurityPage],
     ["taxonomy", TaxonomyPage],
