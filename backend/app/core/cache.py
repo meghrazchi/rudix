@@ -31,6 +31,7 @@ from app.clients import redis_client as redis_module
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics import registry
+from app.core.result_cache_bypass import namespace_bypassed
 
 logger = get_logger("core.cache")
 
@@ -220,6 +221,9 @@ async def get_or_load[T](
     """
     if not settings.cache_enabled:
         record_error(namespace, "disabled")
+        return await loader()
+    if namespace_bypassed(namespace):
+        # R12-11: a cold evaluation run neither reads nor writes the result caches.
         return await loader()
     # R08-05: versions live with the state (REDIS_URL) so a cache eviction can never reset
     # one; values go to REDIS_CACHE_URL when it is configured.

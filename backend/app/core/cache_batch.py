@@ -18,6 +18,7 @@ from app.clients import redis_client as redis_module
 from app.core import cache
 from app.core.cache import CacheScope
 from app.core.config import settings
+from app.core.result_cache_bypass import namespace_bypassed
 
 
 async def read_many[T](
@@ -31,6 +32,9 @@ async def read_many[T](
     ids = list(dict.fromkeys(key_ids))
     if not settings.cache_enabled:
         cache.record_error(namespace, "disabled")
+        return None, {}
+    if namespace_bypassed(namespace):
+        # R12-11: a cold evaluation run; ``None`` also makes the matching write a no-op.
         return None, {}
     client = redis_module.redis_client
     value_client = cache.value_redis_client()
@@ -75,7 +79,7 @@ async def write_many[T](
 ) -> None:
     """Store ``values`` under ``version`` (no-op when ``None`` or empty); never raises."""
     value_client = cache.value_redis_client()
-    if version is None or not values or value_client is None:
+    if version is None or not values or value_client is None or namespace_bypassed(namespace):
         return
 
     async def put(key_id: str, value: T) -> None:
