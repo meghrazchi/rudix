@@ -12,7 +12,10 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.graph.repositories.document_relation_queries import GraphReadFailed
+from app.domains.graph.repositories.document_relation_queries import (
+    DocumentRelationQueries,
+    GraphReadFailed,
+)
 from app.domains.graph.repositories.document_relation_stats import RelationCounts, relation_counts
 from app.domains.graph.schemas.relation_admin import RelationStatusResponse, RelationSyncCounts
 from app.models.document import Document
@@ -42,6 +45,8 @@ async def _sync_counts(session: AsyncSession, organization_id: UUID) -> Relation
 async def relation_status(session: AsyncSession, organization_id: UUID) -> RelationStatusResponse:
     documents = await _sync_counts(session, organization_id)
     try:
+        if not DocumentRelationQueries().is_available():
+            raise GraphReadFailed("graph_unavailable")
         counts = await relation_counts(organization_id)
         graph_status = "ok"
     except GraphReadFailed:

@@ -78,6 +78,7 @@ async def test_status_counts_documents_and_relations(
     other = await seed_org(db_session, "Other")
     other_user, other_headers = await seed_user(db_session, other, OrganizationRole.admin)
     await _docs(db_session, other, other_user, 5, sync_status="failed")
+    monkeypatch.setattr(neo4j_module, "_neo4j_driver", QueryFakeGraph())
     seen: list[str] = []
 
     async def fake_counts(organization_id: UUID | str) -> stats.RelationCounts:
@@ -100,6 +101,21 @@ async def test_status_counts_documents_and_relations(
     assert seen == [str(org.id)]
     theirs = (await cov_client.get(STATUS, headers=other_headers)).json()
     assert theirs["documents"]["failed"] == 5 and theirs["documents"]["completed"] == 0
+
+
+async def test_status_reports_unavailable_when_there_is_no_graph_driver(
+    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await seed_org(db_session)
+    _, headers = await seed_user(db_session, org, OrganizationRole.admin)
+    monkeypatch.setattr(neo4j_module, "_neo4j_driver", None)
+    monkeypatch.setattr(
+        "app.domains.graph.repositories.document_relation_queries._get_driver_and_settings",
+        lambda: (None, None),
+    )
+    body = (await cov_client.get(STATUS, headers=headers)).json()
+    assert body["graph_status"] == "unavailable"
+    assert body["relations_total"] == 0
 
 
 async def test_status_reports_an_unreadable_graph_without_failing(

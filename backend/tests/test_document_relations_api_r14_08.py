@@ -155,6 +155,39 @@ async def test_related_paginates_and_filters_types(
     assert only["count"] == 2
 
 
+async def test_related_has_more_stays_true_when_the_read_cap_cut_results(
+    cov_client: AsyncClient,
+    db_session: AsyncSession,
+    graph: QueryFakeGraph,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "graph_relation_query_max_limit", 3)
+    w = await _world(db_session, "a", "b", "c", "d", "e", "f")
+    for name in ("b", "c", "d", "e", "f"):
+        _link(graph, w, "SIMILAR_TO", "a", name, confidence=0.9)
+    page = (
+        await cov_client.get(
+            _url(w, "a"), headers=w.admin_headers, params={"limit": 2, "offset": 1}
+        )
+    ).json()
+    assert (page["count"], page["has_more"]) == (2, True)
+    past = (
+        await cov_client.get(_url(w, "a"), headers=w.admin_headers, params={"offset": 10})
+    ).json()
+    assert (past["count"], past["has_more"]) == (0, False)
+
+
+async def test_inactive_documents_are_dropped_for_admins_too(
+    cov_client: AsyncClient, db_session: AsyncSession, graph: QueryFakeGraph
+) -> None:
+    w = await _world(db_session, "a", "b")
+    w.docs["dying"] = await _doc(db_session, w.org, w.admin, "dying.pdf", status="deleting")
+    _link(graph, w, "SIMILAR_TO", "a", "b", confidence=0.9)
+    _link(graph, w, "SIMILAR_TO", "a", "dying", confidence=0.9)
+    body = (await cov_client.get(_url(w, "a"), headers=w.admin_headers)).json()
+    assert [i["document"]["filename"] for g in body["groups"] for i in g["items"]] == ["b.pdf"]
+
+
 async def test_related_validates_query(
     cov_client: AsyncClient, db_session: AsyncSession, graph: QueryFakeGraph
 ) -> None:

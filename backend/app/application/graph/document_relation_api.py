@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.permission_fingerprint import readable_document_ids
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.domains.graph.repositories.document_relation_queries import clamp_limit
 from app.domains.graph.schemas.document_relation_api import (
     DocumentRef,
     GraphEdge,
@@ -36,8 +37,8 @@ from app.domains.graph.schemas.document_relations import DocumentRelationType
 from app.domains.graph.services.document_relation_read_service import (
     DocumentRelationReadService,
 )
+from app.domains.graph.services.graph_relation_service import INACTIVE_DOCUMENT_STATUSES
 from app.models.document import Document
-from app.models.enums import DocumentStatus
 
 
 class RelationsUnavailableError(Exception):
@@ -55,7 +56,7 @@ class InvalidRelationRequestError(Exception):
 async def _refs(
     session: AsyncSession, organization_id: UUID, ids: Sequence[str]
 ) -> dict[str, DocumentRef]:
-    """File names of the given documents; only live documents of the organization."""
+    """File names of the given documents; only active documents of the organization."""
     uuids: list[UUID] = []
     for value in ids:
         try:
@@ -68,7 +69,7 @@ async def _refs(
         select(Document.id, Document.filename, Document.file_type).where(
             Document.organization_id == organization_id,
             Document.id.in_(uuids),
-            Document.status != DocumentStatus.deleted.value,
+            Document.status.not_in(INACTIVE_DOCUMENT_STATUSES),
         )
     )
     return {
@@ -134,6 +135,8 @@ class DocumentRelationApiService:
         refs = await _refs(session, organization_id, [r.document_id for r in found])
         known = [r for r in found if r.document_id in refs]
         page = known[offset : offset + limit]
+        # The read is capped; a full capped read may hide more rows than were returned.
+        truncated = wanted > clamp_limit(wanted) and len(found) >= clamp_limit(wanted)
         by_type: dict[DocumentRelationType, list[RelatedDocumentItem]] = {}
         for related in page:
             item = RelatedDocumentItem.build(related, refs[related.document_id])
@@ -151,7 +154,7 @@ class DocumentRelationApiService:
             count=len(page),
             limit=limit,
             offset=offset,
-            has_more=len(known) > offset + limit,
+            has_more=len(known) > offset + limit or (truncated and bool(page)),
         )
 
     async def graph(

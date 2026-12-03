@@ -877,7 +877,9 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
   `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
   `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
-  results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable.
+  results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable. When the capped read came
+  back full, `has_more` stays `true` while the page has items; a page past the cap is empty
+  with `has_more=false`.
 - `GET /documents/{id}/relations/graph?types=&depth=&limit=` returns `{document_id, depth,
   nodes, edges}` for one or two hops (`depth` 1 to 2, `limit` 1 to 50 nodes). Nodes carry
   `document`, `hops`, `score`, `is_seed`; edges `relation_type`, `relation_id`,
