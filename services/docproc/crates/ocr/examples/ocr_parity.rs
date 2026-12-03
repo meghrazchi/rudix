@@ -29,7 +29,10 @@ use serde_json::Value;
 
 const DPI: u32 = 300;
 
-/// Serves pre-rendered PGM pages; the "PDF" bytes are the corpus file name.
+/// The header the engine requires before it opens a document (R15-07).
+const PDF_HEADER: &str = "%PDF-1.7\n";
+
+/// Serves pre-rendered PGM pages; the "PDF" bytes are a PDF header and the corpus file name.
 #[derive(Debug)]
 struct Prerendered {
     dir: PathBuf,
@@ -90,7 +93,8 @@ impl RasterDocument for PrerenderedDoc {
 
 impl Rasterizer for Prerendered {
     fn open<'a>(&'a self, pdf: &'a [u8]) -> Result<Box<dyn RasterDocument + 'a>, OpenError> {
-        let name = String::from_utf8(pdf.to_vec()).map_err(|_| OpenError)?;
+        let text = std::str::from_utf8(pdf).map_err(|_| OpenError)?;
+        let name = text.strip_prefix(PDF_HEADER).ok_or(OpenError)?.to_string();
         Ok(Box::new(PrerenderedDoc {
             dir: self.dir.clone(),
             name,
@@ -164,7 +168,11 @@ fn run(engine: &OcrEngine, case: &Case) -> Vec<OcrPage> {
         max_page_pixels: 40_000_000,
         max_in_flight: engine.threads(),
     };
-    engine.run(case.name.as_bytes(), &job, &AtomicBool::new(false))
+    engine.run(
+        format!("{PDF_HEADER}{}", case.name).as_bytes(),
+        &job,
+        &AtomicBool::new(false),
+    )
 }
 
 fn main() {
