@@ -48,6 +48,17 @@ class ProviderCredentialRepository:
         )
         return (await db_session.execute(stmt)).scalar_one_or_none()
 
+    async def get_live_with_secret(
+        self, db_session: AsyncSession, *, organization_id: UUID, provider: str
+    ) -> OrgProviderCredential | None:
+        """The non-revoked credential with its encrypted secret, for owner re-verification."""
+        stmt = select(OrgProviderCredential).where(
+            OrgProviderCredential.organization_id == organization_id,
+            OrgProviderCredential.provider == provider,
+            OrgProviderCredential.status != "revoked",
+        )
+        return (await db_session.execute(stmt)).scalar_one_or_none()
+
     async def list_for_org(
         self, db_session: AsyncSession, *, organization_id: UUID
     ) -> Sequence[OrgProviderCredential]:
@@ -203,6 +214,7 @@ class ProviderCredentialRepository:
         organization_id: UUID,
         provider: str | None = None,
         limit: int = 50,
+        offset: int = 0,
     ) -> Sequence[OrgProviderCredentialEvent]:
         stmt = select(OrgProviderCredentialEvent).where(
             OrgProviderCredentialEvent.organization_id == organization_id
@@ -212,4 +224,6 @@ class ProviderCredentialRepository:
         stmt = stmt.order_by(
             OrgProviderCredentialEvent.created_at.desc(), OrgProviderCredentialEvent.version.desc()
         ).limit(min(max(limit, 1), MAX_EVENTS_LIMIT))
+        if offset > 0:
+            stmt = stmt.offset(offset)
         return (await db_session.execute(stmt)).scalars().all()

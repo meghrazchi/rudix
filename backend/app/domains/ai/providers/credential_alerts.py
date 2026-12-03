@@ -73,3 +73,47 @@ def send_key_rejected_alerts(
                 "action_url": f"{base_url}/admin/model-keys",
             },
         )
+
+
+_CHANGE_SUBJECTS: dict[str, str] = {
+    "set": "An API key was added for {name} in your workspace",
+    "rotated": "The {name} API key of your workspace was replaced",
+    "revoked": "The {name} API key of your workspace was removed",
+}
+
+
+def send_key_changed_alerts(
+    organization_id: UUID,
+    provider: str,
+    change: str,
+    recipients: list[tuple[UUID, str, str | None]],
+    *,
+    now: datetime | None = None,
+) -> None:
+    """Tell every owner that a key was set, rotated, or removed (R11-09), so a change made
+    from a stolen session is noticed. Names the provider only; ``dispatch_email`` never
+    raises."""
+    from app.workers.email_tasks import dispatch_email
+
+    name = PROVIDER_DISPLAY_NAMES.get(provider, provider)
+    moment = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M")
+    base_url = str(settings.frontend_base_url).rstrip("/")
+    subject = _CHANGE_SUBJECTS[change].format(name=name)
+    for user_id, email, display_name in recipients:
+        dispatch_email(
+            organization_id=str(organization_id),
+            user_id=str(user_id),
+            recipient_email=email,
+            event_type="security_alert",
+            template_name="security_alert.html",
+            subject=subject,
+            template_context={
+                "recipient_name": display_name,
+                "alert_message": (
+                    f"{subject}. If you did not expect this change, review your workspace's "
+                    "model keys and sign out of other sessions."
+                ),
+                "occurred_at": moment,
+                "action_url": f"{base_url}/admin/model-keys",
+            },
+        )

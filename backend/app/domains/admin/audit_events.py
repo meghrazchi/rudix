@@ -60,3 +60,13 @@ AUTHZ_ACCESS_GRANTED = "authz.access.granted"
 AUTHZ_TENANT_BOUNDARY_VIOLATION = "authz.tenant_boundary.violated"
 AUTHZ_SYSTEM_RESOURCE_BLOCKED = "authz.system_resource.blocked"
 AUTHZ_BULK_FILTER_APPLIED = "authz.bulk_filter.applied"
+
+# Organization model keys (1.1.0, R11-09). Metadata: provider, version, fingerprint prefix,
+# reason codes; never the key or its last four characters.
+MODEL_CREDENTIAL_SET = "model_credential.set"
+MODEL_CREDENTIAL_ROTATED = "model_credential.rotated"
+MODEL_CREDENTIAL_VERIFIED = "model_credential.verified"
+MODEL_CREDENTIAL_VERIFICATION_FAILED = "model_credential.verification_failed"
+MODEL_CREDENTIAL_REVOKED = "model_credential.revoked"
+MODEL_CREDENTIAL_MARKED_INVALID = "model_credential.marked_invalid"
+MODEL_CREDENTIAL_POLICY_CHANGED = "model_credential.policy_changed"
