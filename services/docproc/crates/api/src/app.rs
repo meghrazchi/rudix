@@ -1,6 +1,6 @@
 //! Routing and the request pipeline:
-//! token -> body size -> body validation -> scope -> job slot -> executor (timeout, panic
-//! isolation) -> result manifest.
+//! token -> single-use nonce -> body size -> body validation -> scope -> job slot -> executor
+//! (timeout, panic isolation) -> result manifest.
 
 use std::fmt;
 use std::sync::Arc;
@@ -21,6 +21,7 @@ use serde_json::{json, Value};
 use crate::error::ApiError;
 use crate::executor::{Executor, JobContext};
 use crate::limiter::JobLimiter;
+use crate::replay::{NonceCache, ReplayError};
 
 /// Current Unix time in seconds; injectable for tests.
 pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
@@ -44,6 +45,8 @@ pub struct AppState {
     pub token_max_ttl_seconds: u64,
     /// Allowed clock skew, seconds.
     pub token_clock_skew_seconds: u64,
+    /// Nonces of the accepted, unexpired tokens (single use, R15-07).
+    pub nonces: Arc<NonceCache>,
     /// Resource limits.
     pub limits: Limits,
     /// Unscoped storage; jobs only see a [`ScopedStore`].
@@ -196,6 +199,28 @@ async fn handle(
             ErrorCode::Unauthorized.into(),
         )
     })?;
+    // Single use: the nonce is spent by the first request that presents a valid token,
+    // whatever happens to that request afterwards. The backend signs a fresh token for every
+    // attempt, so a retry never trips this.
+    match state.nonces.admit(&claims.nonce, claims.exp, policy.now) {
+        Ok(()) => {}
+        Err(ReplayError::Replayed) => {
+            return Err(reject(
+                state,
+                operation,
+                "token_replayed",
+                ErrorCode::Unauthorized.into(),
+            ))
+        }
+        Err(ReplayError::Full) => {
+            return Err(reject(
+                state,
+                operation,
+                "nonce_cache_full",
+                ApiError::new(ErrorCode::Busy).with_retry_after(state.limits.retry_after_seconds),
+            ))
+        }
+    }
     let limit = state.limits.max_request_bytes;
     let declared = headers
         .get(header::CONTENT_LENGTH)

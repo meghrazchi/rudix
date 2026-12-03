@@ -70,6 +70,13 @@ pub fn harness(executor: Arc<dyn Executor>, overrides: &[(&'static str, &str)]) 
     Harness { state, store }
 }
 
+/// A fresh nonce per call: tokens are single use (R15-07), as the backend signs them.
+pub fn nonce() -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    format!("test-nonce-{n:016}")
+}
+
 pub fn claims(op: Operation) -> Claims {
     Claims {
         op,
@@ -78,7 +85,7 @@ pub fn claims(op: Operation) -> Claims {
         prefix: prefix(ORG),
         iat: NOW - 10,
         exp: NOW + 110,
-        nonce: "abcdefghijklmnop".into(),
+        nonce: nonce(),
     }
 }
 

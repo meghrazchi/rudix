@@ -15,6 +15,8 @@ use docproc_storage::S3Config;
 use docproc_telemetry::LogFormat;
 use thiserror::Error;
 
+use crate::replay::{DEFAULT_NONCE_CACHE_SIZE, MAX_NONCE_CACHE_SIZE};
+
 /// A setting is missing or invalid.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum ConfigError {
@@ -69,6 +71,8 @@ pub struct Config {
     pub token_max_ttl_seconds: u64,
     /// `DOCPROC_TOKEN_CLOCK_SKEW_SECONDS` (default 30).
     pub token_clock_skew_seconds: u64,
+    /// `DOCPROC_NONCE_CACHE_SIZE`: most single-use nonces held (R15-07, default 100,000).
+    pub nonce_cache_size: usize,
     /// Resource limits (`DOCPROC_MAX_*`, `DOCPROC_*_TIMEOUT_MS`).
     pub limits: Limits,
     /// Object storage (`DOCPROC_S3_*`).
@@ -92,6 +96,7 @@ impl fmt::Debug for Config {
             .field("secrets", &format!("<{} redacted>", self.secrets.len()))
             .field("token_max_ttl_seconds", &self.token_max_ttl_seconds)
             .field("token_clock_skew_seconds", &self.token_clock_skew_seconds)
+            .field("nonce_cache_size", &self.nonce_cache_size)
             .field("limits", &self.limits)
             .field("s3", &self.s3)
             .field("ready_timeout", &self.ready_timeout)
@@ -198,6 +203,11 @@ impl Config {
         if token_clock_skew_seconds > 300 {
             return Err(ConfigError::Invalid("DOCPROC_TOKEN_CLOCK_SKEW_SECONDS"));
         }
+        let nonce_cache_size: usize =
+            env.parsed("DOCPROC_NONCE_CACHE_SIZE", DEFAULT_NONCE_CACHE_SIZE)?;
+        if nonce_cache_size == 0 || nonce_cache_size > MAX_NONCE_CACHE_SIZE {
+            return Err(ConfigError::Invalid("DOCPROC_NONCE_CACHE_SIZE"));
+        }
         let s3_timeout_ms: u64 = env.parsed("DOCPROC_S3_TIMEOUT_MS", 10_000)?;
         let ready_timeout_ms: u64 = env.parsed("DOCPROC_READY_TIMEOUT_MS", 2_000)?;
         if s3_timeout_ms == 0 {
@@ -240,6 +250,7 @@ impl Config {
             secrets,
             token_max_ttl_seconds,
             token_clock_skew_seconds,
+            nonce_cache_size,
             limits,
             s3: S3Config {
                 endpoint,
@@ -298,6 +309,7 @@ mod tests {
         assert_eq!(config.secrets, vec![SECRET.as_bytes().to_vec()]);
         assert_eq!(config.token_max_ttl_seconds, 300);
         assert_eq!(config.token_clock_skew_seconds, 30);
+        assert_eq!(config.nonce_cache_size, 100_000);
         assert_eq!(config.limits, Limits::default());
         assert_eq!(config.s3.region, "us-east-1");
         assert!(config.s3.path_style);
@@ -332,6 +344,7 @@ mod tests {
         env.insert("DOCPROC_OCR_LANGUAGES", "eng, deu".into());
         env.insert("DOCPROC_OCR_THREADS", "3".into());
         env.insert("DOCPROC_EXTRACT_THREADS", "5".into());
+        env.insert("DOCPROC_NONCE_CACHE_SIZE", "64".into());
         let Ok(config) = load(&env) else {
             unreachable!("overrides refused");
         };
@@ -353,6 +366,7 @@ mod tests {
         assert_eq!(config.ocr.languages, vec!["eng", "deu"]);
         assert_eq!(config.ocr.threads, 3);
         assert_eq!(config.extract_threads, 5);
+        assert_eq!(config.nonce_cache_size, 64);
         assert!(with("DOCPROC_S3_PATH_STYLE", "YES").is_ok_and(|c| c.s3.path_style));
     }
 
@@ -398,6 +412,8 @@ mod tests {
             ("DOCPROC_OCR_THREADS", "many"),
             ("DOCPROC_EXTRACT_THREADS", "0"),
             ("DOCPROC_EXTRACT_THREADS", "257"),
+            ("DOCPROC_NONCE_CACHE_SIZE", "0"),
+            ("DOCPROC_NONCE_CACHE_SIZE", "10000001"),
         ];
         for (name, value) in cases {
             let error = with(name, value).err();

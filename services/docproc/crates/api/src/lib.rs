@@ -12,6 +12,7 @@ pub mod executor;
 pub mod extract;
 pub mod limiter;
 pub mod ocr;
+pub mod replay;
 pub mod text;
 
 use std::future::Future;
@@ -32,6 +33,7 @@ use crate::executor::{Executor, ServiceExecutor};
 use crate::extract::ExtractOperation;
 use crate::limiter::JobLimiter;
 use crate::ocr::OcrOperation;
+use crate::replay::NonceCache;
 use crate::text::TextOperation;
 
 /// The configured languages Tesseract can start with, in configured order.
@@ -157,6 +159,7 @@ pub fn build_state(
         secrets: Arc::new(config.secrets.clone()),
         token_max_ttl_seconds: config.token_max_ttl_seconds,
         token_clock_skew_seconds: config.token_clock_skew_seconds,
+        nonces: Arc::new(NonceCache::new(config.nonce_cache_size)),
         limits: config.limits,
         store,
         executor,

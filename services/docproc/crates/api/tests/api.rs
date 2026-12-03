@@ -222,25 +222,26 @@ async fn scope_mismatches_are_403_including_cross_organization() {
 #[tokio::test]
 async fn validation_failures_are_422_and_name_only_the_field() {
     let h = harness(Arc::new(ReadingExecutor), &[]);
-    let auth = token(&claims(Operation::Ocr));
+    // A fresh token per request: nonces are single use.
+    let auth = || token(&claims(Operation::Ocr));
     let mut bad_org = body(ORG);
     bad_org["organization_id"] = json!("org-secret-value");
-    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth), &bad_org)).await;
+    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth()), &bad_org)).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(value["error"]["field"], "organization_id");
     assert!(!value.to_string().contains("org-secret-value"));
     let mut traversal = body(ORG);
     traversal["object_key"] = json!("uploads/../../etc/passwd");
-    let (_, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth), &traversal)).await;
+    let (_, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth()), &traversal)).await;
     assert_eq!(value["error"]["field"], "object_key");
     let mut unknown = body(ORG);
     unknown["document_text"] = json!("private text");
-    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth), &unknown)).await;
+    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth()), &unknown)).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(value["error"].get("field").is_none());
     assert!(!value.to_string().contains("private text"));
     let raw = Request::post("/v1/ocr")
-        .header(header::AUTHORIZATION, format!("Bearer {auth}"))
+        .header(header::AUTHORIZATION, format!("Bearer {}", auth()))
         .body(Body::from("{not json"))
         .unwrap();
     assert_eq!(
@@ -255,16 +256,17 @@ async fn oversized_bodies_are_413() {
         Arc::new(ReadingExecutor),
         &[("DOCPROC_MAX_REQUEST_BYTES", "256")],
     );
-    let auth = token(&claims(Operation::Ocr));
+    // A fresh token per request: nonces are single use.
+    let auth = || token(&claims(Operation::Ocr));
     let mut big = body(ORG);
     big["options"] = json!({"padding": "x".repeat(1024)});
-    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth), &big)).await;
+    let (status, value, _) = send(&h.state, post(Operation::Ocr, Some(&auth()), &big)).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(error_code(&value), "payload_too_large");
     // Without Content-Length (streamed body), the read limit still applies.
     let stream = futures_stream(vec![b"{".to_vec(); 300]);
     let streamed = Request::post("/v1/ocr")
-        .header(header::AUTHORIZATION, format!("Bearer {auth}"))
+        .header(header::AUTHORIZATION, format!("Bearer {}", auth()))
         .body(stream)
         .unwrap();
     assert_eq!(
@@ -306,17 +308,18 @@ async fn full_queue_is_429_with_retry_after() {
             ("DOCPROC_RETRY_AFTER_SECONDS", "7"),
         ],
     );
-    let auth = token(&claims(Operation::Ocr));
+    // A fresh token per request: nonces are single use.
+    let auth = || token(&claims(Operation::Ocr));
     let running = {
         let state = h.state.clone();
-        let request = post(Operation::Ocr, Some(&auth), &body(ORG));
+        let request = post(Operation::Ocr, Some(&auth()), &body(ORG));
         tokio::spawn(async move { send(&state, request).await.0 })
     };
     while h.state.metrics.jobs_in_flight.get() == 0 {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
     let (status, value, headers) =
-        send(&h.state, post(Operation::Ocr, Some(&auth), &body(ORG))).await;
+        send(&h.state, post(Operation::Ocr, Some(&auth()), &body(ORG))).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(error_code(&value), "busy");
     assert_eq!(value["error"]["retryable"], true);
@@ -372,11 +375,12 @@ async fn synchronous_executor_panics_are_isolated_and_free_the_slot() {
         Arc::new(SetupPanickingExecutor),
         &[("DOCPROC_MAX_CONCURRENT_JOBS", "1")],
     );
-    let auth = token(&claims(Operation::Ocr));
+    // A fresh token per request: nonces are single use.
+    let auth = || token(&claims(Operation::Ocr));
     for _ in 0..2 {
         // The second request only succeeds in reaching the executor if the slot came back.
         let (status, value, _) =
-            send(&h.state, post(Operation::Ocr, Some(&auth), &body(ORG))).await;
+            send(&h.state, post(Operation::Ocr, Some(&auth()), &body(ORG))).await;
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(error_code(&value), "internal");
         assert_eq!(value["error"]["request_id"], "req-42");

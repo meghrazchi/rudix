@@ -42,9 +42,12 @@ async fn logs_carry_ids_but_never_tokens_secrets_keys_or_options() {
     let _guard = tracing::subscriber::set_default(subscriber);
     let h = harness(Arc::new(ReadingExecutor), &[]);
     let auth = token(&claims(Operation::Ocr));
+    let fresh = token(&claims(Operation::Ocr));
     let mut request = body(OTHER_ORG);
     request["options"] = json!({"note": "confidential-option-text"});
     send(&h.state, post(Operation::Ocr, Some(&auth), &request)).await;
+    send(&h.state, post(Operation::Ocr, Some(&fresh), &body(ORG))).await;
+    // A replayed token is refused and logged by reason only.
     send(&h.state, post(Operation::Ocr, Some(&auth), &body(ORG))).await;
     send(
         &h.state,
@@ -57,8 +60,11 @@ async fn logs_carry_ids_but_never_tokens_secrets_keys_or_options() {
     assert!(logs.contains("token scope refused"));
     assert!(logs.contains(OTHER_ORG));
     assert!(logs.contains("request finished"));
+    assert!(logs.contains("token_replayed"));
     for secret in [
         auth.as_str(),
+        fresh.as_str(),
+        "test-nonce-",
         SECRET,
         "docproc-secret-key",
         "confidential-option-text",

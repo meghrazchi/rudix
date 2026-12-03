@@ -4,8 +4,9 @@
 //! the JSON claims and `signature` is the base64url (no padding) of
 //! `HMAC-SHA256(secret, "v1." + payload)`. A token is scoped to one operation, one
 //! organization, one document, and one object prefix, and lives at most `max_ttl` seconds.
-//! Single-use nonces (replay protection) are added in R15-07; the `nonce` claim is required
-//! now so the backend signs it from the start.
+//! The `nonce` claim is single use: the API admits each nonce once while its token is valid
+//! (R15-07, `docproc_api::replay`), so a captured token cannot be replayed to the same
+//! process.
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;

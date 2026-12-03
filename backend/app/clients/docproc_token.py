@@ -6,7 +6,8 @@ The verifier is ``services/docproc/crates/core/src/token.rs``. Wire format
 whitespace) and ``signature`` the unpadded base64url of
 ``HMAC-SHA256(secret, "v1." + payload)``. One token covers one operation, one organization,
 one document, and one object prefix; a fresh nonce is drawn for every token, so a retried
-attempt never reuses one (the service adds single-use nonces in R15-07).
+attempt never reuses one. The service admits each nonce once (R15-07): a replayed token is
+refused with ``401``.
 """
 
 from __future__ import annotations
