@@ -1,4 +1,4 @@
-"""AI response policy on condensed follow-up questions (1.2.0, R12-09).
+"""AI response policy and answer cache on condensed follow-up questions (1.2.0, R12-09).
 
 Stage 2 checks the question as asked against the organisation's topic policy. With
 ``CHAT_HISTORY_MODE=condense`` a follow-up can bring a blocked topic back from the history,
@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 import structlog
-from chat_b2_support import make_world, run_pipeline
+from chat_b2_support import install_fake_redis, make_world, run_pipeline
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_chat_follow_up_r12_09 import (
@@ -140,3 +140,33 @@ async def test_allowed_condensed_question_is_answered(
     assert not ctx.verification.ai_policy_result.blocked
     assert STANDALONE in _requests(provider, "answer")[-1].prompt
     assert ctx.generation.answer != REFUSAL
+
+
+async def test_answer_cache_key_carries_the_condensed_question(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, condense_mode: None
+) -> None:
+    """The same follow-up in two conversations about different things never shares a cached
+    answer: the key carries the standalone question (``ctx.question``), not the follow-up."""
+    install_fake_redis(monkeypatch)
+    monkeypatch.setattr(settings, "chat_semantic_answer_cache_enabled", False)
+    provider = _HistoryProvider()
+    world = await make_world(db_session, monkeypatch, provider=provider)
+
+    async def follow_up(condensed: str) -> Any:
+        provider.condensed = condensed
+        first = await run_pipeline(db_session, world.principal)
+        return await run_pipeline(
+            db_session,
+            world.principal,
+            question=FOLLOW_UP,
+            chat_session_id=str(first.ids.chat_session_id),
+        )
+
+    stored = await follow_up(STANDALONE)
+    assert stored.cache.answer_hit is None
+    other = await follow_up("How many days of sick leave carry over to next year?")
+    assert other.question != STANDALONE
+    assert other.cache.answer_hit is None
+    same = await follow_up(STANDALONE)
+    assert same.cache.answer_hit is not None
+    assert same.generation.answer == stored.generation.answer
