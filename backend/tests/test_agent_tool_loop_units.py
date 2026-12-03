@@ -250,9 +250,9 @@ def test_engine_setup_round_trips_through_the_planning_step() -> None:
     }
 
 
-async def _no_disabled_tools(self: Any, session: Any, *, organization_id: UUID) -> frozenset[str]:
+async def _no_overrides(self: Any, session: Any, *, organization_id: UUID) -> dict[str, Any]:
     del self, session, organization_id
-    return frozenset()
+    return {}
 
 
 @pytest.mark.asyncio
@@ -277,9 +277,7 @@ async def test_resolve_engine_uses_the_agentic_profile(monkeypatch: pytest.Monke
         return profile
 
     monkeypatch.setattr(loop_setup, "resolve_task_profile_cached", _profile)
-    monkeypatch.setattr(
-        loop_setup.AgentToolPolicyRepository, "disabled_tool_names_cached", _no_disabled_tools
-    )
+    monkeypatch.setattr(loop_setup.AgentToolPolicyRepository, "overrides_cached", _no_overrides)
     registry = ToolRegistry()
     registry.register_tool(spec=_spec("search_documents"), handler=_handler)
     rt = SimpleNamespace(_registry=registry)

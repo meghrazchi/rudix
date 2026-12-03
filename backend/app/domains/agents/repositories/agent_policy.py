@@ -9,10 +9,33 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cache import OrgScope, get_or_load
 from app.core.cache_invalidation import mark_dirty
 from app.core.config import settings
+from app.domains.agents.schemas.agent_policy import OrgToolPolicyOverride
 from app.models.agent_policy import AgentToolPolicyOverride
 
 NAMESPACE_CHAT_TOOL_POLICY = "chat_tool_policy"
 _TOOL_NAMES_ADAPTER: TypeAdapter[list[str]] = TypeAdapter(list[str])
+_OVERRIDES_ADAPTER: TypeAdapter[list[OrgToolPolicyOverride]] = TypeAdapter(
+    list[OrgToolPolicyOverride]
+)
+
+
+def to_org_tool_override(override: AgentToolPolicyOverride) -> OrgToolPolicyOverride:
+    """The admin-facing (and cacheable) form of one stored override row."""
+    return OrgToolPolicyOverride(
+        tool_name=override.tool_name,
+        enabled=override.enabled,
+        approval_required=override.approval_required,
+        required_roles=override.required_roles_json,
+        max_calls_per_run=override.max_calls_per_run,
+        max_input_bytes=override.max_input_bytes,
+        max_output_bytes=override.max_output_bytes,
+        timeout_ms=override.timeout_ms,
+        max_retry_attempts=override.max_retry_attempts,
+        updated_at=override.updated_at,
+        updated_by_user_id=str(override.updated_by_user_id)
+        if override.updated_by_user_id
+        else None,
+    )
 
 
 class AgentToolPolicyRepository:
@@ -55,6 +78,29 @@ class AgentToolPolicyRepository:
             loader=load,
         )
         return frozenset(names)
+
+    async def overrides_cached(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+    ) -> dict[str, OrgToolPolicyOverride]:
+        """Every override of the organisation by tool name, cached like the disabled names
+        (R13-05: the tool executor applies them on each call)."""
+
+        async def load() -> list[OrgToolPolicyOverride]:
+            overrides = await self.list_by_organization(session, organization_id=organization_id)
+            return [to_org_tool_override(o) for o in overrides]
+
+        rows = await get_or_load(
+            scope=OrgScope(organization_id),
+            namespace=NAMESPACE_CHAT_TOOL_POLICY,
+            key_id="overrides",
+            ttl=settings.cache_ttl_policies_seconds,
+            adapter=_OVERRIDES_ADAPTER,
+            loader=load,
+        )
+        return {row.tool_name: row for row in rows}
 
     async def get_by_tool(
         self,

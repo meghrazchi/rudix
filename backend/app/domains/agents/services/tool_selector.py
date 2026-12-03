@@ -15,7 +15,8 @@ Selection, with no model call:
 3. A candidate is dropped, with a reason code in ``ToolSelection.excluded``, when it is not
    registered with a handler and an input schema (``unavailable``), is not read-only
    (``side_effect``), is not open on the surface (``surface``), none of the principal's roles
-   may call it (``role``), the organization disabled it (``org_disabled``, F173 overrides),
+   may call it (``role``; an organization's ``required_roles`` override wins, R13-05), the
+   organization disabled it (``org_disabled``, F173 overrides),
    its feature flag is off (``feature_flag``), the request's scope rules it out (``scope``:
    discovery tools when documents are scoped, scope-only tools when none are), or its
    serialized specification exceeds ``AGENT_TOOL_SPEC_MAX_TOKENS`` (``spec_budget``).
@@ -139,6 +140,8 @@ class ToolSelectionInput:
     surface: ToolSurface = ToolSurface.api
     disabled_tool_names: frozenset[str] = frozenset()
     enabled_feature_flags: frozenset[str] = frozenset()
+    # R13-05: the organization's ``required_roles`` overrides (F173) by tool name.
+    required_roles_overrides: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -195,7 +198,8 @@ def _exclusion(
         return EXCLUDED_SIDE_EFFECT
     if selection.surface not in spec.surfaces:
         return EXCLUDED_SURFACE
-    if selection.roles.isdisjoint(spec.required_roles):
+    required_roles = selection.required_roles_overrides.get(name, frozenset(spec.required_roles))
+    if selection.roles.isdisjoint(required_roles):
         return EXCLUDED_ROLE
     if name in selection.disabled_tool_names:
         return EXCLUDED_ORG_DISABLED

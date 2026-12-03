@@ -141,8 +141,8 @@ async def select_run_tools(
     request: AgentRuntimeRequest,
     scoped_document_count: int,
 ) -> ToolSelection:
-    """The run's tool set: org-disabled tools (F173) and feature flags resolved here."""
-    disabled = await AgentToolPolicyRepository().disabled_tool_names_cached(
+    """The run's tool set: org tool overrides (F173) and feature flags resolved here."""
+    overrides = await AgentToolPolicyRepository().overrides_cached(
         session, organization_id=organization_id
     )
     flag_service = FeatureFlagService()
@@ -163,8 +163,15 @@ async def select_run_tools(
             scoped_document_count=scoped_document_count,
             roles=frozenset(role.strip().lower() for role in principal.roles),
             spec_max_tokens=settings.agent_tool_spec_max_tokens,
-            disabled_tool_names=disabled,
+            disabled_tool_names=frozenset(
+                name for name, override in overrides.items() if not override.enabled
+            ),
             enabled_feature_flags=enabled_flags,
+            required_roles_overrides={
+                name: frozenset(override.required_roles)
+                for name, override in overrides.items()
+                if override.required_roles
+            },
         ),
     )
 

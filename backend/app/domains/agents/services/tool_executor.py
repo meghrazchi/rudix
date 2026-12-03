@@ -20,6 +20,7 @@ from app.domains.agents.schemas import (
     ToolCall,
     ToolErrorCode,
     ToolResult,
+    ToolSpec,
     authorize_tool_call,
     build_safe_tool_error_result,
     build_tool_success_result,
@@ -27,6 +28,10 @@ from app.domains.agents.schemas import (
     validate_tool_call_budget,
 )
 from app.domains.agents.services.tool_call_reuse import reusable_result
+from app.domains.agents.services.tool_policy_overrides import (
+    ToolDisabledError,
+    ToolPolicyResolver,
+)
 from app.domains.agents.services.tool_registry import ToolHandler, ToolRegistry
 from app.models.enums import AgentApprovalStatus, AgentToolCallStatus
 
@@ -61,8 +66,11 @@ class AgentToolExecutor:
         repository: AgentRunRepository | None = None,
         audit_service: AuditLogService | None = None,
         usage_repository: UsageRepository | None = None,
+        policy_resolver: ToolPolicyResolver | None = None,
     ) -> None:
         self._registry = registry
+        # R13-05: the organization's tool policy overrides (F173) apply to every call.
+        self._policy_resolver = policy_resolver or ToolPolicyResolver()
         self._repository = repository or AgentRunRepository()
         self._worker_repository = AgentRunWorkerRepository()
         self._audit_service = audit_service or AuditLogService()
@@ -109,6 +117,11 @@ class AgentToolExecutor:
         started_at_perf = perf_counter()
 
         try:
+            # The principal's organization, never the call's: another organization's
+            # policy is never read (the call is refused as cross-organization below).
+            spec = await self._policy_resolver.effective_spec(
+                session, spec=spec, organization_id=principal.organization_id or ""
+            )
             authorize_tool_call(
                 spec,
                 call,
@@ -123,10 +136,11 @@ class AgentToolExecutor:
             )
             if reused is not None:
                 return reused
-            await self._enforce_call_budget(session=session, call=call)
+            await self._enforce_call_budget(session=session, call=call, spec=spec)
             await self._enforce_approval_requirement(
                 session=session,
                 call=call,
+                spec=spec,
                 principal=principal,
                 request_id=request_id,
             )
@@ -134,6 +148,7 @@ class AgentToolExecutor:
             persisted_call_id = await self._persist_started_tool_call(
                 session=session,
                 call=call,
+                spec=spec,
                 principal=principal,
                 request_id=request_id,
                 started_at=started_at_dt,
@@ -195,7 +210,13 @@ class AgentToolExecutor:
                 latency_ms=result.latency_ms,
             )
             return result
-        except (ApprovalRequiredError, ValueError, AuthorizationError, TimeoutError) as exc:
+        except (
+            ApprovalRequiredError,
+            ToolDisabledError,
+            ValueError,
+            AuthorizationError,
+            TimeoutError,
+        ) as exc:
             result = self._safe_failure_result(
                 call=call,
                 exc=exc,
@@ -330,11 +351,9 @@ class AgentToolExecutor:
             raise ValueError("Tool handler must return a JSON object dictionary")
         return maybe_result
 
-    async def _enforce_call_budget(self, *, session: AsyncSession | None, call: ToolCall) -> None:
-        spec = self._registry.get_spec(call.tool_name)
-        if spec is None:
-            raise ValueError("Tool specification is missing")
-
+    async def _enforce_call_budget(
+        self, *, session: AsyncSession | None, call: ToolCall, spec: ToolSpec
+    ) -> None:
         key = (call.run_id, call.tool_name)
         existing_count = self._transient_call_counts.get(key, 0)
         if session is not None:
@@ -356,12 +375,10 @@ class AgentToolExecutor:
         *,
         session: AsyncSession | None,
         call: ToolCall,
+        spec: ToolSpec,
         principal: AuthenticatedPrincipal,
         request_id: str | None,
     ) -> None:
-        spec = self._registry.get_spec(call.tool_name)
-        if spec is None:
-            raise ValueError("Tool specification is missing")
         if not spec.approval_required:
             return
         if session is None:
@@ -448,6 +465,7 @@ class AgentToolExecutor:
         *,
         session: AsyncSession | None,
         call: ToolCall,
+        spec: ToolSpec,
         principal: AuthenticatedPrincipal,
         request_id: str | None,
         started_at: datetime,
@@ -458,9 +476,6 @@ class AgentToolExecutor:
         org_uuid = _parse_uuid(call.organization_id)
         user_uuid = _parse_uuid(call.user_id)
         if run_uuid is None or org_uuid is None:
-            return None
-        spec = self._registry.get_spec(call.tool_name)
-        if spec is None:
             return None
         persisted = await self._repository.create_agent_tool_call(
             session,
@@ -663,6 +678,16 @@ class AgentToolExecutor:
                     "approval_id": exc.approval_id,
                     "tool_name": call.tool_name,
                 },
+                latency_ms=latency_ms,
+            )
+        if isinstance(exc, ToolDisabledError):
+            return build_safe_tool_error_result(
+                call,
+                code=ToolErrorCode.tool_unavailable,
+                safe_message="Tool is disabled by organization policy.",
+                request_id=request_id,
+                retryable=False,
+                details={"tool_name": call.tool_name},
                 latency_ms=latency_ms,
             )
         if isinstance(exc, AuthorizationError):

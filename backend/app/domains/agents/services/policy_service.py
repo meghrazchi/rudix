@@ -9,12 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.domains.admin.repositories.governance import GovernancePolicyRepository
-from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
+from app.domains.agents.repositories.agent_policy import (
+    AgentToolPolicyRepository,
+    to_org_tool_override,
+)
 from app.domains.agents.schemas.agent_policy import (
     AgentPolicyResponse,
     EffectivePolicyResponse,
     OrgBudgetPolicySummary,
-    OrgToolPolicyOverride,
     ToolPolicyOverrideState,
     ToolPolicyUpsertRequest,
     ToolPolicyUpsertResponse,
@@ -62,7 +64,7 @@ class AgentPolicyService:
         )
 
         org_budget = _budget_from_governance(governance)
-        tool_overrides = [_to_org_tool_override(o) for o in overrides]
+        tool_overrides = [to_org_tool_override(o) for o in overrides]
         resolved = [
             self._resolve_tool_state(spec, override_by_name.get(spec.name))
             for spec in sorted(self._tool_specs, key=lambda s: s.name)
@@ -152,7 +154,7 @@ class AgentPolicyService:
         )
         return ToolPolicyUpsertResponse(
             organization_id=str(organization_id),
-            override=_to_org_tool_override(override),
+            override=to_org_tool_override(override),
             audit_recorded=False,
         )
 
@@ -326,24 +328,6 @@ def _budget_from_governance(governance: Any) -> OrgBudgetPolicySummary:
         max_total_tokens=governance.max_total_tokens,
         max_total_cost_usd=float(governance.max_total_cost_usd)
         if governance.max_total_cost_usd is not None
-        else None,
-    )
-
-
-def _to_org_tool_override(override: AgentToolPolicyOverride) -> OrgToolPolicyOverride:
-    return OrgToolPolicyOverride(
-        tool_name=override.tool_name,
-        enabled=override.enabled,
-        approval_required=override.approval_required,
-        required_roles=override.required_roles_json,
-        max_calls_per_run=override.max_calls_per_run,
-        max_input_bytes=override.max_input_bytes,
-        max_output_bytes=override.max_output_bytes,
-        timeout_ms=override.timeout_ms,
-        max_retry_attempts=override.max_retry_attempts,
-        updated_at=override.updated_at,
-        updated_by_user_id=str(override.updated_by_user_id)
-        if override.updated_by_user_id
         else None,
     )
 

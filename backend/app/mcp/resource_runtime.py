@@ -8,6 +8,7 @@ from app.auth.errors import AuthenticationError, AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import log_agent_event
+from app.db.session import SessionLocal
 from app.domains.agents.schemas import (
     ToolCall,
     ToolEffectPolicy,
@@ -21,6 +22,7 @@ from app.domains.agents.services import (
     ToolRegistry,
     build_default_tool_specs,
 )
+from app.domains.agents.services.tool_policy_overrides import ToolPolicyResolver
 from app.mcp.auth import resolve_mcp_principal
 from app.mcp.dependencies import get_http_headers_from_context
 from app.mcp.policy import ensure_mcp_tool_capability
@@ -72,7 +74,11 @@ class MCPResourceRuntime:
             handler = getattr(self._service, name, None)
             if callable(handler) and registry.get_spec(name) is not None:
                 registry.register_handler(tool_name=name, handler=handler)
-        self._executor = AgentToolExecutor(registry=registry)
+        # R13-05: organization tool overrides (F173) apply to MCP calls too.
+        self._executor = AgentToolExecutor(
+            registry=registry,
+            policy_resolver=ToolPolicyResolver(session_factory=SessionLocal),
+        )
         self._reader = MCPResourceReader(execute_resource_tool=self._execute_resource_tool)
 
     async def _resolve_authorized_principal(
