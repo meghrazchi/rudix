@@ -418,6 +418,7 @@ async def test_fallback_provider_answer_joins_citations_back(
     fallback = _Provider(_lean_answer({"chunk_id": "c1"}))
     service = LLMService(provider=primary, retry_max_attempts=1)  # type: ignore[arg-type]
     monkeypatch.setattr(settings, "feature_enable_provider_fallback", True)
+    monkeypatch.setattr(settings, "chat_answer_max_output_tokens", 400)  # opt in to max_tokens
     monkeypatch.setattr(
         service,
         "_resolve_provider",
@@ -453,6 +454,8 @@ def _profile(*, max_tokens: int | None = None, **extra: Any) -> ResolvedTaskProf
 def test_answer_max_tokens_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
     assert answer_max_tokens(None) is None
     assert answer_max_tokens(_profile()) is None
+    # Opt-in: a stored profile value is not sent while the setting is 0 (pre-1.2.0 behaviour).
+    assert answer_max_tokens(_profile(max_tokens=200)) is None
     monkeypatch.setattr(settings, "chat_answer_max_output_tokens", 600)
     assert answer_max_tokens(None) == 600
     assert answer_max_tokens(_profile()) == 600
@@ -491,6 +494,9 @@ async def test_profile_max_tokens_wins(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "_resolve_provider", lambda _key=None: provider)
     await service.generate_answer(prompt="p", resolved_profile=_profile(max_tokens=150))
     assert provider.requests[-1].max_tokens == 150
+    monkeypatch.setattr(settings, "chat_answer_max_output_tokens", 0)
+    await service.generate_answer(prompt="p", resolved_profile=_profile(max_tokens=150))
+    assert provider.requests[-1].max_tokens is None
 
 
 # -- pipeline -----------------------------------------------------------------------------

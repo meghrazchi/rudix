@@ -54,8 +54,15 @@ def resolve_citation_refs(
 
 
 def answer_max_tokens(resolved_profile: ResolvedTaskProfile | None) -> int | None:
-    """``max_tokens`` of an answer call (R12-05): the profile's own value, else
-    ``CHAT_ANSWER_MAX_OUTPUT_TOKENS``; ``None`` (provider default) when both are unset."""
+    """``max_tokens`` of an answer call (R12-05).
+
+    Opt-in: ``None`` (the provider default, the behaviour before 1.2.0) while
+    ``CHAT_ANSWER_MAX_OUTPUT_TOKENS`` is ``0``, even when the chat model profile stores a
+    ``max_tokens`` (stored but never sent before). Once the setting is above ``0``, the
+    profile's own value wins, else the setting applies."""
+    cap = settings.chat_answer_max_output_tokens
+    if not cap:
+        return None
     if resolved_profile is not None and resolved_profile.max_tokens:
         return resolved_profile.max_tokens
-    return settings.chat_answer_max_output_tokens or None
+    return cap

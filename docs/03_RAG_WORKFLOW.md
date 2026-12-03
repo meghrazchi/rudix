@@ -916,9 +916,13 @@ Employees receive 20 paid leave days per year.
 
 Output and budgets:
 
-- The answer call sends `max_tokens` from the organization's chat model profile when it sets
-  one, else `CHAT_ANSWER_MAX_OUTPUT_TOKENS` (default `0`: no limit sent, the provider
-  default). A truncated answer that is not valid JSON goes through the existing retry path.
+- `CHAT_ANSWER_MAX_OUTPUT_TOKENS` (default `0`) opts the answer call into `max_tokens`. At
+  `0` no limit is sent (the provider default, as before 1.2.0), even when the chat model
+  profile stores a `max_tokens`. Above `0`, the profile's own `max_tokens` is sent when it
+  sets one, else the setting's value. The OpenAI path sends it as `max_tokens`, which OpenAI
+  reasoning models reject (they expect `max_completion_tokens`, a follow-up): do not opt in
+  for an organization whose chat profile uses such a model. A truncated answer that is not
+  valid JSON goes through the existing retry path.
 - Parent-context expansion and context packing count tokens with
   `CHAT_CONTEXT_TOKEN_COUNTER`: `estimate` (default, four characters per token as before) or
   `tokenizer` (`cl100k_base` through `tiktoken`, with cached counts; falls back to the

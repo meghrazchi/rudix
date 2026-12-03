@@ -140,8 +140,8 @@ class RagSettings(BaseModel):
     # short references such as c1, citations by reference only, snippets filled by the
     # server). Off keeps the legacy prompt; organization-edited templates always keep it.
     chat_lean_prompt_enabled: bool = False
-    # R12-05: max_tokens of the answer generation call (0 = the provider default). A model
-    # profile's own max_tokens wins.
+    # R12-05: max_tokens of the answer generation call (0 = the provider default, and a model
+    # profile's max_tokens is not sent either). Above 0, a profile's own max_tokens wins.
     chat_answer_max_output_tokens: int = Field(default=0, ge=0, le=128_000)
     # R12-05: how the context budgets (parent expansion, context packing) count tokens:
     # ``estimate`` (four characters per token) or ``tokenizer`` (cl100k_base, cached).

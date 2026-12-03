@@ -143,8 +143,9 @@ The generation prompt begins with a per-request random boundary
   `LLMService` joins the citation back (`answer_output.resolve_citation_refs`), dropping any
   model snippet, so `ParsedCitation.document_id` is now optional. The agent `ask_documents`
   tool and the evaluation worker keep the legacy prompt (they do not build a layout).
-  `CHAT_ANSWER_MAX_OUTPUT_TOKENS` defaults to `0` (no limit sent); the profile's
-  `max_tokens`, stored but never sent before, now wins. The tokenizer count is behind
+  `CHAT_ANSWER_MAX_OUTPUT_TOKENS` defaults to `0` (no limit sent, and the profile's
+  `max_tokens`, stored but never sent before, stays unsent); above `0` the profile's value
+  wins. `max_completion_tokens` for OpenAI reasoning models is a follow-up. The tokenizer count is behind
   `CHAT_CONTEXT_TOKEN_COUNTER` (`estimate` default, `tokenizer` = `cl100k_base`, cached, with
   the estimate as fallback). Context packing defaults are not changed here (R12-11, R12-12).
   Existing goldens are unchanged (everything is off by default); new lean goldens cover
