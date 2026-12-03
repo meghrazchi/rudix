@@ -56,6 +56,13 @@ from tests.redis_fakes import BrokenRedis
 _FLOAT = TypeAdapter(float)
 
 
+@pytest.fixture(autouse=True)
+def _rerank_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both dedicated adapters have an endpoint unless a test removes it."""
+    monkeypatch.setattr(settings, "rerank_api_url", "https://rerank.example.com/v1/rerank")
+    monkeypatch.setattr(settings, "rerank_local_url", "http://tei:8080/rerank")
+
+
 @pytest_asyncio.fixture
 async def two_orgs(db_session: AsyncSession) -> tuple[UUID, UUID]:
     first = Organization(name="rr-a", slug=f"rr-a-{uuid4().hex[:6]}")
@@ -152,6 +159,17 @@ def test_rerank_profiles_validate_the_adapter(monkeypatch: pytest.MonkeyPatch) -
     # The local LLM flag does not gate the self-hosted reranker.
     assert check("local") == []
     assert check("openai") == ["rerank_adapter_invalid"]
+
+    # An adapter without an endpoint in this deployment is refused.
+    missing = ["rerank_endpoint_not_configured"]
+    monkeypatch.setattr(settings, "rerank_local_url", None)
+    assert check("local") == missing
+    monkeypatch.setattr(settings, "rerank_api_url", None)
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", False)
+    assert check("api") == missing
+    # With organization keys on, the organization's own key URL may serve it.
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", True)
+    assert check("api") == [] and check("llm_listwise") == []
 
 
 def test_hosted_rerank_api_is_a_cloud_provider_for_governance() -> None:
@@ -269,6 +287,33 @@ async def test_resolve_profile_local_allow_list_and_stale_rows(
     )
     listwise = await resolve_rerank_profile_cached(db_session, organization_id=org_b)
     assert (listwise.provider_type, listwise.source) == ("llm_listwise", ProfileSource.org_profile)
+
+
+@pytest.mark.asyncio
+async def test_profiles_without_an_endpoint_resolve_to_listwise(
+    db_session: AsyncSession, two_orgs: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org_a, org_b = two_orgs
+    await _upsert(
+        db_session, org_a, task_type=TaskType.rerank, provider_type="local", base_model="bge"
+    )
+    await _upsert(
+        db_session, org_b, task_type=TaskType.rerank, provider_type="api", base_model="rr"
+    )
+    monkeypatch.setattr(settings, "rerank_local_url", None)
+    monkeypatch.setattr(settings, "rerank_api_url", None)
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", False)
+    for org in (org_a, org_b):
+        resolved = await resolve_rerank_profile_cached(db_session, organization_id=org)
+        assert resolved.provider_type == "llm_listwise"
+        effective = await service.resolve_effective_policy(db_session, organization_id=org)
+        rerank = next(p for p in effective.profiles if p.task_type == TaskType.rerank)
+        assert rerank.provider_type == "llm_listwise"
+
+    # Organization keys on: the hosted adapter stays, its key's URL may serve it.
+    monkeypatch.setattr(settings, "feature_enable_org_model_credentials", True)
+    resolved = await resolve_rerank_profile_cached(db_session, organization_id=org_b)
+    assert (resolved.provider_type, resolved.base_model) == ("api", "rr")
 
 
 # ---------------------------------------------------------------------------
@@ -556,6 +601,12 @@ async def test_successful_calls_record_the_keys_use(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(settings, "rerank_score_cache_enabled", False)
     failed = await run(_FakeRerank(TABLE, error=ProviderNotConfiguredError("x")))
     assert failed.called_provider and failed.scores is None
+    assert len(used) == 1
+    # Nor does a response without one score per candidate.
+    short = _FakeRerank(TABLE)
+    short.short = True
+    malformed = await run(short)
+    assert malformed.fallback_reason == "InvalidProviderResponseError"
     assert len(used) == 1
 
 

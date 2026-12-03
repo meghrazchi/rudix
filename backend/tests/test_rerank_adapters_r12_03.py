@@ -487,6 +487,39 @@ async def test_probe_reranks_a_fixed_word_on_the_key_url(monkeypatch: pytest.Mon
 
 
 @pytest.mark.asyncio
+async def test_probe_without_a_platform_model_accepts_a_body_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 400/422 after the key was accepted verifies the key only when the probe could not
+    name a model; 401 fails either way, and other refusals still fail."""
+    _configure(monkeypatch)
+    status = {"code": 400}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status["code"], json={"message": "model is required"})
+
+    class _Mocked(HttpRerankProvider):
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs, transport=httpx.MockTransport(handler))
+
+    monkeypatch.setattr(http_adapter, "HttpRerankProvider", _Mocked)
+
+    async def verify() -> credential_verifier.VerificationResult:
+        return await credential_verifier.verify_key("rerank", "org-key-456", None)
+
+    # With RERANK_API_MODEL set, a refused body is a real failure.
+    assert (await verify()).reason == "invalid_key"
+    monkeypatch.setattr(settings, "rerank_api_model", "")
+    for code in (400, 422):
+        status["code"] = code
+        assert (await verify()).ok
+    status["code"] = 401
+    assert (await verify()).reason == "invalid_key"
+    status["code"] = 404
+    assert (await verify()).reason == "invalid_key"
+
+
+@pytest.mark.asyncio
 async def test_probe_without_endpoint_or_with_odd_errors_is_provider_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
