@@ -124,6 +124,10 @@ def test_directed_relations_keep_their_direction() -> None:
         {"properties": {"items": [1, [2]]}},
         {"properties": {"items": [None]}},
         {"properties": {"items": list(range(33))}},
+        {"properties": {"items": [1, "a"]}},
+        {"properties": {"items": [True, 2.5]}},
+        {"properties": {"items": [1, 2.5]}},
+        {"properties": {"items": [True, 1]}},
         {"properties": {"text": "x" * 513}},
         {"properties": {"score": float("nan")}},
         {"properties": {"items": [float("inf")]}},
@@ -145,7 +149,15 @@ def test_valid_properties_and_mixed_endpoints() -> None:
     rel = _rel(
         DocumentRelationType.HAS_CHUNK,
         to_id=DOC_1,  # different labels: a chunk id may equal nothing else in the document
-        properties={"page_number": 3, "flag": True, "score": 0.5, "ids": ["a", "b"], "x": None},
+        properties={
+            "page_number": 3,
+            "flag": True,
+            "score": 0.5,
+            "ids": ["a", "b"],
+            "x": None,
+            "pages": [1, 2],
+            "empty": [],
+        },
     )
     assert rel.endpoint_labels == ("Document", "Chunk")
     params = rel.write_params(frozenset({"stale"}))
@@ -156,6 +168,8 @@ def test_valid_properties_and_mixed_endpoints() -> None:
         "score": 0.5,
         "ids": ["a", "b"],
         "x": None,
+        "pages": [1, 2],
+        "empty": [],
     }
     assert params["source"] == "metadata" and params["relation_id"] == rel.relation_id
 

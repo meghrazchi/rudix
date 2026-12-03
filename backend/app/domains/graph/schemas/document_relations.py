@@ -118,6 +118,10 @@ def _check_value(key: str, value: Any) -> PropertyValue:
     # The field type already admits only scalars and lists of scalars.
     if len(value) > MAX_PROPERTY_LIST_ITEMS:
         raise ValueError(f"property {key!r} has too many items")
+    # Neo4j stores only homogeneous lists, and one rejected row fails its whole batch.
+    # ``bool`` is its own type here, and ints and floats are not mixed.
+    if len({type(item) for item in value}) > 1:
+        raise ValueError(f"property {key!r} must hold items of one type")
     for item in value:
         _check_value(key, item)
     return value  # type: ignore[no-any-return]
