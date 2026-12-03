@@ -227,10 +227,13 @@ WebSocket chat (`/chat/ws`):
   owners signed in through Clerk or Supabase are exempt like the step-up.
 - [ ] Custom model key hosts (R11-09): leave `MODEL_PROVIDER_ALLOWED_HOSTS` empty unless an
   organization needs a gateway; list exact host names only. A `base_url` must be `https`, on the
-  list, and resolve to public addresses when set or verified; at call time the list is checked
-  again, so removing a host blocks its keys (`provider_not_configured`) rather than sending them
-  to the default host. Keep `AUTH_STEP_UP_TTL_SECONDS` at 600 or below so a step-up token is
-  never older than the ten-minute re-authentication window.
+  list, and resolve to public addresses when set or re-verified (a re-verify whose stored host
+  left the list or now resolves privately fails with `base_url_not_allowed` and never sends the
+  key); at call time the list is checked again, so removing a host blocks its keys
+  (`provider_not_configured`) rather than sending them to the default host. Key changes refuse a
+  step-up token issued more than ten minutes ago even when `AUTH_STEP_UP_TTL_SECONDS` is 900, and
+  the re-authentication or step-up token is committed as used before the change runs, so a
+  refused change cannot be retried with it.
 - Own keys only (R11-09): only the owner changes it (`PATCH /model-credentials/policy`); an
   admin's reset of the model provider settings (F152 `DELETE`) keeps it.
 - Model credential permissions (1.1.0, R11-03): `model_credentials:view` and

@@ -3508,7 +3508,7 @@ OpenAPI example contains it (`last4` is the display hint). Errors carry
 |---|---|---|
 | `GET` | `/model-credentials` | `{"items": [...], "own_keys_only": false, "platform_key_fallback_enabled": true}`; one item per non-revoked key: `provider`, `label`, `last4`, `status` (`active`, `invalid`), `base_url`, `last_verified_at`, `last_used_at`, `last_error_code`, `version`, `created_at`, `updated_at` |
 | `PUT` | `/model-credentials/{provider}` | Set or rotate. Body `{"api_key": "...", "label": "Production", "base_url": null}`. The key is verified first and stored only if the provider accepts it. Response `{"outcome": "set"\|"rotated"\|"unchanged", "credential": {...}}`; `unchanged` (same key and base URL) only updates the label and verification time |
-| `POST` | `/model-credentials/{provider}/verify` | Re-verify the stored key: `{"verified": true, "reason": null, "credential": {...}}`. A rejected key (`invalid_key`) becomes `invalid`; other failures only record `last_error_code` |
+| `POST` | `/model-credentials/{provider}/verify` | Re-verify the stored key: `{"verified": true, "reason": null, "credential": {...}}`. A rejected key (`invalid_key`) becomes `invalid`; other failures only record `last_error_code`. A stored `base_url` is checked again first (allowlist and DNS); if it fails, `reason` is `base_url_not_allowed` and the key is not sent |
 | `DELETE` | `/model-credentials/{provider}` | Revoke (`204`). The process's clients built from it are dropped; other processes rebuild on their next resolution |
 | `GET` | `/model-credentials/events` | History, newest first: `?provider=&limit=` (1-100, default 50) `&offset=` (0-10000). `{"items": [{"id", "provider", "event_type", "version", "fingerprint_prefix", "actor_user_id", "error_code", "created_at"}], "limit", "offset", "has_more"}` |
 | `PATCH` | `/model-credentials/policy` | `{"own_keys_only": true}`: the organization never uses the platform key. An admin's `DELETE /admin/model-provider-settings` reset keeps it |
@@ -3526,8 +3526,9 @@ OpenAPI example contains it (`last4` is the display hint). Errors carry
   `MODEL_CREDENTIAL_VERIFY_TIMEOUT_SECONDS`. A failed `PUT` is `422`
   `{"code": "verification_failed", "reason": "invalid_key"}`; `reason` is `invalid_key`,
   `insufficient_quota`, `network`, `provider_error`, or (verify only)
-  `credential_unavailable` (the stored key cannot be decrypted with the current key ring),
-  never the provider's message.
+  `credential_unavailable` (the stored key cannot be decrypted with the current key ring) or
+  `base_url_not_allowed` (the stored base URL left `MODEL_PROVIDER_ALLOWED_HOSTS` or now
+  resolves to a non-public address), never the provider's message.
 - Other errors: `404` `not_found` (no key for the provider), `409` `conflict` (another owner
   stored a key at the same moment), `503` `encryption_unavailable`
   (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty).
@@ -3537,8 +3538,11 @@ OpenAPI example contains it (`last4` is the display hint). Errors carry
 - Re-authentication: `PUT` and `DELETE` need, within the last ten minutes, the MFA step-up
   (`X-Rudix-Step-Up` from `POST /auth/mfa/step-up`) when the step-up applies to the owner
   (factor enrolled and `AUTH_STEP_UP_MODE` not `off`, or `required`), otherwise a password
-  re-authentication token (`X-Rudix-Reauth`). Missing or used tokens: `403`
-  `step_up_required` / `step_up_requires_mfa` / `reauth_required`. Both tokens are single use.
+  re-authentication token (`X-Rudix-Reauth`). Missing, used, or (step-up) more than ten
+  minutes old tokens: `403` `step_up_required` / `step_up_requires_mfa` / `reauth_required`.
+  Both tokens are single use and are used up even when the change itself is then refused
+  (for example `verification_failed`); the per-organization limit runs first, so a `429` does
+  not use one.
 - Audit actions: `model_credential.set`, `.rotated`, `.verified`, `.verification_failed`,
   `.revoked`, `.marked_invalid` (also written when the provider rejects the key during a model
   call), `.policy_changed`; metadata holds the provider, version, fingerprint prefix, and

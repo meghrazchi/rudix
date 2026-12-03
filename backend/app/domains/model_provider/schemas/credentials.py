@@ -24,6 +24,7 @@ VerificationReason = Literal[
     "network",
     "provider_error",
     "credential_unavailable",
+    "base_url_not_allowed",
 ]
 _KEY_CHARACTERS = frozenset(string.ascii_letters + string.digits + "-_.~+/=:")
 _KEY_PLACEHOLDER = "<the provider API key>"

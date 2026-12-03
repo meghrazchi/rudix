@@ -203,6 +203,24 @@ async def set_credential(
     return SetResult(outcome=outcome, row=row)
 
 
+async def _probe_stored(
+    row: OrgProviderCredential, provider: str, verifier: Verifier | None
+) -> VerificationResult:
+    if row.base_url is not None:
+        try:
+            await check_base_url(row.base_url)
+        except BaseUrlNotAllowedError as exc:
+            return VerificationResult(ok=False, reason=exc.code)
+    try:
+        api_key = CredentialCipher.for_model_credentials().decrypt(
+            row.encrypted_secret, key_id=row.encryption_key_id
+        )
+    except CredentialEncryptionError:
+        return VerificationResult(ok=False, reason="credential_unavailable")
+    verify = verifier or credential_verifier.verify_key
+    return await verify(provider, api_key, row.base_url)
+
+
 async def verify_stored(
     session: AsyncSession,
     *,
@@ -212,21 +230,16 @@ async def verify_stored(
     verifier: Verifier | None = None,
 ) -> VerifyResult:
     """Re-verify the stored key. Success makes it ``active``; a rejected key becomes
-    ``invalid``; other failures (quota, network) only record the reason."""
+    ``invalid``; other failures (quota, network, a base URL no longer allowed) only record
+    the reason. The stored base URL is checked again (allowlist and DNS) before the key is
+    decrypted, so a host removed from the allowlist or now resolving to a private address
+    never receives it."""
     row = await _repository.get_live_with_secret(
         session, organization_id=organization_id, provider=provider
     )
     if row is None:
         raise CredentialRequestError("not_found", status_code=404)
-    try:
-        api_key = CredentialCipher.for_model_credentials().decrypt(
-            row.encrypted_secret, key_id=row.encryption_key_id
-        )
-    except CredentialEncryptionError:
-        verification = VerificationResult(ok=False, reason="credential_unavailable")
-    else:
-        verify = verifier or credential_verifier.verify_key
-        verification = await verify(provider, api_key, row.base_url)
+    verification = await _probe_stored(row, provider, verifier)
     if verification.ok:
         await _repository.mark_verified(session, row)
         await _repository.add_event(
