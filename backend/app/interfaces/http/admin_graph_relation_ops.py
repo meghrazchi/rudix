@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
-from app.application.graph.relation_backfill import start_backfill
+from app.application.graph.relation_backfill import announce_backfill, start_backfill
 from app.application.graph.relation_status import relation_status
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
@@ -91,6 +91,7 @@ async def start_relation_backfill(
         metadata={},
     )
     await session.commit()
+    await announce_backfill(session, organization_id, job_id)
     await outbox.publish_after_commit(session)
     _logger.info(
         "graph.relations.backfill.started",

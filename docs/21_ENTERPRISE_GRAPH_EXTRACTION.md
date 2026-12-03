@@ -905,13 +905,13 @@ an outbox row for task `documents.graph_relations_backfill`
 batch through the outbox after `GRAPH_BACKFILL_DELAY_SECONDS`. Retried rows and batches add no
 duplicates. Not run against a live Neo4j (the count query is checked with a stub).
 
-Per-job progress (R14-10, `application/graph/relation_backfill_progress.py`): `start_backfill`
-counts the organization's indexed documents and every batch adds its documents to one small
+Per-job progress (R14-10, `application/graph/relation_backfill_progress.py`): the endpoint, after its commit,
+counts the organization's indexed documents and every batch adds (after its own commit, so a retried batch is not counted twice) its documents to one small
 JSON value per organization in the state Redis (key `...:graph_backfill:{organization}:progress`,
 expiry `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`, default 7 days). Only the latest job is tracked: a
 batch of an older job, or of a job whose value expired, writes nothing. Documents queued is
 documents whose sync was requested, not synced; the status page's `documents` counts show the
-syncs landing. The backfill doubles as the repair for documents extracted before the R14-01
+syncs landing. A `running` value can be stale if the graph is switched off mid-job (it expires with the TTL). The backfill doubles as the repair for documents extracted before the R14-01
 order fix and for stale `CHILD_OF`, `IN_COLLECTION` and `HAS_TOPIC` edges, because every sync is
 a diff against Postgres. A full re-derivation of similarity vectors still needs a reindex.
 Starting a second job while one runs queues a second chain (harmless: syncs deduplicate per

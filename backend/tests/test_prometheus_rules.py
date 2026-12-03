@@ -219,3 +219,17 @@ def test_indexing_slo_uses_the_total_stage_090() -> None:
 def test_helpers_resolve_suffixes_and_ignore_quoted_values() -> None:
     expr = 'sum(rate(rudix_a_total{queue=~"rudix_not_a_series"}[5m])) / rudix_b_bucket'
     assert referenced_series(expr) == {"rudix_a_total", "rudix_b_bucket"}
+
+
+def test_graph_latency_alert_threshold_matches_the_f291_default() -> None:
+    from app.core.config import settings
+
+    expr = " ".join(
+        str(
+            _alert(PROMETHEUS_DIR / "rules" / "graph.yml", "RudixGraphRelationQueryLatencyHigh")[
+                "expr"
+            ]
+        ).split()
+    )
+    seconds = settings.graph_alert_query_latency_ms_max / 1000
+    assert expr.endswith(f"> {seconds:g}")

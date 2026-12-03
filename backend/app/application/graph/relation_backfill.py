@@ -40,6 +40,7 @@ SessionFactory = Callable[[], Any]
 class BackfillBatch:
     queued: int
     next_cursor: UUID | None
+    documents: int = 0
 
 
 def _kwargs(organization_id: UUID, job_id: UUID, after_id: UUID | None) -> dict[str, Any]:
@@ -51,7 +52,10 @@ def _kwargs(organization_id: UUID, job_id: UUID, after_id: UUID | None) -> dict[
 
 
 async def start_backfill(session: AsyncSession, organization_id: UUID) -> UUID:
-    """Queue the first batch in the caller's transaction; returns the job id."""
+    """Queue the first batch in the caller's transaction; returns the job id.
+
+    Progress is written by ``announce_backfill`` once the caller has committed.
+    """
     job_id = uuid4()
     await outbox.enqueue(
         session,
@@ -60,6 +64,11 @@ async def start_backfill(session: AsyncSession, organization_id: UUID) -> UUID:
         kwargs=_kwargs(organization_id, job_id, None),
         dedupe_key=f"graph_backfill:{job_id}:start",
     )
+    return job_id
+
+
+async def announce_backfill(session: AsyncSession, organization_id: UUID, job_id: UUID) -> None:
+    """Record the started progress; call after the transaction of ``start_backfill`` committed."""
     total = await session.scalar(
         select(func.count())
         .select_from(Document)
@@ -69,7 +78,6 @@ async def start_backfill(session: AsyncSession, organization_id: UUID) -> UUID:
         )
     )
     await record_backfill_started(organization_id, job_id, documents_total=int(total or 0))
-    return job_id
 
 
 async def run_backfill_batch(
@@ -103,9 +111,6 @@ async def run_backfill_batch(
             available_at=datetime.now(UTC)
             + timedelta(seconds=settings.graph_backfill_delay_seconds),
         )
-    await record_backfill_batch(
-        organization_id, job_id, documents=len(ids), finished=next_cursor is None
-    )
     logger.info(
         "graph.relation_backfill.batch",
         organization_id=str(organization_id),
@@ -114,7 +119,7 @@ async def run_backfill_batch(
         queued=queued,
         finished=next_cursor is None,
     )
-    return BackfillBatch(queued=queued, next_cursor=next_cursor)
+    return BackfillBatch(queued=queued, next_cursor=next_cursor, documents=len(ids))
 
 
 async def run_backfill_task(
@@ -132,4 +137,8 @@ async def run_backfill_task(
             session, organization_id=organization_id, job_id=job_id, after_id=after_id
         )
         await session.commit()
+    # After the commit: a retried batch whose commit failed must not be counted twice.
+    await record_backfill_batch(
+        organization_id, job_id, documents=batch.documents, finished=batch.next_cursor is None
+    )
     return batch

@@ -275,15 +275,26 @@ async def test_backfill_job_reports_progress_in_the_status_endpoint(
     assert running["status"] == "running" and running["job_id"] == str(job)
     assert (running["documents_total"], running["documents_processed"]) == (3, 0)
 
-    first = await relation_backfill.run_backfill_batch(
-        db_session, organization_id=org.id, job_id=job, after_id=None
-    )
+    class _Factory:
+        def __call__(self) -> _Factory:
+            return self
+
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+    async def run(after_id: UUID | None) -> relation_backfill.BackfillBatch:
+        return await relation_backfill.run_backfill_task(
+            _Factory(), organization_id=org.id, job_id=job, after_id=after_id
+        )
+
+    first = await run(None)
     assert first.next_cursor is not None
     mid = (await cov_client.get(STATUS, headers=headers)).json()["backfill"]
     assert (mid["documents_processed"], mid["batches"], mid["status"]) == (2, 1, "running")
-    last = await relation_backfill.run_backfill_batch(
-        db_session, organization_id=org.id, job_id=job, after_id=first.next_cursor
-    )
+    last = await run(first.next_cursor)
     assert last.next_cursor is None
     done = (await cov_client.get(STATUS, headers=headers)).json()["backfill"]
     assert (done["documents_processed"], done["status"]) == (3, "completed")
@@ -300,3 +311,33 @@ async def test_backfill_job_reports_progress_in_the_status_endpoint(
         "updated_at",
         "finished_at",
     }
+
+
+async def test_progress_is_not_recorded_when_the_batch_does_not_commit(
+    redis: FakeRedis, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    job = uuid4()
+    await progress.record_backfill_started(ORG, job, documents_total=3)
+
+    class _Failing:
+        def __call__(self) -> _Failing:
+            return self
+
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+    async def boom() -> None:
+        raise ConnectionError("commit failed")
+
+    monkeypatch.setattr(db_session, "commit", boom)
+    with pytest.raises(ConnectionError):
+        await relation_backfill.run_backfill_task(
+            _Failing(), organization_id=ORG, job_id=job, after_id=None
+        )
+    current = await progress.read_backfill_progress(ORG)
+    assert current is not None
+    assert (current.documents_processed, current.batches) == (0, 0)
