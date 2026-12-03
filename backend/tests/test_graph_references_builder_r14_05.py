@@ -7,12 +7,14 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_graph_relation_builders_r14_03 import World
 
 from app.core.config import settings
 from app.domains.documents.extraction.reference_extractor import Mention
 from app.domains.graph.repositories.document_reference_repository import (
+    DesiredReference,
     DocumentReferenceRepository,
 )
 from app.domains.graph.services import reference_resolution as resolution
@@ -353,3 +355,75 @@ async def test_utility_pass_skips_the_call_without_two_named_candidates() -> Non
     builder = ReferencesBuilder(utility_factory=lambda org: fake)
     assert await builder._utility_choice(fake, resolution.TargetIndex([], [], {}), match) is None
     assert fake.calls == []
+
+
+async def test_approval_replaces_the_utility_pick(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = await world.doc(filename="s.txt")
+    await world.doc(filename="policy-a.pdf")
+    picked = await world.doc(filename="policy a.docx")
+    await _chunk(world, source, "See Policy A.")
+    monkeypatch.setattr(settings, "graph_reference_utility_resolution", True)
+    fake = _FakeUtility(["policy a.docx"])
+    builder = ReferencesBuilder(utility_factory=lambda org: fake)
+    await builder.build(world.session, source)
+    rows = await _rows(world)
+    other = next(r for r in rows if r.target_document_id != picked.id)
+    other.status = "pending"
+    await world.session.flush()
+    await DocumentReferenceRepository().decide(
+        world.session, other, approve=True, reviewer_id=None, approved_confidence=0.9
+    )
+    edges = _edges(await builder.build(world.session, source))
+    assert set(edges) == {(str(source.id), str(other.target_document_id))}
+    assert len(fake.calls) == 1
+
+
+async def test_review_hides_pairs_with_an_inactive_document(world: World) -> None:
+    source = await world.doc(filename="s.txt")
+    first = await world.doc(filename="policy-a.pdf")
+    await world.doc(filename="policy a.docx")
+    await _chunk(world, source, "See Policy A.")
+    await ReferencesBuilder().build(world.session, source)
+    repository = DocumentReferenceRepository()
+    first.status = "deleted"
+    await world.session.flush()
+    rows, total = await repository.list_for_review(
+        world.session, world.orgs[0].id, status=None, limit=10, offset=0, inactive=["deleted"]
+    )
+    assert total == len(rows) == 1
+    hidden = next(r for r in await _rows(world) if r.target_document_id == first.id)
+    assert await repository.get(world.session, world.orgs[0].id, hidden.id) is hidden
+    assert (
+        await repository.get(world.session, world.orgs[0].id, hidden.id, inactive=["deleted"])
+        is None
+    )
+
+
+async def test_conflicting_insert_leaves_the_session_usable(world: World) -> None:
+    source = await world.doc(filename="s.txt")
+    target = await world.doc(filename="Handbook.pdf")
+    await _chunk(world, source, "See Handbook.")
+    await ReferencesBuilder().build(world.session, source)
+    repository = DocumentReferenceRepository()
+    stored = (await _rows(world))[0]
+    desired = DesiredReference(
+        target_id=target.id,
+        match_kind="exact_title",
+        mention_hash=stored.mention_hash,
+        anchor="Handbook",
+        page_number=None,
+        chunk_id=None,
+        confidence=0.9,
+        candidate_count=1,
+        status="resolved",
+    )
+
+    async def _stale(session: AsyncSession, source_id: UUID) -> list[DocumentReference]:
+        return []  # a concurrent scan inserted the row after this one looked
+
+    repository.for_source = _stale  # type: ignore[method-assign]
+    with pytest.raises(IntegrityError):
+        await repository.replace_for_source(world.session, world.orgs[0].id, source.id, [desired])
+    assert len(await _rows(world)) == 1

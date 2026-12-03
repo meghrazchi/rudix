@@ -58,10 +58,15 @@ class Match:
     anchor: str
     mention_hash: str
     targets: tuple[str, ...]
+    total: int = 0  # matches before the cap (0: unset, the targets are all of them)
 
     @property
     def exact(self) -> bool:
         return len(self.targets) == 1
+
+    @property
+    def count(self) -> int:
+        return max(self.total, len(self.targets))
 
 
 @dataclass
@@ -125,4 +130,5 @@ def _match(mention: Mention, kind: str, anchor: str, normalized: str, ids: set[s
         anchor=anchor[:MAX_ANCHOR_CHARS],
         mention_hash=mention_hash(mention.kind, normalized),
         targets=tuple(sorted(ids)[:MAX_CANDIDATES_PER_MENTION]),
+        total=len(ids),
     )

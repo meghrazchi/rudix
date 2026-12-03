@@ -23,6 +23,7 @@ from app.domains.graph.schemas.document_references import (
     ReferenceCandidateList,
 )
 from app.domains.graph.services.reference_resolution import APPROVED_CONFIDENCE
+from app.domains.graph.services.relation_builders._common import INACTIVE_STATUSES
 from app.models.document import Document
 from app.models.document_reference import DocumentReference
 
@@ -88,7 +89,12 @@ class ReferenceReviewService:
         offset: int,
     ) -> ReferenceCandidateList:
         rows, total = await self._repository.list_for_review(
-            session, organization_id, status=status, limit=limit, offset=offset
+            session,
+            organization_id,
+            status=status,
+            limit=limit,
+            offset=offset,
+            inactive=INACTIVE_STATUSES,
         )
         names = await _names(session, organization_id, rows)
         return ReferenceCandidateList(
@@ -107,7 +113,9 @@ class ReferenceReviewService:
         approve: bool,
         reviewer_id: UUID | None,
     ) -> DecisionResult:
-        row = await self._repository.get(session, organization_id, reference_id)
+        row = await self._repository.get(
+            session, organization_id, reference_id, inactive=INACTIVE_STATUSES
+        )
         if row is None:
             raise ReferenceNotFoundError
         if row.status != "pending":

@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, delete, func, or_, select
@@ -21,7 +22,11 @@ from app.domains.documents.extraction.reference_extractor import normalize_url
 from app.domains.graph.services.reference_resolution import TargetDoc
 from app.models.connector import ExternalItem
 from app.models.document import Document, DocumentChunk
-from app.models.document_reference import DocumentReference, ReferenceStatus
+from app.models.document_reference import (
+    DocumentReference,
+    ReferenceMatchKind,
+    ReferenceStatus,
+)
 
 _ACTIVE_EDGE_STATUSES = (ReferenceStatus.resolved.value, ReferenceStatus.approved.value)
 
@@ -160,54 +165,60 @@ class DocumentReferenceRepository:
         mention disappears (so it is not asked again); everything else is rewritten, and
         rows the scan no longer finds are deleted.
         """
-        existing = {
-            (row.target_document_id, row.mention_hash): row
-            for row in await self.for_source(session, source_id)
-        }
-        wanted: set[tuple[UUID, str]] = set()
-        for item in desired:
-            key = (item.target_id, item.mention_hash)
-            wanted.add(key)
-            row = existing.get(key)
-            if row is None:
-                session.add(
-                    DocumentReference(
-                        organization_id=organization_id,
-                        source_document_id=source_id,
-                        target_document_id=item.target_id,
-                        match_kind=item.match_kind,
-                        mention_hash=item.mention_hash,
-                        anchor=item.anchor,
-                        page_number=item.page_number,
-                        chunk_id=item.chunk_id,
-                        confidence=item.confidence,
-                        candidate_count=item.candidate_count,
-                        status=item.status,
+        # A savepoint keeps a conflict (a concurrent scan of the same document) from
+        # poisoning the shared session; the caller sees the error, the session stays usable.
+        async with session.begin_nested():
+            existing = {
+                (row.target_document_id, row.mention_hash): row
+                for row in await self.for_source(session, source_id)
+            }
+            wanted: set[tuple[UUID, str]] = set()
+            for item in desired:
+                key = (item.target_id, item.mention_hash)
+                wanted.add(key)
+                row = existing.get(key)
+                if row is None:
+                    session.add(
+                        DocumentReference(
+                            organization_id=organization_id,
+                            source_document_id=source_id,
+                            target_document_id=item.target_id,
+                            match_kind=item.match_kind,
+                            mention_hash=item.mention_hash,
+                            anchor=item.anchor,
+                            page_number=item.page_number,
+                            chunk_id=item.chunk_id,
+                            confidence=item.confidence,
+                            candidate_count=item.candidate_count,
+                            status=item.status,
+                        )
+                    )
+                    continue
+                row.anchor, row.page_number, row.chunk_id = (
+                    item.anchor,
+                    item.page_number,
+                    item.chunk_id,
+                )
+                row.candidate_count = item.candidate_count
+                if row.status in (ReferenceStatus.approved.value, ReferenceStatus.rejected.value):
+                    continue
+                row.match_kind, row.confidence, row.status = (
+                    item.match_kind,
+                    item.confidence,
+                    item.status,
+                )
+            stale = [
+                row.id
+                for key, row in existing.items()
+                if key not in wanted and row.status != ReferenceStatus.rejected.value
+            ]
+            if stale:
+                await session.execute(
+                    delete(DocumentReference).where(
+                        DocumentReference.id.in_(stale),
+                        DocumentReference.organization_id == organization_id,
                     )
                 )
-                continue
-            row.anchor, row.page_number, row.chunk_id = item.anchor, item.page_number, item.chunk_id
-            row.candidate_count = item.candidate_count
-            if row.status in (ReferenceStatus.approved.value, ReferenceStatus.rejected.value):
-                continue
-            row.match_kind, row.confidence, row.status = (
-                item.match_kind,
-                item.confidence,
-                item.status,
-            )
-        stale = [
-            row.id
-            for key, row in existing.items()
-            if key not in wanted and row.status != ReferenceStatus.rejected.value
-        ]
-        if stale:
-            await session.execute(
-                delete(DocumentReference).where(
-                    DocumentReference.id.in_(stale),
-                    DocumentReference.organization_id == organization_id,
-                )
-            )
-        await session.flush()
 
     async def edge_rows(
         self,
@@ -251,15 +262,24 @@ class DocumentReferenceRepository:
         status: str | None,
         limit: int,
         offset: int,
+        inactive: Sequence[str] = (),
     ) -> tuple[list[DocumentReference], int]:
-        conditions = [DocumentReference.organization_id == organization_id]
+        """Candidates whose two documents are both active (others never become edges)."""
+        source, target = aliased(Document), aliased(Document)
+        conditions = _active_pair(organization_id, source, target, inactive)
         if status:
             conditions.append(DocumentReference.status == status)
         total = await session.scalar(
-            select(func.count()).select_from(DocumentReference).where(*conditions)
+            select(func.count())
+            .select_from(DocumentReference)
+            .join(source, source.id == DocumentReference.source_document_id)
+            .join(target, target.id == DocumentReference.target_document_id)
+            .where(*conditions)
         )
         rows = await session.execute(
             select(DocumentReference)
+            .join(source, source.id == DocumentReference.source_document_id)
+            .join(target, target.id == DocumentReference.target_document_id)
             .where(*conditions)
             .order_by(DocumentReference.created_at.desc(), DocumentReference.id)
             .limit(limit)
@@ -268,12 +288,21 @@ class DocumentReferenceRepository:
         return list(rows.scalars()), int(total or 0)
 
     async def get(
-        self, session: AsyncSession, organization_id: UUID, reference_id: UUID
+        self,
+        session: AsyncSession,
+        organization_id: UUID,
+        reference_id: UUID,
+        *,
+        inactive: Sequence[str] = (),
     ) -> DocumentReference | None:
+        source, target = aliased(Document), aliased(Document)
         return await session.scalar(
-            select(DocumentReference).where(
+            select(DocumentReference)
+            .join(source, source.id == DocumentReference.source_document_id)
+            .join(target, target.id == DocumentReference.target_document_id)
+            .where(
                 DocumentReference.id == reference_id,
-                DocumentReference.organization_id == organization_id,
+                *_active_pair(organization_id, source, target, inactive),
             )
         )
 
@@ -286,7 +315,8 @@ class DocumentReferenceRepository:
         reviewer_id: UUID | None,
         approved_confidence: float,
     ) -> list[DocumentReference]:
-        """Record a decision; approving a mention rejects its other pending targets.
+        """Record a decision; approving a mention rejects its other pending targets
+        and the target the utility pass resolved for it.
 
         Returns the rows that changed.
         """
@@ -302,7 +332,14 @@ class DocumentReferenceRepository:
                     DocumentReference.source_document_id == row.source_document_id,
                     DocumentReference.mention_hash == row.mention_hash,
                     DocumentReference.id != row.id,
-                    DocumentReference.status == ReferenceStatus.pending.value,
+                    or_(
+                        DocumentReference.status == ReferenceStatus.pending.value,
+                        # the utility pass's own pick yields to the admin's choice
+                        and_(
+                            DocumentReference.status == ReferenceStatus.resolved.value,
+                            DocumentReference.match_kind == ReferenceMatchKind.utility.value,
+                        ),
+                    ),
                 )
             )
             for sibling in siblings.scalars():
@@ -311,6 +348,18 @@ class DocumentReferenceRepository:
                 changed.append(sibling)
         await session.flush()
         return changed
+
+
+def _active_pair(
+    organization_id: UUID, source: Any, target: Any, inactive: Sequence[str]
+) -> list[Any]:
+    return [
+        DocumentReference.organization_id == organization_id,
+        source.organization_id == organization_id,
+        target.organization_id == organization_id,
+        source.status.not_in(inactive),
+        target.status.not_in(inactive),
+    ]
 
 
 def _host(url: str) -> str | None:

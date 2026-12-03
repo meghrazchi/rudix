@@ -193,6 +193,8 @@ class ReferencesBuilder:
 
 def _earlier_utility_choice(kept: list[DocumentReference], match: Match) -> str | None:
     """The target a previous run resolved with the utility model (no second call)."""
+    if any(row.status == ReferenceStatus.approved.value for row in kept):
+        return None  # an admin's approval replaces the model's pick
     for row in kept:
         if row.match_kind == ReferenceMatchKind.utility.value:
             target = str(row.target_document_id)
@@ -220,7 +222,7 @@ def _desired(match: Match, chosen: str | None) -> list[DesiredReference]:
                 page_number=mention.page_number,
                 chunk_id=mention.chunk_id,
                 confidence=confidence,
-                candidate_count=len(match.targets),
+                candidate_count=match.count,
                 status=status,
             )
         )

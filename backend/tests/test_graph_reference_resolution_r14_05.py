@@ -65,6 +65,7 @@ def test_anchor_and_candidates_are_capped() -> None:
     docs = [TargetDoc(f"id{n}", f"a-b{'_' * n}.pdf") for n in range(8)]
     hit = TargetIndex(docs, PATTERN, {}).resolve(Mention("name", "a b"))
     assert hit is not None and len(hit.targets) == 5
+    assert hit.count == 8
 
 
 def test_parse_choice_accepts_only_whole_numbers_in_range() -> None:
