@@ -91,7 +91,14 @@ async def start_relation_backfill(
         metadata={},
     )
     await session.commit()
-    await announce_backfill(session, organization_id, job_id)
+    try:
+        await announce_backfill(session, organization_id, job_id)
+    except Exception as exc:  # the job is committed; progress is best effort
+        _logger.warning(
+            "graph.relations.backfill.announce_failed",
+            organization_id=str(organization_id),
+            error_type=type(exc).__name__,
+        )
     await outbox.publish_after_commit(session)
     _logger.info(
         "graph.relations.backfill.started",

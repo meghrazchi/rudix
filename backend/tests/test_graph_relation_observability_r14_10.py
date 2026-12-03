@@ -239,6 +239,54 @@ async def test_progress_never_fails_the_caller(
     assert await progress.read_backfill_progress(ORG) is None
 
 
+async def test_progress_advances_in_a_worker_without_the_module_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.application.realtime import publisher
+
+    fake = FakeRedis()
+    monkeypatch.setattr(redis_module, "redis_client", None)
+    monkeypatch.setattr(publisher, "_worker_mode", True)
+    monkeypatch.setattr(publisher, "_worker_client", None)
+    monkeypatch.setattr("app.clients.factory.create_redis_client", lambda *_a, **_k: fake)
+    job = uuid4()
+    await progress.record_backfill_started(ORG, job, documents_total=2)
+    await progress.record_backfill_batch(ORG, job, documents=2, finished=True)
+    done = await progress.read_backfill_progress(ORG)
+    assert done is not None and done.status == "completed" and done.documents_processed == 2
+
+
+async def test_progress_start_does_not_lower_and_total_clamps(redis: FakeRedis) -> None:
+    job = uuid4()
+    await progress.record_backfill_started(ORG, job, documents_total=2)
+    await progress.record_backfill_batch(ORG, job, documents=2, finished=False)
+    await progress.record_backfill_started(ORG, job, documents_total=2)  # late announce
+    await progress.record_backfill_batch(ORG, job, documents=2, finished=True)  # redelivery
+    value = await progress.read_backfill_progress(ORG)
+    assert value is not None and value.documents_processed == 2 and value.batches == 2
+
+
+async def test_backfill_start_still_accepted_when_announce_fails(
+    cov_client: AsyncClient,
+    db_session: AsyncSession,
+    graph_on: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_publish(session: AsyncSession) -> list[Any]:
+        return []
+
+    async def boom(*_a: object, **_k: object) -> None:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(
+        "app.interfaces.http.admin_graph_relation_ops.outbox.publish_after_commit", no_publish
+    )
+    monkeypatch.setattr("app.interfaces.http.admin_graph_relation_ops.announce_backfill", boom)
+    org = await seed_org(db_session)
+    _user, headers = await seed_user(db_session, org, OrganizationRole.admin)
+    assert (await cov_client.post(BACKFILL, headers=headers)).status_code == 202
+
+
 # ----------------------------------------------------------------------------- endpoints
 
 

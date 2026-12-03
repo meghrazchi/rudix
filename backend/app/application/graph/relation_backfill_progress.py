@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from app.clients import redis_client as redis_module
+from app.application.realtime.publisher import state_redis
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.graph.schemas.relation_admin import BackfillProgress
@@ -32,8 +32,12 @@ def _now() -> str:
 
 
 async def _save(organization_id: UUID, value: dict[str, Any]) -> None:
-    client = redis_module.redis_client
+    client = state_redis()
     if client is None:
+        logger.warning(
+            "graph.relation_backfill_progress.redis_unavailable",
+            organization_id=str(organization_id),
+        )
         return
     try:
         await client.set(
@@ -50,7 +54,7 @@ async def _save(organization_id: UUID, value: dict[str, Any]) -> None:
 
 
 async def _load(organization_id: UUID) -> dict[str, Any] | None:
-    client = redis_module.redis_client
+    client = state_redis()
     if client is None:
         return None
     try:
@@ -69,6 +73,9 @@ async def _load(organization_id: UUID) -> dict[str, Any] | None:
 async def record_backfill_started(
     organization_id: UUID, job_id: UUID, *, documents_total: int
 ) -> None:
+    existing = await _load(organization_id)
+    if existing is not None and existing.get("job_id") == str(job_id):
+        return  # a fast worker batch already wrote progress; never lower it
     now = _now()
     await _save(
         organization_id,
@@ -92,7 +99,11 @@ async def record_backfill_batch(
     if value is None or value.get("job_id") != str(job_id):
         return  # expired, or a newer job owns the progress
     now = _now()
-    value["documents_processed"] = int(value.get("documents_processed", 0)) + documents
+    processed = int(value.get("documents_processed", 0)) + documents
+    total = int(value.get("documents_total", 0))
+    # Delivery is at least once: a redelivered batch can recount, so the value is approximate
+    # and never exceeds the total counted at the start.
+    value["documents_processed"] = min(processed, total) if total > 0 else processed
     value["batches"] = int(value.get("batches", 0)) + 1
     value["updated_at"] = now
     if finished:

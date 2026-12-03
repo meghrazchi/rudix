@@ -84,6 +84,11 @@ def _redis() -> Any:
         return None
 
 
+def state_redis() -> Any:
+    """The state Redis for this process (API module client or the worker's own); may be None."""
+    return _redis()
+
+
 def _sync_session(session: Session | AsyncSession) -> Session:
     return session.sync_session if isinstance(session, AsyncSession) else session
 
