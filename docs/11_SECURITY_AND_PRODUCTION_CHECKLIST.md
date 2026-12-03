@@ -560,7 +560,16 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     principal may cite, capped per call by `AGENT_READ_CHUNKS_MAX_TOKENS`; any other chunk ID
     is reported as unavailable without a reason, so a foreign ID reads like a missing one.
     Like grounded answers and citation snippets, a `read_chunks` result (chunk passages) is
-    stored in the run's step outputs; compaction of stored results arrives with R13-03.
+    stored in the run's tool call output and step outputs; compaction of stored results
+    arrives with R13-03. Trace redaction removes raw-content keys at any depth (nested
+    objects and lists, including `items[].passage`): a shared trace
+    (`GET /agent/traces/shared/{token}`, always fully redacted) and an organization's trace
+    with `redact_raw_content` set never show chunk passages; citation metadata (IDs,
+    filename, page) stays. `list_documents` never lists documents being deleted or deleted
+    (`delete_requested`, `deleting`, `deleted` are not accepted as a `status` filter) and
+    gives `total` only to callers that bypass the document policy, so a member cannot count
+    documents they may not list. `get_document_outline` answers only for indexed documents,
+    so an outline never offers chunk IDs that `read_chunks` would refuse.
 
 If user selects documents, add:
 

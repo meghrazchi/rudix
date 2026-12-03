@@ -454,17 +454,22 @@ specification within `AGENT_TOOL_SPEC_MAX_TOKENS`.
 Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
 
 - `list_documents`: accessible documents page by page (`limit` up to 50, `offset`, optional
-  `status`): ID, filename, file type, status, page count, `updated_at`, plus `total`,
-  `has_more`, `next_offset`. Members get the `list` policy filter, as `GET /documents`.
-- `get_document_outline`: one document's sections in order (grouped by `section_path`, or by
-  page when the document has none), each with its title, page range, chunk count, and first
-  chunk ID; no chunk text. `view` policy; a denied or foreign document is
-  `authorization_failed`, as if missing.
+  `status`): ID, filename, file type, status, page count, `updated_at`, plus `has_more` and
+  `next_offset`. Documents being deleted or deleted (`delete_requested`, `deleting`,
+  `deleted`) are never listed and are not valid `status` values. Members get the `list`
+  policy filter, as `GET /documents`, and no `total` (an organization-wide count would
+  reveal documents they may not list); admins and owners also get `total`.
+- `get_document_outline`: one indexed document's sections in order (grouped by
+  `section_path`, or by page when the document has none), each with its title, page range,
+  chunk count, and first chunk ID; no chunk text. `view` policy; a denied, foreign, or
+  non-indexed document is `authorization_failed`, as if missing, so every chunk ID it
+  offers is readable with `read_chunks`.
 - `read_chunks`: the text of up to 10 chunks by ID under `passage`, capped per call by
   `AGENT_READ_CHUNKS_MAX_TOKENS` (default 2000, characters / 4; a cut passage ends with `…`
   and `truncated: true`). Only chunks of indexed documents in an active index version that
   the principal may `cite`; any other ID (missing, another organization, not indexed,
-  denied) is listed in `unavailable_chunk_ids` without saying why.
+  denied) is listed in `unavailable_chunk_ids` without saying why. Passages are stored with
+  the run; trace redaction (shared traces, `redact_raw_content`) removes them at any depth.
 
 One iteration:
 

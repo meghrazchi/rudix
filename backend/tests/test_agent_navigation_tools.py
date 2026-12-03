@@ -115,6 +115,8 @@ async def seeded(db_session: AsyncSession) -> dict[str, Any]:
     note_chunks = [await _chunk(notes, i, page_number=1 + i // 2) for i in range(3)]
     draft = await _document(org_a, user_a, "Draft.pdf", DocumentStatus.processing.value)
     draft_chunk = await _chunk(draft, 0)
+    gone = await _document(org_a, user_a, "Gone.pdf", DocumentStatus.deleted.value)
+    await _chunk(gone, 0)
     other = await _document(org_b, user_b, "Other.pdf", DocumentStatus.indexed.value)
     other_chunk = await _chunk(other, 0, text="Org B private text.")
     await db_session.flush()
@@ -127,7 +129,9 @@ async def seeded(db_session: AsyncSession) -> dict[str, Any]:
         "stale_chunk": stale.id,
         "notes": notes.id,
         "note_chunks": [chunk.id for chunk in note_chunks],
+        "draft": draft.id,
         "draft_chunk": draft_chunk.id,
+        "gone": gone.id,
         "other": other.id,
         "other_chunk": other_chunk.id,
     }
@@ -192,14 +196,16 @@ async def test_list_documents_pages_compact_rows_of_the_organization(
         "page_count",
         "updated_at",
     }
-    # Members get the visible rows of the page as the total, as ``GET /documents``.
+    # Members get no total: an org-wide count would reveal documents they may not list.
     viewer_page = await _execute(db_session, seeded, "list_documents", {"limit": 2})
     assert viewer_page.output is not None
-    assert viewer_page.output["total"] == 2 and viewer_page.output["has_more"] is True
+    _assert_summary_shape("list_documents", viewer_page.output)
+    assert "total" not in viewer_page.output and viewer_page.output["has_more"] is True
     second = await _execute(db_session, seeded, "list_documents", {"limit": 2, "offset": 2})
     assert second.output is not None
     assert second.output["has_more"] is False and second.output["next_offset"] is None
     names = {row["filename"] for row in first.output["items"] + second.output["items"]}
+    # Deleted (and deleting) documents are never listed.
     assert names == {"Handbook.pdf", "Notes.txt", "Draft.pdf"}
     assert "Other.pdf" not in str(first.output) + str(second.output)
 
@@ -222,11 +228,19 @@ async def test_list_documents_applies_the_document_policy_for_members(
     result = await _execute(db_session, seeded, "list_documents", {}, principal=member)
     assert result.output is not None
     assert [row["filename"] for row in result.output["items"]] == ["Notes.txt"]
-    assert result.output["total"] == 1
+    assert "total" not in result.output
 
 
 @pytest.mark.parametrize(
-    "arguments", [{"status": "archived"}, {"limit": 0}, {"limit": "5"}, {"offset": True}]
+    "arguments",
+    [
+        {"status": "archived"},
+        {"status": "deleted"},
+        {"status": "delete_requested"},
+        {"limit": 0},
+        {"limit": "5"},
+        {"offset": True},
+    ],
 )
 @pytest.mark.asyncio
 async def test_list_documents_rejects_invalid_arguments(
@@ -308,6 +322,20 @@ async def test_outline_of_another_organizations_document_is_not_found(
     assert result.error.code is ToolErrorCode.authorization_failed
     assert result.error.safe_message == "Tool call is not authorized."
     assert "Other.pdf" not in result.model_dump_json()
+
+
+@pytest.mark.parametrize("document_key", ["draft", "gone"])
+@pytest.mark.asyncio
+async def test_outline_of_a_document_that_is_not_indexed_looks_missing(
+    db_session: AsyncSession, seeded: dict[str, Any], document_key: str
+) -> None:
+    # Its chunk rows exist in the current index version, but ``read_chunks`` would not
+    # return them, so the outline does not offer them either.
+    result = await _execute(
+        db_session, seeded, "get_document_outline", {"document_id": str(seeded[document_key])}
+    )
+    assert not result.success and result.error is not None
+    assert result.error.code is ToolErrorCode.authorization_failed
 
 
 @pytest.mark.asyncio

@@ -122,6 +122,7 @@ class DocumentRepository:
         file_type: str | None = None,
         filename_query: str | None = None,
         language: str | None = None,
+        exclude_statuses: Sequence[str] | None = None,
         limit: int = 20,
         offset: int = 0,
         sort_by: str = "created_at",
@@ -136,6 +137,8 @@ class DocumentRepository:
         statement = select(Document).where(Document.organization_id == organization_id)
         if status is not None:
             statement = statement.where(Document.status == status)
+        if exclude_statuses:
+            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
         if review_status is not None:
             statement = statement.where(Document.review_status == review_status)
         if quality_state is not None:
@@ -182,12 +185,15 @@ class DocumentRepository:
         file_type: str | None = None,
         filename_query: str | None = None,
         language: str | None = None,
+        exclude_statuses: Sequence[str] | None = None,
     ) -> int:
         statement = select(func.count(Document.id)).where(
             Document.organization_id == organization_id
         )
         if status is not None:
             statement = statement.where(Document.status == status)
+        if exclude_statuses:
+            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
         if review_status is not None:
             statement = statement.where(Document.review_status == review_status)
         if quality_state is not None:

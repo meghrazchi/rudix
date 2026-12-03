@@ -19,6 +19,16 @@ from uuid import UUID
 
 from app.models.enums import DocumentStatus
 
+# Documents being deleted or deleted are never listed to the model (``list_documents``).
+HIDDEN_STATUSES = (
+    DocumentStatus.delete_requested.value,
+    DocumentStatus.deleting.value,
+    DocumentStatus.deleted.value,
+)
+LISTABLE_STATUSES = tuple(
+    status.value for status in DocumentStatus if status.value not in HIDDEN_STATUSES
+)
+
 _UUID = {"type": "string", "format": "uuid"}
 _TOP_K = {"type": "integer", "minimum": 1, "maximum": 50}
 _RERANK = {"type": "boolean"}
@@ -81,7 +91,7 @@ TOOL_INPUT_SCHEMAS: dict[str, dict[str, Any]] = {
     # R13-02: compact navigation tools.
     "list_documents": _object(
         {
-            "status": {"type": "string", "enum": [status.value for status in DocumentStatus]},
+            "status": {"type": "string", "enum": list(LISTABLE_STATUSES)},
             "limit": _LIMIT,
             "offset": _OFFSET,
         }

@@ -1,8 +1,10 @@
 """Compact read-only navigation tools for agent runs (R13-02).
 
-- ``list_documents``: accessible documents page by page, one compact row each.
-- ``get_document_outline``: one document's sections (or pages) in order, with page ranges,
-  chunk counts, and the first chunk ID of each; no chunk text.
+- ``list_documents``: accessible documents page by page, one compact row each; documents
+  being deleted or deleted are never listed, and only callers that bypass the document
+  policy get ``total``.
+- ``get_document_outline``: one indexed document's sections (or pages) in order, with page
+  ranges, chunk counts, and the first chunk ID of each; no chunk text.
 - ``read_chunks``: the text of chunks the model asks for by ID, capped per call by
   ``AGENT_READ_CHUNKS_MAX_TOKENS``.
 
@@ -11,7 +13,8 @@ intelligence tools (``document_access``): ``list`` for listings, ``view`` for an
 ``cite`` for chunk text. A chunk that is missing, in another organization, in an inactive
 index version, in a document that is not indexed, or in a document the principal may not
 cite is listed under ``unavailable_chunk_ids`` without saying which. Chunk text is returned
-under ``passage`` (a content key such as ``text`` would be redacted by the executor).
+under ``passage`` (a content key such as ``text`` would be redacted by the executor);
+trace redaction (``trace_redaction``) removes ``passage`` at any depth.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from app.domains.agents.services.document_access import (
     filter_authorized_documents,
     is_document_authorized,
 )
+from app.domains.agents.services.tool_input_schemas import HIDDEN_STATUSES, LISTABLE_STATUSES
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.documents.repositories.chunk_reads import ChunkOutlineRow, ChunkReadRepository
 from app.domains.documents.repositories.documents import DocumentRepository
@@ -45,7 +49,6 @@ OUTLINE_LIMIT_DEFAULT = 40
 OUTLINE_LIMIT_MAX = 100
 OUTLINE_TITLE_MAX_CHARS = 120
 _OFFSET_MAX = 100_000
-_STATUSES = frozenset(status.value for status in DocumentStatus)
 
 
 def _int_argument(value: object, *, name: str, default: int, minimum: int, maximum: int) -> int:
@@ -146,8 +149,8 @@ class DocumentNavigationToolService:
         organization_id = _organization_uuid(principal)
         arguments = call.arguments
         status = arguments.get("status")
-        if status is not None and status not in _STATUSES:
-            raise ValueError("status must be a document status")
+        if status is not None and status not in LISTABLE_STATUSES:
+            raise ValueError("status must be a listable document status")
         limit = _int_argument(
             arguments.get("limit"), name="limit", default=20, minimum=1, maximum=LIST_LIMIT_MAX
         )
@@ -159,18 +162,26 @@ class DocumentNavigationToolService:
                 session,
                 organization_id=organization_id,
                 status=status,
+                exclude_statuses=HIDDEN_STATUSES,
                 limit=limit,
                 offset=offset,
                 sort_by="updated_at",
                 sort_order="desc",
             )
-            total = await self._documents.count_documents(
-                session, organization_id=organization_id, status=status
+            org_total = await self._documents.count_documents(
+                session,
+                organization_id=organization_id,
+                status=status,
+                exclude_statuses=HIDDEN_STATUSES,
             )
             # Paging follows the unfiltered page, as ``search_documents`` and ``GET
-            # /documents`` do; members see this page's visible rows only.
-            has_more = offset + len(documents) < total
-            if not bypasses_document_policy(principal):
+            # /documents`` do. Only callers that bypass the document policy get ``total``:
+            # a member's org-wide count would reveal documents they may not list.
+            has_more = offset + len(documents) < org_total
+            paging: dict[str, Any] = {}
+            if bypasses_document_policy(principal):
+                paging["total"] = org_total
+            else:
                 documents = await filter_authorized_documents(
                     session,
                     principal=principal,
@@ -178,11 +189,10 @@ class DocumentNavigationToolService:
                     documents=documents,
                     action=Action.list,
                 )
-                total = len(documents)
         return {
             "offset": offset,
             "limit": limit,
-            "total": total,
+            **paging,
             "has_more": has_more,
             "next_offset": offset + limit if has_more else None,
             "items": [
@@ -218,13 +228,18 @@ class DocumentNavigationToolService:
             document = await self._documents.get_document(
                 session, document_id=document_id, organization_id=organization_id
             )
-            # A denied document looks exactly like a missing one.
-            if document is None or not await is_document_authorized(
-                session,
-                principal=principal,
-                organization_id=organization_id,
-                document=document,
-                action=Action.view,
+            # A denied or non-indexed document looks exactly like a missing one, so the
+            # outline lists only chunks that ``read_chunks`` can return.
+            if (
+                document is None
+                or document.status != DocumentStatus.indexed.value
+                or not await is_document_authorized(
+                    session,
+                    principal=principal,
+                    organization_id=organization_id,
+                    document=document,
+                    action=Action.view,
+                )
             ):
                 raise AuthorizationError("Document not found or inaccessible")
             rows = await self._chunks.list_outline_rows(
