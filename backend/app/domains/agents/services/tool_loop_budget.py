@@ -4,14 +4,21 @@ Before every model call the loop compares the run's counters with its budget: st
 calls, ``AGENT_MAX_STEPS``), runtime, and the estimated tokens and cost of the next call
 against the run's caps (``AGENT_RUN_MAX_TOTAL_TOKENS``, ``AGENT_RUN_MAX_COST_USD``). The
 estimate is deliberately simple (characters per token) and errs towards stopping early.
+
+The run's final grounded generation (R13-04) is checked the same way before it starts: its
+prompt is estimated as the question plus ``CHUNK_SIZE_TOKENS`` per evidence chunk. When it
+would break the token or cost cap, the run ends as a budget stop instead (the last grounded
+tool answer, verified, or a not-found answer), so no new generation starts past them.
 """
 
 from __future__ import annotations
 
 import json
 
+from app.core.config import settings
 from app.domains.agents.schemas import AgentBudgetConfig
 from app.domains.agents.services.runtime_context import _RuntimeContext
+from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.agents.services.tool_loop_setup import SYSTEM_RULES, EngineSetup
 from app.domains.ai.providers.protocols import ChatMessage, ProviderToolSpec
 from app.domains.chat.services.aux_llm import estimate_llm_cost
@@ -58,7 +65,39 @@ def exhausted_budget(
         return "steps"
     if elapsed_ms > budget.max_runtime_ms:
         return "runtime"
-    prompt_estimate = estimate_prompt_tokens(messages, tools)
+    return _over_caps(
+        budget=budget,
+        context=context,
+        setup=setup,
+        prompt_estimate=estimate_prompt_tokens(messages, tools),
+    )
+
+
+def final_generation_budget(
+    *,
+    budget: AgentBudgetConfig,
+    context: _RuntimeContext,
+    setup: EngineSetup,
+    evidence: RunEvidence,
+) -> str | None:
+    """The token or cost cap the run's new final generation would break, compared before
+    the generation; ``None`` when it fits or the final answer is no new generation."""
+    if not evidence.needs_generation(budget_reached=context.budget_reached is not None):
+        return None
+    chunk_count = min(len(evidence.chunks), settings.agent_final_answer_max_chunks)
+    prompt_estimate = (
+        len(context.question) // CHARS_PER_TOKEN + 1 + chunk_count * settings.chunk_size_tokens
+    )
+    return _over_caps(budget=budget, context=context, setup=setup, prompt_estimate=prompt_estimate)
+
+
+def _over_caps(
+    *,
+    budget: AgentBudgetConfig,
+    context: _RuntimeContext,
+    setup: EngineSetup,
+    prompt_estimate: int,
+) -> str | None:
     completion_estimate = setup.max_tokens or DEFAULT_COMPLETION_ESTIMATE
     if budget.max_total_tokens is not None and (
         context.total_tokens + prompt_estimate + completion_estimate > budget.max_total_tokens

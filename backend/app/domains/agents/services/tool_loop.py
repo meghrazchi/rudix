@@ -68,7 +68,11 @@ from app.domains.agents.services.runtime_steps import (
     _start_step,
 )
 from app.domains.agents.services.tool_loop_answer import NOT_FOUND_RESPONSE
-from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, exhausted_budget
+from app.domains.agents.services.tool_loop_budget import (
+    BUDGET_MESSAGES,
+    exhausted_budget,
+    final_generation_budget,
+)
 from app.domains.agents.services.tool_loop_calls import (
     CheckedCall,
     check_tool_call,
@@ -451,16 +455,24 @@ class AgentToolLoop:
     async def _complete(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
         loop = ctx.loop
         context = loop.context
+        # A new final generation that would break the token or cost cap makes the run a
+        # budget stop: its last grounded answer is verified, or it is not found.
+        context.budget_reached = context.budget_reached or final_generation_budget(
+            budget=ctx.budget, context=context, setup=ctx.setup, evidence=ctx.evidence
+        )
         try:
-            final = await self._rt._tool_loop_final_answer.build(
-                session=loop.session,
-                principal=loop.principal,
-                organization_id=loop.organization_id,
-                question=context.question,
-                mode=context.mode,
-                evidence=ctx.evidence,
-                budget_reached=context.budget_reached is not None,
-            )
+            # A savepoint: a database error in the final answer's reads leaves the session
+            # usable, so the safe ``final_answer_failed`` record is still written.
+            async with loop.session.begin_nested():
+                final = await self._rt._tool_loop_final_answer.build(
+                    session=loop.session,
+                    principal=loop.principal,
+                    organization_id=loop.organization_id,
+                    question=context.question,
+                    mode=context.mode,
+                    evidence=ctx.evidence,
+                    budget_reached=context.budget_reached is not None,
+                )
         except Exception as exc:
             log_agent_event(
                 event="agent.tool_loop.final_answer_failed",
@@ -492,6 +504,7 @@ class AgentToolLoop:
             citation_count=len(final.output.get("citations", [])),
             invalid_citation_count=grounding.get("invalid_citation_count", 0),
             evidence_chunks=len(ctx.evidence.chunks),
+            budget_reached=context.budget_reached,
             total_tokens=final.total_tokens,
         )
         return await self._rt._complete_run(
