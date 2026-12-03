@@ -2403,12 +2403,15 @@ Agent evaluation (1.3.0, R13-08), all additive:
 - `PATCH /evaluation-sets/{id}` accepts `scope.dataset_type` `rag` (default) or `agent_task`;
   any other value is a `422`. An `agent_task` set's runs go through the agent loop (the
   run's `pipeline` does not apply) and must be started by a user (`owner` or `admin`): a
-  service-account run fails in the worker before any task runs.
+  service-account run fails in the worker before any task runs. While agentic mode is off
+  (`FEATURE_ENABLE_AGENTS=false`) an agent-task run also fails in the worker before any
+  task runs, and no agent run is created: the kill switch holds as on `POST /agent/runs`.
 - `POST`/`PATCH .../questions` validate `metadata.agent_task` (`expected_tools`,
   `expected_tool_order` `set`|`sequence`, `required_facts`, `required_citations`
   `[{document_id, chunk_id?}]`, `forbidden_tools`, `max_steps`, `max_tokens`,
-  `expect_not_found`, `document_ids`); an invalid spec is a `422` naming the field location,
-  never the submitted value. The normalized spec is stored and returned in `metadata`.
+  `expect_not_found`, `document_ids`); an invalid spec is a `422` whose message names the
+  field location only (the standard validation payload still carries the caller's own
+  rejected `input`). The normalized spec is stored and returned in `metadata`.
 - Run summaries of agent-task runs carry the `agent_*` metrics
   ([12_EVALUATION_AND_MONITORING.md](./12_EVALUATION_AND_MONITORING.md#agent-evaluation-130-r13-08));
   result `details` carry `pipeline: "agent"`, the agent run ID, tools called, and the score.

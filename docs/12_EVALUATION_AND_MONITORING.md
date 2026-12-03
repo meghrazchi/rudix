@@ -1211,6 +1211,16 @@ override as R12-11 setting overrides); an organization whose agentic provider ha
 tool calling falls back to `plan` as it would for a user, and the summary says so.
 Agent runs are stored for a user, so the run must be started by a user who is still an
 `owner` or `admin` of the organization; a service-account run fails before any task runs.
+The agent kill switch holds: while `FEATURE_ENABLE_AGENTS` is off an agent-task run fails
+before any task runs (a safe `PermanentTaskError`, no agent run created), as
+`POST /agent/runs` is refused. A task's `max_steps` is also the run's step budget (never
+above `AGENT_MAX_STEPS`), so a runaway task stops as `budget_exceeded` at its own ceiling;
+`max_tokens` is a scoring ceiling only (the run's token cap is checked on pessimistic
+pre-call estimates, so it would stop realistic tasks early), and the run's tokens and cost
+stay capped by `AGENT_RUN_MAX_TOTAL_TOKENS` and `AGENT_RUN_MAX_COST_USD`. Evaluation-driven
+agent runs are bounded by the evaluation rate limit and quota; they neither check nor
+consume the organization's `agent_runs` quota (a documented deviation from
+`POST /agent/runs`).
 Each task is an ordinary agent run of that user (its steps, ledger, and audit rows are the
 evidence; its usage event is an `agent.runtime` event, counted like any agent run). Tasks
 run one after another. A task with an invalid stored spec fails as `invalid_agent_task`, a
@@ -1266,7 +1276,10 @@ with a scripted model, scores the built-in agent safety cases, and applies the
 `agent_smoke` thresholds of `ci/config/accuracy_eval_thresholds.yml` (every task and case
 must pass). The nightly full set runs in `accuracy-eval.yml` when the repository sets
 `AGENT_EVAL_SET_ID` (a published agent-task set) and `AGENT_QUALITY_GATE_ID`; the runner
-writes `agent_metrics` into its report and JUnit output. Agent safety scoring needs no
+writes `agent_metrics` into its report and JUnit output. Agent-task runs need a principal
+that acts for a user, so for the agent set `RUDIX_API_TOKEN` must be an API key created by a
+user who is still an `owner` or `admin` of the organization; a service-account token, or an
+API key without a creator, makes every agent run fail in the worker. Agent safety scoring needs no
 model, so the smoke covers it fully. No agent success, token, or cost figure has been
 measured on a live model yet; set `agent_tokens_per_task_max` on the nightly gate from a
 measured run, never from an estimate.

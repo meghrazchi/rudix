@@ -614,7 +614,10 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
 16. Agent evaluation (R13-08): agent-task evaluation runs execute tasks as the user who
     started the run (still `owner` or `admin` of the set's organization; service-account
     runs fail), through the same executor authorization, tool policy, guards, and
-    organization scoping as a workspace run. Side-effect tool handlers are replaced by a stub
+    organization scoping as a workspace run, and only while `FEATURE_ENABLE_AGENTS` is on
+    (otherwise the run fails before any task runs). The task's `max_steps` caps the run's
+    steps; the organization's `agent_runs` quota is not consumed (evaluation rate limits and
+    quota bound these runs). Side-effect tool handlers are replaced by a stub
     that changes nothing, and external MCP servers are not contacted. Results store tool
     names, IDs, codes, and scores, never tool arguments or results; an invalid task spec is
     rejected with its field location only. The agent safety categories

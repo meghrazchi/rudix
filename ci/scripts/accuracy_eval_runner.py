@@ -46,7 +46,10 @@ Agent evaluation (R13-08): point ACCURACY_EVAL_SET_ID at a published ``agent_tas
 (the nightly workflow does this with AGENT_EVAL_SET_ID and AGENT_QUALITY_GATE_ID). The run
 goes through the agent loop whatever EVAL_PIPELINE says, and the report's ``agent_metrics``
 holds the run's agent figures; the gate enforces ``agent_task_success_min`` and
-``agent_tokens_per_task_max`` when it configures them.
+``agent_tokens_per_task_max`` when it configures them. Agent runs act for a user, so for
+an agent set RUDIX_API_TOKEN must be an API key created by a user who is still an owner or
+admin of the organization; a service-account token, or an API key without a creator, makes
+every agent run fail in the worker.
 """
 
 from __future__ import annotations

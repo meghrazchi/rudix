@@ -398,7 +398,10 @@ Agent full set (1.3.0, R13-08): when the optional secrets `AGENT_EVAL_SET_ID` (a
 `agent_task` evaluation set) and `AGENT_QUALITY_GATE_ID` are both set, a second step runs the
 same runner against that set and gate, writing `artifacts/agent-eval-report.json` and
 `artifacts/agent-eval-junit.xml` (with `agent_metrics`). It runs even when the accuracy step
-failed, and is skipped when either secret is unset.
+failed, and is skipped when either secret is unset. The step reuses `RUDIX_API_TOKEN`, and
+agent-task runs must act for a user: the token must be an API key created by a user who is
+still an `owner` or `admin` of the organization (a service-account token, or an API key
+without a creator, makes every agent run fail in the worker).
 
 ### `accuracy-smoke.yml`
 
