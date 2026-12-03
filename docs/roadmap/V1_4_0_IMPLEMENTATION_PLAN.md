@@ -386,6 +386,44 @@ Implementation notes (R14-06, done):
 - Tests: permission leak regression (an unreadable document and its entities never appear),
   cache invalidation on sync, hop and limit caps.
 
+Implementation notes (R14-07, done):
+
+- Code: `repositories/document_relation_queries.py` (the three reads, `GraphReadFailed`),
+  `schemas/document_relation_reads.py` (read models, type weights, caps),
+  `repositories/document_graph_versions.py` (per-document graph version in the state Redis),
+  `services/document_relation_read_service.py` (cache). Details, weights and caps: docs/21.
+- Reads traverse only document-to-document types; `allowed_document_ids=None` means the whole
+  organization (the chat pipeline's existing meaning), `[]` reads nothing. Default traversal
+  threshold (decided for R14-05): `GRAPH_RELATION_MIN_CONFIDENCE=0.5`, so `REFERENCES`
+  candidates (0.4) are not followed and unique normalized-title (0.75) and utility (0.7)
+  matches are. Recency is the relation's `updated_at` (the `Document` node has no dates yet).
+- Graph version: `sync_document` bumps the document and the other end of every relation it
+  wrote or deleted (the per-document read now also returns the other endpoint,
+  `StoredRelation.other_document_id`); the deletion worker bumps the document and its former
+  neighbours. Only `related_documents` is cached; path and neighbourhood are not.
+- GraphRAG (`graphrag_repository.py`): `find_entities_by_name` and `find_related_entities`
+  take `allowed_document_ids` (evidence-backed entities, aliases by `source_document_id`);
+  `GraphRetrievalService` passes the caller's set and stops early on an empty one. Found and
+  fixed on the way: the related-entities query had two `WHERE` clauses whenever the
+  relation-type allowlist was set (always, from settings), so it failed and returned no
+  related entities; the `detail=str(exc)` field (raw driver message) was dropped from those logs.
+- Seed lookup: `GRAPH_ENTITY_LOOKUP_MODE=fulltext` (default) with a `CONTAINS` fallback in
+  the same session when the index query fails; `contains` restores the scan. Deviation from
+  "defaults to current behaviour": the plan asks for the full-text lookup, and the fallback
+  keeps working without migration `0005`.
+- Concurrency: `GRAPH_RETRIEVAL_CONCURRENT=true` (default) runs the graph branch as a task on
+  its own session from the optimizer's session factory; a cancelled retrieval cancels it.
+- New settings: `GRAPH_RELATION_MIN_CONFIDENCE`, `GRAPH_RELATION_QUERY_MAX_LIMIT`,
+  `GRAPH_RELATION_RECENCY_DAYS`, `GRAPH_RELATION_CACHE_TTL_SECONDS`, `GRAPH_ENTITY_LOOKUP_MODE`,
+  `GRAPH_RETRIEVAL_CONCURRENT`. No Postgres change, no Alembic migration, no new dependency.
+- Not done: `PROFILE`-checked plans and latency figures. No live Neo4j was available (no
+  Docker in this package), so docs/21 records the expected plan shape as unverified; capture
+  the real plans in the R14-11 `make up-graph` pass, together with the Cypher of R14-01 to
+  R14-06. The tests evaluate the reads with an in-memory fake that mirrors the predicates.
+- Known limits: the full-text index spans all organizations and reads at most 1,000 hits
+  before the organization predicate (recall, not safety); `neighbourhood` at depth 2
+  enumerates paths before aggregating (bounded by the per-builder caps).
+
 ### R14-08 — API
 
 Router `backend/app/interfaces/http/document_relations.py`, permission `graph_view` plus

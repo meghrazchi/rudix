@@ -376,7 +376,11 @@ mode it is the task `documents.graph_extract` on `CELERY_QUEUE_DOCUMENTS_GRAPH`:
 Graph-backed chat retrieval is a separate runtime feature. It reuses the same
 organization and document scoping as the vector pipeline, but it never replaces
 Qdrant. If Neo4j is down or graph expansion returns no evidence-backed chunks,
-the backend keeps the normal Qdrant-only answer path.
+the backend keeps the normal Qdrant-only answer path. Since 1.4.0 (R14-07) the graph branch
+runs concurrently with vector and keyword search on its own database session
+(`GRAPH_RETRIEVAL_CONCURRENT`), finds seed entities through the `entity_name_ft` full-text
+index, and returns an entity only when a document the caller can read supports it
+(docs/21, section 9).
 
 ## Query pipeline
 

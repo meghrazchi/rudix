@@ -506,6 +506,61 @@ Not run against a live Neo4j yet (see the R14-11 pass).
 
 Deletion and version changes: see section 7 (R14-04).
 
+### Reads (1.4.0, R14-07)
+
+`repositories/document_relation_queries.py` holds the three reads; R14-08 (API) and R14-09
+(retrieval, agent tools) build on them. They traverse only the document-to-document types
+(`VERSION_OF`, `SUPERSEDES`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
+`SHARES_ENTITY`, `CO_CITED_WITH`) and return identifiers, types, scores and the relation's
+small properties; titles and text come from Postgres.
+
+| Read | Shape | Caps |
+|---|---|---|
+| `related_documents(org, document_id, types, allowed_document_ids, limit)` | One hop, anchored on the `Document(organization_id, document_id)` key index; score = type weight x confidence / (1 + age_days / `GRAPH_RELATION_RECENCY_DAYS`), age from the relation's `updated_at` | `LIMIT` at most `GRAPH_RELATION_QUERY_MAX_LIMIT` (50) |
+| `relation_path(org, a, b, max_hops)` | `shortestPath` over the allowlisted types | at most 3 hops |
+| `neighbourhood(org, document_ids, depth, limit)` | Documents within 1 or 2 hops of up to 50 seeds, best path score per document, then the relations among seeds and found documents | depth at most 2, nodes at most the max limit, edges 4 x limit |
+
+Type weights: `SUPERSEDES`, `VERSION_OF` 1.0; `DUPLICATE_OF`, `REFERENCES` 0.9;
+`NEAR_DUPLICATE_OF` 0.8; `SIMILAR_TO` 0.7; `SHARES_ENTITY`, `CO_CITED_WITH` 0.6. Relations
+below `GRAPH_RELATION_MIN_CONFIDENCE` (0.5) are not traversed, so `REFERENCES` candidates
+(0.4) are skipped while resolved matches (0.7 and above) are followed.
+
+Permission rule: every `Document` a read reaches, the far end of a hop and every node of a
+path, must be in `allowed_document_ids`; `None` means the caller may read the whole
+organization, and an empty list reads nothing. The predicate is part of the traversal, so a
+path never runs through an unreadable document. A read for a document the caller cannot read
+returns nothing without touching the graph. Every node and relationship is bound to
+`$organization_id`. Types are interpolated only from the fixed vocabulary; everything else is
+a parameter. Each query carries the `NEO4J_QUERY_TIMEOUT_SECONDS` timeout (10 s default),
+also enforced around the session. A failed read is logged with the exception class and
+raised as `GraphReadFailed` (a generic message), never returned as "no relations".
+
+Cache (`services/document_relation_read_service.py`): `related_documents` is cached in Redis
+for `GRAPH_RELATION_CACHE_TTL_SECONDS` (300; 0 turns it off) under the organization scope,
+keyed by document, types, a hash of the caller's readable document ids (`org` for
+organization-wide access), the document's graph version, the limit and the confidence floor.
+The graph version is a per-document counter in the state Redis
+(`repositories/document_graph_versions.py`): `sync_document` bumps it for the document and
+for the other end of every relation it wrote or deleted, and a document delete bumps the
+document and its former neighbours. Failed reads are not cached; a Redis failure reads the
+graph. Cache hits and misses are counted in `rudix_cache_hits_total` and
+`rudix_cache_misses_total` with namespace `graph_related_documents`. `relation_path` and
+`neighbourhood` are not cached.
+
+Query plans: the plan asks for `PROFILE`-checked plans in this document. They have not been
+captured yet, because no live Neo4j ran in this package (no Docker). Expected shape, to
+confirm in the R14-11 `make up-graph` pass: `related_documents` starts with a
+`NodeIndexSeek` on `Document(organization_id, document_id)` followed by an `Expand(All)`
+over the typed relationships; `relation_path` seeks both endpoints and runs
+`ShortestPath`; `neighbourhood` seeks the seeds and runs a `VarLengthExpand` bounded by the
+depth. Record the real plans and the latency figures here once measured; the exit criterion
+(p95 under 150 ms warm, 500 ms cold) is a target until then.
+
+Limits: `neighbourhood` enumerates paths before it aggregates, so a hub document at depth 2
+costs up to the per-builder caps squared (50 x 50 per type); the per-type caps keep this
+bounded. Recency uses the relation's last change, not the document's dates (`Document` node
+properties are not written yet).
+
 Limits: syncs are not serialised per document yet (R14-02 note: Community has no uniqueness
 constraints, so two concurrent syncs of one document can duplicate an edge until the R14-01
 consistency repair runs); the document's own `HAS_CHUNK` edges and `Document` node
@@ -721,6 +776,28 @@ User question
 ```
 
 If Neo4j is unavailable, the GraphRAG stage is skipped and the answer is generated from Qdrant results alone — no error is returned to the user.
+
+Since 1.4.0 (R14-07):
+
+- **Seed lookup** uses the `entity_name_ft` full-text index (`GRAPH_ENTITY_LOOKUP_MODE=fulltext`,
+  default): every term of the normalized name is required as a prefix (`+acme* +corp*`;
+  only word characters reach Lucene), the organization predicate is added after the index
+  lookup, and at most 1,000 index hits are read before it (the index spans every
+  organization, so a very common name in other organizations can crowd out hits). When the
+  index query fails (for example migration `0005` has not run) the `CONTAINS` scan runs in
+  the same session; `contains` forces the scan.
+- **Permissions**: with the caller's readable document ids, an entity (seed or related) is
+  returned only when a chunk of a readable document is `EVIDENCE_FOR` it, and an alias only
+  when its `source_document_id` is readable. No readable document means no lookup at all
+  (reason `no_readable_documents`). `None` (organization-wide access) keeps the organization
+  filter only.
+- The multi-hop traversal's relation-type filter is joined to its `WHERE` with `AND`; before
+  1.4.0 a second `WHERE` made the query invalid whenever the allowlist was set, so related
+  entities were silently empty.
+- **Concurrency**: the graph branch opens its own Postgres session and runs alongside the
+  vector and keyword branches (`GRAPH_RETRIEVAL_CONCURRENT=true`, default); each Neo4j read
+  opens its own session. `false` keeps the earlier order (after the query branches, on the
+  caller's session).
 
 Debug metadata in the chat response includes `graph_context_enabled`, `graph_entity_count`, and `graph_chunk_count` when graph expansion ran.
 

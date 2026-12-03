@@ -455,6 +455,12 @@ Connector operations must also enforce:
   other endpoint, collection, folder, topic and cited document are all filtered by it), carry
   identifiers and small values (no document text), and event-driven syncs take the
   organization from the document row, never from the caller
+- Graph traversal permission rule (1.4.0, R14-07): every `Document` a relation read reaches
+  (the far end of a hop and every node of a path) must be in the caller's readable set, as a
+  predicate of the traversal, so no path runs through an unreadable document; GraphRAG
+  returns an entity name or alias only when a readable document supports it; the relation
+  read cache keys on a hash of the caller's readable ids, so callers with different access
+  never share a cached value
 - Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
   relations, its `Document` node, chunks, extraction runs and every document relation, and
   the collection, folder and topic nodes left without members, all bound to the document's
@@ -1642,6 +1648,7 @@ never document text.
 - [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
 - [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
 - [x] References from text stay inside the organization and out of logs (1.4.0, R14-05). Evidence: matching reads only the document's own organization and active documents, stored hyperlinks drop credentials and tokens, the optional utility pass wraps mentions as untrusted context and accepts only an in-range number, logs carry the exception class only; `tests/test_graph_references_builder_r14_05.py`, `tests/test_graph_reference_resolution_r14_05.py`, `tests/test_admin_graph_references_r14_05.py`, `tests/test_graph_references_pipeline_r14_05.py`.
+- [x] Graph reads never surface an unreadable document or the entities only it supports (1.4.0, R14-07). Evidence: readable-document predicate on every node of related, path and neighbourhood reads, evidence-backed entity and alias filters in GraphRAG, permission fingerprint in the cache key; `tests/test_document_relation_queries_r14_07.py`, `tests/test_graphrag_permissions_r14_07.py`, `tests/test_document_relation_cache_r14_07.py`. Cypher checked against in-memory fakes only; the live Neo4j pass is part of the R14-11 rollout.
 
 ### RAG
 
