@@ -1119,7 +1119,11 @@ setting's type and bounds, then with the startup cross-field checks (an `api` re
 without `RERANK_API_URL` is rejected; 422 otherwise). A run with overrides reads the result
 caches in `warm` mode but never stores an answer in them. The worker applies them to its own process for
 the run, under a process lock, and restores them afterwards; a second run in the same
-process waits for a retry. `EVALUATION_SETTING_OVERRIDES_ENABLED=false` rejects them.
+process waits for a retry. Overrides need an evaluation worker that runs one task per
+process (the default `WORKER_POOL_EVAL_POOL=prefork`, or `threads` with
+`WORKER_POOL_EVAL_CONCURRENCY=1`); a `threads` pool with a higher concurrency rejects them
+(422), since concurrent runs would share the overridden settings.
+`EVALUATION_SETTING_OVERRIDES_ENABLED=false` rejects them.
 
 Per-question details (`evaluation_results.details`) on the chat path: `pipeline`,
 `cache_mode`, `token_input_count`, `token_output_count`, `token_cached_count`,
