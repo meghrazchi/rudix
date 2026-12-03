@@ -230,7 +230,13 @@ WebSocket chat (`/chat/ws`):
   list, and resolve to public addresses when set or re-verified (a re-verify whose stored host
   left the list or now resolves privately fails with `base_url_not_allowed` and never sends the
   key); at call time the list is checked again, so removing a host blocks its keys
-  (`provider_not_configured`) rather than sending them to the default host. Key changes refuse a
+  (`provider_not_configured`) rather than sending them to the default host. DNS is checked only
+  when the key is set or re-verified; requests at call time check the host list, not DNS, so an
+  allowlisted host whose DNS later points to a private address would still receive the key.
+  List only hosts whose DNS you control or trust. Without a `base_url`, the OpenAI and
+  Anthropic SDKs honour `OPENAI_BASE_URL` and `ANTHROPIC_BASE_URL` for organization keys too
+  (Gemini uses `GEMINI_BASE_URL`); point those only at hosts trusted with customer keys. Key
+  changes refuse a
   step-up token issued more than ten minutes ago even when `AUTH_STEP_UP_TTL_SECONDS` is 900, and
   the re-authentication or step-up token is committed as used before the change runs, so a
   refused change cannot be retried with it.

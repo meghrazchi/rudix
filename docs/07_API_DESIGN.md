@@ -3521,7 +3521,8 @@ OpenAPI example contains it (`last4` is the display hint). Errors carry
 - `base_url` (optional): `https`, a host on `MODEL_PROVIDER_ALLOWED_HOSTS`, no user info or
   privileged port, and every resolved address public (the egress guard refuses private,
   loopback, link-local, and metadata targets). Otherwise `422` `base_url_not_allowed`, before
-  any provider call. Omit it for the provider's default host.
+  any provider call. Omit it for the provider's default host (or the platform's
+  `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`, or `GEMINI_BASE_URL` when the operator sets one).
 - Verification makes one minimal call (one page of the provider's model list, no tokens) with
   `MODEL_CREDENTIAL_VERIFY_TIMEOUT_SECONDS`. A failed `PUT` is `422`
   `{"code": "verification_failed", "reason": "invalid_key"}`; `reason` is `invalid_key`,
