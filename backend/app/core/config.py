@@ -66,6 +66,7 @@ from app.core.settings.graph import (
     validate_enterprise_graph,
     validate_graph_rag,
 )
+from app.core.settings.llm_observability import LlmObservabilitySettings
 from app.core.settings.mcp import (
     McpSettings,
     validate_mcp_settings,
@@ -130,6 +131,7 @@ class Settings(
     AiProvidersSettings,
     GeminiSettings,
     ModelCredentialsSettings,
+    LlmObservabilitySettings,
     RagSettings,
     GraphSettings,
     McpSettings,
