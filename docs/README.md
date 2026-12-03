@@ -70,7 +70,7 @@ Number 33 is not used.
 - [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) — Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
 - [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) — Planned post-`1.0.0` releases (`1.1.0` to `1.6.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
 - [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) — Implemented on `feat/v1.1.0-org-model-keys` (pending merge to `develop`): organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
-- [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) — Planned: token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
+- [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) — Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) — Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) — Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)
 - [roadmap/V1_3_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_3_0_IMPLEMENTATION_PLAN.md) — Planned: agentic tool calling with guardrails, audit, observability, caching, and agent evaluation

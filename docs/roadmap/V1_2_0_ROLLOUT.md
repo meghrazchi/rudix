@@ -27,6 +27,10 @@ the per-default record lives in this file.
 | `FEATURE_ENABLE_HYBRID_RETRIEVAL` | R12-10 | off | not run | none |
 | `CHAT_QUERY_FILTERS_ENABLED` | R12-10 | `false` | not run | none |
 | `EVALUATION_PIPELINE_DEFAULT` | R12-11 | `legacy` | n/a | none |
+| `CHAT_ANSWER_REPAIR_MODEL_ENABLED` | R12-06 | `true` | not run | none |
+| `CHAT_NEAR_DUPLICATE_COLLAPSE_ENABLED` | R12-10 | `false` | not run | none |
+| `CHAT_QUERY_EMBEDDING_PREFETCH_ENABLED` | R12-10 | `false` | not run | none |
+| `EVALUATION_SETTING_OVERRIDES_ENABLED` | R12-11 | `true` (needs a one-task-per-process eval worker) | n/a | none |
 
 When a gate passes, change the default in `backend/app/core/settings/*` and `.env.example`,
 add a row here with the measured before and after (tokens per question, cost, faithfulness,
