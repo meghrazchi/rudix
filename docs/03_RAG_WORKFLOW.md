@@ -687,7 +687,8 @@ to the provider or database on any Redis failure, and needs `CACHE_ENABLED=true`
   version; the rerank settings; the chat, helper, and rerank model profiles; the answer
   template version and a digest of its text; the AI policy id; the stage gate; the detected
   language; and the deployment settings that change retrieval or the answer, such as the lean
-  prompt, cache layout, adaptive depth, and confidence thresholds), and the normalised
+  prompt, cache layout, adaptive depth, answer language switches, parent-context, table, and
+  OCR switches, and every `CONFIDENCE_*` and `RERANK_*` setting), and the normalised
   question. A hit ends the run before rewriting: the answer, citations, and confidence are
   restored, the AI policy post-check runs again (the stored answer is the one before it, so a
   disclaimer is never doubled and a stricter policy bumps the organisation version anyway),
@@ -715,7 +716,12 @@ versions; a grant, deny, collection or connector ACL change, a new, deleted, or 
 document, or a trust-status change gives a new fingerprint. Membership, role, AI policy,
 profile, and template changes bump the organisation version, which orphans every cached
 result. A scope with more than `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` (2000) indexed
-documents is not fingerprinted, so retrieval and answers for it are not cached. There is no
+documents is not fingerprinted, so retrieval and answers for it are not cached.
+Any cache failure (the fingerprint query, the index target refresh, Redis) is a miss: it is
+counted as `rudix_chat_result_cache_total{result="error"}`, logged as
+`query.result_cache.failed` with the error class only, and the run retrieves and generates as
+usual; a failed store after the persistence commit never fails the turn. A deployment setting
+outside the digest needs a cache flush (or waits out the TTL) to take effect on cached results. There is no
 conversation history in the prompt yet (R12-09 adds it and must add it to the answer key).
 
 Outside the chat pipeline, agent tools (`embed_and_retrieve`) and the evaluation worker now

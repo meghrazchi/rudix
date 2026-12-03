@@ -1131,7 +1131,8 @@ question text is never part of a key).
   the database, or turn the caches off (`CHAT_ANSWER_CACHE_ENABLED`,
   `CHAT_RETRIEVAL_CACHE_ENABLED`). Keys never contain question or document text. The
   semantic answer cache is off by default and searches only within one fingerprint's key
-  space.
+  space. The settings digest covers the deployment settings that shape retrieval or the
+  answer; after changing any other setting, flush the cache namespaces or wait out the TTL.
 
 - Never across organisations. Organisation-scoped values live under
   `rudix:{env}:org:{org_id}:v{n}:...` and user-scoped values under

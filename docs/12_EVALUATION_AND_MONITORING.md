@@ -690,7 +690,8 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   calls per question with each switch on and off. No figure is recorded until that run.
 - Result caches (1.2.0, R12-08): `rudix_chat_result_cache_total{cache,result}` counts
   lookups and stores of the `rewrite`, `retrieval`, `answer`, and `semantic_answer` caches
-  (`hit`, `miss`, `stored`, `not_cacheable`, `skipped` for a scope too large to fingerprint);
+  (`hit`, `miss`, `stored`, `not_cacheable`, `skipped` for a scope too large to fingerprint,
+  `error` for a failed lookup or store, which is served as a miss);
   the per-namespace `rudix_cache_hits_total` and `rudix_cache_errors_total` also cover
   `query_rewrite`, `chat_retrieval`, `chat_answer`, and `chat_answer_semantic`. Usage events
   of cached answers carry `metadata.cache_hit` and zero model tokens, so the answer-cache hit
