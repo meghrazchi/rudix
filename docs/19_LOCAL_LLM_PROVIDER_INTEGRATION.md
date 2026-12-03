@@ -321,11 +321,15 @@ Caching and rotation:
   `org_provider_credentials`, `org_model_provider_settings`, or
   `organization_governance_policies` bump the organization's cache version on commit.
 - The encrypted key is read and decrypted only to build a client. Clients live in a per-process
-  LRU keyed by `(organization, provider, credential version)`
+  LRU keyed by `(organization, provider, credential id, credential version)`
   (`PROVIDER_CLIENT_CACHE_MAX_SIZE`, default 256; `PROVIDER_CLIENT_CACHE_TTL_SECONDS`, default
-  3600); the decrypted key exists only inside the SDK client. A rotate builds a new client and
-  drops the old version; a revoke or an `invalid` key drops the clients on the next call
-  (`ProviderFactory.drop_org_clients` drops them at once).
+  3600); the decrypted key exists only inside the SDK client. The credential id is part of the
+  key because a credential added after a revoke starts again at version 1: the client built from
+  the revoked key is never reused for it, and an auth failure on that old client marks only the
+  revoked row, never the new one. Storing a client drops every other client of the same
+  organization and provider. A rotate builds a new client and drops the old version; a revoke or
+  an `invalid` key drops the clients on the next call (`ProviderFactory.drop_org_clients` drops
+  them at once).
 - Organization-key clients use the platform base URLs and timeouts; the credential's
   `base_url` column is not used until the host allowlist of R11-09 exists.
 - `last_used_at` is written at most once per hour per key and process.

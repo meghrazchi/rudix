@@ -36,7 +36,7 @@ settings, and the rollout steps. Detail lives in the linked docs; this page is t
 
 | Threat | Control |
 |---|---|
-| Another organization reads or uses a key | Strict RLS, organization-scoped resolver, client cache keyed by organization, provider and key version |
+| Another organization reads or uses a key | Strict RLS, organization-scoped resolver, client cache keyed by organization, provider, credential id and key version |
 | An admin or member reads or changes a key | Owner-only permission plus role check; `404` while off |
 | Key leaks through logs, traces, audit, errors, exports | Write-only API, `SecretStr`, key-shape masking in logs, audit, Sentry, and validation errors |
 | Database dump exposes keys | Encryption at rest; the key ring lives in the secret manager, not the database |

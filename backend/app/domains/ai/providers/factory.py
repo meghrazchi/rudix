@@ -225,23 +225,34 @@ class ProviderFactory:
         self, ctx: ProviderContext, credential: ResolvedCredential
     ) -> tuple[OrgProviderClients, ResolvedCredential]:
         """The clients built from the organization key ``credential`` names (cached), and the
-        credential they were built from (without its secret)."""
+        credential they were built from (without its secret).
+
+        The cache key carries the credential id and version, so the returned credential always
+        names the key the clients hold: an auth failure marks only that row invalid, never a
+        credential created after it (a new credential starts again at version 1).
+        """
         organization_id = ctx.organization_id
-        if credential.version is not None:
+        if credential.credential_id is not None and credential.version is not None:
             cached = self.client_cache.get(
-                (organization_id, credential.provider, credential.version)
+                (organization_id, credential.provider, credential.credential_id, credential.version)
             )
             if cached is not None:
-                return cached, credential
+                return cached, dataclasses.replace(credential, secret=None)
         loaded = await self.resolver.load_secret(ctx, credential)
         used = dataclasses.replace(loaded, secret=None)
-        key = (organization_id, loaded.provider, int(loaded.version or 0))
+        if loaded.credential_id is None:
+            # No row id to key by: build for this call only, never cache.
+            return self._build_from(loaded), used
+        key = (organization_id, loaded.provider, loaded.credential_id, int(loaded.version or 0))
         clients = self.client_cache.get(key)
         if clients is None:
-            secret = loaded.secret.get_secret_value() if loaded.secret is not None else ""
-            clients = build_org_clients(self, loaded.provider, secret, loaded.base_url)
+            clients = self._build_from(loaded)
             self.client_cache.put(key, clients)
         return clients, used
+
+    def _build_from(self, loaded: ResolvedCredential) -> OrgProviderClients:
+        secret = loaded.secret.get_secret_value() if loaded.secret is not None else ""
+        return build_org_clients(self, loaded.provider, secret, loaded.base_url)
 
     def _build_chat_provider(self, key: str) -> ChatCompletionProvider:
         if key == "openai":

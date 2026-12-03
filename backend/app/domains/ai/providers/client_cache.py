@@ -1,10 +1,13 @@
 """Per-process LRU of provider clients built from organization keys (1.1.0, R11-07).
 
-Entries are keyed by ``(organization_id, provider, credential version)``; the size and TTL
-come from ``PROVIDER_CLIENT_CACHE_MAX_SIZE`` and ``PROVIDER_CLIENT_CACHE_TTL_SECONDS``.
-Putting a new version drops the older versions of the same organization and provider, and a
-rotate, revoke, or auth failure drops the organization's entries for the provider. The
-decrypted key exists only inside the client objects held here.
+Entries are keyed by ``(organization_id, provider, credential_id, credential version)``; the
+size and TTL come from ``PROVIDER_CLIENT_CACHE_MAX_SIZE`` and
+``PROVIDER_CLIENT_CACHE_TTL_SECONDS``. The credential id is part of the key because a new
+credential starts again at version 1 after a revoke: keyed by version alone, the client built
+from the revoked key would answer for the new one. Putting an entry drops every other entry of
+the same organization and provider (older versions and other credentials), and a rotate,
+revoke, or auth failure drops the organization's entries for the provider. The decrypted key
+exists only inside the client objects held here.
 """
 
 from __future__ import annotations
@@ -29,7 +32,8 @@ PROVIDER_CLIENT_CACHE_SIZE = Gauge(
     multiprocess_mode="livesum",
 )
 
-ClientKey = tuple[UUID, str, int]
+# (organization_id, provider, credential_id, credential version)
+ClientKey = tuple[UUID, str, UUID, int]
 
 
 @dataclass(frozen=True)
@@ -67,7 +71,7 @@ class ProviderClientCache:
             return clients
 
     def put(self, key: ClientKey, clients: OrgProviderClients) -> None:
-        organization_id, provider, _ = key
+        organization_id, provider, _, _ = key
         with self._lock:
             for stale in [
                 k for k in self._entries if k[:2] == (organization_id, provider) and k != key

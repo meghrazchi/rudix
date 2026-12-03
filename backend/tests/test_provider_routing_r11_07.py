@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import pytest
 from pydantic import SecretStr
@@ -89,6 +89,11 @@ class FakeEmbedding:
         )
 
 
+def _row_id(org: UUID, provider: str, secret: str) -> UUID:
+    """A stable credential id per stored key: a new key (even at the same version) is a new row."""
+    return uuid5(NAMESPACE_URL, f"{org}/{provider}/{secret}")
+
+
 class FakeResolver(CredentialResolver):
     """Per-organization keys in memory: ``keys[org][provider] = (version, secret)``."""
 
@@ -100,6 +105,7 @@ class FakeResolver(CredentialResolver):
         self.loads: list[tuple[UUID, str]] = []
         self.touched: list[UUID] = []
         self.invalid: list[tuple[UUID, str, int | None]] = []
+        self.invalid_ids: list[UUID | None] = []
 
     async def resolve(self, ctx: ProviderContext, provider: str) -> ResolvedRoute:
         org = ctx.organization_id
@@ -112,7 +118,10 @@ class FakeResolver(CredentialResolver):
                 raise ProviderNotConfiguredError()
             return ResolvedRoute(ResolvedCredential(provider, CredentialSource.platform), state)
         credential = ResolvedCredential(
-            provider, CredentialSource.organization, credential_id=uuid4(), version=entry[0]
+            provider,
+            CredentialSource.organization,
+            credential_id=_row_id(org, provider, entry[1]),
+            version=entry[0],
         )
         return ResolvedRoute(credential, state)
 
@@ -124,7 +133,7 @@ class FakeResolver(CredentialResolver):
         return ResolvedCredential(
             credential.provider,
             CredentialSource.organization,
-            credential_id=credential.credential_id,
+            credential_id=_row_id(ctx.organization_id, credential.provider, secret),
             version=version,
             secret=SecretStr(secret),
         )
@@ -134,6 +143,7 @@ class FakeResolver(CredentialResolver):
 
     async def mark_invalid(self, ctx: ProviderContext, credential: ResolvedCredential) -> bool:
         self.invalid.append((ctx.organization_id, credential.provider, credential.version))
+        self.invalid_ids.append(credential.credential_id)
         return True
 
 
@@ -461,7 +471,10 @@ async def test_routed_stream_reports_errors_from_a_non_streaming_target(
         built["key-anth"] = OrgProviderClients(
             chat=FakeChat("x", fail=ProviderAuthenticationError("no")), embedding=None
         )
-        factory.client_cache.put((ORG_A, "anthropic", 1), built["key-anth"])
+        factory.client_cache.put(
+            (ORG_A, "anthropic", _row_id(ORG_A, "anthropic", "key-anth"), 1),
+            built["key-anth"],
+        )
         with pytest.raises(ProviderAuthenticationError):
             [chunk async for chunk in routed.stream(_req())]
     assert resolver.invalid == [(ORG_A, "anthropic", 1)]
@@ -511,24 +524,84 @@ async def test_org_clients_reuse_a_client_built_while_loading() -> None:
     factory, resolver = _factory()
     resolver.keys[ORG_A] = {"openai": (3, "key-a")}
     ready = OrgProviderClients(chat=FakeChat("ready"), embedding=None)
+    row = _row_id(ORG_A, "openai", "key-a")
 
     original = resolver.load_secret
 
     async def load_and_race(ctx: ProviderContext, credential: ResolvedCredential) -> Any:
-        factory.client_cache.put((ORG_A, "openai", 3), ready)
+        factory.client_cache.put((ORG_A, "openai", row, 3), ready)
         return await original(ctx, credential)
 
     resolver.load_secret = load_and_race  # type: ignore[method-assign]
-    stale = ResolvedCredential("openai", CredentialSource.organization, version=2)
+    stale = ResolvedCredential(
+        "openai", CredentialSource.organization, credential_id=row, version=2
+    )
     clients, used = await factory.org_clients(ProviderContext(ORG_A), stale)
     assert clients is ready
-    assert used.version == 3 and used.secret is None
+    assert used.version == 3 and used.credential_id == row and used.secret is None
     # Without a version (never cached) the secret is loaded too.
     resolver.load_secret = original  # type: ignore[method-assign]
     clients, _ = await factory.org_clients(
         ProviderContext(ORG_A), ResolvedCredential("openai", CredentialSource.organization)
     )
     assert clients is ready
+
+
+async def test_org_clients_without_a_row_id_are_built_per_call(
+    built: dict[str, OrgProviderClients],
+) -> None:
+    factory, resolver = _factory()
+    resolver.keys[ORG_A] = {"openai": (1, "key-a")}
+    original = resolver.load_secret
+
+    async def no_id(ctx: ProviderContext, credential: ResolvedCredential) -> ResolvedCredential:
+        loaded = await original(ctx, credential)
+        return ResolvedCredential(
+            loaded.provider, loaded.source, version=loaded.version, secret=loaded.secret
+        )
+
+    resolver.load_secret = no_id  # type: ignore[method-assign]
+    clients, used = await factory.org_clients(
+        ProviderContext(ORG_A), ResolvedCredential("openai", CredentialSource.organization)
+    )
+    assert clients is built["key-a"] and used.credential_id is None and used.secret is None
+    assert len(factory.client_cache) == 0
+
+
+@pytest.mark.usefixtures("enabled")
+async def test_a_new_key_at_the_same_version_never_reuses_the_revoked_client(
+    built: dict[str, OrgProviderClients],
+) -> None:
+    """R11-07 regression: revoke a key and add a new one (both version 1) with no call in
+    between. The new key answers, and an auth failure on the old client cannot mark the
+    new row invalid."""
+    factory, resolver = _factory()
+    resolver.keys[ORG_A] = {"openai": (1, "key-old")}
+    provider = factory.get_chat_provider("openai")
+    routed = unwrap(provider)
+    old_id = _row_id(ORG_A, "openai", "key-old")
+    new_id = _row_id(ORG_A, "openai", "key-new")
+    with tenant_context_scope(ORG_A):
+        assert (await provider.complete(_req())).content == "key-old"
+        in_flight = await routed.prepare_call(_req())  # a call on the old key, still running
+        # Revoke and create: a new row, again at version 1; no call in between.
+        resolver.keys[ORG_A] = {"openai": (1, "key-new")}
+        assert (await provider.complete(_req())).content == "key-new"
+    assert len(factory.client_cache) == 1  # the revoked key's client was evicted
+    assert resolver.loads == [(ORG_A, "openai"), (ORG_A, "openai")]
+    # The cached client hands back its own credential id and version.
+    _, used = await factory.org_clients(
+        ProviderContext(ORG_A),
+        ResolvedCredential(
+            "openai", CredentialSource.organization, credential_id=new_id, version=1
+        ),
+    )
+    assert used.credential_id == new_id and used.version == 1
+    assert len(resolver.loads) == 2
+
+    # The provider rejects the old key: only the old row is named, never the new one.
+    await in_flight.notify_error(ProviderAuthenticationError("revoked"))
+    assert resolver.invalid_ids == [old_id]
 
 
 # --- small pieces ---------------------------------------------------------------------------
@@ -556,16 +629,21 @@ def test_client_cache_ttl_size_and_drop(monkeypatch: pytest.MonkeyPatch) -> None
     now = [0.0]
     cache = ProviderClientCache(clock=lambda: now[0])
     one = OrgProviderClients(chat=1, embedding=None)
-    cache.put((ORG_A, "openai", 1), one)
-    cache.put((ORG_A, "gemini", 1), one)
-    assert cache.get((ORG_A, "openai", 1)) is one
-    cache.put((ORG_B, "openai", 1), one)  # evicts the least recently used (gemini)
-    assert cache.get((ORG_A, "gemini", 1)) is None
+    k1, k2 = uuid4(), uuid4()
+    cache.put((ORG_A, "openai", k1, 1), one)
+    cache.put((ORG_A, "gemini", k1, 1), one)
+    assert cache.get((ORG_A, "openai", k1, 1)) is one
+    cache.put((ORG_B, "openai", k1, 1), one)  # evicts the least recently used (gemini)
+    assert cache.get((ORG_A, "gemini", k1, 1)) is None
+    assert len(cache) == 2
+    # Another credential of the same organization and provider replaces the entry.
+    cache.put((ORG_A, "openai", k2, 1), one)
+    assert cache.get((ORG_A, "openai", k1, 1)) is None
     assert len(cache) == 2
     now[0] = 11.0
-    assert cache.get((ORG_A, "openai", 1)) is None
+    assert cache.get((ORG_A, "openai", k2, 1)) is None
     assert cache.drop(ORG_B) == 1
-    cache.put((ORG_A, "openai", 1), one)
+    cache.put((ORG_A, "openai", k1, 1), one)
     cache.clear()
     assert len(cache) == 0
 
@@ -628,5 +706,5 @@ async def test_revoked_or_refused_keys_drop_their_clients(
         with pytest.raises(ProviderNotConfiguredError):
             await provider.complete(_req())
     assert len(factory.client_cache) == 0
-    factory.client_cache.put((ORG_B, "openai", 1), built["key-a"])
+    factory.client_cache.put((ORG_B, "openai", _row_id(ORG_B, "openai", "k"), 1), built["key-a"])
     assert factory.drop_org_clients(ORG_B) == 1
