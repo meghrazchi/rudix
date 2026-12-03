@@ -1,0 +1,292 @@
+"""Per-stage engine switch between the Python path and docproc (R15-03).
+
+``INGEST_OCR_ENGINE``, ``INGEST_PDF_ENGINE``, ``INGEST_CHUNK_ENGINE``, and
+``INGEST_CLEAN_ENGINE`` each take:
+
+- ``python`` (default): the in-process path only, exactly as before 1.5.0.
+- ``rust``: docproc first; any failure, timeout, open circuit, or result this build cannot
+  use runs the Python path for that stage and counts
+  ``rudix_docproc_fallback_total{stage,reason}``.
+- ``shadow``: Python is the source of truth; docproc runs at the same time (no retries) and
+  only its fingerprint (counts and hashes, never text) is compared with Python's. The
+  outcome goes to ``rudix_docproc_shadow_total`` and the pipeline run record (node
+  ``docproc``).
+
+A docproc job is keyed by document, version, stage, and engine: its ``request_id`` and the
+``result_key`` option are derived from those four, so a retried stage or a redelivered task
+asks for the same result object instead of creating another one.
+
+Until R15-04 to R15-06 add the operations, the service answers ``501`` and every stage
+falls back (reason ``not_implemented``); a stage without a stored input object (chunking
+and cleaning read stage artifacts from PostgreSQL) falls back with reason ``unsupported``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hashlib
+import re
+from collections.abc import Awaitable, Callable, Iterable, Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+from app.clients import factory
+from app.clients.docproc_client import DocprocError, DocprocJob
+from app.clients.docproc_token import DocprocOperation
+from app.core.config import settings
+from app.core.metrics_docproc import record_docproc_fallback, record_docproc_shadow
+from app.workers.ingestion.context import StageContext
+
+RECORD_NODE = "docproc"
+_UNSAFE_ID_CHARS = re.compile(r"[^A-Za-z0-9-]")
+
+
+class EngineStage(StrEnum):
+    ocr = "ocr"
+    pdf = "pdf"
+    chunk = "chunk"
+    clean = "clean"
+
+    @property
+    def operation(self) -> DocprocOperation:
+        return _OPERATIONS[self]
+
+
+_OPERATIONS: dict[EngineStage, DocprocOperation] = {
+    EngineStage.ocr: DocprocOperation.ocr,
+    EngineStage.pdf: DocprocOperation.extract,
+    EngineStage.chunk: DocprocOperation.chunk,
+    EngineStage.clean: DocprocOperation.normalize_scan,
+}
+
+
+def engine_for(stage: EngineStage) -> str:
+    """The configured engine of ``stage``: ``python``, ``rust``, or ``shadow``."""
+    return str(getattr(settings, f"ingest_{stage.value}_engine"))
+
+
+@dataclass(frozen=True)
+class Fingerprint:
+    """Counts and hashes of a stage result; never text."""
+
+    counts: dict[str, int] = field(default_factory=dict)
+    hashes: dict[str, str] = field(default_factory=dict)
+
+    def differing(self, other: Fingerprint) -> list[str]:
+        names = set(self.counts) | set(other.counts) | set(self.hashes) | set(other.hashes)
+        return sorted(
+            name
+            for name in names
+            if self.counts.get(name) != other.counts.get(name)
+            or self.hashes.get(name) != other.hashes.get(name)
+        )
+
+    def to_record(self) -> dict[str, Any]:
+        return {"counts": dict(self.counts), "hashes": dict(self.hashes)}
+
+
+class SequenceHasher:
+    """Incremental form of ``sequence_hash`` for results that stream (extract pages)."""
+
+    def __init__(self) -> None:
+        self._digest = hashlib.sha256()
+
+    def update(self, value: str | int) -> None:
+        raw = str(value).encode("utf-8")
+        self._digest.update(len(raw).to_bytes(8, "big"))
+        self._digest.update(raw)
+
+    def hexdigest(self) -> str:
+        return self._digest.hexdigest()[:16]
+
+
+def sequence_hash(values: Iterable[str | int]) -> str:
+    """SHA-256 (first 16 hex characters) of the values, each length-prefixed."""
+    hasher = SequenceHasher()
+    for value in values:
+        hasher.update(value)
+    return hasher.hexdigest()
+
+
+@dataclass(frozen=True)
+class RustCall[T]:
+    """One docproc job plus what this build can do with its manifest.
+
+    ``convert`` turns a manifest into the stage result (``rust`` mode); ``fingerprint``
+    reads a manifest's fingerprint without side effects (``shadow`` mode). Either is
+    ``None`` until the operation's package (R15-04 to R15-06) defines the manifest.
+    """
+
+    job: DocprocJob
+    convert: Callable[[dict[str, Any]], Awaitable[T]] | None = None
+    fingerprint: Callable[[dict[str, Any]], Fingerprint] | None = None
+
+
+def _safe_id(value: object) -> str:
+    return _UNSAFE_ID_CHARS.sub("", str(value))[:40] or "none"
+
+
+def document_version(document: Any) -> str:
+    """The version part of the job key: the current F253 version row, else ``base``."""
+    version = getattr(document, "current_version_id", None)
+    return _safe_id(version) if version is not None else "base"
+
+
+def document_prefix(document: Any, organization_id: str) -> str | None:
+    """``uploads/<org>/<user>/<document>`` of the stored object, or None when the key is
+    not under this organization's upload folder (never sent to docproc)."""
+    key = str(getattr(document, "storage_object_key", "") or "").strip()
+    parts = key.split("/")
+    if len(parts) < 3 or parts[0] != "uploads" or parts[1] != str(organization_id):
+        return None
+    if any(part in {"", ".", ".."} for part in parts):
+        return None
+    stem, dot, suffix = key.rpartition(".")
+    if dot and suffix and "/" not in suffix and "/" in stem:
+        return stem
+    return key
+
+
+def build_job(
+    ctx: StageContext,
+    document: Any,
+    stage: EngineStage,
+    *,
+    options: Mapping[str, Any] | None = None,
+) -> DocprocJob | None:
+    """The docproc job for the document's stored object, keyed by document, version, stage,
+    and engine; None when the object is outside the organization's upload folder."""
+    prefix = document_prefix(document, ctx.organization_id)
+    if prefix is None:
+        return None
+    engine = engine_for(stage)
+    version = document_version(document)
+    request_id = f"{_safe_id(ctx.document_id)}.{version}.{stage.value}.{engine}"
+    job_options = dict(options or {})
+    job_options["result_key"] = f"{prefix}/docproc/{version}/{stage.value}-{engine}.json"
+    return DocprocJob(
+        operation=stage.operation,
+        organization_id=str(ctx.organization_id),
+        document_id=str(ctx.document_id),
+        object_key=str(document.storage_object_key).strip(),
+        prefix=prefix,
+        request_id=request_id,
+        options=job_options,
+    )
+
+
+async def _call(job: DocprocJob, *, max_retries: int | None) -> dict[str, Any]:
+    async with factory.create_docproc_client(settings) as client:
+        response = await client.run(job, max_retries=max_retries)
+    return response.manifest
+
+
+async def _record(ctx: StageContext, stage: EngineStage, outputs: dict[str, Any]) -> None:
+    payload = {"stage": stage.value, "engine": engine_for(stage), **outputs}
+    ctx.log_stage(RECORD_NODE, "completed", **{f"docproc_{k}": v for k, v in payload.items()})
+    await ctx.recorder.emit_stage(stage=RECORD_NODE, stage_status="completed", outputs=payload)
+
+
+async def _fallback[T](
+    ctx: StageContext, stage: EngineStage, reason: str, python: Callable[[], Awaitable[T]]
+) -> T:
+    record_docproc_fallback(stage.value, reason)
+    await _record(ctx, stage, {"outcome": "fallback", "reason": reason})
+    return await python()
+
+
+async def _run_rust[T](
+    ctx: StageContext,
+    stage: EngineStage,
+    python: Callable[[], Awaitable[T]],
+    rust: RustCall[T] | None,
+) -> T:
+    if rust is None:
+        return await _fallback(ctx, stage, "unsupported", python)
+    try:
+        manifest = await _call(rust.job, max_retries=None)
+    except DocprocError as error:
+        return await _fallback(ctx, stage, error.reason, python)
+    if rust.convert is None:
+        return await _fallback(ctx, stage, "unsupported", python)
+    try:
+        result = await rust.convert(manifest)
+    except Exception:
+        return await _fallback(ctx, stage, "bad_manifest", python)
+    await _record(ctx, stage, {"outcome": "rust"})
+    return result
+
+
+async def _shadow_fingerprint(rust: RustCall[Any] | None) -> Fingerprint:
+    if rust is None:
+        raise DocprocError("unsupported")
+    manifest = await _call(rust.job, max_retries=0)
+    if rust.fingerprint is None:
+        raise DocprocError("unsupported")
+    try:
+        return rust.fingerprint(manifest)
+    except Exception as exc:
+        raise DocprocError("bad_manifest") from exc
+
+
+async def _run_shadow[T](
+    ctx: StageContext,
+    stage: EngineStage,
+    python: Callable[[], Awaitable[T]],
+    rust: RustCall[T] | None,
+    fingerprint: Callable[[T], Fingerprint],
+) -> T:
+    task = asyncio.create_task(_shadow_fingerprint(rust))
+    try:
+        result = await python()
+    except BaseException:
+        task.cancel()
+        with contextlib.suppress(BaseException):
+            await task
+        raise
+    outputs: dict[str, Any]
+    try:
+        rust_print = await task
+    except DocprocError as error:
+        outputs = {"outcome": error.reason}
+    except Exception:
+        outputs = {"outcome": "internal"}
+    else:
+        try:
+            python_print = fingerprint(result)
+            differing = python_print.differing(rust_print)
+            outputs = {
+                "outcome": "mismatch" if differing else "match",
+                "differing": differing,
+                "python": python_print.to_record(),
+                "rust": rust_print.to_record(),
+            }
+        except Exception:
+            outputs = {"outcome": "compare_failed"}
+    record_docproc_shadow(stage.value, outputs["outcome"], outputs.get("differing", []))
+    await _record(ctx, stage, outputs)
+    return result
+
+
+async def run_with_engine[T](
+    ctx: StageContext,
+    stage: EngineStage,
+    *,
+    python: Callable[[], Awaitable[T]],
+    rust: Callable[[], RustCall[T] | None],
+    fingerprint: Callable[[T], Fingerprint],
+) -> T:
+    """Run one stage's CPU work on the configured engine (see the module docstring).
+
+    ``python`` must build its work when called (not before), so a fallback runs it once;
+    ``rust`` builds the docproc job and is never called on the ``python`` engine.
+    Exceptions of the Python path propagate unchanged in every mode.
+    """
+    engine = engine_for(stage)
+    if engine == "rust":
+        return await _run_rust(ctx, stage, python, rust())
+    if engine == "shadow":
+        return await _run_shadow(ctx, stage, python, rust(), fingerprint)
+    return await python()
