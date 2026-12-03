@@ -13,7 +13,7 @@ import {
   type UsageStageCostsResponse,
 } from "@/lib/api/admin-usage";
 import { queryKeys } from "@/lib/api/query";
-import { formatInteger, formatUsd } from "@/lib/dashboard";
+import { formatInteger, formatPercentage, formatUsd } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 
 /** Per-stage chat cost and cost per question (0.9.0, R09-09). */
@@ -111,10 +111,20 @@ function StageCostBody({
     }))
     .filter((point) => point.value > 0);
   const unrecordedCount = data.unrecorded_breakdown_count ?? 0;
+  // R12-04: share of prompt tokens served from the provider's prompt cache.
+  const promptTotal = data.stages.reduce(
+    (sum, row) => sum + (row.prompt_tokens ?? 0),
+    0,
+  );
+  const cachedTotal = data.stages.reduce(
+    (sum, row) => sum + (row.cached_tokens ?? 0),
+    0,
+  );
+  const cachedShare = promptTotal > 0 ? cachedTotal / promptTotal : null;
 
   return (
     <div className="space-y-5">
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Metric label={t("totalCost")} value={formatUsd(data.total_cost_usd)} />
         <Metric
           label={t("costPerQuestion")}
@@ -127,6 +137,10 @@ function StageCostBody({
         <Metric
           label={t("cancelled")}
           value={formatInteger(data.cancelled_count)}
+        />
+        <Metric
+          label={t("cachedShare")}
+          value={formatPercentage(cachedShare)}
         />
       </dl>
 
@@ -164,6 +178,7 @@ function StageCostBody({
               <th className="px-3 py-2 text-end">{t("cost")}</th>
               <th className="px-3 py-2 text-end">{t("runs")}</th>
               <th className="px-3 py-2 text-end">{t("cachedTokens")}</th>
+              <th className="px-3 py-2 text-end">{t("cacheWriteTokens")}</th>
               <th className="px-3 py-2 text-end">{t("calls")}</th>
             </tr>
           </thead>
@@ -192,6 +207,9 @@ function StageCostBody({
                 </td>
                 <td className="px-3 py-2 text-end">
                   {formatInteger(row.cached_tokens ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.cache_write_tokens ?? 0)}
                 </td>
                 <td className="px-3 py-2 text-end">
                   {formatInteger(row.call_count ?? 0)}

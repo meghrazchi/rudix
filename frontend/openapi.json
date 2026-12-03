@@ -68980,6 +68980,11 @@
             "title": "Call Count",
             "default": 0
           },
+          "cache_write_tokens": {
+            "type": "integer",
+            "title": "Cache Write Tokens",
+            "default": 0
+          },
           "cost_usd": {
             "anyOf": [
               {

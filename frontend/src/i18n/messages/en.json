@@ -6170,6 +6170,8 @@
       "cost": "Cost",
       "runs": "Runs",
       "cachedTokens": "Cached tokens",
+      "cacheWriteTokens": "Cache writes",
+      "cachedShare": "Cached input share",
       "calls": "Calls",
       "tokenChartTitle": "Tokens per stage",
       "plan": "Plan",

@@ -6297,6 +6297,8 @@
       "cost": "Coût",
       "runs": "Exécutions",
       "cachedTokens": "Tokens en cache",
+      "cacheWriteTokens": "Écritures en cache",
+      "cachedShare": "Part servie par le cache",
       "calls": "Appels",
       "tokenChartTitle": "Tokens par étape",
       "plan": "Offre",

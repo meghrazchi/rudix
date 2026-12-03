@@ -62,6 +62,7 @@ const RESPONSE: UsageStageCostsResponse = {
       estimated: true,
       run_count: 5,
       cached_tokens: 640,
+      cache_write_tokens: 320,
       call_count: 9,
     },
     {
@@ -72,6 +73,7 @@ const RESPONSE: UsageStageCostsResponse = {
       estimated: false,
       run_count: 2,
       cached_tokens: 0,
+      cache_write_tokens: 0,
       call_count: 1,
     },
     {
@@ -82,6 +84,7 @@ const RESPONSE: UsageStageCostsResponse = {
       estimated: false,
       run_count: 5,
       cached_tokens: 0,
+      cache_write_tokens: 0,
       call_count: 1,
     },
     {
@@ -92,6 +95,7 @@ const RESPONSE: UsageStageCostsResponse = {
       estimated: false,
       run_count: 1,
       cached_tokens: 0,
+      cache_write_tokens: 0,
       call_count: 1,
     },
   ],
@@ -151,6 +155,13 @@ describe("StageCostSection", () => {
       screen.getByRole("columnheader", { name: "Cached tokens" }),
     ).toBeInTheDocument();
     expect(screen.getByText("640")).toBeInTheDocument();
+    // R12-04: cache writes per stage and the cached share of all prompt tokens.
+    expect(
+      screen.getByRole("columnheader", { name: "Cache writes" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("320")).toBeInTheDocument();
+    expect(screen.getByText("Cached input share")).toBeInTheDocument();
+    expect(screen.getByText(/^39(\.1)?%$/)).toBeInTheDocument();
     expect(screen.getByText("Query embeddings")).toBeInTheDocument();
     expect(screen.getByText("mystery")).toBeInTheDocument();
     expect(screen.getByText("Estimated")).toBeInTheDocument();
@@ -159,6 +170,18 @@ describe("StageCostSection", () => {
     expect(
       screen.getByText(/2 questions were answered before/),
     ).toBeInTheDocument();
+  });
+
+  it("shows no cached share without prompt tokens", async () => {
+    mockApi.getUsageStageCosts.mockResolvedValue({
+      ...RESPONSE,
+      stages: [{ ...RESPONSE.stages[3], prompt_tokens: 0 }],
+    });
+    renderSection();
+    await waitFor(() =>
+      expect(screen.getByText("Cached input share")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("N/A").length).toBeGreaterThan(0);
   });
 
   it("shows the loading state", () => {

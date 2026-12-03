@@ -22665,6 +22665,11 @@ export interface components {
              * @default 0
              */
             call_count: number;
+            /**
+             * Cache Write Tokens
+             * @default 0
+             */
+            cache_write_tokens: number;
             /** Cost Usd */
             cost_usd?: number | null;
             /**
