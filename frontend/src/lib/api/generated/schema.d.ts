@@ -9268,6 +9268,8 @@ export interface components {
              */
             not_found: boolean;
             mode: components["schemas"]["AgentRuntimeMode"];
+            /** Budget Reached */
+            budget_reached?: string | null;
         };
         /** AgentRuntimeRequest */
         "AgentRuntimeRequest-Input": {

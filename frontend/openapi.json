@@ -30695,6 +30695,17 @@
           },
           "mode": {
             "$ref": "#/components/schemas/AgentRuntimeMode"
+          },
+          "budget_reached": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Reached"
           }
         },
         "type": "object",
