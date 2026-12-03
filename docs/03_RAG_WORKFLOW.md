@@ -882,6 +882,50 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
   OpenAI and most Claude models); a shorter system message is sent the same way but is not
   cached. Cache reads and writes are recorded per stage (docs/12).
 
+### Lean answer prompt and output (1.2.0, R12-05)
+
+`CHAT_LEAN_PROMPT_ENABLED` (default `false`) sends the default answer template in a lean
+version (built-in answer prompt version 2). Off, the prompts above are sent unchanged.
+On, in either layout:
+
+```text
+<<<CONTEXT 3f9c0a1b2d4e5f60>>>
+[c1] policy.pdf p.4
+Employees receive 20 paid leave days per year.
+<<<END CONTEXT 3f9c0a1b2d4e5f60>>>
+```
+
+- One header line per block: a short reference (`c1`, `c2`, ... in context order), the
+  filename (markers neutralised, line breaks collapsed), and `p.N` when the page is known.
+  Document and chunk IDs, similarity, rerank scores, and ranks stay out of the prompt; they
+  remain in the citations and the debug metadata.
+- The rules ask the model to cite by reference only; the schema is
+  `{"answer", "not_found", "citations": [{"chunk_id": "c1"}]}`, with no `text_snippet`.
+  `Allowed citation references` lists `c1, ...` instead of chunk IDs.
+- After generation the server joins the citation back from the reference (document,
+  chunk, filename, page) and drops any snippet the model wrote; the citation service fills
+  the snippet from the cited chunk (a quote from the answer that matches the chunk, else the
+  start of the chunk). An unknown reference stays unresolved and fails citation validation
+  as an unknown chunk ID does. The API response shape is unchanged.
+- The boundary rule, its position, the question markers, and the request instructions
+  are the same as in the legacy prompt and the cache layout; tree-search candidates use the
+  same lean prompt.
+- Organization-edited answer templates keep the legacy format (their own wording refers to
+  chunk IDs and snippets). The agent `ask_documents` tool and the evaluation worker build the
+  legacy prompt until they run through the chat pipeline (R12-11, R13).
+
+Output and budgets:
+
+- The answer call sends `max_tokens` from the organization's chat model profile when it sets
+  one, else `CHAT_ANSWER_MAX_OUTPUT_TOKENS` (default `0`: no limit sent, the provider
+  default). A truncated answer that is not valid JSON goes through the existing retry path.
+- Parent-context expansion and context packing count tokens with
+  `CHAT_CONTEXT_TOKEN_COUNTER`: `estimate` (default, four characters per token as before) or
+  `tokenizer` (`cl100k_base` through `tiktoken`, with cached counts; falls back to the
+  estimate when the encoding cannot load).
+- Context packing (F340) stays off by default; turning it on with the `balanced` strategy
+  and a default `context_budget_max_tokens` waits for the evaluation gate (R12-11).
+
 ## Citation requirements
 
 Each citation should include:

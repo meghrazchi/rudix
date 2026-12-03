@@ -133,6 +133,23 @@ The generation prompt begins with a per-request random boundary
   (`context_packer_service.py`, `parent_context_expansion_service.py`).
 - Golden transcripts re-recorded; prompt template version bumped so org templates are
   unaffected until they opt in.
+- As implemented: the lean prompt sits behind `CHAT_LEAN_PROMPT_ENABLED` (default `false`)
+  until R12-11 confirms accuracy, and works in both prompt layouts (R12-04). "Version bump"
+  means a second built-in answer prompt (`LEAN_ANSWER_SYSTEM_TEMPLATE`,
+  `LEAN_ANSWER_PROMPT_VERSION = 2`) used only when the organization's active template is the
+  unedited seeded default; organization-edited templates keep the legacy format, with no
+  opt-in path yet (the seeded `prompt_templates` rows are unchanged, so no migration). The
+  model cites `{"chunk_id": "c3"}`; `PromptLayout.citation_refs` carries the reference map and
+  `LLMService` joins the citation back (`answer_output.resolve_citation_refs`), dropping any
+  model snippet, so `ParsedCitation.document_id` is now optional. The agent `ask_documents`
+  tool and the evaluation worker keep the legacy prompt (they do not build a layout).
+  `CHAT_ANSWER_MAX_OUTPUT_TOKENS` defaults to `0` (no limit sent); the profile's
+  `max_tokens`, stored but never sent before, now wins. The tokenizer count is behind
+  `CHAT_CONTEXT_TOKEN_COUNTER` (`estimate` default, `tokenizer` = `cl100k_base`, cached, with
+  the estimate as fallback). Context packing defaults are not changed here (R12-11, R12-12).
+  Existing goldens are unchanged (everything is off by default); new lean goldens cover
+  grounded, unknown-reference, and tree-search runs. No token figure is recorded until a
+  measured run.
 
 ### R12-06 — Cheap repair instead of full regeneration
 

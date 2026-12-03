@@ -668,6 +668,14 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   Cost estimates price cached reads at the catalogue's cached rate; cache writes are priced as
   ordinary input tokens. Compare the cache hit rate of `token_baseline_report.py` with the
   layout on and off before turning it on by default.
+- Lean answer prompt (1.2.0, R12-05): `CHAT_LEAN_PROMPT_ENABLED` shortens the answer prompt
+  (one header line per context block, no IDs or scores, no snippet in the output schema) and
+  `CHAT_ANSWER_MAX_OUTPUT_TOKENS` caps the answer's output tokens (docs/03, "Lean answer
+  prompt and output"). Both are off by default. Before turning them on, compare the
+  `generate` stage input tokens and the faithfulness, citation-accuracy, and refusal-accuracy
+  metrics of `token_baseline_report.py` with each setting on and off; no figure is recorded
+  until that run. With a low output cap, watch the `retry_count` of `chat.completion` usage
+  events and the not-found rate: an answer cut off mid-JSON is retried with the full prompt.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers
