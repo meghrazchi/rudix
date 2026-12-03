@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-581 routes: 21 public, 231 internal, 329 admin.
+588 routes: 21 public, 234 internal, 333 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -126,8 +126,12 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/admin/graph/migrate` | admin | admin-graph |  |
 | GET | `/api/v1/admin/graph/migrations` | admin | admin-graph |  |
 | GET | `/api/v1/admin/graph/observability` | admin | admin-graph-observability |  |
+| GET | `/api/v1/admin/graph/reference-candidates` | admin | admin-graph |  |
+| POST | `/api/v1/admin/graph/reference-candidates/{reference_id}/decision` | admin | admin-graph |  |
 | GET | `/api/v1/admin/graph/relations` | admin | admin-graph |  |
 | POST | `/api/v1/admin/graph/relations` | admin | admin-graph |  |
+| POST | `/api/v1/admin/graph/relations/backfill` | admin | admin-graph |  |
+| GET | `/api/v1/admin/graph/relations/status` | admin | admin-graph |  |
 | DELETE | `/api/v1/admin/graph/relations/{relation_id}` | admin | admin-graph |  |
 | GET | `/api/v1/admin/graph/relations/{relation_id}` | admin | admin-graph |  |
 | PATCH | `/api/v1/admin/graph/relations/{relation_id}/status` | admin | admin-graph |  |
@@ -385,6 +389,7 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/contact` | internal | public-contact |  |
 | GET | `/api/v1/documents` | public | documents |  |
 | POST | `/api/v1/documents/bulk-delete` | internal | documents |  |
+| GET | `/api/v1/documents/relations/path` | internal | document-relations |  |
 | POST | `/api/v1/documents/sample` | internal | documents |  |
 | POST | `/api/v1/documents/upload` | public | documents |  |
 | POST | `/api/v1/documents/upload-url` | internal | documents | yes |
@@ -400,6 +405,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | PUT | `/api/v1/documents/{document_id}/metadata` | internal | metadata |  |
 | GET | `/api/v1/documents/{document_id}/metadata/audit` | internal | metadata |  |
 | POST | `/api/v1/documents/{document_id}/reindex` | internal | documents |  |
+| GET | `/api/v1/documents/{document_id}/relations` | internal | document-relations |  |
+| GET | `/api/v1/documents/{document_id}/relations/graph` | internal | document-relations |  |
 | GET | `/api/v1/documents/{document_id}/status` | public | documents |  |
 | GET | `/api/v1/documents/{document_id}/versions` | internal | documents |  |
 | GET | `/api/v1/evaluation-sets` | admin | evaluation-sets |  |

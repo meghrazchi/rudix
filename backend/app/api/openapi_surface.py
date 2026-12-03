@@ -46,6 +46,8 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "collections": "internal",
     "connector-discovery": "internal",
     "connectors": "internal",
+    # 1.4.0 (R14-08): document relations, path, and neighbourhood reads; used by the web app.
+    "document-relations": "internal",
     "documents": "internal",
     "evaluation-sets": "admin",
     "evaluations": "admin",
