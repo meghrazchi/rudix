@@ -23,19 +23,25 @@ from app.domains.agents.services.document_access import (
 )
 from app.domains.agents.services.rerank_usage import rerank_usage
 from app.domains.agents.services.tool_registry import ToolRegistry
-from app.domains.ai.profile.schemas import TaskType
-from app.domains.ai.profile.service import resolve_task_profile
-from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
+from app.domains.ai.profile.schemas import ResolvedTaskProfile, TaskType
+from app.domains.ai.profile.service import resolve_task_profile, resolve_utility_profile_cached
+from app.domains.chat.services.aux_stage_routing import profile_for_stage
+from app.domains.chat.services.citation_service import CitationService
 from app.domains.chat.services.confidence_service import (
     ConfidenceChunkSignal,
     ConfidenceService,
+)
+from app.domains.chat.services.grounded_generation import (
+    GroundedAnswerGenerator,
+    GroundedAnswerRequest,
+    GroundedChunk,
 )
 from app.domains.chat.services.llm_service import (
     LLMService,
     PermanentLLMServiceError,
     TransientLLMServiceError,
 )
-from app.domains.chat.services.prompt_service import PromptContextChunk, PromptService
+from app.domains.chat.services.prompt_service import PromptService
 from app.domains.chat.services.query_retrieval_service import (
     QueryRetrievalService,
     RetrievedCandidate,
@@ -789,43 +795,61 @@ class DocumentIntelligenceToolService:
                 },
             }
 
-        prompt = self._prompt_service.build_prompt(
-            question=question,
-            not_found_answer=_NOT_FOUND_RESPONSE,
-            chunks=[
-                PromptContextChunk(
-                    document_id=str(chunk.document_id),
-                    chunk_id=str(chunk.chunk_id),
-                    filename=chunk.filename,
-                    page_number=chunk.page_number,
-                    text=chunk.text,
-                    similarity_score=chunk.similarity_score,
-                    rerank_score=chunk.rerank_score,
-                    rerank_rank=chunk.rerank_rank,
-                )
-                for chunk in selected_chunks
-            ],
-        )
-
+        # R13-04: the chat pipeline's grounded generation (prompt layout and caching,
+        # repair, citation validation); verification and the AI policy post-check run on
+        # the final answer of a ``tool_loop`` run.
         try:
-            llm_result = await self._llm_service.generate_answer(
-                prompt=prompt,
-                resolved_profile=agentic_profile,
+            generated = await self._grounded_generator().generate(
+                GroundedAnswerRequest(
+                    question=question,
+                    not_found_answer=_NOT_FOUND_RESPONSE,
+                    organization_id=organization_id,
+                    answer_profile=agentic_profile,
+                    repair_profile=await self._repair_profile(organization_id, agentic_profile),
+                    require_model_citations=False,
+                    chunks=[
+                        GroundedChunk(
+                            document_id=str(chunk.document_id),
+                            chunk_id=str(chunk.chunk_id),
+                            filename=chunk.filename,
+                            page_number=chunk.page_number,
+                            text=chunk.text,
+                            similarity_score=chunk.similarity_score,
+                            rerank_score=chunk.rerank_score if rerank else None,
+                            rerank_rank=chunk.rerank_rank,
+                        )
+                        for chunk in selected_chunks
+                    ],
+                )
             )
         except (TransientLLMServiceError, PermanentLLMServiceError) as exc:
             raise RuntimeError("LLM answer generation failed") from exc
 
-        response_text = llm_result.answer.strip()
-        llm_not_found = (
-            llm_result.not_found or not response_text or response_text == _NOT_FOUND_RESPONSE
-        )
-        if llm_not_found:
-            confidence_result = self._confidence_service.score(
-                chunks=confidence_signals,
-                citation_count=0,
-                citation_validation_score=1.0,
-                not_found_signal=True,
-            )
+        llm_result = generated.llm_result
+        assert llm_result is not None
+        usage = {
+            "embedding_prompt_tokens": embedding_tokens,
+            "llm_prompt_tokens": llm_result.prompt_tokens,
+            "llm_completion_tokens": llm_result.completion_tokens,
+            **rerank_totals.as_debug(),
+            "total_tokens": embedding_tokens + llm_result.total_tokens + rerank_totals.total_tokens,
+            "embedding_cost_usd": embedding_cost_usd,
+            "llm_cost_usd": float(llm_result.approximate_cost_usd),
+            "total_cost_usd": embedding_cost_usd
+            + float(llm_result.approximate_cost_usd)
+            + rerank_totals.cost_usd,
+        }
+        debug: dict[str, Any] = {
+            "retrieval_count": len(retrieved_chunks),
+            "selected_count": len(selected_chunks),
+            "rerank_applied": rerank,
+            "embedding_model": retrieval_result.embedding_model,
+            "llm_model": llm_result.model_name,
+            "provider_key": llm_result.provider_key,
+            "provider_type": agentic_profile.provider_type if agentic_profile is not None else None,
+        }
+        confidence_result = generated.confidence
+        if generated.not_found:
             return {
                 "response": _NOT_FOUND_RESPONSE,
                 "not_found": True,
@@ -836,60 +860,14 @@ class DocumentIntelligenceToolService:
                     "explanation": asdict(confidence_result.explanation),
                 },
                 "debug": {
-                    "retrieval_count": len(retrieved_chunks),
-                    "selected_count": len(selected_chunks),
-                    "rerank_applied": rerank,
-                    "embedding_model": retrieval_result.embedding_model,
-                    "llm_model": llm_result.model_name,
-                    "provider_key": llm_result.provider_key,
-                    "provider_type": agentic_profile.provider_type
-                    if agentic_profile is not None
-                    else None,
-                    "usage": {
-                        "embedding_prompt_tokens": embedding_tokens,
-                        "llm_prompt_tokens": llm_result.prompt_tokens,
-                        "llm_completion_tokens": llm_result.completion_tokens,
-                        **rerank_totals.as_debug(),
-                        "total_tokens": embedding_tokens
-                        + llm_result.total_tokens
-                        + rerank_totals.total_tokens,
-                        "embedding_cost_usd": embedding_cost_usd,
-                        "llm_cost_usd": float(llm_result.approximate_cost_usd),
-                        "total_cost_usd": embedding_cost_usd
-                        + float(llm_result.approximate_cost_usd)
-                        + rerank_totals.cost_usd,
-                    },
+                    **debug,
+                    "usage": usage,
                     "latency_ms_total": int((perf_counter() - started_total) * 1000),
                 },
             }
 
-        citation_result = self._citation_service.build_citations(
-            not_found=False,
-            answer=response_text,
-            retrieved_chunks=[
-                CitationContextChunk(
-                    document_id=chunk.document_id,
-                    chunk_id=chunk.chunk_id,
-                    filename=chunk.filename,
-                    page_number=chunk.page_number,
-                    text=chunk.text,
-                    similarity_score=chunk.similarity_score,
-                    rerank_score=chunk.rerank_score,
-                    rerank_rank=chunk.rerank_rank,
-                )
-                for chunk in selected_chunks
-            ],
-            model_citations=llm_result.citations,
-        )
-        confidence_result = self._confidence_service.score(
-            chunks=confidence_signals,
-            citation_count=len(citation_result.citations),
-            citation_validation_score=citation_result.validation_score,
-            not_found_signal=False,
-        )
-
         return {
-            "response": response_text,
+            "response": generated.answer,
             "not_found": False,
             "citations": [
                 {
@@ -903,7 +881,7 @@ class DocumentIntelligenceToolService:
                     "rerank_rank": citation.rerank_rank,
                     "snippet": citation.text_snippet,
                 }
-                for citation in citation_result.citations
+                for citation in generated.citations
             ],
             "confidence": {
                 "score": confidence_result.score,
@@ -911,33 +889,46 @@ class DocumentIntelligenceToolService:
                 "explanation": asdict(confidence_result.explanation),
             },
             "debug": {
-                "retrieval_count": len(retrieved_chunks),
-                "selected_count": len(selected_chunks),
-                "rerank_applied": rerank,
-                "embedding_model": retrieval_result.embedding_model,
-                "llm_model": llm_result.model_name,
-                "provider_key": llm_result.provider_key,
-                "provider_type": agentic_profile.provider_type
-                if agentic_profile is not None
-                else None,
-                "citation_validation_score": citation_result.validation_score,
-                "usage": {
-                    "embedding_prompt_tokens": embedding_tokens,
-                    "llm_prompt_tokens": llm_result.prompt_tokens,
-                    "llm_completion_tokens": llm_result.completion_tokens,
-                    **rerank_totals.as_debug(),
-                    "total_tokens": embedding_tokens
-                    + llm_result.total_tokens
-                    + rerank_totals.total_tokens,
-                    "embedding_cost_usd": embedding_cost_usd,
-                    "llm_cost_usd": float(llm_result.approximate_cost_usd),
-                    "total_cost_usd": embedding_cost_usd
-                    + float(llm_result.approximate_cost_usd)
-                    + rerank_totals.cost_usd,
-                },
+                **debug,
+                "citation_validation_score": generated.citation_validation_score,
+                # R13-04: no model citation was valid, so the citations list every chunk;
+                # a ``tool_loop`` run never keeps such an answer as its final answer.
+                "citation_fallback_used": generated.citation_fallback_used,
+                "usage": usage,
                 "latency_ms_total": int((perf_counter() - started_total) * 1000),
             },
         }
+
+    def _grounded_generator(self) -> GroundedAnswerGenerator:
+        return GroundedAnswerGenerator(
+            prompt_service=self._prompt_service,
+            llm_service=self._llm_service,
+            citation_service=self._citation_service,
+            confidence_service=self._confidence_service,
+        )
+
+    async def _repair_profile(
+        self, organization_id: UUID, agentic_profile: ResolvedTaskProfile | None
+    ) -> ResolvedTaskProfile | None:
+        """The R12-06 repair step's profile (the ``utility`` profile by default); ``None``
+        keeps the environment default, as for the answer itself."""
+        if agentic_profile is None:
+            return None
+        try:
+            async with self._session_factory() as profile_session:
+                utility = await resolve_utility_profile_cached(
+                    profile_session,
+                    organization_id=organization_id,
+                    chat_profile=agentic_profile,
+                )
+        except Exception:
+            utility = None
+        return profile_for_stage(
+            "repair",
+            chat=agentic_profile,
+            utility=utility,
+            overrides=settings.aux_stage_task_types,
+        )
 
 
 def register_document_intelligence_handlers(

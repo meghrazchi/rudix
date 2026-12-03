@@ -110,6 +110,9 @@ class GroundedAnswer:
     citations: list[ChatCitationResponse] = field(default_factory=list)
     citation_validation_score: float = 1.0
     invalid_citation_count: int = 0
+    # No model citation was valid and every chunk is cited instead (only without
+    # ``require_model_citations``).
+    citation_fallback_used: bool = False
     verification_failed: bool = False
     verifier_result: GroundedVerifierResult | None = None
     policy_result: PolicyEvaluationResult | None = None
@@ -209,6 +212,7 @@ class GroundedAnswerGenerator:
             citations=list(citation_result.citations),
             citation_validation_score=citation_result.validation_score,
             invalid_citation_count=citation_result.invalid_chunk_id_count,
+            citation_fallback_used=citation_result.used_fallback,
             confidence=self._confidence.score(
                 chunks=signals,
                 citation_count=len(citation_result.citations),

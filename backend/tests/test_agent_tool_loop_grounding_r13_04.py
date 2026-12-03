@@ -42,6 +42,7 @@ from app.domains.agents.services.tool_loop_answer import (
     NOT_FOUND_RESPONSE,
     ToolLoopFinalAnswer,
 )
+from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.aux_llm import AuxCallUsage
 from app.domains.chat.services.grounded_answer_verifier import GroundedVerifierResult
@@ -495,3 +496,60 @@ async def test_compare_mode_answers_under_its_own_key(
     assert result.outcome is not None
     assert result.outcome.mode is AgentRuntimeMode.compare
     assert result.outcome.answer == "Doc 2 allows three days."
+
+
+@pytest.mark.asyncio
+async def test_a_budget_stop_verifies_the_last_answer_and_never_generates(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    org, user, _ = subjects
+    await _seed_second_chunk(db_session, org, user)
+    llm = _Llm(_llm_result("unused"))
+    builder = ToolLoopFinalAnswer(
+        generator=GroundedAnswerGenerator(llm_service=llm),  # type: ignore[arg-type]
+        policy_repository=_PolicyRepository(),  # type: ignore[arg-type]
+    )
+    evidence = RunEvidence()
+    evidence.record(
+        "answer_from_context", {"response": "Two days.", "citations": [_citation(CHUNK)]}
+    )
+    evidence.record(
+        "compare_documents",
+        {"comparison": "Doc 2 allows three.", "citations": [_citation(CHUNK_2, DOC_2)]},
+    )
+    final_answer = await builder.build(
+        session=db_session,
+        principal=principal(user, org),
+        organization_id=org,
+        question="q",
+        mode=AgentRuntimeMode.answer,
+        evidence=evidence,
+        budget_reached=True,
+    )
+    assert final_answer.mode is AgentRuntimeMode.compare
+    assert final_answer.output["comparison"] == "Doc 2 allows three."
+    assert final_answer.output["grounding"]["source"] == "tool_answer"
+    assert "debug" not in final_answer.output
+    assert llm.prompts == []
+
+    fallback_only = RunEvidence()
+    fallback_only.record(
+        "answer_from_context",
+        {
+            "response": "x",
+            "citations": [_citation(CHUNK)],
+            "debug": {"citation_fallback_used": True},
+        },
+    )
+    stopped = await builder.build(
+        session=db_session,
+        principal=principal(user, org),
+        organization_id=org,
+        question="q",
+        mode=AgentRuntimeMode.answer,
+        evidence=fallback_only,
+        budget_reached=True,
+    )
+    assert stopped.output["not_found"] is True
+    assert stopped.output["grounding"]["reason"] == "budget_reached"
+    assert llm.prompts == []

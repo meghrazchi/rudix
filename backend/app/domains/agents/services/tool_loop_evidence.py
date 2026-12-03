@@ -99,7 +99,10 @@ class RunEvidence:
                     rerank_score=_score(citation.get("rerank_score")),
                 )
             )
-        if cited and output.get("not_found") is not True:
+        debug = output.get("debug")
+        fallback = isinstance(debug, dict) and debug.get("citation_fallback_used") is True
+        # An answer whose model citations were all invalid is never kept as a draft.
+        if cited and output.get("not_found") is not True and not fallback:
             self.answered.append(GroundedDraft(tool_name, output, cited))
 
     def _add(self, chunk: EvidenceChunk) -> None:

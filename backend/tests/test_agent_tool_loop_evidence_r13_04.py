@@ -102,3 +102,12 @@ def test_restore_evidence_reads_completed_steps_in_order() -> None:
         ]
     )
     assert list(evidence.chunks) == [A, C]
+
+
+def test_an_answer_with_fallback_citations_is_evidence_but_never_a_draft() -> None:
+    evidence = RunEvidence()
+    output = _answer({"chunk_id": A}, {"chunk_id": B})
+    output["debug"] = {"citation_fallback_used": True}
+    evidence.record("answer_from_context", output)
+    assert list(evidence.chunks) == [A, B]
+    assert evidence.draft(budget_reached=True) is None

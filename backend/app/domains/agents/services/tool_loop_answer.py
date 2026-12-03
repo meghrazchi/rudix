@@ -9,7 +9,9 @@ chunks the run retrieved (``RunEvidence``):
   versions of indexed documents the principal may ``cite``; a chunk that is gone or no
   longer accessible is dropped (fails closed);
 - when the only evidence is one grounded tool answer, or a budget stopped the run, that
-  answer is not generated again: it is validated and verified against its cited chunks;
+  answer is not generated again: it is validated and verified against its cited chunks (a
+  budget stop without a usable grounded answer is a not-found answer); a tool answer whose
+  model citations were all invalid (``citation_fallback_used``) is never kept;
 - otherwise one new generation answers the run's question from all of the evidence
   (at most ``AGENT_FINAL_ANSWER_MAX_CHUNKS`` chunks, in the order the run found them);
 - an answer without a valid chunk citation becomes a not-found answer, so the loop never
@@ -70,6 +72,7 @@ NOT_FOUND_RESPONSE = "I could not find this information in the accessible docume
 SOURCE_TOOL_ANSWER = "tool_answer"
 SOURCE_FINAL_GENERATION = "final_generation"
 REASON_NO_EVIDENCE = "no_evidence"
+REASON_BUDGET_REACHED = "budget_reached"
 
 
 @dataclass
@@ -126,6 +129,9 @@ class ToolLoopFinalAnswer:
         if not evidence.chunks:
             return FinalAnswer(mode=mode, output=not_found_output(mode, REASON_NO_EVIDENCE))
         draft = evidence.draft(budget_reached=budget_reached)
+        if draft is None and budget_reached:
+            # A budget stop never starts a new generation.
+            return FinalAnswer(mode=mode, output=not_found_output(mode, REASON_BUDGET_REACHED))
         if draft is not None:
             mode = GROUNDED_TOOLS[draft.tool_name][0]
             wanted = [evidence.chunks[chunk_id] for chunk_id in draft.chunk_ids]
