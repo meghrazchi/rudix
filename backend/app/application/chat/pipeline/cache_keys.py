@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict
+from time import perf_counter
 from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -113,20 +114,29 @@ async def ensure_fingerprint(ctx: ChatContext, db_session: AsyncSession) -> str 
     """The run's permission fingerprint, computed once per run."""
     state = ctx.cache
     if not state.fingerprint_resolved:
-        req = ctx.request
         # Resolved first: a failed computation is not retried later in the run (no fingerprint,
         # no cache), and the caller treats the error as a miss.
         state.fingerprint_resolved = True
-        state.fingerprint = await compute_permission_fingerprint(
-            db_session,
-            principal=req.principal,
-            organization_id=req.organization_id,
-            user_id=req.user_id,
-            user_roles=req.user_roles,
-            document_ids=ctx.scope.document_ids,
-            max_documents=settings.chat_answer_cache_max_scope_documents,
-        )
+        started = perf_counter()
+        try:
+            state.fingerprint = await _compute(ctx, db_session)
+        finally:
+            # The fingerprint read runs on every grounded question, hit or miss.
+            ctx.latencies_ms["permission_fingerprint"] = int((perf_counter() - started) * 1000)
     return state.fingerprint
+
+
+async def _compute(ctx: ChatContext, db_session: AsyncSession) -> str | None:
+    req = ctx.request
+    return await compute_permission_fingerprint(
+        db_session,
+        principal=req.principal,
+        organization_id=req.organization_id,
+        user_id=req.user_id,
+        user_roles=req.user_roles,
+        document_ids=ctx.scope.document_ids,
+        max_documents=settings.chat_answer_cache_max_scope_documents,
+    )
 
 
 async def index_generation(ctx: ChatContext) -> str:

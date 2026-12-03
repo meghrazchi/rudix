@@ -5,7 +5,9 @@ session computes the permission fingerprint, so no connection is held during the
 embedding call). Only a grounded question can hit (not blocked, not a scope inventory, not a
 product-guidance answer). The key (``cache_keys``) carries the permission fingerprint,
 so a cached answer is never served to a principal with different access, scope, or document
-versions. A hit restores the answer, citations, and confidence, marks the run terminal
+versions. Because the fingerprint is computed once, before retrieval, a hit's citations are
+re-checked against the principal's current cite access (``cache_access``) before it is
+served; a citation the principal may no longer cite turns the hit into a miss. A hit restores the answer, citations, and confidence, marks the run terminal
 (rewrite, retrieval, rerank, and generation are skipped), and the verify stage still runs the
 AI policy post-check on it. Persistence then records the turn as usual: usage with zero
 model tokens and ``cache_hit``, trust metadata ``result_cache`` with the original answer's
@@ -22,6 +24,7 @@ Any cache failure is a miss; nothing here can fail the run.
 
 from __future__ import annotations
 
+from app.application.chat.pipeline.cache_access import still_citable
 from app.application.chat.pipeline.cache_keys import (
     answer_exact_key,
     answer_space_key,
@@ -103,7 +106,13 @@ class AnswerCacheStage:
         if entry is None:
             record_chat_result_cache("answer", "miss")
             return
-        record_chat_result_cache("answer" if kind == "exact" else "semantic_answer", "hit")
+        cache = "answer" if kind == "exact" else "semantic_answer"
+        async with ctx.sessions.short() as db_session:
+            citable = await still_citable(ctx, db_session, cache=cache, items=entry.citations)
+        if not citable:
+            # Access changed since the answer was stored: generate again and refresh it.
+            return
+        record_chat_result_cache(cache, "hit")
         await apply_hit(ctx, entry, kind)
 
     @staticmethod

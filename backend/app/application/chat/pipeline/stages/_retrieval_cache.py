@@ -7,6 +7,8 @@ permission fingerprint, the index generation, the settings digest, the normalize
 queries, and the retrieval options, so a hit is only served to a principal with the same
 access over the same document versions and index. A hit skips the query embeddings and the
 vector and keyword searches; freshness, table, and OCR adjustments still run on the chunks.
+A hit is re-checked against the principal's current cite access first (``cache_access``):
+a cached chunk the principal may no longer cite turns the hit into a miss.
 
 Runs with graph retrieval enabled are not cached (the graph context is not stored), nor are
 runs where a retrieval branch failed or timed out (partial results). Any cache failure is a
@@ -21,6 +23,7 @@ from typing import Final
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.chat.pipeline.cache_access import still_citable
 from app.application.chat.pipeline.cache_keys import (
     ensure_fingerprint,
     index_generation,
@@ -109,6 +112,9 @@ async def _lookup(
     cached = hits.get(key)
     if cached is None:
         record_chat_result_cache("retrieval", "miss")
+        return RetrievalCacheSlot(version=version, key=key)
+    if not await still_citable(ctx, db_session, cache="retrieval", items=cached.chunks):
+        # Access changed since the value was stored: retrieve again and refresh the slot.
         return RetrievalCacheSlot(version=version, key=key)
     record_chat_result_cache("retrieval", "hit")
     ret.retrieved_chunks = list(cached.chunks)
