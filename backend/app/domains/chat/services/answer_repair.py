@@ -4,7 +4,8 @@ A model answer that fails to parse used to cost a second full generation (the wh
 again). Now, in order:
 
 1. **deterministic**: strip code fences and surrounding prose, drop trailing commas, close a
-   truncated string, array, or object; no model call.
+   truncated string, array, or object (inside ``citations`` only complete elements are
+   kept: a truncated reference is dropped, never completed); no model call.
 2. **utility**: one short call with only the malformed output and the answer schema (never
    the prompt or the retrieved context), on the helper model.
 3. **regenerate**: the full call again, as before (the caller's retry loop).
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
 _FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?(.*?)\n?```\s*$", re.DOTALL)
 _OPEN_FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?", re.DOTALL)
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
+_CITATIONS_KEY_RE = re.compile(r'"citations"\s*:\s*$')
 _CITED_CHUNK_RE = re.compile(r'"chunk_id"\s*:\s*"((?:[^"\\]|\\.)*)"')
 _REPAIR_MIN_TOKENS = 256
 _REPAIR_MAX_TOKENS = 4096
@@ -116,11 +118,20 @@ def _strip_fences(text: str) -> str:
 
 
 def _close_truncated(text: str) -> str:
-    """Close an unterminated string, array, or object at the end of ``text``."""
-    stack: list[str] = []
+    """Close an unterminated string, array, or object at the end of ``text``.
+
+    Inside the ``citations`` array only complete elements are kept: a truncated element is
+    cut back to the last complete one, so a reference cut mid-string (``"c1`` of ``"c12"``)
+    never becomes a citation of another, real chunk.
+    """
+    # Each open container: its closer and whether it is the citations array.
+    stack: list[tuple[str, bool]] = []
     in_string = False
     escaped = False
-    for char in text:
+    # Where the citations array's complete elements end (``None`` outside it).
+    citations_cut: int | None = None
+    citations_depth = 0
+    for index, char in enumerate(text):
         if in_string:
             if escaped:
                 escaped = False
@@ -131,9 +142,21 @@ def _close_truncated(text: str) -> str:
         elif char == '"':
             in_string = True
         elif char in "{[":
-            stack.append("}" if char == "{" else "]")
+            is_citations = char == "[" and _CITATIONS_KEY_RE.search(text[:index]) is not None
+            stack.append(("}" if char == "{" else "]", is_citations))
+            if is_citations and citations_cut is None:
+                citations_cut, citations_depth = index + 1, len(stack)
         elif char in "}]" and stack:
-            stack.pop()
+            _, closed_citations = stack.pop()
+            if closed_citations and len(stack) + 1 == citations_depth:
+                citations_cut = None
+            elif citations_cut is not None and len(stack) == citations_depth:
+                citations_cut = index + 1
+        elif char == "," and citations_cut is not None and len(stack) == citations_depth:
+            citations_cut = index
+    if citations_cut is not None:
+        # Truncated inside the citations array: drop its incomplete last element.
+        return text[:citations_cut] + "".join(c for c, _ in reversed(stack[:citations_depth]))
     closed = text
     if in_string:
         # A dangling escape would swallow the closing quote.
@@ -142,7 +165,7 @@ def _close_truncated(text: str) -> str:
     closed = closed.rstrip()
     if closed.endswith(","):
         closed = closed[:-1]
-    return closed + "".join(reversed(stack))
+    return closed + "".join(c for c, _ in reversed(stack))
 
 
 def repair_json_text(raw_text: str) -> ParsedLLMOutput | None:

@@ -106,6 +106,44 @@ def test_deterministic_repair_closes_a_truncated_string() -> None:
     assert dangling.answer == "Twenty"
 
 
+_CITED = '{"answer":"Leave is 30 days.","not_found":false,"citations":['
+
+
+@pytest.mark.parametrize(
+    ("tail", "kept"),
+    [
+        # A reference cut mid-string: "c1" may be the start of "c12"; never a citation.
+        ('{"chunk_id":"c1', []),
+        ('{"chunk_id":"c12"},{"chunk_id":"c1', ["c12"]),
+        ('{"chunk_id":"c12"}, {"chunk_id": "c1\\', ["c12"]),
+        # Cut mid-object: the complete chunk id still belongs to an incomplete element.
+        ('{"chunk_id":"c12"},{"chunk_id":"c1","filename":"a.p', ["c12"]),
+        ('{"chunk_id":"c12"},{"chunk_id":"c1"', ["c12"]),
+        ('{"chunk_id":"c12","page_number":[1, 2', []),
+        ('{"chunk_id":', []),
+        # Complete elements are kept.
+        ('{"chunk_id":"c12"}', ["c12"]),
+        ('{"chunk_id":"c12"},', ["c12"]),
+        ('{"chunk_id":"c12"} ,{"chunk_id":"c3"}', ["c12", "c3"]),
+        ("", []),
+    ],
+)
+def test_deterministic_repair_never_keeps_a_truncated_citation(tail: str, kept: list[str]) -> None:
+    parsed = repair_json_text(_CITED + tail)
+    assert parsed is not None
+    assert parsed.answer == "Leave is 30 days."
+    assert [citation.chunk_id for citation in parsed.citations] == kept
+
+
+def test_deterministic_repair_closes_strings_after_a_complete_citations_array() -> None:
+    parsed = repair_json_text(
+        '{"not_found":false,"citations":[{"chunk_id":"c12","tags":["citations"]}],"answer":"Tw'
+    )
+    assert parsed is not None
+    assert parsed.answer == "Tw"
+    assert [citation.chunk_id for citation in parsed.citations] == ["c12"]
+
+
 @pytest.mark.parametrize(
     "raw", ["no json at all", "{broken", '{"answer": 3}', '{"a"', "[1, 2]", "}{"]
 )

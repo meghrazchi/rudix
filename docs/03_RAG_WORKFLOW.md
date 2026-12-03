@@ -1103,7 +1103,10 @@ A model answer that does not parse used to cost a second full call (the whole pr
 again). With `CHAT_ANSWER_REPAIR_ENABLED` (default `true`) the call now repairs it in order:
 
 1. **deterministic**: strip code fences and prose around the object, drop trailing commas, and
-   close a truncated string, array, or object. No model call. The result is marked
+   close a truncated string, array, or object. Inside the `citations` array only complete
+   elements are kept: a truncated element (a `chunk_id` cut mid-string, or an object cut
+   before its closing brace) is dropped back to the last complete one, so `"c1` cut from
+   `"c12"` never becomes a citation of chunk `c1`. No model call. The result is marked
    `used_fallback_parser`, as the lenient final parse always was.
 2. **utility**: one short call (`CHAT_ANSWER_REPAIR_MODEL_ENABLED`, default `true`) on the
    helper profile (`repair` stage of `AUX_STAGE_TASK_TYPES`, else the answer's profile) that
@@ -1122,8 +1125,9 @@ again). With `CHAT_ANSWER_REPAIR_ENABLED` (default `true`) the call now repairs 
 
 Note: step 1 also closes an answer that stopped at `max_tokens`
 (`CHAT_ANSWER_MAX_OUTPUT_TOKENS`), so a truncated answer is kept as written rather than
-regenerated; a chunk reference cut mid-string becomes a reference that citation validation
-rejects. The R12-11 gate should watch how often this path is used.
+regenerated. A citation cut by the limit is dropped, never completed: the answer keeps only
+the citations written in full, and citation validation and confidence scoring then judge it
+as usual. The R12-11 gate should watch how often this path is used.
 
 `CHAT_ANSWER_REPAIR_ENABLED=false` restores the previous behaviour exactly. With
 `CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED` (default `false`) the answer request also carries a
