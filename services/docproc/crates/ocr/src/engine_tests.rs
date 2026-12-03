@@ -221,6 +221,38 @@ fn slow_pages_fail_with_page_timeout() {
 }
 
 #[test]
+fn concurrent_jobs_share_the_pool_and_queue_wait_is_not_page_time() {
+    // One pool thread, three one-page jobs at once: the pages run one after another, so the
+    // last waits about 200 ms for the thread. Only its 100 ms of recognition count against
+    // the 250 ms budget; counting the wait would fail it with `page_timeout`.
+    let recognizer = Arc::new(FakeRecognizer {
+        delay_ms: 100,
+        ..FakeRecognizer::default()
+    });
+    let rasterizer = FakeRasterizer {
+        pages: 1,
+        ..FakeRasterizer::default()
+    };
+    let engine = engine(rasterizer, recognizer.clone(), 1);
+    let mut one = job(&[1]);
+    one.page_timeout = Duration::from_millis(250);
+    let started = Instant::now();
+    let results: Vec<Vec<OcrPage>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..3)
+            .map(|_| scope.spawn(|| engine.run(b"%PDF", &one, &AtomicBool::new(false))))
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    // The jobs shared one thread: never two recognitions at once, about 300 ms in all.
+    assert_eq!(recognizer.peak.load(Ordering::SeqCst), 1);
+    assert!(started.elapsed() >= Duration::from_millis(300));
+    for pages in &results {
+        assert_eq!(warnings(pages), vec![None]);
+        assert!(pages[0].duration_ms < 250, "{}", pages[0].duration_ms);
+    }
+}
+
+#[test]
 fn cancellation_stops_further_pages() {
     let rasterizer = FakeRasterizer {
         pages: 6,

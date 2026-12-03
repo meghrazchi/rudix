@@ -6,7 +6,9 @@
 //! (`page_too_large`). A page whose rendering and recognition took longer than
 //! `page_timeout` is failed (`page_timeout`): Tesseract offers no safe cancellation through
 //! the bindings, so the budget is checked when the page returns, and the request timeout
-//! bounds the job as a whole. A cancelled job (the request stopped waiting) starts no
+//! bounds the job as a whole. The budget (and the page's `duration_ms`) counts rendering
+//! and recognition only, not the time a rendered page waits for a pool thread, so pages of
+//! concurrent jobs sharing the pool are not failed for contention. A cancelled job (the request stopped waiting) starts no
 //! further page. A panic in rendering or recognition fails that page only.
 
 use std::fmt;
@@ -34,7 +36,7 @@ pub struct OcrJob {
     pub languages: String,
     /// Rasterization resolution.
     pub dpi: u32,
-    /// Budget of one page (rendering plus recognition).
+    /// Budget of one page (rendering plus recognition, without the wait for a pool thread).
     pub page_timeout: Duration,
     /// Largest raster, pixels.
     pub max_page_pixels: u64,
@@ -159,10 +161,11 @@ impl OcrEngine {
                 let permit = Permit(permits.clone());
                 let started = Instant::now();
                 let rendered = render_page(&*document, page_number, page_count, job);
+                let render_time = started.elapsed();
                 let image = match rendered {
                     Ok(image) => image,
                     Err(warning) => {
-                        let page = OcrPage::failed(page_number, warning, millis(started.elapsed()));
+                        let page = OcrPage::failed(page_number, warning, millis(render_time));
                         store(results_ref, index, page);
                         drop(permit);
                         continue;
@@ -181,7 +184,7 @@ impl OcrEngine {
                             languages,
                             dpi,
                             page_number,
-                            started,
+                            render_time,
                             budget,
                         )
                     };
@@ -233,13 +236,15 @@ fn recognize_page(
     languages: &str,
     dpi: u32,
     page_number: u32,
-    started: Instant,
+    render_time: Duration,
     budget: Duration,
 ) -> OcrPage {
+    // The clock restarts here: the wait for a pool thread is not the page's own time.
+    let started = Instant::now();
     let recognized = catch_unwind(AssertUnwindSafe(|| {
         recognizer.recognize(image, languages, dpi)
     }));
-    let elapsed = started.elapsed();
+    let elapsed = render_time + started.elapsed();
     let duration_ms = millis(elapsed);
     match recognized {
         Ok(Ok(_)) if elapsed > budget => {
