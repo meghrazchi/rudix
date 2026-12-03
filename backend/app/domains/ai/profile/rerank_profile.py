@@ -5,8 +5,11 @@ the rerank model (empty: the adapter's configured model; ignored by ``llm_listwi
 LLM is the ``utility`` profile). Without an organization profile, ``RERANK_DEFAULT_ADAPTER``
 applies. A dedicated adapter the organization's provider policy blocks (local-only mode or
 an allow list without it) resolves to ``llm_listwise``, so document text never reaches a
-blocked endpoint. The admin effective-profiles view applies the same fallback, so it shows
-the reranker chat really uses.
+blocked endpoint. A dedicated adapter that has no endpoint in this deployment (no
+``RERANK_LOCAL_URL`` for ``local``; no ``RERANK_API_URL`` and organization keys off for
+``api``) is refused by validation and, for older rows or a changed deployment, also resolves
+to ``llm_listwise`` instead of leaving chat on plain vector order. The admin
+effective-profiles view applies the same fallbacks, so it shows the reranker chat really uses.
 """
 
 from __future__ import annotations
@@ -65,9 +68,30 @@ def env_default_rerank_profile() -> ResolvedTaskProfile:
     return _profile(settings.rerank_default_adapter)
 
 
+def rerank_endpoint_missing(adapter: str) -> bool:
+    """Whether a dedicated ``adapter`` has no endpoint it could reach in this deployment.
+
+    With organization keys on, ``api`` may still reach the organization key's own URL, so it
+    is not missing here; without such a key the call fails at runtime and keeps vector order.
+    """
+    if adapter == "local":
+        return settings.rerank_local_url is None
+    if adapter == "api":
+        return settings.rerank_api_url is None and not settings.feature_enable_org_model_credentials
+    return False
+
+
 def rerank_profile_issues(provider_type: str) -> list[ProfileValidationIssue]:
     """Validation issues of a ``rerank`` profile's adapter."""
     if provider_type in RERANK_ADAPTERS:
+        if rerank_endpoint_missing(provider_type):
+            return [
+                ProfileValidationIssue(
+                    field="provider_type",
+                    code="rerank_endpoint_not_configured",
+                    message="This reranker has no endpoint configured in this deployment.",
+                )
+            ]
         return []
     return [
         ProfileValidationIssue(
@@ -107,7 +131,7 @@ async def govern_rerank_profile(
     from app.domains.ai.profile.service import check_provider_key_governance
 
     adapter = profile.provider_type
-    if adapter not in RERANK_ADAPTERS:
+    if adapter not in RERANK_ADAPTERS or rerank_endpoint_missing(adapter):
         return _profile(LLM_LISTWISE)
     governance_key = _GOVERNANCE_KEYS.get(adapter)
     if governance_key is None:
