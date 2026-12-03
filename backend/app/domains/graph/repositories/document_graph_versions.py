@@ -11,6 +11,11 @@ A missing key starts from the millisecond clock (as ``app.core.cache`` does), so
 key cannot bring back a version that older cached values were written under. Redis errors
 never raise: a read returns ``None`` (the caller skips the cache) and a failed bump is
 counted; cached reads then live until their TTL (``GRAPH_RELATION_CACHE_TTL_SECONDS``).
+
+Version keys expire after ``VERSION_TTL_SECONDS`` (set when a key is created, refreshed
+by every bump), so keys of deleted or long-unread documents do not build up. That TTL is
+far above the largest cache TTL, and a re-created key starts from the clock again, so an
+expiry only ever costs a cache miss.
 """
 
 from __future__ import annotations
@@ -28,6 +33,8 @@ from app.core.logging import get_logger
 logger = get_logger("graph.repositories.document_graph_versions")
 
 VERSION_KIND = "graph_document"
+# Seven days; GRAPH_RELATION_CACHE_TTL_SECONDS is capped at one day.
+VERSION_TTL_SECONDS = 7 * 86_400
 
 
 def _scope_id(organization_id: UUID | str, document_id: UUID | str) -> str:
@@ -41,10 +48,16 @@ async def document_graph_version(
     client = redis_module.redis_client
     if client is None or not settings.cache_enabled:
         return None
+    key = cache.version_key(VERSION_KIND, _scope_id(organization_id, document_id))
     try:
-        return await cache._current_version(
-            client, VERSION_KIND, _scope_id(organization_id, document_id)
-        )
+        raw = await cache._call(client.get(key))
+        if raw is not None:
+            return int(raw)
+        initial = cache.now_ms()
+        if await cache._call(client.set(key, initial, ex=VERSION_TTL_SECONDS, nx=True)):
+            return initial
+        raw = await cache._call(client.get(key))
+        return int(raw) if raw is not None else initial
     except Exception as exc:
         cache.record_error(VERSION_KIND, "version", exc)
         return None
@@ -52,8 +65,9 @@ async def document_graph_version(
 
 async def _bump(client: Any, key: str) -> bool:
     try:
-        await cache._call(client.set(key, cache.now_ms(), nx=True))
+        await cache._call(client.set(key, cache.now_ms(), ex=VERSION_TTL_SECONDS, nx=True))
         await cache._call(client.incr(key))
+        await cache._call(client.expire(key, VERSION_TTL_SECONDS))
     except Exception as exc:
         cache.CACHE_INVALIDATIONS_TOTAL.labels(scope=VERSION_KIND, result="error").inc()
         logger.warning("graph.document_version.bump_failed", error=exc.__class__.__name__)

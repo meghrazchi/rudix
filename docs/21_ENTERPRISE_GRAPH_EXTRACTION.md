@@ -542,8 +542,10 @@ organization-wide access), the document's graph version, the limit and the confi
 The graph version is a per-document counter in the state Redis
 (`repositories/document_graph_versions.py`): `sync_document` bumps it for the document and
 for the other end of every relation it wrote or deleted, and a document delete bumps the
-document and its former neighbours. Failed reads are not cached; a Redis failure reads the
-graph. Cache hits and misses are counted in `rudix_cache_hits_total` and
+document and its former neighbours. Version keys expire after seven days (set when the key
+is created, refreshed by every bump), so keys of deleted or unread documents do not build up;
+a re-created key starts from the clock, so an expiry only costs a cache miss. Failed reads are
+not cached; a Redis failure reads the graph. Cache hits and misses are counted in `rudix_cache_hits_total` and
 `rudix_cache_misses_total` with namespace `graph_related_documents`. `relation_path` and
 `neighbourhood` are not cached.
 

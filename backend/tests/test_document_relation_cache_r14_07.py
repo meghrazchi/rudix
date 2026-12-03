@@ -229,6 +229,48 @@ async def test_version_is_none_without_redis_or_with_the_cache_off(
     assert await versions.bump_document_graph_versions(ORG, []) == 0
 
 
+async def test_version_keys_expire_and_bumps_refresh_the_expiry(fake_redis: FakeRedis) -> None:
+    ttl_ms = versions.VERSION_TTL_SECONDS * 1000
+    assert versions.VERSION_TTL_SECONDS > 86_400  # above the largest cache TTL
+    read_key = cache.version_key(versions.VERSION_KIND, f"{ORG}:read-only")
+    bumped_key = cache.version_key(versions.VERSION_KIND, f"{ORG}:deleted")
+
+    await versions.document_graph_version(ORG, "read-only")
+    await versions.bump_document_graph_versions(ORG, ["deleted"])
+    assert fake_redis.keyspace.pttl(read_key) == ttl_ms
+    assert fake_redis.keyspace.pttl(bumped_key) == ttl_ms
+
+    clock = fake_redis.clock
+    assert isinstance(clock, FakeClock)
+    clock.advance(ttl_ms // 2)
+    await versions.bump_document_graph_versions(ORG, ["deleted"])
+    assert fake_redis.keyspace.pttl(bumped_key) == ttl_ms
+    clock.advance(ttl_ms)
+    assert not fake_redis.keyspace.exists(read_key)
+    assert not fake_redis.keyspace.exists(bumped_key)
+
+
+async def test_version_read_racing_a_concurrent_initialisation(
+    monkeypatch: pytest.MonkeyPatch, fake_redis: FakeRedis
+) -> None:
+    async def lost_race(key: str, value: Any, **_: Any) -> None:
+        return None
+
+    monkeypatch.setattr(fake_redis, "set", lost_race)
+    # The winner's value is read back; if it vanished meanwhile, our clock value is used.
+    assert await versions.document_graph_version(ORG, "a") == fake_redis.clock()
+
+    calls = 0
+
+    async def get_after_race(key: str) -> str | None:
+        nonlocal calls
+        calls += 1
+        return None if calls == 1 else "42"
+
+    monkeypatch.setattr(fake_redis, "get", get_after_race)
+    assert await versions.document_graph_version(ORG, "b") == 42
+
+
 async def test_failed_bump_is_counted_not_raised(
     monkeypatch: pytest.MonkeyPatch, fake_redis: FakeRedis
 ) -> None:
