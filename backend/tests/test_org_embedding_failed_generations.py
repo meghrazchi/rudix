@@ -243,6 +243,8 @@ def test_purge_task_reschedules_until_nothing_waits(
     assert vector_index_tasks.purge_org_embedding_index.run(organization_id=org) == {
         "purged": 0,
         "rescheduled": True,
+        "reconciled": 0,
+        "held": False,
     }
     assert purges and 1 < purges[0][1] <= 62
 

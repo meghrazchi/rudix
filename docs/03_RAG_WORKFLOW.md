@@ -582,14 +582,23 @@ never do keep using the platform index above, unchanged.
   reachable by document deletes until it is purged (`retire_after` is set when it fails), so
   a document deleted meanwhile cannot come back when the organization later switches to the
   same identity and shares that collection again.
-- **Purge.** `vector_index.org_purge` (scheduled after activation, after a failed build, and
-  by the change that supersedes a build; also run at the start of every `org_build`) deletes
-  the organization's points from retired and failed collections whose grace period is over,
-  unless another live generation (active, building, or retired or failed and not due) uses
-  the same collection, then marks them `dropped`. After a first switch it also deletes the
-  organization's platform points once the grace period is over, even when a second switch
-  has retired that generation meanwhile. While something still waits for its grace period
-  the task schedules itself again for that time.
+- **Purge.** `vector_index.org_purge` (scheduled `VECTOR_INDEX_REGISTRY_CACHE_SECONDS` after
+  activation, after a failed build, and by the change that supersedes a build; its purge
+  step also runs at the start of every `org_build`) first **reconciles**: every indexed
+  document the active generation does not hold is re-embedded into it like the build does
+  (vectors already in the target are reused; usage `metadata.reason=org_embedding_reconcile`).
+  It then deletes the organization's points from retired and failed collections whose grace
+  period is over, unless another live generation (active, building, or retired or failed and
+  not due) uses the same collection, then marks them `dropped`. After a first switch it also
+  deletes the organization's platform points once the grace period is over, even when a
+  second switch has retired that generation meanwhile. While any indexed document is still
+  missing from the active generation, the index the organization left (retired generations
+  and the platform points) is **kept** (`vector_index.org.purge_held`) and the task runs
+  again: after one second while the reconcile has pages to go, else after
+  `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. Failed builds are purged regardless. While something
+  still waits for its grace period the task schedules itself again for that time. Running
+  it again is safe (a recorded document is not missing any more; point ids are
+  deterministic).
 - **Keys.** Embeddings follow the organization key rules (R11-07): the organization's key for
   the generation's provider, else the platform key when allowed. An organization whose only
   key is Anthropic uses the platform embedding key when `PLATFORM_KEY_FALLBACK_ENABLED` is on
@@ -601,11 +610,16 @@ never do keep using the platform index above, unchanged.
   baseline evaluation targets embed and search with the organization's own generation (and
   its key, R11-07) like chat queries. Evaluation targets with their own `eval-` collection
   keep their pinned model and collection.
-- **Limits.** A document that finishes ingestion on the old index in the moment between the
-  job's last page and activation is not re-embedded; reprocess it (`documents.reindex`). The
-  per-process state cache (`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`) can serve the old generation
-  for that long after activation; the grace period covers it, and settings validation
-  rejects an `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` below `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`.
+- **Limits.** The per-process state cache (`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`) can serve
+  the old index for that long after activation: queries keep reading it (the grace period
+  covers that, and settings validation rejects an `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` below
+  `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`), and an ingestion worker may write a document that
+  finishes around activation only to the old index. Such a document is not searchable in the
+  organization's index until the purge task reconciles it (first run one cache period after
+  activation, again before the old points are purged), and the old points are never purged
+  while it is missing. A document whose ingestion is still running when the old points are
+  finally purged and that then writes only to the old index is not covered: reprocess it
+  (`documents.reindex`).
   Turning `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` off after a switch sends the organization back
   to the platform index, whose points were purged: reindex its documents first. Document
   deletes still read the organization's generation rows with the flag off and remove the

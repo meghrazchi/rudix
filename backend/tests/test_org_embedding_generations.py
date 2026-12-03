@@ -424,7 +424,9 @@ def test_tasks_reenqueue_activate_and_schedule_the_purge(
     assert first["finished"] is False and builds == [{**kwargs, "max_pages": 1}]
     done = vector_index_tasks.build_org_embedding_index.run(**kwargs)
     assert done["activated"] is True
-    assert purges == [({"organization_id": kwargs["organization_id"]}, 61)]
+    # The first purge runs once the state caches expired (VECTOR_INDEX_REGISTRY_CACHE_SECONDS
+    # is 0 here), to reconcile documents a stale ingestion worker wrote to the left index.
+    assert purges == [({"organization_id": kwargs["organization_id"]}, 1)]
     # A redelivery after activation does nothing.
     again = vector_index_tasks.build_org_embedding_index.run(**kwargs)
     assert again["skipped_reason"] == "not_building" and len(purges) == 1
@@ -432,7 +434,7 @@ def test_tasks_reenqueue_activate_and_schedule_the_purge(
     # Still in the grace period: nothing purged, the task waits for the platform purge.
     assert vector_index_tasks.purge_org_embedding_index.run(
         organization_id=kwargs["organization_id"]
-    ) == {"purged": 0, "rescheduled": True}
+    ) == {"purged": 0, "rescheduled": True, "reconciled": 0, "held": False}
     assert len(purges) == 2 and 1 < purges[1][1] <= 62
 
     second = _request(vi, a1, "openai", SECOND_MODEL)

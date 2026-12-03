@@ -521,7 +521,11 @@ Organization embedding switches (1.1.0, R11-08). An owner's
 generation ids) on `CELERY_QUEUE_DOCUMENTS_REINDEX`; it re-enqueues itself every
 `VECTOR_INDEX_BUILD_MAX_PAGES_PER_TASK` pages and, once no indexed document of the
 organization is missing, activates the generation and schedules `vector_index.org_purge`
-after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (it must be at least
+after `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`; the purge task first re-embeds documents a
+stale ingestion worker wrote only to the old index (`vector_index.org.reconciled`), and it
+keeps the old points while any indexed document is still missing from the new generation
+(`vector_index.org.purge_held`; check `vector_index.org_reconcile.failed` for the cause).
+The old points go after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (it must be at least
 `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, or settings validation fails at startup: processes
 cache the organization's index state that long). A stuck switch: check the reindex workers and the
 failed-job rows of `vector_index.org_build` (a document whose point count never matches,

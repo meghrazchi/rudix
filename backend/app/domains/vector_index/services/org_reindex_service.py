@@ -123,6 +123,7 @@ async def _build_document(
     qdrant_service: Any,
     embedding_service: Any,
     usage_repository: Any,
+    reason: str = "org_embedding_reindex",
 ) -> None:
     assert target.generation_id is not None and target.organization_id is not None
     marker = build_marker(int(target.generation or 0))
@@ -170,7 +171,7 @@ async def _build_document(
                 output_tokens=None,
                 cost_usd=cost,
                 metadata={
-                    "reason": "org_embedding_reindex",
+                    "reason": reason,
                     "embedding_provider": target.embedding_provider,
                     "generation": target.generation,
                     "document_id": str(document.id),
@@ -284,6 +285,23 @@ async def purge_expired(
     async with _session(organization_id) as session, session.begin():
         rows = await repo.list_for_org(session, organization_id=organization_id)
         due = [r for r in rows if _purge_due(r, moment)]
+        # Any row may carry it: a second switch inside the grace period retires the row
+        # that replaced the platform index before its platform points are purged.
+        platform = {r: _platform_due(r) for r in rows if r.platform_purge_after is not None}
+        platform_due = any(at <= moment for at in platform.values())
+        left_due = platform_due or any(r.state == "retired" for r in due)
+        missing = await _missing_from_active(session, organization_id, rows) if left_due else 0
+        if missing:
+            # A document is still only in the index the organization left (an ingestion
+            # worker with a stale state cache wrote it there): keep that index until
+            # ``org_reconcile_service`` has re-embedded it into the active generation.
+            due = [r for r in due if r.state != "retired"]
+            platform_due = False
+            logger.warning(
+                "vector_index.org.purge_held",
+                organization_id=str(organization_id),
+                documents_missing=missing,
+            )
         keep = {r.collection_name for r in rows if r.state in repo.LIVE_STATES and r not in due}
         for row in due:
             if row.collection_name not in keep and row.collection_name not in purged:
@@ -292,10 +310,7 @@ async def purge_expired(
                 )
                 purged.append(row.collection_name)
             row.state = "dropped"
-        # Any row may carry it: a second switch inside the grace period retires the row
-        # that replaced the platform index before its platform points are purged.
-        platform = {r: _platform_due(r) for r in rows if r.platform_purge_after is not None}
-        if any(due <= moment for due in platform.values()):
+        if platform_due:
             for collection in await generation_service.resolve_delete_collections():
                 await qdrant_service.delete_organization_points(
                     collection_name=collection, organization_id=organization_id
@@ -311,6 +326,26 @@ async def purge_expired(
             collections=len(purged),
         )
     return purged
+
+
+async def _missing_from_active(
+    session: Any, organization_id: UUID, rows: list[OrgEmbeddingGeneration]
+) -> int:
+    """Indexed documents of the organization its active generation does not hold (0 with
+    organization keys off, or without an active generation)."""
+    active = next((r for r in rows if r.state == "active"), None)
+    if active is None or not org_index_service.enabled():
+        return 0
+    total = await repo.count_indexed_documents(session, organization_id=organization_id)
+    done = await repo.count_done(session, organization_id=organization_id, generation_id=active.id)
+    return max(0, total - done)
+
+
+async def missing_from_active(organization_id: UUID) -> int:
+    """Indexed documents of the organization its active generation does not hold."""
+    async with _session(organization_id) as session:
+        rows = await repo.list_for_org(session, organization_id=organization_id)
+        return await _missing_from_active(session, organization_id, rows)
 
 
 async def next_purge_at(organization_id: UUID) -> datetime | None:
