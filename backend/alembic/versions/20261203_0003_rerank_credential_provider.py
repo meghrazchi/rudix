@@ -8,7 +8,11 @@ Changes:
 
 - ``org_provider_credentials.provider`` accepts ``rerank`` (the hosted rerank endpoint of
   the dedicated reranker) besides ``openai``, ``anthropic``, and ``gemini``: the CHECK
-  constraint ``ck_org_provider_credentials_provider_allowed`` is replaced.
+  constraint ``ck_org_provider_credentials_provider_allowed`` is replaced. The name is the
+  one 20261201_0001 created (``provider_allowed`` under the
+  ``ck_%(table_name)s_%(constraint_name)s`` naming convention of ``Base.metadata``; a test
+  renders that migration's DDL to pin it). It is dropped without ``IF EXISTS``: a wrong name
+  fails the migration (and rolls it back) instead of leaving the old constraint in place.
 
 Data-safety notes:
 - Constraint-only change on PostgreSQL, run after ``SET LOCAL lock_timeout = '5s'``. The new
@@ -44,7 +48,7 @@ def _is_postgresql() -> bool:
 
 def _replace_constraint(providers: str) -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
-    op.execute(f"ALTER TABLE {TABLE} DROP CONSTRAINT IF EXISTS {CONSTRAINT}")
+    op.execute(f"ALTER TABLE {TABLE} DROP CONSTRAINT {CONSTRAINT}")
     op.execute(f"ALTER TABLE {TABLE} ADD CONSTRAINT {CONSTRAINT} CHECK (provider IN ({providers}))")
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from importlib import util
 from pathlib import Path
 from types import ModuleType
@@ -11,18 +12,16 @@ import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
+from app.db.base import Base
 from app.models.provider_credential import PROVIDER_CREDENTIAL_PROVIDERS
 
-PATH = (
-    Path(__file__).resolve().parents[1]
-    / "alembic"
-    / "versions"
-    / "20261203_0003_rerank_credential_provider.py"
-)
+VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+PATH = VERSIONS / "20261203_0003_rerank_credential_provider.py"
+CREATE_PATH = VERSIONS / "20261201_0001_org_provider_credentials.py"
 
 
-def _load() -> ModuleType:
-    spec = util.spec_from_file_location("migration_20261203_0003", PATH)
+def _load(path: Path = PATH) -> ModuleType:
+    spec = util.spec_from_file_location(f"migration_{path.stem}", path)
     assert spec is not None and spec.loader is not None
     module = util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -55,10 +54,31 @@ def test_postgresql_statements_replace_the_constraint(monkeypatch: pytest.Monkey
 
     migration.upgrade()
     assert statements[0] == "SET LOCAL lock_timeout = '5s'"
-    assert "DROP CONSTRAINT IF EXISTS ck_org_provider_credentials_provider_allowed" in statements[1]
+    # No IF EXISTS: a wrong name must fail the migration, not leave the old constraint.
+    assert statements[1] == (
+        "ALTER TABLE org_provider_credentials "
+        "DROP CONSTRAINT ck_org_provider_credentials_provider_allowed"
+    )
     assert "'openai', 'anthropic', 'gemini', 'rerank'" in statements[2]
 
     statements.clear()
     migration.downgrade()
     assert statements[0] == "DELETE FROM org_provider_credentials WHERE provider = 'rerank'"
     assert statements[-1].endswith("CHECK (provider IN ('openai', 'anthropic', 'gemini'))")
+
+
+def test_dropped_name_is_the_one_the_creating_migration_gives_postgresql() -> None:
+    """Render 20261201_0001's DDL as Alembic runs it (env.py passes ``Base.metadata``, whose
+    naming convention names the constraint) and find the name 20261203_0003 drops."""
+    create = _load(CREATE_PATH)
+    migration = _load()
+    buffer = io.StringIO()
+    context = MigrationContext.configure(
+        dialect_name="postgresql",
+        opts={"as_sql": True, "output_buffer": buffer, "target_metadata": Base.metadata},
+    )
+    with Operations.context(context):
+        create._create_credentials()
+    ddl = buffer.getvalue()
+    assert f"CONSTRAINT {migration.CONSTRAINT} CHECK (provider IN ({create.PROVIDERS}))" in ddl
+    assert migration.OLD_PROVIDERS == create.PROVIDERS
