@@ -215,6 +215,7 @@
           "rewritten_query_preview": "annual leave days for employees and contractors",
           "sub_queries": []
         },
+        "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,
           "freshness_excluded_count": 0,

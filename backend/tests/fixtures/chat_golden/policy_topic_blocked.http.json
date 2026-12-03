@@ -156,6 +156,7 @@
           "rewritten_query_preview": null,
           "sub_queries": []
         },
+        "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,
           "freshness_excluded_count": 0,
