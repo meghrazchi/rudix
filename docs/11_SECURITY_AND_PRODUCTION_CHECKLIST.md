@@ -599,6 +599,18 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     carries counts and a reason code, never answer or chunk text; a failed final generation
     returns `final_answer_failed` with no provider details. Tests:
     `tests/test_agent_tool_loop_grounding_r13_04.py` (marker `isolation`).
+15. Audit and observability (R13-07): the usage ledger (`agent_runs.usage_ledger`), the
+    Langfuse trace `agent.run`, the `model_call` events of the trace replay, the
+    `agent.model.completed` stream event, and the step metrics hold counts, durations, tool
+    and model names, and outcome codes only: no objective, question, tool arguments, tool
+    results, prompts, or document text, whatever the Langfuse redaction mode is; the user is
+    hashed in traces; metrics carry no organization, user, or run label. The ledger is read
+    through the run, so the run-detail roles and organization scoping apply. Every tool call
+    is audited with its actor, tool, effect policy, surface, outcome, and `approval_id`
+    (`agent.tool_call.succeeded`, `.failed`, and for chat `.denied`), and chat answers write
+    the same rows in their transaction, so a denied call leaves a record. Tests:
+    `tests/test_agent_observability_r13_07.py`,
+    `tests/test_agent_observability_units_r13_07.py`.
 
 If user selects documents, add:
 

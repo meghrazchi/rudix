@@ -1020,6 +1020,23 @@ after `finalize` on its own queue.
   `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, and the accuracy gate; roll back if either regresses.
 - No staging measurement has been recorded yet (plan section 8 item 4).
 
+### Agent run steps, tokens, and tool calls (1.3.0, R13-07)
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_agent_steps_total` | `kind` | Ledger entries as they are written: `model` (a `tool_loop` model call), `tool` (a tool step, any outcome), `final` (the grounded final answer). |
+| `rudix_agent_tool_calls_total` | `tool_name`, `surface`, `effect`, `status` | Executor calls (`surface` `api` or `mcp`) and chat capabilities (`surface` `chat`); `status` is `success`, the safe error code (`approval_required`, `authorization_failed`, `validation_failed`, `timeout`, ...), or for chat `succeeded`, `failed`, `denied`. |
+| `rudix_agent_run_tokens` | `status` | Histogram of the tokens of a run that ended (`completed`, `failed`, `cancelled`). |
+| `rudix_agent_budget_exhausted_total` | `kind` | Runs ended by a budget: `steps`, `tool_calls`, `runtime`, `tokens`, `cost`, `repeated_calls`, `unknown`. Counts failed runs and completed runs with `outcome.budget_reached`. |
+| `rudix_agent_runs_total` | `status` | Runs by terminal status. |
+
+No organization, user, or run label (cardinality); use the usage events and the audit log
+for per-tenant questions. The `agent.runtime` usage event is the sum over every step of the
+run (`metadata.usage_steps`, `cached_input_tokens`), and the Langfuse trace `agent.run` has
+one generation per model call and one span per tool step (metadata only). Watch:
+`rudix_agent_budget_exhausted_total` by kind after changing the run caps, and the 95th
+percentile of `rudix_agent_run_tokens` against `AGENT_RUN_MAX_TOTAL_TOKENS`.
+
 ### Agent runs in workers and the run stream (R06-13)
 
 | Metric | Labels | Meaning |

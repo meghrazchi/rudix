@@ -769,6 +769,45 @@ Runtime and executor persist only sanitized operational metadata:
 
 Raw prompt text, document body, tokens/credentials, and full answer text are not written into usage/audit payloads.
 
+### Usage ledger, run trace, and step metrics (1.3.0, R13-07)
+
+Every model call, tool step, and final answer of a run adds one entry to its usage ledger
+(`agent_runs.usage_ledger`, migration `20261203_0005`; `usage_ledger.py`). An entry holds
+counts (input, output, cached, and total tokens, cost), the model name, the tool name,
+duration, outcome code, stop reason, result size, and whether a tool result came from the
+cross-run cache; never arguments, results, prompts, or document text. A resumed worker
+restores the ledger, so a run resumed after an approval keeps the steps of earlier tasks.
+
+- Usage event. `agent.runtime` no longer reads the last tool output only: its tokens, cost,
+  cached input tokens, and model name are the sum of the ledger entries no earlier event of
+  the run counted (embedding, model, rerank, and final-answer calls included; the model is
+  the one the calls report, not the configured default). A run that waits for approval
+  writes an event for its entries so far and the next event counts only the later ones.
+  `metadata.usage_steps` is the number of entries. A run without a ledger (stored before
+  the migration) keeps the old behaviour.
+- Langfuse. When a run ends (completed, failed, or cancelled) its ledger becomes one trace
+  `agent.run` (`run_tracing.py`): a generation per model call and the final answer (model,
+  tokens, cached tokens, cost, stop reason) and a span per tool step (tool, duration,
+  outcome, result size, cache hit). It follows the platform and organization Langfuse
+  settings and sampling of the provider-layer `llm.*` traces (`trace_llm_call`, R11-10),
+  which still exist per call and carry the same request ID. The trace has no objective,
+  question, tool arguments, or results whatever the redaction mode is; the user is hashed.
+- Audit. Every executor call writes `agent.tool_call.succeeded` or `agent.tool_call.failed`
+  with the tool, surface, effect policy, run ID, actor, `approval_id`, and the safe error
+  code. Chat answers write the same actions (`agent.tool_call.succeeded`, `.failed`,
+  `.denied`; resource `chat_session`, surface `chat`, no approval) for each capability the
+  answer ran and each one the principal was denied, in the answer's transaction.
+- Metrics (see `docs/12_EVALUATION_AND_MONITORING.md`): `rudix_agent_steps_total{kind}`,
+  `rudix_agent_tool_calls_total{tool_name,surface,effect,status}`,
+  `rudix_agent_run_tokens{status}`, `rudix_agent_budget_exhausted_total{kind}`,
+  `rudix_agent_runs_total{status}`.
+- Trace replay (F174): `model_call` events from the ledger sit between the step, tool, and
+  approval events in time order: model, tokens, cost, stop reason, and how many tool calls
+  the model asked for. Tool arguments and results keep the retention policy's redaction.
+- Run stream: `agent.model.completed` after each model call of a `tool_loop` run (Redis
+  stream only; the database polling fallback has no model rows). The activity timeline of
+  chat already shows `tool_orchestration`; chat questions do not run the loop in 1.3.0.
+
 ### Admin diagnostics
 
 Owners/admins can query:

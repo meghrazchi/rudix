@@ -3126,6 +3126,7 @@ data: {"id":3,"event":"agent.step.completed","run_id":"uuid","payload":{"sequenc
 | `agent.run.status` | `status` (`queued`, `running`), `resume_count` |
 | `agent.step.started` | `sequence`, `step_name`, `tool_name`, `status` |
 | `agent.step.completed` | `sequence`, `step_name`, `tool_name`, `status` (`completed`, `failed`) |
+| `agent.model.completed` | `sequence`, `status`, `input_tokens`, `output_tokens`, `cached_tokens`, `stop_reason`, `tool_calls_requested` (a `tool_loop` model call, 1.3.0; Redis stream only) |
 | `agent.run.waiting_approval` | `status`, counters, `approval_id`, `error_code` |
 | `agent.run.completed` / `.failed` / `.cancelled` | `status`, `steps_executed`, `tool_calls_executed`, `error_code` |
 
@@ -3743,7 +3744,10 @@ values, same visibility rules), and the generated frontend types follow the sche
 | `POST /security/sessions/revoke-all` | `RevokeAllSessionsResponse` |
 
 The two trace routes use `response_model_exclude_unset`, so optional event keys the trace
-service leaves out stay out. Free-form payloads (`metadata`, event details) are
+service leaves out stay out. Since 1.3.0 (R13-07) the timeline of a `tool_loop` run also holds
+`model_call` events (`data`: `kind`, `sequence`, `model`, `input_tokens`, `output_tokens`,
+`cached_tokens`, `cost_usd`, `stop_reason`, `duration_ms`, `tool_calls_requested`), counts
+and names only, in time order with the steps and tool calls; no new field in the schema. Free-form payloads (`metadata`, event details) are
 `dict[str, Any]`. Other operations still have no typed 2xx schema; where a frontend client
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.
