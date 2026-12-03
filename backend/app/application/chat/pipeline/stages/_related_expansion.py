@@ -7,7 +7,9 @@ reachable, and the RAG profile sets ``graph_document_expansion``. Off by default
 1. Seeds: the first ``GRAPH_DOCUMENT_EXPANSION_SEED_DOCUMENTS`` distinct documents of the
    reranked context.
 2. Relations: the permission-filtered, cached one-hop read of R14-07 for each seed, limited
-   to the run's authorised scope (``ctx.scope.document_ids``; ``None`` is the organization).
+   to the run's scope (``ctx.scope.document_ids``; ``None`` is the organization) intersected
+   with the documents the principal may view (owners and admins: no limit), as the R14-08
+   routes do, so unreadable related documents never take a slot of the per-seed cap.
 3. Candidates: chunks of the related documents that retrieval already found (they passed
    every retrieval filter), else the best keyword matches for the question inside those
    documents, which then pass the same active-chunk and citation-level authorization as
@@ -29,6 +31,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.citation_access import filter_chunks_by_cite_access
+from app.application.chat.permission_fingerprint import readable_document_ids
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.stages.policies import (
     record_stage_degradation,
@@ -81,10 +84,29 @@ def _seeds(chunks: list[RetrievedChunk]) -> list[str]:
     return seeds
 
 
+async def _allowed_documents(ctx: ChatContext) -> list[str] | None:
+    """The run's scope cut to the readable documents (``None``: the whole organization)."""
+    req = ctx.request
+    scope = ctx.scope.document_ids
+    limit = len(scope) if scope is not None else int(settings.graph_relation_readable_max_documents)
+    async with ctx.sessions.short() as session:
+        readable = await readable_document_ids(
+            session,
+            principal=req.principal,
+            organization_id=req.organization_id,
+            user_id=req.user_id,
+            user_roles=list(req.user_roles),
+            max_documents=limit,
+            only_ids=scope,
+        )
+    if readable is None:
+        return None if scope is None else [str(doc_id) for doc_id in scope]
+    return readable
+
+
 async def _relation_hits(ctx: ChatContext, seeds: list[str]) -> list[RelationHit]:
     reads = ctx.deps.document_relation_read_service
-    scope = ctx.scope.document_ids
-    allowed = None if scope is None else [str(doc_id) for doc_id in scope]
+    allowed = await _allowed_documents(ctx)
     found = await asyncio.gather(
         *(
             reads.related_documents(

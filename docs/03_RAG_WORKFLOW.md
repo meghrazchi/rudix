@@ -387,9 +387,9 @@ decision, so it never changes whether an answer is given or its confidence input
 `FEATURE_ENABLE_GRAPH_RAG` (graph retrieval on for the run) and the RAG profile field
 `graph_document_expansion` (default `false`). For the first
 `GRAPH_DOCUMENT_EXPANSION_SEED_DOCUMENTS` documents of the selected context it reads up to
-`GRAPH_DOCUMENT_EXPANSION_RELATIONS_PER_SEED` related documents each (only documents the run's
-scope may read), ranked successors first, then `SUPERSEDES`, `VERSION_OF`, `REFERENCES`, then
-the other types. It adds at most `GRAPH_DOCUMENT_EXPANSION_CHUNKS_PER_DOCUMENT` chunks per
+`GRAPH_DOCUMENT_EXPANSION_RELATIONS_PER_SEED` related documents each (only documents in the
+run's scope that the user may view; owners and admins see every document), ranked successors
+first, then `REFERENCES`, `SUPERSEDES`, `VERSION_OF`, then the other types. It adds at most `GRAPH_DOCUMENT_EXPANSION_CHUNKS_PER_DOCUMENT` chunks per
 related document, taken from the run's own retrieved candidates first and otherwise from an
 organization- and document-filtered keyword search, within the profile caps
 `graph_document_expansion_max_chunks` (4) and `graph_document_expansion_max_tokens` (1500).

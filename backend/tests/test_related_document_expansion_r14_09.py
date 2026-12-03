@@ -41,6 +41,7 @@ from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.graph.schemas.document_relation_reads import RelatedDocument
 from app.domains.graph.schemas.document_relations import DocumentRelationType as T
+from app.models.authorization import ResourceAccessDeny
 from app.models.document import DocumentChunk
 from app.models.organization import Organization
 from app.models.user import User
@@ -360,9 +361,9 @@ async def test_expansion_adds_related_chunks_and_records_sources(
         (str(succ), "superseded_by"),
         (str(ref), "references"),
     ]
-    # Reads are scoped to the run's organization and authorised documents.
+    # Reads are scoped to the run's organization and the member's readable documents.
     assert reads.calls[0]["organization_id"] == org.id
-    assert reads.calls[0]["allowed_document_ids"] is None
+    assert reads.calls[0]["allowed_document_ids"] == sorted(str(d) for d in (seed, succ, ref))
     assert keyword.calls[0]["organization_id"] == org.id
     assert set(keyword.calls[0]["document_ids"]) == {succ, ref}
     assert str(succ) in ret.freshness_trust_map
@@ -439,6 +440,53 @@ async def test_expansion_drops_uncitable_excluded_and_injected_candidates(
     assert record is not None and record.sources == [] and record.injection_dropped_count == 1
     assert ctx.retrieval.selected_chunks == [seed_chunk]
     assert reads.calls[0]["allowed_document_ids"] == [str(seed)]
+
+
+@pytest.mark.isolation
+async def test_member_org_wide_relation_read_is_limited_to_readable_documents(
+    db_session: AsyncSession,
+) -> None:
+    org, user = await _org(db_session)
+    seed, _ = await _document(db_session, org, user)
+    secret, secret_candidate = await _document(db_session, org, user)
+    ref, ref_candidate = await _document(db_session, org, user)
+    db_session.add(
+        ResourceAccessDeny(
+            organization_id=org.id,
+            user_id=user.id,
+            principal_type="user",
+            principal_value=str(user.id),
+            resource_type="document",
+            resource_id=str(secret),
+            action="read_only",
+            status="active",
+        )
+    )
+    await db_session.commit()
+
+    class _ScopedReads(_Reads):
+        async def related_documents(self, **kwargs: Any) -> list[RelatedDocument]:
+            await super().related_documents(**kwargs)
+            allowed = kwargs["allowed_document_ids"]
+            return [
+                r
+                for r in self.relations.get(str(kwargs["document_id"]), [])
+                if allowed is None or r.document_id in allowed
+            ]
+
+    reads = _ScopedReads(
+        {str(seed): [_related(secret, T.REFERENCES, score=0.9), _related(ref, T.REFERENCES)]}
+    )
+    keyword = _Keyword([secret_candidate, ref_candidate])
+    ctx = _ctx(db_session, org, user, reads=reads, keyword=keyword, selected=[_chunk(seed)])
+
+    await expansion.apply_related_document_expansion(ctx)
+
+    allowed = reads.calls[0]["allowed_document_ids"]
+    assert str(secret) not in allowed and str(ref) in allowed
+    assert set(keyword.calls[0]["document_ids"]) == {ref}
+    record = ctx.retrieval.related_sources
+    assert record is not None and [s.document_id for s in record.sources] == [str(ref)]
 
 
 async def test_expansion_reuses_retrieved_chunks_and_skips_keyword_search(

@@ -462,7 +462,8 @@ Connector operations must also enforce:
   read cache keys on a hash of the caller's readable ids, so callers with different access
   never share a cached value
 - Related documents in chat, agents and the UI (1.4.0, R14-09): the chat expansion reads
-  relations only over the run's readable scope and passes every added chunk through the
+  relations only over the run's scope cut to the documents the user may view (owners and
+  admins: every document) and passes every added chunk through the
   active-index, cite-access, freshness and prompt-injection filters (flagged chunks are
   dropped); its logs carry counts and the exception class only. The agent tools
   `get_related_documents` and `explain_relation` require `graph:view` and view access to the
