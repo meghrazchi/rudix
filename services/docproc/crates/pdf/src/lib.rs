@@ -14,7 +14,7 @@ use std::fmt;
 
 use docproc_core::extract::PageGeometry;
 
-pub use engine::{ExtractEngine, ExtractJob, ExtractRun};
+pub use engine::{ExtractEngine, ExtractJob, ExtractRun, PoolError};
 pub use pdfium::{bind_pdfium, BindError, PdfiumSource};
 /// The bound library, shared with the OCR rasterizer.
 pub use pdfium_render::prelude::Pdfium;
@@ -23,6 +23,11 @@ pub use pdfium_render::prelude::Pdfium;
 pub const MAX_PAGE_GLYPHS: usize = 200_000;
 /// The most path segments read from one page; beyond it the page routes to Python.
 pub const MAX_PAGE_SEGMENTS: usize = 200_000;
+/// The most image objects read from one page; beyond it the page routes to Python.
+pub const MAX_PAGE_IMAGES: usize = 10_000;
+/// The deepest form XObject nesting walked on one page; deeper forms route to Python
+/// instead of relying on PDFium's own nesting limit.
+pub const MAX_FORM_DEPTH: usize = 16;
 
 /// Why a document could not be opened. No library message is kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -29,6 +29,23 @@ impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
     }
 }
 
+#[test]
+fn a_pool_that_does_not_start_turns_extraction_off() {
+    let captured = Captured::default();
+    let subscriber = tracing_subscriber::fmt()
+        .json()
+        .with_writer(captured.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let metrics = docproc_telemetry::Metrics::new("test").unwrap();
+    let off = docproc_api::extract_operation_from(Err(docproc_pdf::PoolError), metrics.clone());
+    assert!(off.is_none());
+    let logs = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+    assert!(logs.contains("extract disabled: the analysis pool did not start"));
+    let engine = docproc_pdf::ExtractEngine::new(Arc::new(FakePdf::default()), 1);
+    assert!(docproc_api::extract_operation_from(engine, metrics).is_some());
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn extract_logs_never_carry_text_or_keys() {
     let captured = Captured::default();

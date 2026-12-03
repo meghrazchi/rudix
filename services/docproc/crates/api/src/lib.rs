@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use docproc_ocr::{OcrEngine, PdfiumRasterizer, Rasterizer, Recognizer, TesseractRecognizer};
-use docproc_pdf::{bind_pdfium, ExtractEngine, PdfSource, Pdfium, PdfiumSource};
+use docproc_pdf::{bind_pdfium, ExtractEngine, PdfSource, Pdfium, PdfiumSource, PoolError};
 use docproc_storage::{ObjectStore, S3Store};
 use docproc_telemetry::{init_tracing, Metrics};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -116,7 +116,16 @@ pub fn extract_operation(
     threads: usize,
     metrics: Metrics,
 ) -> Option<Arc<ExtractOperation>> {
-    let Ok(engine) = ExtractEngine::new(source, threads) else {
+    extract_operation_from(ExtractEngine::new(source, threads), metrics)
+}
+
+/// The extraction operation over an engine that may have failed to start: `None`
+/// (extraction off, logged) when its analysis pool did not start.
+pub fn extract_operation_from(
+    engine: Result<ExtractEngine, PoolError>,
+    metrics: Metrics,
+) -> Option<Arc<ExtractOperation>> {
+    let Ok(engine) = engine else {
         tracing::warn!("extract disabled: the analysis pool did not start");
         return None;
     };
