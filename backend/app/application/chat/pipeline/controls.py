@@ -118,6 +118,8 @@ async def _rerank_chunks(
     settings_override: RerankSettings | None = None,
     resolved_profile: ResolvedTaskProfile | None = None,
     context_boundary: str | None = None,
+    rerank_profile: ResolvedTaskProfile | None = None,
+    organization_id: UUID | None = None,
 ) -> tuple[list[RetrievedChunk], RerankResult]:
     if final_top_k < 1 or not chunks:
         empty_result = await _rerank_service.rerank(
@@ -128,6 +130,8 @@ async def _rerank_chunks(
             settings_override=settings_override,
             resolved_profile=resolved_profile,
             context_boundary=context_boundary,
+            rerank_profile=rerank_profile,
+            organization_id=organization_id,
         )
         return [], empty_result
 
@@ -150,6 +154,8 @@ async def _rerank_chunks(
         settings_override=settings_override,
         resolved_profile=resolved_profile,
         context_boundary=context_boundary,
+        rerank_profile=rerank_profile,
+        organization_id=organization_id,
     )
 
     selected_chunks: list[RetrievedChunk] = []

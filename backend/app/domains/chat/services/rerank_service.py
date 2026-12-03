@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from time import perf_counter
 from typing import Any, Literal, Protocol
+from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -23,6 +24,10 @@ from app.domains.ai.providers.errors import (
 )
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.chat.services.aux_llm import AuxCallUsage, cached_prompt_tokens
+from app.domains.chat.services.rerank_dedicated import (
+    DEDICATED_ADAPTERS,
+    score_with_dedicated_reranker,
+)
 from app.domains.chat.services.untrusted_context import (
     context_end,
     context_start,
@@ -88,6 +93,11 @@ class RerankDiagnostics:
     max_candidate_chars: int
     # Usage of every completed provider call, one entry per batch (R05-07).
     batch_usages: tuple[AuxCallUsage, ...] = ()
+    # R12-03: the reranker adapter, candidates scored from the cache, and why reranking was
+    # skipped without a failure (``score_gap``: the listwise early exit).
+    adapter: str = "llm_listwise"
+    cache_hits: int = 0
+    skipped_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -457,6 +467,9 @@ class RerankService:
         max_input_candidates: int,
         max_candidate_chars: int,
         batch_usages: tuple[AuxCallUsage, ...] = (),
+        adapter: str = "llm_listwise",
+        cache_hits: int = 0,
+        skipped_reason: str | None = None,
     ) -> RerankDiagnostics:
         total_tokens = prompt_tokens + completion_tokens
         cost_usd = self._estimate_cost(prompt_tokens, completion_tokens)
@@ -480,7 +493,101 @@ class RerankService:
             max_input_candidates=max_input_candidates,
             max_candidate_chars=max_candidate_chars,
             batch_usages=batch_usages,
+            adapter=adapter,
+            cache_hits=cache_hits,
+            skipped_reason=skipped_reason,
         )
+
+    @staticmethod
+    def _score_gap_exit(candidates: list[RerankCandidate]) -> bool:
+        """R12-03: the top two vector scores are far enough apart to skip the LLM calls."""
+        gap = settings.rerank_llm_early_exit_score_gap
+        if gap <= 0 or len(candidates) < 2:
+            return False
+        return candidates[0].similarity_score - candidates[1].similarity_score >= gap
+
+    async def _rerank_dedicated(
+        self,
+        *,
+        query: str,
+        ordered_candidates: list[RerankCandidate],
+        requested_count: int,
+        final_top_k: int,
+        rerank_profile: ResolvedTaskProfile,
+        organization_id: UUID,
+        timeout_seconds: float | None,
+        batch_size: int,
+        input_limit: int,
+        max_candidate_chars: int,
+    ) -> RerankResult:
+        """Rerank with the ``api`` or ``local`` adapter (R12-03); vector order on failure."""
+        start = perf_counter()
+        outcome = await score_with_dedicated_reranker(
+            query=query.strip(),
+            candidates=[
+                (candidate.key, self._truncate_text(candidate.text, max_candidate_chars))
+                for candidate in ordered_candidates
+            ],
+            adapter=rerank_profile.provider_type,
+            model_name=rerank_profile.base_model,
+            organization_id=organization_id,
+            timeout_seconds=timeout_seconds,
+        )
+        scores = outcome.scores
+        diagnostics = self._build_diagnostics(
+            enabled=True,
+            provider_key=outcome.provider_key,
+            model_name=outcome.model_name,
+            requested_count=requested_count,
+            reranked_count=len(ordered_candidates),
+            selected_count=min(final_top_k, len(ordered_candidates)),
+            batch_count=1 if outcome.called_provider else 0,
+            latency_ms=int((perf_counter() - start) * 1000),
+            prompt_tokens=outcome.prompt_tokens,
+            completion_tokens=0,
+            fallback_used=scores is None,
+            fallback_reason=outcome.fallback_reason,
+            timeout_seconds=timeout_seconds,
+            batch_size=batch_size,
+            max_input_candidates=input_limit,
+            max_candidate_chars=max_candidate_chars,
+            batch_usages=(outcome.usage,) if outcome.usage is not None else (),
+            adapter=rerank_profile.provider_type,
+            cache_hits=outcome.cache_hits,
+        )
+        if scores is None:
+            return self._build_fallback_result(
+                candidates=ordered_candidates, final_top_k=final_top_k, diagnostics=diagnostics
+            )
+        return RerankResult(
+            candidates=self._ranked(ordered_candidates, scores, final_top_k),
+            diagnostics=diagnostics,
+        )
+
+    def _ranked(
+        self, candidates: list[RerankCandidate], scores: dict[str, float], final_top_k: int
+    ) -> list[RerankedCandidate]:
+        """Candidates by rerank score, then similarity, original rank, and key."""
+        ordered = sorted(
+            candidates,
+            key=lambda candidate: (
+                -scores.get(candidate.key, 0.0),
+                -(candidate.similarity_score),
+                candidate.original_rank or 0,
+                candidate.key,
+            ),
+        )[:final_top_k]
+        return [
+            RerankedCandidate(
+                key=candidate.key,
+                similarity_score=self._clamp_score(candidate.similarity_score),
+                original_rank=candidate.original_rank or index,
+                rerank_score=self._clamp_score(scores.get(candidate.key, 0.0)),
+                rerank_rank=index,
+                final_rank=index,
+            )
+            for index, candidate in enumerate(ordered, start=1)
+        ]
 
     async def rerank(
         self,
@@ -492,7 +599,15 @@ class RerankService:
         settings_override: RerankSettings | None = None,
         resolved_profile: ResolvedTaskProfile | None = None,
         context_boundary: str | None = None,
+        rerank_profile: ResolvedTaskProfile | None = None,
+        organization_id: UUID | None = None,
     ) -> RerankResult:
+        """Rerank ``candidates``.
+
+        ``rerank_profile`` (R12-03) selects the adapter: ``api`` and ``local`` need the
+        ``organization_id`` (organization key, score cache); without both, or for
+        ``llm_listwise``, the listwise LLM reranker runs on ``resolved_profile``.
+        """
         if final_top_k < 1:
             raise ValueError("final_top_k must be at least 1")
         if not candidates:
@@ -556,6 +671,47 @@ class RerankService:
                 candidates=ordered_candidates,
                 final_top_k=final_top_k,
                 diagnostics=diagnostics,
+            )
+
+        if (
+            rerank_profile is not None
+            and rerank_profile.provider_type in DEDICATED_ADAPTERS
+            and organization_id is not None
+        ):
+            return await self._rerank_dedicated(
+                query=query,
+                ordered_candidates=ordered_candidates,
+                requested_count=len(candidates),
+                final_top_k=final_top_k,
+                rerank_profile=rerank_profile,
+                organization_id=organization_id,
+                timeout_seconds=timeout_seconds,
+                batch_size=batch_size,
+                input_limit=input_limit,
+                max_candidate_chars=max_candidate_chars,
+            )
+        if self._score_gap_exit(ordered_candidates):
+            diagnostics = self._build_diagnostics(
+                enabled=True,
+                provider_key=config.provider_key,
+                model_name=config.model_name,
+                requested_count=len(candidates),
+                reranked_count=len(ordered_candidates),
+                selected_count=min(final_top_k, len(ordered_candidates)),
+                batch_count=0,
+                latency_ms=0,
+                prompt_tokens=0,
+                completion_tokens=0,
+                fallback_used=False,
+                fallback_reason=None,
+                timeout_seconds=timeout_seconds,
+                batch_size=batch_size,
+                max_input_candidates=input_limit,
+                max_candidate_chars=max_candidate_chars,
+                skipped_reason="score_gap",
+            )
+            return self._build_fallback_result(
+                candidates=ordered_candidates, final_top_k=final_top_k, diagnostics=diagnostics
             )
 
         provider_factory = self._resolve_provider_factory()
@@ -798,28 +954,7 @@ class RerankService:
                 diagnostics=diagnostics,
             )
 
-        reranked = [
-            RerankedCandidate(
-                key=candidate.key,
-                similarity_score=self._clamp_score(candidate.similarity_score),
-                original_rank=candidate.original_rank or index,
-                rerank_score=all_scores[candidate.key],
-                rerank_rank=index,
-                final_rank=index,
-            )
-            for index, candidate in enumerate(
-                sorted(
-                    ordered_candidates,
-                    key=lambda candidate: (
-                        -all_scores.get(candidate.key, 0.0),
-                        -(candidate.similarity_score),
-                        candidate.original_rank or 0,
-                        candidate.key,
-                    ),
-                )[:final_top_k],
-                start=1,
-            )
-        ]
+        reranked = self._ranked(ordered_candidates, all_scores, final_top_k)
         diagnostics = self._build_diagnostics(
             enabled=True,
             provider_key=provider_key,

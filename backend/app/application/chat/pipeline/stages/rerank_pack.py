@@ -101,6 +101,8 @@ class RerankPackStage:
                 settings_override=ctx.config.rerank_settings,
                 resolved_profile=aux_profile(ctx, "rerank"),
                 context_boundary=ctx.context_boundary,
+                rerank_profile=ctx.config.rerank_profile,
+                organization_id=ctx.request.organization_id,
             )
 
         if ret.rerank_applied:

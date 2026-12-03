@@ -25,6 +25,7 @@ from app.application.chat.pipeline.stages._embedding import start_embedding_pref
 from app.application.chat.scope_inventory import _is_scope_inventory_question
 from app.core.config import settings
 from app.core.logging import log_query_event
+from app.domains.ai.profile.rerank_profile import resolve_rerank_profile_cached
 from app.domains.ai.profile.schemas import TaskType
 from app.domains.ai.profile.service import (
     resolve_task_profile_cached,
@@ -126,6 +127,10 @@ class ResolveConfigStage:
             db_session,
             organization_id=req.organization_id,
             chat_profile=cfg.chat_profile,
+        )
+        # R12-03: which reranker runs (listwise LLM, hosted API, or self-hosted).
+        cfg.rerank_profile = await resolve_rerank_profile_cached(
+            db_session, organization_id=req.organization_id
         )
 
     @staticmethod
