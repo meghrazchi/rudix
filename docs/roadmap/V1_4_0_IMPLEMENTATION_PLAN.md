@@ -171,6 +171,18 @@ Implementation notes (R14-02, done):
 - Not in this package: the per-document graph version bump (R14-07 adds it with the cache)
   and `Document.relation_count` (section 3.1), which belongs with the builders and reads.
 - No Postgres change, so no Alembic migration; no new setting.
+- Review follow-ups. Property lists must hold one item type (Neo4j rejects mixed lists, and
+  one bad row would fail its whole batch). `created`, `updated` and `deleted` count only
+  rows of committed batches; the service sends one batch per repository call to know this.
+  Cypher has been checked against the in-memory fake only: MERGE on `relation_id`,
+  `SET r += row.properties` with nulls and the anchored undirected read still need a run
+  against a live Neo4j 5 Community server (with R14-03's integration tests or the R14-11
+  rollout check). R14-03/R14-04 must serialise relation syncs per organization or document
+  pair (for example a Celery lock), because Community has no uniqueness constraints and two
+  concurrent MERGEs can duplicate an edge or a `Document` node; the R14-01 consistency check
+  should report and repair duplicate `relation_id` edges. R14-03 builders must resolve the
+  other endpoint through organization-scoped repositories, since the service checks only
+  `row.organization_id`, not whether an endpoint id belongs to another organization.
 
 ### R14-03 — Metadata relations (no model calls)
 

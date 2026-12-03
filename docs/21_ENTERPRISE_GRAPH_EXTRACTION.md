@@ -277,7 +277,8 @@ type, `from_id` and `to_id` (node keys; the endpoint labels follow from the type
 `HAS_CHUNK` is `Document → Chunk` and `CHILD_OF` is `Folder → Folder`), a `source`
 (`metadata`, `text`, `similarity`, `usage`, `llm`), a `confidence` in `[0, 1]`, and up to 16
 scalar properties (lower_snake_case names, strings up to 512 characters, lists up to 32
-scalars; the base fields cannot be overwritten). `relation_id` is a UUID5 of organization,
+scalars of one type, since Neo4j stores only homogeneous lists; the base fields cannot be
+overwritten). `relation_id` is a UUID5 of organization,
 type and endpoints, so the same relation always has the same id. `SIMILAR_TO`,
 `SHARES_ENTITY`, `CO_CITED_WITH` and `NEAR_DUPLICATE_OF` are stored once with the smaller id
 first. Every relationship carries `organization_id`, `relation_id`, `source`, `confidence`,
@@ -297,7 +298,8 @@ implies for the document, reads the relations of the builders' types that touch 
 document, and writes only the difference (new or changed relations upserted, relations
 Postgres no longer implies deleted, equal ones skipped). It returns counts only
 (`created`, `updated`, `deleted`, `unchanged`, `rejected`, `write_batches`,
-`failed_batches`) and a status:
+`failed_batches`) and a status. `created`, `updated` and `deleted` count rows whose batch
+committed; the rows of a failed batch appear only in `failed_batches`:
 
 | Status | Meaning |
 |---|---|
@@ -315,6 +317,13 @@ exists in the organization keeps no relations after a sync. Relations that do no
 document (`CHILD_OF`) are read by id so they are only written when missing or changed, and a
 document sync never deletes them. The builders themselves arrive in R14-03; until then no
 builder is registered and nothing calls `sync_document`.
+
+Known limits until R14-03/R14-04: Neo4j Community has no uniqueness constraints (D9), so two
+concurrent syncs that `MERGE` the same edge or node can create a duplicate; syncs must be
+serialised per organization or document pair, and the consistency check should report and
+repair duplicate `relation_id` edges. The service checks the organization of every row but
+not that a `Document` endpoint exists in it, so builders must resolve endpoints through
+organization-scoped repositories.
 
 ---
 
