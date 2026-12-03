@@ -44,6 +44,8 @@ class CondenseStage:
             or cfg.scope_inventory_requested
         ):
             state.method = "not_grounded"
+            # Counted so R12-11 can measure follow-ups that are answered without history.
+            record_chat_history_condense("not_grounded")
             return
         req = ctx.request
         async with ctx.sessions.short() as db_session:

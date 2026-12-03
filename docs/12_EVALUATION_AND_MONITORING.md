@@ -708,15 +708,22 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   Evaluation runs should bypass the answer cache (R12-11 measures a warm run separately); no hit rate is recorded until a measured run.
 - Follow-up questions (1.2.0, R12-09): `rudix_chat_history_condense_total{method}` counts
   questions in a session with `CHAT_HISTORY_MODE=condense` by `no_history`, `unchanged`
-  (deterministic pass, no call), `model`, and `fallback`; condense tokens are the `condense`
+  (deterministic pass, no call), `model`, `fallback`, and `not_grounded` (not condensed
+  because the answer mode, a block, or a scope-inventory question skipped the stage); condense tokens are the `condense`
   stage of the ledger, and `chat.completion` usage events carry
   `metadata.conversation_history`. Many `fallback` runs point at the helper model (reasons
   `error`, `invalid_output`) or at injection-like history (`injection`); a budget fallback
   also appears in `rudix_chat_stage_skipped_total{stage="condense"}`.
   `rudix_chat_history_summary_total{outcome}` counts summary task runs (`updated`,
   `up_to_date`, `conflict`, `session_missing`, `failed`); summary tokens are
-  `chat.history_summary` usage events. R12-11 compares accuracy on follow-up questions with
-  the mode on and off before the default changes; no figure is recorded until that run.
+  `chat.history_summary` usage events (runs that end as `conflict` or `failed` after a
+  completed call carry `metadata.outcome`). R12-11 compares accuracy on follow-up questions
+  with the mode on and off before the default changes; no figure is recorded until that run.
+  Answer-mode classification runs on the question as asked, so a short follow-up ("Why?")
+  that is not classified `grounded` is never condensed (`method="not_grounded"`, also in
+  `metadata.conversation_history`) and is
+  answered without its history; R12-11 also measures that share before deciding whether to
+  classify the standalone question or let the follow-up check override the mode.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers

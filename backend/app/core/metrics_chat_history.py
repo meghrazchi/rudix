@@ -14,7 +14,8 @@ from app.core.metrics import is_metrics_enabled, registry
 
 logger = logging.getLogger(__name__)
 
-# method: no_history, unchanged (deterministic pass), model, fallback.
+# method: no_history, unchanged (deterministic pass), model, fallback, not_grounded (answer
+# mode, block, or scope inventory skipped condensing).
 CHAT_HISTORY_CONDENSE_TOTAL = Counter(
     "rudix_chat_history_condense_total",
     "Questions in a session with history mode on, by how the standalone question was obtained",

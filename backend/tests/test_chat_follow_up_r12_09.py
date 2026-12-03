@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
 from app.application.chat.pipeline.errors import ChatPipelineError
+from app.application.chat.pipeline.stages import condense as condense_stage
 from app.application.chat.pipeline.stages.condense import CondenseStage
 from app.core.config import settings
 from app.domains.ai.providers.protocols import ChatCompletionRequest, ChatCompletionResponse
@@ -226,9 +227,12 @@ async def test_stage_skips_ungrounded_missing_and_out_of_budget_runs(
     await stage.run(ctx)
     assert ctx.history.method == "session_missing"
 
+    counted: list[str] = []
+    monkeypatch.setattr(condense_stage, "record_chat_history_condense", counted.append)
     ctx.config.answer_mode_result = AnswerModeResult(mode="guidance", topic=None, reason="test")
     await stage.run(ctx)
     assert ctx.history.method == "not_grounded"
+    assert counted == ["not_grounded"]
 
 
 async def test_summary_is_scheduled_through_the_outbox(
