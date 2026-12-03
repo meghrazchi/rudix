@@ -29,6 +29,7 @@ from app.domains.billing.schemas.billing import (
     Invoice,
     InvoiceStatus,
 )
+from app.domains.evaluations.services.evaluation_usage import count_evaluation_runs
 from app.domains.quota.repositories.quota_repository import QuotaRepository
 from app.domains.quota.services.quota_service import get_effective_limits
 from app.models.document import Document
@@ -288,8 +289,8 @@ class UsageBilling:
             input_tokens=input_tokens or None,
             output_tokens=output_tokens or None,
             estimated_llm_cost_usd=estimated_cost,
-            evaluation_runs=sum(
-                1 for event in events if _usage_event_matches(event.event_type, ("evaluation.",))
+            evaluation_runs=count_evaluation_runs(
+                (event.event_type, event.metadata_json, str(id(event))) for event in events
             ),
             agent_runs=sum(
                 1 for event in events if _usage_event_matches(event.event_type, ("agent.",))

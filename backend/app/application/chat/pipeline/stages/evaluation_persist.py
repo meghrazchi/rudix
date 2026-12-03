@@ -29,10 +29,11 @@ from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
 from app.application.chat.pipeline.stages.answer_cache import store_answer_in_cache
 from app.core.logging import log_query_event
+from app.domains.evaluations.services.evaluation_usage import EVALUATION_CHAT_COMPLETION_EVENT
 from app.models.chat import ChatMessage
 from app.models.enums import ChatRole
 
-EVALUATION_USAGE_EVENT = "evaluation.chat_completion"
+EVALUATION_USAGE_EVENT = EVALUATION_CHAT_COMPLETION_EVENT
 EVALUATION_USAGE_TAG = "evaluation"
 
 

@@ -1088,7 +1088,11 @@ question or token quota (the run counts against the `evaluations` quota when it 
 and its usage event is `evaluation.chat_completion` with `metadata.usage_tag = "evaluation"`,
 `task_type = "evaluation"`, the run id, `stage_costs`, and the token ledger (no question or
 answer text). The usage dashboard groups it under the `evaluation` feature area; the chat
-stage-cost chart (R12-01), which reads `chat.completion` rows, never counts it. Document
+stage-cost chart (R12-01), which reads `chat.completion` rows, never counts it. The
+"Evaluation Runs" counters of the usage dashboard and the billing usage summary count
+distinct `metadata.evaluation_run_id` values of these events (one run of 20 questions is one
+run; every question's tokens and cost stay in the totals); any other `evaluation.*` event
+counts as one run. Document
 access, source scope, AI policy, plan stage limits, and organisation scoping apply
 unchanged.
 

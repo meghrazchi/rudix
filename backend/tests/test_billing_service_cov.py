@@ -189,6 +189,9 @@ async def test_usage_summary_aggregates_events_and_documents(db_session: AsyncSe
         ("chat.query", 100, 20, "0.5", {"confidence_score": 0.8, "latency_ms": 100}),
         ("chat.stream", 50, 10, "0.25", {"confidence_score": 0.6, "latency_ms": 300}),
         ("evaluation.run", None, None, None, {}),
+        ("evaluation.chat_completion", 0, 0, None, {"evaluation_run_id": "run-1"}),
+        ("evaluation.chat_completion", 0, 0, None, {"evaluation_run_id": "run-1"}),
+        ("evaluation.chat_completion", 0, 0, None, {"evaluation_run_id": "run-1"}),
         ("agent.run", 0, 0, None, {"confidence_score": "bad"}),
         ("connector.sync", 5, 5, None, {}),
         ("sync.poll", 0, 0, None, {}),
@@ -211,7 +214,8 @@ async def test_usage_summary_aggregates_events_and_documents(db_session: AsyncSe
     summary = await svc.get_usage_summary(db_session, organization_id=org.id)
     assert summary.documents_uploaded == 4 and summary.indexed_documents == 2
     assert summary.failed_indexing_jobs == 2 and summary.total_chunks == 12
-    assert summary.questions_asked == 2 and summary.evaluation_runs == 1
+    # One legacy evaluation event + three questions of one chat-pipeline run: two runs.
+    assert summary.questions_asked == 2 and summary.evaluation_runs == 2
     assert summary.agent_runs == 1 and summary.connector_sync_jobs == 2
     assert summary.avg_confidence == 0.7 and summary.avg_latency_ms == 200.0
     assert (summary.input_tokens, summary.output_tokens) == (155, 35)

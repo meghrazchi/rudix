@@ -55,6 +55,7 @@ from app.domains.admin.services.usage_breakdown import (
     provider_breakdown,
 )
 from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.evaluations.services.evaluation_usage import evaluation_run_key
 from app.models.enums import OrganizationRole
 from app.models.usage import AuditLog, UsageEvent
 from app.rate_limit import RateLimitScope, enforce_rate_limit
@@ -457,6 +458,7 @@ class _DashboardBucketAccumulator:
     questions_asked: int = 0
     agent_runs: int = 0
     evaluation_runs: int = 0
+    evaluation_run_keys: set[str] = dataclass_field(default_factory=set)
     indexing_jobs: int = 0
     failed_indexing_jobs: int = 0
     api_calls: int = 0
@@ -478,7 +480,13 @@ class _DashboardBucketAccumulator:
         if area == "agent" and event_type == AGENT_RUNTIME_EVENT_TYPE:
             self.agent_runs += 1
         elif area == "evaluation":
-            self.evaluation_runs += 1
+            # Count runs, not questions: chat-pipeline runs write one event per question.
+            # The events list is materialised, so object identity is unique per event.
+            fallback = str(id(event))
+            self.evaluation_run_keys.add(
+                evaluation_run_key(event_type, metadata, fallback) or f"event:{fallback}"
+            )
+            self.evaluation_runs = len(self.evaluation_run_keys)
         elif area == "pipeline":
             if _extract_text(metadata, "status") == "failed":
                 self.failed_indexing_jobs += 1
