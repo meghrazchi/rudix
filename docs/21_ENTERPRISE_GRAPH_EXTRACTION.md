@@ -265,6 +265,57 @@ The LLM is constrained to these 14 types. Extractions that reference any other t
 
 Relations below `RELATION_CONFIDENCE_THRESHOLD` receive `status = low_confidence` and are excluded from GraphRAG traversal by default. Admins can review and promote them via `PATCH /admin/graph/relations/{id}/status`.
 
+### Document relations (1.4.0, R14-02)
+
+Document-level relationships (`HAS_CHUNK`, `VERSION_OF`, `SUPERSEDES`, `DUPLICATE_OF`,
+`NEAR_DUPLICATE_OF`, `IN_COLLECTION`, `IN_FOLDER`, `CHILD_OF`, `HAS_TOPIC`, `REFERENCES`,
+`SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`) are a separate vocabulary from the entity
+relations above: the admin relation API does not accept them.
+
+Edge model (`app/domains/graph/schemas/document_relations.py`): a `DocumentRelation` has a
+type, `from_id` and `to_id` (node keys; the endpoint labels follow from the type, for example
+`HAS_CHUNK` is `Document → Chunk` and `CHILD_OF` is `Folder → Folder`), a `source`
+(`metadata`, `text`, `similarity`, `usage`, `llm`), a `confidence` in `[0, 1]`, and up to 16
+scalar properties (lower_snake_case names, strings up to 512 characters, lists up to 32
+scalars; the base fields cannot be overwritten). `relation_id` is a UUID5 of organization,
+type and endpoints, so the same relation always has the same id. `SIMILAR_TO`,
+`SHARES_ENTITY`, `CO_CITED_WITH` and `NEAR_DUPLICATE_OF` are stored once with the smaller id
+first. Every relationship carries `organization_id`, `relation_id`, `source`, `confidence`,
+`created_at`, `updated_at`. Relations hold identifiers and small values only, never text.
+
+Writes (`repositories/document_relation_repository.py`): one `UNWIND $rows` statement per
+type, one write transaction per `GRAPH_WRITE_BATCH_SIZE` rows (`run_write_batches`, metric
+kinds `document_relation` and `document_relation_delete`). Endpoints and relationships are
+`MERGE`d on their keys and `relation_id` with a single bound `$organization_id`; a property
+set to null is removed. Deletes match by `relation_id` and the organization. Endpoint nodes
+that do not exist yet are created with their key only (a `Chunk` also gets
+`source_document_id`).
+
+Sync (`services/graph_relation_service.py`): `GraphRelationService.sync_document(session,
+organization_id, document_id)` asks each registered builder for the relations Postgres
+implies for the document, reads the relations of the builders' types that touch the
+document, and writes only the difference (new or changed relations upserted, relations
+Postgres no longer implies deleted, equal ones skipped). It returns counts only
+(`created`, `updated`, `deleted`, `unchanged`, `rejected`, `write_batches`,
+`failed_batches`) and a status:
+
+| Status | Meaning |
+|---|---|
+| `synced` | Every needed write committed, or nothing was needed |
+| `partial` | A write batch or a builder failed; the next sync finishes the delta |
+| `failed` | The graph could not be read; nothing was written |
+| `graph_unavailable` | Graph disabled or Neo4j unreachable; Postgres is not read |
+
+Safety rules: a retry after success writes nothing; a builder owns its types and must return
+every relation of those types that touches the document in either direction, and only owned
+types are diffed (a metadata sync never removes similarity edges); a failed builder's types
+are neither written nor deleted in that run; a row naming another organization, or a type its
+builder does not own, is dropped (`rejected`) before any write; a document that no longer
+exists in the organization keeps no relations after a sync. Relations that do not touch the
+document (`CHILD_OF`) are read by id so they are only written when missing or changed, and a
+document sync never deletes them. The builders themselves arrive in R14-03; until then no
+builder is registered and nothing calls `sync_document`.
+
 ---
 
 ## 6. Entity resolution

@@ -146,6 +146,32 @@ Implementation notes (R14-01, done):
   Idempotent: a retry produces no duplicates and no extra writes.
 - Tests: upsert, diff, delete, retry idempotency, organization isolation.
 
+Implementation notes (R14-02, done):
+
+- `DocumentRelation` names its endpoints by key only (`from_id`, `to_id`); the labels follow
+  from the type (`RELATION_ENDPOINTS`), so Cypher interpolates labels and types only from the
+  fixed vocabulary. `DocumentRelationType` mirrors `DOCUMENT_RELATIONSHIP_TYPES` (a test
+  keeps them equal). `RelationSource` holds the five sources of section 3.2. Properties are
+  bounded (16 keys, scalar or list of scalars, strings up to 512 characters, lists up to 32)
+  and cannot overwrite the base fields.
+- `sync_document(session, organization_id, document_id)` takes the Postgres session as its
+  first argument. Desired relations come from builders (`RelationBuilder` protocol: `name`,
+  `relation_types`, `build(session, document)`); R14-03 supplies them. Each builder owns its
+  types and only owned types are diffed, so R14-05 and R14-06 can add their own builders
+  without metadata syncs deleting their edges.
+- Failure handling: a failed graph read writes nothing (`failed`); a failed builder keeps its
+  types out of the diff (`partial`); a failed write batch is `partial` and the next sync
+  writes only what is still missing. A document missing from the organization yields no
+  desired relations, so a sync removes its remaining relations (the R14-04 delete path can
+  reuse this).
+- `CHILD_OF` (Folder → Folder) does not touch a document, so the per-document read cannot
+  see it; desired relations that do not touch the document are read by `relation_id` and are
+  never deleted by a document sync. Stale `CHILD_OF` edges are left to the folder builder or
+  the backfill repair (R14-03, R14-10).
+- Not in this package: the per-document graph version bump (R14-07 adds it with the cache)
+  and `Document.relation_count` (section 3.1), which belongs with the builders and reads.
+- No Postgres change, so no Alembic migration; no new setting.
+
 ### R14-03 — Metadata relations (no model calls)
 
 - Builders in `backend/app/domains/graph/services/relation_builders/`: `versions.py`,
