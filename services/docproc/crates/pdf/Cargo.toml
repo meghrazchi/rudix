@@ -1,0 +1,19 @@
+[package]
+name = "docproc-pdf"
+description = "PDF extraction for rudix-docproc: PDFium page geometry and the bounded page pipeline (R15-05)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+docproc-core.workspace = true
+pdfium-render.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

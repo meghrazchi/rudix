@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::page::RouteReason;
+
 /// An axis-aligned rectangle, top-left origin.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
@@ -186,6 +188,10 @@ pub struct PageGeometry {
     /// One entry per image the page uses: where it is drawn, or `None` when unknown.
     #[serde(default)]
     pub images: Vec<Option<Rect>>,
+    /// Reasons the reader found to route the document to the Python path (a page it could
+    /// not read completely).
+    #[serde(default)]
+    pub route: Vec<RouteReason>,
 }
 
 impl PageGeometry {

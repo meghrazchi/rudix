@@ -44,6 +44,10 @@ pub enum RouteReason {
     TableTooComplex,
     /// A rotated page (coordinates differ from the Python path's).
     RotatedPage,
+    /// More glyphs or path segments than the reader takes from one page.
+    PageTooComplex,
+    /// Paths or images inside form XObjects, which the reader does not place on the page.
+    FormContent,
 }
 
 impl RouteReason {
@@ -53,6 +57,8 @@ impl RouteReason {
             RouteReason::TableLowConfidence => "table_low_confidence",
             RouteReason::TableTooComplex => "table_too_complex",
             RouteReason::RotatedPage => "rotated_page",
+            RouteReason::PageTooComplex => "page_too_complex",
+            RouteReason::FormContent => "form_content",
         }
     }
 }
@@ -274,6 +280,7 @@ pub fn analyze_page(page_number: u32, geometry: &PageGeometry, options: &PageOpt
     if geometry.rotation % 360 != 0 {
         page.route.push(RouteReason::RotatedPage);
     }
+    page.route.extend(geometry.route.iter().copied());
     let page_area = if geometry.width > 0.0 && geometry.height > 0.0 {
         geometry.width * geometry.height
     } else {

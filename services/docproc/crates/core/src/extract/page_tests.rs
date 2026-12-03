@@ -180,6 +180,11 @@ fn rotation_and_merged_cells_route_to_python() {
         "table_low_confidence"
     );
     assert_eq!(RouteReason::RotatedPage.as_str(), "rotated_page");
+    let mut partial = table_page();
+    partial.route = vec![RouteReason::FormContent, RouteReason::PageTooComplex];
+    assert_eq!(analyze_page(1, &partial, &options()).route, partial.route);
+    assert_eq!(RouteReason::FormContent.as_str(), "form_content");
+    assert_eq!(RouteReason::PageTooComplex.as_str(), "page_too_complex");
 }
 
 #[test]

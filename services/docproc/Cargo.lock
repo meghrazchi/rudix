@@ -486,6 +486,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "docproc-pdf"
+version = "0.1.0"
+dependencies = [
+ "docproc-core",
+ "pdfium-render",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
 name = "docproc-storage"
 version = "0.1.0"
 dependencies = [

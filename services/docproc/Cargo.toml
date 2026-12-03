@@ -2,7 +2,7 @@
 # docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md section 4 describes the architecture.
 [workspace]
 resolver = "2"
-members = ["crates/api", "crates/core", "crates/ocr", "crates/storage", "crates/telemetry"]
+members = ["crates/api", "crates/core", "crates/ocr", "crates/pdf", "crates/storage", "crates/telemetry"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 docproc-core = { path = "crates/core" }
 docproc-ocr = { path = "crates/ocr" }
+docproc-pdf = { path = "crates/pdf" }
 docproc-storage = { path = "crates/storage" }
 docproc-telemetry = { path = "crates/telemetry" }
 
