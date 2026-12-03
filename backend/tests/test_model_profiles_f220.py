@@ -265,7 +265,7 @@ async def test_effective_policy_all_env_default(mp_client, admin_ctx) -> None:
     assert r.status_code == 200
     body = r.json()
     assert all(p["source"] == "env_default" for p in body["profiles"])
-    assert len(body["profiles"]) == 6  # all TaskType values
+    assert len(body["profiles"]) == 7  # all TaskType values
 
 
 # ---------------------------------------------------------------------------
@@ -280,8 +280,11 @@ async def test_effective_policy_org_profile_source(mp_client, admin_ctx) -> None
     body = r.json()
     chat = next(p for p in body["profiles"] if p["task_type"] == "chat")
     assert chat["source"] == "org_profile"
-    others = [p for p in body["profiles"] if p["task_type"] != "chat"]
+    others = [p for p in body["profiles"] if p["task_type"] not in ("chat", "utility")]
     assert all(p["source"] == "env_default" for p in others)
+    # R12-02: utility follows the chat profile until it is configured.
+    utility = next(p for p in body["profiles"] if p["task_type"] == "utility")
+    assert utility["base_model"] == chat["base_model"]
 
 
 # ---------------------------------------------------------------------------
@@ -560,3 +563,15 @@ async def test_all_task_types_accepted(mp_client, admin_ctx) -> None:
         )
         assert r.status_code == 200, f"Failed for task_type={task_type}: {r.text}"
         assert r.json()["task_type"] == task_type
+
+
+@pytest.mark.asyncio
+async def test_utility_task_type_put_get_delete(mp_client, admin_ctx) -> None:
+    headers = _auth(admin_ctx["token"])
+    payload = {**_VALID_CHAT_PAYLOAD, "profile_name": "Helper"}
+    put = await mp_client.put(f"{BASE}/utility", json=payload, headers=headers)
+    assert put.status_code == 200 and put.json()["task_type"] == "utility"
+    got = await mp_client.get(f"{BASE}/utility", headers=headers)
+    assert got.status_code == 200 and got.json()["profile_name"] == "Helper"
+    assert (await mp_client.delete(f"{BASE}/utility", headers=headers)).status_code in (200, 204)
+    assert (await mp_client.get(f"{BASE}/utility", headers=headers)).status_code == 404

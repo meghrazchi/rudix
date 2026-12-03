@@ -3,8 +3,8 @@
 Query rewriting, conflict detection, grounded verification, and the answer refiner (and
 the reranker when no rerank model is configured) run on the profile the pipeline passes:
 the organisation's ``utility`` profile or ``UTILITY_LLM_*`` default, else its ``chat``
-profile, per stage (see ``aux_profile`` and ``profile_for_stage``, R12-02). Without a profile (callers outside
-the chat pipeline, such as evaluations) they keep the environment default provider and its
+profile, per stage (see ``aux_profile`` and ``profile_for_stage``, R12-02). Without a
+profile (callers outside the chat pipeline, such as evaluations) they keep the environment default provider and its
 platform-default model (``default_chat_model_name``: ``ANTHROPIC_LLM_MODEL`` when
 ``LLM_DEFAULT_PROVIDER=anthropic``, otherwise ``OPENAI_LLM_MODEL`` as before).
 """

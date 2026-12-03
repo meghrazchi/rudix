@@ -38,6 +38,7 @@ from app.domains.ai.providers.errors import (
     CloudFallbackDisabledError,
     ProviderNotAllowedError,
 )
+from app.models.governance import OrganizationGovernancePolicy
 from app.models.model_profile import OrgModelProfile, OrgModelProfileChangeLog
 
 _logger = get_logger("ai.profile")
@@ -402,14 +403,42 @@ async def resolve_utility_profile_cached(
 
     The organisation's ``utility`` profile when it has one; otherwise the deployment's
     ``UTILITY_LLM_*`` default when set; otherwise the already-resolved ``chat`` profile, so
-    nothing changes until a cheaper helper model is configured.
+    nothing changes until a cheaper helper model is configured. The deployment default
+    yields to the chat profile when the organisation's provider policy would block it.
     """
     utility = await resolve_task_profile_cached(
         db, organization_id=organization_id, task_type=TaskType.utility
     )
-    if utility.source == ProfileSource.env_default and not _utility_deployment_set():
-        return chat_profile
+    fallback = chat_profile.model_copy(update={"task_type": TaskType.utility})
+    if utility.source != ProfileSource.env_default:
+        return utility
+    if not _utility_deployment_set():
+        return fallback
+    # The deployment default must not route document text past the organisation's
+    # provider policy (local-only mode / allow list); keep the chat profile then.
+    policy = await _load_provider_policy(db, organization_id)
+    try:
+        check_provider_key_governance(utility.provider_type, policy)
+    except ProviderNotAllowedError:
+        return fallback
     return utility
+
+
+async def _load_provider_policy(db: AsyncSession, organization_id: UUID) -> ProviderSecurityPolicy:
+    row = (
+        await db.execute(
+            select(
+                OrganizationGovernancePolicy.local_only_mode,
+                OrganizationGovernancePolicy.allowed_provider_profiles_json,
+            ).where(OrganizationGovernancePolicy.organization_id == organization_id)
+        )
+    ).one_or_none()
+    if row is None:
+        return ProviderSecurityPolicy()
+    return ProviderSecurityPolicy(
+        local_only_mode=bool(row[0]),
+        allowed_provider_profiles=list(row[1] or []),
+    )
 
 
 async def resolve_effective_policy(

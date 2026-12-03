@@ -200,7 +200,8 @@ fails at startup. The organization provider resolver, `disabled_models`, and org
 apply to the utility provider on every call. F225 governance applies through that resolver, so
 only when organization model credentials are enabled (`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS`
 and the organization flag). A deployment-wide `UTILITY_LLM_*` overrides an organization's chat
-profile for helper stages, so keep it on a provider your organizations' policies allow.
+profile for helper stages, except when the organization's governance policy blocks that
+provider (local-only mode or an allow list): helper stages then stay on the chat profile.
 
 | Variable | Default | Meaning |
 |---|---|---|

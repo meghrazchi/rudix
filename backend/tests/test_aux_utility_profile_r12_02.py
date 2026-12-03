@@ -34,6 +34,7 @@ from app.domains.chat.services.aux_stage_routing import (
     task_type_for_stage,
 )
 from app.models import Organization
+from app.models.governance import OrganizationGovernancePolicy
 
 CHAT_MODEL = "chat-model-r1202"
 UTILITY_MODEL = "utility-model-r1202"
@@ -122,7 +123,8 @@ async def test_utility_profile_falls_back_to_chat_profile_when_unset(
     utility = await service.resolve_utility_profile_cached(
         db_session, organization_id=org_a, chat_profile=chat
     )
-    assert utility is chat
+    assert utility.task_type == TaskType.utility
+    assert utility.base_model == CHAT_MODEL
 
 
 @pytest.mark.asyncio
@@ -146,7 +148,9 @@ async def test_org_utility_profile_wins_and_is_isolated_per_organization(
     )
     assert utility_a.base_model == UTILITY_MODEL
     assert utility_a.source == ProfileSource.org_profile
-    assert utility_b is chat_b  # organization B never sees organization A's utility model
+    assert (
+        utility_b.base_model == chat_b.base_model
+    )  # organization B never sees organization A's utility model
 
 
 @pytest.mark.asyncio
@@ -297,3 +301,83 @@ async def test_effective_policy_utility_follows_org_chat_profile_like_the_pipeli
     )
     assert shown.base_model == used.base_model == CHAT_MODEL
     assert shown.provider_type == used.provider_type
+
+
+@pytest.mark.asyncio
+async def test_deployment_utility_default_yields_to_chat_when_policy_blocks_it(
+    db_session: AsyncSession,
+    two_orgs: tuple[UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "utility_llm_model", UTILITY_MODEL)
+    org_a, org_b = two_orgs
+    db_session.add(OrganizationGovernancePolicy(organization_id=org_a, local_only_mode=True))
+    db_session.add(
+        OrganizationGovernancePolicy(
+            organization_id=org_b, allowed_provider_profiles_json=["openai"]
+        )
+    )
+    await db_session.flush()
+    for org in (org_a, org_b):
+        await _upsert(db_session, org, provider_type="local", base_model=CHAT_MODEL)
+        chat = await service.resolve_task_profile(
+            db_session, organization_id=org, task_type=TaskType.chat
+        )
+        used = await service.resolve_utility_profile_cached(
+            db_session, organization_id=org, chat_profile=chat
+        )
+        assert (used.provider_type, used.base_model) == ("local", CHAT_MODEL)
+        assert used.task_type == TaskType.utility
+
+
+@pytest.mark.asyncio
+async def test_deployment_utility_default_kept_when_policy_allows_it(
+    db_session: AsyncSession,
+    two_orgs: tuple[UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "utility_llm_model", UTILITY_MODEL)
+    org_a, org_b = two_orgs
+    db_session.add(
+        OrganizationGovernancePolicy(
+            organization_id=org_a, allowed_provider_profiles_json=["anthropic"]
+        )
+    )
+    await db_session.flush()
+    for org in (org_a, org_b):  # org_b has no policy row at all
+        chat = await service.resolve_task_profile(
+            db_session, organization_id=org, task_type=TaskType.chat
+        )
+        used = await service.resolve_utility_profile_cached(
+            db_session, organization_id=org, chat_profile=chat
+        )
+        assert (used.provider_type, used.base_model) == ("anthropic", UTILITY_MODEL)
+
+
+@pytest.mark.asyncio
+async def test_pipeline_keeps_helpers_on_chat_model_under_local_only_policy(
+    chat_query_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "llm_default_provider", "local")
+    monkeypatch.setattr(settings, "local_llm_model", CHAT_MODEL)
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "utility_llm_model", UTILITY_MODEL)
+    monkeypatch.setattr(settings, "aux_stage_task_types", "")
+    enable_all_aux_stages(monkeypatch)
+    provider = RecordingChatProvider(responders=AUX_RESPONDERS)
+    install_chat_provider(monkeypatch, provider, provider_key="local")
+    real = service._load_provider_policy
+
+    async def local_only(db: AsyncSession, organization_id: UUID) -> ProviderSecurityPolicy:
+        assert isinstance(await real(db, organization_id), ProviderSecurityPolicy)
+        return ProviderSecurityPolicy(local_only_mode=True)
+
+    monkeypatch.setattr(service, "_load_provider_policy", local_only)
+
+    await ask_aux_questions(client=chat_query_client, db_session=db_session, provider=provider)
+
+    assert {m for models in _models_by_kind(provider).values() for m in models} == {CHAT_MODEL}
