@@ -1390,7 +1390,27 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   (`{stage: {prompt_tokens, completion_tokens, cost_usd, estimated}}`) and `plan_key`;
   `chat.completion.cancelled` adds `cost_usd` to each `token_ledger` entry (old keys kept) and
   `plan_key`. `GET /admin/usage/stage-costs` and the "Cost per stage" section of the admin
-  usage page read them (runs before 0.9.0 from the per-call `token_ledger`).
+  usage page read them (runs before 0.9.0 from the per-call `token_ledger`). 1.2.0 (R12-01):
+  each stage also carries `cached_tokens`, `calls`, `provider`, `model`, and
+  `credential_source` (`mixed` when a stage's calls differ), each `token_ledger` entry a
+  `credential_source`, and the usage page charts tokens per stage with cached tokens and calls
+  in the table. The source comes from the model-call trace (`trace_llm_call`) of the call just
+  made; without an open usage ledger it is `null`.
+- **Token baseline (1.2.0, R12-01).** `backend/scripts/token_baseline_report.py` reads one
+  organization's completed chat runs in a window and writes
+  `docs/roadmap/V1_2_0_TOKEN_BASELINE.md`: tokens, cost, and calls per stage and per question
+  (p50, p95), the cache hit rate, and the accuracy metrics of the report
+  `ci/scripts/accuracy_eval_runner.py` wrote. It can first ask the questions of an evaluation
+  set through `POST /chat`. Counts and amounts only, never question, answer, or document text.
+  Later 1.2.0 packages report their delta against it.
+- **Langfuse spans of auxiliary stages (R12-01).** Each auxiliary stage names its task, so
+  `trace_llm_call` already emits one span per call: `llm.query_rewrite`, `llm.rerank`,
+  `llm.conflict_detection`, `llm.answer_verification`, `llm.answer_refinement`, with the
+  provider, model, credential source, and cached input tokens in the span metadata.
+- **Agent path.** The agent retrieval tools' reranker calls are counted in the tool's
+  `debug.usage` (`rerank_prompt_tokens`, `rerank_completion_tokens`, `rerank_cost_usd`) and in
+  the run's `agent.runtime` usage event input and output tokens; the full per-step ledger is
+  R13-07.
 - **Logs.** `query.stage_gate.plan_excluded` (organisation, user, request id, the blocked stage
   names), `query.stage_gate.feature_flag_fallback` (override map unreadable, env defaults used),
   `query.plan_key.unavailable` (plan lookup failed; label `other`), and

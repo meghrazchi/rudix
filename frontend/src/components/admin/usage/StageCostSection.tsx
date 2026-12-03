@@ -104,6 +104,12 @@ function StageCostBody({
   const chartData = data.stages
     .map((row) => ({ label: stageLabel(row.stage), value: row.cost_usd ?? 0 }))
     .filter((point) => point.value > 0);
+  const tokenData = data.stages
+    .map((row) => ({
+      label: stageLabel(row.stage),
+      value: (row.prompt_tokens ?? 0) + (row.completion_tokens ?? 0),
+    }))
+    .filter((point) => point.value > 0);
   const unrecordedCount = data.unrecorded_breakdown_count ?? 0;
 
   return (
@@ -134,6 +140,19 @@ function StageCostBody({
         <p className="text-sm text-[#68647b]">{t("noCostReported")}</p>
       )}
 
+      {tokenData.length > 0 ? (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-[#2a2640]">
+            {t("tokenChartTitle")}
+          </h3>
+          <HorizontalBarChart
+            data={tokenData}
+            labelWidth={150}
+            formatValue={formatInteger}
+          />
+        </div>
+      ) : null}
+
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <caption className="sr-only">{t("stageTableCaption")}</caption>
@@ -144,6 +163,8 @@ function StageCostBody({
               <th className="px-3 py-2 text-end">{t("completionTokens")}</th>
               <th className="px-3 py-2 text-end">{t("cost")}</th>
               <th className="px-3 py-2 text-end">{t("runs")}</th>
+              <th className="px-3 py-2 text-end">{t("cachedTokens")}</th>
+              <th className="px-3 py-2 text-end">{t("calls")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ece9f8]">
@@ -168,6 +189,12 @@ function StageCostBody({
                 </td>
                 <td className="px-3 py-2 text-end">
                   {formatInteger(row.run_count ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.cached_tokens ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.call_count ?? 0)}
                 </td>
               </tr>
             ))}

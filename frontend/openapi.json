@@ -68970,6 +68970,16 @@
             "title": "Completion Tokens",
             "default": 0
           },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "call_count": {
+            "type": "integer",
+            "title": "Call Count",
+            "default": 0
+          },
           "cost_usd": {
             "anyOf": [
               {

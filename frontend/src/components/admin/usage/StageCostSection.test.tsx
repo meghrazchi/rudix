@@ -61,6 +61,8 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: 0.3,
       estimated: true,
       run_count: 5,
+      cached_tokens: 640,
+      call_count: 9,
     },
     {
       stage: "verifier",
@@ -69,6 +71,8 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: 0.1,
       estimated: false,
       run_count: 2,
+      cached_tokens: 0,
+      call_count: 1,
     },
     {
       stage: "retrieve",
@@ -77,6 +81,8 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: null,
       estimated: false,
       run_count: 5,
+      cached_tokens: 0,
+      call_count: 1,
     },
     {
       stage: "mystery",
@@ -85,6 +91,8 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: null,
       estimated: false,
       run_count: 1,
+      cached_tokens: 0,
+      call_count: 1,
     },
   ],
   plans: [
@@ -131,13 +139,18 @@ describe("StageCostSection", () => {
       from: "2026-11-01",
       to: "2026-11-28",
     });
-    expect(screen.getByTestId("stage-chart")).toHaveTextContent(
-      "Answer generation:0.3",
-    );
-    // Stages without a cost are not charted.
-    expect(screen.getByTestId("stage-chart")).not.toHaveTextContent(
-      "Query embeddings",
-    );
+    const [costChart, tokenChart] = screen.getAllByTestId("stage-chart");
+    expect(costChart).toHaveTextContent("Answer generation:0.3");
+    // Stages without a cost are not in the cost chart.
+    expect(costChart).not.toHaveTextContent("Query embeddings");
+    // R12-01: the token chart covers every stage with tokens.
+    expect(screen.getByText("Tokens per stage")).toBeInTheDocument();
+    expect(tokenChart).toHaveTextContent("Answer generation:1500");
+    expect(tokenChart).toHaveTextContent("Query embeddings:35");
+    expect(
+      screen.getByRole("columnheader", { name: "Cached tokens" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("640")).toBeInTheDocument();
     expect(screen.getByText("Query embeddings")).toBeInTheDocument();
     expect(screen.getByText("mystery")).toBeInTheDocument();
     expect(screen.getByText("Estimated")).toBeInTheDocument();

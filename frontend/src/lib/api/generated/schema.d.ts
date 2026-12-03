@@ -22655,6 +22655,16 @@ export interface components {
              * @default 0
              */
             completion_tokens: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Call Count
+             * @default 0
+             */
+            call_count: number;
             /** Cost Usd */
             cost_usd?: number | null;
             /**

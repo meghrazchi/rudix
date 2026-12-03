@@ -3145,9 +3145,11 @@ Response `200`:
   "cost_per_question_usd": 0.0153,
   "stages": [
     {"stage": "generate", "prompt_tokens": 98000, "completion_tokens": 21000,
-     "cost_usd": 1.2, "estimated": false, "run_count": 123},
+     "cached_tokens": 41000, "call_count": 140, "cost_usd": 1.2, "estimated": false,
+     "run_count": 123},
     {"stage": "verifier", "prompt_tokens": 30000, "completion_tokens": 4000,
-     "cost_usd": 0.4, "estimated": false, "run_count": 118}
+     "cached_tokens": 0, "call_count": 118, "cost_usd": 0.4, "estimated": false,
+     "run_count": 118}
   ],
   "plans": [
     {"plan_key": "business", "question_count": 120, "cancelled_count": 3,
@@ -3171,6 +3173,11 @@ Notes:
   `unrecorded_breakdown_count` without a stage breakdown.
 - `plan_key` is the plan recorded with the run (`manual` without payments); runs before
   0.9.0 are grouped as `unrecorded`.
+- 1.2.0 (R12-01): `cached_tokens` (prompt tokens served from the provider's cache) and
+  `call_count` are additive stage fields. Each run's `stage_costs` entry also carries `calls`,
+  `provider`, `model`, and `credential_source` (`mixed` when the stage's calls differ), and
+  each `token_ledger` entry a `credential_source`. Older runs have no cached or call data:
+  `cached_tokens` counts 0 and each entry counts one call.
 - Organisation-scoped: another organisation's events never count.
 
 ### GET `/admin/audit-logs`
