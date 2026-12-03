@@ -614,3 +614,14 @@ async def test_handler_rejects_a_principal_without_a_valid_user_id() -> None:
     )
     with pytest.raises(AuthorizationError):
         await service.get_related_documents(call, principal)
+
+
+async def test_handlers_are_only_registered_for_specs_the_registry_holds() -> None:
+    specs = tuple(s for s in build_default_tool_specs() if s.name != "explain_relation")
+    registry = ToolRegistry(specs=specs)
+
+    register_document_relation_handlers(registry=registry)
+
+    assert registry.get_handler("get_related_documents") is not None
+    assert registry.get_handler("explain_relation") is None
+    assert not registry.is_allowed("explain_relation")
