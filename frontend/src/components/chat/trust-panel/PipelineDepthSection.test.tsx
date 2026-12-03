@@ -34,9 +34,8 @@ function depth(
       },
       {
         stage: "conflict_detection",
-        decision: "capped",
+        decision: "skipped",
         reason: "no_source_disagreement",
-        max_sub_queries: null,
         signals: [],
       },
     ],
@@ -67,9 +66,27 @@ describe("PipelineDepthSection (R12-07)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Claim check")).toBeInTheDocument();
     expect(screen.getByText("Skipped — high confidence")).toBeInTheDocument();
-    // A cap without a number falls back to zero.
+    expect(screen.getByText("Skipped — sources agree")).toBeInTheDocument();
+  });
+
+  it("falls back to zero for a cap without a number", () => {
+    renderWithProviders(
+      <PipelineDepthSection
+        pipelineDepth={depth({
+          decisions: [
+            {
+              stage: "query_decomposition",
+              decision: "capped",
+              reason: "moderate_question",
+              max_sub_queries: null,
+              signals: [],
+            },
+          ],
+        })}
+      />,
+    );
     expect(
-      screen.getByText("Limited to 0 — sources agree"),
+      screen.getByText("Limited to 0 — moderate question"),
     ).toBeInTheDocument();
   });
 });
