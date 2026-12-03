@@ -16,9 +16,12 @@ Changes:
 
 Data-safety notes:
 - Constraint-only change on PostgreSQL, run after ``SET LOCAL lock_timeout = '5s'``. The new
-  constraint is added ``NOT VALID`` and then validated in a separate statement, so existing
-  rows are not scanned under ``ACCESS EXCLUSIVE``. It is a superset of the old one, so
-  validating it cannot fail. No table rewrite.
+  constraint is added ``NOT VALID`` and then validated in a separate statement, which is the
+  form the migration-safety check requires. Both run in the migration's one transaction, so
+  the ``ACCESS EXCLUSIVE`` lock taken by the ``DROP``/``ADD`` is still held while
+  ``VALIDATE`` scans the rows; the scan is short on this small table. (Running ``VALIDATE``
+  in its own transaction would be needed to scan under the weaker lock only.) The new
+  constraint is a superset of the old one, so validating it cannot fail. No table rewrite.
 - No row changes on upgrade. The table keeps its strict tenant policy (R11-02).
 - SQLite (tests) builds the table from the model, which already lists ``rerank``; the
   migration is a no-op there.
@@ -51,8 +54,8 @@ def _is_postgresql() -> bool:
 def _replace_constraint(providers: str) -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
     op.execute(f"ALTER TABLE {TABLE} DROP CONSTRAINT {CONSTRAINT}")
-    # NOT VALID, then VALIDATE: the scan of existing rows runs under SHARE UPDATE EXCLUSIVE
-    # instead of the ACCESS EXCLUSIVE lock of the ALTER TABLE.
+    # NOT VALID, then VALIDATE (the migration-safety check's form). In this one transaction the
+    # ACCESS EXCLUSIVE lock of the DROP/ADD is still held during the scan; the table is small.
     op.execute(
         f"ALTER TABLE {TABLE} ADD CONSTRAINT {CONSTRAINT} "
         f"CHECK (provider IN ({providers})) NOT VALID"
