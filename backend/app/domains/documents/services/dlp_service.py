@@ -103,7 +103,21 @@ def scan_text_for_dlp(
             count = len(pattern.findall(text))
         if count > 0:
             findings.append(DlpFinding(category=category, count=count))
+    return dlp_result_from_findings(findings, action=action, min_findings=min_findings)
 
+
+def dlp_result_from_findings(
+    findings: list[DlpFinding],
+    *,
+    action: DlpAction,
+    min_findings: int,
+    skipped: bool = False,
+) -> DlpScanResult:
+    """The policy decision of ``scan_text_for_dlp`` for finding counts computed elsewhere
+    (docproc ``/v1/normalize-scan``, R15-06): ``allow`` below ``min_findings``, else
+    ``action``; ``skipped`` (empty text) is always ``allow``."""
+    if skipped:
+        return DlpScanResult(action="allow", skipped=True)
     total = sum(f.count for f in findings)
     if total < min_findings:
         return DlpScanResult(action="allow", findings=findings, total_findings=total)

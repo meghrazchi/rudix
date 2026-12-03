@@ -66,6 +66,17 @@ def _read_object_bytes(*, bucket: str, object_key: str) -> bytes:
     return b"".join(_iter_body(body))
 
 
+def _write_object_bytes(*, bucket: str, object_key: str, data: bytes, content_type: str) -> None:
+    """Write one small object (the docproc text stages' staged input, R15-06)."""
+    minio = minio_module.get_minio_client()
+    if minio is None:
+        raise TransientTaskError("Object storage is unavailable")
+    try:
+        minio.put_object(Bucket=bucket, Key=object_key, Body=data, ContentType=content_type)
+    except Exception as exc:
+        raise TransientTaskError("Object storage write failed") from exc
+
+
 @contextmanager
 def download_to_tempfile(bucket: str, key: str) -> Iterator[Path]:
     """Stream the object to a temporary file under ``INGEST_TEMP_DIR`` (R06-02).

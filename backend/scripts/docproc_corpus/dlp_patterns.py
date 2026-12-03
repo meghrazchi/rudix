@@ -108,6 +108,8 @@ def _quantifier_end(pattern: str, start: int) -> int:
 
 def _atom_end(pattern: str, start: int) -> int:
     """Index just past the atom at ``start`` (without its quantifier)."""
+    if start >= len(pattern):
+        raise UnsupportedPattern("lookahead without an atom")
     char = pattern[start]
     if char == "\\":
         if start + 1 >= len(pattern):

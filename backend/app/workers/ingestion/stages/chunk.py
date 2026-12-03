@@ -17,8 +17,21 @@ from app.domains.documents.chunking.hashing import compute_chunk_hash
 from app.domains.documents.services.fts_config import chunk_search_fields
 from app.domains.documents.services.table_chunking_service import build_table_chunk
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.docproc_text import (
+    chunk_job_spec,
+    chunk_manifest_fingerprint,
+    convert_chunk_manifest,
+    stage_input,
+)
 from app.workers.ingestion.documents import load_document
-from app.workers.ingestion.engines import EngineStage, Fingerprint, run_with_engine, sequence_hash
+from app.workers.ingestion.engines import (
+    EngineStage,
+    Fingerprint,
+    RustCall,
+    build_job,
+    run_with_engine,
+    sequence_hash,
+)
 from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     safe_duration_ms,
@@ -40,6 +53,39 @@ def chunk_fingerprint(chunks: list[Any]) -> Fingerprint:
                 "" if c.page_number is None else c.page_number for c in chunks
             ),
         },
+    )
+
+
+def _rust_call(ctx: StageContext, document: Any, svc: Any, sections: list[Any]) -> Any:
+    """The ``/v1/chunk`` job over the staged cleaned pages (R15-06); None for a strategy or
+    service docproc does not run, or an object outside the organization's folder."""
+    spec = chunk_job_spec(svc)
+    if spec is None:
+        return None
+    job = build_job(ctx, document, EngineStage.chunk, options=spec.options(), staged_input=True)
+    if job is None:
+        return None
+    result_key = str(job.options["result_key"])
+    bucket = document.storage_bucket
+
+    async def prepare() -> None:
+        pages = [(section.page_number, section.text) for section in sections]
+        await stage_input(pages, bucket=bucket, object_key=job.object_key)
+
+    async def convert(manifest: dict[str, Any]) -> list[Any]:
+        chunks = await convert_chunk_manifest(
+            manifest,
+            bucket=bucket,
+            result_key=result_key,
+            spec=spec,
+            document_id=ctx.document_id,
+        )
+        # The Python path leaves no adaptive selection for these strategies either.
+        svc.last_adaptive_selection = None
+        return chunks
+
+    return RustCall[list[Any]](
+        job=job, convert=convert, fingerprint=chunk_manifest_fingerprint, prepare=prepare
     )
 
 
@@ -181,10 +227,14 @@ async def run(ctx: StageContext) -> StageOutcome:
             )
         )
 
-    # Chunking reads cleaned pages from stage artifacts (PostgreSQL), which docproc cannot
-    # read yet: R15-06 stages the input and adds the job.
+    # Chunking reads cleaned pages from stage artifacts (PostgreSQL); the docproc job stages
+    # them in object storage first (R15-06).
     chunks = await run_with_engine(
-        ctx, EngineStage.chunk, python=python, rust=lambda: None, fingerprint=chunk_fingerprint
+        ctx,
+        EngineStage.chunk,
+        python=python,
+        rust=lambda: _rust_call(ctx, document, svc, sections),
+        fingerprint=chunk_fingerprint,
     )
     if not chunks:
         raise DocumentPipelinePermanentError(

@@ -21,10 +21,14 @@ OCR runs on docproc from R15-04 (``app/workers/ingestion/docproc_ocr.py`` reads 
 object and the manifest fingerprint), PDF extraction from R15-05
 (``app/workers/ingestion/docproc_extract.py``). A PDF the service routes back (a table it is
 not sure about, a rotated or too complex page, the page limit) falls back with the route
-reason (``table_low_confidence`` and so on). Until R15-06 adds the text operations the
-service answers ``501`` for them and those stages fall back (reason ``not_implemented``); a
-stage without a stored input object (chunking and cleaning read stage artifacts from
-PostgreSQL) falls back with reason ``unsupported``.
+reason (``table_low_confidence`` and so on). Cleaning (with language detection and DLP) and
+chunking run on docproc from R15-06 (``app/workers/ingestion/docproc_text.py``): their
+input lives in stage artifacts (PostgreSQL), so the job's ``prepare`` step first stages the
+pages as ``<prefix>/docproc/<version>/<stage>-<engine>-input.json`` (written again on a
+retry, removed with the document's other objects); a page text that cannot be encoded
+falls back with reason ``unsupported``, a failed write with ``stage_input_failed``. A
+chunking strategy the service does not run (``hierarchical``, ``adaptive_hybrid``) falls
+back with ``unsupported`` without a call.
 
 A ``rust`` result is used in two steps: ``convert`` checks and parses the manifest (any
 failure falls back, before anything is written), then ``commit`` writes it (its errors
@@ -135,7 +139,9 @@ class RustCall[T]:
     ``fingerprint`` reads a manifest's fingerprint without side effects (``shadow`` mode).
     ``permanent`` turns a docproc error into the stage's own permanent error instead of a
     fallback (an encrypted PDF). Each is ``None`` until the operation's package defines the
-    manifest (OCR: R15-04; PDF: R15-05; the text stages: R15-06).
+    manifest (OCR: R15-04; PDF: R15-05; the text stages: R15-06). ``prepare`` runs before
+    the call in ``rust`` and ``shadow`` mode (the text stages stage their input with it); a
+    ``DocprocError`` it raises falls back with that reason, anything else with ``internal``.
     """
 
     job: DocprocJob
@@ -143,6 +149,7 @@ class RustCall[T]:
     fingerprint: Callable[[dict[str, Any]], Fingerprint] | None = None
     commit: Callable[[T], Awaitable[T]] | None = None
     permanent: Callable[[DocprocError], Exception | None] | None = None
+    prepare: Callable[[], Awaitable[None]] | None = None
 
 
 def _safe_id(value: object) -> str:
@@ -176,9 +183,13 @@ def build_job(
     stage: EngineStage,
     *,
     options: Mapping[str, Any] | None = None,
+    staged_input: bool = False,
 ) -> DocprocJob | None:
     """The docproc job for the document's stored object, keyed by document, version, stage,
-    and engine; None when the object is outside the organization's upload folder."""
+    and engine; None when the object is outside the organization's upload folder.
+
+    With ``staged_input`` the job reads ``<prefix>/docproc/<version>/<stage>-<engine>-
+    input.json`` (written by the stage's ``prepare`` step) instead of the upload."""
     prefix = document_prefix(document, ctx.organization_id)
     if prefix is None:
         return None
@@ -186,12 +197,14 @@ def build_job(
     version = document_version(document)
     request_id = f"{_safe_id(ctx.document_id)}.{version}.{stage.value}.{engine}"
     job_options = dict(options or {})
-    job_options["result_key"] = f"{prefix}/docproc/{version}/{stage.value}-{engine}.json"
+    base = f"{prefix}/docproc/{version}/{stage.value}-{engine}"
+    job_options["result_key"] = f"{base}.json"
+    object_key = f"{base}-input.json" if staged_input else str(document.storage_object_key).strip()
     return DocprocJob(
         operation=stage.operation,
         organization_id=str(ctx.organization_id),
         document_id=str(ctx.document_id),
-        object_key=str(document.storage_object_key).strip(),
+        object_key=object_key,
         prefix=prefix,
         request_id=request_id,
         options=job_options,
@@ -236,6 +249,8 @@ async def _run_rust[T](
     rust: RustCall[T] | None = None
     try:
         rust = build()
+        if rust is not None and rust.prepare is not None:
+            await rust.prepare()
         manifest = await _call(rust.job, max_retries=None) if rust is not None else None
     except DocprocError as error:
         permanent = rust.permanent(error) if rust and rust.permanent else None
@@ -270,6 +285,8 @@ async def _shadow_fingerprint(build: Callable[[], RustCall[Any] | None]) -> Fing
     rust = build()
     if rust is None:
         raise DocprocError("unsupported")
+    if rust.prepare is not None:
+        await rust.prepare()
     manifest = await _call(rust.job, max_retries=0)
     if rust.fingerprint is None:
         raise DocprocError("unsupported")

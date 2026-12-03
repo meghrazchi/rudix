@@ -35,6 +35,7 @@ from app.models.pipeline import PipelineEvent, PipelineRun
 from app.workers import document_tasks
 from app.workers.base_task import PermanentTaskError
 from app.workers.ingestion import engines
+from app.workers.ingestion.docproc_text import CleanOutcome
 from app.workers.ingestion.engines import EngineStage
 from app.workers.ingestion.stages import extract as extract_stage
 from app.workers.ingestion.stages import ocr as ocr_stage
@@ -183,19 +184,22 @@ def test_rust_engines_fall_back_and_index_like_python(
     assert _outcomes(state) == [
         ("pdf", "fallback", reason),
         ("ocr", "fallback", reason),
-        ("clean", "fallback", "unsupported"),
-        ("chunk", "fallback", "unsupported"),
+        ("clean", "fallback", reason),
+        ("chunk", "fallback", reason),
     ]
     paths = sorted({r.url.path for r in requests})
-    assert paths == ["/v1/extract", "/v1/ocr"]
+    assert paths == ["/v1/chunk", "/v1/extract", "/v1/normalize-scan", "/v1/ocr"]
     # 501 is final; a refused connection is retried once with the same request id.
-    assert len(requests) == (2 if handler is _not_implemented else 4)
+    assert len(requests) == (4 if handler is _not_implemented else 8)
     bodies = [json.loads(r.content) for r in requests]
     org = str(seeded.organization_id)
     for body in bodies:
         assert body["organization_id"] == org
         assert body["document_id"] == str(seeded.document_id)
         assert body["object_key"].startswith(f"uploads/{org}/")
+        # The text stages read the pages they staged, never the upload (R15-06).
+        if body["object_key"].endswith("-input.json"):
+            assert "/docproc/base/" in body["object_key"]
         assert body["request_id"].startswith(f"{seeded.document_id}.base.")
         assert body["options"]["result_key"].endswith("-rust.json")
     ocr_body = next(b for r, b in zip(requests, bodies, strict=True) if r.url.path == "/v1/ocr")
@@ -216,8 +220,8 @@ def test_shadow_engines_keep_python_results(
     assert _outcomes(state) == [
         ("pdf", "not_implemented", None),
         ("ocr", "not_implemented", None),
-        ("clean", "unsupported", None),
-        ("chunk", "unsupported", None),
+        ("clean", "not_implemented", None),
+        ("chunk", "not_implemented", None),
     ]
 
 
@@ -252,7 +256,7 @@ def test_txt_documents_skip_the_pdf_engine(
     _process(env, seeded, "task-txt")
     state = env.run_async(_state(env, seeded))
     assert state["status"] == "indexed"
-    assert requests == []
+    assert sorted(r.url.path for r in requests) == ["/v1/chunk", "/v1/normalize-scan"]
     assert [e["stage"] for e in state["docproc"]] == ["clean", "chunk"]
 
 
@@ -271,7 +275,7 @@ def test_rust_chunk_fallback_that_yields_no_chunks_fails_permanently(
         _process(env, seeded, "task-empty")
     state = env.run_async(_state(env, seeded))
     assert state["chunks"] == []
-    assert ("chunk", "fallback", "unsupported") in _outcomes(state)
+    assert ("chunk", "fallback", "not_implemented") in _outcomes(state)
 
 
 # --- stage fingerprints ----------------------------------------------------------------
@@ -289,8 +293,9 @@ def test_stage_fingerprints_are_counts_and_hashes() -> None:
     assert "alpha" not in repr(ocr)
 
     cleaned = [ExtractedSection(1, "abc", 3), ExtractedSection(2, "de", 2)]
-    clean = clean_fingerprint((cleaned, TextCleaningStats()))
-    assert clean.counts == {"pages": 2, "chars": 5}
+    clean = clean_fingerprint(CleanOutcome(cleaned, TextCleaningStats()))
+    assert clean.counts == {"pages": 2, "chars": 5, "dlp_findings": 0}
+    assert set(clean.hashes) == {"page_numbers", "text", "stats", "language", "dlp"}
 
     chunk = ChunkPayload(
         document_id=uuid4(),
