@@ -667,7 +667,9 @@ to the provider or database on any Redis failure, and needs `CACHE_ENABLED=true`
 - **Rewrite result** (namespace `query_rewrite`, `CHAT_REWRITE_CACHE_ENABLED`, default on,
   TTL `CHAT_REWRITE_CACHE_TTL_SECONDS`, 3600). The rewriter's parsed output keyed by the
   SHA-256 of the rewrite provider and model, a digest of the rewrite prompt, the profile
-  switches and sub-query cap, and the normalised question. Only a result the model produced
+  switches, the effective sub-query cap (the rewriter's default, from
+  `QUERY_REWRITING_MAX_SUB_QUERIES`, when the call passes none), a digest of the resolved
+  helper profile (sampling, limits, version), and the normalised question. Only a result the model produced
   is stored (never the fallback to the original question). A hit makes no rewrite call and
   records no `rewrite` ledger entry.
 - **Retrieval result** (namespace `chat_retrieval`, `CHAT_RETRIEVAL_CACHE_ENABLED`, default
@@ -716,7 +718,20 @@ versions; a grant, deny, collection or connector ACL change, a new, deleted, or 
 document, or a trust-status change gives a new fingerprint. Membership, role, AI policy,
 profile, and template changes bump the organisation version, which orphans every cached
 result. A scope with more than `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` (2000) indexed
-documents is not fingerprinted, so retrieval and answers for it are not cached.
+documents is not fingerprinted, so retrieval and answers for it are not cached. The
+fingerprint read runs on every grounded question, hit or miss (up to
+`CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` + 1 document rows, the batched resource contexts,
+and two policy-engine passes); its time is recorded as `latencies_ms.permission_fingerprint`.
+Lower the cap if it shows up in chat latency on organisations with many documents.
+
+**Hit-time access check.** The fingerprint is computed once, before retrieval, so a grant or
+revoke during a run (which changes no document marker) could leave a stored result under a
+fingerprint that another user, or the same user after a revoke, still resolves. Every
+retrieval or answer hit is therefore re-checked with `filter_chunks_by_cite_access`
+(cite access of the current principal) over the cached chunks or the cached citations'
+documents before it is served. If anything would be dropped, the hit is a miss (counted as
+`result="stale_access"`, logged as `query.result_cache.stale_access` with the dropped count
+only), the run retrieves and generates as usual, and its result refreshes the entry.
 Any cache failure (the fingerprint query, the index target refresh, Redis) is a miss: it is
 counted as `rudix_chat_result_cache_total{result="error"}`, logged as
 `query.result_cache.failed` with the error class only, and the run retrieves and generates as
@@ -727,7 +742,8 @@ conversation history in the prompt yet (R12-09 adds it and must add it to the an
 Outside the chat pipeline, agent tools (`embed_and_retrieve`) and the evaluation worker now
 embed through the query-embedding cache too. Metric:
 `rudix_chat_result_cache_total{cache,result}` (`cache` = `rewrite`, `retrieval`, `answer`,
-`semantic_answer`; `result` = `hit`, `miss`, `stored`, `not_cacheable`, `skipped`).
+`semantic_answer`; `result` = `hit`, `miss`, `stored`, `not_cacheable`, `skipped`,
+`stale_access`, `error`).
 - **No semantic answer cache.** Answers are permission-sensitive; a semantic cache is a
   post-1.0 candidate.
 

@@ -1123,6 +1123,10 @@ question text is never part of a key).
   over the same document versions; a membership, role, policy, profile, or template change
   bumps the organisation version, and a grant, deny, ACL, document, or trust-status change
   changes the fingerprint. Owners and admins share a fingerprint only with each other.
+  Because the fingerprint is computed once per run, every retrieval and answer hit is also
+  re-checked against the user's current cite access before it is served; a cached chunk or
+  citation the user may no longer cite (an access change during a run, or a revoke within
+  the TTL) turns the hit into a miss (`result="stale_access"`).
   Cached answers still pass the AI policy post-check on every hit. Refusals, not-found,
   low-confidence, failed-verification, degraded, and injection-flagged answers are never
   stored. Redis now holds generated answer text, citation snippets, and retrieved chunk text
