@@ -53,6 +53,7 @@ from app.core.config import settings
 from app.core.metrics_docproc import (
     record_docproc_fallback,
     record_docproc_permanent,
+    record_docproc_rust,
     record_docproc_shadow,
 )
 from app.workers.ingestion.context import StageContext
@@ -278,6 +279,7 @@ async def _run_rust[T](
         return await _fallback(ctx, stage, "bad_manifest", python)
     if rust.commit is not None:
         result = await rust.commit(result)
+    record_docproc_rust(stage.value)
     await _record(ctx, stage, {"outcome": "rust"})
     return result
 

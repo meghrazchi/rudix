@@ -75,13 +75,14 @@ class FakeClient:
 
 @pytest.fixture
 def docproc(monkeypatch: pytest.MonkeyPatch) -> Any:
-    state = SimpleNamespace(outcome={"pages": 2}, calls=[], fallbacks=[], shadows=[])
+    state = SimpleNamespace(outcome={"pages": 2}, calls=[], fallbacks=[], shadows=[], rusts=[])
     monkeypatch.setattr(
         factory, "create_docproc_client", lambda _config: FakeClient(state.outcome, state.calls)
     )
     monkeypatch.setattr(
         engines, "record_docproc_fallback", lambda s, r: state.fallbacks.append((s, r))
     )
+    monkeypatch.setattr(engines, "record_docproc_rust", lambda s: state.rusts.append(s))
     monkeypatch.setattr(
         engines, "record_docproc_shadow", lambda s, o, d: state.shadows.append((s, o, d))
     )
@@ -233,6 +234,7 @@ async def test_rust_engine_uses_the_converted_manifest(
     assert result == "rust:2"
     assert docproc.calls[0][1] is None  # the client's configured retries
     assert docproc.fallbacks == []
+    assert docproc.rusts == ["ocr"]  # the denominator of the rollout fallback rate
     event = ctx.recorder.events[0]
     assert event["stage"] == "docproc" and event["stage_status"] == "completed"
     assert event["outputs"] == {"stage": "ocr", "engine": "rust", "outcome": "rust"}

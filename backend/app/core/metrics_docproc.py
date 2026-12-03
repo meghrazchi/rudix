@@ -21,6 +21,14 @@ DOCPROC_FALLBACK_TOTAL = Counter(
     ["stage", "reason"],
     registry=registry,
 )
+# R15-08: stage runs on the rust engine that docproc's result served (the denominator of the
+# fallback rate; a fallback or a permanent error is counted by the two counters above).
+DOCPROC_RUST_TOTAL = Counter(
+    "rudix_docproc_rust_total",
+    "Ingestion stages on the rust engine served by the docproc result, by stage",
+    ["stage"],
+    registry=registry,
+)
 # outcome: match, mismatch, or the fallback reason of a failed docproc call.
 DOCPROC_SHADOW_TOTAL = Counter(
     "rudix_docproc_shadow_total",
@@ -63,6 +71,10 @@ def _inc(counter: Counter, **labels: str) -> None:
 
 def record_docproc_fallback(stage: str, reason: str) -> None:
     _inc(DOCPROC_FALLBACK_TOTAL, stage=stage, reason=reason)
+
+
+def record_docproc_rust(stage: str) -> None:
+    _inc(DOCPROC_RUST_TOTAL, stage=stage)
 
 
 def record_docproc_permanent(stage: str, reason: str) -> None:

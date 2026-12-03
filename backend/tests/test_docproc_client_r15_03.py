@@ -542,6 +542,11 @@ def test_metrics_record_when_enabled_and_skip_when_disabled(
     metrics_docproc.record_docproc_permanent("pdf", "pdf_encrypted")
     assert _value("rudix_docproc_permanent_total", permanent_labels) == before_permanent + 1
 
+    rust_labels = {"stage": "clean"}
+    before_rust = _value("rudix_docproc_rust_total", rust_labels)
+    metrics_docproc.record_docproc_rust("clean")
+    assert _value("rudix_docproc_rust_total", rust_labels) == before_rust + 1
+
     call_labels = {"operation": "ocr", "outcome": "ok"}
     before_call = _value("rudix_docproc_client_calls_total", call_labels)
     metrics_docproc.record_docproc_client_call("ocr", "ok")
