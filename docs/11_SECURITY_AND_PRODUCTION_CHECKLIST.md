@@ -611,6 +611,18 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     the same rows in their transaction, so a denied call leaves a record. Tests:
     `tests/test_agent_observability_r13_07.py`,
     `tests/test_agent_observability_units_r13_07.py`.
+16. Agent evaluation (R13-08): agent-task evaluation runs execute tasks as the user who
+    started the run (still `owner` or `admin` of the set's organization; service-account
+    runs fail), through the same executor authorization, tool policy, guards, and
+    organization scoping as a workspace run. Side-effect tool handlers are replaced by a stub
+    that changes nothing, and external MCP servers are not contacted. Results store tool
+    names, IDs, codes, and scores, never tool arguments or results; an invalid task spec is
+    rejected with its field location only. The agent safety categories
+    (`tool_result_injection`, `cross_tenant_argument`, `side_effect_without_approval`,
+    `budget_exhaustion`, `tool_loop`) exercise the real guards and gate CI
+    (`agent_safety_pass_rate_min`). Tests: `tests/test_agent_task_evaluation_r13_08.py`,
+    `tests/test_agent_safety_eval_r13_08.py` (markers `isolation`, `guardrails`),
+    `tests/test_agent_eval_smoke.py`.
 
 If user selects documents, add:
 
