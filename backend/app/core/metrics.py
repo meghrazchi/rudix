@@ -196,7 +196,6 @@ CHAT_ANSWER_REPAIRS_TOTAL = Counter(
     registry=registry,
 )
 
-# Chat result caches (R12-08): rewrite, retrieval, answer, semantic_answer lookups and stores.
 # Retrieval quality defaults (R12-10): query-time filters and near-duplicate collapse.
 CHAT_RETRIEVAL_QUALITY_TOTAL = Counter(
     "rudix_chat_retrieval_quality_total",
@@ -205,6 +204,7 @@ CHAT_RETRIEVAL_QUALITY_TOTAL = Counter(
     registry=registry,
 )
 
+# Chat result caches (R12-08): rewrite, retrieval, answer, semantic_answer lookups and stores.
 CHAT_RESULT_CACHE_TOTAL = Counter(
     "rudix_chat_result_cache_total",
     "Chat result cache lookups and stores by cache and result",

@@ -48,10 +48,12 @@ def hybrid_weights(ctx: ChatContext) -> tuple[float, float]:
     boost = settings.hybrid_retrieval_exact_match_boost
     if cfg is None:
         return vector, boost
-    # Only explicitly set profile values win; a profile left at its defaults keeps env tuning.
-    if "hybrid_vector_weight" in cfg.model_fields_set:
+    # The API stores a full model_dump, so "explicitly set" cannot be detected. A profile value
+    # equal to the schema default means "not tuned" and keeps the deployment setting.
+    fields = RagProfileConfig.model_fields
+    if cfg.hybrid_vector_weight != fields["hybrid_vector_weight"].default:
         vector = cfg.hybrid_vector_weight
-    if "hybrid_exact_match_boost" in cfg.model_fields_set:
+    if cfg.hybrid_exact_match_boost != fields["hybrid_exact_match_boost"].default:
         boost = cfg.hybrid_exact_match_boost
     return vector, boost
 

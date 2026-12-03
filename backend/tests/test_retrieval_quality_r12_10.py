@@ -107,7 +107,11 @@ def _profile_ctx(config: dict[str, Any] | None) -> Any:
     return SimpleNamespace(config=SimpleNamespace(rag_profile=profile))
 
 
-def test_profile_hybrid_weights_and_threshold_override_the_deployment_defaults() -> None:
+def test_profile_hybrid_weights_and_threshold_override_the_deployment_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "hybrid_retrieval_vector_weight", 0.55)
+    monkeypatch.setattr(settings, "hybrid_retrieval_exact_match_boost", 2.5)
     no_profile = _profile_ctx(None)
     assert quality.hybrid_weights(no_profile) == (
         settings.hybrid_retrieval_vector_weight,
@@ -124,6 +128,12 @@ def test_profile_hybrid_weights_and_threshold_override_the_deployment_defaults()
     assert quality.hybrid_weights(tuned) == (0.4, 2.0)
     # A profile at its defaults keeps the deployment's env-tuned weights.
     assert quality.hybrid_weights(plain) == (
+        settings.hybrid_retrieval_vector_weight,
+        settings.hybrid_retrieval_exact_match_boost,
+    )
+    # The shape the RAG profile API stores: a full model_dump of the default config.
+    stored = _profile_ctx(RagProfileConfig().model_dump(exclude_none=True))
+    assert quality.hybrid_weights(stored) == (
         settings.hybrid_retrieval_vector_weight,
         settings.hybrid_retrieval_exact_match_boost,
     )
