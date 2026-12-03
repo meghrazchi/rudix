@@ -1530,6 +1530,73 @@
   },
   "components": {
     "schemas": {
+      "AdaptiveStageRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "query_rewriting",
+              "query_decomposition",
+              "grounded_verification",
+              "conflict_detection"
+            ],
+            "title": "Stage"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ran",
+              "skipped",
+              "capped"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "simple_question",
+              "moderate_question",
+              "complex_question",
+              "strict_mode",
+              "policy_required",
+              "high_risk_question",
+              "low_confidence",
+              "sampled",
+              "confident_answer",
+              "source_disagreement",
+              "comparison_question",
+              "no_source_disagreement"
+            ],
+            "title": "Reason"
+          },
+          "max_sub_queries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sub Queries"
+          },
+          "signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "decision",
+          "reason"
+        ],
+        "title": "AdaptiveStageRecord",
+        "description": "One adaptive decision. On ``query_rewriting`` (``ran``) and ``query_decomposition``\n(``capped``: fewer sub-queries than configured) ``max_sub_queries`` is the sub-query cap\npassed to the rewriter (``0``: no decomposition). ``signals`` lists the disagreement\nkinds (``numbers``, ``dates``, ``negation``) behind a conflict decision."
+      },
       "AddDocumentToCollectionRequest": {
         "properties": {
           "document_id": {
@@ -1655,6 +1722,26 @@
             },
             "type": "array",
             "title": "Stage Skips"
+          },
+          "pipeline_depth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineDepthRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultCacheRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "generated_at": {
             "type": "string",
@@ -7358,11 +7445,70 @@
               }
             ],
             "title": "Prompt Template Version"
+          },
+          "prompt_format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lean",
+                  "legacy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format"
+          },
+          "prompt_format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format Version"
           }
         },
         "type": "object",
         "title": "ModelMetadataRecord",
         "description": "LLM and prompt template metadata.\n\nExcludes the internal prompt_template_version_id UUID."
+      },
+      "PipelineDepthRecord": {
+        "properties": {
+          "question_complexity": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "moderate",
+              "complex"
+            ],
+            "title": "Question Complexity"
+          },
+          "complexity_signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Complexity Signals"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/AdaptiveStageRecord"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_complexity"
+        ],
+        "title": "PipelineDepthRecord",
+        "description": "The question's complexity level and signals, and the adaptive decisions taken."
       },
       "PlannerCriticRecord": {
         "properties": {
@@ -7767,6 +7913,54 @@
         ],
         "title": "QueryInterpretationRecord",
         "description": "Safe query interpretation surfaced in the trust panel."
+      },
+      "ResultCacheRecord": {
+        "properties": {
+          "answer_served_from_cache": {
+            "type": "boolean",
+            "title": "Answer Served From Cache",
+            "default": false
+          },
+          "answer_cache_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "semantic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Cache Kind"
+          },
+          "original_generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Generated At"
+          },
+          "rewrite_cache_hit": {
+            "type": "boolean",
+            "title": "Rewrite Cache Hit",
+            "default": false
+          },
+          "retrieval_cache_hit": {
+            "type": "boolean",
+            "title": "Retrieval Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ResultCacheRecord"
       },
       "RetrievalBranchRecord": {
         "properties": {
