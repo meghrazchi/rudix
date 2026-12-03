@@ -93,6 +93,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   memory, pages per second, written to `docs/roadmap/V1_5_0_INGEST_BASELINE.md`.
 - Golden outputs of the Python implementation for the corpus (text, blocks, tables, chunks,
   token counts, hashes, DLP findings, language).
+- Status: implemented (`docs/roadmap/V1_5_0_INGEST_BASELINE.md`, `backend/tests/fixtures/docproc_corpus/`, `backend/scripts/ingest_stage_benchmark.py`). Result: OCR and PDF extraction are about 98% of the CPU-bound time; the other stages are each under 0.5%, so R15-06 is optional.
 - Exit: a recorded baseline; the stage ranking in section 2 confirmed or corrected. If OCR
   and PDF are not the dominant costs, the scope of R15-04 to R15-06 changes before any Rust
   is written.

@@ -169,6 +169,20 @@ new values, and compare recall and latency there:
 Applying a new value to an existing deployment means building a new collection (reindex)
 with it; 0.6.0 package A2 adds index generations for that.
 
+### CPU work runs off the event loop (1.5.0, R15-01)
+
+OCR, page extraction (PDF, DOCX, TXT), text cleaning and language detection, the DLP scan,
+and chunking are synchronous CPU work. The stage code runs each of them in a worker thread
+(`app/workers/ingestion/offload.py`: `run_cpu`, `run_cpu_coroutine`, `iterate_cpu`) so the
+worker's event loop keeps serving heartbeats, lease renewals, and time limits while a
+document is processed. Results, artifacts, and metrics are unchanged. No setting controls it
+and there is no extra concurrency: a task still processes one document, and the threads
+run one call at a time. OCR through PyMuPDF holds the GIL for one page at a time, so a
+short stall per page remains until OCR moves out of process (R15-04). The per-stage cost
+baseline and the parity corpus for that move are in
+[roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) and
+`backend/tests/fixtures/docproc_corpus/README.md`.
+
 ## Failure Modes and Recovery
 
 | Symptom | Cause | Recovery |

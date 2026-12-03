@@ -622,6 +622,13 @@ scripts/token_baseline_report.py --organization-id ID [--questions FILE] [--from
 `docs/roadmap/V1_2_0_TOKEN_BASELINE.md`. Use a dedicated evaluation organization: every chat
 run in the date window is counted. See `docs/12_EVALUATION_AND_MONITORING.md`.
 
+Ingestion parity corpus and baseline (1.5.0, R15-01): `scripts/build_docproc_corpus.py
+verify|golden|build` checks or regenerates the synthetic corpus in
+`tests/fixtures/docproc_corpus/` and the golden outputs of the Python ingestion path (see its
+README); `scripts/ingest_stage_benchmark.py --label before|after [--repeats N]` measures each
+CPU-bound ingestion stage over it and writes `docs/roadmap/V1_5_0_INGEST_BASELINE.md`. OCR
+needs Tesseract language data for eng, deu, spa, and fra.
+
 `make install` creates a local virtualenv at `backend/.venv` and installs all dependencies there.
 
 Dependencies are locked in `backend/uv.lock` (hashed, produced by [uv](https://docs.astral.sh/uv/)).
