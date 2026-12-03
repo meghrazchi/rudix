@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.pipeline.context import ChatContext
@@ -44,9 +44,16 @@ def _profile_config(ctx: ChatContext) -> RagProfileConfig | None:
 def hybrid_weights(ctx: ChatContext) -> tuple[float, float]:
     """(vector weight, exact-match boost): the RAG profile's, else the deployment's."""
     cfg = _profile_config(ctx)
+    vector = settings.hybrid_retrieval_vector_weight
+    boost = settings.hybrid_retrieval_exact_match_boost
     if cfg is None:
-        return settings.hybrid_retrieval_vector_weight, settings.hybrid_retrieval_exact_match_boost
-    return cfg.hybrid_vector_weight, cfg.hybrid_exact_match_boost
+        return vector, boost
+    # Only explicitly set profile values win; a profile left at its defaults keeps env tuning.
+    if "hybrid_vector_weight" in cfg.model_fields_set:
+        vector = cfg.hybrid_vector_weight
+    if "hybrid_exact_match_boost" in cfg.model_fields_set:
+        boost = cfg.hybrid_exact_match_boost
+    return vector, boost
 
 
 def not_found_threshold(ctx: ChatContext) -> float:
@@ -107,7 +114,18 @@ async def narrow_by_query_filters(ctx: ChatContext, db_session: AsyncSession) ->
     rows = (await db_session.execute(stmt.limit(MAX_NARROWED_DOCUMENTS + 1))).scalars().all()
     narrowed = list(rows)
     too_wide = scope_ids is None and len(narrowed) > MAX_NARROWED_DOCUMENTS
-    if not narrowed or too_wide or (scope_ids is not None and len(narrowed) == len(scope_ids)):
+    every = False
+    if narrowed and not too_wide:
+        if scope_ids is not None:
+            every = len(narrowed) == len(scope_ids)
+        else:
+            total = await db_session.scalar(
+                select(func.count())
+                .select_from(Document)
+                .where(Document.organization_id == organization_id, Document.status == "indexed")
+            )
+            every = len(narrowed) == total
+    if not narrowed or too_wide or every:
         record_chat_retrieval_quality("query_filters", "skipped")
         return None
     record_chat_retrieval_quality("query_filters", "applied")

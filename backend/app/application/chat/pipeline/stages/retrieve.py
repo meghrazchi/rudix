@@ -249,7 +249,7 @@ class RetrieveStage:
             organization_id=req.organization_id,
             question=ctx.question,
             vector_chunks=retrieved,
-            allowed_document_ids=document_ids,
+            allowed_document_ids=search_ids,
             graph_enabled=ret.graph_enabled,
             graph_result=ret.graph_context_result,
         )

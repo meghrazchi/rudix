@@ -122,6 +122,13 @@ def test_profile_hybrid_weights_and_threshold_override_the_deployment_defaults()
         {"hybrid_vector_weight": 0.4, "hybrid_exact_match_boost": 2.0, "not_found_threshold": 0.33}
     )
     assert quality.hybrid_weights(tuned) == (0.4, 2.0)
+    # A profile at its defaults keeps the deployment's env-tuned weights.
+    assert quality.hybrid_weights(plain) == (
+        settings.hybrid_retrieval_vector_weight,
+        settings.hybrid_retrieval_exact_match_boost,
+    )
+    half = quality.hybrid_weights(_profile_ctx({"hybrid_vector_weight": 0.4}))
+    assert half == (0.4, settings.hybrid_retrieval_exact_match_boost)
     assert quality.not_found_threshold(tuned) == 0.33
     assert RagProfileConfig().not_found_threshold is None
     with pytest.raises(ValueError, match="not_found_threshold"):
@@ -252,6 +259,15 @@ async def test_query_filters_never_leave_the_scope_or_the_organization(
     # Without a scope the match is the organization's indexed documents only.
     unscoped = await quality.narrow_by_query_filters(_ctx(world, "the txt files", None), db_session)
     assert unscoped == [docs["i1"].id]
+    # An unscoped filter matching every indexed document is not applied.
+    docs["i2"].file_type = "txt"
+    await db_session.commit()
+    assert (
+        await quality.narrow_by_query_filters(_ctx(world, "the txt files", None), db_session)
+        is None
+    )
+    docs["i2"].file_type = "pdf"
+    await db_session.commit()
     # An unscoped match that is too wide is not applied.
     monkeypatch.setattr(quality, "MAX_NARROWED_DOCUMENTS", 0)
     assert (
