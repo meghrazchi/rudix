@@ -174,6 +174,12 @@ async def select_run_tools(
                 for name, override in overrides.items()
                 if override.required_roles
             },
+            approval_overrides={
+                name: override.approval_required
+                for name, override in overrides.items()
+                if override.approval_required is not None
+            },
+            approval_resumable=settings.agent_run_execution == "worker",
         ),
     )
 

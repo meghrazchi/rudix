@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -118,6 +118,9 @@ class ToolPolicyUpsertResponse(BaseModel):
     organization_id: str
     override: OrgToolPolicyOverride
     audit_recorded: bool
+    # R13-05: ``advisory`` for chat capabilities: the chat answer pipeline records the
+    # decision in trust metadata but still runs retrieval and graph context (1.3.0).
+    enforcement: Literal["enforced", "advisory"] = "enforced"
 
 
 class EffectivePolicyResponse(BaseModel):

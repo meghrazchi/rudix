@@ -461,9 +461,10 @@ class AgentToolExecutor:
             raise AuthorizationError("Approval is not active")
         if existing_approval.status != AgentApprovalStatus.approved.value:
             raise AuthorizationError("Approval is not in approved state")
-        # R13-05: an approval authorizes the tool it was requested for, never another one.
+        # R13-05: an approval authorizes the tool it was requested for, never another one;
+        # an approval that names no tool (created by hand without one) covers no tool call.
         approved_tool = (existing_approval.request_payload_json or {}).get("tool_name")
-        if approved_tool is not None and approved_tool != call.tool_name:
+        if approved_tool != call.tool_name:
             raise AuthorizationError("Approval does not cover this tool")
 
     async def _persist_started_tool_call(

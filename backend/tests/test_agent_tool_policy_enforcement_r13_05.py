@@ -467,6 +467,15 @@ async def test_an_approval_only_covers_the_tool_it_was_requested_for(
     assert refused.error.code is ToolErrorCode.authorization_failed
     assert calls == []
 
+    # An approval created without a tool name (by hand) covers no tool.
+    unnamed = _call(run_id, org, user).model_copy(update={"approval_id": await _approved({})})
+    refused = await executor.execute(
+        session=db_session, call=unnamed, principal=_principal(user, org)
+    )
+    assert refused.error is not None
+    assert refused.error.code is ToolErrorCode.authorization_failed
+    assert calls == []
+
     same_tool = _call(run_id, org, user).model_copy(
         update={"approval_id": await _approved({"tool_name": "documents.get"})}
     )

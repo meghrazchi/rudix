@@ -389,8 +389,18 @@ async def test_enforce_approval_requirement_existing_approval_states() -> None:
     repo.approval = SimpleNamespace(id=uuid4(), status="mystery")
     with pytest.raises(AuthorizationError, match="not in approved state"):
         await check(_call(spec, approval_id=approval_id))
+    # R13-05: an approval that names no tool (made by hand) covers no tool call.
+    unnamed: tuple[dict[str, Any] | None, ...] = ({}, None)
+    for payload in unnamed:
+        repo.approval = SimpleNamespace(
+            id=uuid4(), status=AgentApprovalStatus.approved.value, request_payload_json=payload
+        )
+        with pytest.raises(AuthorizationError, match="does not cover"):
+            await check(_call(spec, approval_id=approval_id))
     repo.approval = SimpleNamespace(
-        id=uuid4(), status=AgentApprovalStatus.approved.value, request_payload_json={}
+        id=uuid4(),
+        status=AgentApprovalStatus.approved.value,
+        request_payload_json={"tool_name": "documents.delete"},
     )
     await check(_call(spec, approval_id=approval_id))
 

@@ -24,6 +24,7 @@ from agent_tool_loop_support import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.domains.agents.repositories import AgentRunRepository
 from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.agents.schemas import (
@@ -38,7 +39,14 @@ from app.domains.agents.services.tool_loop_resume import approved_pending_call
 from app.domains.agents.services.tool_loop_step import _tool_call
 from app.models.enums import AgentApprovalStatus, AgentRunStatus, AgentStepStatus
 
-pytestmark = pytest.mark.usefixtures("tool_loop_mode")
+pytestmark = pytest.mark.usefixtures("tool_loop_mode", "worker_execution")
+
+
+@pytest.fixture
+def worker_execution(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Only a worker resumes a run paused for an approval; inline runs never offer such tools.
+    monkeypatch.setattr(settings, "agent_run_execution", "worker")
+
 
 ANSWER = ("answer_from_context", {"question": "What?"})
 

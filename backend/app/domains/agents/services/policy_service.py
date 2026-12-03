@@ -22,6 +22,11 @@ from app.domains.agents.schemas.agent_policy import (
     ToolPolicyUpsertResponse,
 )
 from app.domains.agents.schemas.agent_tools import ToolSpec
+from app.domains.agents.services.tool_policy_overrides import (
+    effective_approval,
+    effective_roles,
+    loosening_reason,
+)
 from app.domains.agents.services.tool_registry import build_default_tool_specs
 from app.domains.chat.services.tool_orchestrator import CHAT_TOOL_CAPABILITIES
 from app.models.agent import AgentRun
@@ -141,6 +146,19 @@ class AgentPolicyService:
         # R13-05: chat capabilities (F342) take overrides too; the chat pipeline applies them.
         if tool_name not in self._spec_by_name and tool_name not in CHAT_CAPABILITY_NAMES:
             raise ValueError(f"Unknown tool: {tool_name!r}")
+        spec = self._spec_by_name.get(tool_name)
+        # R13-05: overrides only tighten a side-effect tool's approval and roles.
+        reason = (
+            loosening_reason(
+                spec,
+                approval_required=request.approval_required,
+                required_roles=request.required_roles,
+            )
+            if spec is not None
+            else None
+        )
+        if reason is not None:
+            raise ValueError(reason)
 
         override = await self._tool_policy_repo.upsert(
             session,
@@ -160,6 +178,7 @@ class AgentPolicyService:
             organization_id=str(organization_id),
             override=to_org_tool_override(override),
             audit_recorded=False,
+            enforcement="enforced" if spec is not None else "advisory",
         )
 
     async def delete_tool_override(
@@ -281,12 +300,8 @@ class AgentPolicyService:
         return ToolPolicyOverrideState(
             tool_name=spec.name,
             enabled=override.enabled,
-            approval_required=(
-                override.approval_required
-                if override.approval_required is not None
-                else spec.approval_required
-            ),
-            required_roles=override.required_roles_json or list(spec.required_roles),
+            approval_required=effective_approval(spec, override.approval_required),
+            required_roles=effective_roles(spec, override.required_roles_json),
             max_calls_per_run=(
                 override.max_calls_per_run
                 if override.max_calls_per_run is not None

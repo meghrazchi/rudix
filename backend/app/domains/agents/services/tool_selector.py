@@ -16,7 +16,10 @@ Selection, with no model call:
    registered with a handler and an input schema (``unavailable``), is not read-only
    (``side_effect``), is not open on the surface (``surface``), none of the principal's roles
    may call it (``role``; an organization's ``required_roles`` override wins, R13-05), the
-   organization disabled it (``org_disabled``, F173 overrides),
+   organization disabled it (``org_disabled``, F173 overrides), it needs human approval
+   while runs execute inline (``approval_inline``, R13-05: only a worker resumes a run
+   paused for an approval, so with ``AGENT_RUN_EXECUTION=inline`` such a tool is not
+   offered and a run cannot get stuck),
    its feature flag is off (``feature_flag``), the request's scope rules it out (``scope``:
    discovery tools when documents are scoped, scope-only tools when none are), or its
    serialized specification exceeds ``AGENT_TOOL_SPEC_MAX_TOKENS`` (``spec_budget``).
@@ -122,6 +125,7 @@ EXCLUDED_SIDE_EFFECT = "side_effect"
 EXCLUDED_SURFACE = "surface"
 EXCLUDED_ROLE = "role"
 EXCLUDED_ORG_DISABLED = "org_disabled"
+EXCLUDED_APPROVAL_INLINE = "approval_inline"
 EXCLUDED_FEATURE_FLAG = "feature_flag"
 EXCLUDED_SCOPE = "scope"
 EXCLUDED_SPEC_BUDGET = "spec_budget"
@@ -142,6 +146,10 @@ class ToolSelectionInput:
     enabled_feature_flags: frozenset[str] = frozenset()
     # R13-05: the organization's ``required_roles`` overrides (F173) by tool name.
     required_roles_overrides: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # R13-05: the organization's ``approval_required`` overrides by tool name, and whether a
+    # run paused for an approval can resume (worker execution); when not, such tools drop.
+    approval_overrides: Mapping[str, bool] = field(default_factory=dict)
+    approval_resumable: bool = True
 
 
 @dataclass(frozen=True)
@@ -203,6 +211,9 @@ def _exclusion(
         return EXCLUDED_ROLE
     if name in selection.disabled_tool_names:
         return EXCLUDED_ORG_DISABLED
+    needs_approval = selection.approval_overrides.get(name, spec.approval_required)
+    if needs_approval and not selection.approval_resumable:
+        return EXCLUDED_APPROVAL_INLINE
     if rule.feature_flag is not None and rule.feature_flag not in selection.enabled_feature_flags:
         return EXCLUDED_FEATURE_FLAG
     scoped = selection.scoped_document_count > 0
