@@ -84,6 +84,12 @@ pub struct Metrics {
     pub extract_routes: IntCounterVec,
     /// Extraction requests answered from a stored result of the same request (retries).
     pub extract_reused: IntCounter,
+    /// Text jobs (`chunk`, `normalize-scan`) by outcome: `computed` or `reused` (R15-06).
+    pub text_jobs: IntCounterVec,
+    /// Chunks produced, by strategy (R15-06).
+    pub chunks: IntCounterVec,
+    /// DLP findings counted by `normalize-scan`, by category (counts only, R15-06).
+    pub dlp_findings: IntCounterVec,
 }
 
 impl Metrics {
@@ -160,6 +166,21 @@ impl Metrics {
             "rudix_docproc_extract_reused_total",
             "Extraction requests answered from a stored result",
         )?;
+        let text_jobs = IntCounterVec::new(
+            Opts::new("rudix_docproc_text_jobs_total", "Text jobs by outcome"),
+            &["operation", "outcome"],
+        )?;
+        let chunks = IntCounterVec::new(
+            Opts::new("rudix_docproc_chunks_total", "Chunks produced, by strategy"),
+            &["strategy"],
+        )?;
+        let dlp_findings = IntCounterVec::new(
+            Opts::new(
+                "rudix_docproc_dlp_findings_total",
+                "DLP findings counted, by category",
+            ),
+            &["category"],
+        )?;
         registry.register(Box::new(requests.clone()))?;
         registry.register(Box::new(duration.clone()))?;
         registry.register(Box::new(jobs_in_flight.clone()))?;
@@ -173,6 +194,9 @@ impl Metrics {
         registry.register(Box::new(extract_tables.clone()))?;
         registry.register(Box::new(extract_routes.clone()))?;
         registry.register(Box::new(extract_reused.clone()))?;
+        registry.register(Box::new(text_jobs.clone()))?;
+        registry.register(Box::new(chunks.clone()))?;
+        registry.register(Box::new(dlp_findings.clone()))?;
         build_info.with_label_values(&[version]).set(1);
         Ok(Metrics {
             registry,
@@ -189,6 +213,9 @@ impl Metrics {
             extract_tables,
             extract_routes,
             extract_reused,
+            text_jobs,
+            chunks,
+            dlp_findings,
         })
     }
 
@@ -242,6 +269,12 @@ mod tests {
             .with_label_values(&["rotated_page"])
             .inc();
         metrics.extract_reused.inc();
+        metrics
+            .text_jobs
+            .with_label_values(&["chunk", "computed"])
+            .inc();
+        metrics.chunks.with_label_values(&["page_aware"]).inc();
+        metrics.dlp_findings.with_label_values(&["ssn"]).inc();
         let text = metrics.render().unwrap_or_default();
         for needle in [
             "rudix_docproc_requests_total{operation=\"ocr\",outcome=\"ok\"} 1",
@@ -257,6 +290,9 @@ mod tests {
             "rudix_docproc_extract_tables_total{detector=\"ruled\"} 1",
             "rudix_docproc_extract_routes_total{reason=\"rotated_page\"} 1",
             "rudix_docproc_extract_reused_total 1",
+            "rudix_docproc_text_jobs_total{operation=\"chunk\",outcome=\"computed\"} 1",
+            "rudix_docproc_chunks_total{strategy=\"page_aware\"} 1",
+            "rudix_docproc_dlp_findings_total{category=\"ssn\"} 1",
         ] {
             assert!(text.contains(needle), "{needle}");
         }

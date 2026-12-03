@@ -1,7 +1,9 @@
 //! HTTP API of rudix-docproc (R15-02): routing, token authentication, tenant scoping,
 //! limits, health, readiness, and metrics. Operations plug in through [`executor::Executor`]
-//! (OCR from R15-04, [`ocr`]; PDF extraction from R15-05, [`extract`]). PDFium is bound once
-//! per process ([`bind_library`]) and shared by both.
+//! (OCR from R15-04, [`ocr`]; PDF extraction from R15-05, [`extract`]; chunking and
+//! normalize-scan from R15-06, [`text`]). PDFium is bound once per process
+//! ([`bind_library`]) and shared by OCR and extraction; the text operations need no native
+//! library.
 
 pub mod app;
 pub mod config;
@@ -10,6 +12,7 @@ pub mod executor;
 pub mod extract;
 pub mod limiter;
 pub mod ocr;
+pub mod text;
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -29,6 +32,7 @@ use crate::executor::{Executor, ServiceExecutor};
 use crate::extract::ExtractOperation;
 use crate::limiter::JobLimiter;
 use crate::ocr::OcrOperation;
+use crate::text::TextOperation;
 
 /// The configured languages Tesseract can start with, in configured order.
 pub fn available_languages(configured: &[String], starts: impl Fn(&str) -> bool) -> Vec<String> {
@@ -245,10 +249,13 @@ pub async fn run_from_env() -> Result<(), String> {
     let metrics = Metrics::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let store = S3Store::new(&config.s3).map_err(|error| error.to_string())?;
     let pdfium = bind_library(&config.ocr);
-    let executor =
-        ServiceExecutor::new(build_ocr(&config.ocr, pdfium.clone(), metrics.clone())).with_extract(
-            build_extract(pdfium, config.extract_threads, metrics.clone()),
-        );
+    let executor = ServiceExecutor::new(build_ocr(&config.ocr, pdfium.clone(), metrics.clone()))
+        .with_extract(build_extract(
+            pdfium,
+            config.extract_threads,
+            metrics.clone(),
+        ))
+        .with_text(Some(Arc::new(TextOperation::new(metrics.clone()))));
     let state = build_state(&config, Arc::new(store), Arc::new(executor), metrics);
     let api = TcpListener::bind(config.bind_addr)
         .await

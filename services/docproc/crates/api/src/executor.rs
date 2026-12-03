@@ -20,6 +20,7 @@ use crate::error::ApiError;
 use crate::extract::ExtractOperation;
 use crate::limiter::JobSlot;
 use crate::ocr::OcrOperation;
+use crate::text::TextOperation;
 
 /// A boxed, sendable, owned future (it is spawned on the runtime).
 pub type JobFuture = Pin<Box<dyn Future<Output = Result<Value, ApiError>> + Send + 'static>>;
@@ -60,24 +61,42 @@ impl Executor for NotImplementedExecutor {
 }
 
 /// The service's executor: OCR when the engine is available (PDFium bound, Tesseract with at
-/// least one language), PDF extraction when PDFium is bound, `not_implemented` for every
-/// other operation (R15-06).
+/// least one language), PDF extraction when PDFium is bound, chunking and normalize-scan
+/// when the text operation is set (R15-06; always in the service), `not_implemented`
+/// otherwise.
 #[derive(Clone, Debug, Default)]
 pub struct ServiceExecutor {
     ocr: Option<Arc<OcrOperation>>,
     extract: Option<Arc<ExtractOperation>>,
+    text: Option<Arc<TextOperation>>,
 }
 
 impl ServiceExecutor {
     /// An executor with the given OCR operation (`None`: OCR is off).
     pub fn new(ocr: Option<Arc<OcrOperation>>) -> ServiceExecutor {
-        ServiceExecutor { ocr, extract: None }
+        ServiceExecutor {
+            ocr,
+            extract: None,
+            text: None,
+        }
     }
 
     /// The same executor with the given extraction operation (`None`: extraction is off).
     pub fn with_extract(mut self, extract: Option<Arc<ExtractOperation>>) -> ServiceExecutor {
         self.extract = extract;
         self
+    }
+
+    /// The same executor with the text operations (`None`: `/v1/chunk` and
+    /// `/v1/normalize-scan` answer `not_implemented`).
+    pub fn with_text(mut self, text: Option<Arc<TextOperation>>) -> ServiceExecutor {
+        self.text = text;
+        self
+    }
+
+    /// Whether `/v1/chunk` and `/v1/normalize-scan` run.
+    pub fn text_enabled(&self) -> bool {
+        self.text.is_some()
     }
 
     /// Whether `/v1/ocr` runs.
@@ -102,6 +121,13 @@ impl Executor for ServiceExecutor {
                 let extract = extract.clone();
                 Box::pin(async move { extract.run(context).await })
             }
+            (Operation::Chunk | Operation::NormalizeScan, _, _) => match &self.text {
+                Some(text) => {
+                    let text = text.clone();
+                    Box::pin(async move { text.run(context).await })
+                }
+                None => NotImplementedExecutor.execute(context),
+            },
             _ => NotImplementedExecutor.execute(context),
         }
     }

@@ -31,6 +31,17 @@ pub struct TextInput {
     pub pages: Vec<InputPage>,
 }
 
+/// Checks that the staged input sits below `<prefix>/docproc/` and is a `.json` object (a
+/// text operation never reads the upload itself) and is not the result key.
+pub fn input_key_allowed(object_key: &str, prefix: &str, result_key: &str) -> bool {
+    let below = object_key
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.strip_prefix("/docproc/"));
+    matches!(below, Some(rest) if !rest.is_empty())
+        && object_key.ends_with(".json")
+        && object_key != result_key
+}
+
 impl TextInput {
     /// Parses staged bytes; `None` when they are not an input of this version or carry too
     /// many pages.
@@ -56,6 +67,26 @@ mod tests {
                 text: "x".to_string()
             }])
         );
+    }
+
+    #[test]
+    fn inputs_must_be_staged_json_below_the_prefix() {
+        let prefix = "uploads/o/u/d";
+        let result = "uploads/o/u/d/docproc/base/chunk-rust.json";
+        assert!(input_key_allowed(
+            "uploads/o/u/d/docproc/base/chunk-rust-input.json",
+            prefix,
+            result
+        ));
+        for key in [
+            "uploads/o/u/d.pdf",
+            "uploads/o/u/d/docproc/",
+            "uploads/o/u/d/docproc/x.txt",
+            "uploads/o/u/d/other/x.json",
+            result,
+        ] {
+            assert!(!input_key_allowed(key, prefix, result), "{key}");
+        }
     }
 
     #[test]

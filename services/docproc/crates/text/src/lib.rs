@@ -19,10 +19,12 @@ pub mod document;
 pub mod language;
 pub mod normalize;
 pub mod pystr;
+pub mod result;
 pub mod scan;
 pub mod tokenizer;
 
 pub use chunk::{chunk_pages, Chunk, ChunkOptionError, ChunkOptions, Strategy};
 pub use document::{InputPage, TextInput};
 pub use normalize::{clean_sections, CleanedPage, CleaningStats};
-pub use scan::{normalize_scan, ScanOptions, ScanResult};
+pub use result::{ChunkDocument, ChunkInfo, ScanDocument};
+pub use scan::{normalize_scan, ScanOptionError, ScanOptions, ScanResult};

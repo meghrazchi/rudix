@@ -3,11 +3,15 @@
 //! pages).
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 
 use crate::dlp::{self, Finding};
 use crate::document::InputPage;
 use crate::language::{detect_language, LanguageResult};
 use crate::normalize::{clean_sections, CleanedPage, CleaningStats};
+use docproc_core::extract::options::parse_result_key;
+use docproc_core::ocr::options::hex;
 
 /// What the scan computes besides cleaning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +20,70 @@ pub struct ScanOptions {
     pub language: bool,
     /// Count DLP findings.
     pub dlp: bool,
+}
+
+/// The `/v1/normalize-scan` option that failed validation. `field()` is safe to return.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScanOptionError {
+    /// An option the operation does not know.
+    Unknown,
+    /// `language` is not a boolean.
+    Language,
+    /// `dlp` is not a boolean.
+    Dlp,
+    /// `result_key` is missing, or not a `.json` object under `<prefix>/docproc/`.
+    ResultKey,
+}
+
+impl ScanOptionError {
+    /// The option name, prefixed with `options.`.
+    pub fn field(self) -> &'static str {
+        match self {
+            ScanOptionError::Unknown => "options",
+            ScanOptionError::Language => "options.language",
+            ScanOptionError::Dlp => "options.dlp",
+            ScanOptionError::ResultKey => "options.result_key",
+        }
+    }
+}
+
+const KNOWN: [&str; 3] = ["language", "dlp", "result_key"];
+
+fn flag(
+    options: &Map<String, Value>,
+    name: &str,
+    error: ScanOptionError,
+) -> Result<bool, ScanOptionError> {
+    options
+        .get(name)
+        .map_or(Ok(true), |value| value.as_bool().ok_or(error))
+}
+
+impl ScanOptions {
+    /// Validates `options` (`{"language": true, "dlp": true, "result_key": "..."}`; both
+    /// steps default to on); returns the options and the result key.
+    pub fn parse(
+        options: &Map<String, Value>,
+        prefix: &str,
+    ) -> Result<(ScanOptions, String), ScanOptionError> {
+        if options.keys().any(|key| !KNOWN.contains(&key.as_str())) {
+            return Err(ScanOptionError::Unknown);
+        }
+        let parsed = ScanOptions {
+            language: flag(options, "language", ScanOptionError::Language)?,
+            dlp: flag(options, "dlp", ScanOptionError::Dlp)?,
+        };
+        let key = parse_result_key(options.get("result_key"), prefix)
+            .ok_or(ScanOptionError::ResultKey)?;
+        Ok((parsed, key))
+    }
+
+    /// What decides the output, for the stored result's reuse check: the steps and the DLP
+    /// pattern set, so a regenerated pattern file never reuses an older result.
+    pub fn digest(&self) -> String {
+        let canonical = format!("{}|{}|{}", self.language, self.dlp, dlp::patterns_digest());
+        hex(&Sha256::digest(canonical.as_bytes()))
+    }
 }
 
 /// DLP counts of the joined text (`DlpScanResult` before the policy is applied).
@@ -112,6 +180,39 @@ mod tests {
         });
         assert_eq!(dlp.total_findings, 2);
         assert!(!dlp.skipped);
+    }
+
+    #[test]
+    fn parses_scan_options() {
+        let prefix = "uploads/o/u/d";
+        let key = format!("{prefix}/docproc/base/clean-rust.json");
+        let mut options = Map::new();
+        options.insert("result_key".to_string(), Value::from(key.clone()));
+        let parsed = ScanOptions::parse(&options, prefix);
+        let on = ScanOptions {
+            language: true,
+            dlp: true,
+        };
+        assert_eq!(parsed, Ok((on, key)));
+        options.insert("dlp".to_string(), Value::from(false));
+        let off = ScanOptions::parse(&options, prefix).map(|(o, _)| o);
+        assert_eq!(off.map(|o| o.dlp), Ok(false));
+        assert_ne!(on.digest(), off.map(|o| o.digest()).unwrap_or_default());
+        for (name, value, error) in [
+            ("dlp", Value::from(1), ScanOptionError::Dlp),
+            ("language", Value::from("yes"), ScanOptionError::Language),
+            ("extra", Value::from(1), ScanOptionError::Unknown),
+            (
+                "result_key",
+                Value::from("x.json"),
+                ScanOptionError::ResultKey,
+            ),
+        ] {
+            let mut bad = options.clone();
+            bad.insert(name.to_string(), value);
+            assert_eq!(ScanOptions::parse(&bad, prefix), Err(error));
+            assert!(error.field().starts_with("options"));
+        }
     }
 
     #[test]

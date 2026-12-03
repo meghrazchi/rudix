@@ -18,6 +18,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexSet};
 use serde::{Deserialize, Serialize};
+use sha2::Digest;
 
 use crate::pystr::char_len_at;
 
@@ -101,6 +102,11 @@ fn compile(file: &str) -> Option<Patterns> {
 }
 
 static PATTERNS: LazyLock<Option<Patterns>> = LazyLock::new(|| compile(PATTERNS_JSON));
+
+/// SHA-256 of the embedded pattern file (part of the scan options digest).
+pub fn patterns_digest() -> String {
+    docproc_core::ocr::options::hex(&sha2::Sha256::digest(PATTERNS_JSON.as_bytes()))
+}
 
 /// Whether the embedded patterns compiled (the service refuses DLP scans otherwise).
 pub fn available() -> bool {
@@ -242,6 +248,12 @@ mod tests {
             counts("x@example.com y@corp.de"),
             vec![("email_address".to_string(), 1)]
         );
+    }
+
+    #[test]
+    fn the_patterns_digest_is_stable() {
+        assert_eq!(patterns_digest(), patterns_digest());
+        assert_eq!(patterns_digest().len(), 64);
     }
 
     #[test]

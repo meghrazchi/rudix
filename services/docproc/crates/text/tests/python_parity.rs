@@ -120,7 +120,10 @@ fn chunks_match_python() {
         for config in case["chunks"].as_array().cloned().unwrap_or_default() {
             let strategy = config["strategy"].as_str().and_then(Strategy::parse);
             let tokenizer = config["encoding"].as_str().and_then(Tokenizer::named);
-            assert!(strategy.is_some() && tokenizer.is_some(), "{name}: fixture config");
+            assert!(
+                strategy.is_some() && tokenizer.is_some(),
+                "{name}: fixture config"
+            );
             let (Some(strategy), Some(tokenizer)) = (strategy, tokenizer) else {
                 continue;
             };

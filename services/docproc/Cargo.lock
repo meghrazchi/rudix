@@ -481,6 +481,7 @@ dependencies = [
  "docproc-pdf",
  "docproc-storage",
  "docproc-telemetry",
+ "docproc-text",
  "futures-core",
  "http-body-util",
  "serde",
