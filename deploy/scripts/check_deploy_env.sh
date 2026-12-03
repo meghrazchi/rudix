@@ -20,6 +20,9 @@
 #     API refuses to start in staging and production without one (account_security.py
 #     validator). Production: always an error (DEPLOY_ALLOW_UNPINNED_IMAGES does not apply);
 #     staging: a warning. Only key names are printed.
+#   - docproc (1.5.0, R15-02): when COMPOSE_PROFILES includes `docproc`,
+#     DOCPROC_SHARED_SECRET (32+ characters), DOCPROC_S3_ACCESS_KEY, and
+#     DOCPROC_S3_SECRET_KEY are set, and the access key is not MINIO_ROOT_USER.
 # Production: failures exit 1; image checks become warnings when
 # DEPLOY_ALLOW_UNPINNED_IMAGES=true. Staging: every finding is a warning.
 set -eu
@@ -136,6 +139,23 @@ case "$mfa_enabled" in
     ;;
 esac
 unset mfa_enabled
+
+# The docproc service (R15-02) runs only with the `docproc` profile: it then needs its token
+# secret (at least 32 characters) and its own MinIO credentials, never the root user.
+if printf '%s' "$compose_profiles" | tr ', ' '\n\n' | grep -qx docproc; then
+  docproc_secret="$(env_value DOCPROC_SHARED_SECRET)"
+  if [ "${#docproc_secret}" -lt 32 ]; then
+    report "$(severity_for docproc)" "DOCPROC_SHARED_SECRET must be set to at least 32 characters when the docproc profile is enabled"
+  fi
+  unset docproc_secret
+  docproc_access="$(env_value DOCPROC_S3_ACCESS_KEY)"
+  if [ -z "$docproc_access" ] || [ -z "$(env_value DOCPROC_S3_SECRET_KEY)" ]; then
+    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY and DOCPROC_S3_SECRET_KEY must be set when the docproc profile is enabled"
+  elif [ "$docproc_access" = "$(env_value MINIO_ROOT_USER)" ]; then
+    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY must be a bucket-limited MinIO user, not MINIO_ROOT_USER"
+  fi
+  unset docproc_access
+fi
 
 echo "Deploy env check (${target}): ${errors} error(s), ${warnings} warning(s)."
 if [ "$errors" -gt 0 ]; then

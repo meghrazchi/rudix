@@ -361,6 +361,48 @@ services:
       timeout: 5s
       retries: 10
 
+  # Rust document-processing service (v1.5.0, R15-02; docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
+  # Internal only: no published port; workers reach http://docproc:8091. It gets no
+  # application env file, only its token secret and its own bucket-limited MinIO credentials
+  # (DOCPROC_S3_ACCESS_KEY / DOCPROC_S3_SECRET_KEY in deploy/compose/.env). The worker engine
+  # switches (R15-03) stay on `python` until the profile is enabled and verified.
+  docproc:
+    profiles: ["docproc"]
+    image: ${RUDIX_DOCPROC_IMAGE:-registry.invalid/rudix/docproc:unset}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2g
+    environment:
+      DOCPROC_SHARED_SECRET: ${DOCPROC_SHARED_SECRET:-}
+      DOCPROC_SHARED_SECRET_PREVIOUS: ${DOCPROC_SHARED_SECRET_PREVIOUS:-}
+      DOCPROC_S3_ENDPOINT: http://minio:9000
+      DOCPROC_S3_BUCKET: ${MINIO_BUCKET}
+      DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
+      DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
+      DOCPROC_MAX_CONCURRENT_JOBS: ${DOCPROC_MAX_CONCURRENT_JOBS:-2}
+      DOCPROC_MAX_QUEUED_JOBS: ${DOCPROC_MAX_QUEUED_JOBS:-8}
+      DOCPROC_REQUEST_TIMEOUT_MS: ${DOCPROC_REQUEST_TIMEOUT_MS:-300000}
+    depends_on:
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/rudix-docproc", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
   postgres:
     image: postgres:16
     restart: unless-stopped

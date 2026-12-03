@@ -48,6 +48,7 @@ OPTIONAL_SERVICES = {
     "pgbouncer": "pooler",
     "redis-cache": "redis-split",
     "mcp": "mcp",
+    "docproc": "docproc",
 }
 LOCAL_DEFAULT_SERVICES = (
     "api",
@@ -259,3 +260,49 @@ def test_local_compose_keeps_its_ports_and_default_services() -> None:
     assert "edge" not in local
     assert local["api"]["ports"] == ["8000:8000"]
     assert local["matomo"]["ports"] == ["8081:80"]
+
+
+def _docproc_services() -> dict[str, dict[str, Any]]:
+    local = yaml.safe_load(_LOCAL.read_text())["services"]
+    return {
+        "local": local["docproc"],
+        "staging": _load("staging")["services"]["docproc"],
+        "production": _load("production")["services"]["docproc"],
+    }
+
+
+def test_docproc_is_profiled_hardened_and_gets_no_application_env() -> None:
+    # R15-02: the Rust service runs only with profile `docproc`, never receives the
+    # application env file (database, provider, and auth secrets), runs read-only without
+    # capabilities, and reads object storage with its own settings.
+    for name, service in _docproc_services().items():
+        assert service["profiles"] == ["docproc"], name
+        assert "env_file" not in service, name
+        assert service["read_only"] is True, name
+        assert service["cap_drop"] == ["ALL"], name
+        assert service["security_opt"] == ["no-new-privileges:true"], name
+        env = service["environment"]
+        assert env["DOCPROC_SHARED_SECRET"] == "${DOCPROC_SHARED_SECRET:-}", name
+        assert env["DOCPROC_S3_ENDPOINT"] == "http://minio:9000", name
+        assert not any(key.startswith(("DATABASE", "OPENAI", "APP_AUTH")) for key in env), name
+        assert set(service["depends_on"]) == {"minio", "minio-init"}, name
+
+
+def test_docproc_publishes_no_port_outside_local_loopback() -> None:
+    services = _docproc_services()
+    assert "ports" not in services["staging"]
+    assert "ports" not in services["production"]
+    # Development binds to loopback only, for workers run on the host (`make dev`).
+    assert services["local"]["ports"] == ["127.0.0.1:8091:8091"]
+    for name in ("staging", "production"):
+        service = services[name]
+        assert service["image"] == "${RUDIX_DOCPROC_IMAGE:-registry.invalid/rudix/docproc:unset}"
+        assert service["healthcheck"]["test"] == [
+            "CMD",
+            "/usr/local/bin/rudix-docproc",
+            "healthcheck",
+        ]
+        env = service["environment"]
+        # Staging and production never fall back to the MinIO root user.
+        assert env["DOCPROC_S3_ACCESS_KEY"] == "${DOCPROC_S3_ACCESS_KEY:-}"
+        assert env["DOCPROC_S3_SECRET_KEY"] == "${DOCPROC_S3_SECRET_KEY:-}"
