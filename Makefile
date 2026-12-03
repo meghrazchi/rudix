@@ -6,7 +6,8 @@
 	frontend-dev frontend-build frontend-lint frontend-typecheck frontend-test frontend-e2e frontend-format check-frontend \
 	api-types api-types-check api-types-update \
 	check-all install-hooks \
-	eval-smoke eval-nightly
+	eval-smoke eval-nightly \
+	docproc-build docproc-test docproc-run up-docproc down-docproc
 
 COMPOSE := docker compose
 BACKEND_MAKE := $(MAKE) -C backend
@@ -62,6 +63,42 @@ logs-local-llm:
 
 pull-local-model:
 	$(COMPOSE) --profile ollama exec ollama ollama pull $${OLLAMA_MODEL:-llama3.2}
+
+## Rust document-processing service (docproc) — 1.5.0, R15-02
+# Built with the toolchain in services/docproc/rust-toolchain.toml. DOCPROC_JOBS limits
+# parallel compile jobs (default 4). docproc-run needs DOCPROC_SHARED_SECRET (32+ bytes) in
+# the environment and uses the local MinIO from `make dev` unless DOCPROC_S3_* are set.
+DOCPROC_DIR := services/docproc
+DOCPROC_JOBS ?= 4
+DOCPROC_CARGO := cd $(DOCPROC_DIR) && CARGO_BUILD_JOBS=$(DOCPROC_JOBS) cargo
+
+docproc-build:
+	$(DOCPROC_CARGO) build --release --locked -p docproc-api
+
+docproc-test:
+	$(DOCPROC_CARGO) fmt --all --check
+	$(DOCPROC_CARGO) clippy --workspace --all-targets --locked -- -D warnings
+	$(DOCPROC_CARGO) test --workspace --locked
+
+docproc-run:
+	@if [ -z "$${DOCPROC_SHARED_SECRET:-}" ]; then \
+		echo "docproc-run: set DOCPROC_SHARED_SECRET (32+ bytes, e.g. openssl rand -hex 32)"; \
+		exit 2; \
+	fi
+	DOCPROC_LOG_FORMAT=$${DOCPROC_LOG_FORMAT:-text} \
+	DOCPROC_BIND_ADDR=$${DOCPROC_BIND_ADDR:-127.0.0.1:8091} \
+	DOCPROC_METRICS_BIND_ADDR=$${DOCPROC_METRICS_BIND_ADDR:-127.0.0.1:9091} \
+	DOCPROC_S3_ENDPOINT=$${DOCPROC_S3_ENDPOINT:-http://localhost:9000} \
+	DOCPROC_S3_BUCKET=$${DOCPROC_S3_BUCKET:-documents} \
+	DOCPROC_S3_ACCESS_KEY=$${DOCPROC_S3_ACCESS_KEY:-minioadmin} \
+	DOCPROC_S3_SECRET_KEY=$${DOCPROC_S3_SECRET_KEY:-minioadmin} \
+	$(DOCPROC_CARGO) run --locked -p docproc-api
+
+up-docproc:
+	$(COMPOSE) --profile docproc up -d --build docproc
+
+down-docproc:
+	$(COMPOSE) --profile docproc stop docproc
 
 ## Enterprise Graph (Neo4j) — F279
 # Start the Neo4j container and enable graph support.

@@ -2,150 +2,23 @@
 //! health, readiness, metrics, and the serve loop.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::io::Write as _;
+mod common;
+
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
-use docproc_api::app::{metrics_router, router, AppState};
-use docproc_api::config::Config;
-use docproc_api::error::ApiError;
+use common::*;
+use docproc_api::app::metrics_router;
 use docproc_api::executor::{Executor, JobContext, JobFuture, NotImplementedExecutor};
-use docproc_api::{build_state, healthcheck, serve};
-use docproc_core::token::{sign, Claims};
-use docproc_core::{ErrorCode, Operation};
-use docproc_storage::{MemoryStore, ObjectStore};
-use docproc_telemetry::Metrics;
+use docproc_api::{healthcheck, serve};
+use docproc_core::token::sign;
+use docproc_core::Operation;
 use http_body_util::BodyExt;
-use serde_json::{json, Value};
+use serde_json::json;
 use tower::ServiceExt;
-
-const SECRET: &str = "0123456789abcdef0123456789abcdef";
-const PREVIOUS: &str = "ffffffffffffffffffffffffffffffffffff";
-const ORG: &str = "0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f";
-const OTHER_ORG: &str = "11111111-1111-4111-8111-111111111111";
-const DOC: &str = "5a1d9c3e-7b2f-4e6a-8c0d-1f3b5d7e9a2c";
-const NOW: u64 = 1_700_000_000;
-
-fn prefix(org: &str) -> String {
-    format!("uploads/{org}/user/{DOC}")
-}
-
-fn config(overrides: &[(&'static str, &str)]) -> Config {
-    let mut env: std::collections::HashMap<&'static str, String> = [
-        ("DOCPROC_SHARED_SECRET", SECRET),
-        ("DOCPROC_SHARED_SECRET_PREVIOUS", PREVIOUS),
-        ("DOCPROC_S3_ENDPOINT", "http://minio:9000"),
-        ("DOCPROC_S3_BUCKET", "documents"),
-        ("DOCPROC_S3_ACCESS_KEY", "docproc"),
-        ("DOCPROC_S3_SECRET_KEY", "docproc-secret-key"),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k, v.to_string()))
-    .collect();
-    for (name, value) in overrides {
-        env.insert(name, value.to_string());
-    }
-    Config::from_lookup(&|name: &str| env.get(name).cloned()).unwrap()
-}
-
-struct Harness {
-    state: AppState,
-    store: Arc<MemoryStore>,
-}
-
-fn harness(executor: Arc<dyn Executor>, overrides: &[(&'static str, &str)]) -> Harness {
-    let store = Arc::new(MemoryStore::new());
-    store.insert(&format!("{}.pdf", prefix(ORG)), b"%PDF-own");
-    store.insert(&format!("{}.pdf", prefix(OTHER_ORG)), b"%PDF-other-tenant");
-    let mut state = build_state(
-        &config(overrides),
-        store.clone() as Arc<dyn ObjectStore>,
-        executor,
-        Metrics::new("test").unwrap(),
-    );
-    state.clock = Arc::new(|| NOW);
-    Harness { state, store }
-}
-
-fn claims(op: Operation) -> Claims {
-    Claims {
-        op,
-        org: ORG.into(),
-        doc: DOC.into(),
-        prefix: prefix(ORG),
-        iat: NOW - 10,
-        exp: NOW + 110,
-        nonce: "abcdefghijklmnop".into(),
-    }
-}
-
-fn token(claims: &Claims) -> String {
-    sign(claims, SECRET.as_bytes()).unwrap()
-}
-
-fn body(org: &str) -> Value {
-    json!({
-        "request_id": "req-42",
-        "organization_id": org,
-        "document_id": DOC,
-        "object_key": format!("{}.pdf", prefix(org)),
-        "options": {"languages": ["en"]},
-    })
-}
-
-fn post(op: Operation, token: Option<&str>, body: &Value) -> Request<Body> {
-    let mut builder = Request::post(op.path()).header(header::CONTENT_TYPE, "application/json");
-    if let Some(token) = token {
-        builder = builder.header(header::AUTHORIZATION, format!("Bearer {token}"));
-    }
-    builder.body(Body::from(body.to_string())).unwrap()
-}
-
-async fn send(
-    state: &AppState,
-    request: Request<Body>,
-) -> (StatusCode, Value, axum::http::HeaderMap) {
-    let response = router(state.clone()).oneshot(request).await.unwrap();
-    let status = response.status();
-    let headers = response.headers().clone();
-    let bytes = response.into_body().collect().await.unwrap().to_bytes();
-    let value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    (status, value, headers)
-}
-
-fn error_code(value: &Value) -> &str {
-    value["error"]["code"].as_str().unwrap_or("")
-}
-
-/// Reads the requested object through the scoped store and echoes its size; with option
-/// `"probe"` it also tries to read the given key.
-#[derive(Debug)]
-struct ReadingExecutor;
-
-impl Executor for ReadingExecutor {
-    fn execute(&self, context: JobContext) -> JobFuture {
-        Box::pin(async move {
-            let own = context
-                .store
-                .get(&context.request.object_key)
-                .await
-                .map_err(|_| ApiError::new(ErrorCode::StorageUnavailable))?;
-            let probe = match context.request.options.get("probe").and_then(Value::as_str) {
-                Some(key) => Some(context.store.get(key).await.is_ok()),
-                None => None,
-            };
-            Ok(json!({
-                "bytes": own.len(),
-                "probe_read": probe,
-                "operation": context.operation.as_str(),
-                "max_pages": context.limits.max_pages,
-            }))
-        })
-    }
-}
 
 /// Waits until released, or forever.
 #[derive(Debug, Default)]
@@ -516,64 +389,6 @@ async fn health_ready_and_metrics() {
         .starts_with("text/plain"));
     let text = response.into_body().collect().await.unwrap().to_bytes();
     assert!(String::from_utf8_lossy(&text).contains("rudix_docproc_build_info{version=\"test\"} 1"));
-}
-
-#[derive(Clone, Default)]
-struct Captured(Arc<Mutex<Vec<u8>>>);
-
-impl std::io::Write for Captured {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().write(buf)
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
-    type Writer = Captured;
-    fn make_writer(&'a self) -> Self::Writer {
-        self.clone()
-    }
-}
-
-#[tokio::test(flavor = "current_thread")]
-async fn logs_carry_ids_but_never_tokens_secrets_keys_or_options() {
-    let captured = Captured::default();
-    let subscriber = tracing_subscriber::fmt()
-        .json()
-        .with_writer(captured.clone())
-        .with_max_level(tracing::Level::DEBUG)
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-    let h = harness(Arc::new(ReadingExecutor), &[]);
-    let auth = token(&claims(Operation::Ocr));
-    let mut request = body(OTHER_ORG);
-    request["options"] = json!({"note": "confidential-option-text"});
-    send(&h.state, post(Operation::Ocr, Some(&auth), &request)).await;
-    send(&h.state, post(Operation::Ocr, Some(&auth), &body(ORG))).await;
-    send(
-        &h.state,
-        post(Operation::Ocr, Some("v1.bad.token"), &body(ORG)),
-    )
-    .await;
-    let mut out = Vec::new();
-    out.write_all(&captured.0.lock().unwrap()).unwrap();
-    let logs = String::from_utf8(out).unwrap();
-    assert!(logs.contains("token scope refused"));
-    assert!(logs.contains(OTHER_ORG));
-    assert!(logs.contains("request finished"));
-    for secret in [
-        auth.as_str(),
-        SECRET,
-        "docproc-secret-key",
-        "confidential-option-text",
-        "uploads/",
-        "%PDF",
-        "v1.bad.token",
-    ] {
-        assert!(!logs.contains(secret), "log leaked {secret}");
-    }
 }
 
 #[tokio::test]
