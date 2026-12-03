@@ -23,8 +23,8 @@
 #   - docproc (1.5.0, R15-02): when COMPOSE_PROFILES includes `docproc`,
 #     DOCPROC_SHARED_SECRET (32+ characters), DOCPROC_S3_ACCESS_KEY, and
 #     DOCPROC_S3_SECRET_KEY are set, and the access key is not MINIO_ROOT_USER. R15-08: the
-#     docproc image (RUDIX_DOCPROC_IMAGE, from the env file or the process environment, where
-#     the release workflow puts the signed digest) is set and pinned like the other images.
+#     docproc image (RUDIX_DOCPROC_IMAGE, from the process environment, where the release
+#     workflow puts the signed digest and which wins over the env file, or the env file) is set and pinned like the other images.
 # Production: failures exit 1; image checks become warnings when
 # DEPLOY_ALLOW_UNPINNED_IMAGES=true. Staging: every finding is a warning.
 set -eu
@@ -123,9 +123,10 @@ fi
 
 for key in $image_keys; do
   image="$(env_value "$key")"
-  # The release workflow passes the signed docproc digest in the process environment.
-  if [ -z "$image" ] && [ "$key" = "RUDIX_DOCPROC_IMAGE" ]; then
-    image="${RUDIX_DOCPROC_IMAGE:-}"
+  # The release workflow passes the signed docproc digest in the process environment, and
+  # Terraform writes it after the env file, so it wins over an env-file value.
+  if [ "$key" = "RUDIX_DOCPROC_IMAGE" ] && [ -n "${RUDIX_DOCPROC_IMAGE:-}" ]; then
+    image="$RUDIX_DOCPROC_IMAGE"
   fi
   # Last path segment, so a registry port (host:5000/repo) is not read as a tag.
   last_segment="${image##*/}"

@@ -156,3 +156,13 @@ def test_image_is_not_required_when_the_profile_is_off() -> None:
     code, output = _check_env(_BASE)
     assert code == 0, output
     assert _IMAGE_KEY not in output
+
+
+def test_process_environment_image_wins_over_the_env_file() -> None:
+    stale = f"{_without_image(_COMPLETE)}\n{_IMAGE_KEY}=registry.invalid/rudix/docproc:latest"
+    code, output = _check_env(stale, **{_IMAGE_KEY: _DIGEST})
+    assert code == 0, output
+    assert f"{_IMAGE_KEY} uses :latest" not in output
+    code, output = _check_env(_COMPLETE, **{_IMAGE_KEY: "registry.invalid/rudix/docproc:latest"})
+    assert code == 1
+    assert f"{_IMAGE_KEY} uses :latest" in output

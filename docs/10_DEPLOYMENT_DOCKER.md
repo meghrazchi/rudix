@@ -725,7 +725,9 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   requires that image to be pinned (a tag other than `latest`, or a digest; from the env file
   or the workflow's environment) when the profile is on. `rollback.sh` restores the tag's
   docproc image when the release has one; roll every engine back to `python` before rolling
-  back to a release without it. The engine rollout order and gates are in
+  back to a release without it (the rollback then also removes `docproc` from
+  `COMPOSE_PROFILES` in the host `.env`; a registry error other than "not found" fails the
+  rollback before the host changes). The engine rollout order and gates are in
   [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
   Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See

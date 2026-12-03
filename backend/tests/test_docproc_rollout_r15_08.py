@@ -115,24 +115,33 @@ def _run(script: Path, env: dict[str, str], *args: str) -> subprocess.CompletedP
     )
 
 
-def _fake_docker(directory: Path, missing: str = "") -> Path:
-    """A `docker` that resolves every image to one digest, except refs containing `missing`."""
+def _fake_docker(directory: Path, missing: str = "", broken: str = "") -> Path:
+    """A `docker` that resolves every image to one digest.
+
+    Refs containing `missing` fail with a registry "not found"; refs containing `broken` fail
+    with an unrelated registry error.
+    """
     binary = directory / "docker"
     binary.write_text(
         "#!/bin/sh\n"
         'ref="$(eval echo \\"\\${$#}\\")"\n'
-        f'if [ -n "{missing}" ] && printf %s "$ref" | grep -q "{missing}"; then exit 1; fi\n'
+        f'if [ -n "{missing}" ] && printf %s "$ref" | grep -q "{missing}"; then\n'
+        '  echo "ERROR: $ref: not found" >&2; exit 1; fi\n'
+        f'if [ -n "{broken}" ] && printf %s "$ref" | grep -q "{broken}"; then\n'
+        '  echo "ERROR: toomanyrequests: rate limited" >&2; exit 1; fi\n'
         f"echo {_DIGEST}\n"
     )
     binary.chmod(binary.stat().st_mode | stat.S_IEXEC)
     return directory
 
 
-def _rollback(tmp_path: Path, missing: str = "") -> subprocess.CompletedProcess[str]:
+def _rollback(
+    tmp_path: Path, missing: str = "", broken: str = ""
+) -> subprocess.CompletedProcess[str]:
     return _run(
         _SCRIPTS / "rollback.sh",
         {
-            "PATH": f"{_fake_docker(tmp_path, missing)}:{os.environ.get('PATH', '')}",
+            "PATH": f"{_fake_docker(tmp_path, missing, broken)}:{os.environ.get('PATH', '')}",
             "DEPLOY_REGISTRY": "ghcr.io",
             "DEPLOY_IMAGE_NAMESPACE": "example/rudix",
             "ROLLBACK_COMMIT_SHA": "a" * 40,
@@ -169,3 +178,57 @@ def test_rollback_hands_the_docproc_image_to_the_remote_script() -> None:
     assert "RUDIX_DOCPROC_IMAGE=%s" in remote
     deploy = (_SCRIPTS / "deploy_compose_remote.sh").read_text()
     assert 'if [ -n "${DEPLOY_DOCPROC_IMAGE:-}" ]; then' in deploy
+
+
+def test_rollback_fails_loudly_when_the_docproc_lookup_errors(tmp_path: Path) -> None:
+    result = _rollback(tmp_path, broken="docproc")
+    assert result.returncode != 0
+    assert "Could not look up" in result.stderr
+    assert "rate limited" in result.stderr
+
+
+def _rewrite(tmp_path: Path, env: str, images: str) -> str:
+    if shutil.which("sh") is None or shutil.which("awk") is None:
+        pytest.skip("sh and awk are required")
+    env_file = tmp_path / ".env"
+    images_file = tmp_path / ".rollback-images.env"
+    env_file.write_text(env)
+    images_file.write_text(images)
+    subprocess.run(
+        ["sh", str(_SCRIPTS / "rollback_env_rewrite.sh"), str(env_file), str(images_file)],
+        check=True,
+        timeout=30,
+    )
+    return env_file.read_text()
+
+
+_IMAGES = "RUDIX_API_IMAGE=api@sha256:1\nRUDIX_WORKER_IMAGE=worker@sha256:2\n"
+
+
+def test_rewrite_drops_the_docproc_profile_without_a_docproc_image(tmp_path: Path) -> None:
+    env = "A=1\nRUDIX_DOCPROC_IMAGE=old\nRUDIX_API_IMAGE=old\nCOMPOSE_PROFILES=mcp,docproc\n"
+    out = _rewrite(tmp_path, env, _IMAGES)
+    assert "COMPOSE_PROFILES=mcp\n" in out
+    assert "RUDIX_DOCPROC_IMAGE" not in out
+    assert "RUDIX_API_IMAGE=api@sha256:1" in out
+    assert "A=1" in out
+
+
+def test_rewrite_handles_quotes_spaces_and_only_docproc(tmp_path: Path) -> None:
+    out = _rewrite(tmp_path, 'COMPOSE_PROFILES="docproc, pooler"\n', _IMAGES)
+    assert "COMPOSE_PROFILES=pooler\n" in out
+    out = _rewrite(tmp_path, "COMPOSE_PROFILES=docproc\n", _IMAGES)
+    assert "COMPOSE_PROFILES=\n" in out
+
+
+def test_rewrite_keeps_the_docproc_profile_with_a_docproc_image(tmp_path: Path) -> None:
+    images = _IMAGES + "RUDIX_DOCPROC_IMAGE=docproc@sha256:3\n"
+    out = _rewrite(tmp_path, "COMPOSE_PROFILES=mcp,docproc\n", images)
+    assert "COMPOSE_PROFILES=mcp,docproc\n" in out
+    assert "RUDIX_DOCPROC_IMAGE=docproc@sha256:3" in out
+
+
+def test_remote_script_uses_the_env_rewrite_helper() -> None:
+    remote = (_SCRIPTS / "rollback_compose_remote.sh").read_text()
+    assert "rollback_env_rewrite.sh" in remote
+    assert "sh ./.rollback-env-rewrite.sh .env .rollback-images.env" in remote

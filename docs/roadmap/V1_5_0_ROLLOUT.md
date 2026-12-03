@@ -32,6 +32,11 @@ Rollback of any step is setting the stage back to `python` (or `shadow`) and res
 
 ## 2. Gates
 
+Start every soak window after the engine switch (the restart time of the `ingest` pool): the
+fallback counter (`rudix_docproc_fallback_total`) carries increases from an earlier shadow
+period, and shadow-mode failures are not counted, so a window that spans a switch mixes the
+two modes.
+
 `scripts/docproc_rollout_gate.py` reads the counters over a soak window and the window before
 it, and exits `1` when any gate fails (`2` when it cannot read Prometheus):
 
@@ -145,8 +150,13 @@ promotes it with the other images:
   production, like the other image checks;
 - `deploy/scripts/rollback.sh` resolves `<base>/docproc:<tag>` when the tag has one and hands
   it to the remote script as `ROLLBACK_DOCPROC_IMAGE`. A release without a docproc image
-  leaves `RUDIX_DOCPROC_IMAGE` unset after the rollback, so set every engine to `python`
-  before rolling back to such a release.
+  leaves `RUDIX_DOCPROC_IMAGE` unset after the rollback and `rollback_env_rewrite.sh` removes
+  `docproc` from `COMPOSE_PROFILES` in the host `.env`, so compose does not try to pull the
+  unset image. Set every engine to `python` before rolling back to such a release. Only a
+  "tag not found" answer counts as "no docproc image"; any other registry, auth or network
+  error fails the rollback before the host is touched, so re-run it;
+- `check_deploy_env.sh` validates the process-environment `RUDIX_DOCPROC_IMAGE` (the release
+  digest, which Terraform writes after the env file) before an env-file value.
 
 ## 6. Results and open decisions
 
