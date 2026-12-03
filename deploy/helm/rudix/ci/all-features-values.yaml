@@ -267,3 +267,15 @@ docproc:
   env:
     DOCPROC_MAX_CONCURRENT_JOBS: "4"
     DOCPROC_REQUEST_TIMEOUT_MS: "120000"
+  networkPolicy:
+    egressRules:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: storage
+            podSelector:
+              matchLabels:
+                example.invalid/app: minio
+        ports:
+          - port: 9000
+            protocol: TCP

@@ -1,6 +1,9 @@
 {{- /*
 docproc (1.5.0, R15-02) is internal: only the worker pool pods reach its `http` port. When
 metrics are enabled, the monitoring namespace reaches its separate `metrics` port only.
+R15-07: with networkPolicy.egress.enabled, docproc may reach only DNS and object storage
+(networkPolicy.dataStores entries of kind: objects, plus docproc.networkPolicy.egressRules);
+the release-wide egress policy leaves it out.
 */ -}}
 {{- if and .Values.networkPolicy.enabled .Values.docproc.enabled }}
 {{- $workers := list -}}
@@ -57,5 +60,57 @@ spec:
       ports:
         - port: metrics
           protocol: TCP
+{{- end }}
+{{- if .Values.networkPolicy.egress.enabled }}
+{{- $stores := list -}}
+{{- range $store := .Values.networkPolicy.dataStores }}
+{{- if eq (toString ($store.kind | default "")) "objects" }}
+{{- $stores = append $stores $store -}}
+{{- end }}
+{{- end }}
+{{- $rules := .Values.docproc.networkPolicy.egressRules | default list -}}
+{{- if and (not $stores) (not $rules) }}
+{{- fail "rudix: docproc with networkPolicy.egress.enabled needs a networkPolicy.dataStores entry of kind objects or docproc.networkPolicy.egressRules (its object storage)" }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "rudix.c1.policyName" (dict "root" . "name" "docproc-egress") }}
+  labels:
+    {{- include "rudix.c1.policyLabels" (dict "root" .) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "rudix.selectorLabels" (dict "root" . "component" "docproc") | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.egress.dnsNamespaceSelector | nindent 14 }}
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    {{- range $store := $stores }}
+    {{- $namespace := $store.namespace | default $.Release.Namespace }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $store.podSelector | nindent 14 }}
+          {{- if ne $namespace $.Release.Namespace }}
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $namespace }}
+          {{- end }}
+      ports:
+        {{- toYaml $store.ports | nindent 8 }}
+    {{- end }}
+    {{- with $rules }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 {{- end }}
 {{- end }}

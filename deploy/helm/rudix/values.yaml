@@ -733,3 +733,10 @@ docproc:
   podAnnotations: {}
   nodeSelector: {}
   tolerations: []
+  networkPolicy:
+    # R15-07: with networkPolicy.egress.enabled, docproc does not get the release-wide
+    # egress (DNS, every release pod, egress.extraRules such as model providers). Its own
+    # policy allows DNS, networkPolicy.dataStores entries of kind: objects, and these raw
+    # egress rules (object storage outside the cluster or in another namespace), nothing
+    # else. The render fails when egress is restricted and neither names object storage.
+    egressRules: []

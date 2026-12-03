@@ -1,7 +1,8 @@
 {{- /*
 Optional egress restriction (networkPolicy.egress.enabled, off by default). Pods of the
 release may reach DNS, each other, and networkPolicy.egress.extraRules (data stores, object
-storage, model providers); everything else is denied by default-deny.yaml.
+storage, model providers); everything else is denied by default-deny.yaml. docproc (R15-07)
+is left out: its own policy in docproc.yaml allows DNS and object storage only.
 */ -}}
 {{- if and .Values.networkPolicy.enabled .Values.networkPolicy.egress.enabled -}}
 {{- $egress := .Values.networkPolicy.egress -}}
@@ -15,6 +16,13 @@ spec:
   podSelector:
     matchLabels:
       {{- include "rudix.c1.releaseSelector" . | nindent 6 }}
+    {{- if .Values.docproc.enabled }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values:
+          - docproc
+    {{- end }}
   policyTypes:
     - Egress
   egress:

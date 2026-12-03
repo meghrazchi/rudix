@@ -144,7 +144,13 @@ def test_egress_restriction_is_optional() -> None:
     policies = _policies(render_chart([CI_VALUES]))
     assert policies["rudix-default-deny"]["spec"]["policyTypes"] == ["Ingress", "Egress"]
     egress = policies["rudix-allow-egress"]["spec"]
-    assert egress["podSelector"] == {"matchLabels": RELEASE_SELECTOR}
+    # R15-07: docproc (on in the all-features values) has its own, narrower egress policy.
+    assert egress["podSelector"] == {
+        "matchLabels": RELEASE_SELECTOR,
+        "matchExpressions": [
+            {"key": "app.kubernetes.io/component", "operator": "NotIn", "values": ["docproc"]}
+        ],
+    }
     dns, internal, extra = egress["egress"]
     assert {p["port"] for p in dns["ports"]} == {53}
     assert dns["to"][0]["namespaceSelector"]["matchLabels"] == {

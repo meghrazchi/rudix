@@ -60,6 +60,7 @@ def test_all_features_renders_every_docproc_object() -> None:
     assert_common_invariants(objects)
     assert _docproc_objects(objects) == [
         "Deployment/rudix-docproc",
+        "NetworkPolicy/rudix-docproc-egress",
         "NetworkPolicy/rudix-docproc-from-workers",
         "NetworkPolicy/rudix-docproc-metrics-from-monitoring",
         "PodDisruptionBudget/rudix-docproc",
@@ -166,6 +167,82 @@ def test_docproc_reaches_only_object_storage_data_stores(tmp_path: Path) -> None
     policy = _named(without, "NetworkPolicy", "rudix-datastore-minio")
     assert policy is not None
     assert "docproc" not in str(policy)
+
+
+def test_docproc_egress_is_dns_and_object_storage_only_r15_07(tmp_path: Path) -> None:
+    override = tmp_path / "egress.yaml"
+    override.write_text(
+        "networkPolicy:\n"
+        "  egress:\n"
+        "    enabled: true\n"
+        "    extraRules:\n"
+        "      - to: [{ipBlock: {cidr: 203.0.113.0/24}}]\n"
+        "        ports: [{port: 443, protocol: TCP}]\n"
+        "  dataStores:\n"
+        "    - name: minio\n"
+        "      kind: objects\n"
+        "      namespace: storage\n"
+        "      podSelector: {app: minio}\n"
+        "      ports: [{port: 9000, protocol: TCP}]\n"
+        "    - name: minio-local\n"
+        "      kind: objects\n"
+        "      podSelector: {app: minio-local}\n"
+        "      ports: [{port: 9000, protocol: TCP}]\n"
+        "    - name: postgres\n"
+        "      kind: postgres\n"
+        "      podSelector: {app: postgres}\n"
+        "      ports: [{port: 5432, protocol: TCP}]\n"
+    )
+    objects = render_chart([str(override)], set_values=ENABLED)
+    policy = _named(objects, "NetworkPolicy", "rudix-docproc-egress")
+    assert policy is not None
+    spec = policy["spec"]
+    assert spec["policyTypes"] == ["Egress"]
+    assert spec["podSelector"]["matchLabels"]["app.kubernetes.io/component"] == "docproc"
+    dns, remote, local = spec["egress"]
+    assert {port["port"] for port in dns["ports"]} == {53}
+    assert remote["to"] == [
+        {
+            "podSelector": {"matchLabels": {"app": "minio"}},
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "storage"}},
+        }
+    ]
+    assert remote["ports"] == [{"port": 9000, "protocol": "TCP"}]
+    assert local["to"] == [{"podSelector": {"matchLabels": {"app": "minio-local"}}}]
+    # Neither postgres, nor the release pods, nor the model-provider rule.
+    assert "postgres" not in str(spec)
+    assert "203.0.113.0/24" not in str(spec)
+    release_wide = _named(objects, "NetworkPolicy", "rudix-allow-egress")
+    assert release_wide is not None
+    assert release_wide["spec"]["podSelector"]["matchExpressions"] == [
+        {"key": "app.kubernetes.io/component", "operator": "NotIn", "values": ["docproc"]}
+    ]
+    # Without docproc the release-wide policy selects every release pod, as before.
+    without = render_chart([str(override)])
+    assert _named(without, "NetworkPolicy", "rudix-docproc-egress") is None
+    release_wide = _named(without, "NetworkPolicy", "rudix-allow-egress")
+    assert release_wide is not None
+    assert "matchExpressions" not in release_wide["spec"]["podSelector"]
+
+
+def test_docproc_egress_rules_and_the_missing_storage_guard_r15_07() -> None:
+    restricted = {**ENABLED, "networkPolicy.egress.enabled": "true"}
+    message = render_failure(set_values=restricted)
+    assert "docproc with networkPolicy.egress.enabled needs a networkPolicy.dataStores" in message
+    objects = render_chart(
+        set_values={
+            **restricted,
+            "docproc.networkPolicy.egressRules[0].to[0].ipBlock.cidr": "198.51.100.10/32",
+            "docproc.networkPolicy.egressRules[0].ports[0].port": "443",
+        }
+    )
+    policy = _named(objects, "NetworkPolicy", "rudix-docproc-egress")
+    assert policy is not None
+    dns, storage = policy["spec"]["egress"]
+    assert dns["ports"][0]["port"] == 53
+    assert storage["to"] == [{"ipBlock": {"cidr": "198.51.100.10/32"}}]
+    # Egress not restricted: no docproc egress policy (default-deny has no Egress type).
+    assert _named(render_chart(set_values=ENABLED), "NetworkPolicy", "rudix-docproc-egress") is None
 
 
 def test_image_digest_and_values_files_render() -> None:
