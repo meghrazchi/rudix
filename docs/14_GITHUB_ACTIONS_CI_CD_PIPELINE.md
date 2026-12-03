@@ -394,6 +394,12 @@ set: the API has no question limit, so the `question_limit` input and `QUESTION_
 accepted but ignored (the runner prints a note in smoke mode). For a fast smoke, dispatch it
 with a small evaluation set. A `409` means a run of the same set is still queued or running.
 
+Agent full set (1.3.0, R13-08): when the optional secrets `AGENT_EVAL_SET_ID` (a published
+`agent_task` evaluation set) and `AGENT_QUALITY_GATE_ID` are both set, a second step runs the
+same runner against that set and gate, writing `artifacts/agent-eval-report.json` and
+`artifacts/agent-eval-junit.xml` (with `agent_metrics`). It runs even when the accuracy step
+failed, and is skipped when either secret is unset.
+
 ### `accuracy-smoke.yml`
 
 Deterministic accuracy smoke over pinned fixtures (R03-03). Runs on every pull request and on
@@ -402,7 +408,10 @@ when the PR touches `backend/app/domains/{chat,ai,rag_profiles,prompt_templates,
 quality_gates}/`, `backend/app/application/chat/`, `backend/app/interfaces/http/chat.py`,
 `backend/app/core/config.py`, `backend/app/core/settings/`, `ci/config/accuracy_eval_thresholds.yml`,
 `backend/tests/fixtures/accuracy_smoke/`, `backend/tests/test_accuracy_smoke.py`,
-`backend/tests/accuracy_smoke_support.py`, or the workflow itself (always `true` on `main`).
+`backend/tests/accuracy_smoke_support.py`, or the workflow itself (always `true` on `main`);
+1.3.0 (R13-08) adds `backend/app/domains/{agents,safety_evals}/`,
+`backend/app/application/agents/`, `backend/app/workers/evaluation/`,
+`backend/tests/fixtures/agent_eval_smoke/`, and `backend/tests/test_agent_eval_smoke.py`.
 
 Job `Accuracy smoke` runs `make -C backend install`, then
 `cd backend && .venv/bin/pytest -m accuracy_smoke --junitxml=...`. The suite drives the real
@@ -413,6 +422,11 @@ injection-not-followed against the `smoke` thresholds in
 `ci/config/accuracy_eval_thresholds.yml` with the F149 `evaluate_gate` function. It tests
 the pipeline, not model quality; the nightly live run covers the model. It needs no secrets
 and no services.
+
+The same marker runs the agent evaluation smoke (R13-08, `test_agent_eval_smoke.py`): the
+tasks in `backend/tests/fixtures/agent_eval_smoke/tasks.json` go through the evaluation
+worker and the real agent loop with a scripted model, the built-in agent safety cases run
+against the loop's guards, and `evaluate_gate` applies the `agent_smoke` thresholds.
 
 ### `openapi-contract.yml`
 

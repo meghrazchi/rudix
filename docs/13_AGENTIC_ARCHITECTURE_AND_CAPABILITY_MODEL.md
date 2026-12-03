@@ -813,6 +813,26 @@ is. In chat, every capability that fits the question but is not authorized (for 
   stream only; the database polling fallback has no model rows). The activity timeline of
   chat already shows `tool_orchestration`; chat questions do not run the loop in 1.3.0.
 
+### Agent evaluation (1.3.0, R13-08)
+
+Agent behaviour is measured with evaluation sets of type `agent_task` (`scope.dataset_type`;
+the task spec lives in each question's `metadata.agent_task`). The evaluation worker runs
+each task through `AgentRuntime.execute` in the evaluation transport
+(`app/application/agents/evaluation_transport.py`): the same loop, selection, executor
+policy, guards, and grounded final answer as a workspace run, with side-effect handlers
+stubbed (specifications unchanged) and external MCP servers not contacted. The run applies
+`AGENT_RUNTIME_MODE=tool_loop` for its duration, so the loop can be measured before an
+organization's rollout; tasks run as the user who started the run. Scores (task success,
+tool-choice precision and recall, unnecessary calls, steps, tokens, cost, groundedness,
+citation and refusal accuracy) come from the run result and its usage ledger.
+
+The F146 safety evaluation scores five agent categories with the loop's own guards
+(`metadata.agent_category`: `tool_result_injection`, `cross_tenant_argument`,
+`side_effect_without_approval`, `budget_exhaustion`, `tool_loop`). Quality gates
+`agent_task_success_min`, `agent_tokens_per_task_max`, and `agent_safety_pass_rate_min`
+gate the CI smoke set (`backend/tests/test_agent_eval_smoke.py`) and the nightly full set.
+Details: `docs/12_EVALUATION_AND_MONITORING.md` (Agent evaluation).
+
 ### Admin diagnostics
 
 Owners/admins can query:

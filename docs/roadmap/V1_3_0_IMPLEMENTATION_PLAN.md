@@ -209,6 +209,21 @@ R13-09 → R13-10.
   side-effect without approval, budget exhaustion, tool loop.
 - Quality gates (F149): `agent_task_success_min`, `agent_tokens_per_task_max`,
   `agent_safety_pass_rate_min`; CI smoke set plus nightly full set.
+- As implemented: the dataset type is `scope.dataset_type` `agent_task` on an evaluation
+  set and the task spec is `metadata.agent_task` on each question (validated on the API, no
+  schema change). The runner uses the existing worker (`run.py` takes the agent path) and a
+  new evaluation transport (`app/application/agents/evaluation_transport.py`); it forces
+  `AGENT_RUNTIME_MODE=tool_loop` for the run and needs a user principal (agent runs are
+  stored per user), so service-account runs of agent sets fail. Groundedness is the share of
+  answered tasks with at least one citation (the loop already rejects citations outside the
+  run's evidence); no LLM judge scores agent tasks. The safety categories are F146 cases
+  with `metadata.agent_category` (no new violation type, no migration), scored by the real
+  guards. The CI smoke set runs in `accuracy-smoke.yml` (marker `accuracy_smoke`) with a
+  scripted model; the nightly full set runs in `accuracy-eval.yml` when
+  `AGENT_EVAL_SET_ID` and `AGENT_QUALITY_GATE_ID` are set. The agent safety gate reads the
+  gate run's safety run, which the nightly runner does not start, so it is enforced by the
+  smoke set (safety scoring needs no model). The quality gate UI does not list the new
+  thresholds yet (API and CI only; R13-09).
 
 ### R13-09 — Frontend
 
