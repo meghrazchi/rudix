@@ -720,18 +720,26 @@ Key properties:
   profile, else `RERANK_DEFAULT_ADAPTER`, selects one of:
   - `llm_listwise` (default): the chat-model listwise reranker, on the `utility` profile
     (R12-02). `RERANK_LLM_EARLY_EXIT_SCORE_GAP` (0 = off) skips its LLM calls when the top
-    two vector scores are at least that far apart (`skipped_reason=score_gap`).
+    two retrieval scores are at least that far apart (`skipped_reason=score_gap`). The gap
+    is measured on the score scale retrieval produced: cosine similarity for vector search,
+    but much smaller reciprocal-rank-fusion values under hybrid retrieval, so tune it for
+    the retrieval method in use.
   - `api`: a hosted rerank endpoint with a Cohere-style body (`RERANK_API_URL`,
     `RERANK_API_MODEL`, `RERANK_API_KEY`, or the organization's own `rerank` key).
   - `local`: a self-hosted cross-encoder (`RERANK_LOCAL_URL`, TEI or OpenAI-compatible
     style via `RERANK_LOCAL_API_STYLE`).
   The `api` adapter counts as a cloud provider: an organization in local-only mode or with an
   allow list that does not name `rerank` (or `local` for the self-hosted adapter) stays on
-  `llm_listwise`. Agent retrieval tools and the evaluation worker keep `llm_listwise` (they
+  `llm_listwise`, and the admin effective-profiles view shows `llm_listwise` for it too.
+  The governance read is cached under the organization's scope (namespace
+  `provider_policy`, TTL `CACHE_TTL_POLICIES_SECONDS`, invalidated by governance writes).
+  A successful call with the organization's own `rerank` key updates the key's
+  `last_used_at` (at most hourly). Agent retrieval tools and the evaluation worker keep `llm_listwise` (they
   resolve no rerank profile yet).
 - Dedicated adapter scores are cached per candidate in Redis (organization scope and cache
-  version, namespace `rerank_score`, key `sha256(adapter | model | sha256(query) | chunk id |
-  sha256(chunk text))`, TTL `RERANK_SCORE_CACHE_TTL_SECONDS`, switch
+  version, namespace `rerank_score`, key `sha256(adapter | model | sha256(endpoint) | sha256(query) |
+  chunk id | sha256(chunk text))`; the endpoint keeps the platform URL and an organization
+  key's own URL from sharing scores, TTL `RERANK_SCORE_CACHE_TTL_SECONDS`, switch
   `RERANK_SCORE_CACHE_ENABLED`). A changed chunk has a new hash, so no explicit
   invalidation is needed; only uncached candidates are sent to the endpoint.
 - Retrieval diagnostics store original rank, rerank score/rank, final rank, and
