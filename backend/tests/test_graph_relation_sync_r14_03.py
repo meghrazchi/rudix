@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from graph_relation_fakes import FakeGraph
+from graph_vector_fakes import quiet_similarity
 from ingestion_chain_support import (
     ALL_STAGES,
     ChainHarness,
@@ -55,6 +56,7 @@ def graph(monkeypatch: pytest.MonkeyPatch) -> FakeGraph:
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
+    quiet_similarity(monkeypatch)
     return fake
 
 

@@ -115,6 +115,28 @@ class GraphSettings(BaseModel):
     graph_reference_utility_resolution: bool = False
     graph_reference_utility_max_calls: int = Field(default=5, ge=1, le=50)
     graph_reference_utility_timeout_seconds: float = Field(default=20.0, ge=1.0, le=120.0)
+    # Similarity relations (R14-06). One mean vector per document is stored in the Qdrant
+    # collection ``GRAPH_DOCUMENT_VECTORS_COLLECTION`` (suffixed with the vector size when it
+    # differs from QDRANT_VECTOR_SIZE); every search carries the organization filter.
+    graph_similarity_enabled: bool = True
+    graph_document_vectors_collection: str = Field(
+        default="document_vectors", min_length=2, max_length=100, pattern=r"^[A-Za-z0-9_\-]+$"
+    )
+    graph_similar_top_k: int = Field(default=5, ge=1, le=50)
+    graph_similar_min_score: float = Field(default=0.8, ge=0.0, le=1.0)
+    # Neighbours searched = top_k x factor; those past top_k are kept only when the document
+    # is in their own top_k, so the symmetric edge set does not flip between two syncs.
+    graph_similar_candidate_factor: int = Field(default=3, ge=1, le=10)
+    # Chunk vectors averaged per document (a longer document uses its first chunks).
+    graph_similar_max_chunks: int = Field(default=500, ge=1, le=5000)
+    # SHARES_ENTITY: distinct entities two documents must share, and the cap per document.
+    graph_shares_entity_min_entities: int = Field(default=3, ge=1, le=1000)
+    graph_shares_entity_max_per_document: int = Field(default=25, ge=1, le=500)
+    # Entities listed on the relation (``top_entity_ids``).
+    graph_shares_entity_top_entities: int = Field(default=5, ge=1, le=25)
+    # Repair task: documents whose last relation sync failed are re-queued.
+    graph_similarity_repair_interval_seconds: int = Field(default=3600, ge=300, le=604_800)
+    graph_similarity_repair_batch_size: int = Field(default=50, ge=1, le=1000)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.

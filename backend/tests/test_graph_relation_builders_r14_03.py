@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from graph_vector_fakes import quiet_similarity
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -97,7 +98,7 @@ def _keys(rows: Any) -> set[tuple[str, str, str]]:
 def test_factory_wires_every_builder_with_distinct_types() -> None:
     builders = metadata_relation_builders()
     owned = [t for b in builders for t in b.relation_types]
-    assert len(owned) == len(set(owned)) == 10
+    assert len(owned) == len(set(owned)) == 12
     assert metadata_relation_service().relation_types == tuple(
         t for t in DocumentRelationType if t in owned
     )
@@ -428,7 +429,10 @@ async def test_co_citations_count_answers_and_respect_minimum(
     assert {i for r in rows for i in (r.from_id, r.to_id)} == {str(a.id), str(b.id), str(c.id)}
 
 
-async def test_builders_never_return_rows_of_another_organization(world: World) -> None:
+async def test_builders_never_return_rows_of_another_organization(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    quiet_similarity(monkeypatch)
     a = await world.doc(0, checksum="same", filename="x.txt")
     b = await world.doc(1, checksum="same", filename="x.txt")
     for builder in metadata_relation_builders():

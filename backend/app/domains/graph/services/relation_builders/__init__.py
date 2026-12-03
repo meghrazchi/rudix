@@ -14,6 +14,8 @@ from app.domains.graph.services.relation_builders.duplicates import DuplicatesBu
 from app.domains.graph.services.relation_builders.folders import FoldersBuilder
 from app.domains.graph.services.relation_builders.near_duplicates import NearDuplicatesBuilder
 from app.domains.graph.services.relation_builders.references import ReferencesBuilder
+from app.domains.graph.services.relation_builders.shares_entity import SharesEntityBuilder
+from app.domains.graph.services.relation_builders.similar import SimilarBuilder
 from app.domains.graph.services.relation_builders.topics import TopicsBuilder
 from app.domains.graph.services.relation_builders.versions import VersionsBuilder
 
@@ -29,6 +31,8 @@ def metadata_relation_builders() -> tuple[RelationBuilder, ...]:
         NearDuplicatesBuilder(),
         CoCitationsBuilder(),
         ReferencesBuilder(),
+        SimilarBuilder(),
+        SharesEntityBuilder(),
     )
 
 
@@ -44,6 +48,8 @@ __all__ = [
     "FoldersBuilder",
     "NearDuplicatesBuilder",
     "ReferencesBuilder",
+    "SharesEntityBuilder",
+    "SimilarBuilder",
     "TopicsBuilder",
     "VersionsBuilder",
     "metadata_relation_builders",
