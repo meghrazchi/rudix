@@ -8,7 +8,8 @@ sha256(query) | chunk id | sha256(chunk text))``. The endpoint keeps a switch be
 platform URL and the organization key's own URL from reusing the other endpoint's scores. A
 changed chunk has a new hash, so no explicit invalidation is needed; the TTL is
 ``RERANK_SCORE_CACHE_TTL_SECONDS``. Only missing candidates go to the provider. A successful
-call with an organization key records the key's use (``last_used_at``).
+call with an organization key that returns one score per candidate records the key's use
+(``last_used_at``).
 
 Any failure returns ``scores=None`` with a safe reason (an exception class name or a fixed
 code); the caller then keeps the vector order, as for the listwise reranker. Neither the
@@ -190,11 +191,12 @@ async def score_with_dedicated_reranker(
         reason = "timeout" if isinstance(exc, TimeoutError) else type(exc).__name__
         return _failure(reason, route, cache_hits=hits, called_provider=True)
     _trace(route, organization_id, started, tokens=response.prompt_tokens)
-    await report_success(organization_id, route)
     if len(response.scores) != len(missing):
         return _failure(
             "InvalidProviderResponseError", route, cache_hits=hits, called_provider=True
         )
+    # Only an accepted response counts as a use of the organization key.
+    await report_success(organization_id, route)
 
     fresh = {key: score for (key, _), score in zip(missing, response.scores, strict=True)}
     scores.update(fresh)
