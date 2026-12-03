@@ -4,9 +4,11 @@
 
 use std::fmt;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
 
+use docproc_core::ocr::options::parse_installed_languages;
 use docproc_core::token::MIN_SECRET_LENGTH;
 use docproc_core::Limits;
 use docproc_storage::S3Config;
@@ -22,6 +24,32 @@ pub enum ConfigError {
     /// A variable does not parse or is out of range.
     #[error("{0} is invalid")]
     Invalid(&'static str),
+}
+
+/// Tesseract languages the image installs (`DOCPROC_OCR_LANGUAGES` default): the F232
+/// mapping (`eng`, `deu`, `spa`, `fra`) plus the worker image's `ara` and `fas`.
+pub const DEFAULT_OCR_LANGUAGES: &str = "eng,deu,spa,fra,ara,fas";
+
+/// Most OCR recognition threads accepted.
+pub const MAX_OCR_THREADS: usize = 256;
+
+/// OCR settings (R15-04).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OcrConfig {
+    /// `DOCPROC_PDFIUM_LIBRARY`: the PDFium shared library. Unset: OCR is off and `/v1/ocr`
+    /// answers `not_implemented` (the backend falls back to Python).
+    pub pdfium_library: Option<PathBuf>,
+    /// `DOCPROC_TESSDATA_PREFIX`: traineddata directory; unset uses Tesseract's default.
+    pub tessdata_prefix: Option<String>,
+    /// `DOCPROC_OCR_LANGUAGES`: comma-separated Tesseract codes a request may use.
+    pub languages: Vec<String>,
+    /// `DOCPROC_OCR_THREADS`: recognition pool size; default the CPUs available to the
+    /// process (the container's CPU quota on Linux).
+    pub threads: usize,
+}
+
+fn default_threads() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from)
 }
 
 /// Everything the service reads at start.
@@ -47,6 +75,8 @@ pub struct Config {
     pub s3: S3Config,
     /// `DOCPROC_READY_TIMEOUT_MS`: budget of the `/ready` storage check (default 2000).
     pub ready_timeout: Duration,
+    /// OCR (`DOCPROC_PDFIUM_LIBRARY`, `DOCPROC_OCR_*`, `DOCPROC_TESSDATA_PREFIX`).
+    pub ocr: OcrConfig,
 }
 
 impl fmt::Debug for Config {
@@ -62,6 +92,7 @@ impl fmt::Debug for Config {
             .field("limits", &self.limits)
             .field("s3", &self.s3)
             .field("ready_timeout", &self.ready_timeout)
+            .field("ocr", &self.ocr)
             .finish()
     }
 }
@@ -171,6 +202,19 @@ impl Config {
         if ready_timeout_ms == 0 {
             return Err(ConfigError::Invalid("DOCPROC_READY_TIMEOUT_MS"));
         }
+        let ocr_languages = env
+            .raw("DOCPROC_OCR_LANGUAGES")
+            .unwrap_or_else(|| DEFAULT_OCR_LANGUAGES.to_string());
+        let ocr = OcrConfig {
+            pdfium_library: env.raw("DOCPROC_PDFIUM_LIBRARY").map(PathBuf::from),
+            tessdata_prefix: env.raw("DOCPROC_TESSDATA_PREFIX"),
+            languages: parse_installed_languages(&ocr_languages)
+                .ok_or(ConfigError::Invalid("DOCPROC_OCR_LANGUAGES"))?,
+            threads: env.parsed("DOCPROC_OCR_THREADS", default_threads())?,
+        };
+        if ocr.threads == 0 || ocr.threads > MAX_OCR_THREADS {
+            return Err(ConfigError::Invalid("DOCPROC_OCR_THREADS"));
+        }
         let endpoint = env.required("DOCPROC_S3_ENDPOINT")?;
         if !(endpoint.starts_with("http://") || endpoint.starts_with("https://")) {
             return Err(ConfigError::Invalid("DOCPROC_S3_ENDPOINT"));
@@ -201,6 +245,7 @@ impl Config {
                 request_timeout: Duration::from_millis(s3_timeout_ms),
             },
             ready_timeout: Duration::from_millis(ready_timeout_ms),
+            ocr,
         })
     }
 }
@@ -249,6 +294,14 @@ mod tests {
         assert!(config.s3.path_style);
         assert_eq!(config.s3.request_timeout, Duration::from_secs(10));
         assert_eq!(config.ready_timeout, Duration::from_secs(2));
+        assert_eq!(config.ocr.pdfium_library, None);
+        assert_eq!(config.ocr.tessdata_prefix, None);
+        assert_eq!(
+            config.ocr.languages,
+            vec!["eng", "deu", "spa", "fra", "ara", "fas"]
+        );
+        assert_eq!(config.ocr.threads, default_threads());
+        assert!(config.ocr.threads >= 1);
     }
 
     #[test]
@@ -261,6 +314,13 @@ mod tests {
         env.insert("DOCPROC_MAX_CONCURRENT_JOBS", " 4 ".into());
         env.insert("DOCPROC_S3_PATH_STYLE", "off".into());
         env.insert("DOCPROC_S3_REGION", "eu-central-1".into());
+        env.insert(
+            "DOCPROC_PDFIUM_LIBRARY",
+            "/opt/pdfium/lib/libpdfium.so".into(),
+        );
+        env.insert("DOCPROC_TESSDATA_PREFIX", "/usr/share/tessdata".into());
+        env.insert("DOCPROC_OCR_LANGUAGES", "eng, deu".into());
+        env.insert("DOCPROC_OCR_THREADS", "3".into());
         let Ok(config) = load(&env) else {
             unreachable!("overrides refused");
         };
@@ -271,6 +331,16 @@ mod tests {
         assert_eq!(config.limits.max_concurrent_jobs, 4);
         assert!(!config.s3.path_style);
         assert_eq!(config.s3.region, "eu-central-1");
+        assert_eq!(
+            config.ocr.pdfium_library,
+            Some(PathBuf::from("/opt/pdfium/lib/libpdfium.so"))
+        );
+        assert_eq!(
+            config.ocr.tessdata_prefix.as_deref(),
+            Some("/usr/share/tessdata")
+        );
+        assert_eq!(config.ocr.languages, vec!["eng", "deu"]);
+        assert_eq!(config.ocr.threads, 3);
         assert!(with("DOCPROC_S3_PATH_STYLE", "YES").is_ok_and(|c| c.s3.path_style));
     }
 
@@ -308,6 +378,12 @@ mod tests {
             ("DOCPROC_READY_TIMEOUT_MS", "0"),
             ("DOCPROC_S3_ENDPOINT", "minio:9000"),
             ("DOCPROC_S3_PATH_STYLE", "maybe"),
+            ("DOCPROC_MAX_PAGE_PIXELS", "2147483648"),
+            ("DOCPROC_OCR_LANGUAGES", "eng,EN"),
+            ("DOCPROC_OCR_LANGUAGES", " , "),
+            ("DOCPROC_OCR_THREADS", "0"),
+            ("DOCPROC_OCR_THREADS", "257"),
+            ("DOCPROC_OCR_THREADS", "many"),
         ];
         for (name, value) in cases {
             let error = with(name, value).err();

@@ -8,7 +8,8 @@ use thiserror::Error;
 /// Enforced by the API layer in R15-02: `max_request_bytes`, `max_concurrent_jobs`,
 /// `max_queued_jobs`, `request_timeout_ms`, and (through the scoped store) `max_file_bytes`.
 /// The page, pixel, decompression, and memory limits are handed to every operation in its
-/// job context and enforced by the operation (R15-04 onward).
+/// job context and enforced by the operation (R15-04 onward: OCR enforces pages, page
+/// pixels, memory through the rendered pages in flight, and the per-page budget).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// Largest JSON request body, bytes.
@@ -53,6 +54,9 @@ impl Default for Limits {
     }
 }
 
+/// The highest `max_page_pixels` accepted: a page buffer Tesseract can address with a C `int`.
+pub const MAX_PAGE_PIXELS_CEILING: u64 = i32::MAX as u64;
+
 /// A limit that is zero or inconsistent. Carries the setting name, never a secret.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 #[error("invalid limit {0}")]
@@ -87,6 +91,10 @@ impl Limits {
         }
         if self.max_decompressed_bytes < self.max_file_bytes {
             return Err(LimitError("DOCPROC_MAX_DECOMPRESSED_BYTES"));
+        }
+        // Tesseract takes the page size as C `int`s (R15-04).
+        if self.max_page_pixels > MAX_PAGE_PIXELS_CEILING {
+            return Err(LimitError("DOCPROC_MAX_PAGE_PIXELS"));
         }
         Ok(())
     }
@@ -162,6 +170,14 @@ mod tests {
         assert_eq!(
             small_decompressed.validate(),
             Err(LimitError("DOCPROC_MAX_DECOMPRESSED_BYTES"))
+        );
+        let huge_pages = Limits {
+            max_page_pixels: MAX_PAGE_PIXELS_CEILING + 1,
+            ..Limits::default()
+        };
+        assert_eq!(
+            huge_pages.validate(),
+            Err(LimitError("DOCPROC_MAX_PAGE_PIXELS"))
         );
         assert_eq!(
             LimitError("DOCPROC_MAX_PAGES").to_string(),

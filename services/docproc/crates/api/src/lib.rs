@@ -1,26 +1,98 @@
 //! HTTP API of rudix-docproc (R15-02): routing, token authentication, tenant scoping,
-//! limits, health, readiness, and metrics. Operations plug in through [`executor::Executor`].
+//! limits, health, readiness, and metrics. Operations plug in through [`executor::Executor`]
+//! (OCR from R15-04, [`ocr`]).
 
 pub mod app;
 pub mod config;
 pub mod error;
 pub mod executor;
 pub mod limiter;
+pub mod ocr;
 
 use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use docproc_ocr::{OcrEngine, PdfiumRasterizer, Rasterizer, Recognizer, TesseractRecognizer};
 use docproc_storage::{ObjectStore, S3Store};
 use docproc_telemetry::{init_tracing, Metrics};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::app::{metrics_router, router, system_clock, AppState};
-use crate::config::Config;
-use crate::executor::{Executor, NotImplementedExecutor};
+use crate::config::{Config, OcrConfig};
+use crate::executor::{Executor, ServiceExecutor};
 use crate::limiter::JobLimiter;
+use crate::ocr::OcrOperation;
+
+/// The configured languages Tesseract can start with, in configured order.
+pub fn available_languages(configured: &[String], starts: impl Fn(&str) -> bool) -> Vec<String> {
+    configured
+        .iter()
+        .filter(|code| starts(code))
+        .cloned()
+        .collect()
+}
+
+/// The OCR operation from a rasterizer and a recognizer: `None` (OCR off, logged) when no
+/// configured language is installed or the pool cannot start.
+pub fn ocr_operation(
+    config: &OcrConfig,
+    rasterizer: Arc<dyn Rasterizer>,
+    recognizer: Arc<dyn Recognizer>,
+    starts: impl Fn(&str) -> bool,
+    metrics: Metrics,
+) -> Option<Arc<OcrOperation>> {
+    let languages = available_languages(&config.languages, starts);
+    let missing: Vec<&str> = config
+        .languages
+        .iter()
+        .filter(|code| !languages.contains(code))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        // Language codes are configuration, not secrets.
+        tracing::warn!(missing = ?missing, "ocr traineddata missing; requests naming it are refused");
+    }
+    if languages.is_empty() {
+        tracing::warn!("ocr disabled: no configured Tesseract language is installed");
+        return None;
+    }
+    let Ok(engine) = OcrEngine::new(rasterizer, recognizer, config.threads) else {
+        tracing::warn!("ocr disabled: the recognition pool did not start");
+        return None;
+    };
+    tracing::info!(threads = config.threads, languages = ?languages, "ocr enabled");
+    Some(Arc::new(OcrOperation::new(
+        Arc::new(engine),
+        languages,
+        metrics,
+    )))
+}
+
+/// The OCR operation from the settings: binds PDFium and checks the traineddata. `None`
+/// (OCR off, `/v1/ocr` answers `not_implemented`) when PDFium is not configured or does not
+/// load; the message never carries the library path.
+pub fn build_ocr(config: &OcrConfig, metrics: Metrics) -> Option<Arc<OcrOperation>> {
+    let Some(library) = &config.pdfium_library else {
+        tracing::warn!("ocr disabled: DOCPROC_PDFIUM_LIBRARY is not set");
+        return None;
+    };
+    let Ok(rasterizer) = PdfiumRasterizer::bind(library) else {
+        tracing::warn!("ocr disabled: the PDFium library cannot be loaded");
+        return None;
+    };
+    let recognizer = TesseractRecognizer::new(config.tessdata_prefix.clone());
+    let probe = recognizer.clone();
+    ocr_operation(
+        config,
+        Arc::new(rasterizer),
+        Arc::new(recognizer),
+        move |code| probe.check(code),
+        metrics,
+    )
+}
 
 /// Builds the state from settings, a store, and an executor.
 pub fn build_state(
@@ -124,12 +196,8 @@ pub async fn run_from_env() -> Result<(), String> {
     init_tracing(config.log_format, &config.log_level);
     let metrics = Metrics::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let store = S3Store::new(&config.s3).map_err(|error| error.to_string())?;
-    let state = build_state(
-        &config,
-        Arc::new(store),
-        Arc::new(NotImplementedExecutor),
-        metrics,
-    );
+    let executor = ServiceExecutor::new(build_ocr(&config.ocr, metrics.clone()));
+    let state = build_state(&config, Arc::new(store), Arc::new(executor), metrics);
     let api = TcpListener::bind(config.bind_addr)
         .await
         .map_err(|_| "cannot bind DOCPROC_BIND_ADDR".to_string())?;

@@ -5,8 +5,8 @@
 //! fixed reason labels).
 
 use prometheus::{
-    Encoder, HistogramOpts, HistogramVec, IntCounterVec, IntGauge, IntGaugeVec, Opts, Registry,
-    TextEncoder,
+    Encoder, Histogram, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge,
+    IntGaugeVec, Opts, Registry, TextEncoder,
 };
 use thiserror::Error;
 use tracing_subscriber::EnvFilter;
@@ -70,6 +70,12 @@ pub struct Metrics {
     pub rejections: IntCounterVec,
     /// Constant 1, labelled with the build version.
     pub build_info: IntGaugeVec,
+    /// OCR pages by outcome: `completed` or the page warning code (R15-04).
+    pub ocr_pages: IntCounterVec,
+    /// Rendering plus recognition time of one OCR page, seconds.
+    pub ocr_page_duration: Histogram,
+    /// OCR requests answered from a stored result of the same request (retries).
+    pub ocr_reused: IntCounter,
 }
 
 impl Metrics {
@@ -106,12 +112,30 @@ impl Metrics {
             Opts::new("rudix_docproc_build_info", "Build information"),
             &["version"],
         )?;
+        let ocr_pages = IntCounterVec::new(
+            Opts::new("rudix_docproc_ocr_pages_total", "OCR pages by outcome"),
+            &["outcome"],
+        )?;
+        let ocr_page_duration = Histogram::with_opts(
+            HistogramOpts::new(
+                "rudix_docproc_ocr_page_duration_seconds",
+                "Rendering plus recognition time of one OCR page",
+            )
+            .buckets(vec![0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0]),
+        )?;
+        let ocr_reused = IntCounter::new(
+            "rudix_docproc_ocr_reused_total",
+            "OCR requests answered from a stored result",
+        )?;
         registry.register(Box::new(requests.clone()))?;
         registry.register(Box::new(duration.clone()))?;
         registry.register(Box::new(jobs_in_flight.clone()))?;
         registry.register(Box::new(jobs_queued.clone()))?;
         registry.register(Box::new(rejections.clone()))?;
         registry.register(Box::new(build_info.clone()))?;
+        registry.register(Box::new(ocr_pages.clone()))?;
+        registry.register(Box::new(ocr_page_duration.clone()))?;
+        registry.register(Box::new(ocr_reused.clone()))?;
         build_info.with_label_values(&[version]).set(1);
         Ok(Metrics {
             registry,
@@ -121,6 +145,9 @@ impl Metrics {
             jobs_queued,
             rejections,
             build_info,
+            ocr_pages,
+            ocr_page_duration,
+            ocr_reused,
         })
     }
 
@@ -161,6 +188,9 @@ mod tests {
         metrics.jobs_in_flight.set(1);
         metrics.jobs_queued.set(2);
         metrics.rejections.with_label_values(&["busy"]).inc();
+        metrics.ocr_pages.with_label_values(&["completed"]).inc();
+        metrics.ocr_page_duration.observe(0.3);
+        metrics.ocr_reused.inc();
         let text = metrics.render().unwrap_or_default();
         for needle in [
             "rudix_docproc_requests_total{operation=\"ocr\",outcome=\"ok\"} 1",
@@ -169,6 +199,9 @@ mod tests {
             "rudix_docproc_jobs_queued 2",
             "rudix_docproc_rejections_total{reason=\"busy\"} 1",
             "rudix_docproc_build_info{version=\"0.1.0\"} 1",
+            "rudix_docproc_ocr_pages_total{outcome=\"completed\"} 1",
+            "rudix_docproc_ocr_page_duration_seconds_count 1",
+            "rudix_docproc_ocr_reused_total 1",
         ] {
             assert!(text.contains(needle), "{needle}");
         }

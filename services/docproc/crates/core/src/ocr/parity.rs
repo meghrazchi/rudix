@@ -83,7 +83,7 @@ mod tests {
         assert_eq!(edit_distance(&chars("kitten"), &chars("sitting")), 3);
         assert_eq!(edit_distance(&chars(""), &chars("abc")), 3);
         assert_eq!(edit_distance(&chars("abc"), &chars("")), 3);
-        assert_eq!(edit_distance(&chars("Grüße"), &chars("Grusse")), 2);
+        assert_eq!(edit_distance(&chars("Grüße"), &chars("Grusse")), 3);
     }
 
     #[test]
