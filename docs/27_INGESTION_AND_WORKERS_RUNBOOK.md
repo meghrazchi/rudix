@@ -269,7 +269,17 @@ OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
   back (`rejected`). Without PDFium the service answers `501` for OCR (`not_implemented`).
 - Results stay under `<document prefix>/docproc/`, so deleting the document removes them
   with its other objects. A retry with the same source and options gets the stored result
-  back (`rudix_docproc_ocr_reused_total`) instead of running OCR again.
+  back (`rudix_docproc_ocr_reused_total`) instead of running OCR again, unless a page of it
+  failed for a transient reason (`page_timeout`, `recognize_failed`, `cancelled`): then
+  OCR runs again.
+- Unlike the Python path, which ignores `OCR_PAGE_TIMEOUT_SECONDS`, the service fails a
+  page over its budget (`page_timeout`, no text). The budget counts rendering and
+  recognition only, not the wait for a pool thread, so load alone does not drop text; a
+  rising `rudix_docproc_ocr_pages_total{outcome="page_timeout"}` share means slow pages, not
+  contention.
+- A request that times out stops further pages, but its pages already in flight run to the
+  end and keep the job slot (`DOCPROC_MAX_CONCURRENT_JOBS`) until they finish, so abandoned
+  jobs stay within the memory budget.
 - Parity and throughput: [roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md).
 
 ## Failure Modes and Recovery

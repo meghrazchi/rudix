@@ -94,6 +94,19 @@ included.
 - `OMP_THREAD_LIMIT=1` in the image: Debian's Tesseract uses OpenMP; with the service
   parallelizing across pages, OpenMP threads per page would oversubscribe the CPUs.
 
+## Behaviour differences from the Python path
+
+- Per-page budget: `run_ocr` accepts `page_timeout_seconds` but never enforces it. The
+  service fails a page whose rendering plus recognition exceeds `page_timeout_ms`
+  (`page_timeout`, empty text). The wait for a pool thread behind other jobs is not counted,
+  so contention alone does not drop text the Python path would keep. Watch
+  `rudix_docproc_ocr_pages_total{outcome="page_timeout"}` in the shadow phase.
+- Unreadable PDF: both paths fail every page and report `avg_confidence` 0.0 (the service
+  matches the Python open-failure branch; other all-failed documents report `null` on both).
+- Retries: a stored result is reused only when no page failed for a transient reason
+  (`page_timeout`, `recognize_failed`, `cancelled`); otherwise OCR runs again, as the
+  Python path recomputes every attempt.
+
 ## Still to measure (procedures)
 
 1. Rasterization parity with PDFium. In the docproc image, or anywhere PDFium is installed:
