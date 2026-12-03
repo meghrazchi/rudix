@@ -255,6 +255,9 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   Tesseract instance across pages and organizations; adaptive learning and matching and the
   document dictionary are switched off at creation so no recognition state crosses tenants
   (tested in `crates/ocr/src/tesseract_tests.rs`, see `V1_5_0_OCR_PARITY.md`).
+- Carried from R15-05: the PDFium reader caps one page at 200,000 glyphs, 200,000 path
+  segments, 10,000 images, and form XObjects nested 16 deep (`page_too_complex`); include
+  deep form nesting and image-heavy pages in the PDF fuzz targets and the threat model.
 - Follow-up carried from R15-02: with `networkPolicy.egress` enabled, docproc gets the
   release-wide egress (DNS, all release pods, `extraRules` such as model providers); give it
   its own egress policy limited to object storage and DNS.

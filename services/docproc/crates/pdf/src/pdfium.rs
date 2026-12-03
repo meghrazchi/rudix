@@ -8,7 +8,9 @@
 //! glyph's advance and the font ascender and descender come from its loose box (font
 //! ascent and descent). Paths become lines, rectangles (a closed four-corner axis-aligned
 //! subpath, which is how PDFium returns the `re` operator), and curves. Paths and images
-//! inside form XObjects are not placed; a page with them routes the document to Python.
+//! inside form XObjects are not placed; a page with them routes the document to Python, as
+//! does a page with more than [`MAX_PAGE_IMAGES`] images or forms nested deeper than
+//! [`MAX_FORM_DEPTH`] (`page_too_complex`).
 
 use std::fmt;
 use std::path::Path;
@@ -22,7 +24,10 @@ use pdfium_render::prelude::{
     PdfiumInternalError,
 };
 
-use crate::{OpenError, PageError, PdfPages, PdfSource, MAX_PAGE_GLYPHS, MAX_PAGE_SEGMENTS};
+use crate::{
+    OpenError, PageError, PdfPages, PdfSource, MAX_FORM_DEPTH, MAX_PAGE_GLYPHS, MAX_PAGE_IMAGES,
+    MAX_PAGE_SEGMENTS,
+};
 
 /// The PDFium library could not be loaded or bound. No path or loader message is kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,14 +173,50 @@ fn path_shape(object: &PdfPageObject, height: f64, budget: &mut usize) -> Option
     })
 }
 
-fn form_has_graphics(object: &PdfPageObject) -> bool {
-    object.as_x_object_form_object().is_some_and(|form| {
-        form.iter().any(|child| {
-            child.as_path_object().is_some()
-                || child.as_image_object().is_some()
-                || form_has_graphics(&child)
-        })
-    })
+/// What a form XObject holds, as far as routing goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormScan {
+    /// Not a form, or a form with text only.
+    Plain,
+    /// Paths or images inside the form (`form_content`).
+    Graphics,
+    /// Nested deeper than [`MAX_FORM_DEPTH`] (`page_too_complex`).
+    TooDeep,
+}
+
+/// The route reason of a scan, if any.
+pub fn form_route(scan: FormScan) -> Option<RouteReason> {
+    match scan {
+        FormScan::Plain => None,
+        FormScan::Graphics => Some(RouteReason::FormContent),
+        FormScan::TooDeep => Some(RouteReason::PageTooComplex),
+    }
+}
+
+fn scan_form(object: &PdfPageObject, depth: usize) -> FormScan {
+    let Some(form) = object.as_x_object_form_object() else {
+        return FormScan::Plain;
+    };
+    if depth >= MAX_FORM_DEPTH {
+        return FormScan::TooDeep;
+    }
+    for child in form.iter() {
+        if child.as_path_object().is_some() || child.as_image_object().is_some() {
+            return FormScan::Graphics;
+        }
+        let scan = scan_form(&child, depth + 1);
+        if scan != FormScan::Plain {
+            return scan;
+        }
+    }
+    FormScan::Plain
+}
+
+/// Adds `reason` once.
+pub fn push_route(route: &mut Vec<RouteReason>, reason: RouteReason) {
+    if !route.contains(&reason) {
+        route.push(reason);
+    }
 }
 
 fn glyphs(page: &PdfPage, height: f64, geometry: &mut PageGeometry) -> Result<(), PageError> {
@@ -234,6 +275,10 @@ impl PdfPages for PdfiumPages<'_> {
         let mut budget = MAX_PAGE_SEGMENTS;
         for object in page.objects().iter() {
             if object.as_image_object().is_some() {
+                if geometry.images.len() >= MAX_PAGE_IMAGES {
+                    push_route(&mut geometry.route, RouteReason::PageTooComplex);
+                    break;
+                }
                 geometry
                     .images
                     .push(object.bounds().ok().map(|b| rect_of(&b, height)));
@@ -241,15 +286,13 @@ impl PdfPages for PdfiumPages<'_> {
                 match path_shape(&object, height, &mut budget) {
                     Some(shape) => geometry.paths.push(shape),
                     None if budget == 0 => {
-                        geometry.route.push(RouteReason::PageTooComplex);
+                        push_route(&mut geometry.route, RouteReason::PageTooComplex);
                         break;
                     }
                     None => {}
                 }
-            } else if form_has_graphics(&object)
-                && !geometry.route.contains(&RouteReason::FormContent)
-            {
-                geometry.route.push(RouteReason::FormContent);
+            } else if let Some(reason) = form_route(scan_form(&object, 0)) {
+                push_route(&mut geometry.route, reason);
             }
         }
         Ok(geometry)
@@ -278,6 +321,27 @@ mod tests {
         let format = PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::FormatError);
         assert_eq!(open_error(&password), OpenError::Encrypted);
         assert_eq!(open_error(&format), OpenError::Malformed);
+    }
+
+    #[test]
+    fn form_scans_route_by_reason_once() {
+        assert_eq!(form_route(FormScan::Plain), None);
+        assert_eq!(
+            form_route(FormScan::Graphics),
+            Some(RouteReason::FormContent)
+        );
+        assert_eq!(
+            form_route(FormScan::TooDeep),
+            Some(RouteReason::PageTooComplex)
+        );
+        let mut route = vec![RouteReason::FormContent];
+        push_route(&mut route, RouteReason::FormContent);
+        push_route(&mut route, RouteReason::PageTooComplex);
+        push_route(&mut route, RouteReason::PageTooComplex);
+        assert_eq!(
+            route,
+            vec![RouteReason::FormContent, RouteReason::PageTooComplex]
+        );
     }
 
     #[test]
