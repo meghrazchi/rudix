@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
 import json
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -140,22 +142,34 @@ def _error(status: int, code: str | None, headers: dict[str, str] | None = None)
 
 
 class Harness:
-    def __init__(self, *responders: Any, threshold: int = 5, retries: int = 2) -> None:
+    def __init__(
+        self,
+        *responders: Any,
+        threshold: int = 5,
+        retries: int = 2,
+        budget: float = 60.0,
+        sleep_for_real: bool = False,
+    ) -> None:
         self.requests: list[httpx.Request] = []
         self.sleeps: list[float] = []
         self.now = 1000.0
         self._responders = list(responders)
         self.breaker = CircuitBreaker(threshold=threshold, reset_seconds=30, clock=lambda: self.now)
 
-        def handler(request: httpx.Request) -> httpx.Response:
+        async def handler(request: httpx.Request) -> httpx.Response:
             self.requests.append(request)
             responder = (
                 self._responders.pop(0) if len(self._responders) > 1 else self._responders[0]
             )
-            return responder(request)
+            response = responder(request)
+            if asyncio.iscoroutine(response):
+                response = await response
+            return cast(httpx.Response, response)
 
         async def sleep(seconds: float) -> None:
             self.sleeps.append(seconds)
+            if sleep_for_real:
+                await asyncio.sleep(seconds)
 
         self.client = DocprocClient(
             http=httpx.AsyncClient(
@@ -167,6 +181,7 @@ class Harness:
             backoff_seconds=0.5,
             backoff_max_seconds=4.0,
             breaker=self.breaker,
+            call_budget_seconds=budget,
             clock=lambda: self.now,
             sleep=sleep,
         )
@@ -329,6 +344,50 @@ async def test_circuit_opens_then_half_opens_and_closes() -> None:
     assert not harness.breaker.is_open and harness.breaker.failures == 0
 
 
+async def test_a_non_retryable_answer_closes_a_half_open_circuit() -> None:
+    harness = Harness(_error(500, "internal"), threshold=1, retries=0)
+    with pytest.raises(DocprocError):
+        await harness.client.run(_job())
+    assert harness.breaker.is_open
+    # The probe gets a 501: the service is reachable, so the circuit closes.
+    harness._responders = [_error(501, "not_implemented")]
+    harness.now += 31
+    with pytest.raises(DocprocError) as caught:
+        await harness.client.run(_job())
+    assert caught.value.reason == "not_implemented"
+    assert not harness.breaker.is_open and harness.breaker.failures == 0
+    # A rejected answer between retryable failures resets the consecutive count.
+    harness = Harness(_error(500, "internal"), threshold=2, retries=0)
+    for responder in (_error(500, "internal"), _error(401, "unauthorized")):
+        harness._responders = [responder]
+        with pytest.raises(DocprocError):
+            await harness.client.run(_job())
+    assert harness.breaker.failures == 0
+
+
+async def test_a_hung_service_is_bounded_by_the_call_budget() -> None:
+    async def hang(_request: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    harness = Harness(hang, budget=0.05)
+    with pytest.raises(DocprocError) as caught:
+        await harness.client.run(_job())
+    assert (caught.value.reason, caught.value.attempts) == ("timeout", 1)
+    assert len(harness.requests) == 1
+    assert harness.breaker.failures == 1
+
+
+async def test_retries_and_backoff_stop_at_the_call_budget() -> None:
+    # Each backoff would sleep 0.5 s and more; the 0.1 s budget ends the call first.
+    harness = Harness(_error(503, "storage_unavailable"), budget=0.1, sleep_for_real=True)
+    with pytest.raises(DocprocError) as caught:
+        await harness.client.run(_job())
+    assert (caught.value.reason, caught.value.attempts) == ("timeout", 1)
+    assert harness.sleeps == [0.5]
+    assert harness.breaker.failures == 1
+
+
 async def test_failure_log_carries_ids_only(monkeypatch: pytest.MonkeyPatch) -> None:
     events: list[tuple[str, dict[str, Any]]] = []
 
@@ -373,6 +432,7 @@ async def test_factory_builds_a_client_from_settings(monkeypatch: pytest.MonkeyP
     assert str(client._http.base_url) == "http://docproc:8091"
     assert client._secret == SECRET
     assert client._breaker is get_docproc_breaker(threshold=1, reset_seconds=1)
+    assert client._call_budget_seconds == settings.docproc_call_budget_seconds
     await client.aclose()
     assert client._http.is_closed
     reset_docproc_breaker()
@@ -410,6 +470,50 @@ def test_engine_settings_default_to_python_and_need_docproc() -> None:
     )
     assert configured.ingest_clean_engine == "rust"
     assert "s" * 32 not in repr(configured)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "task"),
+    [
+        # 4 calls x 200 s > 1500 / 2 for the inline documents.process task.
+        ({"docproc_call_budget_seconds": 200}, "documents.process"),
+        # A shadow wait longer than the budget is what bounds the stage.
+        (
+            {"docproc_call_budget_seconds": 10, "docproc_shadow_wait_seconds": 400},
+            "documents.ingest.extract",
+        ),
+        # A shortened task limit is checked too.
+        (
+            {"celery_task_time_limits": {"documents.ingest.chunk": {"soft": 300, "hard": 360}}},
+            "documents.ingest.chunk",
+        ),
+    ],
+)
+def test_call_budget_stays_within_half_the_task_soft_limits(
+    overrides: dict[str, Any], task: str
+) -> None:
+    docproc = {"docproc_url": "http://docproc:8091", "docproc_shared_secret": "s" * 32}
+    with pytest.raises(ValidationError, match=re.escape(task)):
+        WorkersSettings(ingest_ocr_engine="rust", **docproc, **overrides)
+    # The python engine never calls docproc, so the rule is not applied.
+    assert WorkersSettings(**overrides).ingest_ocr_engine == "python"
+    # The defaults pass.
+    defaults = WorkersSettings(ingest_ocr_engine="shadow", **docproc)
+    assert defaults.docproc_call_budget_seconds == 180.0
+    assert defaults.docproc_shadow_wait_seconds == 30.0
+
+
+def test_call_budget_uses_the_default_soft_limit_for_an_unlisted_task() -> None:
+    unlisted = WorkersSettings.model_construct(
+        celery_task_time_limits={},
+        celery_task_default_soft_time_limit=1500,
+        docproc_call_budget_seconds=180.0,
+        docproc_shadow_wait_seconds=30.0,
+    )
+    unlisted._check_docproc_budget()
+    short = unlisted.model_copy(update={"celery_task_default_soft_time_limit": 300})
+    with pytest.raises(ValueError, match=re.escape("documents.ingest.extract")):
+        short._check_docproc_budget()
 
 
 # --- metrics ---------------------------------------------------------------------------

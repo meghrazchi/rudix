@@ -3,8 +3,9 @@
 One call is one ``POST /v1/<operation>`` with a freshly signed token per attempt. Retries
 with exponential backoff cover ``429`` (``Retry-After`` honoured up to the cap), retryable
 ``5xx``, timeouts, and connection errors; the ``request_id`` stays the same across attempts
-so the service can key its result object on it. A per-process circuit breaker stops calling
-after repeated failures. Every failure is a ``DocprocError`` with a fixed message and a
+so the service can key its result object on it. ``call_budget_seconds`` bounds the whole call
+(every attempt and backoff): past it the call fails with ``timeout``. A per-process circuit
+breaker stops calling after repeated failures. Every failure is a ``DocprocError`` with a fixed message and a
 ``reason`` label (the engine switch's fallback reason); nothing echoes tokens, object keys,
 options, or response bodies.
 
@@ -100,7 +101,11 @@ class DocprocResponse:
 
 class CircuitBreaker:
     """Opens after ``threshold`` consecutive failed calls; after ``reset_seconds`` one call
-    is let through (half open) and its outcome closes or re-opens the circuit."""
+    is let through (half open) and its outcome closes or re-opens the circuit.
+
+    Only retryable failures (busy, timeout, unavailable, internal, bad response) count. A
+    non-retryable answer (``4xx``, ``501``) proves the service is reachable, so the client
+    reports it as a success: it resets the count and closes a half-open circuit."""
 
     def __init__(
         self,
@@ -200,6 +205,7 @@ class DocprocClient:
         backoff_seconds: float,
         backoff_max_seconds: float,
         breaker: CircuitBreaker,
+        call_budget_seconds: float,
         clock: Callable[[], float] = time.time,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
@@ -210,6 +216,7 @@ class DocprocClient:
         self._backoff_seconds = backoff_seconds
         self._backoff_max_seconds = backoff_max_seconds
         self._breaker = breaker
+        self._call_budget_seconds = call_budget_seconds
         self._clock = clock
         self._sleep = sleep
 
@@ -260,24 +267,32 @@ class DocprocClient:
             raise DocprocError("circuit_open")
         retries = self._max_retries if max_retries is None else max_retries
         attempts = 0
-        while True:
-            attempts += 1
-            try:
-                result = await self._attempt(job, attempts)
-            except DocprocError as error:
-                if error.retryable and attempts <= retries:
-                    record_docproc_client_call(operation, "retry")
-                    await self._sleep(self._backoff(attempts - 1, error.retry_after))
-                    continue
-                self._finish_failed(job, error)
-                raise
-            self._breaker.record_success()
-            record_docproc_client_call(operation, "ok")
-            return result
+        try:
+            async with asyncio.timeout(self._call_budget_seconds):
+                while True:
+                    attempts += 1
+                    try:
+                        result = await self._attempt(job, attempts)
+                    except DocprocError as error:
+                        if error.retryable and attempts <= retries:
+                            record_docproc_client_call(operation, "retry")
+                            await self._sleep(self._backoff(attempts - 1, error.retry_after))
+                            continue
+                        self._finish_failed(job, error)
+                        raise
+                    self._breaker.record_success()
+                    record_docproc_client_call(operation, "ok")
+                    return result
+        except TimeoutError:
+            budget_error = DocprocError("timeout", attempts=attempts)
+            self._finish_failed(job, budget_error)
+            raise budget_error from None
 
     def _finish_failed(self, job: DocprocJob, error: DocprocError) -> None:
         if error.retryable:
             self._breaker.record_failure()
+        else:
+            self._breaker.record_success()
         record_docproc_client_call(job.operation.value, "error")
         logger.warning(
             "docproc.call.failed",

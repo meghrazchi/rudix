@@ -22,6 +22,15 @@ _MIB = 1024 * 1024
 # 1.0.0 behaviour), ``rust`` calls docproc and falls back to Python on any failure, and
 # ``shadow`` runs Python as the source of truth and compares a docproc call against it.
 IngestEngine = Literal["python", "rust", "shadow"]
+# Most docproc calls one ingestion task can make: extract runs PDF and OCR; the inline
+# documents.process task runs all four stages.
+_DOCPROC_CALLS_PER_TASK: dict[str, int] = {
+    "documents.ingest.extract": 2,
+    "documents.ingest.clean_detect": 1,
+    "documents.ingest.chunk": 1,
+    "documents.process": 4,
+    "documents.reindex": 4,
+}
 
 
 class WorkersSettings(BaseModel):
@@ -311,6 +320,13 @@ class WorkersSettings(BaseModel):
     docproc_max_retries: int = Field(default=2, ge=0, le=10)
     docproc_retry_backoff_seconds: float = Field(default=0.5, ge=0.0, le=60.0)
     docproc_retry_backoff_max_seconds: float = Field(default=10.0, ge=0.0, le=300.0)
+    # Total wall time of one call, every attempt and backoff included; past it the call
+    # fails with ``timeout`` and the stage falls back to Python. Rule (checked at startup
+    # when an engine is not python): the docproc calls a task can make times this budget
+    # stay within half of its soft time limit, leaving the other half for the Python path.
+    docproc_call_budget_seconds: float = Field(default=180.0, gt=0, le=3600.0)
+    # In shadow mode, how long the stage waits for docproc after Python is done.
+    docproc_shadow_wait_seconds: float = Field(default=30.0, gt=0, le=600.0)
     # Consecutive failed calls (after retries) that open the per-process circuit; while open
     # every stage falls back to Python at once, until the reset interval lets one call try.
     docproc_breaker_failure_threshold: int = Field(default=5, ge=1, le=1000)
@@ -343,4 +359,17 @@ class WorkersSettings(BaseModel):
             raise ValueError(
                 "INGEST_*_ENGINE rust or shadow needs DOCPROC_URL and DOCPROC_SHARED_SECRET"
             )
+        if any(engine != "python" for engine in engines):
+            self._check_docproc_budget()
         return self
+
+    def _check_docproc_budget(self) -> None:
+        wait = max(self.docproc_call_budget_seconds, self.docproc_shadow_wait_seconds)
+        for task_name, calls in _DOCPROC_CALLS_PER_TASK.items():
+            limit = self.celery_task_time_limits.get(task_name)
+            soft = limit.soft if limit is not None else self.celery_task_default_soft_time_limit
+            if calls * wait > soft / 2:
+                raise ValueError(
+                    f"DOCPROC_CALL_BUDGET_SECONDS x {calls} docproc call(s) must stay within "
+                    f"half of the {task_name} soft time limit ({soft} s)"
+                )

@@ -112,4 +112,5 @@ def create_docproc_client(config: Settings) -> DocprocClient:
             threshold=config.docproc_breaker_failure_threshold,
             reset_seconds=config.docproc_breaker_reset_seconds,
         ),
+        call_budget_seconds=config.docproc_call_budget_seconds,
     )
