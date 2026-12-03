@@ -108,6 +108,12 @@ def usage_metadata(ctx: ChatContext) -> dict[str, Any]:
         "plan_key": ctx.config.plan_key,
         # R05-03: only present when a provider stream reported no usage (chars / 4).
         **({"usage_estimated": True} if ctx.ledger.totals().estimated else {}),
+        # R12-08: only present when the answer was served from the answer cache.
+        **(
+            {"cache_hit": True, "answer_cache_kind": ctx.cache.answer_hit.kind}
+            if ctx.cache.answer_hit is not None
+            else {}
+        ),
         **transport_fields(ctx),
     }
 

@@ -126,6 +126,16 @@ def value_redis_client() -> Any:
     return redis_module.redis_client
 
 
+def cache_available() -> bool:
+    """Whether a cache read can succeed at all: the kill switch is off and both the version
+    and value clients exist (R12-08). Callers use it to skip work that only builds a key."""
+    return (
+        settings.cache_enabled
+        and redis_module.redis_client is not None
+        and value_redis_client() is not None
+    )
+
+
 def _timeout_seconds() -> float:
     return settings.cache_operation_timeout_ms / 1000
 

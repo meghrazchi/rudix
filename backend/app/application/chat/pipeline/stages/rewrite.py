@@ -13,6 +13,7 @@ from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
 from app.application.chat.pipeline.stages.policies import run_with_budget
 from app.core.logging import log_query_event
+from app.domains.chat.services.query_rewrite_cache import rewrite_cached
 from app.domains.rag_profiles.schemas.rag_profiles import RagProfileConfig
 
 
@@ -26,7 +27,8 @@ class RewriteStage:
         cfg = ctx.config
         assert cfg.answer_mode_result is not None
         # R09-09: the org-resolved flag, and never when the plan excludes rewriting.
-        if not (
+        # R12-08: a cached answer (terminal run) needs no rewrite.
+        if ctx.terminal or not (
             gate_for(ctx).system_enabled("query_rewriting", "query_rewriting")
             and not cfg.injection_blocked
             and cfg.answer_mode_result.mode == "grounded"
@@ -62,8 +64,11 @@ class RewriteStage:
         outcome = await run_with_budget(
             ctx,
             "rewrite",
-            lambda: ctx.deps.query_rewriting_service.rewrite(
-                req.payload.question,
+            # R12-08: a cached rewrite of the same normalized question costs no call.
+            lambda: rewrite_cached(
+                ctx.deps.query_rewriting_service,
+                organization_id=req.organization_id,
+                question=req.payload.question,
                 profile_rewriting_enabled=profile_rewriting,
                 profile_decomposition_enabled=profile_decomposition,
                 max_sub_queries=profile_max_sub_queries,
@@ -74,6 +79,7 @@ class RewriteStage:
             return
         result = outcome.value
         cfg.query_rewrite_result = result
+        ctx.cache.rewrite_hit = result.cache_hit
         record_aux_usage(ctx, "rewrite", result.usage)
         if result.rewriting_applied or result.decomposition_applied:
             log_query_event(

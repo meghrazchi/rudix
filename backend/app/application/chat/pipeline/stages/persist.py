@@ -21,6 +21,10 @@ from app.application.chat.pipeline.stages._usage import (
     transport_fields,
     usage_metadata,
 )
+from app.application.chat.pipeline.stages.answer_cache import (
+    result_cache_record,
+    store_answer_in_cache,
+)
 from app.application.chat.quota import record_chat_token_usage, record_chat_usage
 from app.core.langfuse_tracer import trace_chat_query
 from app.core.logging import log_query_event
@@ -87,6 +91,8 @@ class PersistStage:
                     message="Failed to persist chat response",
                 ) from exc
         ctx.latencies_ms["persist"] = int((perf_counter() - persist_started) * 1000)
+        # R12-08: only a committed answer is cached.
+        await store_answer_in_cache(ctx)
         self._record_token_metrics(ctx)
         ctx.latencies_ms["total"] = int((perf_counter() - ctx.total_started) * 1000)
 
@@ -200,6 +206,7 @@ class PersistStage:
             prompt_format=layout.prompt_format if layout is not None else None,
             prompt_format_version=layout.prompt_format_version if layout is not None else None,
             pipeline_depth=pipeline_depth_record(ctx),
+            result_cache=result_cache_record(ctx),
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")

@@ -23,7 +23,11 @@ from app.domains.chat.services.llm_service import (
     TransientLLMServiceError,
 )
 from app.domains.chat.services.prompt_service import PromptContextChunk
-from app.domains.chat.services.query_retrieval_service import RetrievedCandidate
+from app.domains.chat.services.query_embedding_cache import embed_query_cached
+from app.domains.chat.services.query_retrieval_service import (
+    QueryRetrievalService,
+    RetrievedCandidate,
+)
 from app.domains.chat.services.rerank_service import RerankCandidate, RerankResult
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationJudgeScores,
@@ -257,7 +261,14 @@ async def _evaluate_question_pipeline_async(
     embedding_model = service.embedding_model
 
     embed_started = perf_counter()
-    query_vector, embedding_prompt_tokens = await service.embed_query(question=question_text)
+    if isinstance(service, QueryRetrievalService):
+        # R12-08: the chat pipeline's organization-scoped query-embedding cache.
+        embedded = await embed_query_cached(
+            service, organization_id=organization_id, question=question_text
+        )
+        query_vector, embedding_prompt_tokens = embedded.vector, embedded.prompt_tokens
+    else:
+        query_vector, embedding_prompt_tokens = await service.embed_query(question=question_text)
     latencies_ms["embed"] = int((perf_counter() - embed_started) * 1000)
 
     retrieval_top_k = max(

@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.application.chat.pipeline.cache_state import CacheState
 from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
 from app.application.chat.pipeline.depth_state import DepthState
@@ -307,6 +308,8 @@ class ChatContext:
     verified_answer_match: VerifiedAnswerMatch | None = None
     # R12-07: adaptive pipeline depth (question complexity and the skip/run decisions).
     depth: DepthState = field(default_factory=DepthState)
+    # R12-08: result caches (permission fingerprint, hits, the answer lookup).
+    cache: CacheState = field(default_factory=CacheState)
 
     async def emit(self, event: ChatEvent) -> None:
         await self.emitter.emit(event)

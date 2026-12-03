@@ -196,6 +196,14 @@ CHAT_ANSWER_REPAIRS_TOTAL = Counter(
     registry=registry,
 )
 
+# Chat result caches (R12-08): rewrite, retrieval, answer, semantic_answer lookups and stores.
+CHAT_RESULT_CACHE_TOTAL = Counter(
+    "rudix_chat_result_cache_total",
+    "Chat result cache lookups and stores by cache and result",
+    ["cache", "result"],
+    registry=registry,
+)
+
 # Retrieved chunks matching prompt-injection patterns (R05-09), by configured action.
 CHAT_CONTEXT_INJECTION_FLAGGED_TOTAL = Counter(
     "rudix_chat_context_injection_flagged_total",
@@ -617,6 +625,15 @@ def record_chat_answer_repair(step: str, outcome: str) -> None:
         CHAT_ANSWER_REPAIRS_TOTAL.labels(step=step, outcome=outcome).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_answer_repair_failed: %s", exc)
+
+
+def record_chat_result_cache(cache: str, result: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        CHAT_RESULT_CACHE_TOTAL.labels(cache=cache, result=result).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_chat_result_cache_failed: %s", exc)
 
 
 def record_chat_context_injection_flagged(action: str, count: int) -> None:

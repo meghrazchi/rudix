@@ -25,6 +25,7 @@ from app.application.chat.pipeline.partial_usage import record_cancelled_usage
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage, StageRunner
 from app.application.chat.pipeline.sessions import ChatSessionScope
+from app.application.chat.pipeline.stages.answer_cache import AnswerCacheStage
 from app.application.chat.pipeline.stages.authorize import AuthorizeStage
 from app.application.chat.pipeline.stages.direct_answers import DirectAnswersStage
 from app.application.chat.pipeline.stages.generate import GenerateStage
@@ -62,6 +63,8 @@ def default_stages() -> list[Stage]:
         GuardStage(),
         ResolveConfigStage(),
         ShortcutStage(),
+        # R12-08: a cached answer ends the run here (verify and persist still run).
+        AnswerCacheStage(),
         RewriteStage(),
         DirectAnswersStage(),
         RetrieveStage(),

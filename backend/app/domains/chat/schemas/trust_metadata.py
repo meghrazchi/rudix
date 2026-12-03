@@ -14,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
+from app.domains.chat.schemas.result_cache import ResultCacheRecord
 
 
 class CitationTrustRecord(BaseModel):
@@ -472,6 +473,8 @@ class AnswerTrustMetadataResponse(BaseModel):
     stage_skips: list[StageSkipRecord] = Field(default_factory=list)
     # R12-07: adaptive depth decisions; ``None`` when every adaptive setting is off.
     pipeline_depth: PipelineDepthRecord | None = None
+    # R12-08: which result caches served this answer; ``None`` when none did.
+    result_cache: ResultCacheRecord | None = None
     generated_at: datetime
 
 

@@ -19,6 +19,7 @@ from app.application.chat.pipeline.stages._confidence import (
 )
 from app.application.chat.pipeline.stages._final import emit_final_events
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages.answer_cache import capture_pre_policy_answer
 from app.application.chat.pipeline.stages.policies import ACTION_ANSWER_WITHHELD, run_with_budget
 from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import _build_evidence_quality_inputs
@@ -66,6 +67,9 @@ class VerifyStage:
             await self._critic_and_refiner(ctx)
 
         ctx.latencies_ms["llm"] = gen.llm_latency_ms
+        # R12-08: the answer cache stores the answer before the policy post-check, which
+        # runs again on every cache hit.
+        capture_pre_policy_answer(ctx)
         self._policy_post_check(ctx)
         # The answer, citations, and confidence are final from here on.
         # anchor: A1 final event

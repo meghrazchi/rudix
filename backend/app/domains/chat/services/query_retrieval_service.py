@@ -496,10 +496,19 @@ class QueryRetrievalService:
         # R11-08: callers outside the chat pipeline (agent tools, MCP) may run without the
         # tenant bound; the organization's own index and embedding model depend on it.
         with tenant_context_scope(organization_id):
-            query_vector, prompt_tokens = await self.embed_query(
-                question=question,
-                provider=provider,
-            )
+            if provider is None:
+                # R12-08: agent tools share the chat pipeline's query-embedding cache.
+                from app.domains.chat.services.query_embedding_cache import embed_query_cached
+
+                cached = await embed_query_cached(
+                    self, organization_id=organization_id, question=question
+                )
+                query_vector, prompt_tokens = cached.vector, cached.prompt_tokens
+            else:
+                query_vector, prompt_tokens = await self.embed_query(
+                    question=question,
+                    provider=provider,
+                )
             candidates = await self.aretrieve_candidates(
                 query_vector=query_vector,
                 organization_id=organization_id,

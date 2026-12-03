@@ -23,6 +23,10 @@ from app.application.chat.pipeline.stages._evidence import (
     apply_ocr_quality,
     apply_table_boost,
 )
+from app.application.chat.pipeline.stages._retrieval_cache import (
+    lookup_retrieval,
+    store_retrieval,
+)
 from app.application.chat.pipeline.stages.policies import record_stage_degradation, stage_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -142,6 +146,10 @@ class RetrieveStage:
         route_result = ctx.config.route_result
         route_wants_vector_only = route_result is not None and route_result.method == "vector"
         effective_hybrid = gate_for(ctx).flag("hybrid_retrieval") and not route_wants_vector_only
+        # R12-08: the same access, scope, queries, and index reuse a recent retrieval.
+        cache_slot = await lookup_retrieval(ctx, db_session, hybrid=effective_hybrid)
+        if ctx.cache.retrieval_hit:
+            return
         budget = ParallelRetrievalBudget(
             max_parallel_calls=settings.retrieval_parallel_max_calls,
             timeout_ms=settings.retrieval_parallel_timeout_ms,
@@ -247,6 +255,8 @@ class RetrieveStage:
                 chunks=retrieved,
             )
         ret.retrieved_chunks = _with_original_ranks(retrieved)
+        if cache_slot is not None:
+            await store_retrieval(ctx, cache_slot)
 
 
 def _graph_branch_timed_out(result: ParallelRetrievalResult) -> bool:

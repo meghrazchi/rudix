@@ -15,6 +15,7 @@ Design constraints:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
@@ -96,6 +97,10 @@ class QueryRewritingResult:
     model_name: str = ""
     # Token usage of the provider call (``None`` when no call completed) (R05-07).
     usage: AuxCallUsage | None = None
+    # R12-08: the model's parsed answer (not a fallback), so it may be cached; and whether
+    # this result was served from the rewrite cache (no provider call).
+    from_model: bool = False
+    cache_hit: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -129,6 +134,10 @@ Return only a single JSON object — no markdown, no explanation:
   "sub_queries": []
 }}
 """
+
+
+# R12-08: part of the rewrite cache key, so an edited prompt never reuses cached results.
+REWRITE_PROMPT_DIGEST = hashlib.sha256(_SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:16]
 
 
 def _build_prompt(question: str, max_sub_queries: int) -> str:
@@ -264,6 +273,7 @@ class QueryRewritingService:
             provider_key=route.reported_provider_key,
             model_name=route.model_name,
             usage=usage,
+            from_model=True,
         )
 
     @staticmethod
