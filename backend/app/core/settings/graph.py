@@ -137,6 +137,22 @@ class GraphSettings(BaseModel):
     # Repair task: documents whose last relation sync failed are re-queued.
     graph_similarity_repair_interval_seconds: int = Field(default=3600, ge=300, le=604_800)
     graph_similarity_repair_batch_size: int = Field(default=50, ge=1, le=1000)
+    # Reads (R14-07). Relations below this confidence are not traversed (REFERENCES
+    # candidates are stored at 0.4, so only resolved matches are followed by default).
+    graph_relation_min_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Server-side cap on the related documents and neighbourhood nodes one read returns.
+    graph_relation_query_max_limit: int = Field(default=50, ge=1, le=200)
+    # Age (days since the relation last changed) at which its recency factor is one half.
+    graph_relation_recency_days: int = Field(default=180, ge=1, le=3650)
+    # Redis cache of related-document reads; keyed by document, types, permission
+    # fingerprint and the document's graph version. 0 turns the cache off.
+    graph_relation_cache_ttl_seconds: int = Field(default=300, ge=0, le=86_400)
+    # GraphRAG seed lookup: ``fulltext`` uses the entity_name_ft index (graph migration
+    # 0005) and falls back to ``contains`` when the index query fails.
+    graph_entity_lookup_mode: Literal["fulltext", "contains"] = "fulltext"
+    # The graph retrieval branch opens its own Postgres session and runs concurrently with
+    # vector and keyword search; false keeps it on the caller's session after them.
+    graph_retrieval_concurrent: bool = True
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.
