@@ -15,6 +15,10 @@ from uuid import UUID
 
 from app.core.logging import get_logger
 from app.domains.graph.repositories._base import _get_driver_and_settings
+from app.domains.graph.repositories.document_graph_deletion import (
+    DocumentGraphDeletion,
+    delete_document_graph,
+)
 
 logger = get_logger("graph.repositories.document")
 
@@ -164,3 +168,12 @@ class DocumentGraphRepository:
                 detail=str(exc),
             )
             return False
+
+    async def delete_document_graph(
+        self,
+        *,
+        organization_id: UUID | str,
+        document_id: UUID | str,
+    ) -> DocumentGraphDeletion | None:
+        """Remove the node, its chunks, runs and every document relation (R14-04)."""
+        return await delete_document_graph(organization_id=organization_id, document_id=document_id)

@@ -13,10 +13,12 @@ repository classes and enforces:
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Any
 from uuid import UUID
 
 from app.clients.neo4j_client import get_driver
 from app.core.logging import get_logger
+from app.domains.graph.repositories.document_graph_deletion import DocumentGraphDeletion
 from app.domains.graph.repositories.document_repository import DocumentGraphRepository
 from app.domains.graph.repositories.entity_repository import EntityRepository
 from app.domains.graph.repositories.evidence_repository import EvidenceRepository
@@ -654,8 +656,14 @@ class GraphService(GraphBatchWritesMixin):
         document_id: UUID | str,
         extraction_run_id: UUID | str | None = None,
         delete_document_node: bool = False,
-    ) -> dict[str, int | bool]:
-        """Remove graph facts derived from a document and prune orphaned graph nodes."""
+    ) -> dict[str, Any]:
+        """Remove graph facts derived from a document and prune orphaned graph nodes.
+
+        Without ``delete_document_node`` only entity facts go (evidence, entity relations,
+        aliases); the document's node and its document relations stay (R14-04). With it,
+        the node, its chunks, extraction runs and every document relation are removed too,
+        and ``related_document_ids`` names the documents it was linked to.
+        """
         evidence_deleted = await self._evidence.delete_evidence_for_document(
             organization_id=organization_id,
             document_id=document_id,
@@ -671,6 +679,14 @@ class GraphService(GraphBatchWritesMixin):
             document_id=document_id,
             extraction_run_id=extraction_run_id,
         )
+        deleted: DocumentGraphDeletion | None = DocumentGraphDeletion()
+        if delete_document_node:
+            # Before the orphan sweeps: the node's HAS_CHUNK edges would keep chunks alive.
+            deleted = await self._documents.delete_document_graph(
+                organization_id=organization_id,
+                document_id=document_id,
+            )
+        deletion = deleted or DocumentGraphDeletion()
         chunk_deleted = await self._evidence.delete_orphan_chunks_for_document(
             organization_id=organization_id,
             document_id=document_id,
@@ -678,20 +694,23 @@ class GraphService(GraphBatchWritesMixin):
         orphan_entities_deleted = await self._entities.delete_orphan_entities(
             organization_id=organization_id,
         )
-        document_node_deleted = False
-        if delete_document_node:
-            document_node_deleted = await self._documents.delete_document_node(
-                organization_id=organization_id,
-                document_id=document_id,
-            )
-        return {
+        result: dict[str, Any] = {
             "evidence_deleted": evidence_deleted,
             "relations_deleted": relation_deleted,
             "aliases_deleted": alias_deleted,
-            "chunks_deleted": chunk_deleted,
+            "chunks_deleted": chunk_deleted + deletion.chunks,
             "orphan_entities_deleted": orphan_entities_deleted,
-            "document_node_deleted": document_node_deleted,
+            "document_node_deleted": deletion.document_node,
         }
+        if delete_document_node:
+            result.update(
+                document_relations_deleted=deletion.document_relations,
+                extraction_runs_deleted=deletion.extraction_runs,
+                pruned_nodes=deletion.pruned_nodes,
+                related_document_ids=deletion.related_document_ids,
+                document_graph_delete_failed=deleted is None,
+            )
+        return result
 
     # ------------------------------------------------------------------
     # Relationship operations

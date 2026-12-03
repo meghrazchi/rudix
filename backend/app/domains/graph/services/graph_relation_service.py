@@ -18,8 +18,9 @@ Rules that keep a sync safe:
 - A builder that fails keeps its types out of the diff for that run: its relations are
   neither written nor deleted, and the result is ``partial``.
 - A failed graph read writes nothing (``failed``): an unreadable graph is not an empty one.
-- A document missing from the organization has no desired relations, so a sync removes the
-  relations still attached to it.
+- A document missing from the organization, or on its way out (``delete_requested``,
+  ``deleting``, ``deleted``; R14-04), has no desired relations, so a sync removes the
+  relations still attached to it and never recreates a deleted document's node.
 
 ``created``, ``updated`` and ``deleted`` count rows whose write batch committed; rows of a
 failed batch show up only in ``failed_batches`` (and are written by the next sync). Each
@@ -53,8 +54,16 @@ from app.domains.graph.schemas.document_relations import (
     RelationSyncStatus,
 )
 from app.models.document import Document
+from app.models.enums import DocumentStatus
 
 logger = get_logger("graph.services.relation")
+
+# Documents on their way out: never an endpoint of a relation (R14-04 removes their edges).
+INACTIVE_DOCUMENT_STATUSES: tuple[str, ...] = (
+    DocumentStatus.deleted.value,
+    DocumentStatus.deleting.value,
+    DocumentStatus.delete_requested.value,
+)
 
 
 class RelationBuilder(Protocol):
@@ -117,6 +126,8 @@ class GraphRelationService:
             session, document_id=document_id, organization_id=organization_id
         )
         result.document_found = document is not None
+        if document is not None and document.status in INACTIVE_DOCUMENT_STATUSES:
+            document = None
         desired, types, failed_builders = await self._desired(session, document, org, result)
 
         stored = await self._stored(org, doc, desired, types)

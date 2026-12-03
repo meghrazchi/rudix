@@ -5,14 +5,10 @@ from __future__ import annotations
 import uuid
 
 from app.core.config import settings
-from app.models.enums import DocumentStatus
+from app.domains.graph.services.graph_relation_service import INACTIVE_DOCUMENT_STATUSES
 
 # Documents on their way out are not endpoints of relations (R14-04 removes their edges).
-INACTIVE_STATUSES: tuple[str, ...] = (
-    DocumentStatus.deleted.value,
-    DocumentStatus.deleting.value,
-    DocumentStatus.delete_requested.value,
-)
+INACTIVE_STATUSES: tuple[str, ...] = INACTIVE_DOCUMENT_STATUSES
 
 _TOPIC_NAMESPACE = uuid.UUID("0f8b6a52-3c1e-5d47-9a63-2e7c1b4d8f90")
 _FOLDER_NAMESPACE = uuid.UUID("5c2e9d14-7a3b-5f68-8e21-4b9a0d6c3e75")

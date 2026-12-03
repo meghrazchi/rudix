@@ -538,16 +538,22 @@ class RelationRepository(RelationBatchWriteMixin):
         document_id: UUID | str,
         extraction_run_id: UUID | str | None = None,
     ) -> int:
-        """Delete relation edges derived from one document. Returns count removed."""
+        """Delete relation edges derived from one document. Returns count removed.
+
+        R14-04: document relations (``HAS_CHUNK``, ``SUPERSEDES`` between documents,
+        ``IN_COLLECTION``, ``CHILD_OF``...) start at a ``Document`` or ``Folder`` node and are
+        never removed here, so clearing a document's entity facts keeps its document graph.
+        """
         driver, settings = _get_driver_and_settings()
         if driver is None:
             return 0
 
         where_run = "AND r.extraction_run_id = $extraction_run_id" if extraction_run_id else ""
         cypher = f"""
-            MATCH ()-[r]-()
+            MATCH (a)-[r]->()
             WHERE r.organization_id = $org
               AND r.source_document_id = $document_id
+              AND NOT (a:Document OR a:Folder)
               {where_run}
             WITH r, count(r) AS cnt
             DELETE r
