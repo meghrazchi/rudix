@@ -533,6 +533,33 @@ Implementation notes (R14-09, done):
   `rudix_graph_query_seconds{query}`, cache hit rate; alert on p95 query latency (existing
   F291 threshold) and on sync failures.
 
+Implementation notes (R14-10, done):
+
+- Backfill: the R14-08 task is unchanged (batches by id cursor, rate limit by the outbox delay,
+  idempotent); R14-10 adds per-job progress in Redis (`relation_backfill_progress.py`, best
+  effort, latest job only, `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`) and the additive `backfill`
+  object of the status endpoint. No Postgres table was added for jobs (no migration); progress
+  is lost after the TTL or a Redis flush, and the `documents` counts stay the durable view. No
+  concurrent-job guard (see R14-08).
+- Metrics: `rudix_graph_relation_sync_seconds{outcome}`, `rudix_graph_relation_syncs_total
+  {outcome}`, `rudix_graph_relations_total{type,change}`, `rudix_graph_relations_deleted_total
+  {type}`, `rudix_graph_query_seconds{query,outcome}`. Cache hit rate reuses the existing
+  `rudix_cache_hits_total` and `rudix_cache_misses_total` (`namespace="graph_related_documents"`).
+  Alerts in `rules/graph.yml`; the latency alert hard-codes the F291 default (2 s) in the rule.
+  `promtool test rules` has no unit test for these rules (CI-only tool, not available here).
+- Evaluation: two multi-document questions (`expected_documents`) in the smoke set, the
+  `related_document_recall` metric and a smoke floor of 0.5 (it measures 1.0: plain retrieval
+  already reaches both documents of this small corpus). Deviation: the plan asks for the metric
+  in "the accuracy set (needs R12-11)"; it is added to the deterministic smoke and the pure
+  metric is reusable by the nightly runner, but the nightly evaluation dataset, the worker
+  scoring (`workers/evaluation`) and the quality-gate threshold field are not wired, because the
+  smoke has no graph and a gate on an unmeasured value would be invented. Open follow-up: add
+  `expected_documents` to evaluation dataset cases and a `related_document_recall_min` gate
+  field when a live paired run exists.
+- Expansion default: `graph_document_expansion` stays off (decision recorded in docs/12). The
+  rule "changes only if accuracy holds" cannot be met without a live model and a populated
+  graph.
+
 ### R14-11 — Documentation
 
 - Update `docs/21_ENTERPRISE_GRAPH_EXTRACTION.md` (model, sync, queries with plans),

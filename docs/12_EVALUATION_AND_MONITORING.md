@@ -1844,6 +1844,25 @@ shows; the nightly run is the signal for those. A smoke failure means the pipeli
 changed behaviour (for example citation validation, organization filters, or not-found
 handling).
 
+### Multi-document questions and related document recall (1.4.0, R14-10)
+
+The accuracy smoke set carries two multi-document questions (`expected_documents` in
+`backend/tests/fixtures/accuracy_smoke/questions.json`). **Related document recall** is the
+share of the documents a question needs that reached the answer context, averaged over those
+questions (`domains/evaluations/services/related_document_recall.py`; `None`, not 1.0, when a set
+has no multi-document question). The smoke reports it next to `retrieval_hit_rate` and checks it
+is at least 0.5; it is not a gate threshold yet because the smoke has no relation graph and the
+fixture corpus is small enough that plain retrieval already reaches 1.0.
+
+Decision on the related-document expansion default (`graph_document_expansion`, R14-09): it
+stays **off**. The deterministic smoke cannot exercise the graph, and a live measurement needs a
+real model, a populated Neo4j, and a multi-document dataset in the nightly run. Turn the default
+on only when the nightly run with expansion on shows related document recall up and faithfulness,
+citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the run with it off
+(the R12-11 paired comparison). Record both runs in `docs/roadmap/` when that happens.
+
+Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
+
 ## Regression policy
 
 Do not deploy if:

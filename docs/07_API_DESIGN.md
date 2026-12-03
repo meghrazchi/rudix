@@ -891,15 +891,20 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   A caller without the permission gets `403`.
 - `GET /admin/graph/relations/status` (owner or admin) returns `{graph_status: ok|unavailable,
   relations_by_type, relations_total, last_relation_change_at, documents {completed, partial,
-  failed, skipped, not_synced}, failures}`; `documents` counts indexed documents by their last
+  failed, skipped, not_synced}, failures, backfill}`; `documents` counts indexed documents by their last
   relation sync outcome, and `failures` is failed plus partial. An unreadable graph gives
   `graph_status=unavailable` and empty counts, not an error.
 - `POST /admin/graph/relations/backfill` (owner or admin) queues the backfill and returns
   `202 {job_id, status: "queued"}`; the action is audit-logged
   (`admin.graph.relations.backfill_started`). The job queues a debounced relation sync for the
   organization's indexed documents in batches of `GRAPH_BACKFILL_BATCH_SIZE`, resumable from a
-  cursor, with `GRAPH_BACKFILL_DELAY_SECONDS` between batches. Progress is read from the status
-  endpoint; per-job progress is planned (R14-10).
+  cursor, with `GRAPH_BACKFILL_DELAY_SECONDS` between batches. The status endpoint reports the
+  latest job of the organization in `backfill` (`null` when none, or after
+  `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`): `{job_id, status: running|completed, documents_total,
+  documents_processed, batches, started_at, updated_at, finished_at}`. Counts and timestamps
+  only. The progress sits in Redis and is best effort: a Redis outage never fails the job, the
+  status then shows `backfill: null`. The `documents` counts (`not_synced` falling) are the
+  durable progress.
 
 Use in chat, agents and the UI (1.4.0, R14-09):
 

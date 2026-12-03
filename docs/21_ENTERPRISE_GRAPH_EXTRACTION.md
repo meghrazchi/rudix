@@ -903,8 +903,42 @@ an outbox row for task `documents.graph_relations_backfill`
 (`application/graph/relation_backfill.py`): each batch queues debounced syncs for the next
 `GRAPH_BACKFILL_BATCH_SIZE` indexed documents (keyset on the document id) and chains the next
 batch through the outbox after `GRAPH_BACKFILL_DELAY_SECONDS`. Retried rows and batches add no
-duplicates. Not run against a live Neo4j (the count query is checked with a stub). R14-10 adds
-per-job progress, metrics and the evaluation.
+duplicates. Not run against a live Neo4j (the count query is checked with a stub).
+
+Per-job progress (R14-10, `application/graph/relation_backfill_progress.py`): `start_backfill`
+counts the organization's indexed documents and every batch adds its documents to one small
+JSON value per organization in the state Redis (key `...:graph_backfill:{organization}:progress`,
+expiry `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`, default 7 days). Only the latest job is tracked: a
+batch of an older job, or of a job whose value expired, writes nothing. Documents queued is
+documents whose sync was requested, not synced; the status page's `documents` counts show the
+syncs landing. The backfill doubles as the repair for documents extracted before the R14-01
+order fix and for stale `CHILD_OF`, `IN_COLLECTION` and `HAS_TOPIC` edges, because every sync is
+a diff against Postgres. A full re-derivation of similarity vectors still needs a reindex.
+Starting a second job while one runs queues a second chain (harmless: syncs deduplicate per
+window and write only differences).
+
+#### Observability of the relation graph (R14-10)
+
+| Series | Labels | Meaning |
+|---|---|---|
+| `rudix_graph_relation_sync_seconds` | `outcome` (completed, partial, failed) | Duration of one document sync (builders, graph read, delta writes); skipped syncs (graph off) are not recorded |
+| `rudix_graph_relation_syncs_total` | `outcome` | Syncs by outcome |
+| `rudix_graph_relations_total` | `type`, `change` (created, updated) | Relations written, counted per committed batch |
+| `rudix_graph_relations_deleted_total` | `type` | Relations deleted |
+| `rudix_graph_query_seconds` | `query`, `outcome` (ok, failed) | Duration of each relation read (`related_documents`, `relation_path`, `neighbourhood_*`, status counts excluded) |
+| `rudix_cache_hits_total` / `rudix_cache_misses_total` | `namespace="graph_related_documents"` | Cache hit rate of the related-documents read: `hits / (hits + misses)` |
+
+Labels are fixed vocabularies (relation types, query names, outcomes), never organization or
+document identifiers. Alerts (`infra/observability/prometheus/rules/graph.yml`):
+`RudixGraphRelationQueryLatencyHigh` (p95 of successful reads above 2 s, the F291 default of
+`GRAPH_ALERT_QUERY_LATENCY_MS_MAX`; the rule holds the number, change both together),
+`RudixGraphRelationQueriesFailing` (more than 10 percent of reads fail) and
+`RudixGraphRelationSyncFailures` (more than 20 percent of syncs failed or partial). Runbook: a
+latency alert usually means a hub document (check `relation_count` and the per-builder cap), a
+cold cache after a version bump storm, or Neo4j memory pressure; sync failures are repaired by
+the `documents.graph_relations_repair` beat task, or by a backfill. The p95 targets of the
+plan (150 ms warm, 500 ms cold) stay targets until measured on the load fixture against a live
+Neo4j.
 
 ### Use in retrieval, agents and the UI (R14-09)
 
