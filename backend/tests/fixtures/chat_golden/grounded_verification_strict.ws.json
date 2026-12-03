@@ -748,7 +748,7 @@
           },
           "retrieve": {
             "cached_tokens": 0,
-            "calls": 1,
+            "calls": 0,
             "completion_tokens": 0,
             "cost_usd": null,
             "credential_source": null,
