@@ -28,6 +28,9 @@ _EVAL_THRESHOLD_MAP: list[tuple[str, str, str, bool]] = [
     ("latency_ms_p95_max", "latency_ms_p95", "Latency p95 (ms)", False),
     ("cost_usd_per_question_max", "cost_usd_per_question", "Cost per Question (USD)", False),
     ("language_adherence_score_min", "language_adherence_score", "Language Adherence", True),
+    # R12-11: token and call budgets (chat-pipeline evaluation runs).
+    ("tokens_per_question_max", "tokens_per_question", "Tokens per Question", False),
+    ("llm_calls_per_question_max", "llm_calls_per_question", "LLM Calls per Question", False),
 ]
 
 # Metrics eligible for regression tracking (higher is better only, 0–1 range)

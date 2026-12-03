@@ -52,6 +52,33 @@ class QualityGateThresholds(BaseModel):
             "value from its baseline is treated as a regression failure."
         ),
     )
+    # R12-11: token and call budgets of the chat-pipeline evaluation path.
+    tokens_per_question_max: float | None = Field(
+        default=None,
+        ge=0.0,
+        description=(
+            "Maximum mean input plus output tokens per evaluated question (every provider "
+            "call of the chat pipeline). Reported by runs with pipeline 'chat'."
+        ),
+    )
+    llm_calls_per_question_max: float | None = Field(
+        default=None,
+        ge=0.0,
+        description=(
+            "Maximum mean provider calls per evaluated question. Reported by runs with "
+            "pipeline 'chat' only; a legacy run fails the check as not available."
+        ),
+    )
+    paired_accuracy_tolerance: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Paired cost rule versus the baseline evaluation run: when the cost per "
+            "question (or, without costs, the tokens per question) dropped, faithfulness, "
+            "citation accuracy, and refusal accuracy may each drop by at most this value."
+        ),
+    )
 
 
 class CreateQualityGateRequest(BaseModel):
