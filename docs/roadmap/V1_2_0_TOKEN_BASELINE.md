@@ -22,3 +22,6 @@ the table is recorded on the evaluation set before another package changes a def
 
 The not-found threshold calibration record lives in
 `V1_2_0_NOT_FOUND_CALIBRATION.md` (this file is overwritten by the report script).
+
+The record of each default change (before and after) and the rollout procedure live in
+`V1_2_0_ROLLOUT.md`.

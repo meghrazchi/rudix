@@ -333,6 +333,10 @@ The evaluation worker reimplements retrieve, rerank, and generate
 - Update `docs/03_RAG_WORKFLOW.md`, `docs/12_EVALUATION_AND_MONITORING.md`,
   `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` (cache isolation, prompt layout),
   `.env.example`, `docs/CHANGELOG.md`.
+- As implemented: no gate has been run on a measured evaluation set, so no default changed.
+  The per-switch record and rollout procedure are in `V1_2_0_ROLLOUT.md`; the package's
+  documentation (RAG workflow, evaluation, security, `.env.example`, changelog) was written
+  with each package and checked here.
 
 ## 4. Exit criteria
 
