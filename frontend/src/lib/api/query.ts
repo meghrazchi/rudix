@@ -307,6 +307,10 @@ export const queryKeys = {
     changeLog: (params?: Record<string, unknown>) =>
       ["model-provider-settings", "change-log", params ?? {}] as const,
   },
+  modelCredentials: {
+    all: ["model-credentials"] as const,
+    list: ["model-credentials", "list"] as const,
+  },
   modelProfiles: {
     all: ["model-profiles"] as const,
     list: ["model-profiles", "list"] as const,
