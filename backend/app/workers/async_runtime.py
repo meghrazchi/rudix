@@ -17,7 +17,25 @@ def get_worker_loop() -> asyncio.AbstractEventLoop:
 
 def run_async[T](coro: Coroutine[Any, Any, T]) -> T:
     loop = get_worker_loop()
-    return loop.run_until_complete(coro)
+    task = loop.create_task(coro)
+    try:
+        return loop.run_until_complete(task)
+    except BaseException:
+        # A signal-delivered exception (Celery soft time limit) lands on the main thread
+        # while it waits in the loop, so the coroutine never sees it. Cancel the task so
+        # its cleanup runs, drain stragglers, and re-raise the original exception.
+        _cancel_and_drain(loop, task)
+        raise
+
+
+def _cancel_and_drain(loop: asyncio.AbstractEventLoop, task: asyncio.Future[Any]) -> None:
+    pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+    if not task.done() and task not in pending:
+        pending.append(task)  # pragma: no cover
+    for item in pending:
+        item.cancel()
+    if pending:
+        loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
 
 
 def reset_worker_loop_after_fork() -> None:

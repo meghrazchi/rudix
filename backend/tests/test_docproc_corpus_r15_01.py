@@ -61,6 +61,16 @@ def _golden_of(name: str, directory: Path = CORPUS_DIR / "files") -> dict[str, A
     )
 
 
+@pytest.fixture(autouse=True)
+def _pin_segment_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep an environment override of the segment size from failing the parity tests."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(
+        settings, "ingest_text_segment_chars", MANIFEST["params"]["text_segment_chars"]
+    )
+
+
 def _tags(*tags: str) -> list[str]:
     return sorted(n for n, r in FILES.items() if set(tags) <= set(r["tags"]))
 

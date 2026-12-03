@@ -23,7 +23,7 @@ Written by hand from the measurements below; the generated blocks are replaced b
   corpus; a network hop per call can cost more than it saves for small documents. Treat
   R15-06 as optional and decide after the R15-05 parity and latency results, or limit it to
   large documents through the size threshold in the plan's risk table.
-- **Memory.** OCR at 300 dpi raises the process peak by roughly 400 MB across the OCR workload (up to
+- **Memory.** OCR at 300 dpi raises the process peak by about 350 MB (347.6 MB measured) across the OCR workload (up to
   12 pages per document), the largest of any stage; this is the number a memory cap on the service has to fit.
 - **Event loop.** Before R15-01 a three-page OCR job stalled the worker's event loop for
   about 0.8 s at a stretch. Running it in a worker thread cuts the longest stall to about

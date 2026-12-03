@@ -174,8 +174,10 @@ with it; 0.6.0 package A2 adds index generations for that.
 OCR, page extraction (PDF, DOCX, TXT), text cleaning and language detection, the DLP scan,
 and chunking are synchronous CPU work. The stage code runs each of them in a worker thread
 (`app/workers/ingestion/offload.py`: `run_cpu`, `run_cpu_coroutine`, `iterate_cpu`) so the
-worker's event loop keeps serving heartbeats, lease renewals, and time limits while a
-document is processed. Results, artifacts, and metrics are unchanged. No setting controls it
+worker's event loop is no longer blocked while a document is processed. A Celery soft
+time limit that fires during offloaded work is delivered by cancelling the running task
+(`run_async`), so the stage is marked failed (`TASK_INTERRUPTED`), its cleanup runs, and no
+task carries over to the next one; the worker thread finishes its current call. Results, artifacts, and metrics are unchanged. No setting controls it
 and there is no extra concurrency: a task still processes one document, and the threads
 run one call at a time. OCR through PyMuPDF holds the GIL for one page at a time, so a
 short stall per page remains until OCR moves out of process (R15-04). The per-stage cost
