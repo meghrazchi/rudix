@@ -41,6 +41,7 @@ Number 33 is not used.
 
 34. [34_CHUNKING_OBSERVABILITY.md](./34_CHUNKING_OBSERVABILITY.md) — Chunking strategies, rollout controls, and runbook (moved from `16_`)
 35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist (moved from `23_`)
+36. [36_ORGANIZATION_MODEL_KEYS.md](./36_ORGANIZATION_MODEL_KEYS.md) — Organization-owned model keys: architecture, threat model, key-ring rotation runbook, operator settings, and rollout
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
@@ -68,7 +69,7 @@ Number 33 is not used.
 - [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) — Performance sign-off results template for `1.0.0`: section 4.6 targets, 24-hour soak, failure injection (not yet measured)
 - [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) — Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
 - [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) — Planned post-`1.0.0` releases (`1.1.0` to `1.6.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
-- [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) — Planned: organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
+- [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) — Implemented on `develop`: organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) — Planned: token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_3_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_3_0_IMPLEMENTATION_PLAN.md) — Planned: agentic tool calling with guardrails, audit, observability, caching, and agent evaluation
 - [roadmap/V1_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_4_0_IMPLEMENTATION_PLAN.md) — Planned: document relationship graph in Neo4j (data model, sync, permission-safe reads, API)
