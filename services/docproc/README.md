@@ -249,8 +249,14 @@ block types; `strategy_version` `1.0`). The result holds `strategy`, `strategy_v
 text. The backend computes `chunk_hash` from the returned text with its own function.
 
 A request whose stored result has the same staged-input SHA-256 and options digest gets it
-back (`reused: true`). Both run on a blocking thread holding the job slot and need no native
-library, so they are always on. Parity and timing:
+back (`reused: true`). The options digests start with an output-version tag (`chunk-v1`,
+`normalize-scan-v1`, kept in `CHUNK_DIGEST_TAG` and `SCAN_DIGEST_TAG`); a release that changes
+chunking, normalization, or language output for the same options bumps the tag, so a retry
+after an upgrade recomputes instead of reusing the older result. The staged input size is
+bounded by the scoped store's file-size limit and the request timeout; the text operations
+do not apply the per-job memory limits (recorded for the R15-07 threat model and fuzzing).
+Both run on a blocking thread holding the job slot and need no native library, so they are
+always on. Parity and timing:
 [`docs/roadmap/V1_5_0_TEXT_PARITY.md`](../../docs/roadmap/V1_5_0_TEXT_PARITY.md).
 
 ## Tokens

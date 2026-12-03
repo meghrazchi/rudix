@@ -269,6 +269,13 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
     connector punctuation and No-category digits. No measured case is affected.
   - Upload hashing and DOCX/TXT extraction stay in Python, as the plan allows.
   - The staging soak is a recorded procedure, not a result.
+  - The `/v1/chunk` and `/v1/normalize-scan` options digests carry an output-version tag
+    (`chunk-v1`, `normalize-scan-v1`), like the OCR and extract digests; bump it when the
+    output changes so a stored result from an older release is never reused.
+  - Follow-up for R15-07: the text operations do not apply the job's memory limits. The
+    staged input is bounded only by the scoped store's file-size limit, the request
+    timeout, and the job slot. The threat model and the fuzzing of the staged-input parser
+    and chunkers should cover a maximum-size input.
 
 ### R15-07 — Security review
 

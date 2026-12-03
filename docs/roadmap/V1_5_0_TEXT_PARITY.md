@@ -131,7 +131,12 @@ machine (load average about 5).
     `<prefix>/docproc/<version>/<stage>-<engine>-input.json` in the document's own folder.
   - The service accepts an input only below `<prefix>/docproc/`, only as `.json`, and never
     equal to the result key. It reuses a stored result only when the SHA-256 of the input
-    and the options digest match.
+    and the options digest match. The options digest starts with an output-version tag
+    (`chunk-v1`, `normalize-scan-v1`) that a release changing the output bumps, so a retry
+    after an upgrade never reuses an older result.
+  - The text operations do not apply the job's memory limits: the staged input is bounded
+    by the scoped store's file-size limit and the request timeout. This is a follow-up for
+    the R15-07 threat model and fuzzing.
 
 ## Behaviour differences from the Python path
 

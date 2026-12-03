@@ -47,6 +47,9 @@ impl ScanOptionError {
     }
 }
 
+/// Version of the normalize/scan output semantics in the reuse digest; bump when it changes.
+pub const SCAN_DIGEST_TAG: &str = "normalize-scan-v1";
+
 const KNOWN: [&str; 3] = ["language", "dlp", "result_key"];
 
 fn flag(
@@ -79,9 +82,16 @@ impl ScanOptions {
     }
 
     /// What decides the output, for the stored result's reuse check: the steps and the DLP
-    /// pattern set, so a regenerated pattern file never reuses an older result.
+    /// pattern set, so a regenerated pattern file never reuses an older result. The
+    /// `normalize-scan-v1` tag names the normalization and language-detection semantics:
+    /// bump it whenever their output changes for the same options and input.
     pub fn digest(&self) -> String {
-        let canonical = format!("{}|{}|{}", self.language, self.dlp, dlp::patterns_digest());
+        let canonical = format!(
+            "{SCAN_DIGEST_TAG};{}|{}|{}",
+            self.language,
+            self.dlp,
+            dlp::patterns_digest()
+        );
         hex(&Sha256::digest(canonical.as_bytes()))
     }
 }
@@ -198,6 +208,8 @@ mod tests {
         let off = ScanOptions::parse(&options, prefix).map(|(o, _)| o);
         assert_eq!(off.map(|o| o.dlp), Ok(false));
         assert_ne!(on.digest(), off.map(|o| o.digest()).unwrap_or_default());
+        let canonical = format!("normalize-scan-v1;true|true|{}", dlp::patterns_digest());
+        assert_eq!(on.digest(), hex(&Sha256::digest(canonical.as_bytes())));
         for (name, value, error) in [
             ("dlp", Value::from(1), ScanOptionError::Dlp),
             ("language", Value::from("yes"), ScanOptionError::Language),

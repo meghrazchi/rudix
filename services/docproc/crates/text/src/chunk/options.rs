@@ -17,6 +17,9 @@ use docproc_core::ocr::options::hex;
 /// The largest chunk size accepted (the API profile allows up to 4,000).
 pub const MAX_CHUNK_TOKENS: u64 = 100_000;
 
+/// Version of the chunk output semantics in the reuse digest; bump when the output changes.
+pub const CHUNK_DIGEST_TAG: &str = "chunk-v1";
+
 /// The `/v1/chunk` option that failed validation. `field()` is safe to return.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChunkOptionError {
@@ -89,10 +92,12 @@ impl ChunkOptions {
         self.chunk_size.saturating_sub(self.overlap).max(1)
     }
 
-    /// What decides the output, for the stored result's reuse check.
+    /// What decides the output, for the stored result's reuse check. The `chunk-v1` tag
+    /// names the output semantics: bump it whenever chunking output changes for the same
+    /// options and input, so a retry after an upgrade never reuses an older stored result.
     pub fn digest(&self) -> String {
         let canonical = format!(
-            "{}|{}|{}|{}|{}",
+            "{CHUNK_DIGEST_TAG};{}|{}|{}|{}|{}",
             self.strategy.as_str(),
             self.chunk_size,
             self.overlap,
@@ -185,6 +190,19 @@ mod tests {
         assert_eq!(options.stride(), 580);
         assert_eq!(key, format!("{PREFIX}/docproc/base/chunk-rust.json"));
         assert_eq!(options.digest().len(), 64);
+    }
+
+    #[test]
+    fn digest_carries_the_output_version_tag() {
+        let parsed = parse(&valid(), PREFIX);
+        assert!(parsed.is_ok());
+        let Ok((options, _)) = parsed else { return };
+        let canonical = format!(
+            "chunk-v1;{}|700|120|32|{}",
+            options.strategy.as_str(),
+            options.tokenizer.name()
+        );
+        assert_eq!(options.digest(), hex(&Sha256::digest(canonical.as_bytes())));
     }
 
     #[test]
