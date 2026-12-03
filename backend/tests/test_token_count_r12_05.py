@@ -25,10 +25,10 @@ TEXT = "Employees receive twenty days of annual leave, accrued monthly from the 
 @pytest.fixture(autouse=True)
 def _fresh_caches() -> Iterator[None]:
     token_count._encoding.cache_clear()
-    token_count._tokenizer_count.cache_clear()
+    token_count.clear_count_cache()
     yield
     token_count._encoding.cache_clear()
-    token_count._tokenizer_count.cache_clear()
+    token_count.clear_count_cache()
 
 
 @pytest.fixture
@@ -55,11 +55,43 @@ def test_tokenizer_counts_real_tokens(tokenizer: None) -> None:
     assert count_tokens("") == 1
 
 
-def test_tokenizer_counts_are_cached(tokenizer: None) -> None:
-    count_tokens(TEXT)
-    count_tokens(TEXT)
-    info = token_count._tokenizer_count.cache_info()
-    assert (info.hits, info.misses) == (1, 1)
+def test_tokenizer_counts_are_cached_by_digest(
+    tokenizer: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+    real_encode = token_count._encode
+
+    def counting_encode(encoding: tiktoken.Encoding, text: str) -> list[int]:
+        calls.append(text)
+        return real_encode(encoding, text)
+
+    monkeypatch.setattr(token_count, "_encode", counting_encode)
+    assert count_tokens(TEXT) == count_tokens(TEXT) == _cl100k(TEXT)
+    assert calls == [TEXT]
+    # The cache holds digests and counts only, never the text.
+    assert all(isinstance(key, bytes) and len(key) == 32 for key in token_count._count_cache)
+    assert TEXT not in repr(token_count._count_cache)
+
+
+def test_tokenizer_count_cache_is_bounded(tokenizer: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(token_count, "_COUNT_CACHE_SIZE", 2)
+    count_tokens("one")
+    count_tokens("two")
+    count_tokens("one")  # refreshes "one", so "two" is the oldest
+    count_tokens("three")
+    assert len(token_count._count_cache) == 2
+    digests = {token_count.sha256(t.encode()).digest() for t in ("one", "three")}
+    assert set(token_count._count_cache) == digests
+
+
+def test_tokenizer_truncation_never_splits_a_character(tokenizer: None) -> None:
+    text = "年次有給休暇は入社日から毎月付与されます。" * 5
+    encoding = tiktoken.get_encoding("cl100k_base")
+    for budget in range(1, 12):
+        truncated = truncate_to_tokens(text, budget)
+        assert "\ufffd" not in truncated
+        assert text.startswith(truncated)
+        assert len(encoding.encode(truncated)) <= budget
 
 
 def test_tokenizer_truncates_at_a_word_boundary(tokenizer: None) -> None:
