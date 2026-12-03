@@ -8,7 +8,9 @@ rest of the code base and the tests use:
 - ``runtime_outcome``: complete, fail, cancel, the usage event, audits;
 - ``runtime_steps``: the step loop (``execute_steps``);
 - ``runtime_start``: preparation and the planning step, shared by both modes;
-- ``runtime_resume``: worker resume after the last completed step.
+- ``runtime_resume``: worker resume after the last completed step;
+- ``tool_loop`` (R13-01): the ``tool_loop`` engine, where the model chooses tools by native
+  tool calling (``AGENT_RUNTIME_MODE``; ``plan`` stays the default and the fallback).
 
 ``execute`` runs a request inline; ``execute_queued`` runs or resumes a stored run in a
 worker that holds its lease (R06-13).
@@ -77,6 +79,7 @@ from app.domains.agents.services.runtime_resume import resume_steps
 from app.domains.agents.services.runtime_start import StartArgs, prepare, start_run
 from app.domains.agents.services.safety_guardrails import PromptInjectionGuard
 from app.domains.agents.services.tool_executor import AgentToolExecutor
+from app.domains.agents.services.tool_loop import ProviderFactory
 from app.domains.agents.services.tool_registry import ToolRegistry, build_default_tool_specs
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
@@ -103,6 +106,7 @@ class AgentRuntime:
         usage_repository: UsageRepository | None = None,
         external_mcp_tool_manager: ExternalMCPToolManager | None = None,
         source_scope_service: SourceScopeService | None = None,
+        tool_loop_provider_factory: ProviderFactory | None = None,
     ) -> None:
         resolved_registry = registry or ToolRegistry(specs=build_default_tool_specs())
         if registry is None:
@@ -117,6 +121,8 @@ class AgentRuntime:
         self._external_mcp_tool_manager = external_mcp_tool_manager or ExternalMCPToolManager()
         self._source_scope_service = source_scope_service or SourceScopeService()
         self._prompt_template_service = PromptTemplateService()
+        # R13-01: the chat provider of ``tool_loop`` runs (None: the organization's provider).
+        self._tool_loop_provider_factory = tool_loop_provider_factory
         self._executor = executor or AgentToolExecutor(
             registry=self._registry,
             repository=self._repository,

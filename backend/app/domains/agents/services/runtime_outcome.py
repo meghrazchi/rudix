@@ -30,11 +30,16 @@ if TYPE_CHECKING:
 
 
 def _counters(context: _RuntimeContext) -> dict[str, Any]:
-    return {
+    counters: dict[str, Any] = {
         "steps_executed": context.steps_executed,
         "tool_calls_executed": context.tool_calls_executed,
         "blocked_document_instruction_signals": context.blocked_document_instruction_signals,
     }
+    if context.model_calls:
+        # R13-01: tool_loop runs also report their model calls and rejected tool calls.
+        counters["model_calls"] = context.model_calls
+        counters["invalid_tool_calls"] = context.invalid_tool_calls
+    return counters
 
 
 def _costs(context: _RuntimeContext) -> dict[str, Any]:
@@ -60,6 +65,7 @@ def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
         else {},
         not_found=bool(output.get("not_found", False)),
         mode=context.mode,
+        budget_reached=context.budget_reached,
     )
 
 

@@ -10,7 +10,7 @@ writes the planning step (sequence 0), runs the request guard, moves the run to
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
@@ -27,8 +27,14 @@ from app.domains.agents.schemas import (
     AgentRuntimeResult,
 )
 from app.domains.agents.services.run_stream import NullRunEvents, RunEventSink
-from app.domains.agents.services.runtime_context import _RuntimeContext, select_mode
+from app.domains.agents.services.runtime_context import (
+    _RuntimeContext,
+    budget_payload,
+    select_mode,
+)
 from app.domains.agents.services.runtime_steps import StepLoop, execute_steps
+from app.domains.agents.services.tool_loop import AgentToolLoop, ToolLoopContext, loop_step_budget
+from app.domains.agents.services.tool_loop_setup import EngineSetup, resolve_engine
 from app.domains.chat.services.source_scope_service import ResolvedSourceScope
 from app.domains.prompt_templates.services.rendering import PromptTemplateValidationError
 from app.models.enums import AgentRunStatus, AgentStepStatus, PromptTemplateKey
@@ -45,6 +51,8 @@ class Prepared:
     prompt_template_metadata: dict[str, object] | None
     external_mcp: dict[str, Any]
     source_scope_result: ResolvedSourceScope | None
+    # R13-01: ``plan`` unless ``AGENT_RUNTIME_MODE=tool_loop`` and the provider has tools.
+    engine: EngineSetup = field(default_factory=EngineSetup)
 
     def new_context(self) -> _RuntimeContext:
         request = self.effective_request
@@ -60,6 +68,7 @@ class Prepared:
             "mode": mode,
             "prompt_template": self.prompt_template_metadata,
             "external_mcp": self.external_mcp,
+            **self.engine.observations(),
         }
 
 
@@ -97,6 +106,14 @@ async def prepare(
         user_roles=list(principal.roles or []),
         request=request,
     )
+    engine = await resolve_engine(
+        rt, session=session, organization_id=organization_id, principal=principal
+    )
+    budget = (
+        rt._resolve_budget(request.budget, tool_loop=True)
+        if engine.is_tool_loop
+        else rt._resolve_budget(request.budget)
+    )
     effective_request = request
     if source_scope_result is not None and source_scope_result.document_ids:
         effective_request = request.model_copy(
@@ -107,7 +124,7 @@ async def prepare(
             }
         )
     return Prepared(
-        budget=rt._resolve_budget(request.budget),
+        budget=budget,
         effective_request=effective_request,
         prompt_template_version_id=prompt_template_version_id,
         prompt_template_metadata=prompt_template_metadata,
@@ -119,6 +136,7 @@ async def prepare(
             "warning_count": len(summary.warnings),
         },
         source_scope_result=source_scope_result,
+        engine=engine,
     )
 
 
@@ -173,13 +191,15 @@ async def start_run(rt: AgentRuntime, args: StartArgs) -> AgentRuntimeResult:
                 "source_scope_label": scope.label,
             },
         )
-    plan = rt._build_plan(request=effective_request)
+    engine = prepared.engine
+    plan = [] if engine.is_tool_loop else rt._build_plan(request=effective_request)
     log_agent_event(
         event="agent.runtime.started",
         organization_id=str(organization_id),
         user_id=str(user_id),
         run_id=str(args.run_id),
         mode=context.mode.value,
+        runtime_engine=engine.engine.value,
         max_steps=budget.max_steps,
         max_runtime_ms=budget.max_runtime_ms,
         max_tool_calls=budget.max_tool_calls,
@@ -215,8 +235,12 @@ async def start_run(rt: AgentRuntime, args: StartArgs) -> AgentRuntimeResult:
         step_name="plan",
         status=AgentStepStatus.completed.value,
         inputs={"objective": request.objective},
-        outputs={"selections": [item.model_dump() for item in plan]},
-        metrics={"selection_count": len(plan)},
+        outputs=engine.planning_outputs()
+        if engine.is_tool_loop
+        else {"selections": [item.model_dump() for item in plan]},
+        metrics={"tool_count": len(engine.tool_names)}
+        if engine.is_tool_loop
+        else {"selection_count": len(plan)},
         # Worker mode: a resumed task restores the documents the plan runs on from here.
         observation={"selected_document_ids": context.selected_document_ids}
         if args.checkpoint is not None
@@ -230,6 +254,9 @@ async def start_run(rt: AgentRuntime, args: StartArgs) -> AgentRuntimeResult:
         agent_run_id=args.run_id,
         organization_id=organization_id,
         status=AgentRunStatus.running.value,
+        # R13-01: a tool_loop run stores the caps it runs under (a queued run was stored
+        # with the plan defaults).
+        budget=budget_payload(budget) if engine.is_tool_loop else None,
     )
     loop = StepLoop(
         session=session,
@@ -239,7 +266,7 @@ async def start_run(rt: AgentRuntime, args: StartArgs) -> AgentRuntimeResult:
         user_id=user_id,
         request=request,
         plan=plan,
-        budget=budget,
+        budget=loop_step_budget(budget) if engine.is_tool_loop else budget,
         context=context,
         request_id=args.request_id,
         started_perf=args.started_perf,
@@ -248,4 +275,8 @@ async def start_run(rt: AgentRuntime, args: StartArgs) -> AgentRuntimeResult:
         checkpoint=args.checkpoint,
     )
     await loop.save()
+    if engine.is_tool_loop:
+        return await AgentToolLoop(rt, provider_factory=rt._tool_loop_provider_factory).run(
+            ToolLoopContext(loop=loop, setup=engine, budget=budget)
+        )
     return await execute_steps(rt, loop, start_sequence=1)

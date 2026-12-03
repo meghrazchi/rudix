@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
@@ -27,6 +28,16 @@ class FeaturesSettings(BaseModel):
     agent_tool_max_retry_attempts: int = Field(default=1, ge=0, le=10)
     agent_prompt_injection_guard_enabled: bool = True
     agent_document_instruction_guard_enabled: bool = True
+    # R13-01: ``plan`` runs the fixed keyword plan (default and fallback); ``tool_loop`` lets
+    # the organization's ``agentic`` model choose tools through native tool calling. Providers
+    # without native tools always run ``plan``.
+    agent_runtime_mode: Literal["plan", "tool_loop"] = "plan"
+    # R13-01: default run budgets of ``tool_loop`` runs (a request may lower them); ``plan``
+    # runs keep no token or cost cap unless the request sets one.
+    agent_run_max_total_tokens: int = Field(default=200_000, ge=1, le=10_000_000)
+    agent_run_max_cost_usd: Decimal = Field(
+        default=Decimal("1.00"), ge=Decimal("0"), le=Decimal("1000000")
+    )
     # F220: Model profiles and provider policy
     # feature_enable_local_llm_profiles — show local provider in admin model profile UI/API.
     # feature_enable_local_embedding_profiles — same for embedding task profiles.
