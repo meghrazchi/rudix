@@ -1,0 +1,67 @@
+"""Prometheus metrics of the docproc engine switch (R15-03).
+
+Uses the shared ``registry`` of ``app.core.metrics``. Labels are fixed names (stage,
+reason, outcome, operation), never request, organization, or document data.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from prometheus_client import Counter
+
+from app.core.metrics import is_metrics_enabled, registry
+
+logger = logging.getLogger(__name__)
+
+# stage: ocr, pdf, chunk, clean. reason: see ``app.workers.ingestion.engines.FallbackReason``.
+DOCPROC_FALLBACK_TOTAL = Counter(
+    "rudix_docproc_fallback_total",
+    "Ingestion stages set to the rust engine that ran the Python path instead, by reason",
+    ["stage", "reason"],
+    registry=registry,
+)
+# outcome: match, mismatch, or the fallback reason of a failed docproc call.
+DOCPROC_SHADOW_TOTAL = Counter(
+    "rudix_docproc_shadow_total",
+    "Shadow comparisons of docproc against the Python path, by stage and outcome",
+    ["stage", "outcome"],
+    registry=registry,
+)
+# field: the fingerprint field (a count or a hash name) that differed.
+DOCPROC_SHADOW_DIFF_FIELDS_TOTAL = Counter(
+    "rudix_docproc_shadow_diff_fields_total",
+    "Fingerprint fields that differed between docproc and Python, by stage and field",
+    ["stage", "field"],
+    registry=registry,
+)
+# outcome: ok, retry, error (after retries), circuit_open.
+DOCPROC_CLIENT_CALLS_TOTAL = Counter(
+    "rudix_docproc_client_calls_total",
+    "docproc HTTP attempts made by the backend client, by operation and outcome",
+    ["operation", "outcome"],
+    registry=registry,
+)
+
+
+def _inc(counter: Counter, **labels: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        counter.labels(**labels).inc()
+    except Exception as exc:
+        logger.debug("metrics.docproc_counter_failed: %s", exc)
+
+
+def record_docproc_fallback(stage: str, reason: str) -> None:
+    _inc(DOCPROC_FALLBACK_TOTAL, stage=stage, reason=reason)
+
+
+def record_docproc_shadow(stage: str, outcome: str, differing: list[str]) -> None:
+    _inc(DOCPROC_SHADOW_TOTAL, stage=stage, outcome=outcome)
+    for name in differing:
+        _inc(DOCPROC_SHADOW_DIFF_FIELDS_TOTAL, stage=stage, field=name)
+
+
+def record_docproc_client_call(operation: str, outcome: str) -> None:
+    _inc(DOCPROC_CLIENT_CALLS_TOTAL, operation=operation, outcome=outcome)

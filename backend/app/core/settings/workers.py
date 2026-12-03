@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, field_validator, model_validator
 
 from app.core.settings.worker_platform import (
     QueueType,
@@ -17,6 +17,11 @@ from app.core.settings.worker_platform import (
 )
 
 _MIB = 1024 * 1024
+
+# R15-03: engine of one CPU-bound ingestion stage. ``python`` is the in-process path (the
+# 1.0.0 behaviour), ``rust`` calls docproc and falls back to Python on any failure, and
+# ``shadow`` runs Python as the source of truth and compares a docproc call against it.
+IngestEngine = Literal["python", "rust", "shadow"]
 
 
 class WorkersSettings(BaseModel):
@@ -288,3 +293,54 @@ class WorkersSettings(BaseModel):
     connector_sync_tombstone_batch_size: int = Field(default=500, ge=1, le=100_000)
     # connectors.sync.reap beat interval.
     connector_sync_reap_interval_seconds: int = Field(default=120, ge=10, le=86_400)
+
+    # anchor: R15-03
+    # R15-03: the Rust document-processing service (services/docproc). Required only when an
+    # INGEST_*_ENGINE is ``rust`` or ``shadow``; the secret is the service's
+    # DOCPROC_SHARED_SECRET (at least 32 bytes) and signs one short-lived token per call.
+    docproc_url: AnyHttpUrl | None = None
+    docproc_shared_secret: SecretStr | None = None
+    # Token lifetime; the service refuses more than its DOCPROC_TOKEN_MAX_TTL_SECONDS (300).
+    docproc_token_ttl_seconds: int = Field(default=120, ge=10, le=300)
+    docproc_connect_timeout_seconds: float = Field(default=2.0, gt=0, le=60.0)
+    # One attempt (read and write); the service's own budget is DOCPROC_REQUEST_TIMEOUT_MS.
+    docproc_request_timeout_seconds: float = Field(default=300.0, gt=0, le=3600.0)
+    # Retries after the first attempt on 429, retryable 5xx, timeouts, and connection
+    # errors; the backoff doubles from the base up to the cap (a Retry-After is honoured up
+    # to the cap). Shadow calls never retry.
+    docproc_max_retries: int = Field(default=2, ge=0, le=10)
+    docproc_retry_backoff_seconds: float = Field(default=0.5, ge=0.0, le=60.0)
+    docproc_retry_backoff_max_seconds: float = Field(default=10.0, ge=0.0, le=300.0)
+    # Consecutive failed calls (after retries) that open the per-process circuit; while open
+    # every stage falls back to Python at once, until the reset interval lets one call try.
+    docproc_breaker_failure_threshold: int = Field(default=5, ge=1, le=1000)
+    docproc_breaker_reset_seconds: float = Field(default=30.0, ge=1.0, le=3600.0)
+    # One engine per stage: OCR, PDF extraction, chunking, cleaning (normalization,
+    # language, DLP).
+    ingest_ocr_engine: IngestEngine = "python"
+    ingest_pdf_engine: IngestEngine = "python"
+    ingest_chunk_engine: IngestEngine = "python"
+    ingest_clean_engine: IngestEngine = "python"
+
+    @field_validator("docproc_shared_secret")
+    @classmethod
+    def _docproc_secret_length(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and len(value.get_secret_value().encode("utf-8")) < 32:
+            raise ValueError("DOCPROC_SHARED_SECRET must be at least 32 bytes")
+        return value
+
+    @model_validator(mode="after")
+    def _docproc_configured_for_engines(self) -> WorkersSettings:
+        engines = (
+            self.ingest_ocr_engine,
+            self.ingest_pdf_engine,
+            self.ingest_chunk_engine,
+            self.ingest_clean_engine,
+        )
+        if any(engine != "python" for engine in engines) and (
+            self.docproc_url is None or self.docproc_shared_secret is None
+        ):
+            raise ValueError(
+                "INGEST_*_ENGINE rust or shadow needs DOCPROC_URL and DOCPROC_SHARED_SECRET"
+            )
+        return self
