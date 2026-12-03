@@ -114,6 +114,7 @@ RESULT_SUMMARY_SCHEMAS: dict[str, dict[str, Any]] = {
             "truncated": {"type": "boolean"},
         },
         unavailable_chunk_ids={"type": "array", "items": _ID},
+        deferred_chunk_ids={"type": "array", "items": _ID},
         token_cap=_INT,
     ),
     "search_documents": _list_of(_DOCUMENT_ROW, **_PAGING),

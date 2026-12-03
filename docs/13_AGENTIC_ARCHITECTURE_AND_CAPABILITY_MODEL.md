@@ -458,15 +458,22 @@ Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
   `next_offset`. Documents being deleted or deleted (`delete_requested`, `deleting`,
   `deleted`) are never listed and are not valid `status` values. Members get the `list`
   policy filter, as `GET /documents`, and no `total` (an organization-wide count would
-  reveal documents they may not list); admins and owners also get `total`.
+  reveal documents they may not list); admins and owners also get `total`. `has_more` and
+  `next_offset` follow the organization-wide page before the policy filter, as
+  `search_documents` and `GET /documents` do, so a member's page can hold fewer rows than
+  `limit` (even none) while `has_more` is true; paging over authorized rows only is left to
+  a later package.
 - `get_document_outline`: one indexed document's sections in order (grouped by
   `section_path`, or by page when the document has none), each with its title, page range,
   chunk count, and first chunk ID; no chunk text. `view` policy; a denied, foreign, or
   non-indexed document is `authorization_failed`, as if missing, so every chunk ID it
-  offers is readable with `read_chunks`.
+  offers is readable with `read_chunks` (for a principal who may also `cite`). Section
+  titles come from the document's headings: like `list_document_chunks` previews, they are
+  shown with `view` rights, while chunk text needs `cite`.
 - `read_chunks`: the text of up to 10 chunks by ID under `passage`, capped per call by
   `AGENT_READ_CHUNKS_MAX_TOKENS` (default 2000, characters / 4; a cut passage ends with `…`
-  and `truncated: true`). Only chunks of indexed documents in an active index version that
+  and `truncated: true`; readable chunks left once the cap is used up are listed in
+  `deferred_chunk_ids`, in request order, to ask for again in a new call). Only chunks of indexed documents in an active index version that
   the principal may `cite`; any other ID (missing, another organization, not indexed,
   denied) is listed in `unavailable_chunk_ids` without saying why. Passages are stored with
   the run; trace redaction (shared traces, `redact_raw_content`) removes them at any depth.

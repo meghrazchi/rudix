@@ -393,6 +393,7 @@ async def test_read_chunks_returns_passages_and_hides_unavailable_chunks(
     assert output["items"][0]["filename"] == "Handbook.pdf"
     assert output["items"][0]["truncated"] is False
     assert output["unavailable_chunk_ids"] == wanted[1:5]
+    assert output["deferred_chunk_ids"] == []
     assert "Org B private text" not in str(output)
     assert output["token_cap"] == settings.agent_read_chunks_max_tokens
 
@@ -405,10 +406,14 @@ async def test_read_chunks_caps_the_text_per_call(
     wanted = [str(seeded["handbook_chunks"][2]), str(seeded["note_chunks"][0])]
     result = await _execute(db_session, seeded, "read_chunks", {"chunk_ids": wanted})
     assert result.output is not None
-    first, second = result.output["items"]
+    _assert_summary_shape("read_chunks", result.output)
+    (first,) = result.output["items"]
+    assert first["chunk_id"] == wanted[0]
     assert first["truncated"] is True and first["passage"].endswith("…")
     assert len(first["passage"]) <= 40
-    assert second == {**second, "passage": "", "truncated": True}
+    # The cap is used up: the second chunk is deferred, not returned empty or unavailable.
+    assert result.output["deferred_chunk_ids"] == [wanted[1]]
+    assert result.output["unavailable_chunk_ids"] == []
 
 
 def test_cap_passage_rules() -> None:

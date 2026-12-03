@@ -6,7 +6,8 @@
 - ``get_document_outline``: one indexed document's sections (or pages) in order, with page
   ranges, chunk counts, and the first chunk ID of each; no chunk text.
 - ``read_chunks``: the text of chunks the model asks for by ID, capped per call by
-  ``AGENT_READ_CHUNKS_MAX_TOKENS``.
+  ``AGENT_READ_CHUNKS_MAX_TOKENS``; readable chunks left over once the cap is used up are
+  listed under ``deferred_chunk_ids`` so the model can ask for them again.
 
 They apply the same organization scoping and per-document policy as the document
 intelligence tools (``document_access``): ``list`` for listings, ``view`` for an outline,
@@ -292,8 +293,13 @@ class DocumentNavigationToolService:
         token_cap = settings.agent_read_chunks_max_tokens
         remaining = token_cap
         items: list[dict[str, Any]] = []
+        deferred: list[str] = []
         for chunk, document in pairs:
             if document.id not in allowed_ids:
+                continue
+            if remaining <= 0:
+                # The cap is used up: the model can ask for these IDs again in a new call.
+                deferred.append(str(chunk.id))
                 continue
             passage, truncated, used = cap_passage(chunk.text, remaining)
             remaining -= used
@@ -308,12 +314,13 @@ class DocumentNavigationToolService:
                     "truncated": truncated,
                 }
             )
-        returned = {item["chunk_id"] for item in items}
+        known = {item["chunk_id"] for item in items} | set(deferred)
         return {
             "token_cap": token_cap,
             "items": items,
+            "deferred_chunk_ids": deferred,
             "unavailable_chunk_ids": [
-                str(chunk_id) for chunk_id in chunk_ids if str(chunk_id) not in returned
+                str(chunk_id) for chunk_id in chunk_ids if str(chunk_id) not in known
             ],
         }
 
