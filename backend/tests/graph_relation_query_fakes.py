@@ -29,7 +29,7 @@ def _pattern(cypher: str) -> tuple[set[str], int]:
 
 class QueryFakeGraph(FakeGraph):
     def read(self, cypher: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-        if cypher.startswith("MATCH (d:Document"):
+        if cypher.startswith("MATCH (d:Document") and "AS outgoing" in cypher:
             return self._related(cypher, params)
         if "shortestPath" in cypher:
             return self._path(cypher, params)

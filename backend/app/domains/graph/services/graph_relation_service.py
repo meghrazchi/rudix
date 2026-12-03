@@ -26,6 +26,10 @@ Rules that keep a sync safe:
 failed batch show up only in ``failed_batches`` (and are written by the next sync). Each
 repository call carries one batch, so a batch's rows are known to be in or out together.
 
+After a sync that wrote or deleted anything, the graph version (R14-07) of the document and
+of every other document at an end of a changed relation is bumped, which orphans their
+cached relation reads.
+
 Deletes are scoped to relations with the document as an endpoint. A relation between two
 other nodes (``CHILD_OF`` between folders) is looked up by id, so it is written only when
 missing or changed, and is never deleted by a document sync.
@@ -43,6 +47,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.logging import get_logger
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.graph.repositories.batch_writes import batch_size
+from app.domains.graph.repositories.document_graph_versions import (
+    bump_document_graph_versions,
+)
 from app.domains.graph.repositories.document_relation_repository import (
     DocumentRelationRepository,
     StoredRelation,
@@ -84,6 +91,15 @@ def _same(stored: StoredRelation, wanted: DocumentRelation) -> bool:
         return False
     wanted_props = {k: v for k, v in wanted.properties.items() if v is not None}
     return stored.properties == wanted_props
+
+
+def _document_endpoints(relation: DocumentRelation) -> tuple[str, ...]:
+    from_label, to_label = relation.endpoint_labels
+    return tuple(
+        key
+        for label, key in ((from_label, relation.from_id), (to_label, relation.to_id))
+        if label == "Document"
+    )
 
 
 def _touches(relation: DocumentRelation, document_id: str) -> bool:
@@ -136,7 +152,10 @@ class GraphRelationService:
             self._log(result, failed_builders)
             return result
 
-        await self._apply(org, desired, stored, result)
+        touched = await self._apply(org, desired, stored, result)
+        if result.created or result.updated or result.deleted:
+            # R14-07: orphan the cached reads of every document whose relations changed.
+            await bump_document_graph_versions(org, {doc, *touched})
         if failed_builders or result.failed_batches:
             result.status = RelationSyncStatus.PARTIAL
         self._log(result, failed_builders)
@@ -206,8 +225,10 @@ class GraphRelationService:
         desired: dict[str, DocumentRelation],
         stored: list[StoredRelation],
         result: RelationSyncResult,
-    ) -> None:
+    ) -> set[str]:
+        """Write the delta; returns the other documents of the relations written or deleted."""
         current = {relation.relation_id: relation for relation in stored}
+        touched: set[str] = set()
         # (row, is_new) per type; counted only once its batch has committed.
         upserts: dict[DocumentRelationType, list[tuple[dict[str, Any], bool]]] = {}
         for relation_id, wanted in desired.items():
@@ -216,6 +237,7 @@ class GraphRelationService:
                 result.unchanged += 1
                 continue
             removed = frozenset(existing.properties) - set(wanted.properties) if existing else None
+            touched.update(_document_endpoints(wanted))
             upserts.setdefault(wanted.relation_type, []).append(
                 (wanted.write_params(removed or frozenset()), existing is None)
             )
@@ -223,6 +245,8 @@ class GraphRelationService:
         for relation_id, existing in current.items():
             if relation_id not in desired:
                 deletes.setdefault(existing.relation_type, []).append(relation_id)
+                if existing.other_document_id:
+                    touched.add(existing.other_document_id)
 
         size = batch_size()
         for relation_type, entries in upserts.items():
@@ -245,6 +269,7 @@ class GraphRelationService:
                 )
                 if self._committed(result, written):
                     result.deleted += len(batch_ids)
+        return touched
 
     @staticmethod
     def _committed(result: RelationSyncResult, written: int) -> bool:

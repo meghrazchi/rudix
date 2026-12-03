@@ -95,6 +95,17 @@ class FakeGraph:
                 and anchor in (r["start"], r["end"])
                 and r["props"].get("organization_id") == org
             ]
+            rows = []
+            for r in found:
+                other = r["end"] if r["start"] == anchor else r["start"]
+                rows.append(
+                    {
+                        "relation_type": r["type"],
+                        "properties": dict(r["props"]),
+                        "other_document_id": other[2] if other[0] == "Document" else None,
+                    }
+                )
+            return rows
         else:
             assert t is not None
             found = [

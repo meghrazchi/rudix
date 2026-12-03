@@ -21,6 +21,9 @@ from uuid import UUID
 
 from app.application.graph.relation_events import request_relation_sync
 from app.core.logging import get_logger
+from app.domains.graph.repositories.document_graph_versions import (
+    bump_document_graph_versions,
+)
 from app.domains.graph.repositories.document_vector_repository import DocumentVectorRepository
 
 logger = get_logger("worker.ingestion")
@@ -85,6 +88,8 @@ async def remove_document_graph(
             related.append(UUID(str(value)))
         except ValueError:
             continue
+    # R14-07: orphan cached relation reads of the document and of its former neighbours.
+    await bump_document_graph_versions(document.organization_id, [document.id, *related])
     return related
 
 

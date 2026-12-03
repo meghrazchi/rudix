@@ -84,11 +84,12 @@ def relations_by_id_cypher(relation_type: DocumentRelationType) -> str:
 
 DOCUMENT_RELATIONS_CYPHER = (
     "MATCH (d:Document {organization_id: $organization_id, document_id: $document_id})"
-    "-[r]-()\n"
+    "-[r]-(o)\n"
     "WHERE type(r) IN $types\n"
     "  AND r.organization_id = $organization_id\n"
     "  AND r.relation_id IS NOT NULL\n"
-    "RETURN DISTINCT type(r) AS relation_type, properties(r) AS properties"
+    "RETURN DISTINCT type(r) AS relation_type, properties(r) AS properties,\n"
+    "       o.document_id AS other_document_id"
 )
 
 
@@ -101,6 +102,8 @@ class StoredRelation:
     source: str | None
     confidence: float | None
     properties: dict[str, Any] = field(default_factory=dict)
+    # The other endpoint when it is a Document (R14-07: its graph version is bumped too).
+    other_document_id: str | None = None
 
 
 def _stored(record: dict[str, Any]) -> StoredRelation:
@@ -112,6 +115,9 @@ def _stored(record: dict[str, Any]) -> StoredRelation:
         source=props.get("source"),
         confidence=float(confidence) if confidence is not None else None,
         properties={k: v for k, v in props.items() if k not in BASE_RELATION_FIELDS},
+        other_document_id=(
+            str(record["other_document_id"]) if record.get("other_document_id") else None
+        ),
     )
 
 
