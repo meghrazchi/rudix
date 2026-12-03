@@ -8,7 +8,7 @@ Secret (docproc.existingSecret) and settings only: never the application ConfigM
 {{- $secret := required "rudix: docproc.enabled needs docproc.existingSecret (DOCPROC_SHARED_SECRET, DOCPROC_S3_ACCESS_KEY, DOCPROC_S3_SECRET_KEY)" $docproc.existingSecret -}}
 {{- $endpoint := required "rudix: docproc.enabled needs docproc.s3.endpoint" $docproc.s3.endpoint -}}
 {{- $bucket := required "rudix: docproc.enabled needs docproc.s3.bucket" $docproc.s3.bucket -}}
-{{- $reserved := list "DOCPROC_BIND_ADDR" "DOCPROC_METRICS_BIND_ADDR" "DOCPROC_S3_ENDPOINT" "DOCPROC_S3_BUCKET" "DOCPROC_S3_REGION" "DOCPROC_S3_PATH_STYLE" -}}
+{{- $reserved := list "DOCPROC_BIND_ADDR" "DOCPROC_METRICS_BIND_ADDR" "DOCPROC_LOG_FORMAT" "DOCPROC_S3_ENDPOINT" "DOCPROC_S3_BUCKET" "DOCPROC_S3_REGION" "DOCPROC_S3_PATH_STYLE" -}}
 {{- range $name, $_ := $docproc.env }}
 {{- if not (hasPrefix "DOCPROC_" $name) }}
 {{- fail (printf "rudix: docproc.env.%s must start with DOCPROC_" $name) }}

@@ -204,6 +204,7 @@ def test_image_digest_and_values_files_render() -> None:
             "is a secret; put it in docproc.existingSecret",
         ),
         ({**ENABLED, "docproc.env.DOCPROC_S3_BUCKET": "other"}, "is set by the chart"),
+        ({**ENABLED, "docproc.env.DOCPROC_LOG_FORMAT": "text"}, "is set by the chart"),
     ],
 )
 def test_invalid_values_fail_with_clear_messages(set_values: dict[str, str], message: str) -> None:
