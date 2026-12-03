@@ -10,7 +10,11 @@ differences from a workspace run:
   marker result and changes nothing;
 - external MCP servers are not contacted (the evaluation measures the platform's tools);
 - the run is stored like any agent run of the principal (its steps, ledger, and audit
-  events are the evaluation's evidence); the evaluation result stores its run ID.
+  events are the evaluation's evidence); the evaluation result stores its run ID;
+- a run that pauses for approval (an organization policy can require approval even for a
+  read-only tool) is cancelled with its pending approvals, so the evaluation leaves nothing
+  in the approval queue that could resume it outside this transport; the task is scored
+  with the observed ``waiting_approval`` status.
 
 Authorization is not relaxed: the principal's roles, document access, organization tool
 policy, and organization scoping apply exactly as on ``POST /agent/runs``. The evaluation
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
+from datetime import UTC, datetime
 from time import perf_counter
 from typing import Any
 from uuid import UUID
@@ -31,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
 from app.db.tenant_context import bind_session_tenant
-from app.domains.agents.repositories import AgentRunRepository
+from app.domains.agents.repositories import AgentRunRepository, AgentRunWorkerRepository
 from app.domains.agents.schemas import (
     AgentRuntimeRequest,
     AgentRuntimeResult,
@@ -55,6 +60,7 @@ from app.domains.agents.services.tool_registry import (
 from app.domains.agents.services.usage_ledger import KIND_MODEL, KIND_TOOL, totals
 from app.domains.evaluations.services.agent_task_metrics import AgentTaskObservation
 from app.models.agent import AgentRun, AgentStep
+from app.models.enums import AgentRunStatus
 
 EVALUATION_STUB_KEY = "evaluation_stub"
 TOOL_LOOP_ENGINE = "tool_loop"
@@ -173,6 +179,16 @@ def _runtime_engine(steps: list[AgentStep]) -> str:
     return PLAN_ENGINE
 
 
+async def _cancel_paused_run(session: AsyncSession, *, run_id: UUID, organization_id: UUID) -> None:
+    """Cancel a run paused for approval and its undecided approvals."""
+    worker = AgentRunWorkerRepository()
+    now = datetime.now(tz=UTC)
+    await worker.cancel_pending_approvals(
+        session, run_id=run_id, organization_id=organization_id, now=now
+    )
+    await worker.cancel_active(session, run_id=run_id, organization_id=organization_id, now=now)
+
+
 async def run_agent_task(
     *,
     runtime: AgentRuntime,
@@ -191,6 +207,8 @@ async def run_agent_task(
         )
         repository = AgentRunRepository()
         run_id = UUID(result.run_id)
+        if result.status == AgentRunStatus.waiting_approval.value:
+            await _cancel_paused_run(session, run_id=run_id, organization_id=organization_id)
         run = await repository.get_agent_run(
             session, agent_run_id=run_id, organization_id=organization_id
         )
