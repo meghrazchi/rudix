@@ -136,6 +136,16 @@ class RagSettings(BaseModel):
     # or dropped before context packing.
     chat_context_injection_action: Literal["flag", "downrank", "drop"] = "downrank"
     chat_context_injection_downrank_multiplier: float = Field(default=0.5, ge=0.0, le=1.0)
+    # R12-05: leaner answer prompt for the default template (one-line chunk headers with
+    # short references such as c1, citations by reference only, snippets filled by the
+    # server). Off keeps the legacy prompt; organization-edited templates always keep it.
+    chat_lean_prompt_enabled: bool = False
+    # R12-05: max_tokens of the answer generation call (0 = the provider default). A model
+    # profile's own max_tokens wins.
+    chat_answer_max_output_tokens: int = Field(default=0, ge=0, le=128_000)
+    # R12-05: how the context budgets (parent expansion, context packing) count tokens:
+    # ``estimate`` (four characters per token) or ``tokenizer`` (cl100k_base, cached).
+    chat_context_token_counter: Literal["estimate", "tokenizer"] = "estimate"
     grounded_verification_timeout_seconds: float = Field(default=12.0, ge=0.5, le=60.0)
     # Planner-critic-refiner pipeline (F339): classifies questions into answer strategies,
     # evaluates quality signals after generation, and rewrites high-risk answers using only

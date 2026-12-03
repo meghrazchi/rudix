@@ -10,26 +10,18 @@ chunk.  All documents are already org-scoped before reaching this service, so no
 additional permission check is required.
 
 Token-budget enforcement: each parent text is truncated (at a word boundary) to
-``max_tokens_per_chunk`` estimated tokens before insertion into the context map.
+``max_tokens_per_chunk`` tokens before insertion into the context map, counted by
+``CHAT_CONTEXT_TOKEN_COUNTER`` (R12-05: an estimate by default, or the tokenizer).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-_CHARS_PER_TOKEN = 4  # cheap approximation; avoids a tokenizer dependency
+from app.domains.chat.services.token_count import count_tokens, truncate_to_tokens
 
-
-def _estimate_tokens(text: str) -> int:
-    return max(1, len(text) // _CHARS_PER_TOKEN)
-
-
-def _truncate_to_budget(text: str, max_tokens: int) -> str:
-    char_budget = max_tokens * _CHARS_PER_TOKEN
-    if len(text) <= char_budget:
-        return text
-    truncated = text[:char_budget].rsplit(" ", 1)[0]
-    return truncated if truncated else text[:char_budget]
+_estimate_tokens = count_tokens
+_truncate_to_budget = truncate_to_tokens
 
 
 @dataclass(frozen=True)
