@@ -34,6 +34,11 @@ from app.domains.chat.services.untrusted_context import (
     wrap_context,
 )
 from app.domains.graph.services.bounded_batches import gather_in_order
+from app.domains.graph.services.extraction_routing import (
+    ExtractionRoute,
+    ExtractionUsage,
+    default_extraction_route,
+)
 
 logger = get_logger("graph.relation_extraction")
 
@@ -133,6 +138,8 @@ class RelationExtractionBatchResult:
     skipped_unknown_entity: int = 0
     validation_errors: int = 0
     llm_errors: int = 0
+    # R14-04: tokens and cost of the completed calls, for the per-document usage event.
+    usage: ExtractionUsage = field(default_factory=ExtractionUsage)
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +284,7 @@ class RelationExtractionService:
         entity_name_to_id: dict[str, uuid.UUID],
         entity_names_by_chunk: dict[int, list[str]],
         organization_id: str = "",
+        route: ExtractionRoute | None = None,
     ) -> RelationExtractionBatchResult:
         """Extract relationships between known entities from chunks.
 
@@ -285,13 +293,16 @@ class RelationExtractionService:
             entity_name_to_id: mapping from canonical entity name (lowercased) to UUID.
             entity_names_by_chunk: chunk_index → list of canonical entity names present.
             organization_id: used to derive deterministic relation UUIDs.
+            route: provider and model (R14-04, ``resolve_extraction_route``); without one the
+                factory's default provider and its default model are used.
 
         Returns a RelationExtractionBatchResult. Errors in individual batches
         are counted but do not raise.
         """
         from app.domains.chat.services.prompt_cache import untrusted_completion_request
 
-        provider = default_provider_factory.get_chat_provider()
+        route = route or default_extraction_route(default_provider_factory.get_chat_provider())
+        provider = route.provider
         result = RelationExtractionBatchResult(total_chunks=len(chunks))
 
         batches = [
@@ -319,11 +330,13 @@ class RelationExtractionService:
                                     prompt=prompt,
                                     system_message=_SYSTEM_PROMPT,
                                     boundary=boundary,
+                                    model=route.model,
                                 )
                             ),
                             timeout=self._timeout_seconds,
                         )
                     raw_response = response.content
+                    partial.usage.add(route.aux, response)
                     break
                 except TimeoutError:
                     logger.warning(
@@ -338,7 +351,6 @@ class RelationExtractionService:
                         "relation_extraction.llm_error",
                         attempt=attempt,
                         error_type=exc.__class__.__name__,
-                        detail=str(exc),
                     )
                     if attempt == self._max_retries:
                         partial.llm_errors += 1
@@ -348,7 +360,8 @@ class RelationExtractionService:
 
             batch_schema, err = _parse_and_validate(raw_response)
             if err is not None:
-                logger.warning("relation_extraction.validation_error", error=err)
+                # The kind only: a validation message can quote model output (document text).
+                logger.warning("relation_extraction.validation_error", error=err.split(":", 1)[0])
                 partial.validation_errors += 1
                 return partial
 
@@ -362,12 +375,8 @@ class RelationExtractionService:
                 from_id = entity_name_to_id.get(rel.from_entity_name.lower().strip())
                 to_id = entity_name_to_id.get(rel.to_entity_name.lower().strip())
                 if from_id is None or to_id is None:
-                    logger.debug(
-                        "relation_extraction.unknown_entity",
-                        from_entity=rel.from_entity_name,
-                        to_entity=rel.to_entity_name,
-                        rel_type=rel.rel_type,
-                    )
+                    # No entity names: they are taken from document text.
+                    logger.debug("relation_extraction.unknown_entity", rel_type=rel.rel_type)
                     partial.skipped_unknown_entity += 1
                     continue
 
@@ -397,6 +406,7 @@ class RelationExtractionService:
             result.relations.extend(partial.relations)
             result.llm_errors += partial.llm_errors
             result.validation_errors += partial.validation_errors
+            result.usage.merge(partial.usage)
             result.skipped_unknown_entity += partial.skipped_unknown_entity
 
         return result

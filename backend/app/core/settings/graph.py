@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
     BaseModel,
@@ -43,6 +43,11 @@ class GraphSettings(BaseModel):
     entity_extraction_strict_mode: bool = False
     entity_extraction_timeout_seconds: float = Field(default=60.0, ge=5.0, le=300.0)
     entity_extraction_max_retries: int = Field(default=2, ge=0, le=5)
+    # R14-04: model of entity and relation extraction. ``default`` keeps the deployment's
+    # default chat provider and model; ``utility`` uses the organization's utility profile
+    # (R12-02, which falls back to its chat profile). Both run on the organization's own key
+    # when it has one (R11-07).
+    graph_extraction_model_profile: Literal["default", "utility"] = "default"
     # Entity resolution and canonicalization (F285): merges aliases and source
     # mentions into canonical records when the confidence threshold is met.
     # Requires enterprise_graph_enabled=true. Remains off by default.

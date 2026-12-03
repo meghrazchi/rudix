@@ -13,6 +13,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task, llm_usage_ledger
+from app.domains.graph.services.extraction_routing import (
+    GRAPH_EXTRACTION_TASK,
+    ExtractionRoute,
+    ExtractionUsage,
+    resolve_extraction_route,
+)
 from app.models.enums import GraphExtractionStatus
 from app.workers.ingestion.deps import current_deps
 from app.workers.ingestion.errors import DocumentPipelineTransientError
@@ -22,6 +29,7 @@ from app.workers.ingestion.graph_rows import (
     relation_rows,
     write_entity_rows,
 )
+from app.workers.ingestion.graph_usage import record_extraction_usage
 from app.workers.ingestion.recorder import PipelineRunRecorder
 
 
@@ -72,11 +80,6 @@ async def _run_document_graph_extraction_async(
     clear_existing_facts: bool = False,
 ) -> dict[str, int]:
     deps = current_deps()
-    graph_run_id = uuid4()
-    previous_graph_run_id = getattr(document, "graph_extraction_run_id", None)
-    resolved_organization_id = organization_id or str(document.organization_id)
-    resolved_user_id = user_id or str(document.uploaded_by_user_id)
-
     if not settings.enterprise_graph_enabled or not settings.feature_enable_entity_extraction:
         await deps.update_document_graph_status_async(
             document.id,
@@ -84,6 +87,58 @@ async def _run_document_graph_extraction_async(
             run_id=None,
         )
         return {"entity_count": 0, "relation_count": 0}
+
+    # R14-04: the organization's provider (and, by option, its utility profile); every call
+    # is traced with the document id, and the calls' cost is recorded once per document.
+    route = await resolve_extraction_route(
+        document.organization_id, session_factory=deps.SessionLocal
+    )
+    usage = ExtractionUsage()
+    with llm_task(GRAPH_EXTRACTION_TASK, document_id=document.id), llm_usage_ledger():
+        try:
+            return await _extract_document_graph(
+                deps,
+                document,
+                request_id=request_id,
+                organization_id=organization_id,
+                user_id=user_id,
+                chunk_pairs=chunk_pairs,
+                chunk_id_by_index=chunk_id_by_index,
+                page_by_index=page_by_index,
+                pipeline_recorder=pipeline_recorder,
+                clear_existing_facts=clear_existing_facts,
+                route=route,
+                usage=usage,
+            )
+        finally:
+            await record_extraction_usage(deps, document, usage, route=route)
+
+
+def _merge_usage(usage: ExtractionUsage, result: Any) -> None:
+    found = getattr(result, "usage", None)
+    if isinstance(found, ExtractionUsage):
+        usage.merge(found)
+
+
+async def _extract_document_graph(
+    deps: Any,
+    document: Any,
+    *,
+    request_id: str | None,
+    organization_id: str | None,
+    user_id: str | None,
+    chunk_pairs: list[tuple[int, str]],
+    chunk_id_by_index: dict[int, UUID | None],
+    page_by_index: dict[int, int | None],
+    pipeline_recorder: PipelineRunRecorder | None,
+    clear_existing_facts: bool,
+    route: ExtractionRoute,
+    usage: ExtractionUsage,
+) -> dict[str, int]:
+    graph_run_id = uuid4()
+    previous_graph_run_id = getattr(document, "graph_extraction_run_id", None)
+    resolved_organization_id = organization_id or str(document.organization_id)
+    resolved_user_id = user_id or str(document.uploaded_by_user_id)
 
     await deps.update_document_graph_status_async(
         document.id,
@@ -131,7 +186,9 @@ async def _run_document_graph_extraction_async(
             chunks=_chunk_pairs,
             document_language=document.language,
             organization_id=str(document.organization_id),
+            route=route,
         )
+        _merge_usage(usage, _entity_result)
         # R06-10: resolution reads per entity, then one write transaction per batch.
         _entity_writes = await collect_entity_writes(
             deps,
@@ -245,7 +302,9 @@ async def _run_document_graph_extraction_async(
                 entity_name_to_id=_entity_name_to_id,
                 entity_names_by_chunk=_entity_names_by_chunk,
                 organization_id=str(document.organization_id),
+                route=route,
             )
+            _merge_usage(usage, _rel_result)
             await deps.graph_service.create_relations_with_evidence_batch(
                 organization_id=document.organization_id,
                 rows=relation_rows(

@@ -34,6 +34,11 @@ from app.domains.chat.services.untrusted_context import (
     wrap_context,
 )
 from app.domains.graph.services.bounded_batches import gather_in_order
+from app.domains.graph.services.extraction_routing import (
+    ExtractionRoute,
+    ExtractionUsage,
+    default_extraction_route,
+)
 
 logger = get_logger("graph.entity_extraction")
 
@@ -133,6 +138,8 @@ class ExtractionBatchResult:
     total_chunks: int = 0
     validation_errors: int = 0
     llm_errors: int = 0
+    # R14-04: tokens and cost of the completed calls, for the per-document usage event.
+    usage: ExtractionUsage = field(default_factory=ExtractionUsage)
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +268,7 @@ class EntityExtractionService:
         chunks: list[tuple[int, str]],
         document_language: str | None = None,
         organization_id: str = "",
+        route: ExtractionRoute | None = None,
     ) -> ExtractionBatchResult:
         """Extract entities from all provided chunks, batching LLM calls.
 
@@ -268,6 +276,8 @@ class EntityExtractionService:
             chunks: list of (chunk_index, text) pairs.
             document_language: ISO code of the document language (informational).
             organization_id: used to derive deterministic entity UUIDs.
+            route: provider and model (R14-04, ``resolve_extraction_route``); without one the
+                factory's default provider and its default model are used.
 
         Returns an ExtractionBatchResult with all schema-validated entities.
         Errors in individual batches are counted but do not raise.
@@ -275,7 +285,8 @@ class EntityExtractionService:
         from app.domains.ai.providers.factory import default_provider_factory
         from app.domains.chat.services.prompt_cache import untrusted_completion_request
 
-        provider = default_provider_factory.get_chat_provider()
+        route = route or default_extraction_route(default_provider_factory.get_chat_provider())
+        provider = route.provider
         result = ExtractionBatchResult(total_chunks=len(chunks))
 
         batches = [
@@ -303,11 +314,13 @@ class EntityExtractionService:
                                     prompt=prompt,
                                     system_message=_SYSTEM_PROMPT,
                                     boundary=boundary,
+                                    model=route.model,
                                 )
                             ),
                             timeout=self._timeout_seconds,
                         )
                     raw_response = response.content
+                    partial.usage.add(route.aux, response)
                     break
                 except TimeoutError:
                     logger.warning(
@@ -322,7 +335,6 @@ class EntityExtractionService:
                         "entity_extraction.llm_error",
                         attempt=attempt,
                         error_type=exc.__class__.__name__,
-                        detail=str(exc),
                     )
                     if attempt == self._max_retries:
                         partial.llm_errors += 1
@@ -332,7 +344,8 @@ class EntityExtractionService:
 
             batch_schema, err = _parse_and_validate(raw_response)
             if err is not None:
-                logger.warning("entity_extraction.validation_error", error=err)
+                # The kind only: a validation message can quote model output (document text).
+                logger.warning("entity_extraction.validation_error", error=err.split(":", 1)[0])
                 partial.validation_errors += 1
                 return partial
 
@@ -368,5 +381,6 @@ class EntityExtractionService:
             result.entities.extend(partial.entities)
             result.llm_errors += partial.llm_errors
             result.validation_errors += partial.validation_errors
+            result.usage.merge(partial.usage)
 
         return result
