@@ -57,6 +57,7 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "memory": "internal",
     "metadata": "internal",
     "metrics": "internal",
+    "model-credentials": "admin",
     "model-profiles": "admin",
     "model-provider-settings": "admin",
     "notifications": "internal",

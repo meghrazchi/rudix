@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-571 routes: 21 public, 230 internal, 320 admin.
+578 routes: 21 public, 231 internal, 326 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -287,6 +287,7 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/auth/mfa/totp/confirm` | internal | auth-mfa |  |
 | POST | `/api/v1/auth/mfa/totp/enroll` | internal | auth-mfa |  |
 | POST | `/api/v1/auth/mfa/verify` | internal | auth-mfa |  |
+| POST | `/api/v1/auth/reauthenticate` | internal | auth |  |
 | POST | `/api/v1/auth/resend-verification` | internal | auth-account |  |
 | POST | `/api/v1/auth/reset-password` | internal | auth-account |  |
 | GET | `/api/v1/auth/session` | internal | auth |  |
@@ -460,6 +461,12 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | PATCH | `/api/v1/memory/workflows/{workflow_id}` | internal | memory |  |
 | POST | `/api/v1/memory/workflows/{workflow_id}/increment-use` | internal | memory |  |
 | GET | `/api/v1/metrics` | internal | metrics |  |
+| GET | `/api/v1/model-credentials` | admin | model-credentials |  |
+| GET | `/api/v1/model-credentials/events` | admin | model-credentials |  |
+| PATCH | `/api/v1/model-credentials/policy` | admin | model-credentials |  |
+| DELETE | `/api/v1/model-credentials/{provider}` | admin | model-credentials |  |
+| PUT | `/api/v1/model-credentials/{provider}` | admin | model-credentials |  |
+| POST | `/api/v1/model-credentials/{provider}/verify` | admin | model-credentials |  |
 | GET | `/api/v1/model-profiles` | admin | model-profiles |  |
 | GET | `/api/v1/model-profiles/effective` | admin | model-profiles |  |
 | POST | `/api/v1/model-profiles/validate` | admin | model-profiles |  |
