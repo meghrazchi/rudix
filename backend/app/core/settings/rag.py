@@ -146,6 +146,15 @@ class RagSettings(BaseModel):
     # R12-05: how the context budgets (parent expansion, context packing) count tokens:
     # ``estimate`` (four characters per token) or ``tokenizer`` (cl100k_base, cached).
     chat_context_token_counter: Literal["estimate", "tokenizer"] = "estimate"
+    # R12-06: repair a malformed answer before regenerating it: deterministic fixes (fences,
+    # trailing commas, truncated closing braces), then one short helper-model call with only
+    # the malformed output, then the full regeneration as before.
+    chat_answer_repair_enabled: bool = True
+    chat_answer_repair_model_enabled: bool = True
+    chat_answer_repair_max_input_chars: int = Field(default=12_000, ge=500, le=100_000)
+    # R12-06: ask providers that support it for schema-constrained JSON (``response_schema``);
+    # others keep JSON mode. Off keeps the requests of 1.1.x.
+    chat_answer_structured_output_enabled: bool = False
     grounded_verification_timeout_seconds: float = Field(default=12.0, ge=0.5, le=60.0)
     # Planner-critic-refiner pipeline (F339): classifies questions into answer strategies,
     # evaluates quality signals after generation, and rewrites high-risk answers using only

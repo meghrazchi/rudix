@@ -168,6 +168,18 @@ The generation prompt begins with a per-request random boundary
   most failures.
 - Metric `rudix_chat_answer_repairs_total{step,outcome}`.
 
+Implementation notes (R12-06): repair lives in `answer_repair.py` and runs inside
+`LLMService._run_with_retry` on a parse failure; `CHAT_ANSWER_REPAIR_ENABLED` defaults to
+`true` (steps 1 and 2 are cheaper than the regeneration they replace and `false` restores the
+old path), while `CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED` defaults to `false` until the R12-11
+gate. The utility step runs on the helper profile (new pinnable `repair` aux stage), else the
+answer's profile; the model step is skipped for output without a `{` or above
+`CHAT_ANSWER_REPAIR_MAX_INPUT_CHARS`; a repaired answer may not cite a chunk absent from the
+malformed output. The schema is sent non-strict (the lean prompt's optional citation fields
+cannot satisfy OpenAI strict mode); a provider that raises `UnsupportedCapabilityError`
+is retried without it. Repair tokens are ledger stage `answer_repair`. Agent and evaluation
+callers get the deterministic step and the answer-profile model step but no helper profile.
+
 ### R12-07 — Adaptive pipeline depth
 
 - Deterministic question classifier (length, entity count, conjunctions, comparison words,

@@ -193,7 +193,7 @@ page) so a smaller, cheaper model can serve them. Resolution order per organizat
 `utility` profile, then `UTILITY_LLM_PROVIDER` / `UTILITY_LLM_MODEL` when set, then its resolved
 `chat` profile. Nothing changes until one of the first two is set. `AUX_STAGE_TASK_TYPES`
 (`stage=chat|utility`, comma-separated, stages `rewrite`, `rerank`, `conflict`, `verifier`,
-`refiner`) pins single stages to the chat model, for example `verifier=chat`. Answer generation,
+`refiner`, `repair`) pins single stages to the chat model, for example `verifier=chat`. Answer generation,
 tree search, and agent runs are unaffected. Setting only `UTILITY_LLM_PROVIDER` uses that
 provider's own default model; an unknown provider, or a hosted one without its platform key,
 fails at startup. The organization provider resolver, `disabled_models`, and organization keys

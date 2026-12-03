@@ -939,6 +939,33 @@ Output and budgets:
 - Context packing (F340) stays off by default; turning it on with the `balanced` strategy
   and a default `context_budget_max_tokens` waits for the evaluation gate (R12-11).
 
+### Malformed answers: cheap repair before regeneration (R12-06)
+
+A model answer that does not parse used to cost a second full call (the whole prompt
+again). With `CHAT_ANSWER_REPAIR_ENABLED` (default `true`) the call now repairs it in order:
+
+1. **deterministic**: strip code fences and prose around the object, drop trailing commas, and
+   close a truncated string, array, or object. No model call. The result is marked
+   `used_fallback_parser`, as the lenient final parse always was.
+2. **utility**: one short call (`CHAT_ANSWER_REPAIR_MODEL_ENABLED`, default `true`) on the
+   helper profile (`repair` stage of `AUX_STAGE_TASK_TYPES`, else the answer's profile) that
+   carries only the malformed output and the answer schema, never the prompt, question, or
+   retrieved context. Only output that looks like an attempted JSON object and is at most
+   `CHAT_ANSWER_REPAIR_MAX_INPUT_CHARS` (default `12000`) is sent. The malformed output can
+   hold document text, so it is wrapped in a fresh context boundary like any untrusted text,
+   and the repaired answer is accepted only when every chunk it cites already appears in the
+   malformed output: repair never adds a citation. Citation validation then runs as usual.
+   Its tokens are recorded in the ledger as the `answer_repair` stage.
+3. **regenerate**: the full call again, as before (the retry loop).
+
+`CHAT_ANSWER_REPAIR_ENABLED=false` restores the previous behaviour exactly. With
+`CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED` (default `false`) the answer request also carries a
+JSON schema (`response_schema`): providers with schema-constrained output (OpenAI,
+Anthropic, Gemini) enforce it, local servers keep JSON object mode, and a provider that
+rejects it is retried without it. Turn it on after the R12-11 gate; it should remove most
+parse failures. Metric: `rudix_chat_answer_repairs_total{step,outcome}` (steps
+`deterministic`, `utility`, `regenerate`; outcomes `success`, `failed`, `rejected`, `error`).
+
 ## Citation requirements
 
 Each citation should include:

@@ -1,9 +1,11 @@
 """Shared bookkeeping for the answer-generation call (R05-01) and its stream (R05-03)."""
 
 from time import perf_counter
+from typing import Any
 
 from fastapi import status
 
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.events import (
@@ -60,6 +62,13 @@ async def emit_replace(ctx: ChatContext, text: str, reason: str) -> None:
     await ctx.emit(generation_replace_event(text, reason, str(ctx.ids.assistant_message_id)))
 
 
+def repair_kwargs(ctx: ChatContext) -> dict[str, Any]:
+    """The helper profile of the answer-repair step (R12-06); nothing without one, so test
+    doubles that predate it keep working."""
+    profile = aux_profile(ctx, "repair")
+    return {"repair_profile": profile} if profile is not None else {}
+
+
 async def stream_llm_answer(
     ctx: ChatContext, prompt: str, *, layout: PromptLayout | None = None
 ) -> LLMAnswerResult:
@@ -85,6 +94,7 @@ async def stream_llm_answer(
         on_text=on_text,
         on_reset=on_reset,
         progress=ctx.stream.progress,
+        **repair_kwargs(ctx),
         **(layout.llm_kwargs() if layout is not None else {}),
     )
 
@@ -118,6 +128,17 @@ def apply_llm_result(ctx: ChatContext, llm_result: LLMAnswerResult, *, stage: st
         cost_usd=llm_result.approximate_cost_usd,
         estimated=llm_result.usage_estimated,
     )
+    for usage in llm_result.repair_usage:
+        ctx.ledger.record(
+            "answer_repair",
+            usage.provider_key,
+            usage.model_name,
+            usage.prompt_tokens,
+            usage.completion_tokens,
+            cached_tokens=usage.cached_tokens,
+            cache_write_tokens=usage.cache_write_tokens,
+            cost_usd=usage.cost_usd,
+        )
 
 
 def generation_error(exc: LLMServiceError) -> ChatPipelineError:

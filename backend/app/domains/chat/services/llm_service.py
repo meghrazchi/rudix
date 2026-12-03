@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
+from app.core.metrics import record_chat_answer_repair
 from app.domains.ai.pricing import estimate_cost
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
@@ -29,12 +30,29 @@ from app.domains.chat.services.answer_output import (
     answer_max_tokens,
     resolve_citation_refs,
 )
+from app.domains.chat.services.answer_repair import (
+    ANSWER_RESPONSE_SCHEMA,
+    OUTCOME_ERROR,
+    OUTCOME_FAILED,
+    OUTCOME_SUCCESS,
+    STEP_DETERMINISTIC,
+    STEP_REGENERATE,
+    STEP_UTILITY,
+    RepairRoute,
+    looks_repairable,
+    repair_enabled,
+    repair_json_text,
+    repair_model_enabled,
+    repair_with_model,
+    structured_output_enabled,
+)
 from app.domains.chat.services.answer_stream import (
     AnswerStream,
     ResetCallback,
     StreamProgress,
     TextCallback,
 )
+from app.domains.chat.services.aux_llm import AuxCallUsage
 from app.domains.chat.services.prompt_cache import cacheable_request
 from app.rate_limit.concurrency import ProviderBusyError
 
@@ -83,6 +101,18 @@ class LLMAnswerResult:
     cached_prompt_tokens: int = 0
     # R12-04: prompt tokens written to the provider cache (Anthropic; 0 elsewhere).
     cache_write_tokens: int = 0
+    # R12-06: helper-model calls that repaired a malformed answer (empty without one).
+    repair_usage: tuple[AuxCallUsage, ...] = ()
+
+
+@dataclass(frozen=True)
+class RepairSpec:
+    """Where the model-repair step runs (R12-06); ``provider_key`` ``None`` keeps the
+    service's default provider."""
+
+    provider_key: str | None
+    model_name: str
+    task_type: str | None = None
 
 
 _TRANSIENT_PROVIDER_ERRORS = (
@@ -98,7 +128,64 @@ _CHARS_PER_TOKEN = 4
 _CONTEXT_WINDOW_PROMPT_BUDGET = 0.85
 
 
+@dataclass
+class _RepairState:
+    """The model-repair step of one answer call: its route is resolved on first use and
+    its usage collected for the ledger."""
+
+    spec: RepairSpec
+    route: RepairRoute | None = None
+
+
 class LLMService:
+    async def _repair_output(
+        self, raw_text: str, repair: _RepairState | None
+    ) -> ParsedLLMOutput | None:
+        """Steps 1 and 2 of the repair ladder (R12-06); ``None`` sends the caller on to the
+        full regeneration. Disabled (``CHAT_ANSWER_REPAIR_ENABLED``) it does nothing."""
+        if not repair_enabled():
+            return None
+        repaired = repair_json_text(raw_text)
+        if repaired is not None:
+            record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_SUCCESS)
+            return repaired
+        record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_FAILED)
+        if repair is None or not repair_model_enabled() or not looks_repairable(raw_text):
+            return None
+        if repair.route is None:
+            try:
+                repair.route = self._repair_route(repair.spec)
+            except Exception:
+                record_chat_answer_repair(STEP_UTILITY, OUTCOME_ERROR)
+                return None
+        return await repair_with_model(repair.route, raw_text)
+
+    def _repair_state(self, profile: ResolvedTaskProfile | None) -> _RepairState | None:
+        """The model-repair route: the helper profile, else the answer's profile, else the
+        service defaults. ``None`` while the model step is disabled."""
+        if not repair_model_enabled():
+            return None
+        if profile is None:
+            return _RepairState(RepairSpec(None, self.model_name))
+        return _RepairState(
+            RepairSpec(profile.provider_type, profile.base_model, profile.task_type.value)
+        )
+
+    @staticmethod
+    def _repair_usage(repair: _RepairState | None) -> tuple[AuxCallUsage, ...]:
+        if repair is None or repair.route is None:
+            return ()
+        return tuple(repair.route.usage)
+
+    def _repair_route(self, spec: RepairSpec) -> RepairRoute:
+        key = spec.provider_key or settings.llm_default_provider
+        return RepairRoute(
+            provider=as_resilient(self._resolve_provider(spec.provider_key), key),
+            provider_key=key,
+            model_name=spec.model_name,
+            task_type=spec.task_type,
+        )
+
     def _honour_retry_after(self, exc: Exception, backoff: float) -> float:
         """The provider's ``Retry-After`` (rate limit, overload; R11-05) when it is longer
         than the computed backoff, capped at ``retry_max_seconds``."""
@@ -215,6 +302,7 @@ class LLMService:
         system_message: str | None,
         prompt_cache_key: str | None,
         max_tokens: int | None = None,
+        structured: bool = False,
     ) -> ChatCompletionRequest:
         """Legacy request without ``system_message``; else the cache layout (R12-04): the
         static system message is a cache breakpoint and carries the routing key."""
@@ -225,6 +313,7 @@ class LLMService:
                 temperature=0.0,
                 json_mode=json_mode,
                 max_tokens=max_tokens,
+                response_schema=ANSWER_RESPONSE_SCHEMA if structured else None,
             )
         return cacheable_request(
             prompt=prompt,
@@ -233,6 +322,7 @@ class LLMService:
             json_mode=json_mode,
             max_tokens=max_tokens,
             cache_key=prompt_cache_key,
+            response_schema=ANSWER_RESPONSE_SCHEMA if structured else None,
         )
 
     async def _run_with_retry(
@@ -246,6 +336,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         max_tokens: int | None = None,
+        repair: _RepairState | None = None,
     ) -> tuple[ChatCompletionResponse, ParsedLLMOutput, bool, int]:
         """Run a completion with retry loop.
 
@@ -254,6 +345,8 @@ class LLMService:
         Raises PermanentLLMServiceError for non-retryable failures.
         """
         supports_json_mode = True
+        structured = structured_output_enabled()
+        regen_pending = False
         retries = 0
 
         attempt = 1
@@ -269,6 +362,7 @@ class LLMService:
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
                 max_tokens=max_tokens,
+                structured=structured,
             )
             try:
                 if stream is not None:
@@ -276,6 +370,9 @@ class LLMService:
                 else:
                     response = await provider.complete(request)
             except UnsupportedCapabilityError:
+                if structured:
+                    structured = False
+                    continue
                 if supports_json_mode:
                     supports_json_mode = False
                     continue
@@ -315,8 +412,17 @@ class LLMService:
             used_fallback_parser = False
             try:
                 parsed = self._parse_strict_output(raw_text)
+                if regen_pending:
+                    record_chat_answer_repair(STEP_REGENERATE, OUTCOME_SUCCESS)
             except (json.JSONDecodeError, ValidationError):
+                if regen_pending:
+                    record_chat_answer_repair(STEP_REGENERATE, OUTCOME_FAILED)
+                    regen_pending = False
+                repaired = await self._repair_output(raw_text, repair)
+                if repaired is not None:
+                    return response, repaired, True, retries
                 if attempt < max_attempts:
+                    regen_pending = repair_enabled()
                     retries += 1
                     backoff = min(
                         self.retry_base_seconds * (2 ** (attempt - 1)), self.retry_max_seconds
@@ -358,6 +464,7 @@ class LLMService:
         fallback_reason: str | None = None,
         cost_metadata: Mapping[str, Any] | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        repair_usage: tuple[AuxCallUsage, ...] = (),
     ) -> LLMAnswerResult:
         answer, not_found, citations = self._normalise_answer(parsed)
         if citation_refs is not None:
@@ -389,6 +496,7 @@ class LLMService:
             usage_estimated=response.usage_estimated,
             cached_prompt_tokens=response.cached_prompt_tokens,
             cache_write_tokens=response.cache_write_tokens,
+            repair_usage=repair_usage,
         )
 
     async def generate_answer(
@@ -399,6 +507,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         """``system_message`` set sends the cache layout (R12-04): that static message is a
         cache breakpoint and ``prompt`` holds the per-request part. ``citation_refs`` (R12-05,
@@ -409,6 +518,7 @@ class LLMService:
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
             citation_refs=citation_refs,
+            repair_profile=repair_profile,
         )
 
     async def stream_answer(
@@ -422,6 +532,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         """``generate_answer`` with the answer text streamed to ``on_text`` (R05-03).
 
@@ -442,6 +553,7 @@ class LLMService:
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
             citation_refs=citation_refs,
+            repair_profile=repair_profile,
         )
 
     async def _answer(
@@ -453,6 +565,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         # R11-10: the calls are traced as this profile's task, costed at its rates.
         task_type = resolved_profile.task_type.value if resolved_profile is not None else None
@@ -465,6 +578,7 @@ class LLMService:
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
                 citation_refs=citation_refs,
+                repair_profile=repair_profile,
             )
 
     async def _answer_in_task(
@@ -476,6 +590,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         if not settings.feature_enable_llm:
             raise PermanentLLMServiceError("LLM feature is disabled")
@@ -510,6 +625,7 @@ class LLMService:
 
         started = perf_counter()
         max_tokens = answer_max_tokens(resolved_profile)
+        repair = self._repair_state(repair_profile or resolved_profile)
         if stream is not None:
             stream.provider_key = primary_provider_key
 
@@ -523,6 +639,7 @@ class LLMService:
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
                 max_tokens=max_tokens,
+                repair=repair,
             )
         except TransientLLMServiceError as primary_exc:
             if not fallback_key:
@@ -552,6 +669,7 @@ class LLMService:
                     system_message=system_message,
                     prompt_cache_key=prompt_cache_key,
                     max_tokens=max_tokens,
+                    repair=repair,
                 )
             except ProviderBusyLLMServiceError:
                 raise
@@ -572,6 +690,7 @@ class LLMService:
                 fallback_to=fallback_key,
                 fallback_reason=fallback_reason,
                 citation_refs=citation_refs,
+                repair_usage=self._repair_usage(repair),
             )
 
         return self._build_result(
@@ -583,4 +702,5 @@ class LLMService:
             provider_key=primary_provider_key,
             cost_metadata=resolved_profile.cost_metadata if resolved_profile is not None else None,
             citation_refs=citation_refs,
+            repair_usage=self._repair_usage(repair),
         )

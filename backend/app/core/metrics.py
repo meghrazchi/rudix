@@ -188,6 +188,14 @@ CHAT_TOKENS_TOTAL = Counter(
     registry=registry,
 )
 
+# Malformed-answer repairs (R12-06) by step (deterministic, utility, regenerate) and outcome.
+CHAT_ANSWER_REPAIRS_TOTAL = Counter(
+    "rudix_chat_answer_repairs_total",
+    "Malformed answer repairs by step and outcome",
+    ["step", "outcome"],
+    registry=registry,
+)
+
 # Retrieved chunks matching prompt-injection patterns (R05-09), by configured action.
 CHAT_CONTEXT_INJECTION_FLAGGED_TOTAL = Counter(
     "rudix_chat_context_injection_flagged_total",
@@ -600,6 +608,15 @@ def record_chat_stage_skipped(stage: str, reason: str) -> None:
         CHAT_STAGE_SKIPPED_TOTAL.labels(stage=stage, reason=reason).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_stage_skipped_failed: %s", exc)
+
+
+def record_chat_answer_repair(step: str, outcome: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        CHAT_ANSWER_REPAIRS_TOTAL.labels(step=step, outcome=outcome).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_chat_answer_repair_failed: %s", exc)
 
 
 def record_chat_context_injection_flagged(action: str, count: int) -> None:

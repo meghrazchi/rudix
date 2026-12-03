@@ -389,7 +389,7 @@ async def test_stream_llm_answer_passes_the_layout() -> None:
     ctx = SimpleNamespace(
         stream=SimpleNamespace(mode="buffered", progress=object()),
         deps=SimpleNamespace(llm_service=SimpleNamespace(stream_answer=stream_answer)),
-        config=SimpleNamespace(chat_profile=None),
+        config=SimpleNamespace(chat_profile=None, utility_profile=None),
     )
     layout = PromptLayout(prompt="user", system_message="static", cache_key="rudix-k")
     assert await stream_llm_answer(ctx, "user", layout=layout) == "result"  # type: ignore[arg-type]

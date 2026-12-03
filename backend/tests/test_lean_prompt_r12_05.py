@@ -528,7 +528,7 @@ async def test_stream_llm_answer_passes_the_citation_refs(lean: None) -> None:
     ctx = SimpleNamespace(
         stream=SimpleNamespace(mode="buffered", progress=object()),
         deps=SimpleNamespace(llm_service=SimpleNamespace(stream_answer=stream_answer)),
-        config=SimpleNamespace(chat_profile=None),
+        config=SimpleNamespace(chat_profile=None, utility_profile=None),
     )
     layout = _layout()
     await stream_llm_answer(ctx, layout.prompt, layout=layout)  # type: ignore[arg-type]

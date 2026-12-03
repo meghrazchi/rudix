@@ -24,7 +24,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Any, Literal
 
 from app.core.config import settings
-from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest
+from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest, ResponseSchema
 from app.domains.chat.services.answer_prompt_layout import (
     LEAN_ANSWER_PROMPT_VERSION,
     LEGACY_ANSWER_PROMPT_VERSION,
@@ -105,6 +105,7 @@ def cacheable_request(
     json_mode: bool = True,
     max_tokens: int | None = None,
     cache_key: str | None = None,
+    response_schema: ResponseSchema | None = None,
 ) -> ChatCompletionRequest:
     """A request whose system message is a cache breakpoint."""
     return ChatCompletionRequest(
@@ -116,6 +117,7 @@ def cacheable_request(
         system_message=system_message,
         cache_hints=[CacheHint(target="system")],
         prompt_cache_key=cache_key,
+        response_schema=response_schema,
     )
 
 
