@@ -78,6 +78,26 @@ TOOL_INPUT_SCHEMAS: dict[str, dict[str, Any]] = {
         },
         required=["document_ids"],
     ),
+    # R13-02: compact navigation tools.
+    "list_documents": _object(
+        {
+            "status": {"type": "string", "enum": [status.value for status in DocumentStatus]},
+            "limit": _LIMIT,
+            "offset": _OFFSET,
+        }
+    ),
+    "get_document_outline": _object(
+        {
+            "document_id": _UUID,
+            "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            "offset": _OFFSET,
+        },
+        required=["document_id"],
+    ),
+    "read_chunks": _object(
+        {"chunk_ids": {"type": "array", "items": _UUID, "minItems": 1, "maxItems": 10}},
+        required=["chunk_ids"],
+    ),
 }
 
 

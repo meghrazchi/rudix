@@ -45,8 +45,8 @@ from app.domains.agents.services.tool_loop_setup import (
     prefix_cache_key,
     provider_tools,
     resolve_engine,
-    select_loop_tools,
 )
+from app.domains.agents.services.tool_selector import LOOP_TOOL_NAMES
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.protocols import (
     ProviderToolCall,
@@ -106,13 +106,13 @@ def test_validate_value_rules(value: Any, schema: dict[str, Any], expected: str 
 
 
 def test_every_loop_tool_has_a_closed_object_schema() -> None:
-    for name in loop_setup.LOOP_TOOL_NAMES:
+    for name in LOOP_TOOL_NAMES:
         schema = input_schema_for(name)
         assert schema is not None
         assert schema["type"] == "object"
         assert schema["additionalProperties"] is False
     assert input_schema_for("documents.delete") is None
-    assert set(TOOL_INPUT_SCHEMAS) == set(loop_setup.LOOP_TOOL_NAMES)
+    assert set(TOOL_INPUT_SCHEMAS) == set(LOOP_TOOL_NAMES)
 
 
 # --- call checks -------------------------------------------------------------------------
@@ -211,25 +211,14 @@ def _handler(call: ToolCall, principal: AuthenticatedPrincipal) -> dict[str, Any
     return {}
 
 
-def test_select_loop_tools_filters_by_policy_surface_role_and_schema() -> None:
+def test_provider_tools_skip_unknown_tools_and_tools_without_a_schema() -> None:
     registry = ToolRegistry()
     registry.register_tool(spec=_spec("search_documents"), handler=_handler)
-    registry.register_tool(
-        spec=_spec("answer_from_context", effect_policy=ToolEffectPolicy.side_effect),
-        handler=_handler,
-    )
-    registry.register_tool(
-        spec=_spec("compare_documents", surfaces=[ToolSurface.mcp]), handler=_handler
-    )
-    registry.register_tool(
-        spec=_spec("summarize_document", required_roles=["admin"]), handler=_handler
-    )
-    registry.register_spec(_spec("get_document_detail"))  # no handler
     registry.register_tool(spec=_spec("evaluations_run"), handler=_handler)  # no schema
 
-    assert select_loop_tools(registry, _principal(uuid4())) == ("search_documents",)
     tools = provider_tools(registry, ("search_documents", "evaluations_run", "unknown_tool"))
     assert [tool.name for tool in tools] == ["search_documents"]
+    assert tools[0].description == "Tool search_documents for selection tests."
     assert prefix_cache_key(tools) == prefix_cache_key(list(tools))
     assert prefix_cache_key(tools).startswith("agent-")
     assert len(prefix_cache_key(tools)) <= 64
@@ -244,10 +233,15 @@ def test_engine_setup_round_trips_through_the_planning_step() -> None:
         temperature=0.2,
         max_tokens=512,
         tool_names=("search_documents",),
+        question_class="lookup",
+        excluded_tools={"read_chunks": "org_disabled"},
     )
     assert EngineSetup.from_planning_outputs(setup.planning_outputs()) == setup
-    bare = EngineSetup.from_planning_outputs({"tools": "x", "provider_key": 3})
+    bare = EngineSetup.from_planning_outputs(
+        {"tools": "x", "provider_key": 3, "question_class": 1, "excluded_tools": []}
+    )
     assert bare.tool_names == ()
+    assert bare.question_class is None and bare.excluded_tools == {}
     assert bare.provider_key is None
     assert bare.temperature is None and bare.max_tokens is None
     assert EngineSetup().observations() == {
@@ -256,13 +250,20 @@ def test_engine_setup_round_trips_through_the_planning_step() -> None:
     }
 
 
+async def _no_disabled_tools(self: Any, session: Any, *, organization_id: UUID) -> frozenset[str]:
+    del self, session, organization_id
+    return frozenset()
+
+
 @pytest.mark.asyncio
 async def test_resolve_engine_uses_the_agentic_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    request = AgentRuntimeRequest(objective="What does the policy say?")
     plan_setup = await resolve_engine(
         SimpleNamespace(),  # type: ignore[arg-type]
         session=None,  # type: ignore[arg-type]
         organization_id=uuid4(),
         principal=_principal(uuid4()),
+        request=request,
     )
     assert plan_setup == EngineSetup()
     monkeypatch.setattr(settings, "agent_runtime_mode", "tool_loop")
@@ -276,13 +277,24 @@ async def test_resolve_engine_uses_the_agentic_profile(monkeypatch: pytest.Monke
         return profile
 
     monkeypatch.setattr(loop_setup, "resolve_task_profile_cached", _profile)
+    monkeypatch.setattr(
+        loop_setup.AgentToolPolicyRepository, "disabled_tool_names_cached", _no_disabled_tools
+    )
     registry = ToolRegistry()
     registry.register_tool(spec=_spec("search_documents"), handler=_handler)
     rt = SimpleNamespace(_registry=registry)
     org = uuid4()
 
-    setup = await resolve_engine(rt, session=None, organization_id=org, principal=_principal(org))  # type: ignore[arg-type]
+    setup = await resolve_engine(
+        rt,  # type: ignore[arg-type]
+        session=None,  # type: ignore[arg-type]
+        organization_id=org,
+        principal=_principal(org),
+        request=request,
+    )
     assert setup.is_tool_loop
+    assert setup.tool_names == ("search_documents",)
+    assert setup.question_class == "lookup"
     assert setup.model == "gpt-x" and setup.max_tokens == 256
     assert seen["task_type"].value == "agentic"
 
@@ -291,8 +303,10 @@ async def test_resolve_engine_uses_the_agentic_profile(monkeypatch: pytest.Monke
         session=None,  # type: ignore[arg-type]
         organization_id=org,
         principal=_principal(org, role="member"),
+        request=request,
     )
     assert setup.fallback_reason == loop_setup.FALLBACK_NO_TOOLS
+    assert setup.excluded_tools["search_documents"] == "role"
 
 
 # --- budgets and helpers -----------------------------------------------------------------

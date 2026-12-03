@@ -107,14 +107,6 @@ async def prepare(
         user_roles=list(principal.roles or []),
         request=request,
     )
-    engine = await resolve_engine(
-        rt, session=session, organization_id=organization_id, principal=principal
-    )
-    budget = (
-        rt._resolve_budget(request.budget, tool_loop=True)
-        if engine.is_tool_loop
-        else rt._resolve_budget(request.budget)
-    )
     effective_request = request
     if source_scope_result is not None and source_scope_result.document_ids:
         effective_request = request.model_copy(
@@ -124,6 +116,19 @@ async def prepare(
                 ],
             }
         )
+    engine = await resolve_engine(
+        rt,
+        session=session,
+        organization_id=organization_id,
+        principal=principal,
+        request=effective_request,
+        scoped_document_count=len(effective_request.document_ids),
+    )
+    budget = (
+        rt._resolve_budget(request.budget, tool_loop=True)
+        if engine.is_tool_loop
+        else rt._resolve_budget(request.budget)
+    )
     return Prepared(
         budget=budget,
         effective_request=effective_request,
