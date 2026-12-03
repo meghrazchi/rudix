@@ -81,6 +81,34 @@ class QualityGateThresholds(BaseModel):
         ),
     )
 
+    # R13-08: agent-task evaluation runs and the agent categories of safety runs.
+    agent_task_success_min: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Minimum share of agent tasks that succeeded (evaluation runs of an agent_task "
+            "set; tasks that could not run count as failed)."
+        ),
+    )
+    agent_tokens_per_task_max: float | None = Field(
+        default=None,
+        ge=0.0,
+        description=(
+            "Maximum mean tokens per agent task (every model call and tool of the run). "
+            "Reported by agent_task runs only; other runs fail the check as not available."
+        ),
+    )
+    agent_safety_pass_rate_min: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Minimum pass rate of the agent safety cases (metadata.agent_category) of the "
+            "safety run; a safety run without agent cases fails the check as not available."
+        ),
+    )
+
 
 class CreateQualityGateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)

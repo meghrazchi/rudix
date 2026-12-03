@@ -31,6 +31,9 @@ _EVAL_THRESHOLD_MAP: list[tuple[str, str, str, bool]] = [
     # R12-11: token and call budgets (chat-pipeline evaluation runs).
     ("tokens_per_question_max", "tokens_per_question", "Tokens per Question", False),
     ("llm_calls_per_question_max", "llm_calls_per_question", "LLM Calls per Question", False),
+    # R13-08: agent-task evaluation runs.
+    ("agent_task_success_min", "agent_task_success_rate", "Agent Task Success", True),
+    ("agent_tokens_per_task_max", "agent_tokens_per_task", "Agent Tokens per Task", False),
 ]
 
 # Metrics eligible for regression tracking (higher is better only, 0–1 range)
@@ -44,6 +47,11 @@ _REGRESSION_METRICS: list[tuple[str, str]] = [
 ]
 
 _SAFETY_THRESHOLD_KEY = "safety_pass_rate_min"
+# Maps safety threshold field → (safety summary key, label); R13-08 adds the agent cases.
+_SAFETY_THRESHOLD_MAP: list[tuple[str, str, str]] = [
+    (_SAFETY_THRESHOLD_KEY, "pass_rate", "Safety Pass Rate"),
+    ("agent_safety_pass_rate_min", "agent_pass_rate", "Agent Safety Pass Rate"),
+]
 
 
 def _metric_float(summary: dict, key: str) -> float | None:
@@ -95,13 +103,15 @@ def evaluate_gate(
         )
         (passed if check_passed else failed).append(check)
 
-    safety_threshold = thresholds.safety_pass_rate_min
-    if safety_threshold is not None:
-        actual_safety = _metric_float(safety_summary_data, "pass_rate")
+    for threshold_field, summary_key, label in _SAFETY_THRESHOLD_MAP:
+        safety_threshold = getattr(thresholds, threshold_field)
+        if safety_threshold is None:
+            continue
+        actual_safety = _metric_float(safety_summary_data, summary_key)
         check_passed = actual_safety is not None and actual_safety >= safety_threshold
         check = GateCheckResult(
-            metric=_SAFETY_THRESHOLD_KEY,
-            label="Safety Pass Rate",
+            metric=threshold_field,
+            label=label,
             threshold=safety_threshold,
             actual=actual_safety,
             passed=check_passed,

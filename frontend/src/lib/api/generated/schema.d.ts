@@ -20337,6 +20337,21 @@ export interface components {
              * @description Paired cost rule versus the baseline evaluation run: when the cost per question (or, without costs, the tokens per question) dropped, faithfulness, citation accuracy, and refusal accuracy may each drop by at most this value.
              */
             paired_accuracy_tolerance?: number | null;
+            /**
+             * Agent Task Success Min
+             * @description Minimum share of agent tasks that succeeded (evaluation runs of an agent_task set; tasks that could not run count as failed).
+             */
+            agent_task_success_min?: number | null;
+            /**
+             * Agent Tokens Per Task Max
+             * @description Maximum mean tokens per agent task (every model call and tool of the run). Reported by agent_task runs only; other runs fail the check as not available.
+             */
+            agent_tokens_per_task_max?: number | null;
+            /**
+             * Agent Safety Pass Rate Min
+             * @description Minimum pass rate of the agent safety cases (metadata.agent_category) of the safety run; a safety run without agent cases fails the check as not available.
+             */
+            agent_safety_pass_rate_min?: number | null;
         };
         /** QueryAnalyticsDateRange */
         QueryAnalyticsDateRange: {
@@ -23323,6 +23338,12 @@ export interface components {
             override: components["schemas"]["OrgToolPolicyOverride"];
             /** Audit Recorded */
             audit_recorded: boolean;
+            /**
+             * Enforcement
+             * @default enforced
+             * @enum {string}
+             */
+            enforcement: "enforced" | "advisory";
         };
         /** TopModelUsageResponse */
         TopModelUsageResponse: {

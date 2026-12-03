@@ -63280,6 +63280,47 @@
             ],
             "title": "Paired Accuracy Tolerance",
             "description": "Paired cost rule versus the baseline evaluation run: when the cost per question (or, without costs, the tokens per question) dropped, faithfulness, citation accuracy, and refusal accuracy may each drop by at most this value."
+          },
+          "agent_task_success_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Task Success Min",
+            "description": "Minimum share of agent tasks that succeeded (evaluation runs of an agent_task set; tasks that could not run count as failed)."
+          },
+          "agent_tokens_per_task_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Tokens Per Task Max",
+            "description": "Maximum mean tokens per agent task (every model call and tool of the run). Reported by agent_task runs only; other runs fail the check as not available."
+          },
+          "agent_safety_pass_rate_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Safety Pass Rate Min",
+            "description": "Minimum pass rate of the agent safety cases (metadata.agent_category) of the safety run; a safety run without agent cases fails the check as not available."
           }
         },
         "type": "object",
@@ -70727,6 +70768,12 @@
           "audit_recorded": {
             "type": "boolean",
             "title": "Audit Recorded"
+          },
+          "enforcement": {
+            "type": "string",
+            "enum": ["enforced", "advisory"],
+            "title": "Enforcement",
+            "default": "enforced"
           }
         },
         "type": "object",
