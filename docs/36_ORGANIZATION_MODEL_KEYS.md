@@ -55,8 +55,8 @@ Controls in detail: docs/11 (model credentials, resolution, key API).
 | `PROVIDER_CLIENT_CACHE_MAX_SIZE`, `PROVIDER_CLIENT_CACHE_TTL_SECONDS` | `256`, `3600` | Per-process client cache |
 | `MODEL_PROVIDER_ALLOWED_HOSTS` | empty | Hosts an owner may use as `base_url` |
 | `MODEL_CREDENTIAL_VERIFY_TIMEOUT_SECONDS` | `10` | One-call verification timeout |
-| `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` | `10` | Set and verify limit per organization |
-| `AUTH_REAUTH_TTL_SECONDS` | see `.env.example` | Re-authentication token lifetime |
+| `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` | `10` | Set and verify limit per organization per rate-limit window; removing a key falls under the general admin rate limit |
+| `AUTH_REAUTH_TTL_SECONDS` | `600` (allowed range 60 to 600) | Re-authentication token lifetime |
 | `MODEL_PRICE_CATALOG` | empty | Price per provider and model for cost |
 | `LANGFUSE_ORG_PROJECTS_ENABLED`, `LANGFUSE_ORG_ALLOWED_HOSTS` | `false`, empty | Per-organization Langfuse project |
 | `OPENAI_EMBEDDING_MODELS`, `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` | see `.env.example` | Embedding choices and old-index retirement |
