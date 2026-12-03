@@ -131,12 +131,14 @@ async def test_cancel_response_carries_usage(agent_runs_client, db_session: Asyn
 
 @pytest.mark.asyncio
 async def test_policy_reports_spec_tokens_and_default_budget(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "agent_tool_spec_max_tokens", 50)
     service, _ = _service()
     policy = await service.get_policy(object(), organization_id=ORG)  # type: ignore[arg-type]
     by_name = {t.tool_name: t for t in policy.resolved_tools}
     search = by_name["search_documents"]
     assert search.spec_tokens is not None and search.spec_tokens > 0
-    assert search.within_spec_budget == (search.spec_tokens <= settings.agent_tool_spec_max_tokens)
+    assert search.within_spec_budget == (search.spec_tokens <= 50)
+    assert any(t.within_spec_budget is False for t in policy.resolved_tools)
     budget = policy.default_run_budget
     assert budget is not None
     assert budget.max_total_tokens == settings.agent_run_max_total_tokens

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import {
   budgetKindOf,
+  budgetStoppedWithoutAnswer,
   type BudgetKind,
   budgetView,
   formatTokens,
@@ -69,7 +70,13 @@ function StateBanner({
         <p className="text-sm font-semibold text-orange-950">
           {t("state.budgetTitle", { kind: t(`budgetKinds.${kind}`) })}
         </p>
-        <p className="text-[12px] text-orange-900">{t("state.budgetBody")}</p>
+        <p className="text-[12px] text-orange-900">
+          {t(
+            budgetStoppedWithoutAnswer(run)
+              ? "state.budgetFailedBody"
+              : "state.budgetBody",
+          )}
+        </p>
       </div>
     );
   }

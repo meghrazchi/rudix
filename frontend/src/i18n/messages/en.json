@@ -7094,7 +7094,8 @@
         "approvalTitle": "Waiting for approval",
         "approvalBody": "The run is paused until someone approves or rejects the pending action.",
         "budgetTitle": "The run stopped at its {kind} limit",
-        "budgetBody": "It answered with the evidence collected so far. Raise the budget or narrow the question to go further."
+        "budgetBody": "It answered with the evidence collected so far. Raise the budget or narrow the question to go further.",
+        "budgetFailedBody": "It stopped before it could give an answer. Raise the budget or narrow the question to try again."
       },
       "budgetKinds": {
         "steps": "step count",

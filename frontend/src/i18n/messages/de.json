@@ -7221,7 +7221,8 @@
         "approvalTitle": "Warten auf Genehmigung",
         "approvalBody": "Der Lauf ist pausiert, bis jemand die ausstehende Aktion genehmigt oder ablehnt.",
         "budgetTitle": "Der Lauf hat sein Limit für {kind} erreicht",
-        "budgetBody": "Er hat mit den bisher gesammelten Belegen geantwortet. Erhöhen Sie das Budget oder grenzen Sie die Frage ein."
+        "budgetBody": "Er hat mit den bisher gesammelten Belegen geantwortet. Erhöhen Sie das Budget oder grenzen Sie die Frage ein.",
+        "budgetFailedBody": "Er wurde beendet, bevor er eine Antwort geben konnte. Erhöhen Sie das Budget oder grenzen Sie die Frage ein und versuchen Sie es erneut."
       },
       "budgetKinds": {
         "steps": "Schrittanzahl",

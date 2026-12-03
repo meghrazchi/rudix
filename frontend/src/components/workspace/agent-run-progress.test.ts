@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   budgetKindOf,
+  budgetStoppedWithoutAnswer,
   budgetView,
   formatTokens,
   formatUsd,
@@ -167,5 +168,33 @@ describe("budgetView and formatting", () => {
     expect(formatUsd(0.001)).toBe("<$0.01");
     expect(formatUsd(0)).toBe("$0.00");
     expect(formatUsd(1.234)).toBe("$1.23");
+  });
+});
+
+describe("budget failures", () => {
+  const failed = (details: unknown) =>
+    run({
+      status: "failed",
+      error_details: { code: "budget_exceeded", details },
+    });
+
+  it("reads the budget of a run that failed with budget_exceeded", () => {
+    expect(budgetKindOf(failed({ budget: "tokens" }))).toBe("tokens");
+    expect(budgetKindOf(failed({}))).toBe("other");
+    expect(budgetKindOf(failed(undefined))).toBe("other");
+    expect(runProgressState(failed({ budget: "cost" }))).toBe("budget_reached");
+    expect(budgetStoppedWithoutAnswer(failed({ budget: "cost" }))).toBe(true);
+  });
+
+  it("ignores other failures and answered budget stops", () => {
+    expect(
+      budgetKindOf(run({ status: "failed", error_details: { code: "x" } })),
+    ).toBeNull();
+    expect(runProgressState(run({ status: "failed" }))).toBe("failed");
+    expect(
+      budgetStoppedWithoutAnswer(
+        run({ status: "completed", outcome: { budget_reached: "steps" } }),
+      ),
+    ).toBe(false);
   });
 });

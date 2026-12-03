@@ -7221,7 +7221,8 @@
         "approvalTitle": "En attente d'approbation",
         "approvalBody": "L'exécution est en pause jusqu'à ce que quelqu'un approuve ou rejette l'action en attente.",
         "budgetTitle": "L'exécution s'est arrêtée à sa limite de {kind}",
-        "budgetBody": "Elle a répondu avec les preuves réunies jusque-là. Augmentez le budget ou précisez la question pour aller plus loin."
+        "budgetBody": "Elle a répondu avec les preuves réunies jusque-là. Augmentez le budget ou précisez la question pour aller plus loin.",
+        "budgetFailedBody": "Elle s'est arrêtée avant de pouvoir répondre. Augmentez le budget ou précisez la question pour réessayer."
       },
       "budgetKinds": {
         "steps": "nombre d'étapes",

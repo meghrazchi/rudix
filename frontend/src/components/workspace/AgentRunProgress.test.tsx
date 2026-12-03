@@ -86,6 +86,23 @@ describe("AgentRunProgress", () => {
     );
   });
 
+  it("shows the budget state of a run that failed without an answer", () => {
+    render(
+      <AgentRunProgress
+        run={run({
+          status: "failed",
+          error_details: {
+            code: "budget_exceeded",
+            details: { budget: "cost" },
+          },
+        })}
+      />,
+    );
+    const banner = screen.getByTestId("agent-progress-budget");
+    expect(banner).toHaveTextContent("The run stopped at its");
+    expect(banner).toHaveTextContent("It stopped before it could give");
+  });
+
   it("shows the approval pending state", () => {
     render(<AgentRunProgress run={run({ status: "waiting_approval" })} />);
     expect(screen.getByTestId("agent-progress-approval")).toHaveTextContent(

@@ -7221,7 +7221,8 @@
         "approvalTitle": "Esperando aprobación",
         "approvalBody": "La ejecución está en pausa hasta que alguien apruebe o rechace la acción pendiente.",
         "budgetTitle": "La ejecución se detuvo en su límite de {kind}",
-        "budgetBody": "Respondió con la evidencia reunida hasta ahora. Aumente el presupuesto o acote la pregunta para continuar."
+        "budgetBody": "Respondió con la evidencia reunida hasta ahora. Aumente el presupuesto o acote la pregunta para continuar.",
+        "budgetFailedBody": "Se detuvo antes de poder dar una respuesta. Aumente el presupuesto o acote la pregunta para intentarlo de nuevo."
       },
       "budgetKinds": {
         "steps": "número de pasos",

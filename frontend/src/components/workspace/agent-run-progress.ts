@@ -58,11 +58,32 @@ function num(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function budgetKindOf(run: AgentRunDetailResponse): BudgetKind | null {
-  const raw = (run.outcome as Record<string, unknown> | undefined)
-    ?.budget_reached;
+function toBudgetKind(raw: unknown): BudgetKind | null {
   if (typeof raw !== "string" || !raw) return null;
   return KNOWN_BUDGET_KINDS.has(raw) ? (raw as BudgetKind) : "other";
+}
+
+/**
+ * The budget that ended the run: the kind a run that answered reports in
+ * `outcome.budget_reached`, or the one a run that failed with
+ * `budget_exceeded` names in `error_details.details.budget`.
+ */
+export function budgetKindOf(run: AgentRunDetailResponse): BudgetKind | null {
+  const reached = toBudgetKind(
+    (run.outcome as Record<string, unknown> | undefined)?.budget_reached,
+  );
+  if (reached) return reached;
+  const failure = run.error_details as Record<string, unknown> | undefined;
+  if (failure?.code !== "budget_exceeded") return null;
+  const details = failure.details as Record<string, unknown> | undefined;
+  return toBudgetKind(details?.budget) ?? "other";
+}
+
+/** True when a budget ended the run before any grounded answer existed. */
+export function budgetStoppedWithoutAnswer(
+  run: AgentRunDetailResponse,
+): boolean {
+  return run.status === "failed" && budgetKindOf(run) !== null;
 }
 
 export function runProgressState(
