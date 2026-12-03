@@ -7,7 +7,9 @@ architecture: [`docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md`](../../docs/roadmap/
 Status (R15-02): the service skeleton. Every endpoint authenticates, validates, scopes, and
 limits a request, then answers `501 not_implemented`; the operations arrive in R15-04 (OCR),
 R15-05 (PDF extraction), and R15-06 (chunking, normalization, DLP). The Python path stays the
-default and the fallback: nothing calls the service until the R15-03 engine switches are set.
+default and the fallback: workers call the service only when an `INGEST_*_ENGINE` setting is
+`rust` or `shadow` (R15-03, `backend/app/clients/docproc_client.py`; see
+`docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`).
 
 ## Layout
 
@@ -78,7 +80,8 @@ that never echo request values:
 
 ## Tokens
 
-The backend signs one token per request with `DOCPROC_SHARED_SECRET` (R15-03):
+The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
+(`backend/app/clients/docproc_token.py`, R15-03):
 
 - Format `v1.<payload>.<signature>`: `payload` is the unpadded base64url of the JSON claims,
   `signature` the unpadded base64url of `HMAC-SHA256(secret, "v1." + payload)`.
@@ -94,7 +97,10 @@ The backend signs one token per request with `DOCPROC_SHARED_SECRET` (R15-03):
   organization folder (`uploads/<org>` never covers `uploads/<org>.pdf`). Jobs get a store that refuses every key outside the prefix, so one
   organization's token can never read another organization's objects.
 - `crates/core/tests/fixtures/token_v1.txt` is a known-answer vector computed with Python's
-  `hmac`; the Python signer must reproduce it.
+  `hmac`; the Python signer reproduces it (`backend/tests/test_docproc_client_r15_03.py`).
+- Request contract used by the backend: `request_id` is `<document>.<version>.<stage>.<engine>`
+  and `options.result_key` is `<prefix>/docproc/<version>/<stage>-<engine>.json`, the object
+  the operation writes its result to (R15-04 onward), so retries ask for the same result.
 - Single-use nonces (replay protection) are added in R15-07.
 
 ## Settings

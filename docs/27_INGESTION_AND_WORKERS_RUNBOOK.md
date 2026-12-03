@@ -189,6 +189,50 @@ baseline and the parity corpus for that move are in
 [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) and
 `backend/tests/fixtures/docproc_corpus/README.md`.
 
+### Stage engines: Python, docproc, or shadow (1.5.0, R15-03)
+
+Four settings pick the engine of the CPU-bound stages: `INGEST_OCR_ENGINE`,
+`INGEST_PDF_ENGINE` (PDF documents only), `INGEST_CHUNK_ENGINE`, and `INGEST_CLEAN_ENGINE`
+(text normalization). Each is `python` (default, the 1.0.0 behaviour; docproc is never
+called), `rust`, or `shadow`. `rust` or `shadow` on any stage needs `DOCPROC_URL` and
+`DOCPROC_SHARED_SECRET` (the service's secret, 32+ bytes); the worker refuses to start
+without them.
+
+- `rust`: the worker calls the Rust service (`app/clients/docproc_client.py`, one fresh
+  HMAC token per attempt, retries on `429`, retryable `5xx`, timeouts, and connection
+  errors) and uses its result. Any failure runs the Python path for that stage, so a
+  stopped service never fails a document; `rudix_docproc_fallback_total{stage,reason}`
+  counts it. Reasons: `not_implemented` (the service build lacks the operation),
+  `unsupported` (this backend cannot use the result yet, or the stage has no stored input),
+  `unavailable`, `timeout`, `busy`, `internal`, `bad_response`, `bad_manifest`, `rejected`
+  (`4xx`: check the secret and clocks), `circuit_open`, `not_configured`.
+- `shadow`: Python stays the source of truth. The docproc call runs at the same time (no
+  retries) and only fingerprints are compared: counts and short SHA-256 hashes of page
+  numbers, texts, and token counts, never text. `rudix_docproc_shadow_total{stage,outcome}`
+  (`match`, `mismatch`, or a failure reason) and
+  `rudix_docproc_shadow_diff_fields_total{stage,field}` record the outcome.
+- Every non-`python` outcome is also a pipeline-explorer event (node `docproc`, outputs
+  `stage`, `engine`, `outcome`, `reason` or the two fingerprints and the differing fields)
+  and a `document.pipeline.stage` log line.
+- Circuit breaker (per worker process): after `DOCPROC_BREAKER_FAILURE_THRESHOLD` (5)
+  consecutive failed calls every stage falls back at once (`circuit_open`) until
+  `DOCPROC_BREAKER_RESET_SECONDS` (30) let one probe through.
+- Other settings: `DOCPROC_TOKEN_TTL_SECONDS` (120, at most the service's 300),
+  `DOCPROC_CONNECT_TIMEOUT_SECONDS` (2), `DOCPROC_REQUEST_TIMEOUT_SECONDS` (300, one attempt),
+  `DOCPROC_MAX_RETRIES` (2), `DOCPROC_RETRY_BACKOFF_SECONDS` (0.5, doubling) up to
+  `DOCPROC_RETRY_BACKOFF_MAX_SECONDS` (10; a `Retry-After` is honoured up to this cap).
+- Idempotency: a job's `request_id` is `<document>.<version>.<stage>.<engine>` (version is
+  the document's current F253 version id, or `base`) and its `result_key` option is
+  `<document prefix>/docproc/<version>/<stage>-<engine>.json`, so retries and redelivered
+  tasks ask for the same result object. Only objects under `uploads/<organization>/` of the
+  document's own organization are ever sent; anything else falls back (`unsupported`).
+
+State in this build: the service answers `501` for every operation until R15-04 (OCR),
+R15-05 (PDF), and R15-06 (chunking and cleaning) land, so `rust` always falls back
+(`not_implemented`) and `shadow` records `not_implemented`. Chunking and cleaning read their
+input from stage artifacts in PostgreSQL, which the service cannot read; they report
+`unsupported` without calling the service until R15-06 stages that input in object storage.
+
 ## Failure Modes and Recovery
 
 | Symptom | Cause | Recovery |

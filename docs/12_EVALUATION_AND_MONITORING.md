@@ -1817,6 +1817,20 @@ the last result; alert on `0` for several intervals. Enabling probes is an opera
   on `GET /api/v1/collections`; canonical name `search`), labelled with the route template and
   the alias name, never its value (R10-01, docs/29 "Deprecated parameters").
 
+### docproc engine switch (1.5.0, R15-03)
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_fallback_total` | `stage`, `reason` | A stage on the `rust` engine ran the Python path instead |
+| `rudix_docproc_shadow_total` | `stage`, `outcome` | Shadow comparisons: `match`, `mismatch`, or the reason the docproc call failed |
+| `rudix_docproc_shadow_diff_fields_total` | `stage`, `field` | Fingerprint fields (counts or hashes) that differed |
+| `rudix_docproc_client_calls_total` | `operation`, `outcome` | Client attempts: `ok`, `retry`, `error`, `circuit_open` |
+
+Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
+also recorded on the pipeline run (node `docproc`). The R15-08 rollout gates (parity,
+fallback rate) read these counters; no threshold is set before staging measurements exist.
+See [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md).
+
 ## Continuous evaluation
 
 Run evaluations:

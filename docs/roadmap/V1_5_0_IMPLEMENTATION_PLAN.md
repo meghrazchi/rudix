@@ -140,6 +140,21 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   in `rudix_docproc_fallback_total{stage,reason}`.
 - Worker jobs stay idempotent: results are keyed by document, version, stage, and engine.
 - Tests: client, token, fallback, shadow diff recording, retry idempotency.
+- Status: implemented (`backend/app/clients/docproc_client.py`, `docproc_token.py`,
+  `create_docproc_client` in `app/clients/factory.py`, `app/workers/ingestion/engines.py`,
+  `app/core/metrics_docproc.py`; runbook section in `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`).
+  Deviations: a manifest format does not exist until R15-04 to R15-06, so each stage's
+  `RustCall` has no converter or manifest fingerprint yet; `rust` falls back
+  (`not_implemented` while the service answers `501`, else `unsupported`) and `shadow`
+  records the same reasons. Those packages add the converter (for PDF, one that writes pages
+  through the extract sink) and the manifest fingerprint. Chunking and cleaning read their
+  input from PostgreSQL stage artifacts, which the service cannot read, so they fall back
+  with `unsupported` without a call until R15-06 stages that input in object storage. The
+  clean switch covers normalization only; language and DLP join it in R15-06. "Version" in
+  the job key is the document's F253 `current_version_id` (`base` when none). Results are
+  keyed through `request_id` and an `options.result_key`, which the operations must honour.
+  Engine outcomes are recorded as pipeline events (node `docproc`), not a new column, so no
+  migration is needed.
 
 ### R15-04 — OCR
 
