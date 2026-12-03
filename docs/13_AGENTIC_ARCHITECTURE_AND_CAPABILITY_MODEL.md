@@ -411,11 +411,60 @@ A run falls back to `plan` when the `agentic` profile's provider has no native t
 `local` adapter today) or no loop tool is open to the principal; the run's observations
 record `runtime_engine` and `runtime_engine_fallback`.
 
-Tool set. Before the loop, the read-only API tools with an input schema
+Tool set (R13-02). Before the loop, `tool_selector.py` picks 3 to 6 tools deterministically
+(no model call) from the loop tools, the read-only API tools with an input schema
 (`tool_input_schemas.py`: `answer_from_context`, `compare_documents`, `get_document_detail`,
-`list_document_chunks`, `search_documents`, `summarize_document`) that the principal's roles
-allow are chosen and never change during the run. Side-effect tools are never offered.
-The planning step (sequence 0) stores the tool names, provider, and model instead of a plan.
+`get_document_outline`, `list_document_chunks`, `list_documents`, `read_chunks`,
+`search_documents`, `summarize_document`). The set never changes during the run, because a
+change would invalidate the provider's prompt cache.
+
+1. Question class: the request's `mode` when it is `compare` or `summarize`; otherwise the
+   R12-07 question classifier: a comparison signal or two or more scoped documents is
+   `compare`, a `complex` question is `research`, anything else `lookup`.
+2. Candidates in the class's priority order (`CLASS_PRIORITIES`); the class's grounded tool
+   leads (`answer_from_context` for `lookup` and `research`, `summarize_document`,
+   `compare_documents`).
+3. A candidate is left out, with a reason code, when it has no handler or schema
+   (`unavailable`), is not read-only (`side_effect`), is not open on the surface (`surface`),
+   none of the principal's roles may call it (`role`), the organization disabled it in the
+   agent tool policy (`org_disabled`, F173 overrides, cached per organization), its feature
+   flag is off (`feature_flag`; no loop tool has one yet), the scope rules it out (`scope`:
+   `search_documents` and `list_documents` when documents are scoped,
+   `get_document_detail` when none are), or its serialized specification exceeds
+   `AGENT_TOOL_SPEC_MAX_TOKENS` (`spec_budget`, default 250, characters / 4).
+4. The first 6 survivors are kept; with fewer than 3, other eligible loop tools fill the set
+   in name order. Eligible tools left out are `not_selected`.
+
+The planning step (sequence 0) stores the tool names, provider, model, `question_class`, and
+`excluded_tools` (tool name to reason code; never question text) instead of a plan. With no
+tool left the run falls back to `plan` (`no_tools_available`). Side-effect tools are never
+offered.
+
+Tool specifications. `ToolSpec.model_description` is the one sentence a model sees (written
+to the budget: name, one sentence, parameters with enums); `ToolSpec.description` stays the
+longer text for documentation, the admin catalogue, and MCP. `ToolSpec.result_summary_schema`
+describes the compact result each loop tool returns (IDs, titles, summaries, scores first),
+the contract for later result shaping and history compaction (R13-03). The texts live in
+`tool_model_texts.py`. The static prefix (system rules, then the tools sorted by name) is
+`serialize_prefix` in `tool_loop_setup.py`; `tests/snapshots/agent_tool_loop_prefix.json`
+and the expected cache key in `tests/test_agent_tool_specs.py` fail on any change to it,
+because a change resets provider prompt caches. A second test holds every loop tool's
+specification within `AGENT_TOOL_SPEC_MAX_TOKENS`.
+
+Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
+
+- `list_documents`: accessible documents page by page (`limit` up to 50, `offset`, optional
+  `status`): ID, filename, file type, status, page count, `updated_at`, plus `total`,
+  `has_more`, `next_offset`. Members get the `list` policy filter, as `GET /documents`.
+- `get_document_outline`: one document's sections in order (grouped by `section_path`, or by
+  page when the document has none), each with its title, page range, chunk count, and first
+  chunk ID; no chunk text. `view` policy; a denied or foreign document is
+  `authorization_failed`, as if missing.
+- `read_chunks`: the text of up to 10 chunks by ID under `passage`, capped per call by
+  `AGENT_READ_CHUNKS_MAX_TOKENS` (default 2000, characters / 4; a cut passage ends with `…`
+  and `truncated: true`). Only chunks of indexed documents in an active index version that
+  the principal may `cite`; any other ID (missing, another organization, not indexed,
+  denied) is listed in `unavailable_chunk_ids` without saying why.
 
 One iteration:
 

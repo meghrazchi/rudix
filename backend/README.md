@@ -325,6 +325,10 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_RUNTIME_MODE` (`plan` default; `tool_loop` lets the `agentic` model choose tools by
     native tool calling, with `plan` as the fallback for providers without native tools)
   - `AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD` (default caps of `tool_loop` runs)
+  - `AGENT_TOOL_SPEC_MAX_TOKENS` (250; a loop tool whose serialized specification is larger is
+    not offered) and `AGENT_READ_CHUNKS_MAX_TOKENS` (2000; chunk text one `read_chunks` call
+    returns). A `tool_loop` run offers 3 to 6 tools chosen before the run by question class,
+    scope, roles, and org-disabled tools (`tool_selector.py`).
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:

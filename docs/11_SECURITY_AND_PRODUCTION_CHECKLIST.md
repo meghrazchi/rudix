@@ -549,6 +549,18 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     (`AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD`) are checked before every model
     call. Context-injection scanning of tool results and approvals inside the loop arrive
     with R13-05. MCP exposure is unchanged.
+13. Tool set selection and navigation tools (R13-02): the tool set is chosen before a
+    `tool_loop` run from read-only API tools only, after the principal's roles, the
+    organization's disabled tools (agent tool policy), feature flags, and the specification
+    token budget (`AGENT_TOOL_SPEC_MAX_TOKENS`); the stored selection holds tool names and
+    reason codes, never question text. The new `list_documents`, `get_document_outline`, and
+    `read_chunks` tools are API only (MCP exposure is unchanged), join every query on the
+    caller's organization, and apply the document policy (`list`, `view`, `cite`).
+    `read_chunks` returns text only for indexed documents in an active index version the
+    principal may cite, capped per call by `AGENT_READ_CHUNKS_MAX_TOKENS`; any other chunk ID
+    is reported as unavailable without a reason, so a foreign ID reads like a missing one.
+    Like grounded answers and citation snippets, a `read_chunks` result (chunk passages) is
+    stored in the run's step outputs; compaction of stored results arrives with R13-03.
 
 If user selects documents, add:
 

@@ -92,6 +92,14 @@ R13-09 → R13-10.
   `get_document_outline`. Graph tools arrive with `1.4.0`.
 - Specification token budget test and a snapshot test of the serialized prefix (a change to
   the prefix is a conscious act, because it resets provider caches).
+- As implemented: question classes `lookup`, `research`, `summarize`, `compare` (request
+  mode, then the R12-07 classifier and the scoped document count); 3 to 6 tools per run;
+  org-disabled tools come from the F173 per-tool overrides (the governance allow-list is not
+  applied here; R13-05 owns policy enforcement in the executor); no loop tool has a feature
+  flag yet, the mechanism is in place for the 1.4.0 graph tools. New settings
+  `AGENT_TOOL_SPEC_MAX_TOKENS` (250; a tool over it is not offered) and
+  `AGENT_READ_CHUNKS_MAX_TOKENS` (2000). The new tools are API only, so MCP exposure is
+  unchanged.
 
 ### R13-03 — Compact results, truncation, compaction
 

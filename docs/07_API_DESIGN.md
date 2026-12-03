@@ -2995,6 +2995,15 @@ runtime budget left), `validation_failed` or `tool_unavailable` after too many i
 calls (an organization argument that is not an organization ID counts as invalid), and
 `authorization_failed` when the model named another organization's ID in a tool argument. `plan` (the default) keeps the 1.2.0 behaviour.
 
+Tool set (1.3.0, R13-02): a `tool_loop` run offers 3 to 6 tools chosen before the run; its
+planning step (`sequence` 0 in the run's steps) adds `question_class` (`lookup`, `research`,
+`summarize`, `compare`) and `excluded_tools` (tool name to reason code) to the tool names,
+provider, and model it already stored. Three read-only, API-only tools are added to the
+agent tool policy (`GET /admin/agent-policy`) and the governance tool catalogue
+(`GET /admin/governance`): `list_documents`, `get_document_outline`, `read_chunks`. They are
+not exposed through MCP. An organization that disables a tool in the agent tool policy no
+longer gets it offered in `tool_loop` runs.
+
 Feature-gated behavior:
 
 - If `FEATURE_ENABLE_AGENTS=false`, endpoints return `404` with `feature_not_available`.
