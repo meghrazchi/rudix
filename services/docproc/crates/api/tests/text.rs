@@ -8,81 +8,12 @@ mod common;
 use std::sync::Arc;
 
 use axum::http::StatusCode;
+use common::text_fakes::*;
 use common::*;
 use docproc_api::executor::ServiceExecutor;
-use docproc_api::text::TextOperation;
 use docproc_core::Operation;
-use docproc_telemetry::Metrics;
 use docproc_text::{ChunkDocument, ScanDocument};
-use serde_json::{json, Value};
-
-const SECRET_TEXT: &str = "Confidential salary table for Jane";
-const SSN: &str = "123-45-6789";
-
-fn text_harness() -> Harness {
-    let metrics = Metrics::new("test").unwrap();
-    let executor =
-        ServiceExecutor::new(None).with_text(Some(Arc::new(TextOperation::new(metrics.clone()))));
-    assert!(executor.text_enabled());
-    let mut h = harness(Arc::new(executor), &[]);
-    h.state.metrics = metrics;
-    stage(&h, ORG, &input_pages());
-    stage(&h, OTHER_ORG, &input_pages());
-    h
-}
-
-fn input_pages() -> Value {
-    json!({"version": 1, "pages": [
-        {"page_number": 2, "text": format!("# Payroll\n\n{SECRET_TEXT}.  SSN {SSN}, {SSN}, {SSN}.")},
-        {"page_number": 1, "text": "Intro\u{0} page\t\twith  text that is long enough."},
-    ]})
-}
-
-fn input_key(org: &str, op: Operation) -> String {
-    format!(
-        "{}/docproc/base/{}-rust-input.json",
-        prefix(org),
-        op.as_str()
-    )
-}
-
-fn result_key(org: &str, op: Operation) -> String {
-    format!("{}/docproc/base/{}-rust.json", prefix(org), op.as_str())
-}
-
-fn stage(h: &Harness, org: &str, pages: &Value) {
-    for op in [Operation::Chunk, Operation::NormalizeScan] {
-        h.store
-            .insert(&input_key(org, op), pages.to_string().as_bytes());
-    }
-}
-
-fn options(op: Operation) -> Value {
-    match op {
-        Operation::Chunk => json!({
-            "strategy": "heading_aware",
-            "chunk_size_tokens": 40,
-            "chunk_overlap_tokens": 8,
-            "min_tokens": 5,
-            "encoding": "cl100k_base",
-            "result_key": result_key(ORG, op),
-        }),
-        _ => json!({"result_key": result_key(ORG, op)}),
-    }
-}
-
-fn request(op: Operation, options: Value) -> Value {
-    let mut request = body(ORG);
-    request["object_key"] = json!(input_key(ORG, op));
-    request["options"] = options;
-    request
-}
-
-async fn call(h: &Harness, op: Operation, request: &Value) -> (StatusCode, Value) {
-    let auth = token(&claims(op));
-    let (status, value, _) = send(&h.state, post(op, Some(&auth), request)).await;
-    (status, value)
-}
+use serde_json::json;
 
 #[tokio::test]
 async fn normalize_scan_writes_the_result_and_returns_counts_only() {

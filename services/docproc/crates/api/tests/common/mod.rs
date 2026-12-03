@@ -3,6 +3,7 @@
 
 pub mod extract_fakes;
 pub mod ocr_fakes;
+pub mod text_fakes;
 
 use std::sync::Arc;
 
