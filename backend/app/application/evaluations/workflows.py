@@ -154,7 +154,7 @@ async def trigger_evaluation_workflow(
         ),
         # R12-11: the pipeline is fixed when the run is created, so the stored run says it.
         "pipeline": payload.config.pipeline or settings.evaluation_pipeline_default,
-        "cache_mode": payload.config.cache_mode,
+        "cache_mode": payload.config.cache_mode or "cold",
         "setting_overrides": dict(payload.config.setting_overrides),
         "prompt_template": {
             "key": PromptTemplateKey.answer_generation.value,

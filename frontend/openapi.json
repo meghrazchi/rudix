@@ -49008,6 +49008,50 @@
                 "type": "null"
               }
             ]
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["legacy", "chat"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
+          },
+          "cache_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["cold", "warm"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Mode"
+          },
+          "setting_overrides": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Setting Overrides"
           }
         },
         "type": "object",
@@ -63185,6 +63229,46 @@
             ],
             "title": "Regression Delta Max",
             "description": "Maximum allowed per-metric degradation (absolute delta) versus the baseline evaluation run. When set and a baseline_evaluation_run_id is configured on the quality gate, any metric that drops more than this value from its baseline is treated as a regression failure."
+          },
+          "tokens_per_question_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Question Max",
+            "description": "Maximum mean input plus output tokens per evaluated question (every provider call of the chat pipeline). Reported by runs with pipeline 'chat'."
+          },
+          "llm_calls_per_question_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Calls Per Question Max",
+            "description": "Maximum mean provider calls per evaluated question. Reported by runs with pipeline 'chat' only; a legacy run fails the check as not available."
+          },
+          "paired_accuracy_tolerance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired Accuracy Tolerance",
+            "description": "Paired cost rule versus the baseline evaluation run: when the cost per question (or, without costs, the tokens per question) dropped, faithfulness, citation accuracy, and refusal accuracy may each drop by at most this value."
           }
         },
         "type": "object",

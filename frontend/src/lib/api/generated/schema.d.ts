@@ -15454,6 +15454,14 @@ export interface components {
             /** Comparison Targets */
             comparison_targets?: components["schemas"]["EvaluationChunkingComparisonTargetInput"][];
             regression_thresholds?: components["schemas"]["EvaluationRegressionThresholds"] | null;
+            /** Pipeline */
+            pipeline?: ("legacy" | "chat") | null;
+            /** Cache Mode */
+            cache_mode?: ("cold" | "warm") | null;
+            /** Setting Overrides */
+            setting_overrides?: {
+                [key: string]: boolean | number | string;
+            };
         };
         /** EvaluationRunDetailResponse */
         EvaluationRunDetailResponse: {
@@ -20312,6 +20320,21 @@ export interface components {
              * @description Maximum allowed per-metric degradation (absolute delta) versus the baseline evaluation run. When set and a baseline_evaluation_run_id is configured on the quality gate, any metric that drops more than this value from its baseline is treated as a regression failure.
              */
             regression_delta_max?: number | null;
+            /**
+             * Tokens Per Question Max
+             * @description Maximum mean input plus output tokens per evaluated question (every provider call of the chat pipeline). Reported by runs with pipeline 'chat'.
+             */
+            tokens_per_question_max?: number | null;
+            /**
+             * Llm Calls Per Question Max
+             * @description Maximum mean provider calls per evaluated question. Reported by runs with pipeline 'chat' only; a legacy run fails the check as not available.
+             */
+            llm_calls_per_question_max?: number | null;
+            /**
+             * Paired Accuracy Tolerance
+             * @description Paired cost rule versus the baseline evaluation run: when the cost per question (or, without costs, the tokens per question) dropped, faithfulness, citation accuracy, and refusal accuracy may each drop by at most this value.
+             */
+            paired_accuracy_tolerance?: number | null;
         };
         /** QueryAnalyticsDateRange */
         QueryAnalyticsDateRange: {

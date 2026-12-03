@@ -359,7 +359,7 @@ class EvaluationRunConfig(BaseModel):
     # R12-11: ``chat`` answers through ChatPipeline (default: EVALUATION_PIPELINE_DEFAULT);
     # ``warm`` uses the result caches; allow-listed rollout settings for this run only.
     pipeline: Literal["legacy", "chat"] | None = None
-    cache_mode: Literal["cold", "warm"] = "cold"
+    cache_mode: Literal["cold", "warm"] | None = None
     setting_overrides: dict[str, bool | int | float | str] = Field(default_factory=dict)
 
     @field_validator("setting_overrides")
