@@ -378,7 +378,9 @@ async def record_runtime_usage_event(
     # R13-07: with a ledger the event sums every step the earlier events did not count
     # (model calls, tool steps, rerank, final answer), not the last tool output only.
     pending_entries = unrecorded(context)
-    pending = ledger_totals(pending_entries) if pending_entries else None
+    # A ledger that exists but is fully counted (a resumed run stopped before a new step)
+    # writes an empty event so the earlier cumulative totals are not charged twice.
+    pending = ledger_totals(pending_entries) if context.ledger else None
     event_cost = context.total_cost_usd
     if pending is not None:
         input_tokens = pending.input_tokens

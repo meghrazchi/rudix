@@ -339,6 +339,21 @@ async def test_record_runtime_usage_event_counts_rerank_tokens() -> None:
     assert repo.events[0]["output_tokens"] == 25
 
 
+async def test_record_runtime_usage_event_fully_counted_ledger_charges_nothing() -> None:
+    """R13-07: a resumed run stopped before a new step must not recount the earlier total."""
+    repo = _UsageRepo()
+    context = _context(latest_output={"debug": {"usage": {"llm_prompt_tokens": 50}}})
+    context.total_tokens = 90
+    context.total_cost_usd = Decimal("1.5")
+    context.ledger = [{"kind": "model", "input_tokens": 50, "total_tokens": 90}]
+    context.ledger_recorded = 1
+    await _record(repo, context, status="cancelled")
+    event = repo.events[0]
+    assert (event["input_tokens"], event["output_tokens"]) == (0, 0)
+    assert event["cost_usd"] == Decimal("0")
+    assert event["metadata"]["usage_steps"] == 0
+
+
 # ---- runtime_resume -------------------------------------------------------------------------
 
 
