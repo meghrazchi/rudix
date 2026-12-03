@@ -1,7 +1,11 @@
 # 1.3.0 defaults and rollout record
 
-Status: no default was changed by 1.3.0. `AGENT_RUNTIME_MODE` stays `plan`, so a release that
-ships with the unchanged environment behaves as 1.2.0 does. The agent quality gates have not
+Status: `AGENT_RUNTIME_MODE` stays `plan`, but a release with the unchanged environment does
+not behave exactly as 1.2.0 does. Active by default: the agent tool cache
+(`AGENT_TOOL_CACHE_ENABLED=true`, which also serves the `search_documents` discovery step of
+`plan` runs), the per-step usage ledger and the summed `agent.runtime` usage event (R13-07),
+and a one-time miss of the chat answer and retrieval caches after deploy, because the
+permission fingerprint changed (R13-06). The agent quality gates have not
 been run on a stack with a real model, so no measured before or after figure is stated here.
 
 ## Switches
@@ -16,7 +20,7 @@ been run on a stack with a real model, so no measured before or after figure is 
 | `AGENT_HISTORY_KEEP_RECENT_RESULTS` | R13-03 | `4` | Newest tool results kept in full; older ones are compacted. |
 | `AGENT_FINAL_ANSWER_MAX_CHUNKS` | R13-04 | `12` | Most retrieved chunks the final answer is generated from. |
 | `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` | R13-05 | `3` | Identical repeated calls that end a run. |
-| `AGENT_TOOL_CACHE_ENABLED` / `_TTL_SECONDS` | R13-06 | `true` / `60` | Cross-run cache of two read-only tools; only reached by `tool_loop` and MCP calls. |
+| `AGENT_TOOL_CACHE_ENABLED` / `_TTL_SECONDS` | R13-06 | `true` / `60` | Cross-run cache of two read-only tools; serves `tool_loop` and MCP calls and the `search_documents` discovery step of `plan` runs. |
 
 The plan named `AGENT_COMPACT_AFTER_STEPS`; it does not exist. Compaction is deterministic and
 keyed by the number of recent results kept (`AGENT_HISTORY_KEEP_RECENT_RESULTS`).
@@ -34,7 +38,8 @@ keyed by the number of recent results kept (`AGENT_HISTORY_KEEP_RECENT_RESULTS`)
    `rudix_agent_budget_exhausted_total`, `rudix_agent_run_tokens`, and the cached input token
    count from step 2 of a run (see `docs/12_EVALUATION_AND_MONITORING.md`), then change the
    environment in production.
-4. Rollback is the setting itself: set it back to `plan`. Runs in flight finish with the engine
+4. Rollback of the engine is the setting itself: set it back to `plan`. To also take the agent
+   tool cache out of the path, as in 1.2.0, set `AGENT_TOOL_CACHE_ENABLED=false`. Runs in flight finish with the engine
    they started with; no data migration is involved (the only migration, the usage ledger
    column, is additive).
 
