@@ -135,6 +135,15 @@ def test_route_reasons_are_bounded() -> None:
     assert route_reason(manifest) == "routed"
 
 
+def test_a_routed_manifest_has_no_fingerprint_to_compare() -> None:
+    """Shadow mode records the route reason, as rust mode does, instead of a mismatch."""
+    manifest = _manifest()
+    manifest["route"] = ["rotated_page"]
+    with pytest.raises(DocprocError) as caught:
+        extract_manifest_fingerprint(manifest)
+    assert caught.value.reason == "rotated_page"
+
+
 def test_result_must_be_the_object_the_manifest_describes() -> None:
     manifest = _manifest()
     with pytest.raises(ValueError):

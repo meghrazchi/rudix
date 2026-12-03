@@ -46,7 +46,11 @@ from app.clients import factory
 from app.clients.docproc_client import DocprocError, DocprocJob, get_docproc_breaker
 from app.clients.docproc_token import DocprocOperation
 from app.core.config import settings
-from app.core.metrics_docproc import record_docproc_fallback, record_docproc_shadow
+from app.core.metrics_docproc import (
+    record_docproc_fallback,
+    record_docproc_permanent,
+    record_docproc_shadow,
+)
 from app.workers.ingestion.context import StageContext
 from app.workers.time_limits import time_limit_error_code
 
@@ -236,6 +240,7 @@ async def _run_rust[T](
     except DocprocError as error:
         permanent = rust.permanent(error) if rust and rust.permanent else None
         if permanent is not None:
+            record_docproc_permanent(stage.value, error.reason)
             await _record(ctx, stage, {"outcome": "failed", "reason": error.reason})
             raise permanent from None
         return await _fallback(ctx, stage, error.reason, python)
@@ -270,6 +275,9 @@ async def _shadow_fingerprint(build: Callable[[], RustCall[Any] | None]) -> Fing
         raise DocprocError("unsupported")
     try:
         return rust.fingerprint(manifest)
+    except DocprocError:
+        # A reason the manifest itself carries (a routed document) is recorded as is.
+        raise
     except Exception as exc:
         _reraise_time_limit(exc)
         raise DocprocError("bad_manifest") from exc

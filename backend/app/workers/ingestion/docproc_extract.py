@@ -84,7 +84,13 @@ def _checked_manifest(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
 
 
 def extract_manifest_fingerprint(manifest: Mapping[str, Any]) -> Fingerprint:
-    """The fingerprint docproc computed with the extract sink's rules (no text)."""
+    """The fingerprint docproc computed with the extract sink's rules (no text).
+
+    A routed document raises ``DocprocError(<first route reason>)``, so shadow mode records
+    the route reason as ``rust`` mode does instead of comparing a result nobody would use."""
+    reason = route_reason(manifest)
+    if reason is not None:
+        raise DocprocError(reason)
     fingerprint = _checked_manifest(manifest).get("fingerprint")
     _check(isinstance(fingerprint, dict))
     counts = fingerprint.get("counts")

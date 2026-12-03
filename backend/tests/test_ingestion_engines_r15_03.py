@@ -316,6 +316,10 @@ def _broken_print(_manifest: dict[str, Any]) -> Fingerprint:
     raise ValueError("bad")
 
 
+def _routed_print(_manifest: dict[str, Any]) -> Fingerprint:
+    raise DocprocError("rotated_page")
+
+
 async def test_shadow_match_keeps_python_and_records_fingerprints(
     docproc: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -362,6 +366,7 @@ async def test_shadow_mismatch_names_fields_never_text(
         (DocprocError("timeout"), {"fingerprint": _shadow_print}, True, "timeout"),
         ({"pages": 2}, {}, True, "unsupported"),
         ({"pages": 2}, {"fingerprint": _broken_print}, True, "bad_manifest"),
+        ({"pages": 2}, {"fingerprint": _routed_print}, True, "rotated_page"),
         ({"pages": 2}, {}, False, "unsupported"),
         (RuntimeError("unexpected"), {"fingerprint": _shadow_print}, True, "internal"),
     ],
