@@ -468,6 +468,13 @@ async def resolve_effective_policy(
             resolved.append(chat.model_copy(update={"task_type": TaskType.utility}))
         else:
             resolved.append(_env_default_for_task(task_type))
+        if task_type == TaskType.rerank:
+            # R12-03: show the reranker chat really uses after the provider policy.
+            from app.domains.ai.profile.rerank_profile import govern_rerank_profile
+
+            resolved[-1] = await govern_rerank_profile(
+                resolved[-1], lambda: _load_provider_policy(db, organization_id)
+            )
 
     return EffectiveModelPolicyResponse(
         organization_id=str(organization_id),

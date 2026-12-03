@@ -5,17 +5,23 @@ the rerank model (empty: the adapter's configured model; ignored by ``llm_listwi
 LLM is the ``utility`` profile). Without an organization profile, ``RERANK_DEFAULT_ADAPTER``
 applies. A dedicated adapter the organization's provider policy blocks (local-only mode or
 an allow list without it) resolves to ``llm_listwise``, so document text never reaches a
-blocked endpoint.
+blocked endpoint. The admin effective-profiles view applies the same fallback, so it shows
+the reranker chat really uses.
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from typing import Final
 from uuid import UUID
 
+from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import OrgScope, get_or_load
 from app.core.config import settings
 from app.core.settings.rerank import RERANK_ADAPTERS
+from app.domains.admin.schemas.governance import ProviderSecurityPolicy
 from app.domains.ai.profile.schemas import (
     ProfileSource,
     ProfileValidationIssue,
@@ -30,6 +36,8 @@ from app.domains.ai.providers.rerank.factory import (
 
 LLM_LISTWISE = "llm_listwise"
 _GOVERNANCE_KEYS = {"api": RERANK_API_PROVIDER_KEY, "local": RERANK_LOCAL_PROVIDER_KEY}
+NAMESPACE_PROVIDER_POLICY: Final = "provider_policy"
+_POLICY_ADAPTER: Final = TypeAdapter(ProviderSecurityPolicy)
 
 
 def _default_model(adapter: str) -> str:
@@ -70,28 +78,56 @@ def rerank_profile_issues(provider_type: str) -> list[ProfileValidationIssue]:
     ]
 
 
-async def resolve_rerank_profile_cached(
-    db: AsyncSession, *, organization_id: UUID
-) -> ResolvedTaskProfile:
-    """The organization's reranker after its provider policy (see the module docstring)."""
-    from app.domains.ai.profile.service import (
-        _load_provider_policy,
-        check_provider_key_governance,
-        resolve_task_profile_cached,
+async def load_provider_policy_cached(
+    db: AsyncSession, organization_id: UUID
+) -> ProviderSecurityPolicy:
+    """The organization's provider policy, cached under its scope (namespace
+    ``provider_policy``, TTL ``CACHE_TTL_POLICIES_SECONDS``). Governance writes bump the
+    organization's cache version, so a policy change applies on the next call."""
+    from app.domains.ai.profile.service import _load_provider_policy
+
+    async def load() -> ProviderSecurityPolicy:
+        return await _load_provider_policy(db, organization_id)
+
+    return await get_or_load(
+        scope=OrgScope(organization_id),
+        namespace=NAMESPACE_PROVIDER_POLICY,
+        key_id="policy",
+        ttl=settings.cache_ttl_policies_seconds,
+        adapter=_POLICY_ADAPTER,
+        loader=load,
     )
 
-    profile = await resolve_task_profile_cached(
-        db, organization_id=organization_id, task_type=TaskType.rerank
-    )
+
+async def govern_rerank_profile(
+    profile: ResolvedTaskProfile, policy_loader: Callable[[], Awaitable[ProviderSecurityPolicy]]
+) -> ResolvedTaskProfile:
+    """``profile`` after the provider policy (see the module docstring); the policy is
+    read only for a dedicated adapter."""
+    from app.domains.ai.profile.service import check_provider_key_governance
+
     adapter = profile.provider_type
     if adapter not in RERANK_ADAPTERS:
         return _profile(LLM_LISTWISE)
     governance_key = _GOVERNANCE_KEYS.get(adapter)
     if governance_key is None:
         return profile
-    policy = await _load_provider_policy(db, organization_id)
     try:
-        check_provider_key_governance(governance_key, policy)
+        check_provider_key_governance(governance_key, await policy_loader())
     except ProviderNotAllowedError:
         return _profile(LLM_LISTWISE)
     return profile
+
+
+async def resolve_rerank_profile_cached(
+    db: AsyncSession, *, organization_id: UUID
+) -> ResolvedTaskProfile:
+    """The organization's reranker after its provider policy (both reads cached)."""
+    from app.domains.ai.profile.service import resolve_task_profile_cached
+
+    profile = await resolve_task_profile_cached(
+        db, organization_id=organization_id, task_type=TaskType.rerank
+    )
+    return await govern_rerank_profile(
+        profile, lambda: load_provider_policy_cached(db, organization_id)
+    )

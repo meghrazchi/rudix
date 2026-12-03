@@ -189,6 +189,57 @@ async def test_resolve_profile_per_organization_and_policy(
 
 
 @pytest.mark.asyncio
+async def test_resolve_profile_caches_the_provider_policy(
+    db_session: AsyncSession, two_orgs: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org_a, org_b = two_orgs
+    await _upsert(
+        db_session, org_a, task_type=TaskType.rerank, provider_type="api", base_model="rr-org"
+    )
+    db_session.add(OrganizationGovernancePolicy(organization_id=org_a, local_only_mode=True))
+    await db_session.flush()
+    install_fake_redis(monkeypatch)
+    loads: list[UUID] = []
+    real_load = service._load_provider_policy
+
+    async def counting_load(db: AsyncSession, organization_id: UUID) -> Any:
+        loads.append(organization_id)
+        return await real_load(db, organization_id)
+
+    monkeypatch.setattr(service, "_load_provider_policy", counting_load)
+
+    # The warm path reads the policy from the organization's cache, not the database.
+    for _ in range(3):
+        resolved = await resolve_rerank_profile_cached(db_session, organization_id=org_a)
+        assert resolved.provider_type == "llm_listwise"
+    assert loads == [org_a]
+    # The listwise default needs no policy read at all.
+    await resolve_rerank_profile_cached(db_session, organization_id=org_b)
+    assert loads == [org_a]
+
+
+@pytest.mark.asyncio
+async def test_effective_policy_shows_the_reranker_chat_uses(
+    db_session: AsyncSession, two_orgs: tuple[UUID, UUID]
+) -> None:
+    org_a, org_b = two_orgs
+    for org in (org_a, org_b):
+        await _upsert(
+            db_session, org, task_type=TaskType.rerank, provider_type="api", base_model="rr"
+        )
+    db_session.add(OrganizationGovernancePolicy(organization_id=org_a, local_only_mode=True))
+    await db_session.flush()
+
+    def rerank_of(policy: Any) -> ResolvedTaskProfile:
+        return next(p for p in policy.profiles if p.task_type == TaskType.rerank)
+
+    blocked = rerank_of(await service.resolve_effective_policy(db_session, organization_id=org_a))
+    assert blocked.provider_type == "llm_listwise"
+    allowed = rerank_of(await service.resolve_effective_policy(db_session, organization_id=org_b))
+    assert (allowed.provider_type, allowed.base_model) == ("api", "rr")
+
+
+@pytest.mark.asyncio
 async def test_resolve_profile_local_allow_list_and_stale_rows(
     db_session: AsyncSession, two_orgs: tuple[UUID, UUID]
 ) -> None:
@@ -301,12 +352,22 @@ async def test_batch_cache_falls_back_on_every_failure(monkeypatch: pytest.Monke
 
 
 def test_score_key_hides_text_and_separates_every_part() -> None:
-    base = {"adapter": "api", "model": "m", "query": "q", "chunk_id": "c", "text": "secret words"}
+    base = {
+        "adapter": "api",
+        "model": "m",
+        "endpoint": "https://rerank.example.com/v1/rerank",
+        "query": "q",
+        "chunk_id": "c",
+        "text": "secret words",
+    }
     key = rerank_score_key(**base)
     assert len(key) == 64 and "secret" not in key and "q" != key
+    assert "example" not in key
     for change in (
         {"adapter": "local"},
         {"model": "n"},
+        # The organization key's own URL never reuses the platform endpoint's scores.
+        {"endpoint": "https://own.example.com/rerank"},
         {"query": "q2"},
         {"chunk_id": "d"},
         {"text": "changed words"},
@@ -462,6 +523,40 @@ async def test_provider_failures_fall_back_and_report_rejected_org_keys(
     short.short = True
     mismatched = await run(short)
     assert mismatched.fallback_reason == "InvalidProviderResponseError"
+
+
+@pytest.mark.asyncio
+async def test_successful_calls_record_the_keys_use(monkeypatch: pytest.MonkeyPatch) -> None:
+    install_fake_redis(monkeypatch)
+    monkeypatch.setattr(settings, "rerank_score_cache_enabled", True)
+    used: list[tuple[UUID, CredentialSource]] = []
+
+    async def report(organization_id: UUID, route: RerankRoute) -> None:
+        used.append((organization_id, route.credential_source))
+
+    monkeypatch.setattr(rerank_dedicated, "report_success", report)
+    org = uuid4()
+
+    async def run(provider: _FakeRerank) -> rerank_dedicated.DedicatedRerankOutcome:
+        return await score_with_dedicated_reranker(
+            query="q",
+            candidates=[("c1", "alpha text")],
+            adapter="api",
+            model_name="m",
+            organization_id=org,
+            timeout_seconds=1.0,
+            route_builder=_builder(provider, source=CredentialSource.organization),
+        )
+
+    assert (await run(_FakeRerank(TABLE))).called_provider
+    assert used == [(org, CredentialSource.organization)]
+    # A cache hit makes no call, so it records nothing.
+    assert not (await run(_FakeRerank(TABLE))).called_provider
+    # A failed call records nothing either.
+    monkeypatch.setattr(settings, "rerank_score_cache_enabled", False)
+    failed = await run(_FakeRerank(TABLE, error=ProviderNotConfiguredError("x")))
+    assert failed.called_provider and failed.scores is None
+    assert len(used) == 1
 
 
 # ---------------------------------------------------------------------------
