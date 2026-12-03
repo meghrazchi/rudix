@@ -21,10 +21,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from app.core.config import settings
 from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest
+from app.domains.chat.services.answer_prompt_layout import (
+    LEAN_ANSWER_PROMPT_VERSION,
+    LEGACY_ANSWER_PROMPT_VERSION,
+)
 from app.domains.chat.services.untrusted_context import (
     declare_boundary,
     with_untrusted_rule,
@@ -66,6 +70,18 @@ class PromptLayout:
     @property
     def cacheable(self) -> bool:
         return self.system_message is not None
+
+    @property
+    def prompt_format(self) -> Literal["lean", "legacy"]:
+        """``lean`` when the lean answer prompt was built (R12-05), else ``legacy``."""
+        return "lean" if self.citation_refs is not None else "legacy"
+
+    @property
+    def prompt_format_version(self) -> int:
+        """The built-in answer prompt format version (1 legacy, 2 lean)."""
+        if self.citation_refs is not None:
+            return LEAN_ANSWER_PROMPT_VERSION
+        return LEGACY_ANSWER_PROMPT_VERSION
 
     def llm_kwargs(self) -> dict[str, Any]:
         """Extra ``LLMService`` arguments; empty for the legacy layout and prompt, so callers

@@ -18065,6 +18065,10 @@ export interface components {
             prompt_template_key?: string | null;
             /** Prompt Template Version */
             prompt_template_version?: number | null;
+            /** Prompt Format */
+            prompt_format?: ("lean" | "legacy") | null;
+            /** Prompt Format Version */
+            prompt_format_version?: number | null;
         };
         /**
          * ModelProfileComparisonReport

@@ -140,6 +140,7 @@ class PersistStage:
         )
         out.assistant_message = assistant_message
 
+        layout = gen.prompt_layout
         trust_metadata = _build_trust_metadata(
             organization_id=req.organization_id,
             message_id=str(assistant_message.id),
@@ -195,6 +196,8 @@ class PersistStage:
                 for stage, reason in gate_for(ctx).skips()
             ],
             hybrid_retrieval_enabled=gate_for(ctx).flag("hybrid_retrieval"),
+            prompt_format=layout.prompt_format if layout is not None else None,
+            prompt_format_version=layout.prompt_format_version if layout is not None else None,
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")

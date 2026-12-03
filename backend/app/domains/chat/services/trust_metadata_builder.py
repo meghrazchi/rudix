@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from app.core.config import settings
@@ -117,6 +118,8 @@ def _build_trust_metadata(
     stage_degradations: Sequence[StageDegradationRecord] = (),
     stage_skips: Sequence[StageSkipRecord] = (),
     hybrid_retrieval_enabled: bool | None = None,
+    prompt_format: Literal["lean", "legacy"] | None = None,
+    prompt_format_version: int | None = None,
 ) -> AnswerTrustMetadataResponse:
     """Build the versioned trust metadata contract from pipeline state.
 
@@ -319,6 +322,8 @@ def _build_trust_metadata(
             fallback_reason=llm_fallback_reason,
             prompt_template_key=prompt_key,
             prompt_template_version=prompt_ver,
+            prompt_format=prompt_format,
+            prompt_format_version=prompt_format_version,
         ),
         conflict=ConflictStatusRecord(
             detected=conflict_detection_result.conflict_detected,

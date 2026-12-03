@@ -59,9 +59,13 @@ ANSWER_SYSTEM_TEMPLATE = (
     "If not_found is true, citations must be []."
 )
 
-# R12-05: the lean default answer prompt (version 2 of the built-in answer prompt; the
-# legacy ``ANSWER_SYSTEM_TEMPLATE`` and the seeded ``ANSWER_GENERATION_TEMPLATE`` are
-# version 1). Its only variable is ``not_found_answer``, so it stays cacheable.
+# R12-05: the lean default answer prompt (version 2 of the built-in answer prompt format; the
+# legacy ``ANSWER_SYSTEM_TEMPLATE``, the seeded ``ANSWER_GENERATION_TEMPLATE`` and
+# organization-edited templates are version 1). Trust metadata records the format and its
+# version (``prompt_format``, ``prompt_format_version``) next to the stored template version,
+# which stays the organization's template row. Its only variable is ``not_found_answer``, so
+# it stays cacheable.
+LEGACY_ANSWER_PROMPT_VERSION = 1
 LEAN_ANSWER_PROMPT_VERSION = 2
 LEAN_ANSWER_SYSTEM_TEMPLATE = (
     "You are a document-grounded assistant.\n"

@@ -56672,6 +56672,29 @@
               }
             ],
             "title": "Prompt Template Version"
+          },
+          "prompt_format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["lean", "legacy"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format"
+          },
+          "prompt_format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format Version"
           }
         },
         "type": "object",

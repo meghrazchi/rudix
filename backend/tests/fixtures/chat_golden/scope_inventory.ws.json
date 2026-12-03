@@ -218,6 +218,8 @@
           "fallback_used": false,
           "llm_model": null,
           "llm_provider": null,
+          "prompt_format": null,
+          "prompt_format_version": null,
           "prompt_template_key": null,
           "prompt_template_version": null
         },

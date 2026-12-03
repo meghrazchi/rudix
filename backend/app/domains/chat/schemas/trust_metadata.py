@@ -252,6 +252,10 @@ class ModelMetadataRecord(BaseModel):
     fallback_reason: str | None = None
     prompt_template_key: str | None = None
     prompt_template_version: int | None = None
+    # R12-05: the answer prompt format sent (``lean`` or ``legacy``) and its built-in
+    # version; ``None`` when no answer prompt was built (not-found before generation).
+    prompt_format: Literal["lean", "legacy"] | None = None
+    prompt_format_version: int | None = None
 
 
 class ConflictStatusRecord(BaseModel):

@@ -29,7 +29,10 @@ from app.domains.chat.services.answer_output import (
     answer_max_tokens,
     resolve_citation_refs,
 )
-from app.domains.chat.services.answer_prompt_layout import LEAN_ANSWER_SYSTEM_TEMPLATE
+from app.domains.chat.services.answer_prompt_layout import (
+    LEAN_ANSWER_PROMPT_VERSION,
+    LEAN_ANSWER_SYSTEM_TEMPLATE,
+)
 from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
 from app.domains.chat.services.llm_service import LLMService
 from app.domains.chat.services.prompt_cache import PromptLayout, prompt_cache_key
@@ -113,6 +116,7 @@ def test_lean_off_keeps_the_legacy_prompt() -> None:
     assert "chunk_id=" + CHUNK_1 in layout.prompt
     assert "similarity_score=0.91" in layout.prompt
     assert "citation_refs" not in layout.llm_kwargs()
+    assert (layout.prompt_format, layout.prompt_format_version) == ("legacy", 1)
 
 
 def test_lean_prompt_has_one_header_line_per_chunk(lean: None) -> None:
@@ -175,6 +179,11 @@ def test_request_instructions_follow_the_rules(lean: None) -> None:
 
 def test_seeded_default_template_uses_the_lean_prompt(lean: None) -> None:
     assert _layout(template=ANSWER_GENERATION_TEMPLATE) == _layout()
+    layout = _layout()
+    assert (layout.prompt_format, layout.prompt_format_version) == (
+        "lean",
+        LEAN_ANSWER_PROMPT_VERSION,
+    )
 
 
 def test_organization_edited_template_keeps_the_legacy_format(lean: None) -> None:
@@ -183,6 +192,7 @@ def test_organization_edited_template_keeps_the_legacy_format(lean: None) -> Non
     assert layout.citation_refs is None
     assert "chunk_id=" + CHUNK_1 in layout.prompt
     assert "[c1]" not in layout.prompt
+    assert layout.prompt_format == "legacy"
 
 
 @pytest.mark.guardrails

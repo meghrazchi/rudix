@@ -119,6 +119,8 @@
           "fallback_used": false,
           "llm_model": "gpt-5.4-mini",
           "llm_provider": "openai",
+          "prompt_format": null,
+          "prompt_format_version": null,
           "prompt_template_key": null,
           "prompt_template_version": null
         },
