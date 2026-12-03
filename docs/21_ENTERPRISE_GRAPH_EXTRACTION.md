@@ -480,7 +480,8 @@ users: edges are visible only through the R14-07 reads, which filter by document
 
 Optional utility pass: `GRAPH_REFERENCE_UTILITY_RESOLUTION=true` lets the organization's
 `utility` model (its own key when set, R11-07) pick among a mention's candidates, at most
-`GRAPH_REFERENCE_UTILITY_MAX_CALLS` (5) mentions per sync. The mention and file names are
+`GRAPH_REFERENCE_UTILITY_MAX_CALLS` (5) mentions per sync, each call limited to
+`GRAPH_REFERENCE_UTILITY_TIMEOUT_SECONDS` (20). The mention and file names are
 untrusted: they go between random context markers, and the answer is used only as a whole
 number inside the candidate range. A pick becomes `resolved` with match `utility`,
 confidence 0.7 and relation source `llm`; no pick leaves the candidates. A mention already

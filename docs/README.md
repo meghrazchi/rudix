@@ -75,7 +75,8 @@ Number 33 is not used.
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) — Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)
 - [roadmap/V1_3_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_3_0_IMPLEMENTATION_PLAN.md) — Implemented on `feat/v1.3.0-agentic-tools` (pending merge to `develop`; defaults unchanged pending measured gates): agentic tool calling with guardrails, audit, observability, caching, and agent evaluation
 - [roadmap/V1_3_0_ROLLOUT.md](./roadmap/V1_3_0_ROLLOUT.md) — Record of every 1.3.0 agent switch, its default, and the rollout and rollback procedure (`plan` stays the default)
-- [roadmap/V1_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_4_0_IMPLEMENTATION_PLAN.md) — Planned: document relationship graph in Neo4j (data model, sync, permission-safe reads, API)
+- [roadmap/V1_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_4_0_IMPLEMENTATION_PLAN.md) — Implemented on `feat/v1.4.0-document-relations` (pending merge to `develop`; graph stays off by default, expansion default unchanged): document relationship graph in Neo4j (data model, sync, permission-safe reads, API)
+- [roadmap/V1_4_0_ROLLOUT.md](./roadmap/V1_4_0_ROLLOUT.md) — Record of every 1.4.0 graph switch, its default, the rollout and rollback procedure, and what is not yet verified on a live Neo4j
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) — Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) — Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
 

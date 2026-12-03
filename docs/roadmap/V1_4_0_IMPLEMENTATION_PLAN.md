@@ -3,7 +3,7 @@
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Planned
+- `Status`: Implemented (pending merge; live Neo4j pass open, see V1_4_0_ROLLOUT.md)
 - `Last Updated`: 2026-12-02
 - `Baseline`: `develop` at `852dcb93`
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
@@ -566,6 +566,16 @@ Implementation notes (R14-10, done):
   `docs/03_RAG_WORKFLOW.md`, `docs/07_API_DESIGN.md`,
   `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` (traversal permission rule),
   `docs/12_EVALUATION_AND_MONITORING.md`, `.env.example`, `docs/CHANGELOG.md`.
+
+Implementation notes (R14-11, done):
+
+- Each package updated its own sections of docs/03, 07, 11, 12, 21, `.env.example` and the
+  changelog; R14-11 checked that every 1.4.0 setting is in `.env.example` and docs/21, and
+  added the rollout record `V1_4_0_ROLLOUT.md` with its index entry.
+- Not done: the live `make up-graph` pass (Cypher of `0005` and the consistency queries,
+  `PROFILE` plans, latency against the exit targets, concurrent sync duplicates). Docker was
+  not available; the open items and the follow-ups of R14-01 to R14-10 are listed in the
+  rollout record.
 
 ## 5. Exit criteria
 
