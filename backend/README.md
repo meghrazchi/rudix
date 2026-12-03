@@ -588,6 +588,12 @@ make downgrade
 make seed-dev
 ```
 
+Token baseline (R12-01): `RUDIX_API_BASE_URL=... RUDIX_API_TOKEN=... .venv/bin/python
+scripts/token_baseline_report.py --organization-id ID [--questions FILE] [--from D --to D]
+[--label L]` aggregates per-stage tokens, cost, and calls from `usage_events` into
+`docs/roadmap/V1_2_0_TOKEN_BASELINE.md`. Use a dedicated evaluation organization: every chat
+run in the date window is counted. See `docs/12_EVALUATION_AND_MONITORING.md`.
+
 `make install` creates a local virtualenv at `backend/.venv` and installs all dependencies there.
 
 Dependencies are locked in `backend/uv.lock` (hashed, produced by [uv](https://docs.astral.sh/uv/)).

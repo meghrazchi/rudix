@@ -35,6 +35,8 @@ class LedgerEntry:
     estimated: bool = False
     # R12-01: ``organization`` or ``platform`` key; ``None`` when no call was traced.
     credential_source: str | None = None
+    # R12-01: False for entries without a traced provider call (cache hit, failed call).
+    provider_call: bool = True
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,8 @@ class LedgerTotals:
 class TokenLedger:
     entries: list[LedgerEntry] = field(default_factory=list)
     forbidden_stages: frozenset[str] = frozenset()
+    # Traced calls of the open usage ledger already matched to an entry.
+    _matched_calls: int = field(default=0, repr=False)
 
     def record(
         self,
@@ -69,9 +73,15 @@ class TokenLedger:
     ) -> LedgerEntry:
         if stage in self.forbidden_stages:
             raise StageNotAllowedError(stage)
-        if credential_source is None:
-            open_ledger = current_usage_ledger()
-            credential_source = open_ledger.last_source if open_ledger is not None else None
+        open_ledger = current_usage_ledger()
+        provider_call = True
+        if open_ledger is not None:
+            # An entry matches a traced call only when one happened since the last entry.
+            provider_call = open_ledger.calls > self._matched_calls
+            if provider_call:
+                self._matched_calls += 1
+            if credential_source is None and provider_call:
+                credential_source = open_ledger.last_source
         entry = LedgerEntry(
             stage=stage,
             provider_key=provider_key,
@@ -82,6 +92,7 @@ class TokenLedger:
             cost_usd=cost_usd,
             estimated=estimated,
             credential_source=credential_source,
+            provider_call=provider_call,
         )
         self.entries.append(entry)
         return entry

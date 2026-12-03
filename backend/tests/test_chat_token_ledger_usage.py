@@ -187,6 +187,22 @@ def test_stage_costs_carry_cached_tokens_calls_and_sources() -> None:
     assert costs["conflict"]["model"] == "mixed"
 
 
+def test_cache_hit_entry_after_traced_call_is_not_a_provider_call() -> None:
+    """R12-01: an entry without a new traced call (embedding cache hit) is not counted."""
+    ledger = TokenLedger()
+    with llm_usage_ledger():
+        record_traced_call("organization")
+        ledger.record("rewrite", "openai", "m", 5, 1)
+        cached = ledger.record("retrieve", "openai", "e", 0, 0)
+    assert cached.provider_call is False
+    assert cached.credential_source is None
+    costs = stage_costs(ledger)
+    assert costs["rewrite"]["calls"] == 1
+    assert costs["rewrite"]["credential_source"] == "organization"
+    assert costs["retrieve"]["calls"] == 0
+    assert costs["retrieve"]["credential_source"] is None
+
+
 def test_chat_token_metric_ignores_zero_and_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(metrics, "is_metrics_enabled", lambda: True)
     before = metrics.CHAT_TOKENS_TOTAL.labels(stage="unit", kind="prompt")._value.get()
