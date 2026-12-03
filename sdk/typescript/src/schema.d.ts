@@ -355,6 +355,7 @@ export interface components {
             stage_skips?: components["schemas"]["StageSkipRecord"][];
             pipeline_depth?: components["schemas"]["PipelineDepthRecord"] | null;
             result_cache?: components["schemas"]["ResultCacheRecord"] | null;
+            related_sources?: components["schemas"]["RelatedSourcesRecord"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -2550,6 +2551,64 @@ export interface components {
             sub_queries?: string[];
             /** Guidance Topic */
             guidance_topic?: ("onboarding" | "ui_help" | "empty_state" | "source_scope" | "how_to_use") | null;
+        };
+        /**
+         * RelatedSourceRecord
+         * @description One related document added to the context.
+         */
+        RelatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Related To Document Id */
+            related_to_document_id: string;
+            /** Relation Type */
+            relation_type: string;
+            /** Reason */
+            reason: string;
+            /** Chunk Ids */
+            chunk_ids?: string[];
+            /**
+             * Successor
+             * @default false
+             */
+            successor: boolean;
+        };
+        /**
+         * RelatedSourcesRecord
+         * @description Outcome of the related-document expansion; ``None`` on the answer when it did not run.
+         *
+         *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
+         *     context as it was). ``superseded_document_ids`` are top sources moved after their
+         *     successor. ``injection_dropped_count`` counts related chunks left out because their text
+         *     matched a prompt-injection pattern.
+         */
+        RelatedSourcesRecord: {
+            /**
+             * Applied
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Unavailable
+             * @default false
+             */
+            unavailable: boolean;
+            /**
+             * Added Chunk Count
+             * @default 0
+             */
+            added_chunk_count: number;
+            /** Superseded Document Ids */
+            superseded_document_ids?: string[];
+            /**
+             * Injection Dropped Count
+             * @default 0
+             */
+            injection_dropped_count: number;
+            /** Sources */
+            sources?: components["schemas"]["RelatedSourceRecord"][];
         };
         /** ResultCacheRecord */
         ResultCacheRecord: {
