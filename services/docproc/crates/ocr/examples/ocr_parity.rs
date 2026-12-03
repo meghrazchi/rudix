@@ -7,6 +7,7 @@
 //!
 //! ```text
 //! cd backend && .venv/bin/python scripts/docproc_ocr_pages.py <images_dir>
+//! # OMP_THREAD_LIMIT=1 when the Tesseract build uses OpenMP (Debian), as the image sets it
 //! cd services/docproc && cargo run --release -p docproc-ocr --example ocr_parity -- \
 //!     ../../backend/tests/fixtures/docproc_corpus/golden <images_dir> 1 4 8
 //! ```
@@ -182,6 +183,7 @@ fn main() {
     println!("|---|---|---|---|---|---|---|---|---|");
     let mut worst: BTreeMap<String, f64> = BTreeMap::new();
     let mut quality_mismatch = 0;
+    let mut exact = 0;
     for case in &cases {
         for page in run(&engine, case) {
             let (expected, python_conf) = &case.golden[&page.page_number];
@@ -189,6 +191,9 @@ fn main() {
             let raw = character_error_rate(expected, &page.text);
             let entry = worst.entry(case.languages.clone()).or_insert(0.0);
             *entry = entry.max(cer);
+            if *expected == page.text {
+                exact += 1;
+            }
             if quality(*python_conf) != quality(page.confidence) {
                 quality_mismatch += 1;
             }
@@ -222,9 +227,14 @@ fn main() {
         );
     }
     println!("OcrQualityStatus mismatches: {quality_mismatch} of {total_pages} pages");
+    println!("Pages with text identical to the golden: {exact} of {total_pages}");
     println!();
-    println!("| Pool threads | Pages | Wall (s) | Pages/s |");
-    println!("|---|---|---|---|");
+    let largest = cases.iter().max_by_key(|c| c.pages.len()).unwrap();
+    println!(
+        "| Pool threads | Corpus pages | Corpus wall (s) | Corpus pages/s | {} wall (s) | {} pages/s |",
+        largest.name, largest.name
+    );
+    println!("|---|---|---|---|---|---|");
     for count in threads {
         let engine = OcrEngine::new(rasterizer.clone(), recognizer.clone(), count).unwrap();
         // Warm the per-thread Tesseract instances, as a long-running service has them.
@@ -236,9 +246,13 @@ fn main() {
             run(&engine, case);
         }
         let wall = started.elapsed().as_secs_f64();
+        let started = Instant::now();
+        run(&engine, largest);
+        let one = started.elapsed().as_secs_f64();
         println!(
-            "| {count} | {total_pages} | {wall:.3} | {:.1} |",
-            total_pages as f64 / wall
+            "| {count} | {total_pages} | {wall:.3} | {:.1} | {one:.3} | {:.1} |",
+            total_pages as f64 / wall,
+            largest.pages.len() as f64 / one
         );
     }
 }

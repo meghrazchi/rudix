@@ -113,7 +113,7 @@ pub struct OcrPage {
 impl OcrPage {
     /// A completed page from Tesseract's raw output and mean word confidence.
     pub fn completed(page_number: u32, raw_text: &str, mean_conf: i32, duration_ms: u64) -> Self {
-        let text = python_strip(raw_text).to_string();
+        let text = mupdf_lines(raw_text);
         OcrPage {
             page_number,
             status: PageStatus::Completed,
@@ -139,6 +139,17 @@ impl OcrPage {
             text: String::new(),
         }
     }
+}
+
+/// Tesseract's text laid out as the Python path receives it from MuPDF: one line per text
+/// line, no blank lines between paragraphs (Tesseract separates them with an empty line),
+/// then stripped like Python's `str.strip()`.
+pub fn mupdf_lines(raw_text: &str) -> String {
+    let lines: Vec<&str> = raw_text
+        .split('\n')
+        .filter(|line| !python_strip(line).is_empty())
+        .collect();
+    python_strip(&lines.join("\n")).to_string()
 }
 
 /// The whole result, as stored at `options.result_key`.

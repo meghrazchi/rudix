@@ -44,6 +44,18 @@ fn completed_page_strips_and_scores_like_python() {
 }
 
 #[test]
+fn paragraph_blank_lines_are_dropped_like_mupdf() {
+    assert_eq!(
+        mupdf_lines("Title\n\nFirst line\nsecond line\n \n\nLast\n"),
+        "Title\nFirst line\nsecond line\nLast"
+    );
+    assert_eq!(mupdf_lines("\n \n"), "");
+    let page = OcrPage::completed(1, "a\n\nb", 90, 1);
+    assert_eq!(page.text, "a\nb");
+    assert_eq!(page.char_count, 3);
+}
+
+#[test]
 fn status_rules_follow_python() {
     let ok = OcrPage::completed(1, &"a".repeat(120), 90, 1);
     let bad = OcrPage::failed(2, PageWarning::RenderFailed, 1);
@@ -147,8 +159,8 @@ fn contract_fixtures_match() {
     );
     let bytes = document.to_bytes();
     let key = "uploads/0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f/u/doc/docproc/base/ocr-rust.json";
-    let manifest = serde_json::to_string_pretty(&document.manifest(key, &bytes, false))
-        .unwrap_or_default();
+    let manifest =
+        serde_json::to_string_pretty(&document.manifest(key, &bytes, false)).unwrap_or_default();
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     if std::env::var_os("DOCPROC_WRITE_FIXTURES").is_some() {
         let _ = std::fs::write(dir.join("ocr_result_v1.json"), &bytes);
