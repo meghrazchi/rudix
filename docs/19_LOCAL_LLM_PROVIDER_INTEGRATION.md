@@ -194,8 +194,13 @@ page) so a smaller, cheaper model can serve them. Resolution order per organizat
 `chat` profile. Nothing changes until one of the first two is set. `AUX_STAGE_TASK_TYPES`
 (`stage=chat|utility`, comma-separated, stages `rewrite`, `rerank`, `conflict`, `verifier`,
 `refiner`) pins single stages to the chat model, for example `verifier=chat`. Answer generation,
-tree search, and agent runs are unaffected. The organization provider resolver, F225 governance,
-`disabled_models`, and organization keys apply to the utility provider on every call.
+tree search, and agent runs are unaffected. Setting only `UTILITY_LLM_PROVIDER` uses that
+provider's own default model; an unknown provider, or a hosted one without its platform key,
+fails at startup. The organization provider resolver, `disabled_models`, and organization keys
+apply to the utility provider on every call. F225 governance applies through that resolver, so
+only when organization model credentials are enabled (`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS`
+and the organization flag). A deployment-wide `UTILITY_LLM_*` overrides an organization's chat
+profile for helper stages, so keep it on a provider your organizations' policies allow.
 
 | Variable | Default | Meaning |
 |---|---|---|

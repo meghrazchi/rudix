@@ -59,19 +59,35 @@ _CHAT_TASKS = {
 }
 
 
+def _default_model_for_provider(provider: str) -> str:
+    model = getattr(app_settings, "openai_llm_model", "gpt-4o")
+    if provider == "local":
+        model = getattr(app_settings, "local_llm_model", "") or model
+    elif provider == "anthropic":
+        model = getattr(app_settings, "anthropic_llm_model", model)
+    elif provider == "gemini":
+        model = getattr(app_settings, "gemini_llm_model", model)
+    return str(model)
+
+
+def _utility_deployment_set() -> bool:
+    return bool(
+        (getattr(app_settings, "utility_llm_model", "") or "").strip()
+        or (getattr(app_settings, "utility_llm_provider", "") or "").strip()
+    )
+
+
 def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
     if task_type in _CHAT_TASKS:
         provider = getattr(app_settings, "llm_default_provider", "openai")
-        model = getattr(app_settings, "openai_llm_model", "gpt-4o")
-        if provider == "local":
-            model = getattr(app_settings, "local_llm_model", "") or model
-        elif provider == "anthropic":
-            model = getattr(app_settings, "anthropic_llm_model", model)
-        elif provider == "gemini":
-            model = getattr(app_settings, "gemini_llm_model", model)
+        model = _default_model_for_provider(provider)
         if task_type == TaskType.utility:
             # R12-02: a deployment may name a cheaper helper model; unset keeps the chat model.
-            provider = (getattr(app_settings, "utility_llm_provider", "") or "").strip() or provider
+            # A provider without a model uses that provider's own default model.
+            utility_provider = (getattr(app_settings, "utility_llm_provider", "") or "").strip()
+            if utility_provider:
+                provider = utility_provider
+                model = _default_model_for_provider(provider)
             model = (getattr(app_settings, "utility_llm_model", "") or "").strip() or model
         json_mode = task_type in JSON_MODE_REQUIRED_TASKS
         return ResolvedTaskProfile(
@@ -391,10 +407,7 @@ async def resolve_utility_profile_cached(
     utility = await resolve_task_profile_cached(
         db, organization_id=organization_id, task_type=TaskType.utility
     )
-    if utility.source == ProfileSource.env_default and not (
-        (getattr(app_settings, "utility_llm_model", "") or "").strip()
-        or (getattr(app_settings, "utility_llm_provider", "") or "").strip()
-    ):
+    if utility.source == ProfileSource.env_default and not _utility_deployment_set():
         return chat_profile
     return utility
 
@@ -411,6 +424,14 @@ async def resolve_effective_policy(
     for task_type in ALL_TASK_TYPES:
         if task_type.value in profile_map:
             resolved.append(_profile_to_resolved(profile_map[task_type.value]))
+        elif (
+            task_type == TaskType.utility
+            and TaskType.chat.value in profile_map
+            and not _utility_deployment_set()
+        ):
+            # R12-02: mirror resolve_utility_profile_cached, which follows the chat profile.
+            chat = _profile_to_resolved(profile_map[TaskType.chat.value])
+            resolved.append(chat.model_copy(update={"task_type": TaskType.utility}))
         else:
             resolved.append(_env_default_for_task(task_type))
 

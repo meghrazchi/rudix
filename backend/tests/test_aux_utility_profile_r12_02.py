@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_ai_profile_service_cov2 import _upsert
 from test_chat_query_api import chat_query_client  # noqa: F401  (pytest fixture re-export)
+from test_credential_resolver_r11_07 import _state
 
 from app.application.chat.pipeline.aux_profile import aux_profile
 from app.core.config import Settings, settings
@@ -26,6 +27,7 @@ from app.domains.admin.schemas.governance import ProviderSecurityPolicy
 from app.domains.ai.profile import service
 from app.domains.ai.profile.schemas import ProfileSource, TaskType
 from app.domains.ai.profile.service import ProviderNotAllowedError, check_provider_governance
+from app.domains.ai.providers.credential_resolver import select_credential
 from app.domains.chat.services.aux_stage_routing import (
     parse_stage_task_types,
     profile_for_stage,
@@ -231,3 +233,67 @@ async def test_pipeline_uses_chat_model_when_no_utility_model_is_set(
     await ask_aux_questions(client=chat_query_client, db_session=db_session, provider=provider)
 
     assert {m for models in _models_by_kind(provider).values() for m in models} == {CHAT_MODEL}
+
+
+def test_utility_provider_without_model_uses_that_providers_default_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "llm_default_provider", "openai")
+    monkeypatch.setattr(settings, "openai_llm_model", "gpt-chat")
+    monkeypatch.setattr(settings, "anthropic_llm_model", "claude-helper")
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "utility_llm_model", "")
+    utility = service._env_default_for_task(TaskType.utility)
+    assert (utility.provider_type, utility.base_model) == ("anthropic", "claude-helper")
+    monkeypatch.setattr(settings, "utility_llm_model", "claude-tiny")
+    monkeypatch.setattr(settings, "gemini_llm_model", "gemini-helper")
+    monkeypatch.setattr(settings, "utility_llm_provider", "gemini")
+    monkeypatch.setattr(settings, "utility_llm_model", "")
+    assert service._env_default_for_task(TaskType.utility).base_model == "gemini-helper"
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "utility_llm_model", "claude-tiny")
+    assert service._env_default_for_task(TaskType.utility).base_model == "claude-tiny"
+
+
+def test_utility_provider_is_validated_at_startup() -> None:
+    with pytest.raises(ValidationError, match="utility_llm_provider must be one of"):
+        Settings(utility_llm_provider="bogus")  # type: ignore[call-arg]
+    with pytest.raises(ValidationError, match="API key is required"):
+        Settings(  # type: ignore[call-arg]
+            utility_llm_provider="anthropic", feature_enable_llm=True, anthropic_api_key=None
+        )
+    assert Settings(utility_llm_provider="local").utility_llm_provider == "local"  # type: ignore[call-arg]
+
+
+def test_governance_blocks_the_utility_provider_on_the_resolver_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "utility_llm_provider", "anthropic")
+    utility = service._env_default_for_task(TaskType.utility)
+    with pytest.raises(ProviderNotAllowedError):
+        select_credential(
+            _state(provider_security=ProviderSecurityPolicy(local_only_mode=True)),
+            utility.provider_type,
+        )
+
+
+@pytest.mark.asyncio
+async def test_effective_policy_utility_follows_org_chat_profile_like_the_pipeline(
+    db_session: AsyncSession,
+    two_orgs: tuple[UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "utility_llm_provider", "")
+    monkeypatch.setattr(settings, "utility_llm_model", "")
+    org_a, _ = two_orgs
+    await _upsert(db_session, org_a, base_model=CHAT_MODEL)
+    policy = await service.resolve_effective_policy(db_session, organization_id=org_a)
+    shown = next(p for p in policy.profiles if p.task_type == TaskType.utility)
+    chat = await service.resolve_task_profile(
+        db_session, organization_id=org_a, task_type=TaskType.chat
+    )
+    used = await service.resolve_utility_profile_cached(
+        db_session, organization_id=org_a, chat_profile=chat
+    )
+    assert shown.base_model == used.base_model == CHAT_MODEL
+    assert shown.provider_type == used.provider_type

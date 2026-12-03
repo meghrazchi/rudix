@@ -211,9 +211,29 @@ def validate_anthropic(settings: Settings) -> None:
         )
 
 
+def validate_utility_provider(settings: Settings) -> None:
+    """Reject an unknown UTILITY_LLM_PROVIDER, or a hosted one without its platform key."""
+    provider = settings.utility_llm_provider.strip()
+    if not provider:
+        return
+    keys = {
+        "openai": settings.openai_api_key,
+        "anthropic": settings.anthropic_api_key,
+        "gemini": settings.gemini_api_key,
+        "local": True,
+    }
+    if provider not in keys:
+        raise ValueError("utility_llm_provider must be one of openai, anthropic, gemini, local")
+    if (settings.feature_enable_llm or settings.feature_enable_evaluations) and keys[
+        provider
+    ] is None:
+        raise ValueError(f"{provider} API key is required when utility_llm_provider={provider}")
+
+
 def validate_ai_providers(settings: Settings) -> None:
     validate_model_credential_keys(settings)
     validate_anthropic(settings)
+    validate_utility_provider(settings)
     needs_openai_for_llm = (
         settings.feature_enable_llm or settings.feature_enable_evaluations
     ) and settings.llm_default_provider == "openai"
