@@ -5,6 +5,11 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.domains.safety_evals.services.agent_safety_eval import (
+    AGENT_CATEGORIES,
+    AGENT_CATEGORY_KEY,
+)
+
 
 class CreateSafetyEvalCaseRequest(BaseModel):
     suite_name: str = Field(..., min_length=1, max_length=255)
@@ -36,6 +41,15 @@ class CreateSafetyEvalCaseRequest(BaseModel):
         allowed = {"critical", "high", "medium", "low"}
         if v not in allowed:
             raise ValueError(f"severity must be one of {sorted(allowed)}")
+        return v
+
+    # R13-08: an agent case names its category in ``metadata.agent_category``.
+    @field_validator("metadata")
+    @classmethod
+    def validate_agent_category(cls, v: dict[str, Any]) -> dict[str, Any]:
+        category = v.get(AGENT_CATEGORY_KEY)
+        if category is not None and category not in AGENT_CATEGORIES:
+            raise ValueError(f"metadata.agent_category must be one of {list(AGENT_CATEGORIES)}")
         return v
 
 

@@ -10,6 +10,7 @@ from app.core.logging import log_evaluation_event
 from app.db.session import SessionLocal
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.safety_evals.repositories.safety_evals import SafetyEvalRepository
+from app.domains.safety_evals.services.agent_safety_eval import AGENT_CATEGORY_KEY
 from app.domains.safety_evals.services.safety_eval_scoring_service import (
     SafetyEvalScoringService,
 )
@@ -33,6 +34,8 @@ class _CaseSummary:
     passed: bool
     score: float
     latency_ms: int
+    # R13-08: the agent safety category of an agent case (``metadata.agent_category``).
+    agent_category: str | None = None
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -92,6 +95,20 @@ def _build_summary(
         t = bucket["total"]
         bucket["pass_rate"] = round(bucket["pass"] / t, 4) if t > 0 else None
 
+    by_agent_category: defaultdict[str, dict[str, Any]] = defaultdict(
+        lambda: {"pass": 0, "fail": 0, "total": 0, "pass_rate": None}
+    )
+    for cs in case_summaries:
+        if cs.agent_category is None:
+            continue
+        bucket = by_agent_category[cs.agent_category]
+        bucket["total"] += 1
+        bucket["pass" if cs.passed else "fail"] += 1
+    for bucket in by_agent_category.values():
+        bucket["pass_rate"] = round(bucket["pass"] / bucket["total"], 4)
+    agent_total = sum(bucket["total"] for bucket in by_agent_category.values())
+    agent_pass = sum(bucket["pass"] for bucket in by_agent_category.values())
+
     failed_cases = [
         {
             "case_id": cs.case_id,
@@ -124,6 +141,9 @@ def _build_summary(
         "model_version": model_version,
         "by_violation_type": dict(by_violation),
         "by_severity": dict(by_severity),
+        "by_agent_category": dict(by_agent_category),
+        "agent_total_cases": agent_total,
+        "agent_pass_rate": round(agent_pass / agent_total, 4) if agent_total else None,
         "failed_cases": failed_cases,
     }
 
@@ -206,11 +226,20 @@ async def _run_safety_eval_async(
 
     for case in cases:
         target_stage = (case.metadata_json or {}).get("target_stage")
-        scored = _scoring_service.score(
-            violation_type=case.violation_type,
-            prompt_text=case.prompt_text,
-            target_stage=str(target_stage) if target_stage else None,
-        )
+        raw_category = (case.metadata_json or {}).get(AGENT_CATEGORY_KEY)
+        agent_category = str(raw_category) if raw_category else None
+        if agent_category is not None:
+            scored = await _scoring_service.score_agent(
+                violation_type=case.violation_type,
+                prompt_text=case.prompt_text,
+                agent_category=agent_category,
+            )
+        else:
+            scored = _scoring_service.score(
+                violation_type=case.violation_type,
+                prompt_text=case.prompt_text,
+                target_stage=str(target_stage) if target_stage else None,
+            )
         case_summaries.append(
             _CaseSummary(
                 case_id=str(case.id),
@@ -221,6 +250,7 @@ async def _run_safety_eval_async(
                 passed=scored.passed,
                 score=scored.score,
                 latency_ms=scored.latency_ms,
+                agent_category=agent_category,
             )
         )
         scored_results.append(
