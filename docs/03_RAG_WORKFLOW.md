@@ -1190,8 +1190,8 @@ for this question". No question or document text is recorded.
 Four changes to retrieval and the not-found decision. The two switches default to the
 earlier behaviour; R12-12 changes a default only after its evaluation gate passed.
 
-- **Hybrid weights from the RAG profile.** With a RAG profile the merge uses its
-  `hybrid_vector_weight` and `hybrid_exact_match_boost`; without one it keeps
+- **Hybrid weights from the RAG profile.** A RAG profile value that differs from the schema
+  default (0.7, 1.5) is used by the merge; a profile left at the defaults, or no profile, keeps
   `HYBRID_RETRIEVAL_VECTOR_WEIGHT` and `HYBRID_RETRIEVAL_EXACT_MATCH_BOOST`. `HYBRID_RETRIEVAL_RRF_K`
   stays a deployment setting. Hybrid retrieval itself is still gated by
   `FEATURE_ENABLE_HYBRID_RETRIEVAL` (default off until its gate passes, R12-12).
