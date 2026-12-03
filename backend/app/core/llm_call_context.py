@@ -34,6 +34,8 @@ class LLMCallScope:
     user_id: str | None = None
     # The model profile's ``cost_metadata`` for the calls of this task (``pricing``).
     cost_metadata: Mapping[str, Any] | None = None
+    # R14-04: the document the calls are made for (graph extraction), for per-document cost.
+    document_id: str | None = None
 
 
 @dataclass
@@ -87,9 +89,10 @@ def llm_task(
     *,
     user_id: object | None = None,
     cost_metadata: Mapping[str, Any] | None = None,
+    document_id: object | None = None,
 ) -> Iterator[LLMCallScope]:
-    """Name the task (and user) of the model calls made inside. A new task does not inherit
-    the outer task's ``cost_metadata``; the user is inherited."""
+    """Name the task (and user, and document) of the model calls made inside. A new task
+    does not inherit the outer task's ``cost_metadata``; the user and document are."""
     current = current_llm_scope()
     scope = LLMCallScope(
         task_type=task_type or current.task_type,
@@ -99,6 +102,7 @@ def llm_task(
             if cost_metadata is not None or task_type is not None
             else current.cost_metadata
         ),
+        document_id=str(document_id) if document_id is not None else current.document_id,
     )
     token = _SCOPE.set(scope)
     try:

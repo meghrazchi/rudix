@@ -6,8 +6,9 @@ adapters), whatever the caller: chat generation, auxiliary stages, rerank, embed
 extraction, agent tools, evaluation judge, diagnostics. A trace carries only metadata:
 
 organization, hashed user, provider, model, task type, credential source, input, output and
-cached input tokens, cost (``pricing``), latency, and a safe error code. Never a prompt, an
-answer, document text, or a key.
+cached input tokens, cost (``pricing``), latency, a safe error code, and (R14-04) the document
+id when the calls are made for one document (graph extraction). Never a prompt, an answer,
+document text, or a key.
 
 Each trace:
 
@@ -75,6 +76,7 @@ class LLMCallTrace:
     cost_usd: Decimal | None = None
     latency_ms: int = 0
     error_code: str | None = None
+    document_id: str | None = None
 
     @property
     def outcome(self) -> str:
@@ -137,6 +139,7 @@ def build_llm_call_trace(
         cost_usd=cost,
         latency_ms=max(0, latency_ms),
         error_code=error_code_for(error) if error is not None else None,
+        document_id=scope.document_id,
     )
 
 
@@ -198,6 +201,7 @@ def _send(client: Any, trace: LLMCallTrace) -> None:
         "cost_usd": str(trace.cost_usd) if trace.cost_usd is not None else None,
         "latency_ms": trace.latency_ms,
         "error_code": trace.error_code,
+        "document_id": trace.document_id,
         "environment": settings.environment.value,
         "release_version": settings.api_version,
     }
