@@ -27,9 +27,13 @@ generation and verification, fed only with the chunks the run's tools retrieved
 (``tool_loop_evidence``): one grounded tool answer is verified as it is, more evidence is
 answered by one new grounded generation; an answer without a valid chunk citation becomes a
 not-found answer, so the loop never answers from model memory (the model's own closing text
-is never the answer). When a budget stops a run that has a grounded output, the run
-completes with its last grounded answer, verified, and ``outcome.budget_reached`` names the
-budget; without one it fails with ``budget_exceeded``.
+is never the answer). When the loop's budget check stops a run that has a grounded output,
+the run completes with its last grounded answer, verified, and ``outcome.budget_reached``
+names the budget; without one it fails with ``budget_exceeded``. When only the final
+generation would break the token or cost cap (``tool_loop_finish``), the run is a budget
+stop too, but without a usable grounded answer it completes as a not-found answer (reason
+``budget_reached``): the loop itself finished and its tools found nothing it can keep. The
+final answer is bounded by the runtime budget left (at least ``AGENT_TOOL_TIMEOUT_MS``).
 
 The conversation is never stored (it holds document text). A worker that resumes a
 ``tool_loop`` run starts a new conversation after the completed steps, with their counters,
@@ -68,11 +72,7 @@ from app.domains.agents.services.runtime_steps import (
     _start_step,
 )
 from app.domains.agents.services.tool_loop_answer import NOT_FOUND_RESPONSE
-from app.domains.agents.services.tool_loop_budget import (
-    BUDGET_MESSAGES,
-    exhausted_budget,
-    final_generation_budget,
-)
+from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, exhausted_budget
 from app.domains.agents.services.tool_loop_calls import (
     CheckedCall,
     check_tool_call,
@@ -80,6 +80,7 @@ from app.domains.agents.services.tool_loop_calls import (
 )
 from app.domains.agents.services.tool_loop_compaction import compact_history
 from app.domains.agents.services.tool_loop_evidence import GROUNDED_TOOLS, RunEvidence, answer_key
+from app.domains.agents.services.tool_loop_finish import complete_run
 from app.domains.agents.services.tool_loop_setup import (
     SYSTEM_RULES,
     EngineSetup,
@@ -453,70 +454,7 @@ class AgentToolLoop:
         return json.dumps(output, ensure_ascii=False, default=str)
 
     async def _complete(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
-        loop = ctx.loop
-        context = loop.context
-        # A new final generation that would break the token or cost cap makes the run a
-        # budget stop: its last grounded answer is verified, or it is not found.
-        context.budget_reached = context.budget_reached or final_generation_budget(
-            budget=ctx.budget, context=context, setup=ctx.setup, evidence=ctx.evidence
-        )
-        try:
-            # A savepoint: a database error in the final answer's reads leaves the session
-            # usable, so the safe ``final_answer_failed`` record is still written.
-            async with loop.session.begin_nested():
-                final = await self._rt._tool_loop_final_answer.build(
-                    session=loop.session,
-                    principal=loop.principal,
-                    organization_id=loop.organization_id,
-                    question=context.question,
-                    mode=context.mode,
-                    evidence=ctx.evidence,
-                    budget_reached=context.budget_reached is not None,
-                )
-        except Exception as exc:
-            log_agent_event(
-                event="agent.tool_loop.final_answer_failed",
-                organization_id=str(loop.organization_id),
-                user_id=str(loop.user_id),
-                run_id=str(loop.run_id),
-                error_type=type(exc).__name__,
-            )
-            return await _fail(
-                self._rt,
-                loop,
-                code="final_answer_failed",
-                message="The final answer could not be generated.",
-                details={},
-            )
-        context.mode = final.mode
-        context.latest_output = final.output
-        context.total_tokens += final.total_tokens
-        context.total_cost_usd += final.cost_usd
-        grounding = final.output.get("grounding", {})
-        log_agent_event(
-            event="agent.tool_loop.final_answer",
-            organization_id=str(loop.organization_id),
-            user_id=str(loop.user_id),
-            run_id=str(loop.run_id),
-            source=grounding.get("source"),
-            not_found=final.output.get("not_found"),
-            reason=grounding.get("reason"),
-            citation_count=len(final.output.get("citations", [])),
-            invalid_citation_count=grounding.get("invalid_citation_count", 0),
-            evidence_chunks=len(ctx.evidence.chunks),
-            budget_reached=context.budget_reached,
-            total_tokens=final.total_tokens,
-        )
-        return await self._rt._complete_run(
-            session=loop.session,
-            principal=loop.principal,
-            run_id=loop.run_id,
-            organization_id=loop.organization_id,
-            user_id=loop.user_id,
-            context=context,
-            request_id=loop.request_id,
-            runtime_ms=loop.elapsed_ms(),
-        )
+        return await complete_run(self._rt, ctx)
 
 
 def _answer_key(mode: AgentRuntimeMode) -> str:
