@@ -120,8 +120,10 @@ async def test_summary_failures_and_empty_input_yield_none(
 
 def test_finalize_caps_and_masks_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "chat_history_summary_max_tokens", 50)
-    text = finalize_summary("key sk-" + "a" * 30 + " " + "word " * 400)
-    assert text is not None and text.startswith("key sk-***")
+    text = finalize_summary(
+        "key sk-" + "a" * 30 + " password: hunter2 Bearer abc.def " + "word " * 400
+    )
+    assert text is not None and text.startswith("key sk-*** password=*** Bearer *** word")
     assert len(text) <= 50 * 4
     request = build_summary_request(None, [HistoryTurn("Q")], model="m", boundary="b")
     assert "(none)" in request.prompt

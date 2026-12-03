@@ -2,8 +2,9 @@
 
 One helper-model call folds the turns that left the recent window into the previous summary.
 Both are untrusted text and sit inside a fresh context boundary. The result is cut to
-``CHAT_HISTORY_SUMMARY_MAX_TOKENS``, provider-key-shaped tokens are masked (as in every free
-text Rudix stores from users), and an empty reply yields no summary. Logs carry error classes
+``CHAT_HISTORY_SUMMARY_MAX_TOKENS``, provider-key-shaped tokens and inline credentials or
+bearer tokens are masked (as chat messages are in the organisation export), and an empty
+reply yields no summary. Logs carry error classes
 only, never conversation text.
 """
 
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
-from app.core.secret_patterns import redact_provider_keys
+from app.core.secret_patterns import redact_inline_secrets, redact_provider_keys
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.chat.services.aux_llm import AuxCallUsage, resolve_aux_route, usage_from_response
@@ -78,7 +79,7 @@ def finalize_summary(text: str) -> str | None:
     if not cleaned:
         return None
     capped = truncate_to_tokens(cleaned, settings.chat_history_summary_max_tokens)
-    return redact_provider_keys(capped)
+    return redact_inline_secrets(redact_provider_keys(capped))
 
 
 class SessionSummaryService:
