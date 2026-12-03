@@ -62,6 +62,7 @@ from app.domains.agents.schemas import (
     ToolError,
     ToolErrorCode,
 )
+from app.domains.agents.services.run_stream import MODEL_COMPLETED
 from app.domains.agents.services.runtime_outcome import _costs
 from app.domains.agents.services.runtime_steps import (
     StepLoop,
@@ -90,8 +91,8 @@ from app.domains.agents.services.tool_loop_setup import (
 )
 from app.domains.agents.services.tool_loop_step import PendingCall, run_tool_step
 from app.domains.agents.services.tool_result_guard import declare_tool_boundary, wire_messages
+from app.domains.agents.services.usage_ledger import ledger_event, record_model_call
 from app.domains.agents.services.usage_ledger import payload as ledger_payload
-from app.domains.agents.services.usage_ledger import record_model_call
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.ai.providers.protocols import (
@@ -344,6 +345,7 @@ class AgentToolLoop:
             duration_ms=int((perf_counter() - call_started) * 1000),
             tool_calls_requested=len(response.tool_calls),
         )
+        await loop.events.emit(MODEL_COMPLETED, ledger_event(loop.context.ledger[-1]))
         log_agent_event(
             event="agent.tool_loop.model_call",
             organization_id=str(loop.organization_id),

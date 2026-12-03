@@ -69,14 +69,29 @@ def _metric(counter: Any, **labels: str) -> float:
     return float(counter.labels(**labels)._value.get())
 
 
+class _Events:
+    def __init__(self) -> None:
+        self.items: list[tuple[str, dict[str, Any]]] = []
+
+    async def emit(self, event: str, payload: dict[str, Any]) -> None:
+        self.items.append((event, payload))
+
+
 async def _run(
-    db_session: AsyncSession, org: UUID, user: UUID, provider: ScriptedProvider, **kwargs: Any
+    db_session: AsyncSession,
+    org: UUID,
+    user: UUID,
+    provider: ScriptedProvider,
+    events: _Events | None = None,
+    **kwargs: Any,
 ) -> Any:
+    sink = events if events is not None else _Events()
     return await loop_runtime(provider).execute(
         session=db_session,
         principal=principal(user, org),
         request=loop_request(**kwargs),
         request_id="req-obs",
+        events_factory=lambda _run_id: sink,
     )
 
 
@@ -101,8 +116,13 @@ async def test_ledger_usage_event_trace_audit_and_metrics_cover_every_step(
         ]
     )
 
-    result = await _run(db_session, org, user, provider)
+    events = _Events()
+    result = await _run(db_session, org, user, provider, events)
 
+    model_events = [payload for name, payload in events.items if name == "agent.model.completed"]
+    assert [payload["sequence"] for payload in model_events] == [1, 2, 3]
+    assert model_events[0]["stop_reason"] == "tool_use"
+    assert model_events[0]["input_tokens"] == 100 and model_events[0]["tool_calls_requested"] == 1
     run = await AgentRunRepository().get_agent_run(
         db_session, agent_run_id=UUID(result.run_id), organization_id=org
     )

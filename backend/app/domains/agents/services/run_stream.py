@@ -8,6 +8,8 @@ Event                          When
 ``agent.run.status``           queued (API, worker mode) or running (a task took the lease)
 ``agent.step.started``         a step row is running
 ``agent.step.completed``       a step ended (``status`` completed or failed)
+``agent.model.completed``      a ``tool_loop`` model call returned (tokens, stop reason;
+                               Redis stream only, the database fallback has no model rows)
 ``agent.run.waiting_approval`` a tool needs human approval (``approval_id``)
 ``agent.run.completed``        terminal
 ``agent.run.failed``           terminal (``error_code``)
@@ -44,6 +46,7 @@ logger = get_logger("agent.stream")
 RUN_STATUS = "agent.run.status"
 STEP_STARTED = "agent.step.started"
 STEP_COMPLETED = "agent.step.completed"
+MODEL_COMPLETED = "agent.model.completed"
 RUN_WAITING_APPROVAL = "agent.run.waiting_approval"
 RUN_COMPLETED = "agent.run.completed"
 RUN_FAILED = "agent.run.failed"
@@ -69,6 +72,12 @@ SAFE_PAYLOAD_KEYS = frozenset(
         "error_code",
         "approval_id",
         "resume_count",
+        # R13-07: ``agent.model.completed``.
+        "input_tokens",
+        "output_tokens",
+        "cached_tokens",
+        "stop_reason",
+        "tool_calls_requested",
     }
 )
 

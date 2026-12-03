@@ -207,6 +207,20 @@ def record_final_answer(
     )
 
 
+def ledger_event(entry: dict[str, Any]) -> dict[str, Any]:
+    """The ``agent.model.completed`` payload of a model-call entry: counts and the stop
+    reason (the stream keeps only allow-listed scalar keys)."""
+    return {
+        "sequence": entry.get("sequence"),
+        "status": entry.get("outcome"),
+        "input_tokens": entry.get("input_tokens"),
+        "output_tokens": entry.get("output_tokens"),
+        "cached_tokens": entry.get("cached_tokens"),
+        "stop_reason": entry.get("stop_reason"),
+        "tool_calls_requested": entry.get("tool_calls_requested"),
+    }
+
+
 def totals(entries: list[dict[str, Any]]) -> LedgerTotals:
     """Sums of ``entries``; ``model`` is the last model any entry names."""
     model: str | None = None
