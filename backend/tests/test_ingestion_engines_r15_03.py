@@ -8,7 +8,9 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
 
 from app.clients import factory
 from app.clients.docproc_client import DocprocError, DocprocJob
@@ -453,3 +455,108 @@ async def test_default_call_goes_through_the_factory_client(
     job = _call().job
     assert await engines._call(job, max_retries=1) == {"pages": 2}
     assert docproc.calls == [(job, 1)]
+
+
+# --- unexpected errors, time limits, and slow shadow calls ------------------------------
+
+
+def _broken_builder() -> RustCall[str]:
+    raise RuntimeError("job builder bug")
+
+
+@pytest.mark.parametrize("source", ["builder", "client"])
+async def test_rust_engine_falls_back_on_unexpected_errors(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch, source: str
+) -> None:
+    _engine(monkeypatch, EngineStage.ocr, "rust")
+    # An httpx error outside httpx.HTTPError escapes the client's own mapping.
+    docproc.outcome = httpx.InvalidURL("bad url")
+    ctx: Any = FakeCtx()
+    result = await run_with_engine(
+        ctx,
+        EngineStage.ocr,
+        python=_python_value,
+        rust=_broken_builder if source == "builder" else lambda: _call(convert=_convert),
+        fingerprint=lambda _r: PRINT,
+    )
+    assert result == "python"
+    assert docproc.fallbacks == [("ocr", "internal")]
+    assert ctx.recorder.events[0]["outputs"]["reason"] == "internal"
+
+
+async def _time_limited_convert(_manifest: dict[str, Any]) -> str:
+    raise SoftTimeLimitExceeded()
+
+
+@pytest.mark.parametrize("where", ["client", "convert"])
+async def test_rust_engine_never_swallows_a_task_time_limit(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    _engine(monkeypatch, EngineStage.ocr, "rust")
+    if where == "client":
+        docproc.outcome = SoftTimeLimitExceeded()
+    python_runs: list[int] = []
+
+    async def python() -> str:
+        python_runs.append(1)
+        return "python"
+
+    with pytest.raises(SoftTimeLimitExceeded):
+        await run_with_engine(
+            FakeCtx(),  # type: ignore[arg-type]
+            EngineStage.ocr,
+            python=python,
+            rust=lambda: _call(convert=_time_limited_convert),
+            fingerprint=lambda _r: PRINT,
+        )
+    assert python_runs == [] and docproc.fallbacks == []
+
+
+async def test_shadow_job_builder_errors_never_reach_the_python_path(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _engine(monkeypatch, EngineStage.pdf, "shadow")
+    ctx: Any = FakeCtx()
+    result = await run_with_engine(
+        ctx,
+        EngineStage.pdf,
+        python=_python_value,
+        rust=_broken_builder,
+        fingerprint=lambda _r: PRINT,
+    )
+    assert result == "python"
+    assert docproc.shadows == [("pdf", "internal", [])]
+    assert docproc.calls == []
+
+
+async def test_a_slow_shadow_call_is_cancelled_after_the_shadow_wait(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _engine(monkeypatch, EngineStage.chunk, "shadow")
+    monkeypatch.setattr(settings, "docproc_shadow_wait_seconds", 0.05)
+    cancelled: list[bool] = []
+
+    async def slow_call(_job: DocprocJob, *, max_retries: int | None) -> dict[str, Any]:
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+        return {}  # pragma: no cover - cancelled above
+
+    monkeypatch.setattr(engines, "_call", slow_call)
+    ctx: Any = FakeCtx()
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    result = await run_with_engine(
+        ctx,
+        EngineStage.chunk,
+        python=_python_value,
+        rust=lambda: _call(fingerprint=_shadow_print),
+        fingerprint=lambda _r: PRINT,
+    )
+    assert result == "python"
+    assert loop.time() - started < 5
+    assert cancelled == [True]
+    assert docproc.shadows == [("chunk", "timeout", [])]
+    assert ctx.recorder.events[0]["outputs"]["outcome"] == "timeout"

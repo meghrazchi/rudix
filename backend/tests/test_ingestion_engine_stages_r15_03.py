@@ -33,6 +33,7 @@ from app.domains.documents.services.text_normalization import TextCleaningStats
 from app.models.document import Document, DocumentChunk
 from app.models.pipeline import PipelineEvent, PipelineRun
 from app.workers import document_tasks
+from app.workers.base_task import PermanentTaskError
 from app.workers.ingestion import engines
 from app.workers.ingestion.engines import EngineStage
 from app.workers.ingestion.stages import extract as extract_stage
@@ -80,6 +81,7 @@ def _docproc(monkeypatch: pytest.MonkeyPatch, engine: str, handler: Any) -> list
             backoff_seconds=0.0,
             backoff_max_seconds=0.0,
             breaker=breaker,
+            call_budget_seconds=30.0,
             sleep=no_sleep,
         )
 
@@ -252,6 +254,24 @@ def test_txt_documents_skip_the_pdf_engine(
     assert state["status"] == "indexed"
     assert requests == []
     assert [e["stage"] for e in state["docproc"]] == ["clean", "chunk"]
+
+
+def test_rust_chunk_fallback_that_yields_no_chunks_fails_permanently(
+    env: IngestionEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _docproc(monkeypatch, "rust", _not_implemented)
+
+    async def no_chunks(**_kwargs: Any) -> list[Any]:
+        return []
+
+    monkeypatch.setattr(document_tasks._chunking_service, "chunk", no_chunks)
+    env.set_content(b"Plain text policy about annual leave and travel rules.")
+    seeded = env.seed()
+    with pytest.raises(PermanentTaskError, match="cleaned document produced no chunks"):
+        _process(env, seeded, "task-empty")
+    state = env.run_async(_state(env, seeded))
+    assert state["chunks"] == []
+    assert ("chunk", "fallback", "unsupported") in _outcomes(state)
 
 
 # --- stage fingerprints ----------------------------------------------------------------

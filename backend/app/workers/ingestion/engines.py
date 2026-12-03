@@ -8,8 +8,9 @@
   use runs the Python path for that stage and counts
   ``rudix_docproc_fallback_total{stage,reason}``.
 - ``shadow``: Python is the source of truth; docproc runs at the same time (no retries) and
-  only its fingerprint (counts and hashes, never text) is compared with Python's. The
-  outcome goes to ``rudix_docproc_shadow_total`` and the pipeline run record (node
+  only its fingerprint (counts and hashes, never text) is compared with Python's. Once
+  Python is done the call gets at most ``DOCPROC_SHADOW_WAIT_SECONDS`` more (then
+  ``timeout``). The outcome goes to ``rudix_docproc_shadow_total`` and the pipeline run record (node
   ``docproc``).
 
 A docproc job is keyed by document, version, stage, and engine: its ``request_id`` and the
@@ -38,6 +39,7 @@ from app.clients.docproc_token import DocprocOperation
 from app.core.config import settings
 from app.core.metrics_docproc import record_docproc_fallback, record_docproc_shadow
 from app.workers.ingestion.context import StageContext
+from app.workers.time_limits import time_limit_error_code
 
 RECORD_NODE = "docproc"
 _UNSAFE_ID_CHARS = re.compile(r"[^A-Za-z0-9-]")
@@ -197,29 +199,46 @@ async def _fallback[T](
     return await python()
 
 
+def _reraise_time_limit(exc: BaseException) -> None:
+    """Celery's time-limit exceptions are ``Exception`` subclasses; they must end the task,
+    never turn into a fallback that keeps working past the limit."""
+    if time_limit_error_code(exc) is not None:
+        raise exc
+
+
 async def _run_rust[T](
     ctx: StageContext,
     stage: EngineStage,
     python: Callable[[], Awaitable[T]],
-    rust: RustCall[T] | None,
+    build: Callable[[], RustCall[T] | None],
 ) -> T:
-    if rust is None:
-        return await _fallback(ctx, stage, "unsupported", python)
+    # Only the docproc side is guarded: the fallbacks run outside the ``try`` so an error of
+    # the Python path propagates unchanged and Python never runs twice.
     try:
-        manifest = await _call(rust.job, max_retries=None)
+        rust = build()
+        manifest = await _call(rust.job, max_retries=None) if rust is not None else None
     except DocprocError as error:
         return await _fallback(ctx, stage, error.reason, python)
+    except Exception as exc:
+        # Anything else from the job builder or the client path (an httpx error outside
+        # ``httpx.HTTPError``, a bug) still runs the Python path instead of failing.
+        _reraise_time_limit(exc)
+        return await _fallback(ctx, stage, "internal", python)
+    if rust is None or manifest is None:
+        return await _fallback(ctx, stage, "unsupported", python)
     if rust.convert is None:
         return await _fallback(ctx, stage, "unsupported", python)
     try:
         result = await rust.convert(manifest)
-    except Exception:
+    except Exception as exc:
+        _reraise_time_limit(exc)
         return await _fallback(ctx, stage, "bad_manifest", python)
     await _record(ctx, stage, {"outcome": "rust"})
     return result
 
 
-async def _shadow_fingerprint(rust: RustCall[Any] | None) -> Fingerprint:
+async def _shadow_fingerprint(build: Callable[[], RustCall[Any] | None]) -> Fingerprint:
+    rust = build()
     if rust is None:
         raise DocprocError("unsupported")
     manifest = await _call(rust.job, max_retries=0)
@@ -231,14 +250,27 @@ async def _shadow_fingerprint(rust: RustCall[Any] | None) -> Fingerprint:
         raise DocprocError("bad_manifest") from exc
 
 
+async def _await_shadow(task: asyncio.Task[Fingerprint]) -> Fingerprint:
+    """The shadow result, waiting at most ``DOCPROC_SHADOW_WAIT_SECONDS`` after Python is
+    done; a slower call is cancelled and recorded as ``timeout``."""
+    done, _pending = await asyncio.wait({task}, timeout=settings.docproc_shadow_wait_seconds)
+    if not done:
+        task.cancel()
+        with contextlib.suppress(BaseException):
+            await task
+        raise DocprocError("timeout")
+    return task.result()
+
+
 async def _run_shadow[T](
     ctx: StageContext,
     stage: EngineStage,
     python: Callable[[], Awaitable[T]],
-    rust: RustCall[T] | None,
+    build: Callable[[], RustCall[T] | None],
     fingerprint: Callable[[T], Fingerprint],
 ) -> T:
-    task = asyncio.create_task(_shadow_fingerprint(rust))
+    # The job is built inside the task, so a failing builder never reaches the Python path.
+    task = asyncio.create_task(_shadow_fingerprint(build))
     try:
         result = await python()
     except BaseException:
@@ -248,7 +280,7 @@ async def _run_shadow[T](
         raise
     outputs: dict[str, Any]
     try:
-        rust_print = await task
+        rust_print = await _await_shadow(task)
     except DocprocError as error:
         outputs = {"outcome": error.reason}
     except Exception:
@@ -286,7 +318,7 @@ async def run_with_engine[T](
     """
     engine = engine_for(stage)
     if engine == "rust":
-        return await _run_rust(ctx, stage, python, rust())
+        return await _run_rust(ctx, stage, python, rust)
     if engine == "shadow":
-        return await _run_shadow(ctx, stage, python, rust(), fingerprint)
+        return await _run_shadow(ctx, stage, python, rust, fingerprint)
     return await python()
