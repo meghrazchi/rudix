@@ -136,38 +136,16 @@ class DocumentGraphRepository:
         organization_id: UUID | str,
         document_id: UUID | str,
     ) -> bool:
-        """Remove a Document node and its graph relationships. Returns True if removed."""
-        driver, settings = _get_driver_and_settings()
-        if driver is None:
-            return False
+        """Remove a Document node; True if it was removed.
 
-        async def _tx(tx: Any) -> int:
-            result = await tx.run(
-                """
-                MATCH (d:Document {organization_id: $organization_id, document_id: $document_id})
-                WITH d, count(d) AS cnt
-                DETACH DELETE d
-                RETURN cnt
-                """,
-                organization_id=str(organization_id),
-                document_id=str(document_id),
-            )
-            records = await result.data()
-            return records[0]["cnt"] if records else 0
-
-        try:
-            async with driver.session(database=settings.neo4j_database) as session:
-                cnt = await session.execute_write(_tx)
-            return cnt > 0
-        except Exception as exc:
-            logger.warning(
-                "graph.document.delete_error",
-                organization_id=str(organization_id),
-                document_id=str(document_id),
-                error=exc.__class__.__name__,
-                detail=str(exc),
-            )
-            return False
+        Since R14-04 this is the full document graph deletion (``delete_document_graph``):
+        the node, its chunks, extraction runs, every document relation and the containers
+        left empty, so no caller can leave orphans behind.
+        """
+        deletion = await self.delete_document_graph(
+            organization_id=organization_id, document_id=document_id
+        )
+        return deletion is not None and deletion.document_node
 
     async def delete_document_graph(
         self,
