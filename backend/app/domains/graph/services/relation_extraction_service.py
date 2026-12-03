@@ -323,7 +323,7 @@ class RelationExtractionService:
 
             for attempt in range(self._max_retries + 1):
                 try:
-                    with llm_task("graph_extraction"):
+                    with llm_task(route.task_type):
                         response = await asyncio.wait_for(
                             provider.complete(
                                 untrusted_completion_request(

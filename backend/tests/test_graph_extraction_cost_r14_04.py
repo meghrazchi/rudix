@@ -278,6 +278,73 @@ def test_relation_extraction_uses_the_route_model_and_totals_usage() -> None:
     assert (result.usage.calls, result.usage.output_tokens) == (1, 500_000)
 
 
+class _TraceProvider(_Provider):
+    """Builds the call trace the provider layer would, from the scope of the call."""
+
+    def __init__(self, content: str) -> None:
+        super().__init__(content)
+        self.task_types: list[str | None] = []
+        self.traces: list[Any] = []
+
+    async def complete(self, request: Any) -> Any:
+        self.task_types.append(current_llm_scope().task_type)
+        self.traces.append(
+            build_llm_call_trace(
+                operation="chat", provider="openai", model="m", organization_id=ORG
+            )
+        )
+        return await super().complete(request)
+
+
+def _run_both_services(route_for: Any, document_id: Any) -> list[_TraceProvider]:
+    entity_provider = _TraceProvider(_ENTITIES)
+    relation_provider = _TraceProvider(_RELATIONS)
+
+    async def _run() -> None:
+        with llm_task("utility", document_id=document_id):
+            await EntityExtractionService(batch_size=5).extract_from_chunks(
+                chunks=[(0, "Acme")],
+                organization_id=str(ORG),
+                route=route_for(entity_provider),
+            )
+            await RelationExtractionService(batch_size=5).extract_from_chunks(
+                chunks=[(0, "Acme owns Beta")],
+                entity_name_to_id={"acme": uuid4(), "beta": uuid4()},
+                entity_names_by_chunk={0: ["Acme", "Beta"]},
+                organization_id=str(ORG),
+                route=route_for(relation_provider),
+            )
+
+    asyncio.run(_run())
+    return [entity_provider, relation_provider]
+
+
+def test_real_services_trace_with_the_utility_route_task_type() -> None:
+    document_id = uuid4()
+
+    def utility_route(provider: Any) -> ExtractionRoute:
+        return ExtractionRoute(
+            provider=provider,
+            aux=AuxRoute(provider_key="openai", model_name="m"),
+            model="helper-model",
+            task_type="utility",
+        )
+
+    for provider in _run_both_services(utility_route, document_id):
+        assert provider.task_types == ["utility"]
+        assert provider.documents == [str(document_id)]
+        assert [t.task_type for t in provider.traces] == ["utility"]
+        assert [t.document_id for t in provider.traces] == [str(document_id)]
+
+
+def test_real_services_trace_as_graph_extraction_on_the_default_route() -> None:
+    document_id = uuid4()
+    for provider in _run_both_services(default_extraction_route, document_id):
+        assert provider.task_types == ["graph_extraction"]
+        assert [t.task_type for t in provider.traces] == ["graph_extraction"]
+        assert provider.documents == [str(document_id)]
+
+
 @pytest.mark.parametrize("module", [entity_module, relation_module])
 def test_invalid_output_and_provider_errors_log_no_text(
     module: Any, monkeypatch: pytest.MonkeyPatch
