@@ -50,6 +50,10 @@ from app.domains.admin.schemas.admin import (
     UsageSummaryTotalsResponse,
 )
 from app.domains.admin.services.audit_service import sanitize_metadata
+from app.domains.admin.services.usage_breakdown import (
+    credential_source_breakdown,
+    provider_breakdown,
+)
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.enums import OrganizationRole
 from app.models.usage import AuditLog, UsageEvent
@@ -694,6 +698,8 @@ async def get_admin_usage_dashboard(
         top_users=top_users,
         top_models=top_models,
         feature_area_breakdown=feature_area_breakdown,
+        provider_breakdown=provider_breakdown(events),
+        credential_source_breakdown=credential_source_breakdown(events),
     )
 
 

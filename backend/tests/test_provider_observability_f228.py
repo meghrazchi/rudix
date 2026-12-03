@@ -507,3 +507,38 @@ async def test_o_events_without_provider_key_excluded(
     assert data["telemetry_missing"] is False
     assert len(data["providers"]) == 1
     assert data["providers"][0]["total_events"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.isolation
+async def test_p_credential_source_breakdown_per_card_and_total(
+    po_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """R11-10: events per credential source; another organization's events never count."""
+    ctx = await _make_org_user(db_session)
+    other = await _make_org_user(db_session)
+    org_id = ctx["org_id"]
+    for provider, source in (
+        ("openai", "organization"),
+        ("openai", "organization"),
+        ("openai", None),
+        ("anthropic", "platform"),
+    ):
+        event = _provider_event(org_id, provider_key=provider)
+        event.credential_source = source
+        db_session.add(event)
+    foreign = _provider_event(other["org_id"], provider_key="openai")
+    foreign.credential_source = "platform"
+    db_session.add(foreign)
+    await db_session.commit()
+
+    resp = await po_client.get("/api/v1/admin/provider-observability", headers=_auth(ctx["token"]))
+    data = resp.json()
+    cards = {card["provider_key"]: card for card in data["providers"]}
+    assert cards["openai"]["credential_source_breakdown"] == {"organization": 2, "unknown": 1}
+    assert cards["anthropic"]["credential_source_breakdown"] == {"platform": 1}
+    assert data["credential_source_breakdown"] == {
+        "organization": 2,
+        "unknown": 1,
+        "platform": 1,
+    }

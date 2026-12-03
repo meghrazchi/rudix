@@ -196,6 +196,7 @@ def _build_provider_card(agg: UsageRepository._ProviderAggRow) -> ProviderHealth
         p95_latency_ms=p95_lat,
         slo_suggestions=slo_suggestions,
         telemetry_missing=False,
+        credential_source_breakdown=dict(agg.credential_sources),
     )
 
 
@@ -230,6 +231,10 @@ async def get_provider_observability_snapshot(
 
     cards = [_build_provider_card(row) for row in agg_rows]
     cards.sort(key=lambda c: c.total_events, reverse=True)
+    sources: dict[str, int] = {}
+    for card in cards:
+        for source, count in card.credential_source_breakdown.items():
+            sources[source] = sources.get(source, 0) + count
 
     return ProviderObservabilitySnapshot(
         organization_id=str(organization_id),
@@ -237,4 +242,5 @@ async def get_provider_observability_snapshot(
         generated_at=datetime.now(tz=UTC),
         providers=cards,
         telemetry_missing=len(cards) == 0,
+        credential_source_breakdown=sources,
     )

@@ -436,3 +436,53 @@ async def test_export_json_for_admin(dash_client, admin_ctx, db_session):
     assert item["event_type"] == "agent.runtime"
     assert item["model_name"] == "gpt-4o"
     assert item["input_tokens"] == 80
+
+
+@pytest.mark.asyncio
+@pytest.mark.isolation
+async def test_dashboard_breaks_usage_down_by_provider_and_credential_source(
+    dash_client, admin_ctx, db_session
+):
+    """R11-10: per-provider and per-source totals; another organization never counts."""
+    ctx = admin_ctx
+    rows = (
+        ("openai", "organization", 100, 10, Decimal("0.03")),
+        ("openai", "platform", 50, 5, Decimal("0.01")),
+        ("anthropic", "organization", 20, 2, Decimal("0.02")),
+        (None, None, 0, 0, None),
+    )
+    for provider, source, cached, output, cost in rows:
+        event = await _seed_event(
+            db_session,
+            org_id=ctx["org"].id,
+            input_tokens=200,
+            output_tokens=output,
+            cost_usd=cost,
+        )
+        event.provider_key = provider
+        event.credential_source = source
+        event.cached_input_tokens = cached
+    other = Organization(name=f"Other {uuid4().hex[:6]}", slug=f"other-{uuid4().hex[:8]}")
+    db_session.add(other)
+    await db_session.flush()
+    foreign = await _seed_event(db_session, org_id=other.id, cost_usd=Decimal("9"))
+    foreign.provider_key = "openai"
+    foreign.credential_source = "platform"
+    await db_session.flush()
+
+    resp = await dash_client.get(
+        "/api/v1/admin/usage/dashboard",
+        headers=_auth(ctx["token"]),
+        params={"from": "2026-01-01", "to": "2026-12-31"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    providers = {item["key"]: item for item in data["provider_breakdown"]}
+    assert providers["openai"]["event_count"] == 2
+    assert providers["openai"]["cached_input_tokens"] == 150
+    assert providers["openai"]["estimated_cost_usd"] == pytest.approx(0.04)
+    assert providers["unknown"]["event_count"] == 1
+    sources = [item["key"] for item in data["credential_source_breakdown"]]
+    assert sources == ["organization", "platform", "unknown"]
+    organization = data["credential_source_breakdown"][0]
+    assert (organization["event_count"], organization["output_tokens"]) == (2, 12)

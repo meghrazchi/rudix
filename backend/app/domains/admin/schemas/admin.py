@@ -176,6 +176,17 @@ class UsageDashboardPointResponse(BaseModel):
     avg_latency_ms: float | None = None
 
 
+class UsageBreakdownItemResponse(BaseModel):
+    """Usage of one provider or credential source (R11-10); ``unknown`` when not recorded."""
+
+    key: str
+    event_count: int
+    input_tokens: int
+    output_tokens: int
+    cached_input_tokens: int
+    estimated_cost_usd: float
+
+
 class UsageDashboardResponse(BaseModel):
     organization_id: str
     range: UsageSummaryRange
@@ -186,3 +197,6 @@ class UsageDashboardResponse(BaseModel):
     top_users: list[TopUserUsageResponse]
     top_models: list[TopModelUsageResponse]
     feature_area_breakdown: dict[str, int] = Field(default_factory=dict)
+    # R11-10: which providers and which keys (organization or platform) the usage went to.
+    provider_breakdown: list[UsageBreakdownItemResponse] = Field(default_factory=list)
+    credential_source_breakdown: list[UsageBreakdownItemResponse] = Field(default_factory=list)

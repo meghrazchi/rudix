@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -629,6 +629,8 @@ class UsageRepository:
         retry_events: int
         total_retry_count: int
         latency_values: list[float]
+        # R11-10: events per credential source (organization, platform, mixed, unknown).
+        credential_sources: dict[str, int] = field(default_factory=dict)
 
     async def aggregate_by_provider(
         self,
@@ -668,6 +670,8 @@ class UsageRepository:
                 )
             b = buckets[key]
             b.total_events += 1
+            source = row.credential_source or "unknown"
+            b.credential_sources[source] = b.credential_sources.get(source, 0) + 1
             if row.error_code is not None:
                 b.failed_events += 1
             if row.timed_out:
