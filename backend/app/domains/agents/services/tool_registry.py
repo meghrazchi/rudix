@@ -149,6 +149,7 @@ def build_default_tool_specs(
             budget=read_budget,
             redaction=default_redaction,
             truncatable_output=True,
+            cacheable_output=True,
         ),
         ToolSpec(
             name="get_document_detail",
@@ -283,6 +284,7 @@ def build_default_tool_specs(
             budget=read_budget,
             redaction=default_redaction,
             truncatable_output=True,
+            cacheable_output=True,
         ),
         ToolSpec(
             name="read_chunks",

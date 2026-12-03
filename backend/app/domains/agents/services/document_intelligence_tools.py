@@ -24,7 +24,10 @@ from app.domains.agents.services.document_access import (
 from app.domains.agents.services.rerank_usage import rerank_usage
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.ai.profile.schemas import ResolvedTaskProfile, TaskType
-from app.domains.ai.profile.service import resolve_task_profile, resolve_utility_profile_cached
+from app.domains.ai.profile.service import (
+    resolve_task_profile_cached,
+    resolve_utility_profile_cached,
+)
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
 from app.domains.chat.services.citation_service import CitationService
 from app.domains.chat.services.confidence_service import (
@@ -693,7 +696,8 @@ class DocumentIntelligenceToolService:
         agentic_profile = None
         try:
             async with self._session_factory() as profile_session:
-                agentic_profile = await resolve_task_profile(
+                # R13-06: the organization's profile row comes from the profile cache.
+                agentic_profile = await resolve_task_profile_cached(
                     profile_session,
                     organization_id=organization_id,
                     task_type=TaskType.agentic,

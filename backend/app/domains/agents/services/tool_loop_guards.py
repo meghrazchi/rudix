@@ -4,8 +4,8 @@
   result before it enters the model context. Each result with withheld text is audited
   (``agent.tool_result.withheld``: tool, step, and the number of withheld fields; never the
   text) and counted in the run's ``blocked_document_instruction_signals``.
-- ``RepeatedCalls``: a run-local memo of the results of successful calls, keyed by tool and
-  normalized arguments. An identical call is answered from it without running the tool
+- ``RepeatedCalls``: a run-local memo of the results of successful read-only calls (R13-06: never a
+  side-effect call), keyed by tool and normalized arguments. An identical call is answered from it without running the tool
   again and is counted; when the count reaches ``AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`` the
   run ends like a budget stop (``budget_reached`` ``repeated_calls``: the last grounded
   answer, verified, or ``budget_exceeded`` without one). The memo lives in the run's
@@ -14,12 +14,12 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
 from app.core.logging import log_agent_event
+from app.domains.agents.services.tool_result_cache import call_identity
 from app.domains.agents.services.tool_result_guard import scan_tool_output
 
 if TYPE_CHECKING:
@@ -73,8 +73,8 @@ async def admit_tool_output(
 
 
 def call_key(tool_name: str, arguments: dict[str, Any]) -> str:
-    """A tool call's identity: the tool and its arguments with keys sorted."""
-    return json.dumps([tool_name, arguments], sort_keys=True, ensure_ascii=False, default=str)
+    """A tool call's identity: the tool and its normalized arguments (R13-06)."""
+    return call_identity(tool_name, arguments)
 
 
 @dataclass

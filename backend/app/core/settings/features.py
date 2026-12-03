@@ -51,6 +51,11 @@ class FeaturesSettings(BaseModel):
     # R13-05: identical tool calls a ``tool_loop`` run may repeat (answered from the run's
     # own results) before the run ends with ``budget_reached`` ``repeated_calls``.
     agent_tool_loop_max_repeated_calls: int = Field(default=3, ge=1, le=50)
+    # R13-06: cross-run cache of read-only tool results (``search_documents``,
+    # ``get_document_outline``): on/off and the entry lifetime (short; keyed by the
+    # principal's permission fingerprint and the index generation).
+    agent_tool_cache_enabled: bool = True
+    agent_tool_cache_ttl_seconds: int = Field(default=60, ge=1, le=3600)
     # F220: Model profiles and provider policy
     # feature_enable_local_llm_profiles — show local provider in admin model profile UI/API.
     # feature_enable_local_embedding_profiles — same for embedding task profiles.

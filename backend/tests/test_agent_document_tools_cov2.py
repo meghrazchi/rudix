@@ -415,7 +415,7 @@ def _grounded_service(
     async def _profile(*_: Any, **__: Any) -> Any:
         raise RuntimeError("profile lookup failed")
 
-    monkeypatch.setattr(tools, "resolve_task_profile", _profile)
+    monkeypatch.setattr(tools, "resolve_task_profile_cached", _profile)
     return _service(
         query_retrieval_service=_Retrieval(similarity),  # type: ignore[arg-type]
         llm_service=llm,  # type: ignore[arg-type]
@@ -666,7 +666,7 @@ async def test_grounded_answer_counts_rerank_tokens(monkeypatch: pytest.MonkeyPa
     async def _profile(*_: Any, **__: Any) -> Any:
         raise RuntimeError("profile lookup failed")
 
-    monkeypatch.setattr(tools, "resolve_task_profile", _profile)
+    monkeypatch.setattr(tools, "resolve_task_profile_cached", _profile)
     service = _service(
         query_retrieval_service=_Retrieval(1.0),  # type: ignore[arg-type]
         llm_service=_Llm(result=_llm_result("The handbook says yes.")),  # type: ignore[arg-type]

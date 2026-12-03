@@ -104,7 +104,7 @@ def agentic_profile(monkeypatch: pytest.MonkeyPatch) -> ResolvedTaskProfile:
     async def _resolve(*_: Any, **__: Any) -> ResolvedTaskProfile:
         return profile
 
-    monkeypatch.setattr(tools, "resolve_task_profile", _resolve)
+    monkeypatch.setattr(tools, "resolve_task_profile_cached", _resolve)
     return profile
 
 

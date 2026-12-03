@@ -555,7 +555,10 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     repeated calls end the run at `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`. Organization tool
     overrides apply on every surface but cannot weaken a side-effect tool: its approval
     stays on and its roles are only narrowed (loosening writes are refused with `422`), and
-    an approval authorizes only the tool it names.
+    an approval authorizes only the tool it names. The agent tool cache (R13-06) stores only
+    redacted read-only outputs under the organization scope, keyed by the principal's
+    permission fingerprint, user, and roles (a hit is served after the same authorization
+    checks as a miss); a side-effect tool is never cached.
 13. Tool set selection and navigation tools (R13-02): the tool set is chosen before a
     `tool_loop` run from read-only API tools only, after the principal's roles, the
     organization's disabled tools (agent tool policy), feature flags, and the specification

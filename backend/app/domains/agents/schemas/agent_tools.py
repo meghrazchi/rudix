@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
@@ -90,6 +90,9 @@ class ToolSpec(BaseModel):
     # R13-05: a side-effect tool runs through the MCP surface only when this is set (an
     # explicit approval); the executor refuses it otherwise, whatever ``surfaces`` lists.
     mcp_side_effect_approved: bool = False
+    # R13-06: a read-only tool whose redacted output may be served again to later runs of the
+    # same access (``tool_result_cache``). Never set on a side-effect tool.
+    cacheable_output: bool = False
 
     @property
     def text_for_model(self) -> str:
@@ -109,6 +112,12 @@ class ToolSpec(BaseModel):
         if not normalized_roles:
             raise ValueError("required_roles must contain at least one role")
         return normalized_roles
+
+    @model_validator(mode="after")
+    def validate_cacheable_output(self) -> ToolSpec:
+        if self.cacheable_output and self.effect_policy is not ToolEffectPolicy.read_only:
+            raise ValueError("cacheable_output requires a read_only tool")
+        return self
 
     @field_validator("surfaces")
     @classmethod

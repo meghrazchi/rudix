@@ -34,6 +34,7 @@ from app.domains.agents.services.tool_policy_overrides import (
     ToolPolicyResolver,
 )
 from app.domains.agents.services.tool_registry import ToolHandler, ToolRegistry
+from app.domains.agents.services.tool_result_cache import open_slot
 from app.models.enums import AgentApprovalStatus, AgentToolCallStatus
 
 _logger = get_logger("services.agent.tools")
@@ -157,14 +158,21 @@ class AgentToolExecutor:
             )
 
             # R11-10: model calls made by the tool are traced as agent tool calls.
-            with llm_task("agent_tool", user_id=principal.user_id):
-                raw_output = await self._run_with_timeout(
-                    handler=handler,
-                    call=call,
-                    principal=principal,
-                    timeout_ms=spec.budget.timeout_ms,
-                )
-            safe_output = redact_tool_payload(spec, raw_output or {}, is_output=True)
+            # R13-06: a cacheable read-only tool serves a stored, already redacted output
+            # to the same access (the checks above and the records below still run).
+            cache_slot = await open_slot(session=session, spec=spec, call=call, principal=principal)
+            if cache_slot.hit is not None:
+                safe_output = cache_slot.hit
+            else:
+                with llm_task("agent_tool", user_id=principal.user_id):
+                    raw_output = await self._run_with_timeout(
+                        handler=handler,
+                        call=call,
+                        principal=principal,
+                        timeout_ms=spec.budget.timeout_ms,
+                    )
+                safe_output = redact_tool_payload(spec, raw_output or {}, is_output=True)
+                await cache_slot.store(safe_output)
             result = build_tool_success_result(
                 spec,
                 call,

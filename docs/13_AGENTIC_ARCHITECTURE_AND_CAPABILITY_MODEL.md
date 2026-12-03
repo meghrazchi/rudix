@@ -689,8 +689,28 @@ Guardrails and policy on every step (1.3.0, R13-05):
   markers and are data. The system rules stay identical for every run, so the cached static
   prefix is unchanged by the boundary; its text changed once in R13-05 (a new prefix cache
   key).
-- Repeated calls. The results of successful calls are kept for the run's conversation,
-  keyed by tool and normalized arguments. An identical call is answered from them without
+- Caching (R13-06). Run-local memo: the results of successful read-only calls (below);
+  side-effect calls are never memoized. Cross-run cache (`tool_result_cache.py`): a tool
+  whose `ToolSpec.cacheable_output` is set (`search_documents`, `get_document_outline`; the
+  spec validator refuses the flag on a side-effect tool) has its redacted output stored under
+  the organization cache scope (namespace `agent_tool`, TTL `AGENT_TOOL_CACHE_TTL_SECONDS`,
+  default 60; switch `AGENT_TOOL_CACHE_ENABLED`). It sits inside `AgentToolExecutor` after
+  the role, organization, policy-override, and input-budget checks and before the handler, so
+  a hit still writes the call record, audit and usage events and still passes the output
+  budget. The key is a hash of the tool, normalized arguments (null dropped, strings
+  stripped), the principal's permission fingerprint (R12-08, computed on every call, so a
+  grant, revoke, role change, or document change gives another key at once), the user, roles
+  and API key permissions, and the index generation. A scope over
+  `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`, a run without a session, a disabled or unreachable
+  cache, and any cache failure are a miss; failed calls are not stored. The fingerprint covers
+  indexed documents only, which is why the TTL is short. Metric
+  `rudix_chat_result_cache_total{cache="agent_tool",result}`. The query-embedding cache
+  (R12-08) already serves the agent tools, and `answer_from_context` and the other grounded
+  tools resolve the agentic model profile through the organization profile cache. Provider
+  prompt caching uses the static prefix (R13-02, R11-04). Grounded-answer tools are not
+  cached.
+- Repeated calls. The results of successful read-only calls are kept for the run's
+  conversation, keyed by tool and normalized arguments (null dropped, strings stripped). An identical call is answered from them without
   running the tool or writing a step, and is counted; at
   `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (default 3) repeats the run ends like a budget stop:
   `outcome.budget_reached` `repeated_calls` with the last grounded answer, or

@@ -149,5 +149,9 @@ async def run_tool_step(
     )
     ctx.record_grounded(name, output)
     content = json.dumps(output, ensure_ascii=False, default=str)
-    ctx.repeated.remember(call_key(name, arguments), content)
+    # R13-06: only a read-only tool's result is memoized for the run; a side-effect call
+    # is never answered from memory (its idempotency key guards a retry instead).
+    spec = rt._registry.get_spec(name)
+    if spec is not None and spec.effect_policy is ToolEffectPolicy.read_only:
+        ctx.repeated.remember(call_key(name, arguments), content)
     return StepOutcome(content=content)

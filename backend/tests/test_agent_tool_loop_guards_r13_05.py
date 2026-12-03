@@ -256,3 +256,23 @@ async def test_repeats_after_a_grounded_answer_complete_with_budget_reached(
     assert result.outcome is not None
     assert result.outcome.budget_reached == "repeated_calls"
     assert result.outcome.answer == "Grounded answer"
+
+
+@pytest.mark.asyncio
+async def test_the_memo_matches_normalized_arguments(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    # R13-06: strings are stripped and null arguments dropped before the key is built.
+    org, user, _ = subjects
+    seen: list[ToolCall] = []
+    provider = ScriptedProvider(
+        [
+            tool_calls(("search_documents", {"query": "policy"})),
+            tool_calls(("search_documents", {"query": " policy ", "status": None})),
+            final(),
+        ]
+    )
+    await loop_runtime(provider, loop_registry(seen=seen)).execute(
+        session=db_session, principal=principal(user, org), request=loop_request()
+    )
+    assert len(seen) == 1
