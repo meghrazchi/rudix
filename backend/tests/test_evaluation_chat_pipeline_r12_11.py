@@ -101,6 +101,20 @@ def test_validate_setting_overrides_when_disabled(monkeypatch: pytest.MonkeyPatc
     assert validate_setting_overrides({}) == {}
 
 
+def test_validate_setting_overrides_needs_one_task_per_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "worker_pool_eval_pool", "threads")
+    monkeypatch.setattr(settings, "worker_pool_eval_concurrency", 2)
+    with pytest.raises(ValueError, match="one task per process"):
+        validate_setting_overrides({"chat_lean_prompt_enabled": True})
+    # A single thread runs one task at a time: overrides stay safe.
+    monkeypatch.setattr(settings, "worker_pool_eval_concurrency", 1)
+    assert validate_setting_overrides({"chat_lean_prompt_enabled": True}) == {
+        "chat_lean_prompt_enabled": True
+    }
+
+
 def test_apply_setting_overrides_restores_and_locks() -> None:
     before = settings.chat_lean_prompt_enabled
     with apply_setting_overrides({}):

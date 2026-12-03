@@ -10,8 +10,10 @@ never on the list.
 
 The evaluation worker applies the overrides to its own process for the duration of the run
 (``apply_setting_overrides``), under a process lock, and restores the previous values
-afterwards, whatever the outcome. The evaluation queue's worker runs one task per process,
-so no chat request ever sees an override.
+afterwards, whatever the outcome. The evaluation queue's worker runs one task per process
+(the default ``prefork`` pool), so no chat request and no other organisation's run ever sees
+an override. A ``threads`` eval pool with ``WORKER_POOL_EVAL_CONCURRENCY`` above 1 would
+share the process settings between concurrent runs, so overrides are rejected there.
 """
 
 from __future__ import annotations
@@ -102,6 +104,10 @@ def validate_setting_overrides(raw: Mapping[str, object] | None) -> dict[str, Se
         return {}
     if not settings.evaluation_setting_overrides_enabled:
         raise ValueError("setting_overrides are disabled on this deployment")
+    if settings.worker_pool_eval_pool == "threads" and settings.worker_pool_eval_concurrency > 1:
+        raise ValueError(
+            "setting_overrides need an evaluation worker that runs one task per process"
+        )
     if len(raw) > MAX_SETTING_OVERRIDES:
         raise ValueError(f"setting_overrides accepts at most {MAX_SETTING_OVERRIDES} entries")
     validated: dict[str, SettingValue] = {}
