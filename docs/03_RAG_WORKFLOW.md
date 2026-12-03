@@ -910,6 +910,10 @@ Employees receive 20 paid leave days per year.
 - The boundary rule, its position, the question markers, and the request instructions
   are the same as in the legacy prompt and the cache layout; tree-search candidates use the
   same lean prompt.
+- Trust metadata records the format sent: `model.prompt_format` (`lean` or `legacy`) and
+  `model.prompt_format_version` (`2` lean, `1` legacy; both `null` when no answer prompt was
+  built). `prompt_template_version` stays the organization's stored template version, so
+  lean and legacy answers from the same template are told apart by `prompt_format`.
 - Organization-edited answer templates keep the legacy format (their own wording refers to
   chunk IDs and snippets). The agent `ask_documents` tool and the evaluation worker build the
   legacy prompt until they run through the chat pipeline (R12-11, R13).
@@ -922,10 +926,15 @@ Output and budgets:
   sets one, else the setting's value. The OpenAI path sends it as `max_tokens`, which OpenAI
   reasoning models reject (they expect `max_completion_tokens`, a follow-up): do not opt in
   for an organization whose chat profile uses such a model. A truncated answer that is not
-  valid JSON goes through the existing retry path.
+  valid JSON goes through the existing retry path, but the retry sends the same limit, so it
+  is usually truncated again and the retries are used up before the not-found fallback.
+  Set the cap well above the longest expected answer plus its JSON envelope (the citation
+  list included); it is a ceiling against runaway output, not a length target.
 - Parent-context expansion and context packing count tokens with
   `CHAT_CONTEXT_TOKEN_COUNTER`: `estimate` (default, four characters per token as before) or
-  `tokenizer` (`cl100k_base` through `tiktoken`, with cached counts; falls back to the
+  `tokenizer` (`cl100k_base` through `tiktoken`, with counts cached by a SHA-256 digest of
+  the text, so the cache never holds document text; a cut inside a multi-byte character
+  drops the incomplete character; falls back to the
   estimate when the encoding cannot load).
 - Context packing (F340) stays off by default; turning it on with the `balanced` strategy
   and a default `context_budget_max_tokens` waits for the evaluation gate (R12-11).

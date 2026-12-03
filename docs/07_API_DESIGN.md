@@ -1453,6 +1453,7 @@ Notes:
 - Answer language instructions must not rewrite citation text; citations always
   refer back to source chunk text exactly as stored.
 - The active `answer_generation` prompt template version is resolved per organization and persisted on assistant chat messages for rollback/evaluation traceability.
+- Trust metadata `model.prompt_format` (`lean` or `legacy`) and `model.prompt_format_version` (`2` or `1`) record which built-in answer prompt format was sent (R12-05, `CHAT_LEAN_PROMPT_ENABLED`); both are `null` when no answer prompt was built.
 - Prompt context blocks include source metadata (`document_id`, `chunk_id`, `filename`, `page_number`) plus retrieval metadata (`similarity_score`, `original_rank`, `rerank_score`, `rerank_rank`, `final_rank`) and an explicit allowed chunk ID list for citation validation.
 - LLM is instructed to return strict JSON (`answer`, `not_found`, `citations`) for deterministic downstream parsing.
 - Backend requests JSON mode when supported by the selected model/provider and transparently retries without JSON mode for providers that do not support `response_format`.

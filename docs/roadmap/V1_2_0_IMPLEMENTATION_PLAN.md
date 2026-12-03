@@ -143,6 +143,11 @@ The generation prompt begins with a per-request random boundary
   `LLMService` joins the citation back (`answer_output.resolve_citation_refs`), dropping any
   model snippet, so `ParsedCitation.document_id` is now optional. The agent `ask_documents`
   tool and the evaluation worker keep the legacy prompt (they do not build a layout).
+  The stored `prompt_template_version_id` stays the organization's template row; trust
+  metadata adds `model.prompt_format` (`lean`/`legacy`) and `model.prompt_format_version`
+  (`LEAN_ANSWER_PROMPT_VERSION` or `LEGACY_ANSWER_PROMPT_VERSION`) so R12-11 and audits can
+  tell lean answers apart. Tokenizer counts are cached by text digest (no document text held
+  in the cache).
   `CHAT_ANSWER_MAX_OUTPUT_TOKENS` defaults to `0` (no limit sent, and the profile's
   `max_tokens`, stored but never sent before, stays unsent); above `0` the profile's value
   wins. `max_completion_tokens` for OpenAI reasoning models is a follow-up. The tokenizer count is behind
