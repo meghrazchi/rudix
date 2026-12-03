@@ -40,6 +40,10 @@ _CODE_REASONS: dict[str, str] = {
     "not_implemented": "not_implemented",
     "storage_unavailable": "unavailable",
     "internal": "internal",
+    # R15-05: the PDF cannot be opened. Encrypted ends the stage (PDF_ENCRYPTED); malformed
+    # runs the Python path, which repairs more files.
+    "pdf_encrypted": "pdf_encrypted",
+    "pdf_malformed": "pdf_malformed",
 }
 # Reasons worth another attempt and counted by the circuit breaker.
 RETRYABLE_REASONS = frozenset({"busy", "timeout", "unavailable", "internal", "bad_response"})

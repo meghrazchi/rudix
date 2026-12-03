@@ -18,10 +18,17 @@ A docproc job is keyed by document, version, stage, and engine: its ``request_id
 asks for the same result object instead of creating another one.
 
 OCR runs on docproc from R15-04 (``app/workers/ingestion/docproc_ocr.py`` reads the result
-object and the manifest fingerprint). Until R15-05 and R15-06 add the other operations the
+object and the manifest fingerprint), PDF extraction from R15-05
+(``app/workers/ingestion/docproc_extract.py``). A PDF the service routes back (a table it is
+not sure about, a rotated or too complex page, the page limit) falls back with the route
+reason (``table_low_confidence`` and so on). Until R15-06 adds the text operations the
 service answers ``501`` for them and those stages fall back (reason ``not_implemented``); a
 stage without a stored input object (chunking and cleaning read stage artifacts from
 PostgreSQL) falls back with reason ``unsupported``.
+
+A ``rust`` result is used in two steps: ``convert`` checks and parses the manifest (any
+failure falls back, before anything is written), then ``commit`` writes it (its errors
+propagate as the Python path's do; a fallback would write the pages twice).
 """
 
 from __future__ import annotations
@@ -118,15 +125,20 @@ def sequence_hash(values: Iterable[str | int]) -> str:
 class RustCall[T]:
     """One docproc job plus what this build can do with its manifest.
 
-    ``convert`` turns a manifest into the stage result (``rust`` mode); ``fingerprint``
-    reads a manifest's fingerprint without side effects (``shadow`` mode). Either is
-    ``None`` until the operation's package defines the manifest (OCR: R15-04; PDF and the
-    text stages: R15-05, R15-06).
+    ``convert`` turns a manifest into the stage result (``rust`` mode) without side effects;
+    a ``DocprocError`` it raises falls back with that reason, anything else with
+    ``bad_manifest``. ``commit`` then writes the result (optional; its errors propagate).
+    ``fingerprint`` reads a manifest's fingerprint without side effects (``shadow`` mode).
+    ``permanent`` turns a docproc error into the stage's own permanent error instead of a
+    fallback (an encrypted PDF). Each is ``None`` until the operation's package defines the
+    manifest (OCR: R15-04; PDF: R15-05; the text stages: R15-06).
     """
 
     job: DocprocJob
     convert: Callable[[dict[str, Any]], Awaitable[T]] | None = None
     fingerprint: Callable[[dict[str, Any]], Fingerprint] | None = None
+    commit: Callable[[T], Awaitable[T]] | None = None
+    permanent: Callable[[DocprocError], Exception | None] | None = None
 
 
 def _safe_id(value: object) -> str:
@@ -217,10 +229,15 @@ async def _run_rust[T](
 ) -> T:
     # Only the docproc side is guarded: the fallbacks run outside the ``try`` so an error of
     # the Python path propagates unchanged and Python never runs twice.
+    rust: RustCall[T] | None = None
     try:
         rust = build()
         manifest = await _call(rust.job, max_retries=None) if rust is not None else None
     except DocprocError as error:
+        permanent = rust.permanent(error) if rust and rust.permanent else None
+        if permanent is not None:
+            await _record(ctx, stage, {"outcome": "failed", "reason": error.reason})
+            raise permanent from None
         return await _fallback(ctx, stage, error.reason, python)
     except Exception as exc:
         # Anything else from the job builder or the client path (an httpx error outside
@@ -233,9 +250,13 @@ async def _run_rust[T](
         return await _fallback(ctx, stage, "unsupported", python)
     try:
         result = await rust.convert(manifest)
+    except DocprocError as error:
+        return await _fallback(ctx, stage, error.reason, python)
     except Exception as exc:
         _reraise_time_limit(exc)
         return await _fallback(ctx, stage, "bad_manifest", python)
+    if rust.commit is not None:
+        result = await rust.commit(result)
     await _record(ctx, stage, {"outcome": "rust"})
     return result
 

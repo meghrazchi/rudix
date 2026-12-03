@@ -330,12 +330,12 @@ def test_pdf_and_ocr_jobs_carry_stage_options(monkeypatch: pytest.MonkeyPatch) -
     org = "0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f"
     ctx: Any = SimpleNamespace(organization_id=org, document_id=uuid4())
     document = SimpleNamespace(storage_object_key=f"uploads/{org}/u/d.pdf", current_version_id=None)
-    call = extract_stage._pdf_rust_call(ctx, document)
-    assert call is not None and call.convert is None
+    call = extract_stage._pdf_rust_call(ctx, document, None)  # type: ignore[arg-type]
+    assert call is not None and call.convert is not None
     assert call.job.options["max_pages"] == settings.pdf_extraction_max_pages
     assert call.job.request_id.endswith(".pdf.rust")
     foreign = SimpleNamespace(storage_object_key="uploads/other/u/d.pdf", current_version_id=None)
-    assert extract_stage._pdf_rust_call(ctx, foreign) is None
+    assert extract_stage._pdf_rust_call(ctx, foreign, None) is None  # type: ignore[arg-type]
     detection = SimpleNamespace(ocr_candidate_pages=[3])
     assert ocr_stage._rust_call(ctx, foreign, detection, "eng") is None
     assert EngineStage.pdf.value == "pdf" and engines.RECORD_NODE == "docproc"

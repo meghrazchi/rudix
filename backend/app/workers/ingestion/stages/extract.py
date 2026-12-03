@@ -13,9 +13,11 @@ are short and never open during the object read, extraction, or OCR.
 from __future__ import annotations
 
 from contextlib import ExitStack, aclosing
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from app.clients.docproc_client import DocprocError
 from app.core.config import settings
 from app.domains.documents.extraction.extraction_service import stream_document
 from app.domains.documents.extraction.models import (
@@ -34,6 +36,10 @@ from app.domains.documents.services.text_extraction import (
 )
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.docproc_extract import (
+    convert_extract_manifest,
+    extract_manifest_fingerprint,
+)
 from app.workers.ingestion.documents import load_document
 from app.workers.ingestion.engines import (
     EngineStage,
@@ -77,9 +83,12 @@ def _source_file(stack: ExitStack, document: Any) -> Path:
         ) from exc
 
 
+_ENCRYPTED = "Document is password-protected and cannot be extracted"
+
+
 def _check_profile(profile: DocumentProfile | None) -> None:
     if profile == DocumentProfile.encrypted:
-        raise _permanent("PDF_ENCRYPTED", "Document is password-protected and cannot be extracted")
+        raise _permanent("PDF_ENCRYPTED", _ENCRYPTED)
     if profile == DocumentProfile.corrupted:
         raise _permanent("PDF_CORRUPTED", "Document appears to be corrupted or unreadable")
 
@@ -175,14 +184,17 @@ async def _advanced(
     finally:
         await run_cpu(stream.close)
     _check_profile(result.document_profile)
+    await _store_snapshot(ctx, result)
+    return result
 
+
+async def _store_snapshot(ctx: StageContext, result: ExtractionResult) -> None:
     deps = ctx.deps
     async with deps.SessionLocal() as session:
         await deps.document_repository.update_document_extraction_snapshot(
             session, document_id=ctx.document_id, extraction_snapshot=result.to_snapshot()
         )
         await session.commit()
-    return result
 
 
 async def _log_advanced(ctx: StageContext, result: ExtractionResult, page_count: int) -> None:
@@ -252,7 +264,7 @@ async def run(ctx: StageContext) -> StageOutcome:
                 ctx,
                 EngineStage.pdf,
                 python=python,
-                rust=lambda: _pdf_rust_call(ctx, document),
+                rust=lambda: _pdf_rust_call(ctx, document, sink),
                 fingerprint=lambda _result: sink.fingerprint(),
             )
         else:
@@ -296,8 +308,14 @@ async def _extract(
     return None
 
 
-def _pdf_rust_call(ctx: StageContext, document: Any) -> RustCall[ExtractionResult | None] | None:
-    """The ``/v1/extract`` job; manifest conversion (writing pages) arrives with R15-05."""
+def _pdf_rust_call(
+    ctx: StageContext, document: Any, sink: _PageSink
+) -> RustCall[ExtractionResult | None] | None:
+    """The ``/v1/extract`` job (R15-05); None (fall back) for the legacy extraction path,
+    which docproc does not reproduce."""
+    if not settings.feature_enable_advanced_pdf_extraction:
+        return None
+    min_chars = settings.ocr_min_text_chars_per_page
     job = build_job(
         ctx,
         document,
@@ -306,9 +324,52 @@ def _pdf_rust_call(ctx: StageContext, document: Any) -> RustCall[ExtractionResul
             "max_pages": settings.pdf_extraction_max_pages,
             "tables": settings.pdf_extraction_enable_tables,
             "images": settings.pdf_extraction_enable_images,
+            "min_chars_per_page": min_chars,
         },
     )
-    return None if job is None else RustCall(job=job)
+    if job is None:
+        return None
+    result_key = str(job.options["result_key"])
+
+    async def convert(manifest: dict[str, Any]) -> ExtractionResult | None:
+        return await convert_extract_manifest(
+            manifest,
+            bucket=document.storage_bucket,
+            result_key=result_key,
+            min_chars_per_page=min_chars,
+        )
+
+    async def commit(result: ExtractionResult | None) -> ExtractionResult | None:
+        assert result is not None
+        return await _commit_rust(ctx, sink, result)
+
+    return RustCall(
+        job=job,
+        convert=convert,
+        fingerprint=extract_manifest_fingerprint,
+        commit=commit,
+        permanent=_docproc_permanent,
+    )
+
+
+def _docproc_permanent(error: DocprocError) -> Exception | None:
+    """An encrypted PDF fails the stage as on the Python path; other errors fall back."""
+    if error.reason == "pdf_encrypted":
+        return _permanent("PDF_ENCRYPTED", _ENCRYPTED)
+    return None
+
+
+async def _commit_rust(
+    ctx: StageContext, sink: _PageSink, result: ExtractionResult
+) -> ExtractionResult:
+    """Writes docproc's pages through the sink (OCR candidates held back as on the Python
+    path), then the snapshot and the stage log; the pages are not kept."""
+    for page in result.pages:
+        await sink.add(page_to_section(page), _page_extras(page))
+    result = replace(result, pages=[])
+    await _store_snapshot(ctx, result)
+    await _log_advanced(ctx, result, sink.page_count)
+    return result
 
 
 async def _detect_and_ocr(
