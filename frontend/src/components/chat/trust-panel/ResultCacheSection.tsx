@@ -30,7 +30,7 @@ export function ResultCacheSection({
 
   return (
     <div className="space-y-2" data-testid="trust-result-cache">
-      <SectionHeader icon="cached" label={t("title")} />
+      <SectionHeader icon="history" label={t("title")} />
       <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
         <StatRow
           label={t("answer")}
