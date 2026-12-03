@@ -118,6 +118,28 @@ function rowOf(entry: AgentRunUsageEntry, index: number): ProgressRow {
   };
 }
 
+export type OutcomeTone = "success" | "pending" | "neutral" | "failed";
+
+/** Outcome codes that are not failures, with the label key and tone. */
+export function outcomeView(outcome: string): {
+  tone: OutcomeTone;
+  labelKey: "success" | "approval" | "running" | "cancelled" | "failed";
+} {
+  switch (outcome) {
+    case "success":
+      return { tone: "success", labelKey: "success" };
+    case "approval_required":
+      return { tone: "pending", labelKey: "approval" };
+    case "queued":
+    case "running":
+      return { tone: "neutral", labelKey: "running" };
+    case "cancelled":
+      return { tone: "neutral", labelKey: "cancelled" };
+    default:
+      return { tone: "failed", labelKey: "failed" };
+  }
+}
+
 /**
  * Rows of the steps taken: the usage ledger of a tool-loop run, or the tool
  * calls of a plan run (which keep no ledger).

@@ -7260,7 +7260,10 @@
       },
       "outcome": {
         "success": "Correcto",
-        "failed": "Error ({code})"
+        "failed": "Error ({code})",
+        "approval": "Esperando aprobación",
+        "running": "En curso",
+        "cancelled": "Cancelado"
       },
       "cacheHit": "Resultado en caché",
       "truncated": "Se muestran solo los primeros pasos."
@@ -7271,7 +7274,7 @@
       "overBudget": "Por encima del presupuesto (no se ofrece)",
       "noSpec": "No se ofrece al bucle",
       "defaultsTitle": "Presupuestos de ejecución por defecto",
-      "defaultsBody": "Valores del entorno con los que empieza cada ejecución. Una solicitud puede reducirlos pero nunca aumentarlos.",
+      "defaultsBody": "Valores del entorno con los que empieza cada ejecución. Los valores de tokens y coste se aplican a las ejecuciones con bucle de herramientas. Una solicitud puede reducirlos pero nunca aumentarlos.",
       "runtimeMode": "Modo de ejecución",
       "maxSteps": "Pasos máx.",
       "maxToolCalls": "Llamadas máx. a herramientas",

@@ -7133,7 +7133,10 @@
       },
       "outcome": {
         "success": "Succeeded",
-        "failed": "Failed ({code})"
+        "failed": "Failed ({code})",
+        "approval": "Waiting for approval",
+        "running": "In progress",
+        "cancelled": "Cancelled"
       },
       "cacheHit": "Cached result",
       "truncated": "Showing the first steps only."
@@ -7144,7 +7147,7 @@
       "overBudget": "Over budget (not offered)",
       "noSpec": "Not offered to the loop",
       "defaultsTitle": "Default run budgets",
-      "defaultsBody": "Environment defaults every run starts with. A request may lower them but never raise them.",
+      "defaultsBody": "Environment defaults every run starts with. Token and cost defaults apply to tool-loop runs. A request may lower them but never raise them.",
       "runtimeMode": "Runtime mode",
       "maxSteps": "Max steps",
       "maxToolCalls": "Max tool calls",

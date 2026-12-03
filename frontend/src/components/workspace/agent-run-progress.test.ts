@@ -6,6 +6,7 @@ import {
   budgetView,
   formatTokens,
   formatUsd,
+  outcomeView,
   progressRows,
   runProgressState,
 } from "@/components/workspace/agent-run-progress";
@@ -196,5 +197,16 @@ describe("budget failures", () => {
         run({ status: "completed", outcome: { budget_reached: "steps" } }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("outcomeView", () => {
+  it("only treats unknown codes as failures", () => {
+    expect(outcomeView("success").tone).toBe("success");
+    expect(outcomeView("approval_required").labelKey).toBe("approval");
+    expect(outcomeView("queued").labelKey).toBe("running");
+    expect(outcomeView("running").tone).toBe("neutral");
+    expect(outcomeView("cancelled").labelKey).toBe("cancelled");
+    expect(outcomeView("failed").tone).toBe("failed");
   });
 });

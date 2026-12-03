@@ -7260,7 +7260,10 @@
       },
       "outcome": {
         "success": "Erfolgreich",
-        "failed": "Fehlgeschlagen ({code})"
+        "failed": "Fehlgeschlagen ({code})",
+        "approval": "Wartet auf Genehmigung",
+        "running": "In Arbeit",
+        "cancelled": "Abgebrochen"
       },
       "cacheHit": "Ergebnis aus dem Cache",
       "truncated": "Es werden nur die ersten Schritte angezeigt."
@@ -7271,7 +7274,7 @@
       "overBudget": "Über dem Budget (nicht angeboten)",
       "noSpec": "Der Schleife nicht angeboten",
       "defaultsTitle": "Standard-Laufbudgets",
-      "defaultsBody": "Umgebungsstandards, mit denen jeder Lauf startet. Eine Anfrage darf sie senken, aber nie erhöhen.",
+      "defaultsBody": "Umgebungsstandards, mit denen jeder Lauf startet. Token- und Kostenstandards gelten für Tool-Loop-Läufe. Eine Anfrage darf sie senken, aber nie erhöhen.",
       "runtimeMode": "Laufzeitmodus",
       "maxSteps": "Max. Schritte",
       "maxToolCalls": "Max. Tool-Aufrufe",

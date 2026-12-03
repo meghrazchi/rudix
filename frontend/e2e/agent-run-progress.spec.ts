@@ -55,6 +55,15 @@ const usage = {
       outcome: "success",
       cache_hit: true,
     },
+    {
+      kind: "tool",
+      sequence: 2,
+      name: "compare_documents",
+      total_tokens: 0,
+      cost_usd: "0",
+      outcome: "approval_required",
+      cache_hit: false,
+    },
   ],
   totals: {
     input_tokens: 900,

@@ -7260,7 +7260,10 @@
       },
       "outcome": {
         "success": "Réussi",
-        "failed": "Échec ({code})"
+        "failed": "Échec ({code})",
+        "approval": "En attente d'approbation",
+        "running": "En cours",
+        "cancelled": "Annulé"
       },
       "cacheHit": "Résultat en cache",
       "truncated": "Seules les premières étapes sont affichées."
@@ -7271,7 +7274,7 @@
       "overBudget": "Au-dessus du budget (non proposé)",
       "noSpec": "Non proposé à la boucle",
       "defaultsTitle": "Budgets d'exécution par défaut",
-      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Une requête peut les réduire, jamais les augmenter.",
+      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Les valeurs de jetons et de coût s'appliquent aux exécutions en boucle d'outils. Une requête peut les réduire, jamais les augmenter.",
       "runtimeMode": "Mode d'exécution",
       "maxSteps": "Étapes max.",
       "maxToolCalls": "Appels d'outils max.",

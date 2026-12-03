@@ -119,4 +119,43 @@ describe("AgentRunProgress", () => {
     expect(screen.getByText("No steps yet.")).toBeInTheDocument();
     expect(screen.queryByText(/ of /)).toBeNull();
   });
+
+  it("does not show non-failure outcomes as failures", () => {
+    render(
+      <AgentRunProgress
+        run={run({
+          usage: null,
+          tool_calls: [
+            { tool_call_id: "a", tool_name: "x", status: "running" },
+            { tool_call_id: "b", tool_name: "y", status: "queued" },
+            { tool_call_id: "c", tool_name: "z", status: "cancelled" },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getAllByText("In progress")).toHaveLength(2);
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
+    expect(screen.queryByText(/Failed/)).toBeNull();
+  });
+
+  it("shows an approval_required ledger entry as waiting", () => {
+    render(
+      <AgentRunProgress
+        run={run({
+          usage: {
+            entries: [
+              {
+                kind: "tool",
+                sequence: 1,
+                name: "compare_documents",
+                outcome: "approval_required",
+              },
+            ],
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("Waiting for approval")).toBeInTheDocument();
+    expect(screen.queryByText(/Failed/)).toBeNull();
+  });
 });

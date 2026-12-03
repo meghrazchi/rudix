@@ -9,6 +9,8 @@ import {
   budgetView,
   formatTokens,
   formatUsd,
+  outcomeView,
+  type OutcomeTone,
   progressRows,
   runProgressState,
   type ProgressRow,
@@ -26,6 +28,13 @@ const KNOWN_TOOLS = new Set([
   "get_document_outline",
   "read_chunks",
 ]);
+
+const TONE_CLASS: Record<OutcomeTone, string> = {
+  success: "text-emerald-700",
+  pending: "text-amber-700",
+  neutral: "text-[#68647b]",
+  failed: "text-rose-700",
+};
 
 type Translate = ReturnType<typeof useTranslations>;
 
@@ -169,15 +178,11 @@ export function AgentRunProgress({
                 )}
                 {row.outcome && (
                   <span
-                    className={
-                      row.outcome === "success"
-                        ? "text-[11px] font-semibold text-emerald-700"
-                        : "text-[11px] font-semibold text-rose-700"
-                    }
+                    className={`text-[11px] font-semibold ${TONE_CLASS[outcomeView(row.outcome).tone]}`}
                   >
-                    {row.outcome === "success"
-                      ? t("outcome.success")
-                      : t("outcome.failed", { code: row.outcome })}
+                    {t(`outcome.${outcomeView(row.outcome).labelKey}`, {
+                      code: row.outcome,
+                    })}
                   </span>
                 )}
                 {row.cacheHit && (
