@@ -632,6 +632,13 @@ needs Tesseract language data for eng, deu, spa, and fra.
 example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
 step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back
 to the Python path on any failure.
+`scripts/docproc_pdf_geometry.py <dir>` exports the corpus PDF page geometry for the docproc
+PDF parity example and `python -m scripts.docproc_pdf_downstream <dir>` chunks its results
+against the Python path (R15-05, `docs/roadmap/V1_5_0_PDF_PARITY.md`). With
+`INGEST_PDF_ENGINE=rust` advanced PDF extraction uses the docproc result
+(`app/workers/ingestion/docproc_extract.py`); a document the service routes back (uncertain
+tables, rotated or too complex pages, the page limit) and any failure run the Python path,
+and an encrypted PDF fails with `PDF_ENCRYPTED` as before.
 
 `make install` creates a local virtualenv at `backend/.venv` and installs all dependencies there.
 

@@ -718,7 +718,9 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. OCR
   (R15-04) uses the PDFium library and the `eng`, `ara`, `fas`, `deu`, `spa`, `fra`
   traineddata that the image ships; `DOCPROC_OCR_THREADS` (default: the container's CPUs)
-  sizes the page pool. Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
+  sizes the page pool. PDF extraction (R15-05) uses the same PDFium binding;
+  `DOCPROC_EXTRACT_THREADS` (default: the container's CPUs) sizes its page-analysis pool.
+  Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
   [`services/docproc/README.md`](../services/docproc/README.md).
 - MinIO versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `minio-init` run

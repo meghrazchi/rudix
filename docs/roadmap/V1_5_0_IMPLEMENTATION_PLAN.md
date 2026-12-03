@@ -204,6 +204,29 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   codes.
 - Parity: block text equality after normalization, page count, table cell agreement rate on
   the corpus, and downstream check that chunk counts and citation page numbers match.
+- Status: implemented (`services/docproc/crates/core/src/extract/`, `crates/pdf/`,
+  `crates/api/src/extract.rs`; backend `app/workers/ingestion/docproc_extract.py`; results
+  in [V1_5_0_PDF_PARITY.md](./V1_5_0_PDF_PARITY.md)). Parity on the corpus (analysis
+  measured locally on PyMuPDF geometry): page count equal on 15 of 15 PDFs, 873 of 873
+  blocks and 237 of 237 pages equal after normalization, the 2 corpus tables identical (cell
+  agreement 1.000), and downstream `page_aware` and `token_recursive` chunks identical in
+  count, citation page numbers, and hashes; the analysis runs at about 107,000 pages/s on one
+  thread. Deviations: the table path is a port of PyMuPDF's own `find_tables` rather than a
+  new ruled-line detector, so ruled tables match cell for cell; whitespace-grid detection
+  exists but is only counted unless a request sets `whitespace_tables`, because the Python
+  path has no unruled tables and emitting them would change text and chunks. Routing is per
+  document on more reasons than table confidence (`table_too_complex`, `rotated_page`,
+  `page_too_complex`, `form_content`, `page_limit`), recorded as the fallback reason. A
+  malformed PDF (`pdf_malformed`) falls back to Python, which repairs more files, instead of
+  failing directly; an encrypted one fails with `PDF_ENCRYPTED` without running Python. The
+  document profile is classified in the worker with `pdf_classifier.py` from the page
+  inputs. `reading_order` is an additional block field; section text keeps the Python
+  content order. Only the advanced extraction path is reproduced. PDFium is bound once per
+  process and shared with OCR. PDFium reader parity, end-to-end latency, and the Linux
+  throughput table are recorded procedures (`crates/pdf/tests/pdfium_parity.rs` where
+  `DOCPROC_PDFIUM_LIBRARY` is set). With the default `DOCPROC_MAX_PAGES` (100) documents
+  over 100 pages route to Python (`page_limit`) until it is raised to
+  `PDF_EXTRACTION_MAX_PAGES`.
 
 ### R15-06 — Chunking, tokenization, normalization, DLP, language, hashing
 

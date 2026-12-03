@@ -243,8 +243,8 @@ without them.
   tasks ask for the same result object. Only objects under `uploads/<organization>/` of the
   document's own organization are ever sent; anything else falls back (`unsupported`).
 
-State in this build: OCR runs on the service (R15-04); the other operations answer `501`
-until R15-05 (PDF) and R15-06 (chunking and cleaning) land, so those stages fall back
+State in this build: OCR (R15-04) and PDF extraction (R15-05) run on the service; chunking
+and cleaning answer `501` until R15-06 lands, so those stages fall back
 (`not_implemented`) and `shadow` records `not_implemented`. Chunking and cleaning read their
 input from stage artifacts in PostgreSQL, which the service cannot read; they report
 `unsupported` without calling the service until R15-06 stages that input in object storage.
@@ -282,6 +282,37 @@ OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
   end and keep the job slot (`DOCPROC_MAX_CONCURRENT_JOBS`) until they finish, so abandoned
   jobs stay within the memory budget.
 - Parity and throughput: [roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md).
+
+PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
+
+- Only the advanced extraction path (`FEATURE_ENABLE_ADVANCED_PDF_EXTRACTION`, default on)
+  goes to the service; with the legacy path the stage falls back (`unsupported`). The worker
+  sends `PDF_EXTRACTION_MAX_PAGES`, `PDF_EXTRACTION_ENABLE_TABLES`,
+  `PDF_EXTRACTION_ENABLE_IMAGES`, and `OCR_MIN_TEXT_CHARS_PER_PAGE`. The service reads the
+  pages with PDFium (one thread per job), analyses them on a pool
+  (`DOCPROC_EXTRACT_THREADS`), writes the result (blocks, tables, image boxes, page
+  statistics) to the job's `result_key`, and answers with a manifest without text.
+- When the service is not sure about a document it says so in the manifest's `route`, and
+  the stage runs the Python path with that reason (`table_low_confidence`,
+  `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
+  an unknown reason counts as `routed`). Nothing is read or written before that decision.
+  A rising `rudix_docproc_fallback_total{stage="pdf",reason="table_low_confidence"}` means
+  documents with merged-cell or irregular tables, which stay on Python by design.
+- Otherwise `rust` reads the result object (size and SHA-256 checked against the manifest,
+  only the key it asked for), rebuilds the Python page objects, classifies the document
+  profile with the Python rules, then writes the pages (OCR candidates held back as on the
+  Python path), the extraction snapshot (`extraction_engine` `docproc`), and the stage log.
+  A malformed result falls back (`bad_manifest`) before anything is written; a write error
+  after that fails the stage like a Python write error (no fallback, so pages are never
+  written twice). `shadow` compares the manifest fingerprint (pages, characters, tables,
+  hashes of page numbers and section text) with the Python page sink's.
+- Encrypted PDF: the service answers `pdf_encrypted` and the stage fails with
+  `PDF_ENCRYPTED` (as on the Python path) without running Python; the pipeline event has
+  outcome `failed`. A PDF PDFium cannot open (`pdf_malformed`) runs the Python path, which
+  repairs more files. Without PDFium `/v1/extract` answers `501` (`not_implemented`).
+- A retry with the same source and options gets the stored result back
+  (`rudix_docproc_extract_reused_total`) unless pages were cut short by cancellation.
+- Parity and throughput: [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md).
 
 ## Failure Modes and Recovery
 

@@ -4,10 +4,10 @@ The Rust document-processing service (v1.5.0). It takes the CPU-bound parts of i
 (OCR, PDF extraction, then chunking and cleaning) out of the Python workers. Plan and
 architecture: [`docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md`](../../docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
 
-Status: the service skeleton (R15-02) and OCR (R15-04). Every endpoint authenticates,
-validates, scopes, and limits a request; `/v1/ocr` runs OCR (see "OCR" below), the other
-operations answer `501 not_implemented` until R15-05 (PDF extraction) and R15-06 (chunking,
-normalization, DLP). The Python path stays the
+Status: the service skeleton (R15-02), OCR (R15-04), and PDF extraction (R15-05). Every
+endpoint authenticates, validates, scopes, and limits a request; `/v1/ocr` runs OCR (see
+"OCR" below), `/v1/extract` extracts PDFs (see "PDF extraction"), and the other operations
+answer `501 not_implemented` until R15-06 (chunking, normalization, DLP). The Python path stays the
 default and the fallback: workers call the service only when an `INGEST_*_ENGINE` setting is
 `rust` or `shadow` (R15-03, `backend/app/clients/docproc_client.py`; see
 `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`).
@@ -17,8 +17,9 @@ default and the fallback: workers call the service only when an `INGEST_*_ENGINE
 | Crate | Path | Role |
 |---|---|---|
 | `docproc-api` | `crates/api` | axum routing, token check, limits, health, readiness, the `rudix-docproc` binary |
-| `docproc-core` | `crates/core` | Pure functions, no I/O: request contract, tokens, tenant scoping, limits, error codes, OCR options, confidence, result and manifest (`ocr/`) |
+| `docproc-core` | `crates/core` | Pure functions, no I/O: request contract, tokens, tenant scoping, limits, error codes, OCR options, confidence, result and manifest (`ocr/`); PDF page analysis: text blocks, tables, reading order, result and manifest (`extract/`) |
 | `docproc-ocr` | `crates/ocr` | PDFium rasterizer, Tesseract recognizer (`leptess`), the bounded page pipeline |
+| `docproc-pdf` | `crates/pdf` | PDFium page reader (glyphs, paths, images) and the bounded extraction pipeline |
 | `docproc-storage` | `crates/storage` | Object storage port, S3/MinIO client, prefix-scoped store |
 | `docproc-telemetry` | `crates/telemetry` | JSON logs and Prometheus metrics |
 
@@ -136,6 +137,60 @@ Tesseract; configured languages without traineddata are logged and refused per r
 Otherwise `/v1/ocr` answers `501` and the backend keeps the Python path. Parity and
 throughput: [`docs/roadmap/V1_5_0_OCR_PARITY.md`](../../docs/roadmap/V1_5_0_OCR_PARITY.md).
 
+## PDF extraction (`POST /v1/extract`, R15-05)
+
+Options (all optional except `result_key`; unknown options are refused, errors name the
+option as `options.<name>`):
+
+| Option | Meaning |
+|---|---|
+| `max_pages` | Pages beyond it are not extracted (the smaller of the option and `DOCPROC_MAX_PAGES`); default `DOCPROC_MAX_PAGES` |
+| `tables` | Detect tables (default `true`) |
+| `images` | Report image blocks (default `true`) |
+| `whitespace_tables` | Also emit unruled (whitespace-grid) tables (default `false`; the Python path has none, so they are otherwise only counted) |
+| `min_chars_per_page` | Below it a page `requires_ocr` (default 30, at most 100000) |
+| `result_key` | Where the result is written: a `.json` key below `<prefix>/docproc/` |
+
+Pipeline: the PDF is read through the scoped store; one thread reads the pages with PDFium
+(glyphs in content order with origin, advance, font size and metrics; vector paths; image
+boxes), at most twice the pool size of pages at a time, and a rayon pool of
+`DOCPROC_EXTRACT_THREADS` analyses them. The analysis reproduces the Python path
+(`pdf_engine.py`): text blocks by MuPDF's structured-text rules, ruled tables by a port of
+PyMuPDF's `find_tables` (`lines` strategy), blocks mostly covered by a table dropped, image
+boxes, `char_count`, text and image coverage, and `requires_ocr`. Each block also gets a
+`reading_order` (XY-cut); section text keeps content order, as Python. Whitespace-grid table
+candidates are counted per page. A page PDFium cannot read, or whose analysis panics, is
+empty with a fixed warning (`page_read_failed`, `analysis_failed`); when the request stops
+waiting no further pages are read (`cancelled`). One page is capped at 200,000 glyphs and
+200,000 path segments.
+
+The result's `route` lists why the backend should extract the document with Python
+instead: `table_low_confidence` (a ruled table with missing cells or a character across a
+cell border), `table_too_complex` (more than 5,000 path boxes, 4,000 intersections, or 4
+million edge pairs), `rotated_page`, `page_too_complex` (a page over the caps),
+`form_content` (paths or images inside form XObjects, which the reader does not place), and
+`page_limit` (`DOCPROC_MAX_PAGES` below the requested `max_pages`; raise `DOCPROC_MAX_PAGES`
+to the backend's `PDF_EXTRACTION_MAX_PAGES`, 500 by default, or long documents stay on
+Python). An encrypted PDF answers `pdf_encrypted`, one PDFium cannot open `pdf_malformed`.
+
+The result object (`application/json`, layout version 1) holds `engine`, `page_count`,
+`max_pages`, `duration_ms`, `warnings` (Python wording), `route`, `pages` (each with
+`page_number`, `warning`, `width`, `height`, `char_count`, `text_coverage_ratio`,
+`image_coverage_ratio`, `requires_ocr`, `text_blocks` with `bbox`, `text`, `reading_order`,
+`tables` with `table_index`, `bbox`, `row_count`, `col_count`, `rows`, `markdown`,
+`detector`, `detector_confidence`, `images` with `bbox`, `whitespace_candidates`, `route`),
+`source_sha256`, and `options_digest`. A request whose stored result has the same source
+SHA-256 and options digest gets it back (`reused: true`) unless pages were cancelled. The
+manifest is the same without text: per-page statistics and block counts, `totals`, `route`,
+`kind: "extract"`, `result_key`, `result_sha256`, `result_bytes`, `reused`, and
+`fingerprint` (the backend page sink's: pages, characters, tables, and `sequence_hash` of
+page numbers and section texts). `crates/core/tests/fixtures/extract_*_v1.json` pin the
+layout; the backend parses them (`backend/tests/test_docproc_extract_r15_05.py`).
+
+Extraction is on when `DOCPROC_PDFIUM_LIBRARY` loads (one binding shared with OCR);
+otherwise `/v1/extract` answers `501` and the backend keeps the Python path. Parity and
+throughput: [`docs/roadmap/V1_5_0_PDF_PARITY.md`](../../docs/roadmap/V1_5_0_PDF_PARITY.md).
+
 ## Tokens
 
 The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
@@ -187,12 +242,13 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_RETRY_AFTER_SECONDS` | `5` | `Retry-After` on `429` |
 | `DOCPROC_REQUEST_TIMEOUT_MS` | `300000` | Body read, queue wait, and run |
 | `DOCPROC_PAGE_TIMEOUT_MS` | `30000` | Per page; enforced by OCR (R15-04) |
-| `DOCPROC_MAX_PAGES` | `100` | Enforced by OCR |
+| `DOCPROC_MAX_PAGES` | `100` | Enforced by OCR and extraction (extraction routes longer documents to Python, `page_limit`) |
 | `DOCPROC_MAX_PAGE_PIXELS` | `40000000` | Enforced by OCR; at most 2147483647 |
 | `DOCPROC_MAX_DECOMPRESSED_BYTES` | `268435456` | Zip bombs; enforced by the operations |
 | `DOCPROC_MAX_JOB_MEMORY_BYTES` | `1073741824` | OCR: bounds the rendered pages in flight |
-| `DOCPROC_PDFIUM_LIBRARY` | `/opt/pdfium/lib/libpdfium.so` (image); unset elsewhere | Bound at start (R15-04); unset or not loadable: OCR off |
+| `DOCPROC_PDFIUM_LIBRARY` | `/opt/pdfium/lib/libpdfium.so` (image); unset elsewhere | Bound once at start and shared by OCR and extraction; unset or not loadable: both off |
 | `DOCPROC_OCR_THREADS` | CPUs available to the process | OCR recognition pool, 1 to 256 |
+| `DOCPROC_EXTRACT_THREADS` | CPUs available to the process | PDF page-analysis pool (R15-05), 1 to 256 |
 | `DOCPROC_OCR_LANGUAGES` | `eng,deu,spa,fra,ara,fas` | Tesseract codes a request may use (checked against the installed traineddata at start) |
 | `DOCPROC_TESSDATA_PREFIX` | Tesseract's default | Traineddata directory |
 | `OMP_THREAD_LIMIT` | `1` (image) | Keeps an OpenMP Tesseract build from oversubscribing the page pool |
@@ -210,9 +266,13 @@ Metrics: `rudix_docproc_requests_total{operation,outcome}`,
 `rudix_docproc_request_duration_seconds{operation}`, `rudix_docproc_jobs_in_flight`,
 `rudix_docproc_jobs_queued`, `rudix_docproc_rejections_total{reason}`,
 `rudix_docproc_build_info{version}`, and for OCR `rudix_docproc_ocr_pages_total{outcome}`,
-`rudix_docproc_ocr_page_duration_seconds`, `rudix_docproc_ocr_reused_total`. The OCR job log
-(`ocr finished`) carries IDs, page counts, and the duration; `crates/api/tests/ocr_logs.rs`
-checks it never carries page text or keys.
+`rudix_docproc_ocr_page_duration_seconds`, `rudix_docproc_ocr_reused_total`, and for PDF
+extraction `rudix_docproc_extract_pages_total{outcome}`,
+`rudix_docproc_extract_tables_total{detector}`, `rudix_docproc_extract_routes_total{reason}`,
+`rudix_docproc_extract_reused_total`. The OCR job log (`ocr finished`) carries IDs, page
+counts, and the duration; the extraction log (`extract finished`) IDs, page and table counts,
+whether the document is routed, and the duration. `crates/api/tests/ocr_logs.rs` and
+`extract_logs.rs` check they never carry text or keys.
 
 ## Image
 

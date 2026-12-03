@@ -1838,6 +1838,21 @@ A rising `page_timeout` or `page_too_large` share points at hostile or oversized
 `DOCPROC_PAGE_TIMEOUT_MS` and `DOCPROC_MAX_PAGE_PIXELS` bound them. OCR parity is measured
 offline against the corpus goldens ([roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md)).
 
+Service side, PDF extraction (R15-05):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_extract_pages_total` | `outcome` | Pages by outcome: `completed` or the page warning (`page_read_failed`, `analysis_failed`, `cancelled`) |
+| `rudix_docproc_extract_tables_total` | `detector` | Tables found: `ruled`, or `whitespace` when a request asks for unruled tables |
+| `rudix_docproc_extract_routes_total` | `reason` | Results that send the document back to the Python path: `table_low_confidence`, `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit` |
+| `rudix_docproc_extract_reused_total` | none | Extraction requests answered from a stored result (retries) |
+
+On the worker the same route reasons appear as
+`rudix_docproc_fallback_total{stage="pdf",reason}`, and `pdf_encrypted` and
+`pdf_malformed` as the reasons of service errors (an encrypted PDF fails the stage with
+`PDF_ENCRYPTED` instead of falling back). Parity is measured offline
+([roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)).
+
 Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
 also recorded on the pipeline run (node `docproc`). The R15-08 rollout gates (parity,
 fallback rate) read these counters; no threshold is set before staging measurements exist.
