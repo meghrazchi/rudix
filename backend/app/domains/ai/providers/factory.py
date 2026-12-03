@@ -45,7 +45,7 @@ def default_chat_model_name(provider_key: str | None = None) -> str:
     return settings.openai_llm_model
 
 
-def _gemini_client(api_key: str | None = None) -> GeminiClientLike:
+def _gemini_client(api_key: str | None = None, base_url: str | None = None) -> GeminiClientLike:
     """A Gemini Developer API client on ``api_key`` (an organization key, R11-07) or the
     platform key: no SDK retries (the resilience layer retries), the configured timeout and
     base URL, and never Vertex AI or a base URL from the environment."""
@@ -62,7 +62,7 @@ def _gemini_client(api_key: str | None = None) -> GeminiClientLike:
         api_key=api_key,
         vertexai=False,
         http_options=types.HttpOptions(
-            base_url=str(settings.gemini_base_url),
+            base_url=base_url or str(settings.gemini_base_url),
             timeout=int(settings.gemini_timeout_seconds * 1000),
         ),
     )
@@ -86,7 +86,7 @@ def _routing_enabled() -> bool:
     return settings.feature_enable_org_model_credentials
 
 
-def _openai_client(api_key: str | None = None) -> Any:
+def _openai_client(api_key: str | None = None, base_url: str | None = None) -> Any:
     """An OpenAI client on ``api_key`` (an organization key, R11-07) or the platform key."""
     from openai import AsyncOpenAI
 
@@ -97,23 +97,28 @@ def _openai_client(api_key: str | None = None) -> Any:
             raise ProviderUnavailableError("OpenAI API key is not configured (OPENAI_API_KEY)")
         api_key = settings.openai_api_key.get_secret_value()
     timeout = max(float(settings.request_timeout_seconds), settings.dependency_read_timeout_seconds)
+    if base_url is not None:
+        return AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
     return AsyncOpenAI(api_key=api_key, timeout=timeout, max_retries=0)
 
 
-def build_org_clients(factory: ProviderFactory, provider: str, api_key: str) -> OrgProviderClients:
+def build_org_clients(
+    factory: ProviderFactory, provider: str, api_key: str, base_url: str | None = None
+) -> OrgProviderClients:
     """Chat and embedding adapters on an organization key (R11-07). The key is held only by
-    the SDK clients built here; the platform base URLs and timeouts apply."""
+    the SDK clients built here; the platform timeouts apply, and the platform base URLs
+    unless the key has an allowlisted ``base_url`` (R11-09)."""
     if provider == "openai":
         return OrgProviderClients(
-            chat=factory._build_openai_chat_provider(api_key),
-            embedding=factory._build_openai_embedding_provider(api_key),
+            chat=factory._build_openai_chat_provider(api_key, base_url),
+            embedding=factory._build_openai_embedding_provider(api_key, base_url),
         )
     if provider == "anthropic":
         return OrgProviderClients(
-            chat=factory._build_anthropic_chat_provider(api_key), embedding=None
+            chat=factory._build_anthropic_chat_provider(api_key, base_url), embedding=None
         )
     if provider == "gemini":
-        client = _gemini_client(api_key)
+        client = _gemini_client(api_key, base_url)
         return OrgProviderClients(
             chat=factory._build_gemini_chat_provider(client),
             embedding=factory._build_gemini_embedding_provider(client),
@@ -234,7 +239,7 @@ class ProviderFactory:
         clients = self.client_cache.get(key)
         if clients is None:
             secret = loaded.secret.get_secret_value() if loaded.secret is not None else ""
-            clients = build_org_clients(self, loaded.provider, secret)
+            clients = build_org_clients(self, loaded.provider, secret, loaded.base_url)
             self.client_cache.put(key, clients)
         return clients, used
 
@@ -260,15 +265,19 @@ class ProviderFactory:
             return self._build_gemini_embedding_provider()
         raise UnknownProviderError(f"No embedding provider registered for key '{key}'")
 
-    def _build_openai_chat_provider(self, api_key: str | None = None) -> ChatCompletionProvider:
+    def _build_openai_chat_provider(
+        self, api_key: str | None = None, base_url: str | None = None
+    ) -> ChatCompletionProvider:
         from app.core.config import settings
         from app.domains.ai.providers.openai.adapter import OpenAIChatProvider
 
         return OpenAIChatProvider(
-            client=_openai_client(api_key), model_name=settings.openai_llm_model
+            client=_openai_client(api_key, base_url), model_name=settings.openai_llm_model
         )
 
-    def _build_anthropic_chat_provider(self, api_key: str | None = None) -> ChatCompletionProvider:
+    def _build_anthropic_chat_provider(
+        self, api_key: str | None = None, base_url: str | None = None
+    ) -> ChatCompletionProvider:
         from anthropic import AsyncAnthropic
 
         from app.core.config import settings
@@ -282,6 +291,7 @@ class ProviderFactory:
             api_key = settings.anthropic_api_key.get_secret_value()
         client = AsyncAnthropic(
             api_key=api_key,
+            base_url=base_url,
             timeout=settings.anthropic_timeout_seconds,
             max_retries=0,
         )
@@ -319,12 +329,14 @@ class ProviderFactory:
             batch_size=settings.gemini_embedding_batch_size,
         )
 
-    def _build_openai_embedding_provider(self, api_key: str | None = None) -> EmbeddingProvider:
+    def _build_openai_embedding_provider(
+        self, api_key: str | None = None, base_url: str | None = None
+    ) -> EmbeddingProvider:
         from app.core.config import settings
         from app.domains.ai.providers.openai.adapter import OpenAIEmbeddingProvider
 
         return OpenAIEmbeddingProvider(
-            client=_openai_client(api_key), model_name=settings.openai_embedding_model
+            client=_openai_client(api_key, base_url), model_name=settings.openai_embedding_model
         )
 
     def _build_local_embedding_provider(self) -> EmbeddingProvider:

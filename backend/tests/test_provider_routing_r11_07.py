@@ -149,7 +149,9 @@ def built(monkeypatch: pytest.MonkeyPatch) -> dict[str, OrgProviderClients]:
     """Org clients built per key: ``build_org_clients`` records the key it got."""
     clients: dict[str, OrgProviderClients] = {}
 
-    def build(factory: ProviderFactory, provider: str, api_key: str) -> OrgProviderClients:
+    def build(
+        factory: ProviderFactory, provider: str, api_key: str, base_url: str | None = None
+    ) -> OrgProviderClients:
         made = OrgProviderClients(
             chat=FakeStreamingChat(api_key),
             embedding=None if provider == "anthropic" else FakeEmbedding(api_key),

@@ -56,7 +56,9 @@ def routed(monkeypatch: pytest.MonkeyPatch) -> tuple[ProviderFactory, FakeResolv
     monkeypatch.setattr(settings, "llm_default_provider", "openai")
     monkeypatch.setattr(settings, "embedding_default_provider", "openai")
 
-    def build(factory: ProviderFactory, provider: str, api_key: str) -> OrgProviderClients:
+    def build(
+        factory: ProviderFactory, provider: str, api_key: str, base_url: str | None = None
+    ) -> OrgProviderClients:
         return OrgProviderClients(chat=FakeStreamingChat(api_key), embedding=FakeEmbedding(api_key))
 
     monkeypatch.setattr("app.domains.ai.providers.factory.build_org_clients", build)

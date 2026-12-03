@@ -83,6 +83,8 @@ class ResolvedCredential:
     credential_id: UUID | None = None
     version: int | None = None
     secret: SecretStr | None = field(default=None, repr=False, compare=False)
+    # R11-09: the key's allowlisted base URL (None: the provider's default host).
+    base_url: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,12 @@ def select_credential(state: OrgProviderResolutionState, provider: str) -> Resol
     if settings.platform_key_fallback_enabled and not state.own_keys_only:
         return ResolvedCredential(provider=provider, source=CredentialSource.platform)
     raise ProviderNotConfiguredError("no_credential")
+
+
+def _base_url_allowed(url: str) -> bool:
+    from app.domains.model_provider.services.base_url_policy import base_url_allowed
+
+    return base_url_allowed(url)
 
 
 def _default_session_factory() -> async_sessionmaker[AsyncSession]:
@@ -247,6 +255,15 @@ class CredentialResolver:
             )
             if row is None:
                 raise ProviderNotConfiguredError("credential_invalid")
+            if row.base_url is not None and not _base_url_allowed(row.base_url):
+                # The host left MODEL_PROVIDER_ALLOWED_HOSTS: never send the key there.
+                logger.warning(
+                    "provider.credential.base_url_not_allowed",
+                    organization_id=str(ctx.organization_id),
+                    provider=credential.provider,
+                    credential_id=str(row.id),
+                )
+                raise ProviderNotConfiguredError("base_url_not_allowed")
             try:
                 cipher = CredentialCipher.for_model_credentials()
                 secret = cipher.decrypt(row.encrypted_secret, key_id=row.encryption_key_id)
@@ -265,6 +282,7 @@ class CredentialResolver:
                 credential_id=row.id,
                 version=row.version,
                 secret=SecretStr(secret),
+                base_url=row.base_url,
             )
 
     def _prune_last_touched(self, now: float) -> None:
@@ -321,6 +339,25 @@ class CredentialResolver:
                 event_type="marked_invalid",
                 actor_user_id=None,
                 error_code=AUTH_FAILED_ERROR_CODE,
+            )
+            # R11-09: the audit trail records the runtime rejection like owner actions.
+            from app.domains.admin import audit_events
+            from app.domains.admin.services.audit_service import AuditLogService
+
+            await AuditLogService().record(
+                session,
+                organization_id=ctx.organization_id,
+                user_id=None,
+                action=audit_events.MODEL_CREDENTIAL_MARKED_INVALID,
+                resource_type="model_credential",
+                resource_id=row.id,
+                request_id=ctx.request_id,
+                metadata={
+                    "provider": row.provider,
+                    "version": row.version,
+                    "fingerprint_prefix": row.secret_fingerprint[:8],
+                    "reason": AUTH_FAILED_ERROR_CODE,
+                },
             )
             recipients = await owner_recipients(session, ctx.organization_id)
             await session.commit()

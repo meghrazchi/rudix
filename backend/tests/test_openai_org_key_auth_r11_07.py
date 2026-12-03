@@ -116,7 +116,9 @@ def _routed_factory(
 ) -> tuple[ProviderFactory, FakeResolver, list[str]]:
     keys_built: list[str] = []
 
-    def build(factory: ProviderFactory, provider: str, api_key: str) -> OrgProviderClients:
+    def build(
+        factory: ProviderFactory, provider: str, api_key: str, base_url: str | None = None
+    ) -> OrgProviderClients:
         keys_built.append(api_key)
         return OrgProviderClients(
             chat=OpenAIChatProvider(client=_chat_client(error), model_name="gpt-x"),
