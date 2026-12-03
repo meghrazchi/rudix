@@ -62,15 +62,17 @@ pub fn validate_prefix_for_organization(
 }
 
 /// Checks that `key` is canonical and sits under `prefix` on a segment or extension boundary:
-/// the key equals the prefix, or the next character after it is `/` or `.`. So the prefix
-/// `uploads/o/u/doc` covers `uploads/o/u/doc.pdf` and `uploads/o/u/doc/page-1.json`, but not
-/// `uploads/o/u/doc2.pdf`.
+/// the key equals the prefix, the next character after it is `/`, or the next character is
+/// `.` and the rest of the key is a file extension on the last segment (no further `/`). So
+/// the prefix `uploads/o/u/doc` covers `uploads/o/u/doc.pdf` and `uploads/o/u/doc/page-1.json`,
+/// but not `uploads/o/u/doc2.pdf` or the sibling directory `uploads/o/u/doc.x/page-1.json`.
 pub fn key_within_prefix(key: &str, prefix: &str) -> Result<(), ScopeError> {
     validate_key(key)?;
     let Some(rest) = key.strip_prefix(prefix) else {
         return Err(ScopeError::OutsidePrefix);
     };
-    if rest.is_empty() || rest.starts_with('/') || rest.starts_with('.') {
+    let extension = rest.starts_with('.') && !rest.contains('/');
+    if rest.is_empty() || rest.starts_with('/') || extension {
         Ok(())
     } else {
         Err(ScopeError::OutsidePrefix)
@@ -165,6 +167,7 @@ mod tests {
         }
         for key in [
             format!("{prefix}2.pdf"),
+            format!("{prefix}.x/page-1.json"),
             format!("uploads/{ORG}/user/other.pdf"),
             "uploads/x".to_string(),
         ] {
@@ -174,6 +177,13 @@ mod tests {
                 "{key}"
             );
         }
+        // A user-level prefix covers that user's folder but not a sibling folder `user.x`.
+        let user = format!("uploads/{ORG}/user");
+        assert_eq!(key_within_prefix(&format!("{user}/doc.pdf"), &user), Ok(()));
+        assert_eq!(
+            key_within_prefix(&format!("uploads/{ORG}/user.x/doc.pdf"), &user),
+            Err(ScopeError::OutsidePrefix)
+        );
         assert_eq!(
             key_within_prefix(&format!("{prefix}/../other.pdf"), &prefix),
             Err(ScopeError::NotCanonical)
