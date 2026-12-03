@@ -518,3 +518,31 @@ async def test_org_flag_override_turns_the_api_off(
     monkeypatch.setattr(FeatureFlagService, "is_enabled", disabled)
     owner = await _member(db_session)
     assert (await mfa_client.get(URL, headers=bearer(owner.access))).status_code == 404
+
+
+# --- R12-03: hosted rerank key ---------------------------------------------------------------
+
+
+async def test_owner_sets_a_rerank_key_and_other_roles_and_orgs_cannot(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    verifier: Verifier,
+) -> None:
+    owner = await _member(db_session)
+    other = await _member(db_session)
+    member = await _member(db_session, OrganizationRole.member, org=None)
+    rerank_key = "rk-" + "Rerank01" * 4
+
+    response = await _put(mfa_client, owner, "rerank", {"api_key": rerank_key, "label": "rr"})
+    assert response.status_code == 200, response.text
+    assert response.json()["credential"]["provider"] == "rerank"
+    assert rerank_key not in response.text
+    assert verifier.calls == [("rerank", rerank_key, None)]
+
+    refused = await mfa_client.put(
+        f"{URL}/rerank", headers=bearer(member.access), json={"api_key": rerank_key, "label": "x"}
+    )
+    assert refused.status_code == 403 and rerank_key not in refused.text
+    assert (await mfa_client.get(URL, headers=bearer(other.access))).json()["items"] == []
+    listed = (await mfa_client.get(URL, headers=bearer(owner.access))).json()["items"]
+    assert [(item["provider"], item["status"]) for item in listed] == [("rerank", "active")]
