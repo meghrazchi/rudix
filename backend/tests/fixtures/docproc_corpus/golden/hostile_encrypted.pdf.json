@@ -1,0 +1,22 @@
+{
+ "advanced": {
+  "document_profile": "encrypted",
+  "engine": "pymupdf",
+  "is_encrypted": true,
+  "page_count": 2,
+  "pages": [],
+  "total_image_blocks": 0,
+  "total_table_blocks": 0,
+  "total_text_blocks": 0
+ },
+ "extraction": {
+  "error": {
+   "message": "failed to extract text from pdf page 1",
+   "type": "ValueError"
+  }
+ },
+ "file_sha256": "78dfa5b63be39ff07459050a9db6a211d958570883e71cef8f4fb87a3745af24",
+ "file_type": "pdf",
+ "name": "hostile_encrypted.pdf",
+ "size_bytes": 3156
+}

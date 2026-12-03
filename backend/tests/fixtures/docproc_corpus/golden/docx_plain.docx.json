@@ -1,0 +1,260 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 383,
+      "chunk_hash": "65a030598f56d4211c6b554db7e7795ee6c43b8e0f80c1be613e1915e7e21a4e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 389,
+      "chunk_hash": "215c895d79c5f9903bc4fae446deeca9f24205baba7e18e81c4e7ff11642eeb2",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 389,
+      "chunk_hash": "215c895d79c5f9903bc4fae446deeca9f24205baba7e18e81c4e7ff11642eeb2",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 76
+     },
+     {
+      "chars": 389,
+      "chunk_hash": "215c895d79c5f9903bc4fae446deeca9f24205baba7e18e81c4e7ff11642eeb2",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 3,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 74
+     }
+    ],
+    "total_tokens": 150
+   },
+   "page_aware": {
+    "chunk_count": 4,
+    "chunks": [
+     {
+      "chars": 29,
+      "chunk_hash": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 3
+     },
+     {
+      "chars": 161,
+      "chunk_hash": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": "page:2",
+      "token_count": 26
+     },
+     {
+      "chars": 157,
+      "chunk_hash": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": "page:3",
+      "token_count": 28
+     },
+     {
+      "chars": 36,
+      "chunk_hash": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": "page:4",
+      "token_count": 16
+     }
+    ],
+    "total_tokens": 73
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 383,
+      "chunk_hash": "65a030598f56d4211c6b554db7e7795ee6c43b8e0f80c1be613e1915e7e21a4e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 386,
+      "chunk_hash": "8c989ab54cf7d4953453561a2d553cb018c84fb7097cf7504a86e3c08ce28435",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 383,
+      "chunk_hash": "65a030598f56d4211c6b554db7e7795ee6c43b8e0f80c1be613e1915e7e21a4e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 73
+     }
+    ],
+    "total_tokens": 73
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 389,
+      "chunk_hash": "215c895d79c5f9903bc4fae446deeca9f24205baba7e18e81c4e7ff11642eeb2",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 76
+     }
+    ],
+    "total_tokens": 76
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 383,
+   "chars_before": 383,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 4,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "81009ec2fdd373bd324e84c875ebf6621cb1eb9c99d30811a5ca7a2b82ef94dc",
+  "language": {
+   "code": "es",
+   "confidence": 0.031
+  },
+  "pages": [
+   {
+    "char_count": 29,
+    "page_number": 1,
+    "text": "Warehouse operations handbook",
+    "text_sha256": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004"
+   },
+   {
+    "char_count": 161,
+    "page_number": 2,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f"
+   },
+   {
+    "char_count": 157,
+    "page_number": 3,
+    "text": "Customers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.",
+    "text_sha256": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb"
+   },
+   {
+    "char_count": 36,
+    "page_number": 4,
+    "text": "Umlaute: größere Teams, Café, ñandú.",
+    "text_sha256": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3"
+   }
+  ],
+  "token_counts": [
+   3,
+   26,
+   28,
+   16
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 29,
+    "page_number": 1,
+    "text": "Warehouse operations handbook",
+    "text_sha256": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004"
+   },
+   {
+    "char_count": 161,
+    "page_number": 2,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f"
+   },
+   {
+    "char_count": 157,
+    "page_number": 3,
+    "text": "Customers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.",
+    "text_sha256": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb"
+   },
+   {
+    "char_count": 36,
+    "page_number": 4,
+    "text": "Umlaute: größere Teams, Café, ñandú.",
+    "text_sha256": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3"
+   }
+  ]
+ },
+ "file_sha256": "776d976f7d1b20cbe317bb1b6b3b4c11f880da9391b52c06cc86f2cc8e8ac150",
+ "file_type": "docx",
+ "name": "docx_plain.docx",
+ "size_bytes": 36868
+}

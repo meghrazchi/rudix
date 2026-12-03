@@ -1,0 +1,12 @@
+{
+ "extraction": {
+  "error": {
+   "message": "malformed docx file",
+   "type": "ValueError"
+  }
+ },
+ "file_sha256": "c85b6b5ca5a0b76ded1024ad4fbbe89b87fe8d9a3cdc4fce4ca5d63a29c3c1cd",
+ "file_type": "docx",
+ "name": "hostile_not_a_zip.docx",
+ "size_bytes": 124
+}

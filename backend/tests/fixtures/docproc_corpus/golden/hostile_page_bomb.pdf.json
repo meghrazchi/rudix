@@ -1,0 +1,224 @@
+{
+ "advanced": {
+  "document_profile": "scanned",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 1,
+  "pages": [
+   {
+    "char_count": 9,
+    "height": 14400.0,
+    "image_blocks": 0,
+    "page_number": 1,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [
+     {
+      "bbox": [
+       100.0,
+       188.2,
+       153.8,
+       203.3
+      ],
+      "block_type": "text",
+      "chars": 9,
+      "text_sha256": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715"
+     }
+    ],
+    "width": 14400.0
+   }
+  ],
+  "total_image_blocks": 0,
+  "total_table_blocks": 0,
+  "total_text_blocks": 1
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     },
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 6
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 9,
+      "chunk_hash": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 3
+     }
+    ],
+    "total_tokens": 3
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 9,
+   "chars_before": 9,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715",
+  "language": {
+   "code": null,
+   "confidence": 0.0
+  },
+  "pages": [
+   {
+    "char_count": 9,
+    "page_number": 1,
+    "text": "Huge page",
+    "text_sha256": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715"
+   }
+  ],
+  "token_counts": [
+   3
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 9,
+    "page_number": 1,
+    "text": "Huge page",
+    "text_sha256": "e05f759b4f72b1b4efcb8b75ef4dd483bead292ee16338f672bfdf9ccba10715"
+   }
+  ]
+ },
+ "file_sha256": "fecb83a1adfaa23743603ed232117db9dfbf2fa476f631580f680ffec07a943b",
+ "file_type": "pdf",
+ "name": "hostile_page_bomb.pdf",
+ "size_bytes": 825
+}

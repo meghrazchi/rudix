@@ -1,0 +1,229 @@
+{
+ "advanced": {
+  "document_profile": "scanned",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 1,
+  "pages": [
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 1,
+    "page_number": 1,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   }
+  ],
+  "total_image_blocks": 1,
+  "total_table_blocks": 0,
+  "total_text_blocks": 0
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     },
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 258
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "0721844caffdb2cbad80b12eac970d1605d1907d852ae3fb09a2bbe849ee3313",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 129
+     }
+    ],
+    "total_tokens": 129
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 508,
+   "chars_before": 508,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f",
+  "language": {
+   "code": "es",
+   "confidence": 0.024
+  },
+  "pages": [
+   {
+    "char_count": 508,
+    "page_number": 1,
+    "text": "Report es- page 1\nEl informe trimestral explica cómo el equipo de almacén redujo los errores de preparación de\npedidos con una nueva distribución de estanterías y formación diaria.\n¿Puede un cliente devolver un producto? Sí: cualquier artículo sin abrir se acepta durante\ntreinta días y el reembolso llega al mismo método de pago en cinco días.\nLas ventanas de mantenimiento se anuncian con una semana de antelación. Durante la\nventana el panel sigue disponible, pero las exportaciones esperan a que termine.",
+    "text_sha256": "f4a1748ce9351a4428519fbc0b1daa3f9fbdb532e6ecf00962fe56f2f011f40f"
+   }
+  ],
+  "token_counts": [
+   129
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 0,
+    "page_number": 1,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "file_sha256": "391698cdb7204341a72d8bef6693c06aedec55a5e637f020e583b82f5e673c1d",
+ "file_type": "pdf",
+ "name": "scan_es_1p.pdf",
+ "ocr": {
+  "avg_confidence": 1.0,
+  "candidate_pages": [
+   1
+  ],
+  "languages": "spa",
+  "pages": [
+   {
+    "char_count": 508,
+    "confidence": 1.0,
+    "page_number": 1,
+    "status": "completed",
+    "text": "Report es- page 1\nEl informe trimestral explica cómo el equipo de almacén redujo los errores de preparación de\npedidos con una nueva distribución de estanterías y formación diaria.\n¿Puede un cliente devolver un producto? Sí: cualquier artículo sin abrir se acepta durante\ntreinta días y el reembolso llega al mismo método de pago en cinco días.\nLas ventanas de mantenimiento se anuncian con una semana de antelación. Durante la\nventana el panel sigue disponible, pero las exportaciones esperan a que termine."
+   }
+  ],
+  "status": "completed"
+ },
+ "size_bytes": 43808
+}

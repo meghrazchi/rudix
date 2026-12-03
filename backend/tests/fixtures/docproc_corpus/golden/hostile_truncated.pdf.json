@@ -1,0 +1,280 @@
+{
+ "advanced": {
+  "document_profile": "mixed",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 2,
+  "pages": [
+   {
+    "char_count": 498,
+    "height": 792.0,
+    "image_blocks": 0,
+    "page_number": 1,
+    "requires_ocr": false,
+    "tables": [],
+    "text_blocks": [
+     {
+      "bbox": [
+       72.0,
+       54.9,
+       231.2,
+       76.9
+      ],
+      "block_type": "text",
+      "chars": 21,
+      "text_sha256": "8247f8cefbb43eb00941f3ebe92730ae9d62eeabc30e65bda2f50e75f00d9e84"
+     },
+     {
+      "bbox": [
+       72.0,
+       90.0,
+       535.4,
+       121.4
+      ],
+      "block_type": "text",
+      "chars": 161,
+      "text_sha256": "19410c110d980b289e8ca836e1fbe5cbb15fe29544aefb4b61d2ee9abd5d784b"
+     },
+     {
+      "bbox": [
+       72.0,
+       138.7,
+       506.1,
+       170.1
+      ],
+      "block_type": "text",
+      "chars": 157,
+      "text_sha256": "91c20c58f339eb829a99569162fbe6d4c930f1bd1fd6ea27980c0a848af6ad57"
+     },
+     {
+      "bbox": [
+       72.0,
+       187.5,
+       515.3,
+       218.8
+      ],
+      "block_type": "text",
+      "chars": 159,
+      "text_sha256": "102f6a4946d34d44323819ecaa3e14b029d87bf848d55b24efcdad49b4bf82c6"
+     }
+    ],
+    "width": 612.0
+   },
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 0,
+    "page_number": 2,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   }
+  ],
+  "total_image_blocks": 0,
+  "total_table_blocks": 0,
+  "total_text_blocks": 4
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     },
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 184
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "6fee681791894a2607759e54a0610207dd4a644c05d9b3213ae3d018f50a1277",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 501,
+      "chunk_hash": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 92
+     }
+    ],
+    "total_tokens": 92
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 501,
+   "chars_before": 501,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 2,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4",
+  "language": {
+   "code": "en",
+   "confidence": 0.9
+  },
+  "pages": [
+   {
+    "char_count": 501,
+    "page_number": 1,
+    "text": "Hostile base - page 1\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner.\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.",
+    "text_sha256": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4"
+   },
+   {
+    "char_count": 0,
+    "page_number": 2,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ],
+  "token_counts": [
+   92,
+   0
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 501,
+    "page_number": 1,
+    "text": "Hostile base - page 1\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner.\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.",
+    "text_sha256": "9776b8bf4dfa7c9f713b9da75f583db12a54fa068b76529dd217ddcd6c0abde4"
+   },
+   {
+    "char_count": 0,
+    "page_number": 2,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "file_sha256": "022f897ded18a00672c1bbc541fb1c08365c5aaaa4653bc478055bb8b2c0bbb1",
+ "file_type": "pdf",
+ "name": "hostile_truncated.pdf",
+ "size_bytes": 1489
+}

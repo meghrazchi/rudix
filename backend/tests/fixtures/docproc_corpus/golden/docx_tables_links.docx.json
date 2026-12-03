@@ -1,0 +1,306 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 517,
+      "chunk_hash": "140ac73b2473bc14f8f040e299a7d483c69682ec526e738af398445afb44b51e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 135
+     }
+    ],
+    "total_tokens": 135
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "9c078dd5621a0145280743b28d1ccb16a22d388fca2e6d91ee1e86e83b73822a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 135
+     }
+    ],
+    "total_tokens": 135
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "9c078dd5621a0145280743b28d1ccb16a22d388fca2e6d91ee1e86e83b73822a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 140
+     },
+     {
+      "chars": 527,
+      "chunk_hash": "9c078dd5621a0145280743b28d1ccb16a22d388fca2e6d91ee1e86e83b73822a",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 4,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 137
+     }
+    ],
+    "total_tokens": 277
+   },
+   "page_aware": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 29,
+      "chunk_hash": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 3
+     },
+     {
+      "chars": 161,
+      "chunk_hash": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": "page:2",
+      "token_count": 26
+     },
+     {
+      "chars": 157,
+      "chunk_hash": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": "page:3",
+      "token_count": 28
+     },
+     {
+      "chars": 76,
+      "chunk_hash": "15bad390e503b06388a448403340bc192e6ec899f8ba21ec81f6f2cadab968ba",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": "page:4",
+      "token_count": 50
+     },
+     {
+      "chars": 58,
+      "chunk_hash": "74f1729c345290c8e7eedfb05d7f0dfb926dbc38a594ce84c995a8d6e39d53ee",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 5,
+      "parent_chunk_index": null,
+      "section_path": "page:5",
+      "token_count": 12
+     },
+     {
+      "chars": 36,
+      "chunk_hash": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 6,
+      "parent_chunk_index": null,
+      "section_path": "page:6",
+      "token_count": 16
+     }
+    ],
+    "total_tokens": 135
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 517,
+      "chunk_hash": "140ac73b2473bc14f8f040e299a7d483c69682ec526e738af398445afb44b51e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 135
+     }
+    ],
+    "total_tokens": 135
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 522,
+      "chunk_hash": "c3032573dd2418bb37d315801287db79b0052ba7c3395a21ef28ced93391d2c4",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 135
+     }
+    ],
+    "total_tokens": 135
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 517,
+      "chunk_hash": "140ac73b2473bc14f8f040e299a7d483c69682ec526e738af398445afb44b51e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 135
+     }
+    ],
+    "total_tokens": 135
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "9c078dd5621a0145280743b28d1ccb16a22d388fca2e6d91ee1e86e83b73822a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 4,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 140
+     }
+    ],
+    "total_tokens": 140
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 517,
+   "chars_before": 517,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 6,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "478dd2a8a48d3fa3449e726ee0168341c16b1eb4a828125c8cdf911978f245db",
+  "language": {
+   "code": "es",
+   "confidence": 0.023
+  },
+  "pages": [
+   {
+    "char_count": 29,
+    "page_number": 1,
+    "text": "Warehouse operations handbook",
+    "text_sha256": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004"
+   },
+   {
+    "char_count": 161,
+    "page_number": 2,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f"
+   },
+   {
+    "char_count": 157,
+    "page_number": 3,
+    "text": "Customers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.",
+    "text_sha256": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb"
+   },
+   {
+    "char_count": 76,
+    "page_number": 4,
+    "text": "Item | Count | Zone\nR1C0 | R1C1 | R1C2\nR2C0 | R2C1 | R2C2\nR3C0 | R3C1 | R3C2",
+    "text_sha256": "15bad390e503b06388a448403340bc192e6ec899f8ba21ec81f6f2cadab968ba"
+   },
+   {
+    "char_count": 58,
+    "page_number": 5,
+    "text": "Read the policy at the policy page before the first shift.",
+    "text_sha256": "74f1729c345290c8e7eedfb05d7f0dfb926dbc38a594ce84c995a8d6e39d53ee"
+   },
+   {
+    "char_count": 36,
+    "page_number": 6,
+    "text": "Umlaute: größere Teams, Café, ñandú.",
+    "text_sha256": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3"
+   }
+  ],
+  "token_counts": [
+   3,
+   26,
+   28,
+   50,
+   12,
+   16
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 29,
+    "page_number": 1,
+    "text": "Warehouse operations handbook",
+    "text_sha256": "d63db09b73fa3268c8e1c024839dbf1d26312600f6ff28ef78a9619c7a4b5004"
+   },
+   {
+    "char_count": 161,
+    "page_number": 2,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "e548c578d2ba00ba065b9d8cb4953e8f80cb150abebcd98608d38e735d9c202f"
+   },
+   {
+    "char_count": 157,
+    "page_number": 3,
+    "text": "Customers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.",
+    "text_sha256": "ecc3a94d44247d79876b8c90f1d5ceb2d4d78eb071712d56b325da0eb8e6f0bb"
+   },
+   {
+    "char_count": 76,
+    "page_number": 4,
+    "text": "Item | Count | Zone\nR1C0 | R1C1 | R1C2\nR2C0 | R2C1 | R2C2\nR3C0 | R3C1 | R3C2",
+    "text_sha256": "15bad390e503b06388a448403340bc192e6ec899f8ba21ec81f6f2cadab968ba"
+   },
+   {
+    "char_count": 58,
+    "page_number": 5,
+    "text": "Read the policy at the policy page before the first shift.",
+    "text_sha256": "74f1729c345290c8e7eedfb05d7f0dfb926dbc38a594ce84c995a8d6e39d53ee"
+   },
+   {
+    "char_count": 36,
+    "page_number": 6,
+    "text": "Umlaute: größere Teams, Café, ñandú.",
+    "text_sha256": "12882c9edcdd78f97aaba001ab17cbf9e192001d39d689453fd000beafb8c0a3"
+   }
+  ]
+ },
+ "file_sha256": "3c5bb543d909012fcda9ee9dac5ef850a193e3a2db971d69aa4d0a99f66dffea",
+ "file_type": "docx",
+ "name": "docx_tables_links.docx",
+ "size_bytes": 37183
+}

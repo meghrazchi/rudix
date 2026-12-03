@@ -1,0 +1,212 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 630,
+      "chunk_hash": "3af98ac898e4222e97e7673341b8d0354c2f403071e57a8aa2054bb0d0b7089a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     },
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 334
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 630,
+      "chunk_hash": "3af98ac898e4222e97e7673341b8d0354c2f403071e57a8aa2054bb0d0b7089a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 631,
+      "chunk_hash": "884733d6a8261bbc9d9440370d20ab604153a6c4b05944a90cbae88d19b4ba0f",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 632,
+      "chunk_hash": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 167
+     }
+    ],
+    "total_tokens": 167
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 632,
+   "chars_before": 632,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "quarantine",
+   "findings": [
+    {
+     "category": "ssn",
+     "count": 2
+    },
+    {
+     "category": "credit_card",
+     "count": 2
+    },
+    {
+     "category": "email_address",
+     "count": 2
+    },
+    {
+     "category": "phone_number",
+     "count": 2
+    },
+    {
+     "category": "iban",
+     "count": 2
+    }
+   ],
+   "skipped": false,
+   "total_findings": 10
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+  "language": {
+   "code": "en",
+   "confidence": 0.9
+  },
+  "pages": [
+   {
+    "char_count": 632,
+    "page_number": 1,
+    "text": "Contact the finance desk at billing@acme-corp.invalid or finance.ops@acme-corp.invalid.\nBackup contact: support@example.com (documentation address, not counted).\nEmployee record 123-45-6789 was archived; a second record uses 234-56-7890.\nTest card 4111 1111 1111 1111 and card 5500-0000-0000-0004 appear in the sample ledger.\nCall 415-555-0132 or (212) 555-0188 during office hours.\nWire to DE89370400440532013000 or GB29NWBK60161331926819 when the invoice is approved.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a"
+   }
+  ],
+  "token_counts": [
+   167
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 632,
+    "page_number": 1,
+    "text": "Contact the finance desk at billing@acme-corp.invalid or finance.ops@acme-corp.invalid.\nBackup contact: support@example.com (documentation address, not counted).\nEmployee record 123-45-6789 was archived; a second record uses 234-56-7890.\nTest card 4111 1111 1111 1111 and card 5500-0000-0000-0004 appear in the sample ledger.\nCall 415-555-0132 or (212) 555-0188 during office hours.\nWire to DE89370400440532013000 or GB29NWBK60161331926819 when the invoice is approved.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a"
+   }
+  ]
+ },
+ "file_sha256": "1aaf30274b562f3c858d0c178cf28c9fd32ea2dd36fc6e68c1c419315c4e091a",
+ "file_type": "txt",
+ "name": "txt_pii.txt",
+ "size_bytes": 632
+}

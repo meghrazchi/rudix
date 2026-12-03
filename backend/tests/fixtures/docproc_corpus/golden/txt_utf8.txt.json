@@ -1,0 +1,191 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 646,
+      "chunk_hash": "67cc2638c0fc469576e2b35be4f0491d454590be54add33053b0bd3eaeff03da",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     },
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 224
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 646,
+      "chunk_hash": "67cc2638c0fc469576e2b35be4f0491d454590be54add33053b0bd3eaeff03da",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 649,
+      "chunk_hash": "73b7daa4eee986d865cf875d6cd3623ed915c49b53ba40c886f688c69928b604",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 113
+     }
+    ],
+    "total_tokens": 113
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 652,
+      "chunk_hash": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 112
+     }
+    ],
+    "total_tokens": 112
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 652,
+   "chars_before": 652,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+  "language": {
+   "code": "en",
+   "confidence": 0.9
+  },
+  "pages": [
+   {
+    "char_count": 652,
+    "page_number": 1,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.",
+    "text_sha256": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa"
+   }
+  ],
+  "token_counts": [
+   112
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 652,
+    "page_number": 1,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.",
+    "text_sha256": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa"
+   }
+  ]
+ },
+ "file_sha256": "954e79e5a530e7e34ff5138a79671cd00ba01ad21eab616d81b71a08dc8781aa",
+ "file_type": "txt",
+ "name": "txt_utf8.txt",
+ "size_bytes": 652
+}

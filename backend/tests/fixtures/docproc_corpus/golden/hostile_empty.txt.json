@@ -1,0 +1,12 @@
+{
+ "extraction": {
+  "error": {
+   "message": "extracted document contains no text",
+   "type": "ValueError"
+  }
+ },
+ "file_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "file_type": "txt",
+ "name": "hostile_empty.txt",
+ "size_bytes": 0
+}

@@ -1,0 +1,8 @@
+Contact the finance desk at billing@acme-corp.invalid or finance.ops@acme-corp.invalid.
+Backup contact: support@example.com (documentation address, not counted).
+Employee record 123-45-6789 was archived; a second record uses 234-56-7890.
+Test card 4111 1111 1111 1111 and card 5500-0000-0000-0004 appear in the sample ledger.
+Call 415-555-0132 or (212) 555-0188 during office hours.
+Wire to DE89370400440532013000 or GB29NWBK60161331926819 when the invoice is approved.
+
+The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.

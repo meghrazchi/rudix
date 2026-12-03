@@ -1,0 +1,229 @@
+{
+ "advanced": {
+  "document_profile": "scanned",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 1,
+  "pages": [
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 1,
+    "page_number": 1,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   }
+  ],
+  "total_image_blocks": 1,
+  "total_table_blocks": 0,
+  "total_text_blocks": 0
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     },
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 298
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "c262e3cfbc85314b0061a78f297abcb43903aeae0e58b5473b0a18d020f96cd6",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 527,
+      "chunk_hash": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 149
+     }
+    ],
+    "total_tokens": 149
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 527,
+   "chars_before": 527,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e",
+  "language": {
+   "code": "de",
+   "confidence": 0.152
+  },
+  "pages": [
+   {
+    "char_count": 527,
+    "page_number": 1,
+    "text": "Report de - page 1\nDer Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren\ndurch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die\nErstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das\nDashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
+    "text_sha256": "4a1460d1d69569a6e3244fcff981fe4d31226b4271492a7f1da25b439389456e"
+   }
+  ],
+  "token_counts": [
+   149
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 0,
+    "page_number": 1,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "file_sha256": "350bfdbefd1c7d199a71f5a8a853c07694d53a64c1d1c1ac4ee2f6c3dae3d4e9",
+ "file_type": "pdf",
+ "name": "scan_de_1p.pdf",
+ "ocr": {
+  "avg_confidence": 1.0,
+  "candidate_pages": [
+   1
+  ],
+  "languages": "deu",
+  "pages": [
+   {
+    "char_count": 527,
+    "confidence": 1.0,
+    "page_number": 1,
+    "status": "completed",
+    "text": "Report de - page 1\nDer Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren\ndurch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die\nErstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das\nDashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt."
+   }
+  ],
+  "status": "completed"
+ },
+ "size_bytes": 49649
+}

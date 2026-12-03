@@ -1,0 +1,191 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 71,
+      "chunk_hash": "6d2a0d8842c3c214e9cd8976ac1c74f33fa657a6ca88b9fe7c7397ed2bef9393",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 18
+     }
+    ],
+    "total_tokens": 18
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 18
+     }
+    ],
+    "total_tokens": 18
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 19
+     },
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 19
+     }
+    ],
+    "total_tokens": 38
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 19
+     }
+    ],
+    "total_tokens": 19
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 71,
+      "chunk_hash": "6d2a0d8842c3c214e9cd8976ac1c74f33fa657a6ca88b9fe7c7397ed2bef9393",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 18
+     }
+    ],
+    "total_tokens": 18
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 72,
+      "chunk_hash": "e74ecb1d5ed2ddbe9ecd04deb6766d89f478b063ebc679a4b28b7eab663291ba",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 18
+     }
+    ],
+    "total_tokens": 18
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 19
+     }
+    ],
+    "total_tokens": 19
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 73,
+      "chunk_hash": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 19
+     }
+    ],
+    "total_tokens": 19
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 2,
+   "chars_after": 73,
+   "chars_before": 89,
+   "invalid_characters_removed": 1,
+   "null_bytes_removed": 1,
+   "pages_modified": 1,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 5
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00",
+  "language": {
+   "code": "en",
+   "confidence": 0.893
+  },
+  "pages": [
+   {
+    "char_count": 73,
+    "page_number": 1,
+    "text": "Headerwith nullbell\n\nspaced out words tabs\nline two​ zero width\nlast line",
+    "text_sha256": "1b3dff56dbd1db2d74ed9afdf0dbbd5684145340179b12dbffea2d4506a10b00"
+   }
+  ],
+  "token_counts": [
+   19
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 89,
+    "page_number": 1,
+    "text": "Header\u0000with null\u0007bell\n\n\n\n   spaced    out   words\t\ttabs\r\nline two​ zero width\nlast   line",
+    "text_sha256": "ead44b07b0603bc25f555e0bbc53d0ed21b97b4f56b5f2c8ec44864f65067640"
+   }
+  ]
+ },
+ "file_sha256": "76b5d6d5625f0fc0594604a6226569e8c148b68b1b2ee80a3b1e6e8f074e731e",
+ "file_type": "txt",
+ "name": "txt_controls.txt",
+ "size_bytes": 93
+}

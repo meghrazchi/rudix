@@ -1,0 +1,191 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "be4f95024cfa201f07790facd0e6d9e428131a864e30970b75719cf3f15f55ea",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     },
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 300
+   },
+   "page_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 508,
+      "chunk_hash": "be4f95024cfa201f07790facd0e6d9e428131a864e30970b75719cf3f15f55ea",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 510,
+      "chunk_hash": "48c5d653ce258ac716bb2eb98b4eebd2d7b25e82cc6d0bb76f66ff5a7d709088",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 512,
+      "chunk_hash": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 150
+     }
+    ],
+    "total_tokens": 150
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 512,
+   "chars_before": 1022,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 510,
+   "pages_modified": 1,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704",
+  "language": {
+   "code": "en",
+   "confidence": 0.888
+  },
+  "pages": [
+   {
+    "char_count": 512,
+    "page_number": 1,
+    "text": "��Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gr�ndliche Einweisung am Scanner gesenkt hat.\n\nKunden k�nnen jedes unge�ffnete Produkt innerhalb von drei�ig Tagen zur�ckgeben. Die Erstattung erfolgt �ber die urspr�ngliche Zahlungsart und dauert meist f�nf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angek�ndigt. W�hrend der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
+    "text_sha256": "d1251f3f90e01800302bfcba95c58434198a4c13c65bc053e36897e8d0d42704"
+   }
+  ],
+  "token_counts": [
+   150
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 1022,
+    "page_number": 1,
+    "text": "��D\u0000e\u0000r\u0000 \u0000Q\u0000u\u0000a\u0000r\u0000t\u0000a\u0000l\u0000s\u0000b\u0000e\u0000r\u0000i\u0000c\u0000h\u0000t\u0000 \u0000b\u0000e\u0000s\u0000c\u0000h\u0000r\u0000e\u0000i\u0000b\u0000t\u0000,\u0000 \u0000w\u0000i\u0000e\u0000 \u0000d\u0000a\u0000s\u0000 \u0000L\u0000a\u0000g\u0000e\u0000r\u0000t\u0000e\u0000a\u0000m\u0000 \u0000d\u0000i\u0000e\u0000 \u0000F\u0000e\u0000h\u0000l\u0000e\u0000r\u0000q\u0000u\u0000o\u0000t\u0000e\u0000 \u0000b\u0000e\u0000i\u0000m\u0000 \u0000K\u0000o\u0000m\u0000m\u0000i\u0000s\u0000s\u0000i\u0000o\u0000n\u0000i\u0000e\u0000r\u0000e\u0000n\u0000 \u0000d\u0000u\u0000r\u0000c\u0000h\u0000 \u0000e\u0000i\u0000n\u0000 \u0000n\u0000e\u0000u\u0000e\u0000s\u0000 \u0000R\u0000e\u0000g\u0000a\u0000l\u0000s\u0000y\u0000s\u0000t\u0000e\u0000m\u0000 \u0000u\u0000n\u0000d\u0000 \u0000e\u0000i\u0000n\u0000e\u0000 \u0000g\u0000r\u0000�\u0000n\u0000d\u0000l\u0000i\u0000c\u0000h\u0000e\u0000 \u0000E\u0000i\u0000n\u0000w\u0000e\u0000i\u0000s\u0000u\u0000n\u0000g\u0000 \u0000a\u0000m\u0000 \u0000S\u0000c\u0000a\u0000n\u0000n\u0000e\u0000r\u0000 \u0000g\u0000e\u0000s\u0000e\u0000n\u0000k\u0000t\u0000 \u0000h\u0000a\u0000t\u0000.\u0000\n\u0000\n\u0000K\u0000u\u0000n\u0000d\u0000e\u0000n\u0000 \u0000k\u0000�\u0000n\u0000n\u0000e\u0000n\u0000 \u0000j\u0000e\u0000d\u0000e\u0000s\u0000 \u0000u\u0000n\u0000g\u0000e\u0000�\u0000f\u0000f\u0000n\u0000e\u0000t\u0000e\u0000 \u0000P\u0000r\u0000o\u0000d\u0000u\u0000k\u0000t\u0000 \u0000i\u0000n\u0000n\u0000e\u0000r\u0000h\u0000a\u0000l\u0000b\u0000 \u0000v\u0000o\u0000n\u0000 \u0000d\u0000r\u0000e\u0000i\u0000�\u0000i\u0000g\u0000 \u0000T\u0000a\u0000g\u0000e\u0000n\u0000 \u0000z\u0000u\u0000r\u0000�\u0000c\u0000k\u0000g\u0000e\u0000b\u0000e\u0000n\u0000.\u0000 \u0000D\u0000i\u0000e\u0000 \u0000E\u0000r\u0000s\u0000t\u0000a\u0000t\u0000t\u0000u\u0000n\u0000g\u0000 \u0000e\u0000r\u0000f\u0000o\u0000l\u0000g\u0000t\u0000 \u0000�\u0000b\u0000e\u0000r\u0000 \u0000d\u0000i\u0000e\u0000 \u0000u\u0000r\u0000s\u0000p\u0000r\u0000�\u0000n\u0000g\u0000l\u0000i\u0000c\u0000h\u0000e\u0000 \u0000Z\u0000a\u0000h\u0000l\u0000u\u0000n\u0000g\u0000s\u0000a\u0000r\u0000t\u0000 \u0000u\u0000n\u0000d\u0000 \u0000d\u0000a\u0000u\u0000e\u0000r\u0000t\u0000 \u0000m\u0000e\u0000i\u0000s\u0000t\u0000 \u0000f\u0000�\u0000n\u0000f\u0000 \u0000W\u0000e\u0000r\u0000k\u0000t\u0000a\u0000g\u0000e\u0000.\u0000\n\u0000\n\u0000W\u0000a\u0000r\u0000t\u0000u\u0000n\u0000g\u0000s\u0000f\u0000e\u0000n\u0000s\u0000t\u0000e\u0000r\u0000 \u0000w\u0000e\u0000r\u0000d\u0000e\u0000n\u0000 \u0000e\u0000i\u0000n\u0000e\u0000 \u0000W\u0000o\u0000c\u0000h\u0000e\u0000 \u0000i\u0000m\u0000 \u0000V\u0000o\u0000r\u0000a\u0000u\u0000s\u0000 \u0000a\u0000n\u0000g\u0000e\u0000k\u0000�\u0000n\u0000d\u0000i\u0000g\u0000t\u0000.\u0000 \u0000W\u0000�\u0000h\u0000r\u0000e\u0000n\u0000d\u0000 \u0000d\u0000e\u0000r\u0000 \u0000W\u0000a\u0000r\u0000t\u0000u\u0000n\u0000g\u0000 \u0000b\u0000l\u0000e\u0000i\u0000b\u0000t\u0000 \u0000d\u0000a\u0000s\u0000 \u0000D\u0000a\u0000s\u0000h\u0000b\u0000o\u0000a\u0000r\u0000d\u0000 \u0000e\u0000r\u0000r\u0000e\u0000i\u0000c\u0000h\u0000b\u0000a\u0000r\u0000,\u0000 \u0000E\u0000x\u0000p\u0000o\u0000r\u0000t\u0000e\u0000 \u0000w\u0000e\u0000r\u0000d\u0000e\u0000n\u0000 \u0000j\u0000e\u0000d\u0000o\u0000c\u0000h\u0000 \u0000b\u0000i\u0000s\u0000 \u0000z\u0000u\u0000m\u0000 \u0000E\u0000n\u0000d\u0000e\u0000 \u0000d\u0000e\u0000r\u0000 \u0000W\u0000a\u0000r\u0000t\u0000u\u0000n\u0000g\u0000 \u0000g\u0000e\u0000s\u0000a\u0000m\u0000m\u0000e\u0000l\u0000t\u0000.\u0000",
+    "text_sha256": "b266e52bceae542de4feff2694f6688a2f3e1634352072d73f6a70790e33c99a"
+   }
+  ]
+ },
+ "file_sha256": "caecf58592eb4b39b0b02950350c55404f2428d654fd01fb21e62d02d68aceed",
+ "file_type": "txt",
+ "name": "txt_utf16.txt",
+ "size_bytes": 1022
+}
