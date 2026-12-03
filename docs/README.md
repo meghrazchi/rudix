@@ -73,6 +73,7 @@ Number 33 is not used.
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) — Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) — Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
 - [roadmap/V1_2_0_ROLLOUT.md](./roadmap/V1_2_0_ROLLOUT.md) — Record of every 1.2.0 default, its gate result, and the rollout procedure (no default changed yet)
+- [roadmap/V1_3_0_ROLLOUT.md](./roadmap/V1_3_0_ROLLOUT.md) — Record of every 1.3.0 agent switch, its default, and the rollout and rollback procedure (`plan` stays the default)
 - [roadmap/V1_3_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_3_0_IMPLEMENTATION_PLAN.md) — Planned: agentic tool calling with guardrails, audit, observability, caching, and agent evaluation
 - [roadmap/V1_4_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_4_0_IMPLEMENTATION_PLAN.md) — Planned: document relationship graph in Neo4j (data model, sync, permission-safe reads, API)
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) — Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout

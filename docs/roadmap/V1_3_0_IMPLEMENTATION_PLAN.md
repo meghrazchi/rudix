@@ -244,6 +244,11 @@ R13-09 → R13-10.
   `AGENT_COMPACT_AFTER_STEPS`, `AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD`.
 - Rollout: `plan` remains default; `tool_loop` per organization behind the agents feature
   flag after the agent gates pass.
+- As implemented: the docs named here were updated by each package; R13-10 adds the rollout
+  record `V1_3_0_ROLLOUT.md` and its index entry. The settings are the five listed except
+  `AGENT_COMPACT_AFTER_STEPS`, which was replaced by `AGENT_HISTORY_KEEP_RECENT_RESULTS`
+  (R13-03). `AGENT_RUNTIME_MODE` is an environment setting, so the rollout unit is the
+  deployment; a per-organization override is a follow-up.
 
 ## 5. Exit criteria
 
