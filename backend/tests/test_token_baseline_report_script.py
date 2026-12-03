@@ -65,14 +65,16 @@ def test_aggregate_per_stage_and_question() -> None:
                 }
             },
             {"stage_costs": {"generate": _stage(1000, 100, 0.005)}},  # no calls: one
+            {"stage_costs": {"retrieve": _stage(5, 0, None, calls=0)}},  # cache hits
             {"stage_costs": {}},
             {},
         ]
     )
-    assert baseline.questions == 4
+    assert baseline.questions == 5
     assert baseline.unrecorded == 2
-    assert baseline.question_tokens == [3350.0, 1100.0]
-    assert baseline.question_calls == [4.0, 1.0]
+    assert baseline.question_tokens == [3350.0, 1100.0, 5.0]
+    assert baseline.question_calls == [4.0, 1.0, 0.0]
+    assert baseline.stages["retrieve"].calls == [0.0]
     rerank = baseline.stages["rerank"]
     assert rerank.cache_hit_rate == pytest.approx(0.4)
     assert baseline.stages["generate"].calls == [1.0, 1.0]

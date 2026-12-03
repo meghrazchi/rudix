@@ -1412,8 +1412,11 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   the run's `agent.runtime` usage event input and output tokens; the full per-step ledger is
   R13-07. Agent token and cost budgets (policy `max_total_tokens`, `max_total_cost_usd`)
   therefore include reranker calls, so a run can reach its budget earlier than before.
-- **Call counts.** A stage's `calls` counts only ledger entries matched to a traced provider
-  call; an embedding cache hit or a failed call is not a call and carries no credential source.
+- **Call counts.** A stage's `calls` sums the traced provider calls since the previous ledger
+  entry, so retries and failed attempts count (a failed call lands on the next entry). An
+  entry with no traced call, such as an embedding cache hit, adds 0 and carries no credential
+  source. The credential source is that of the most recent traced call (approximate when
+  stages run concurrently).
 - **Logs.** `query.stage_gate.plan_excluded` (organisation, user, request id, the blocked stage
   names), `query.stage_gate.feature_flag_fallback` (override map unreadable, env defaults used),
   `query.plan_key.unavailable` (plan lookup failed; label `other`), and

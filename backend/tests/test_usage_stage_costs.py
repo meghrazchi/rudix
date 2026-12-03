@@ -86,7 +86,7 @@ async def _seed_usage(db_session: AsyncSession, org_id: str) -> None:
                 metadata={
                     "plan_key": "business",
                     "stage_costs": {
-                        "retrieve": _stage(7, 0, None),
+                        "retrieve": {**_stage(7, 0, None), "calls": 0},
                         "generate": {**_stage(100, 20, 0.02), "cached_tokens": 64, "calls": 2},
                         "verifier": _stage(50, 10, 0.01),
                     },
@@ -173,6 +173,7 @@ async def test_owner_reads_totals_per_stage_and_plan(
     assert stages["verifier"]["cached_tokens"] == 0
     assert stages["verifier"]["call_count"] == 1
     assert stages["retrieve"]["cost_usd"] is None
+    assert stages["retrieve"]["call_count"] == 0  # explicit calls: 0 stays 0
     assert stages["other"]["prompt_tokens"] == 1
     assert body["stages"][0]["stage"] == "generate"  # most expensive first
     plans = {row["plan_key"]: row for row in body["plans"]}

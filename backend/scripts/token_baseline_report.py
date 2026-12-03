@@ -105,7 +105,7 @@ def aggregate(metadatas: Sequence[Mapping[str, Any]]) -> Baseline:
             stats = baseline.stages.setdefault(str(stage), StageStats())
             prompt = _number(entry.get("prompt_tokens"))
             stage_tokens = prompt + _number(entry.get("completion_tokens"))
-            stage_calls = _number(entry.get("calls")) or 1.0
+            stage_calls = _number(entry["calls"]) if "calls" in entry else 1.0
             stats.tokens.append(stage_tokens)
             stats.costs.append(_number(entry.get("cost_usd")))
             stats.calls.append(stage_calls)

@@ -79,7 +79,7 @@ def stage_costs(ledger: TokenLedger) -> dict[str, dict[str, Any]]:
             "cached_tokens": totals.cached_tokens,
             "cost_usd": float(totals.cost_usd) if totals.cost_usd is not None else None,
             "estimated": totals.estimated,
-            "calls": sum(1 for entry in by_stage[stage] if entry.provider_call),
+            "calls": sum(entry.call_count for entry in by_stage[stage]),
             "provider": _shared(entry.provider_key for entry in by_stage[stage]),
             "model": _shared(entry.model for entry in by_stage[stage]),
             "credential_source": combined_credential_source(

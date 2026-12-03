@@ -219,3 +219,28 @@ def record_traced_call(source: str) -> None:
     open_ledger = current_usage_ledger()
     assert open_ledger is not None
     open_ledger.record(source)
+
+
+def test_failed_traced_call_is_consumed_by_next_entry_not_a_later_cache_hit() -> None:
+    """R12-01: a traced call with no entry (failed) is not attributed to a cache hit."""
+    ledger = TokenLedger()
+    with llm_usage_ledger():
+        record_traced_call("organization")  # failed aux call: no entry recorded
+        record_traced_call("platform")
+        first = ledger.record("rewrite", "openai", "m", 5, 1)
+        cached = ledger.record("retrieve", "openai", "e", 0, 0)
+    assert first.call_count == 2
+    assert cached.call_count == 0
+    assert cached.credential_source is None
+    assert stage_costs(ledger)["retrieve"]["calls"] == 0
+
+
+def test_retried_generation_counts_every_traced_call() -> None:
+    """R12-01: one entry backed by two traced calls (a retry) counts two calls."""
+    ledger = TokenLedger()
+    with llm_usage_ledger():
+        record_traced_call("organization")
+        record_traced_call("organization")
+        entry = ledger.record("generate", "openai", "m", 50, 5)
+    assert entry.call_count == 2
+    assert stage_costs(ledger)["generate"]["calls"] == 2

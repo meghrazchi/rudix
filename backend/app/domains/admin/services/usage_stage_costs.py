@@ -89,7 +89,7 @@ class _StageTotals:
         self.completion_tokens += _int(entry.get("completion_tokens"))
         self.cached_tokens += _int(entry.get("cached_tokens"))
         # Runs before R12-01 carry no call count: each entry counts as one call.
-        self.calls += _int(entry.get("calls")) or 1
+        self.calls += _int(entry["calls"]) if "calls" in entry else 1
         cost = _decimal(entry.get("cost_usd"))
         if cost is not None:
             self.cost = (self.cost or Decimal("0")) + cost
