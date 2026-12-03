@@ -338,6 +338,33 @@ Implementation notes (R14-05, done):
   document.
 - Tests: neighbour selection, cap, refresh on change, organization filter on every search.
 
+Implementation notes (R14-06, done):
+
+- Code: `repositories/document_vector_repository.py` (Qdrant adapter),
+  `repositories/document_entity_overlap_repository.py` (Cypher), builders `similar.py` and
+  `shares_entity.py` in `relation_builders/`, both added to `metadata_relation_builders()`
+  (so `run_relation_sync` and a version change run them). Details and settings: docs/21.
+- Deviation, collection: one collection `document_vectors` for all organizations (not one per
+  organization); isolation is the `organization_id` payload filter (tenant-indexed) on every
+  search and delete, like the chunk collection. It is created lazily by the builder (not by
+  the startup bootstrap) and is named `document_vectors_<size>` when the vector size differs
+  from `QDRANT_VECTOR_SIZE`. `index_generation` is the active chunk generation (0 in legacy
+  mode).
+- Edge rule: top k, plus candidates within k x factor that list the document in their own
+  top k (keeps the symmetric set stable; see docs/21). Neighbours of a changed vector are
+  re-synced through the existing debounced outbox, with no cascade.
+- `SHARES_ENTITY` reads `EVIDENCE_FOR` through Cypher; the first sync of a document whose
+  entities are extracted later is corrected by the next sync (re-extraction does not queue
+  one yet; the R14-10 backfill and the repair of failed syncs cover it).
+- Repair: beat task `documents.graph_relations_repair` re-queues documents with a `failed` or
+  `partial` relation status. It does not detect silent drift (for example vectors changed by a
+  reindex that did not re-run the stage); R14-10 owns the full re-derivation.
+- Not run against a live Qdrant or Neo4j: tests use an in-memory Qdrant fake with filter and
+  cosine semantics and the Neo4j fake. Check on `make up-graph`: collection creation,
+  `query_points` by point id with a payload filter, `query_batch_points`, and the
+  `SHARES_ENTITY` Cypher (add to the R14-11 rollout pass).
+- No Postgres change, no new dependency.
+
 ### R14-07 — Fast, permission-safe reads
 
 - `backend/app/domains/graph/repositories/document_relation_queries.py`:

@@ -424,6 +424,54 @@ rejects (kept out of later scans, even if the mention disappears and returns). O
 organization-scoped, audit action `admin.graph.reference.decided`, and the source document's
 sync is queued. There is no admin page yet; the endpoints are the view's contract.
 
+### Similarity relations (1.4.0, R14-06)
+
+Two builders run in the same relation sync (after `graph_extract`, so entity evidence exists).
+
+`SIMILAR_TO` (source `similarity`, symmetric, `confidence` and property `score` = cosine
+score): the builder averages the document's chunk vectors (active chunk collection, current
+`DOCUMENT_INDEX_VERSION`, at most `GRAPH_SIMILAR_MAX_CHUNKS`, normalised) and stores one
+point per document in the Qdrant collection `GRAPH_DOCUMENT_VECTORS_COLLECTION` (default
+`document_vectors`; `_<size>` is appended when the vector size differs from
+`QDRANT_VECTOR_SIZE`, so a model change never meets a collection of another size). The
+collection is created on first use. The point id is a UUID5 of organization and document;
+the payload holds `organization_id`, `document_id`, `index_generation`, `vector_hash` and
+`chunk_count`, never text. Every search and delete carries the organization filter and
+the active `index_generation`; a hit naming another organization is dropped, and every
+neighbour is confirmed in Postgres inside the organization (not deleted or on its way
+out) before it becomes an endpoint.
+
+Neighbour rule: the best `GRAPH_SIMILAR_TOP_K` (5) with score at least
+`GRAPH_SIMILAR_MIN_SCORE` (0.8). Candidates past the top k (up to k x
+`GRAPH_SIMILAR_CANDIDATE_FACTOR`) are kept only when the document is among their own top
+k, so the symmetric edge set is the same whichever side syncs and two documents do not
+delete each other's edge. A hub document ranked below that window by a neighbour that
+itself ranks it in its top k can lose the edge until that neighbour syncs again; the
+repair task and the next change correct it.
+
+Refresh: the vector is rewritten only when its hash or generation changed. On a change the
+document's previous and new neighbours get a debounced sync (reason `similarity_changed`),
+which rebuilds their top-k lists; those syncs change no vector and queue nothing, so there
+is no cascade. A document without chunk vectors loses its point and its edges.
+
+Repair: the beat task `documents.graph_relations_repair` (every
+`GRAPH_SIMILARITY_REPAIR_INTERVAL_SECONDS`, 3600) re-queues up to
+`GRAPH_SIMILARITY_REPAIR_BATCH_SIZE` (50) indexed documents whose `graph_relations_status`
+is `failed` or `partial`, oldest first (a sync that fails when Qdrant or Neo4j is down).
+A model or generation change is handled by the document's next sync (the generation is
+part of the stored point); a full re-derivation is the R14-10 backfill.
+
+`SHARES_ENTITY` (source `metadata`, symmetric): documents whose chunks are `EVIDENCE_FOR`
+at least `GRAPH_SHARES_ENTITY_MIN_ENTITIES` (3) of the same entities, strongest first,
+capped at `GRAPH_SHARES_ENTITY_MAX_PER_DOCUMENT` (25). Properties `entity_count` and
+`top_entity_ids` (at most `GRAPH_SHARES_ENTITY_TOP_ENTITIES`, identifiers only, no names).
+The Cypher anchors every node on `$organization_id`; a failed read keeps the existing
+edges. Entities that appear in a very large number of documents are not discounted yet.
+
+`GRAPH_SIMILARITY_ENABLED=false` makes the `SIMILAR_TO` builder return nothing (existing
+edges are removed at the next sync) and touches no Qdrant. Both builders are read-only for
+users: edges are visible only through the R14-07 reads, which filter by document access.
+
 Optional utility pass: `GRAPH_REFERENCE_UTILITY_RESOLUTION=true` lets the organization's
 `utility` model (its own key when set, R11-07) pick among a mention's candidates, at most
 `GRAPH_REFERENCE_UTILITY_MAX_CALLS` (5) mentions per sync. The mention and file names are
@@ -539,10 +587,13 @@ or `deleted` has no desired relations: it removes what is left and never recreat
 node. A graph failure never blocks the delete: it is logged as stage `delete_graph` with
 the exception class only, and the consistency check (section 8) reports what is left.
 
+**Similarity vectors** — the delete also removes the document's point from the document
+vector collection (R14-06; best effort, logged as `graph.document_vector.delete_failed`).
+
 **Version change** — a new version (`create_document_version`) queues a relation sync of
 the document with every builder the relation service runs, so `VERSION_OF` is recomputed;
-text and similarity builders (R14-05, R14-06) must register with the same service so a
-version change re-derives their relations too. A re-ingest of the new content runs
+the text and similarity builders (R14-05, R14-06) run in the same service, so a version
+change re-derives their relations too. A re-ingest of the new content runs
 `graph_extract` (entity facts) and `graph_relations` again.
 
 **Connector re-sync** — when a connector updates or creates a document, `graph_extraction_status` resets to `pending` so the graph is kept in sync with the source.

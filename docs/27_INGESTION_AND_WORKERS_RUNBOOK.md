@@ -43,7 +43,7 @@ platform"). Out of scope: vector index generations (A2), agent runs (C2), connec
 | `documents.ingest.extract`, `.clean_detect`, `.dlp`, `.chunk` | `CELERY_QUEUE_DOCUMENTS_PROCESSING` (`documents.processing`) |
 | `documents.ingest.embed`, `.index`, `.finalize` | `CELERY_QUEUE_DOCUMENTS_EMBEDDING` (`documents.processing`) |
 | `documents.graph_extract` | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
-| `documents.graph_relations`, `documents.graph_relations_sync` (1.4.0) | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
+| `documents.graph_relations`, `documents.graph_relations_sync`, `documents.graph_relations_repair` (beat, 1.4.0) | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
 
 `documents.process` (and `documents.reindex`) claim the document exactly as before, choose the
 run, and dispatch the first stage that is not completed. Each stage task:
