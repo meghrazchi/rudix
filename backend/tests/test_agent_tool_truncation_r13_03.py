@@ -267,7 +267,7 @@ def test_default_registry_marks_only_navigation_tools_truncatable() -> None:
 
 def test_bare_string_id_lists_are_reported_as_omitted_ids() -> None:
     output = {"deferred_chunk_ids": [f"chunk-{i:03d}-" + "x" * 20 for i in range(40)]}
-    out = truncate_tool_output(output, 1500)
+    out = truncate_tool_output(output, 1100)
     assert out is not None
     block = out["truncation"]
     assert block["omitted_ids"][0].startswith("chunk-")
