@@ -248,8 +248,16 @@ async def test_script_reports_unavailable_storage(monkeypatch: pytest.MonkeyPatc
     assert "not available" in out[-1]
 
 
-def test_load_model_missing_module_returns_none() -> None:
-    assert _load_script().load_model() is None
+def test_load_model_missing_module_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_script()
+    monkeypatch.setattr(module, "MODEL_PATH", "app.models._missing_provider_credential")
+    assert module.load_model() is None
+
+
+def test_load_model_resolves_real_credential_model() -> None:
+    from app.models.provider_credential import OrgProviderCredential
+
+    assert _load_script().load_model() is OrgProviderCredential
 
 
 def test_load_model_returns_class(monkeypatch: pytest.MonkeyPatch) -> None:
