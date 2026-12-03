@@ -17,6 +17,7 @@ from uuid import UUID
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.ai.providers.context import CredentialSource, ProviderContext
+from app.domains.ai.providers.credential_resolver import ResolvedCredential
 from app.domains.ai.providers.errors import (
     ProviderNotConfiguredError,
     UnsupportedCapabilityError,
@@ -43,6 +44,9 @@ class RerankRoute:
     credential_source: CredentialSource = CredentialSource.platform
     credential_id: UUID | None = None
     credential_version: int | None = None
+    # The URL the call goes to; part of the score cache key, so scores from one endpoint
+    # are never reused for another with the same model name.
+    endpoint: str = ""
 
 
 def _secret(value: object | None) -> str | None:
@@ -63,7 +67,9 @@ def build_platform_provider(adapter: str, model_name: str = "") -> RerankRoute:
             timeout_seconds=settings.rerank_api_timeout_seconds,
             style="cohere",
         )
-        return RerankRoute(provider, adapter, RERANK_API_PROVIDER_KEY, model)
+        return RerankRoute(
+            provider, adapter, RERANK_API_PROVIDER_KEY, model, endpoint=str(settings.rerank_api_url)
+        )
     if adapter == "local":
         if settings.rerank_local_url is None:
             raise ProviderNotConfiguredError("no_endpoint")
@@ -75,7 +81,13 @@ def build_platform_provider(adapter: str, model_name: str = "") -> RerankRoute:
             timeout_seconds=settings.rerank_local_timeout_seconds,
             style=settings.rerank_local_api_style,
         )
-        return RerankRoute(provider, adapter, RERANK_LOCAL_PROVIDER_KEY, model)
+        return RerankRoute(
+            provider,
+            adapter,
+            RERANK_LOCAL_PROVIDER_KEY,
+            model,
+            endpoint=str(settings.rerank_local_url),
+        )
     raise UnsupportedCapabilityError("unknown rerank adapter")
 
 
@@ -112,24 +124,40 @@ async def build_rerank_route(
         credential_source=CredentialSource.organization,
         credential_id=loaded.credential_id,
         credential_version=loaded.version,
+        endpoint=url,
     )
+
+
+def _route_credential(route: RerankRoute) -> ResolvedCredential:
+    return ResolvedCredential(
+        provider=route.provider_key,
+        source=route.credential_source,
+        credential_id=route.credential_id,
+        version=route.credential_version,
+    )
+
+
+async def report_success(organization_id: UUID, route: RerankRoute) -> None:
+    """Record use of the organization key a successful call used (``last_used_at``).
+
+    The resolver throttles the write to once per hour per key and never raises.
+    """
+    if route.credential_source is not CredentialSource.organization:
+        return
+    from app.domains.ai.providers.factory import default_provider_factory
+
+    ctx = ProviderContext(organization_id=organization_id, task_type="rerank")
+    await default_provider_factory.resolver.touch_last_used(ctx, _route_credential(route))
 
 
 async def report_auth_failure(organization_id: UUID, route: RerankRoute) -> None:
     """Mark the organization key that the endpoint rejected ``invalid`` (never raises)."""
     if route.credential_source is not CredentialSource.organization:
         return
-    from app.domains.ai.providers.credential_resolver import ResolvedCredential
     from app.domains.ai.providers.factory import default_provider_factory
 
     ctx = ProviderContext(organization_id=organization_id, task_type="rerank")
-    credential = ResolvedCredential(
-        provider=route.provider_key,
-        source=route.credential_source,
-        credential_id=route.credential_id,
-        version=route.credential_version,
-    )
     try:
-        await default_provider_factory.resolver.mark_invalid(ctx, credential)
+        await default_provider_factory.resolver.mark_invalid(ctx, _route_credential(route))
     except Exception as exc:
         logger.warning("rerank.mark_invalid_failed", error_type=type(exc).__name__)

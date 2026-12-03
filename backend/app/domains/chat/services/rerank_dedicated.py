@@ -3,9 +3,12 @@
 ``score_with_dedicated_reranker`` scores candidates with the ``api`` or ``local`` adapter.
 A cross-encoder scores each (query, chunk) pair on its own, so scores are cached per
 candidate: organization scope (the organization id and its cache version are part of every
-key), namespace ``rerank_score``, key ``sha256(adapter | model | sha256(query) | chunk id |
-sha256(chunk text))``. A changed chunk has a new hash, so no explicit invalidation is needed;
-the TTL is ``RERANK_SCORE_CACHE_TTL_SECONDS``. Only missing candidates go to the provider.
+key), namespace ``rerank_score``, key ``sha256(adapter | model | sha256(endpoint) |
+sha256(query) | chunk id | sha256(chunk text))``. The endpoint keeps a switch between the
+platform URL and the organization key's own URL from reusing the other endpoint's scores. A
+changed chunk has a new hash, so no explicit invalidation is needed; the TTL is
+``RERANK_SCORE_CACHE_TTL_SECONDS``. Only missing candidates go to the provider. A successful
+call with an organization key records the key's use (``last_used_at``).
 
 Any failure returns ``scores=None`` with a safe reason (an exception class name or a fixed
 code); the caller then keeps the vector order, as for the listwise reranker. Neither the
@@ -37,6 +40,7 @@ from app.domains.ai.providers.rerank.factory import (
     RerankRoute,
     build_rerank_route,
     report_auth_failure,
+    report_success,
 )
 from app.domains.chat.services.aux_llm import AuxCallUsage
 
@@ -67,9 +71,11 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def rerank_score_key(*, adapter: str, model: str, query: str, chunk_id: str, text: str) -> str:
-    """The cache key id of one candidate's score (no text, no query)."""
-    material = f"{adapter}|{model}|{_sha256(query)}|{chunk_id}|{_sha256(text)}"
+def rerank_score_key(
+    *, adapter: str, model: str, endpoint: str, query: str, chunk_id: str, text: str
+) -> str:
+    """The cache key id of one candidate's score (no text, no query, no URL)."""
+    material = f"{adapter}|{model}|{_sha256(endpoint)}|{_sha256(query)}|{chunk_id}|{_sha256(text)}"
     return _sha256(material)
 
 
@@ -135,7 +141,12 @@ async def score_with_dedicated_reranker(
     scope = OrgScope(organization_id)
     keys = {
         key: rerank_score_key(
-            adapter=adapter, model=route.model_name, query=query, chunk_id=key, text=text
+            adapter=adapter,
+            model=route.model_name,
+            endpoint=route.endpoint,
+            query=query,
+            chunk_id=key,
+            text=text,
         )
         for key, text in candidates
     }
@@ -179,6 +190,7 @@ async def score_with_dedicated_reranker(
         reason = "timeout" if isinstance(exc, TimeoutError) else type(exc).__name__
         return _failure(reason, route, cache_hits=hits, called_provider=True)
     _trace(route, organization_id, started, tokens=response.prompt_tokens)
+    await report_success(organization_id, route)
     if len(response.scores) != len(missing):
         return _failure(
             "InvalidProviderResponseError", route, cache_hits=hits, called_provider=True

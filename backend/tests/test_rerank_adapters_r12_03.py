@@ -291,7 +291,9 @@ def test_platform_routes_for_api_and_local(monkeypatch: pytest.MonkeyPatch) -> N
     assert api.credential_source is CredentialSource.platform
     assert api.provider._api_key == SECRET  # type: ignore[attr-defined]
     assert SECRET not in repr(api)
+    assert api.endpoint == str(settings.rerank_api_url)
     local = rerank_factory.build_platform_provider("local", "custom")
+    assert local.endpoint == "http://tei:8080/rerank"
     assert (local.provider_key, local.model_name) == ("local", "custom")
     assert local.provider._style == "tei"  # type: ignore[attr-defined]
     assert local.provider._api_key is None  # type: ignore[attr-defined]
@@ -312,6 +314,7 @@ class _FakeResolver:
         self.source = source
         self.base_url = base_url
         self.marked: list[ResolvedCredential] = []
+        self.touched: list[ResolvedCredential] = []
         self.fail_mark = False
         self.credential_id = uuid4()
 
@@ -330,6 +333,10 @@ class _FakeResolver:
             secret=SecretStr("org-key-456"),
             base_url=self.base_url,
         )
+
+    async def touch_last_used(self, ctx: Any, credential: ResolvedCredential) -> None:
+        assert ctx.task_type == "rerank"
+        self.touched.append(credential)
 
     async def mark_invalid(self, ctx: Any, credential: ResolvedCredential) -> bool:
         if self.fail_mark:
@@ -366,12 +373,14 @@ async def test_route_uses_the_organization_key_and_base_url(
     assert route.credential_source is CredentialSource.organization
     assert route.credential_id == resolver.credential_id and route.credential_version == 3
     assert route.provider._url == "https://own.example.com/rerank"  # type: ignore[attr-defined]
+    assert route.endpoint == "https://own.example.com/rerank"
     assert route.provider._api_key == "org-key-456"  # type: ignore[attr-defined]
 
     # Without a base URL of its own, the key goes to the platform endpoint.
     resolver.base_url = None
     route = await rerank_factory.build_rerank_route("api", organization_id=uuid4(), model_name="m")
     assert route.provider._url == str(settings.rerank_api_url)  # type: ignore[attr-defined]
+    assert route.endpoint == str(settings.rerank_api_url)
     assert route.model_name == "m"
 
     monkeypatch.setattr(settings, "rerank_api_url", None)
@@ -418,6 +427,33 @@ async def test_auth_failure_marks_only_organization_keys_invalid(
 
     resolver.fail_mark = True
     await rerank_factory.report_auth_failure(org, org_route)  # never raises
+
+
+@pytest.mark.asyncio
+async def test_success_records_use_of_organization_keys_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure(monkeypatch)
+    resolver = _FakeResolver(CredentialSource.organization)
+    monkeypatch.setattr(provider_factory_module.default_provider_factory, "_resolver", resolver)
+    org = uuid4()
+
+    await rerank_factory.report_success(org, rerank_factory.build_platform_provider("api"))
+    assert resolver.touched == []
+
+    org_route = rerank_factory.RerankRoute(
+        provider=rerank_factory.build_platform_provider("api").provider,
+        adapter="api",
+        provider_key="rerank",
+        model_name="rr",
+        credential_source=CredentialSource.organization,
+        credential_id=resolver.credential_id,
+        credential_version=4,
+    )
+    await rerank_factory.report_success(org, org_route)
+    assert [(c.provider, c.source, c.credential_id, c.version) for c in resolver.touched] == [
+        ("rerank", CredentialSource.organization, resolver.credential_id, 4)
+    ]
 
 
 # ---------------------------------------------------------------------------
