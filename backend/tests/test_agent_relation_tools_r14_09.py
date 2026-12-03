@@ -437,7 +437,7 @@ async def test_explain_relation_rejects_invalid_arguments(
 async def test_explain_relation_hides_unreadable_and_foreign_documents(
     db_session: AsyncSession, graph: QueryFakeGraph
 ) -> None:
-    w = await _world(db_session, "a", "secret")
+    w = await _world(db_session, "a", "secret", "gone")
     other = await _world(db_session, "x")
     db_session.add(
         ResourceAccessDeny(
@@ -453,16 +453,41 @@ async def test_explain_relation_hides_unreadable_and_foreign_documents(
     )
     await db_session.commit()
     _link(graph, w, "REFERENCES", "a", "secret")
-    for target in (w.id("secret"), other.id("x")):
+    _link(graph, w, "REFERENCES", "a", "gone")
+    pairs = [(w.id("a"), target) for target in (w.id("secret"), w.id("gone"), other.id("x"))]
+    pairs += [(w.id("secret"), w.id("a")), (w.id("gone"), w.id("a"))]
+    for from_id, to_id in pairs:
         result = await _execute(
             db_session,
             w,
             "explain_relation",
-            {"from_document_id": w.id("a"), "to_document_id": target},
+            {"from_document_id": from_id, "to_document_id": to_id},
         )
         assert not result.success and result.error is not None
         assert result.error.code is ToolErrorCode.authorization_failed
         assert "secret.pdf" not in result.model_dump_json()
+        assert "gone.pdf" not in result.model_dump_json()
+
+
+async def test_explain_relation_maps_an_unreadable_end_from_the_api_to_authorization(
+    db_session: AsyncSession, graph: QueryFakeGraph, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A document that turns unreadable between the check and the path read stays hidden."""
+    from app.application.graph import document_relation_api as api_module
+
+    w = await _world(db_session, "a", "b")
+
+    async def _unreadable(*_: Any, **__: Any) -> Any:
+        raise api_module.DocumentNotReadableError
+
+    monkeypatch.setattr(api_module.DocumentRelationApiService, "path", _unreadable)
+    result = await _execute(
+        db_session,
+        w,
+        "explain_relation",
+        {"from_document_id": w.id("a"), "to_document_id": w.id("b")},
+    )
+    assert result.error is not None and result.error.code is ToolErrorCode.authorization_failed
 
 
 async def test_explain_relation_requires_graph_view(

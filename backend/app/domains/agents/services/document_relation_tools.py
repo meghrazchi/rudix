@@ -228,6 +228,9 @@ class DocumentRelationToolService:
         self._require_graph()
         async with self._session_factory() as session:
             await self._require_graph_view(session, principal, organization_id)
+            # Same hidden-status and view rules as get_related_documents, for both ends.
+            for document_id in (from_id, to_id):
+                await self._require_document(session, principal, organization_id, document_id)
             try:
                 path = await self._api.path(
                     session,
