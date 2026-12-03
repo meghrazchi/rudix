@@ -20,6 +20,7 @@ from app.core.logging import log_evaluation_event
 from app.core.metrics_workers import record_evaluation_question_in_flight
 from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
+from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_RAG
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationQuestionMetrics,
 )
@@ -54,6 +55,8 @@ class RunContext:
     resolved_profile: ResolvedTaskProfile | None = None
     # R12-11: set when the run uses the chat pipeline (``config.pipeline == "chat"``).
     pipeline_principal: EvaluationPrincipal | None = None
+    # R13-08: ``agent_task`` sets run through the agent loop (``agent_task.py``).
+    dataset_type: str = DATASET_TYPE_RAG
     cleanup_results: list[dict[str, Any]] = field(default_factory=list)
 
     @property

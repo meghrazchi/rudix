@@ -519,6 +519,7 @@ async def test_run_uses_the_chat_pipeline_with_overrides(monkeypatch: pytest.Mon
     summary = result["metrics_summary"]
     assert summary["evaluation_pipeline"] == {
         "pipeline": "chat",
+        "dataset_type": "rag",
         "cache_mode": "warm",
         "setting_overrides": {"chat_lean_prompt_enabled": True},
     }

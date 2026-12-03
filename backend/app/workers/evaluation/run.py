@@ -18,6 +18,10 @@ from app.domains.ai.profile.service import (
     get_profile_by_id,
     resolve_task_profile,
 )
+from app.domains.evaluations.schemas.agent_task import (
+    DATASET_TYPE_AGENT_TASK,
+    dataset_type_of,
+)
 from app.domains.evaluations.services.setting_overrides import (
     SettingOverridesBusyError,
     apply_setting_overrides,
@@ -25,6 +29,12 @@ from app.domains.evaluations.services.setting_overrides import (
 from app.models.document import Document
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation import facade
+from app.workers.evaluation.agent_task import (
+    AGENT_TASK_LABEL,
+    PIPELINE_AGENT,
+    evaluate_agent_tasks,
+    require_user_principal,
+)
 from app.workers.evaluation.comparison import (
     _build_best_target_by_dimension,
     apply_regression_flags,
@@ -32,6 +42,7 @@ from app.workers.evaluation.comparison import (
     model_profile_summary,
 )
 from app.workers.evaluation.config import (
+    ChunkingComparisonTarget,
     EvaluationRunConfig,
     _parse_run_config,
     _parse_uuid,
@@ -40,6 +51,9 @@ from app.workers.evaluation.config import (
 )
 from app.workers.evaluation.principal import EvaluationPrincipal, resolve_evaluation_principal
 from app.workers.evaluation.target import RunContext, evaluate_target
+
+AGENT_RUNTIME_MODE_SETTING = "agent_runtime_mode"
+AGENT_RUNTIME_TOOL_LOOP = "tool_loop"
 
 
 async def _load_prompt_template(
@@ -127,7 +141,9 @@ async def _load_context(
         owner_id = evaluation_set.organization_id
         resolved_profile = await _resolve_profile(session, run_config, owner_id)
         pipeline_principal: EvaluationPrincipal | None = None
-        if run_config.pipeline == "chat":
+        # R13-08: sets without a scope (older stand-ins included) are question-answer sets.
+        dataset_type = dataset_type_of(getattr(evaluation_set, "scope_json", None))
+        if run_config.pipeline == "chat" or dataset_type == DATASET_TYPE_AGENT_TASK:
             # R12-11: every question is authorised as this principal by the chat pipeline.
             pipeline_principal = await resolve_evaluation_principal(
                 session,
@@ -135,6 +151,9 @@ async def _load_context(
                 user_id=user_id,
                 evaluation_run_id=parsed_run_id,
             )
+        if dataset_type == DATASET_TYPE_AGENT_TASK:
+            # R13-08: agent runs are stored for a user; fail before any task runs.
+            require_user_principal(pipeline_principal)
         documents_by_id: dict[UUID, Document] = {}
         for document_id in _resolve_corpus_document_ids(
             selected_document_ids=run_config.selected_document_ids, questions=questions
@@ -161,6 +180,7 @@ async def _load_context(
         prompt_template_metadata=template_metadata,
         resolved_profile=resolved_profile,
         pipeline_principal=pipeline_principal,
+        dataset_type=dataset_type,
     )
     return ctx, documents_by_id
 
@@ -200,6 +220,21 @@ async def _persist_summary(
             ) from exc
 
 
+def _effective_overrides(ctx: RunContext) -> dict[str, Any]:
+    """The run's setting overrides; an agent-task run measures the ``tool_loop`` engine."""
+    overrides: dict[str, Any] = dict(ctx.run_config.setting_overrides)
+    if ctx.dataset_type == DATASET_TYPE_AGENT_TASK:
+        overrides[AGENT_RUNTIME_MODE_SETTING] = AGENT_RUNTIME_TOOL_LOOP
+    return overrides
+
+
+def _rag_targets(ctx: RunContext) -> list[ChunkingComparisonTarget]:
+    """The chunking targets of a question-answer set (none for an agent-task set)."""
+    if ctx.dataset_type == DATASET_TYPE_AGENT_TASK:
+        return []
+    return resolve_comparison_targets(ctx.run_config)
+
+
 async def _run_evaluation_async(
     evaluation_run_id: str,
     *,
@@ -227,8 +262,14 @@ async def _run_evaluation_async(
     primary_success_count = 0
     primary_failure_count = 0
     try:
-        with apply_setting_overrides(run_config.setting_overrides):
-            for target_index, target in enumerate(resolve_comparison_targets(run_config)):
+        with apply_setting_overrides(_effective_overrides(ctx)):
+            if ctx.dataset_type == DATASET_TYPE_AGENT_TASK:
+                outcome = await evaluate_agent_tasks(ctx)
+                primary_success_count = outcome.success_count
+                primary_failure_count = outcome.failure_count
+                target_summaries.append(outcome.summary)
+                per_target_question_scores[AGENT_TASK_LABEL] = outcome.question_scores
+            for target_index, target in enumerate(_rag_targets(ctx)):
                 outcome = await evaluate_target(ctx, target_index=target_index, target=target)
                 if target_index == 0:
                     primary_success_count = outcome.success_count
@@ -272,7 +313,10 @@ async def _run_evaluation_async(
         metrics_summary["comparison"] = comparison_payload
     # R12-11: which pipeline answered, with which caches and setting overrides.
     metrics_summary["evaluation_pipeline"] = {
-        "pipeline": run_config.pipeline,
+        "pipeline": (
+            PIPELINE_AGENT if ctx.dataset_type == DATASET_TYPE_AGENT_TASK else run_config.pipeline
+        ),
+        "dataset_type": ctx.dataset_type,
         "cache_mode": run_config.cache_mode,
         "setting_overrides": dict(run_config.setting_overrides),
     }
