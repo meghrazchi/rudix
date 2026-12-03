@@ -576,6 +576,18 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     chunk IDs that `read_chunks` would refuse. Intended: the outline needs only `view`, and
     its section titles (taken from document headings) are visible with `view` rights, as
     `list_document_chunks` previews are; chunk text itself needs `cite`.
+14. Grounded final answer (R13-04): a `tool_loop` answer is generated and verified only
+    from chunks the run's own tools returned. The final step reloads their text by ID joined
+    on the caller's organization, from active index versions of indexed documents the
+    principal may `cite` (a chunk that is foreign, gone, or no longer citable is dropped,
+    fails closed), keeps it inside the untrusted-context boundary of the chat answer prompt,
+    and validates every citation against that set: an answer citing a fake or foreign chunk
+    ID, or citing none, becomes a not-found answer, so the model's own text (memory) is never
+    the answer. The grounded-answer verifier and the AI response policy post-check run as in
+    chat. Evidence keeps chunk IDs and scores only; the `agent.tool_loop.final_answer` log
+    carries counts and a reason code, never answer or chunk text; a failed final generation
+    returns `final_answer_failed` with no provider details. Tests:
+    `tests/test_agent_tool_loop_grounding_r13_04.py` (marker `isolation`).
 
 If user selects documents, add:
 

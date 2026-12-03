@@ -538,14 +538,55 @@ One iteration:
 4. Valid calls run one after another through `AgentToolExecutor` (they share the run's
    session), each as one `agent_steps` row; results return to the model as `tool` messages.
 
-The run ends when the model replies without a tool call. The answer is the output of the last
-grounded tool (`answer_from_context`, `summarize_document`, `compare_documents`) with its
-citations and confidence; without one the outcome is not-found. The model's own final text is
-not shown, so the loop never answers from model memory (R13-04 adds the final grounded
-generation). When a budget stops a run that has a grounded output, the run completes with it
-and `outcome.budget_reached` names the budget (`steps`, `tool_calls`, `runtime`, `tokens`,
-`cost`); otherwise it fails with `budget_exceeded` and `details.budget`. A provider error fails
-the run with `provider_error` and only the error type.
+The run ends when the model replies without a tool call. The model's own final text is never
+the answer; the final answer is built as described below (R13-04). When a budget stops a run
+that has a grounded output, the run completes with its last grounded answer (verified, never
+generated again) and `outcome.budget_reached` names the budget (`steps`, `tool_calls`,
+`runtime`, `tokens`, `cost`); otherwise it fails with `budget_exceeded` and `details.budget`.
+A provider error fails the run with `provider_error` and only the error type.
+
+Grounding and final answer (R13-04). The answer goes through the same grounded generation and
+verification as chat, fed only with the chunks the run retrieved:
+
+- Evidence (`tool_loop_evidence.py`): the chunk IDs cited by the grounded tools
+  (`answer_from_context`, `summarize_document`, `compare_documents`, with their retrieval
+  scores) and the chunk IDs `read_chunks` returned, in the order the run found them. Only
+  IDs and scores are kept; a resumed run rebuilds them from its completed steps' outputs.
+- Chunk text is reloaded by ID (`tool_loop_answer.py`) under the run's organization, from
+  active index versions of indexed documents the principal may `cite`; a chunk that is
+  missing, in another organization, or no longer citable is dropped (fails closed), so no
+  other organization's text can reach the prompt.
+- One grounded tool answer and nothing else: that answer is not generated again; its
+  citations are validated against the reloaded chunks, then it is scored, verified, and
+  post-checked. A budget stop takes the last grounded answer the same way. A tool answer
+  whose model citations were all invalid (the tool then cites every chunk,
+  `debug.citation_fallback_used`) is never kept as a final answer.
+- More evidence (several grounded answers, or `read_chunks` passages): one new generation on
+  the `agentic` profile answers the run's question from at most
+  `AGENT_FINAL_ANSWER_MAX_CHUNKS` (default 12) evidence chunks.
+- The shared path (`app/domains/chat/services/grounded_generation.py`, rules in
+  `grounded_rules.py`, also used by the chat Generate and Verify stages): the answer prompt
+  layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
+  citation references, R12-06 repair on the repair profile; citation validation; confidence;
+  the grounded-answer verifier (unsupported claims removed, strict mode refuses weak or
+  conflicting support); the AI response policy post-check and disclaimer.
+- An answer without a valid model citation (a fake or foreign chunk ID) becomes a not-found
+  answer, so the loop never answers from model memory. No evidence is a not-found answer;
+  a not-found tool answer stays not-found.
+- Verification follows `FEATURE_ENABLE_GROUNDED_ANSWER_VERIFICATION` and the organization's
+  AI response policy (which can force it on and set its mode); the RAG profile and plan stage
+  gates of chat are not applied to agent runs, and freshness (stale sources) is not
+  evaluated (the post-check sees no stale sources).
+- The outcome keeps its shape; the stored output adds `grounding` (`source`: `tool_answer`
+  or `final_generation`, a not-found `reason`, `invalid_citation_count`,
+  `verification_failed`, `policy_blocked`). The final generation's and verifier's tokens and
+  cost are added to the run totals. A failed final generation fails the run with
+  `final_answer_failed` and no details (the error class goes to the
+  `agent.tool_loop.final_answer_failed` log only); `agent.tool_loop.final_answer` logs the
+  source, counts, and reason, never text.
+- The grounded tools themselves (also in `plan` runs and through MCP) now generate through
+  the same path, so prompt layout, caching, and repair apply to them too; verification and
+  the policy post-check run on the `tool_loop` final answer only.
 
 Budgets. `tool_loop` runs get default caps `AGENT_RUN_MAX_TOTAL_TOKENS` (200000) and
 `AGENT_RUN_MAX_COST_USD` (1.00); a request may set lower ones. `plan` runs keep no token or
@@ -556,8 +597,8 @@ calls run.
 
 Worker resume. The conversation is never stored (it holds document text). A worker that
 resumes a `tool_loop` run marks steps left `running`/`waiting_approval` as failed
-(`interrupted`), restores counters and the last grounded output from the completed steps,
-takes usage as the larger of the run's stored running totals and the completed steps'
+(`interrupted`), restores counters, the last grounded output, and the evidence chunk IDs from
+the completed steps, takes usage as the larger of the run's stored running totals and the completed steps'
 metrics (so a model call whose step was interrupted still counts against the caps), and starts a new conversation after the highest sequence; loop tools are read-only, so
 a repeated call is safe.
 

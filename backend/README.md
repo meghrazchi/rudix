@@ -333,6 +333,10 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
     with a `truncation` block (`omitted_items`, `omitted_ids`, `continuation`) instead of
     failing; redaction runs first. `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) keeps the newest
     tool results of a `tool_loop` run in full and compacts older ones, keeping their IDs.
+  - `AGENT_FINAL_ANSWER_MAX_CHUNKS` (12): the final answer of a `tool_loop` run goes through
+    the chat grounded generation and verification (`grounded_generation.py`) over the chunks
+    the run retrieved only; one grounded tool answer is verified without a new generation,
+    and an answer without a valid chunk citation is not-found.
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:

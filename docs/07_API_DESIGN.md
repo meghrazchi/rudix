@@ -2995,6 +2995,15 @@ runtime budget left), `validation_failed` or `tool_unavailable` after too many i
 calls (an organization argument that is not an organization ID counts as invalid), and
 `authorization_failed` when the model named another organization's ID in a tool argument. `plan` (the default) keeps the 1.2.0 behaviour.
 
+Final answer (1.3.0, R13-04): a `tool_loop` run's `outcome` (same shape) comes from the chat
+grounded generation and verification over the chunks the run retrieved: `answer`,
+`citations` (validated against those chunks), and `confidence` are recomputed, and an answer
+without a valid chunk citation is returned as not-found (`not_found: true`, no citations).
+An AI response policy that blocks the answer returns its refusal message as a not-found
+answer. A run can also fail with `final_answer_failed` (empty `details`) when the final
+generation fails. Grounded tool outputs (also through MCP) add
+`debug.citation_fallback_used`.
+
 Tool set (1.3.0, R13-02): a `tool_loop` run offers 3 to 6 tools chosen before the run; its
 planning step (`sequence` 0 in the run's steps) adds `question_class` (`lookup`, `research`,
 `summarize`, `compare`) and `excluded_tools` (tool name to reason code) to the tool names,

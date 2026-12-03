@@ -124,6 +124,19 @@ R13-09 → R13-10.
 - Shared code path with the chat pipeline's Generate and Verify stages, so prompt layout,
   repair (R12-06), and caching apply.
 - Tests: fake chunk IDs rejected, unsupported claims removed, not-found preserved.
+- As implemented: the shared code is a domain service (`grounded_generation.py`) plus pure
+  rules (`grounded_rules.py`: answer normalization, verifier verdict, policy post-check,
+  verification controls) that the chat Generate and Verify stages also call; the chat stages
+  keep their streaming, tree search, critic and refiner, and trust metadata, which the agent
+  path does not use. Evidence is the chunk IDs from grounded tool citations and
+  `read_chunks`, reloaded by ID under the organization and the `cite` policy. One grounded
+  tool answer (or the last one after a budget stop) is verified without a new generation;
+  more evidence gets one generation over at most `AGENT_FINAL_ANSWER_MAX_CHUNKS` (12)
+  chunks. Agent verification follows the environment flag and the organization's AI response
+  policy only (no RAG profile or plan stage gate, no freshness data). The grounded tools
+  (also in `plan` runs and MCP) now generate through the shared path, so layout, caching,
+  and repair apply to them; their verification and post-check stay on the loop's final
+  answer. New run error `final_answer_failed`.
 
 ### R13-05 — Guardrails and policy on every step
 
