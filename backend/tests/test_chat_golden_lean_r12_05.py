@@ -8,9 +8,9 @@ the cited chunk. The response shape is that of the legacy goldens.
 from __future__ import annotations
 
 import json
-import re
 
 import pytest
+from chat_golden_providers import cite_first_chunk, lean_blocks
 from chat_golden_support import (
     GoldenWorld,
     SeedDoc,
@@ -33,21 +33,7 @@ from test_chat_query_api import chat_query_client  # noqa: F401  (pytest fixture
 from app.core.config import settings
 from app.models.enums import OrganizationRole
 
-pytestmark = [pytest.mark.asyncio]
-
 MEMBER = OrganizationRole.member
-_HEADER_RE = re.compile(r"^\[(c\d+)\] ")
-
-
-def lean_blocks(prompt: str) -> list[tuple[str, str]]:
-    """``(reference, first text line)`` of each lean context block."""
-    lines = prompt.splitlines()
-    blocks: list[tuple[str, str]] = []
-    for index, line in enumerate(lines[:-1]):
-        match = _HEADER_RE.match(line)
-        if match:
-            blocks.append((match.group(1), lines[index + 1].strip()))
-    return blocks
 
 
 def _cite_first_reference(prompt: str) -> str:
@@ -91,6 +77,14 @@ async def _tree_search(db: AsyncSession, mp: pytest.MonkeyPatch, world: GoldenWo
     world.payload["question"] = HIGH_RISK_QUESTION
 
 
+async def _cache_layout(db: AsyncSession, mp: pytest.MonkeyPatch, world: GoldenWorld) -> None:
+    """Lean prompt in the cache-friendly layout (R12-04): static lean rules as the system
+    message, the request's part in the user message."""
+    _lean(mp)
+    mp.setattr(settings, "prompt_cache_layout_enabled", True)
+    await seed_documents(db, world, [SeedDoc("a", TEXT_A, 0.92), SeedDoc("b", TEXT_B, 0.88)])
+
+
 SCENARIOS: dict[str, ScenarioSpec] = {
     "lean_grounded": (_grounded, MEMBER, {"answer": _cite_first_reference}, frozenset()),
     "lean_unknown_reference": (
@@ -99,6 +93,7 @@ SCENARIOS: dict[str, ScenarioSpec] = {
         {"answer": _cite_unknown_reference},
         frozenset(),
     ),
+    "lean_cache_layout": (_cache_layout, MEMBER, {"answer": _cite_first_reference}, frozenset()),
     "lean_tree_search": (
         _tree_search,
         MEMBER,
@@ -112,8 +107,12 @@ def test_lean_blocks_parses_headers() -> None:
     prompt = "[c1] a.pdf p.2\nFirst.\nmore\n[c2] b.pdf\nSecond.\n[c3] trailing"
     assert lean_blocks(prompt) == [("c1", "First."), ("c2", "Second.")]
     assert json.loads(_cite_first_reference("no blocks"))["not_found"] is True
+    assert json.loads(cite_first_chunk("no blocks"))["not_found"] is True
+    lean = json.loads(cite_first_chunk(prompt))
+    assert lean["answer"] == "First." and lean["citations"] == [{"chunk_id": "c1"}]
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize("transport", RUNS)
 @pytest.mark.parametrize("scenario", list(SCENARIOS))
 async def test_chat_golden_lean_transcript(
