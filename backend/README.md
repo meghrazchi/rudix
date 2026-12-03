@@ -346,7 +346,7 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_TOOL_CACHE_ENABLED` (true) and `AGENT_TOOL_CACHE_TTL_SECONDS` (60): the redacted
     output of the read-only tools `search_documents` and `get_document_outline` is cached
     across runs (namespace `agent_tool`, organization scope, key with the principal's
-    permission fingerprint, user, roles, and index generation); the executor still checks
+    list/view permission fingerprint over all non-deleted documents, user, roles, and index generation); the executor still checks
     roles, organization, policy, and budgets and records the call on a hit. Side-effect tools
     are never cached (R13-06).
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.

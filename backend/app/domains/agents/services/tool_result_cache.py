@@ -12,17 +12,19 @@ scope of ``app.core.cache``, so it carries the organization id and its cache ver
 
 - the tool name and its normalized arguments (``None`` dropped, strings stripped, keys
   sorted);
-- the principal's permission fingerprint (R12-08, ``compute_permission_fingerprint``): the
-  documents the principal may read and cite and their change markers, computed on every
-  call, so a grant, deny, role change, new or changed document gives another key at once;
+- the principal's permission fingerprint (R12-08, ``compute_permission_fingerprint``), taken
+  with the checks these tools make (``Action.list`` and ``Action.view``, documents of every
+  status but deleted): the documents the principal may list and view and their change
+  markers (status included). It is computed on every call (one org-wide document query and
+  two policy-engine batch filters, more than a miss saves), so a grant, deny, role-permission
+  change, new or changed document gives another key at once;
 - the principal's user id, roles, and API key permissions (listing visibility is per user);
 - the index generation: ``DOCUMENT_INDEX_VERSION`` and the active index versions.
 
 Never cached: side-effect tools (``ToolSpec`` refuses ``cacheable_output`` on them and the
 lookup checks again), runs without a database session, a scope with more documents than
 ``CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`` (no fingerprint), and results of failed calls.
-The entry lives ``AGENT_TOOL_CACHE_TTL_SECONDS`` (short: listings also show documents that
-are not indexed yet, which the fingerprint does not cover). Every failure is a miss. The
+The entry lives ``AGENT_TOOL_CACHE_TTL_SECONDS`` (short, as a bound on any staleness). Every failure is a miss. The
 metric is ``rudix_chat_result_cache_total{cache="agent_tool"}``.
 """
 
@@ -181,7 +183,11 @@ async def _lookup(
     session: AsyncSession, *, call: ToolCall, principal: AuthenticatedPrincipal
 ) -> ToolCacheSlot:
     # Imported here: the application layer imports the agent services.
-    from app.application.chat.permission_fingerprint import compute_permission_fingerprint
+    from app.application.chat.permission_fingerprint import (
+        LISTING_ACTIONS,
+        NOT_DELETED,
+        compute_permission_fingerprint,
+    )
 
     # Both identifiers were checked against the principal before the lookup.
     organization_id = UUID(str(principal.organization_id))
@@ -193,6 +199,9 @@ async def _lookup(
         user_roles=list(principal.roles or []),
         document_ids=None,
         max_documents=settings.chat_answer_cache_max_scope_documents,
+        # The tools list and open documents of any status, so the key follows those checks.
+        actions=LISTING_ACTIONS,
+        statuses=NOT_DELETED,
     )
     if fingerprint is None:
         record_chat_result_cache(_METRIC, "skipped")

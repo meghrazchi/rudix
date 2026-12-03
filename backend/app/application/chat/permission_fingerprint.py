@@ -36,6 +36,13 @@ from app.models.document import Document
 from app.models.enums import DocumentStatus
 
 _BYPASS_ROLES = frozenset({"owner", "admin"})
+# What a chat run checks (the default) and what the agent listing tools check (R13-06).
+CHAT_ACTIONS: tuple[Action, Action] = (Action.chat, Action.cite)
+LISTING_ACTIONS: tuple[Action, Action] = (Action.list, Action.view)
+INDEXED_ONLY: tuple[str, ...] = (DocumentStatus.indexed.value,)
+NOT_DELETED: tuple[str, ...] = tuple(
+    status.value for status in DocumentStatus if status is not DocumentStatus.deleted
+)
 _authorization_service = AuthorizationService()
 
 
@@ -47,6 +54,7 @@ class _DocumentRow:
     uploaded_by_user_id: UUID | None
     connector_external_item_id: UUID | None
     updated_at: datetime
+    status: str
     # Besides ``updated_at`` (which can repeat within one clock tick): the fields that change
     # what the document contributes to an answer.
     trust_status: str | None
@@ -56,7 +64,7 @@ class _DocumentRow:
     @property
     def marker(self) -> str:
         return (
-            f"{self.updated_at.isoformat()}:{self.trust_status}:"
+            f"{self.updated_at.isoformat()}:{self.status}:{self.trust_status}:"
             f"{self.current_version_id}:{self.chunk_count}"
         )
 
@@ -70,6 +78,7 @@ async def _load_rows(
     *,
     organization_id: UUID,
     document_ids: Sequence[UUID] | None,
+    statuses: Sequence[str],
     limit: int,
 ) -> list[_DocumentRow]:
     statement = select(
@@ -77,12 +86,13 @@ async def _load_rows(
         Document.uploaded_by_user_id,
         Document.connector_external_item_id,
         Document.updated_at,
+        Document.status,
         Document.trust_status,
         Document.current_version_id,
         Document.chunk_count,
     ).where(
         Document.organization_id == organization_id,
-        Document.status == DocumentStatus.indexed.value,
+        Document.status.in_(list(statuses)),
     )
     if document_ids is not None:
         statement = statement.where(Document.id.in_(list(document_ids)))
@@ -98,8 +108,9 @@ async def _allowed_ids(
     user_id: UUID,
     user_roles: Sequence[str],
     rows: list[_DocumentRow],
+    actions: tuple[Action, Action],
 ) -> tuple[set[str], set[str]]:
-    """``(readable, citable)`` document ids under the policy engine."""
+    """``(first, second)`` action's allowed document ids under the policy engine."""
     collection_ids = await get_subject_accessible_collection_ids(
         db_session,
         organization_id=organization_id,
@@ -113,10 +124,10 @@ async def _allowed_ids(
         subject_accessible_collection_ids=collection_ids,
     )
     readable = await _authorization_service.filter_accessible_resources(
-        principal, Action.chat, contexts, db_session
+        principal, actions[0], contexts, db_session
     )
     citable = await _authorization_service.filter_accessible_resources(
-        principal, Action.cite, contexts, db_session
+        principal, actions[1], contexts, db_session
     )
     return (
         {ctx.resource_id for ctx in readable if ctx.resource_id is not None},
@@ -133,15 +144,19 @@ async def compute_permission_fingerprint(
     user_roles: Sequence[str],
     document_ids: Sequence[UUID] | None,
     max_documents: int,
+    actions: tuple[Action, Action] = CHAT_ACTIONS,
+    statuses: Sequence[str] = INDEXED_ONLY,
 ) -> str | None:
-    """The fingerprint of the readable and citable documents in scope, or ``None`` when the
-    scope holds more than ``max_documents`` indexed documents."""
+    """The fingerprint of the documents in scope the principal passes ``actions`` for
+    (chat and cite by default), or ``None`` when the scope holds more than ``max_documents``
+    documents of the given ``statuses`` (indexed only by default)."""
     if document_ids is not None and not document_ids:
         return _digest("empty")
     rows = await _load_rows(
         db_session,
         organization_id=organization_id,
         document_ids=document_ids,
+        statuses=statuses,
         limit=max_documents + 1,
     )
     if len(rows) > max_documents:
@@ -158,6 +173,7 @@ async def compute_permission_fingerprint(
             user_id=user_id,
             user_roles=user_roles,
             rows=rows,
+            actions=actions,
         )
     parts = [
         f"{row.id}:{row.marker}:{int(str(row.id) in readable)}{int(str(row.id) in citable)}"
