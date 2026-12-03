@@ -269,3 +269,34 @@ async def test_cache_mode_controls_the_result_cache_bypass(
 
 async def test_no_quota_hook_is_a_no_op() -> None:
     assert await evaluation_transport._no_quota(object(), organization_id=uuid4()) is None
+
+
+async def test_cancelled_question_usage_is_booked_on_the_evaluation_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, Any] = {}
+
+    async def _fake_run(self: ChatPipeline, *args: Any) -> str:
+        seen["target"] = self._cancelled_usage
+        return "ctx"
+
+    monkeypatch.setattr(ChatPipeline, "run", _fake_run)
+    run_id = uuid4()
+    # A service-account run: the synthetic principal's user id is the run id.
+    principal = AuthenticatedPrincipal(
+        user_id=str(run_id), organization_id=str(uuid4()), auth_provider="evaluation"
+    )
+
+    await run_evaluation_query(
+        principal=principal,
+        payload=ChatQueryRequest(question="q"),
+        evaluation_run_id=run_id,
+        usage_user_id=None,
+        request_id=None,
+    )
+
+    target = seen["target"]
+    assert target.event_type == EVALUATION_USAGE_EVENT
+    assert target.task_type == "evaluation"
+    assert target.user_id is None  # never the run id, which is no users row
+    assert target.extra_metadata == {"usage_tag": "evaluation", "evaluation_run_id": str(run_id)}

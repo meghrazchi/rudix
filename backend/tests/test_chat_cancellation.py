@@ -275,3 +275,25 @@ async def test_a_second_cancellation_lets_the_shielded_write_finish() -> None:
     assert await task is False
     await asyncio.sleep(0.1)
     assert len(ctx.rows) == 1
+
+
+async def test_a_transport_target_books_the_cancelled_usage_elsewhere() -> None:
+    ctx = _fake_ctx()
+    ctx.ledger.record("retrieve", None, "embed", 7, 0)
+    target = partial_usage.CancelledUsageTarget(
+        event_type="evaluation.chat_completion",
+        task_type="evaluation",
+        user_id=None,
+        extra_metadata={"evaluation_run_id": "run-1"},
+    )
+
+    written = await partial_usage.record_cancelled_usage(  # type: ignore[arg-type]
+        ctx, target=target
+    )
+
+    assert written is True
+    (row,) = ctx.rows
+    assert row["event_type"] == "evaluation.chat_completion"
+    assert row["task_type"] == "evaluation" and row["user_id"] is None
+    assert row["metadata"]["evaluation_run_id"] == "run-1"
+    assert row["metadata"]["cancelled"] is True

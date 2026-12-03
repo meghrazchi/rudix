@@ -21,7 +21,10 @@ from uuid import uuid4
 from app.application.chat.pipeline.context import ChatContext, RequestState, RunIds
 from app.application.chat.pipeline.deps import ChatPipelineDeps
 from app.application.chat.pipeline.events import ActivityStepEmitter, Emitter
-from app.application.chat.pipeline.partial_usage import record_cancelled_usage
+from app.application.chat.pipeline.partial_usage import (
+    CancelledUsageTarget,
+    record_cancelled_usage,
+)
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage, StageRunner
 from app.application.chat.pipeline.sessions import ChatSessionScope
@@ -85,8 +88,11 @@ class ChatPipeline:
         *,
         stages: Sequence[Stage] | None = None,
         runner: StageRunner | None = None,
+        cancelled_usage: CancelledUsageTarget | None = None,
     ) -> None:
         self._deps = deps
+        # ``None``: a cancelled run's usage is booked as chat usage (R05-03).
+        self._cancelled_usage = cancelled_usage
         self._runner = runner or StageRunner(
             stages if stages is not None else default_stages(),
             after_stage=_end_read_phase,
@@ -137,7 +143,7 @@ class ChatPipeline:
                 return await self._runner.run(ctx)
             except asyncio.CancelledError:
                 # R05-03: chat.cancel or a client disconnect; record what was spent.
-                await record_cancelled_usage(ctx)
+                await record_cancelled_usage(ctx, target=self._cancelled_usage)
                 raise
             finally:
                 await scope.close()

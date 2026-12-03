@@ -12,7 +12,9 @@ experience them. Differences from a chat transport:
   writes one usage event tagged ``evaluation`` and nothing else;
 - the result caches are bypassed by default (``cache_mode="cold"``); ``"warm"`` leaves them
   on, to measure hit rates; a run with setting overrides reads the caches but never stores
-  an answer (``store_answer=False``).
+  an answer (``store_answer=False``);
+- a cancelled question books its partial usage as ``evaluation.chat_completion`` for the
+  run's usage user and run id, never as chat usage.
 
 Authorisation is not relaxed: the principal's document access, source scope, AI policy,
 plan stage limits, and organisation scoping apply exactly as on ``POST /chat``. Refusals
@@ -29,11 +31,16 @@ from uuid import UUID
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.deps import ChatPipelineDeps, SessionFactory, default_deps
 from app.application.chat.pipeline.events import CollectingEmitter
+from app.application.chat.pipeline.partial_usage import CancelledUsageTarget
 from app.application.chat.pipeline.pipeline import ChatPipeline, default_stages
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage
 from app.application.chat.pipeline.sessions import ShortSessionScope
-from app.application.chat.pipeline.stages.evaluation_persist import EvaluationPersistStage
+from app.application.chat.pipeline.stages.evaluation_persist import (
+    EVALUATION_USAGE_EVENT,
+    EVALUATION_USAGE_TAG,
+    EvaluationPersistStage,
+)
 from app.application.chat.pipeline.stages.persist import PersistStage
 from app.auth.models import AuthenticatedPrincipal
 from app.core.result_cache_bypass import bypass_result_caches
@@ -60,6 +67,21 @@ def evaluation_stages(
     return [persist if isinstance(stage, PersistStage) else stage for stage in default_stages()]
 
 
+def evaluation_cancelled_usage(
+    *, evaluation_run_id: UUID, usage_user_id: UUID | None
+) -> CancelledUsageTarget:
+    """Book a cancelled question's spend on the evaluation run, not as chat usage."""
+    return CancelledUsageTarget(
+        event_type=EVALUATION_USAGE_EVENT,
+        task_type="evaluation",
+        user_id=usage_user_id,
+        extra_metadata={
+            "usage_tag": EVALUATION_USAGE_TAG,
+            "evaluation_run_id": str(evaluation_run_id),
+        },
+    )
+
+
 async def run_evaluation_query(
     *,
     principal: AuthenticatedPrincipal,
@@ -80,6 +102,9 @@ async def run_evaluation_query(
             evaluation_run_id=evaluation_run_id,
             usage_user_id=usage_user_id,
             store_answer=store_answer,
+        ),
+        cancelled_usage=evaluation_cancelled_usage(
+            evaluation_run_id=evaluation_run_id, usage_user_id=usage_user_id
         ),
     )
     scope = ShortSessionScope(

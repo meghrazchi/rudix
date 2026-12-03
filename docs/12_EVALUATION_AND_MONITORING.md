@@ -1092,7 +1092,9 @@ stage-cost chart (R12-01), which reads `chat.completion` rows, never counts it. 
 "Evaluation Runs" counters of the usage dashboard and the billing usage summary count
 distinct `metadata.evaluation_run_id` values of these events (one run of 20 questions is one
 run; every question's tokens and cost stay in the totals); any other `evaluation.*` event
-counts as one run. Document
+counts as one run. A question cancelled mid-run books its partial spend the same way
+(`evaluation.chat_completion`, the run id, the run's usage user, `metadata.cancelled = true`),
+never as `chat.completion.cancelled` chat usage. Document
 access, source scope, AI policy, plan stage limits, and organisation scoping apply
 unchanged.
 

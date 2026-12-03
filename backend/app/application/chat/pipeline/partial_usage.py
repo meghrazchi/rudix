@@ -10,10 +10,18 @@ No chat message is written and the questions quota is not incremented.
 The row is written in its own short write session under ``asyncio.shield`` with a timeout,
 so a second cancellation cannot interrupt the insert halfway and a slow database cannot
 hold the cancelled task.
+
+A transport that books its usage elsewhere passes a ``CancelledUsageTarget``: the evaluation
+transport (R12-11) writes the row as ``evaluation.chat_completion`` with ``task_type
+"evaluation"``, its own usage user (``None`` for a service-account run, whose synthetic
+principal has no users row), and the run id, so cancelled evaluation spend is never booked
+as chat usage.
 """
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import Any
+from uuid import UUID
 
 from app.application.chat.pipeline.context import ChatContext
 from app.core.logging import log_query_event
@@ -23,6 +31,16 @@ CANCELLED_EVENT_TYPE = "chat.completion.cancelled"
 PARTIAL_USAGE_TIMEOUT_SECONDS = 5.0
 # Ledger stages that record the answer-generation call itself.
 _GENERATION_STAGES = frozenset({"generate", "direct_answers"})
+
+
+@dataclass(frozen=True)
+class CancelledUsageTarget:
+    """Where a transport books the usage of a cancelled run (default: chat)."""
+
+    event_type: str
+    task_type: str
+    user_id: UUID | None
+    extra_metadata: dict[str, Any] = field(default_factory=dict)
 
 
 def record_generation_attempts(ctx: ChatContext) -> None:
@@ -88,8 +106,15 @@ def _metadata(ctx: ChatContext) -> dict[str, Any]:
     }
 
 
-async def _write_usage_row(ctx: ChatContext) -> None:
+def _chat_target(ctx: ChatContext) -> CancelledUsageTarget:
+    return CancelledUsageTarget(
+        event_type=CANCELLED_EVENT_TYPE, task_type="chat", user_id=ctx.request.user_id
+    )
+
+
+async def _write_usage_row(ctx: ChatContext, target: CancelledUsageTarget | None = None) -> None:
     req = ctx.request
+    target = target or _chat_target(ctx)
     totals = ctx.ledger.totals()
     generation = [e for e in ctx.ledger.entries if e.stage in _GENERATION_STAGES]
     last = generation[-1] if generation else None
@@ -97,22 +122,25 @@ async def _write_usage_row(ctx: ChatContext) -> None:
         await ctx.deps.usage_repository.create_usage_event(
             db_session,
             organization_id=req.organization_id,
-            user_id=req.user_id,
-            event_type=CANCELLED_EVENT_TYPE,
+            user_id=target.user_id,
+            event_type=target.event_type,
             model_name=last.model if last is not None else None,
             input_tokens=totals.prompt_tokens,
             output_tokens=totals.completion_tokens,
             cost_usd=totals.cost_usd,
             provider_key=last.provider_key if last is not None else None,
-            task_type="chat",
+            task_type=target.task_type,
             request_id=req.request_id,
-            metadata=_metadata(ctx),
+            metadata={**_metadata(ctx), **target.extra_metadata},
         )
         await db_session.commit()
 
 
 async def record_cancelled_usage(
-    ctx: ChatContext, *, timeout_seconds: float = PARTIAL_USAGE_TIMEOUT_SECONDS
+    ctx: ChatContext,
+    *,
+    timeout_seconds: float = PARTIAL_USAGE_TIMEOUT_SECONDS,
+    target: CancelledUsageTarget | None = None,
 ) -> bool:
     """Count the cancellation and write the partial usage row; True when a row was written.
 
@@ -134,7 +162,7 @@ async def record_cancelled_usage(
     record_generation_attempts(ctx)
     if not ctx.ledger.entries:
         return False  # nothing was spent yet
-    write = asyncio.ensure_future(_write_usage_row(ctx))
+    write = asyncio.ensure_future(_write_usage_row(ctx, target))
     try:
         await asyncio.wait_for(asyncio.shield(write), timeout=timeout_seconds)
     except asyncio.CancelledError:
