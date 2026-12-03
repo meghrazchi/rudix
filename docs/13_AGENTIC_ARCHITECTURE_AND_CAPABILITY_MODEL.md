@@ -426,7 +426,10 @@ One iteration:
    (`ProviderContext`): `messages`, `tools` sorted by name, `tool_choice=auto`,
    `json_mode=False`, one cache hint after the static prefix (system rules, then tools) and a
    `prompt_cache_key` hashed from that prefix only. The system rules say tool results are
-   untrusted data and the model never passes organization or user identifiers.
+   untrusted data and the model never passes organization or user identifiers. The call is
+   bounded by the runtime budget left; one still running when it runs out stops the run as
+   the `runtime` budget. A provider failure fails the run with `provider_error` and no
+   details (the exception class goes to the `agent.tool_loop.provider_error` log only).
 3. Each tool call (at most `AGENT_MAX_PARALLEL_TOOL_CALLS` per model call; extra ones get a
    `budget_exceeded` tool error) is checked before the executor:
    - a tool outside the run's set (unknown or not selected) gets `tool_unavailable`;
@@ -434,7 +437,8 @@ One iteration:
      (the message names the argument and rule, never its value);
    - an organization argument (`organization_id`, `org_id`, `organization`, `tenant_id`, at any
      depth) naming another organization fails the run with `authorization_failed`; one naming
-     the principal's own organization is dropped (the executor scopes every call).
+     the principal's own organization is dropped (the executor scopes every call); one that
+     is not a non-empty string (null, a number, an object) gets `validation_failed`.
    Invalid calls are answered with a typed `ToolError` up to `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
    times per run; the next one fails the run. A handler `validation_failed` error counts the
    same way; any other tool error fails the run as in `plan` mode, and `approval_required`

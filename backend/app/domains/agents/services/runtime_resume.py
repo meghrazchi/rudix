@@ -12,8 +12,9 @@ A run that already has its planning step (sequence 0) is resumed, never planned 
 - earlier tasks' step durations count towards the runtime budget.
 
 Completed steps are never executed again. A ``tool_loop`` run (R13-01) resumes through
-``tool_loop_resume`` instead (no stored plan; a new conversation after the steps taken). A side-effect tool whose call finished before the
-task died is answered from its stored result by the executor (idempotency key).
+``tool_loop_resume`` instead (no stored plan; a new conversation after the steps taken).
+A side-effect tool whose call finished before the task died is answered from its stored
+result by the executor (idempotency key).
 """
 
 from __future__ import annotations
