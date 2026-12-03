@@ -18,6 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.clients.neo4j_client as neo4j_module
 from app.core.config import settings
+from app.domains.graph.repositories.document_relation_repository import (
+    DocumentRelationRepository,
+)
 from app.domains.graph.schemas.document_relations import (
     DocumentRelation,
     DocumentRelationType,
@@ -252,12 +255,58 @@ async def test_failed_batch_is_partial_and_retry_completes(
     first = await service.sync_document(db_session, org, d1)
     assert first.status is RelationSyncStatus.PARTIAL
     assert (first.write_batches, first.failed_batches) == (1, 1)
+    assert first.created == 2  # only the committed batch's rows are counted
     assert len(graph.rels) == 2
 
     retry = await service.sync_document(db_session, org, d1)
     assert retry.status is RelationSyncStatus.SYNCED
     assert (retry.created, retry.unchanged, retry.write_batches) == (2, 2, 1)
     assert len(graph.rels) == 4
+
+
+async def test_failed_delete_batch_is_not_counted_as_deleted(
+    db_session: AsyncSession, graph: FakeGraph
+) -> None:
+    org, (d1, _d2, _d3) = await _seed(db_session)
+    builder = Builder(
+        (T.HAS_CHUNK,), rows={str(d1): [_rel(org, T.HAS_CHUNK, d1, f"c{i}") for i in range(3)]}
+    )
+    service = GraphRelationService([builder])
+    await service.sync_document(db_session, org, d1)
+    builder.rows[str(d1)] = []
+    graph.fail_writes = {graph.write_transactions + 1}  # the second delete batch
+    result = await service.sync_document(db_session, org, d1)
+    assert result.status is RelationSyncStatus.PARTIAL
+    assert (result.deleted, result.write_batches, result.failed_batches) == (2, 1, 1)
+    assert len(graph.rels) == 1
+
+
+async def test_driver_lost_before_the_write_is_partial(
+    db_session: AsyncSession, graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The driver goes away between ``is_available()`` and the writes: nothing is counted."""
+    org, (d1, d2, _d3) = await _seed(db_session)
+    first = _rel(org, T.SUPERSEDES, d2, d1)
+    builder = Builder((T.SUPERSEDES, T.HAS_CHUNK), rows={str(d1): [first]})
+    service = GraphRelationService([builder])
+    await service.sync_document(db_session, org, d1)
+    builder.rows[str(d1)] = [_rel(org, T.HAS_CHUNK, d1, "c1")]
+
+    original = DocumentRelationRepository.list_document_relations
+
+    async def read_then_lose_driver(self: Any, **kw: Any) -> Any:
+        stored = await original(self, **kw)
+        monkeypatch.setattr(neo4j_module, "_neo4j_driver", None)
+        return stored
+
+    monkeypatch.setattr(
+        DocumentRelationRepository, "list_document_relations", read_then_lose_driver
+    )
+    result = await service.sync_document(db_session, org, d1)
+    assert result.status is RelationSyncStatus.PARTIAL
+    assert (result.created, result.deleted, result.write_batches) == (0, 0, 0)
+    assert result.failed_batches == 2  # one upsert batch, one delete batch
+    assert list(graph.rels) == [first.relation_id]
 
 
 async def test_missing_document_removes_its_relations(

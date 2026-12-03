@@ -207,7 +207,11 @@ class RelationSyncStatus(StrEnum):
 
 
 class RelationSyncResult(BaseModel):
-    """Counts only: no ids beyond the document's, no names, no text."""
+    """Counts only: no ids beyond the document's, no names, no text.
+
+    ``created``, ``updated`` and ``deleted`` count committed rows; a failed batch adds to
+    ``failed_batches`` only.
+    """
 
     organization_id: str
     document_id: str

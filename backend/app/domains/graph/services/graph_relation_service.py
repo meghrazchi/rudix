@@ -21,6 +21,10 @@ Rules that keep a sync safe:
 - A document missing from the organization has no desired relations, so a sync removes the
   relations still attached to it.
 
+``created``, ``updated`` and ``deleted`` count rows whose write batch committed; rows of a
+failed batch show up only in ``failed_batches`` (and are written by the next sync). Each
+repository call carries one batch, so a batch's rows are known to be in or out together.
+
 Deletes are scoped to relations with the document as an endpoint. A relation between two
 other nodes (``CHILD_OF`` between folders) is looked up by id, so it is written only when
 missing or changed, and is never deleted by a document sync.
@@ -78,10 +82,6 @@ def _touches(relation: DocumentRelation, document_id: str) -> bool:
     return (from_label == "Document" and relation.from_id == document_id) or (
         to_label == "Document" and relation.to_id == document_id
     )
-
-
-def _batches(rows: int) -> int:
-    return math.ceil(rows / batch_size()) if rows else 0
 
 
 class GraphRelationService:
@@ -197,7 +197,8 @@ class GraphRelationService:
         result: RelationSyncResult,
     ) -> None:
         current = {relation.relation_id: relation for relation in stored}
-        upserts: dict[DocumentRelationType, list[dict[str, Any]]] = {}
+        # (row, is_new) per type; counted only once its batch has committed.
+        upserts: dict[DocumentRelationType, list[tuple[dict[str, Any], bool]]] = {}
         for relation_id, wanted in desired.items():
             existing = current.get(relation_id)
             if existing is not None and _same(existing, wanted):
@@ -205,33 +206,43 @@ class GraphRelationService:
                 continue
             removed = frozenset(existing.properties) - set(wanted.properties) if existing else None
             upserts.setdefault(wanted.relation_type, []).append(
-                wanted.write_params(removed or frozenset())
+                (wanted.write_params(removed or frozenset()), existing is None)
             )
-            if existing is None:
-                result.created += 1
-            else:
-                result.updated += 1
         deletes: dict[DocumentRelationType, list[str]] = {}
         for relation_id, existing in current.items():
             if relation_id not in desired:
                 deletes.setdefault(existing.relation_type, []).append(relation_id)
-                result.deleted += 1
 
-        for relation_type, rows in upserts.items():
-            written = await self._repository.upsert_relations(
-                organization_id=org, relation_type=relation_type, rows=rows
-            )
-            self._count_batches(result, written, len(rows))
+        size = batch_size()
+        for relation_type, entries in upserts.items():
+            for start in range(0, len(entries), size):
+                batch = entries[start : start + size]
+                written = await self._repository.upsert_relations(
+                    organization_id=org,
+                    relation_type=relation_type,
+                    rows=[row for row, _new in batch],
+                )
+                if self._committed(result, written):
+                    created = sum(1 for _row, new in batch if new)
+                    result.created += created
+                    result.updated += len(batch) - created
         for relation_type, relation_ids in deletes.items():
-            written = await self._repository.delete_relations(
-                organization_id=org, relation_type=relation_type, relation_ids=relation_ids
-            )
-            self._count_batches(result, written, len(relation_ids))
+            for start in range(0, len(relation_ids), size):
+                batch_ids = relation_ids[start : start + size]
+                written = await self._repository.delete_relations(
+                    organization_id=org, relation_type=relation_type, relation_ids=batch_ids
+                )
+                if self._committed(result, written):
+                    result.deleted += len(batch_ids)
 
     @staticmethod
-    def _count_batches(result: RelationSyncResult, written: int, rows: int) -> None:
-        result.write_batches += written
-        result.failed_batches += _batches(rows) - written
+    def _committed(result: RelationSyncResult, written: int) -> bool:
+        """Record one batch (at most ``batch_size()`` rows, so one transaction)."""
+        if written:
+            result.write_batches += 1
+            return True
+        result.failed_batches += 1
+        return False
 
     @staticmethod
     def _log(result: RelationSyncResult, failed_builders: int) -> None:
