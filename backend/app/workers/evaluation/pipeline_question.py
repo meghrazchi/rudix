@@ -103,7 +103,7 @@ async def _run_pipeline(
             session_factory=facade().SessionLocal,
         )
     except ChatPipelineError as exc:
-        # The safe code only (``document_not_found``, ``ai_policy_blocked``, ...).
+        # The safe code only (``document_not_found``, ``generation_failed``, ...).
         raise RuntimeError(exc.code) from exc
     except HTTPException as exc:
         raise RuntimeError("chat_pipeline_refused") from exc
