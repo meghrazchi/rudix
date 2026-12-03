@@ -116,11 +116,17 @@ class RunEvidence:
             known.rerank_score = max(known.rerank_score or 0.0, chunk.rerank_score)
 
     def draft(self, *, budget_reached: bool) -> GroundedDraft | None:
-        """The grounded tool answer to verify instead of generating a new one: the only
-        evidence came from one grounded answer, or a budget stopped the run (no new
-        generation then; the last grounded answer is verified)."""
+        """The grounded tool answer to verify instead of generating a new one: one grounded
+        answer and no other evidence (every evidence chunk is one it cites), or a budget
+        stopped the run (no new generation then; the last grounded answer is verified)."""
         if not self.answered:
             return None
-        if budget_reached or (len(self.answered) == 1 and self.read_passages == 0):
+        if budget_reached:
             return self.answered[-1]
+        if len(self.answered) == 1 and set(self.chunks) == set(self.answered[0].chunk_ids):
+            return self.answered[0]
         return None
+
+    def needs_generation(self, *, budget_reached: bool) -> bool:
+        """Whether the final answer is a new generation over the evidence."""
+        return bool(self.chunks) and not budget_reached and self.draft(budget_reached=False) is None

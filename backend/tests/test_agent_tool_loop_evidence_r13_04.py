@@ -111,3 +111,22 @@ def test_an_answer_with_fallback_citations_is_evidence_but_never_a_draft() -> No
     evidence.record("answer_from_context", output)
     assert list(evidence.chunks) == [A, B]
     assert evidence.draft(budget_reached=True) is None
+
+
+def test_chunks_from_a_non_answering_tool_force_a_new_generation() -> None:
+    evidence = RunEvidence()
+    evidence.record("answer_from_context", _answer({"chunk_id": B}, not_found=True))
+    evidence.record("answer_from_context", _answer({"chunk_id": A}))
+    assert len(evidence.answered) == 1
+    assert evidence.draft(budget_reached=False) is None
+    assert evidence.needs_generation(budget_reached=False)
+    assert not evidence.needs_generation(budget_reached=True)
+
+
+def test_re_reading_cited_chunks_keeps_the_single_answer() -> None:
+    evidence = RunEvidence()
+    assert not evidence.needs_generation(budget_reached=False)
+    evidence.record("answer_from_context", _answer({"chunk_id": A}))
+    evidence.record("read_chunks", {"items": [{"chunk_id": A}]})
+    assert evidence.draft(budget_reached=False) is not None
+    assert not evidence.needs_generation(budget_reached=False)
