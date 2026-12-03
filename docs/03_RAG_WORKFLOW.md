@@ -953,8 +953,11 @@ again). With `CHAT_ANSWER_REPAIR_ENABLED` (default `true`) the call now repairs 
    retrieved context. Only output that looks like an attempted JSON object and is at most
    `CHAT_ANSWER_REPAIR_MAX_INPUT_CHARS` (default `12000`) is sent. The malformed output can
    hold document text, so it is wrapped in a fresh context boundary like any untrusted text,
-   and the repaired answer is accepted only when every chunk it cites already appears in the
-   malformed output: repair never adds a citation. Citation validation then runs as usual.
+   and the repaired answer is accepted only when every chunk reference it cites is one the malformed
+   output cites (whole references, compared case-insensitively without brackets, so `c3` is
+   not matched by `c30`): repair never adds a citation. The call is bounded by `max_tokens`
+   derived from the input length, and the repair stage is covered by the context-injection
+   eval. Candidate calls of tree search also record their repair tokens. Citation validation then runs as usual.
    Its tokens are recorded in the ledger as the `answer_repair` stage.
 3. **regenerate**: the full call again, as before (the retry loop).
 

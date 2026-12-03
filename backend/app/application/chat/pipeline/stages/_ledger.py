@@ -59,6 +59,8 @@ def record_llm_results(
             cache_write_tokens=result.cache_write_tokens,
             cost_usd=result.approximate_cost_usd,
         )
+        for usage in result.repair_usage:
+            record_aux_usage(ctx, "answer_repair", usage)
 
 
 def ledger_metadata(ledger: TokenLedger) -> list[dict[str, Any]]:

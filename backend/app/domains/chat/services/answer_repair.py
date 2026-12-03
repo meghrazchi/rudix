@@ -50,6 +50,9 @@ OUTCOME_ERROR = "error"
 _FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?(.*?)\n?```\s*$", re.DOTALL)
 _OPEN_FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?", re.DOTALL)
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
+_CITED_CHUNK_RE = re.compile(r'"chunk_id"\s*:\s*"((?:[^"\\]|\\.)*)"')
+_REPAIR_MIN_TOKENS = 256
+_REPAIR_MAX_TOKENS = 4096
 
 ANSWER_RESPONSE_SCHEMA = ResponseSchema(
     name="rudix_answer",
@@ -163,10 +166,12 @@ def looks_repairable(raw_text: str) -> bool:
     return "{" in raw_text and len(raw_text) <= settings.chat_answer_repair_max_input_chars
 
 
-def build_repair_request(raw_text: str, *, model: str) -> ChatCompletionRequest:
+def build_repair_request(
+    raw_text: str, *, model: str, boundary: str | None = None
+) -> ChatCompletionRequest:
     """The step-2 request: the schema in the system message, the malformed output wrapped in
     a fresh context boundary; no prompt, question, or retrieved context."""
-    boundary = new_context_boundary()
+    boundary = boundary or new_context_boundary()
     prompt = "Repair this malformed answer JSON. Output only the JSON object.\n\n" + wrap_context(
         neutralise_markers(raw_text), boundary
     )
@@ -175,12 +180,25 @@ def build_repair_request(raw_text: str, *, model: str) -> ChatCompletionRequest:
         system_message=_REPAIR_SYSTEM_MESSAGE,
         boundary=boundary,
         model=model,
+        max_tokens=repair_max_tokens(len(raw_text)),
     )
 
 
+def repair_max_tokens(raw_chars: int) -> int:
+    """A bound on the repaired JSON: about the input length in tokens plus a margin."""
+    return max(_REPAIR_MIN_TOKENS, min(_REPAIR_MAX_TOKENS, raw_chars // 2 + 128))
+
+
+def _normalise_ref(value: str) -> str:
+    """Normalise a chunk reference the way ``resolve_citation_refs`` does."""
+    return value.strip().strip("[]").strip().lower()
+
+
 def accept_repair(raw_text: str, repaired: ParsedLLMOutput) -> bool:
-    """True when every chunk the repaired answer cites already appears in ``raw_text``."""
-    return all(c.chunk_id and c.chunk_id in raw_text for c in repaired.citations)
+    """True when every chunk the repaired answer cites is one the malformed output cites
+    (whole references, compared after the normalisation citation resolution applies)."""
+    cited = {_normalise_ref(m) for m in _CITED_CHUNK_RE.findall(raw_text)}
+    return all(c.chunk_id and _normalise_ref(c.chunk_id) in cited for c in repaired.citations)
 
 
 def parse_repair_response(content: str) -> ParsedLLMOutput | None:

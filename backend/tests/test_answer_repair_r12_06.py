@@ -387,6 +387,36 @@ async def test_repair_calls_reach_the_token_ledger() -> None:
     assert by_stage["answer_repair"].prompt_tokens == 10
 
 
+async def test_candidate_repair_calls_reach_the_ledger() -> None:
+    from app.application.chat.pipeline.stages import _ledger
+
+    malformed = '{"answer":"Twenty days." "not_found":false,"citations":[{"chunk_id":"c1"}]}'
+    result = await _service(_Provider([malformed, GOOD])).generate_answer(prompt="p")
+    ctx = SimpleNamespace(ledger=TokenLedger())
+    _ledger.record_llm_results(ctx, [result])  # type: ignore[arg-type]
+    assert set(ctx.ledger.by_stage()) == {"generate", "answer_repair"}
+
+
+def test_accept_repair_compares_whole_normalised_references() -> None:
+    def parsed_for(ref: str) -> Any:
+        parsed = repair_json_text(
+            '{"answer":"a","not_found":false,"citations":[{"chunk_id":"' + ref + '"}]}'
+        )
+        assert parsed is not None
+        return parsed
+
+    assert accept_repair('{"citations":[{"chunk_id":"c30"}]}', parsed_for("c3")) is False
+    assert accept_repair('{"citations":[{"chunk_id":"[C3]"}]}', parsed_for("c3")) is True
+
+
+def test_repair_request_is_bounded() -> None:
+    assert answer_repair.repair_max_tokens(10) == 256
+    assert answer_repair.repair_max_tokens(1000) == 628
+    assert answer_repair.repair_max_tokens(12000) == 4096
+    request = answer_repair.build_repair_request("{bad", model="m")
+    assert request.max_tokens == 256
+
+
 def test_metric_helper_is_silent_when_metrics_are_off(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "metrics_enabled", False)
     before = _count("utility", "success")
