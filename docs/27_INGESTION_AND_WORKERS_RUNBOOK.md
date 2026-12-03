@@ -243,11 +243,34 @@ without them.
   tasks ask for the same result object. Only objects under `uploads/<organization>/` of the
   document's own organization are ever sent; anything else falls back (`unsupported`).
 
-State in this build: the service answers `501` for every operation until R15-04 (OCR),
-R15-05 (PDF), and R15-06 (chunking and cleaning) land, so `rust` always falls back
+State in this build: OCR runs on the service (R15-04); the other operations answer `501`
+until R15-05 (PDF) and R15-06 (chunking and cleaning) land, so those stages fall back
 (`not_implemented`) and `shadow` records `not_implemented`. Chunking and cleaning read their
 input from stage artifacts in PostgreSQL, which the service cannot read; they report
 `unsupported` without calling the service until R15-06 stages that input in object storage.
+
+OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
+
+- The worker sends the candidate pages, the resolved Tesseract languages (F232), and the
+  Python settings (`OCR_IMAGE_DPI`, `OCR_MAX_PAGES`, `OCR_PAGE_TIMEOUT_SECONDS`). The service
+  renders the pages with PDFium, recognizes them in parallel, writes the result (with page
+  text) to the job's `result_key`, and answers with a manifest without text.
+- `rust` reads that object from the document's bucket, checks its size and SHA-256 against
+  the manifest, and uses it as the stage result; a manifest naming any other key, or a
+  result that does not match, falls back with reason `bad_manifest`. `shadow` compares the
+  manifest's fingerprint (page counts and hashes of page numbers, statuses, and text) with
+  the Python result's.
+- The page confidence that F299 classifies is the Python character-density value, computed
+  identically by the service; the service also reports Tesseract's own mean word confidence,
+  stored as `tesseract_confidence` per page and `avg_tesseract_confidence` in the document's
+  OCR quality snapshot (only when the service produced the result).
+- A request naming a language the service does not have (`DOCPROC_OCR_LANGUAGES`, checked
+  against the installed traineddata at start) is refused with `invalid_request` and falls
+  back (`rejected`). Without PDFium the service answers `501` for OCR (`not_implemented`).
+- Results stay under `<document prefix>/docproc/`, so deleting the document removes them
+  with its other objects. A retry with the same source and options gets the stored result
+  back (`rudix_docproc_ocr_reused_total`) instead of running OCR again.
+- Parity and throughput: [roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md).
 
 ## Failure Modes and Recovery
 

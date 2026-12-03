@@ -173,6 +173,24 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   `tesseract-ocr-deu`, `-spa`, and `-fra` to `services/docproc/Dockerfile` (and to the worker
   image if the Python goldens assume them) before measuring de/es/fr parity, or state which
   languages the parity check covers.
+- Status: implemented (`services/docproc/crates/ocr/`, `crates/core/src/ocr/`,
+  `crates/api/src/ocr.rs`; backend `app/workers/ingestion/docproc_ocr.py`; results in
+  [V1_5_0_OCR_PARITY.md](./V1_5_0_OCR_PARITY.md)). Both images now ship `deu`, `spa`, and
+  `fra`. Parity on the corpus (recognition measured locally on PyMuPDF-rendered pages): 18
+  of 19 pages identical to the goldens, worst normalized CER 0.002 (spa), no
+  `OcrQualityStatus` change; a 12-page scan goes from 3.9 pages/s (one thread, the Python
+  rate) to 13.9 pages/s on four threads. Deviations: PDFium is not installed locally, so
+  rasterization parity runs in `crates/ocr/tests/pdfium_parity.rs` where
+  `DOCPROC_PDFIUM_LIBRARY` is set (procedure in the parity document; not yet recorded).
+  The per-page timeout is checked when the page returns: Tesseract offers no safe
+  cancellation through `leptess`, and an interruptible monitor needs `unsafe` FFI, which the
+  workspace forbids (follow-up for R15-07); the request timeout bounds the job and stops
+  further pages. Tesseract's blank paragraph lines are dropped to match MuPDF's layout (the
+  only text-layout difference found). The memory cap is enforced by bounding rendered pages
+  in flight (8 bytes per raster pixel budgeted), not by measuring allocation. Without PDFium
+  the service still starts and `/v1/ocr` answers `501`, so the backend keeps falling back.
+  DPI and preprocessing stay at the Python settings: the baseline shows no reason to change
+  them.
 
 ### R15-05 — PDF extraction
 

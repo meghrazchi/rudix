@@ -628,6 +628,10 @@ verify|golden|build` checks or regenerates the synthetic corpus in
 README); `scripts/ingest_stage_benchmark.py --label before|after [--repeats N]` measures each
 CPU-bound ingestion stage over it and writes `docs/roadmap/V1_5_0_INGEST_BASELINE.md`. OCR
 needs Tesseract language data for eng, deu, spa, and fra.
+`scripts/docproc_ocr_pages.py <dir>` renders the corpus OCR pages for the docproc OCR parity
+example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
+step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back
+to the Python path on any failure.
 
 `make install` creates a local virtualenv at `backend/.venv` and installs all dependencies there.
 

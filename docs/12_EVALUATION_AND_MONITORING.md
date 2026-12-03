@@ -1826,6 +1826,18 @@ the last result; alert on `0` for several intervals. Enabling probes is an opera
 | `rudix_docproc_shadow_diff_fields_total` | `stage`, `field` | Fingerprint fields (counts or hashes) that differed |
 | `rudix_docproc_client_calls_total` | `operation`, `outcome` | Client attempts: `ok`, `retry`, `error`, `circuit_open` |
 
+Service side (`rudix-docproc` `/metrics`, port 9091), OCR (R15-04):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_ocr_pages_total` | `outcome` | Pages by outcome: `completed` or the page warning (`page_out_of_range`, `page_too_large`, `render_failed`, `recognize_failed`, `page_timeout`, `pdf_open_failed`, `cancelled`) |
+| `rudix_docproc_ocr_page_duration_seconds` | none | Rendering plus recognition time of one page |
+| `rudix_docproc_ocr_reused_total` | none | OCR requests answered from a stored result (retries) |
+
+A rising `page_timeout` or `page_too_large` share points at hostile or oversized scans;
+`DOCPROC_PAGE_TIMEOUT_MS` and `DOCPROC_MAX_PAGE_PIXELS` bound them. OCR parity is measured
+offline against the corpus goldens ([roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md)).
+
 Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
 also recorded on the pipeline run (node `docproc`). The R15-08 rollout gates (parity,
 fallback rate) read these counters; no threshold is set before staging measurements exist.

@@ -715,8 +715,10 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   (create the MinIO user and policy before enabling the profile; never the root user).
   The container runs read-only, with no capabilities and `no-new-privileges`.
   `check_deploy_env.sh` fails production (warns on staging) when the profile is on and those
-  values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. Nothing
-  calls the service until the R15-03 engine switches are set; the local file binds it to
+  values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. OCR
+  (R15-04) uses the PDFium library and the `eng`, `ara`, `fas`, `deu`, `spa`, `fra`
+  traineddata that the image ships; `DOCPROC_OCR_THREADS` (default: the container's CPUs)
+  sizes the page pool. Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
   [`services/docproc/README.md`](../services/docproc/README.md).
 - MinIO versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `minio-init` run
