@@ -2715,6 +2715,7 @@ RLS class: `strict`; organization column: yes.
   - `idx_document_references_org_status: (organization_id, status, created_at)`
   - `idx_document_references_source: (source_document_id)`
   - `idx_document_references_target: (target_document_id)`
+  - `idx_document_references_reviewer: (reviewer_id)`
 
 ### `document_stage_artifacts`
 

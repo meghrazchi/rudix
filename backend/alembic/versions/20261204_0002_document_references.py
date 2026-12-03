@@ -117,6 +117,7 @@ def _create_table() -> None:
     )
     op.create_index("idx_document_references_source", TABLE, ["source_document_id"])
     op.create_index("idx_document_references_target", TABLE, ["target_document_id"])
+    op.create_index("idx_document_references_reviewer", TABLE, ["reviewer_id"])
 
 
 def upgrade() -> None:
@@ -135,6 +136,7 @@ def downgrade() -> None:
         op.execute("SET LOCAL lock_timeout = '5s'")
         for table in STRICT_TABLES:
             op.execute(f"DROP POLICY IF EXISTS {TENANT_RLS_POLICY_NAME} ON {table}")
+    op.drop_index("idx_document_references_reviewer", table_name=TABLE)
     op.drop_index("idx_document_references_target", table_name=TABLE)
     op.drop_index("idx_document_references_source", table_name=TABLE)
     op.drop_index("idx_document_references_org_status", table_name=TABLE)

@@ -76,6 +76,7 @@ class DocumentReference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("idx_document_references_org_status", "organization_id", "status", "created_at"),
         Index("idx_document_references_source", "source_document_id"),
         Index("idx_document_references_target", "target_document_id"),
+        Index("idx_document_references_reviewer", "reviewer_id"),
     )
 
     organization_id: Mapped[UUID] = mapped_column(
