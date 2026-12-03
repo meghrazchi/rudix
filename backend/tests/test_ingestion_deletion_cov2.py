@@ -66,6 +66,7 @@ class Env:
         self.update_result: Any = SimpleNamespace(id=self.document.id)
         self.metadata_error: Exception | None = None
         self.graph_error: Exception | None = None
+        self.graph_result: Any = None
         self.qdrant_error: Exception | None = None
         self.storage_error: Exception | None = None
         env = self
@@ -91,9 +92,10 @@ class Env:
                     raise env.qdrant_error
 
         class Graph:
-            async def clear_document_graph_facts(self, **_: Any) -> None:
+            async def clear_document_graph_facts(self, **_: Any) -> Any:
                 if env.graph_error is not None:
                     raise env.graph_error
+                return env.graph_result
 
         @asynccontextmanager
         async def session_local() -> Any:
@@ -194,7 +196,26 @@ async def test_graph_cleanup_failure_does_not_block_the_delete(
     assert await env.run() == (3, 2)
     failed = [e for e in env.events if e.get("stage") == "delete_graph"]
     assert failed and failed[0]["stage_status"] == "failed"
-    assert failed[0]["error"] == "neo4j down"
+    assert failed[0]["error_type"] == "RuntimeError"
+    assert "neo4j down" not in str(failed)
+
+
+@pytest.mark.asyncio
+async def test_related_documents_are_resynced_after_the_commit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    env = Env(monkeypatch)
+    related = uuid4()
+    env.graph_result = {"related_document_ids": [str(related)]}
+    seen: list[tuple[list[UUID], int]] = []
+
+    async def resync(deps: Any, ids: list[UUID], *, organization_id: str) -> int:
+        seen.append((ids, env.session.commits))
+        return len(ids)
+
+    monkeypatch.setattr(deletion, "resync_related_documents", resync)
+    assert await env.run() == (3, 2)
+    assert seen == [([related], 1)]
 
 
 @pytest.mark.asyncio
