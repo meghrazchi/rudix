@@ -1,5 +1,5 @@
 # cargo-deny policy for rudix-docproc (R15-02). CI runs `cargo deny check` (licences,
-# advisories, bans, sources); R15-07 extends the supply-chain review.
+# advisories, bans, sources); reviewed in R15-07 (docs/11, "docproc threat model").
 
 [graph]
 all-features = false
