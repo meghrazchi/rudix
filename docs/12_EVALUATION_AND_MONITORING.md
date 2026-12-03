@@ -688,6 +688,17 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   skips hide, keep `CHAT_ADAPTIVE_VERIFIER_SAMPLE_RATE` above `0` and compare the verifier
   verdicts of sampled answers with those of low-confidence ones; R12-11 compares accuracy and
   calls per question with each switch on and off. No figure is recorded until that run.
+- Result caches (1.2.0, R12-08): `rudix_chat_result_cache_total{cache,result}` counts
+  lookups and stores of the `rewrite`, `retrieval`, `answer`, and `semantic_answer` caches
+  (`hit`, `miss`, `stored`, `not_cacheable`, `skipped` for a scope too large to fingerprint);
+  the per-namespace `rudix_cache_hits_total` and `rudix_cache_errors_total` also cover
+  `query_rewrite`, `chat_retrieval`, `chat_answer`, and `chat_answer_semantic`. Usage events
+  of cached answers carry `metadata.cache_hit` and zero model tokens, so the answer-cache hit
+  rate is also the share of `chat.completion` events with `cache_hit`. Many `not_cacheable`
+  answers mean most answers are low confidence or degraded; many `skipped` mean large scopes
+  (raise `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` only with the extra fingerprint read in
+  mind). Evaluation runs should bypass the answer cache (R12-11 measures a warm run
+  separately); no hit rate is recorded until a measured run.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers

@@ -658,6 +658,70 @@ is down, times out, or `CACHE_ENABLED=false`.
   the run still retrieves and generates, because `ChatQueryResponse.confidence_score` and the
   trust metadata confidence require a number and none is invented for a verified answer.
   Returning the card is pending that contract decision.
+
+### Result caches (1.2.0, R12-08)
+
+Four more organisation-scoped caches cut repeated work. Each has its own switch, falls back
+to the provider or database on any Redis failure, and needs `CACHE_ENABLED=true`:
+
+- **Rewrite result** (namespace `query_rewrite`, `CHAT_REWRITE_CACHE_ENABLED`, default on,
+  TTL `CHAT_REWRITE_CACHE_TTL_SECONDS`, 3600). The rewriter's parsed output keyed by the
+  SHA-256 of the rewrite provider and model, a digest of the rewrite prompt, the profile
+  switches and sub-query cap, and the normalised question. Only a result the model produced
+  is stored (never the fallback to the original question). A hit makes no rewrite call and
+  records no `rewrite` ledger entry.
+- **Retrieval result** (namespace `chat_retrieval`, `CHAT_RETRIEVAL_CACHE_ENABLED`, default
+  on, TTL `CHAT_RETRIEVAL_CACHE_TTL_SECONDS`, 120). The access-filtered retrieved chunks
+  (vector, and keyword when hybrid is on), keyed by the permission fingerprint (below), the
+  index generation (read collection, embedding model and dimensions, index versions), a
+  settings digest, the normalised retrieval queries (with the model, these identify the query
+  embeddings), the candidate count, hybrid, the routed method, and the question language. A
+  hit skips the embeddings and the searches; freshness, table, and OCR adjustments still run.
+  Runs with graph retrieval on, and runs where a retrieval branch failed or timed out, are not
+  stored.
+- **Exact answer** (namespace `chat_answer`, `CHAT_ANSWER_CACHE_ENABLED`, default on (D6),
+  TTL `CHAT_ANSWER_CACHE_TTL_SECONDS`, 3600). Looked up after the verified-answer shortcut
+  for grounded questions only (never a blocked, scope-inventory, or guidance question). The
+  key holds the permission fingerprint, the index generation, the settings digest (request
+  options such as scope, `top_k`, `rerank`, and answer language; the RAG profile and its
+  version; the rerank settings; the chat, helper, and rerank model profiles; the answer
+  template version and a digest of its text; the AI policy id; the stage gate; the detected
+  language; and the deployment settings that change retrieval or the answer, such as the lean
+  prompt, cache layout, adaptive depth, and confidence thresholds), and the normalised
+  question. A hit ends the run before rewriting: the answer, citations, and confidence are
+  restored, the AI policy post-check runs again (the stored answer is the one before it, so a
+  disclaimer is never doubled and a stricter policy bumps the organisation version anyway),
+  and persistence records the turn with zero model tokens, usage metadata `cache_hit: true`
+  and `answer_cache_kind`, trust metadata `result_cache` (with the original answer's time),
+  and an `answer_cache` activity step. The answer is stored after the persistence commit,
+  under the cache version read at lookup, and only when it is final and grounded: never a
+  refusal, a not-found answer, a `low` confidence answer, an answer whose verification or
+  citation validation failed, an answer without citations, a run with a degraded stage, or a
+  run whose context the injection scan flagged.
+- **Semantic answer** (namespace `chat_answer_semantic`, `CHAT_SEMANTIC_ANSWER_CACHE_ENABLED`,
+  default off (D6)). On an exact miss, the question is embedded (the query-embedding cache;
+  retrieval reuses the vector) and compared with at most
+  `CHAT_SEMANTIC_ANSWER_CACHE_MAX_ENTRIES` (50) stored questions of the same key space (the
+  exact key without the question, so the same access, scope, settings, and index). The most
+  similar entry at or above `CHAT_SEMANTIC_ANSWER_CACHE_THRESHOLD` (0.97) is served like an
+  exact hit with kind `semantic`.
+
+**Permission fingerprint.** The SHA-256 of the indexed documents in the run's resolved scope
+that the user may read (`chat`) or cite, each with its change markers (`updated_at`, trust
+status, current version, chunk count), computed once per run with the policy engine over
+`ResourceContextBatchBuilder` contexts (owners and admins bypass it, as in retrieval). Two
+users share cached results only with exactly the same access over exactly the same document
+versions; a grant, deny, collection or connector ACL change, a new, deleted, or reindexed
+document, or a trust-status change gives a new fingerprint. Membership, role, AI policy,
+profile, and template changes bump the organisation version, which orphans every cached
+result. A scope with more than `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` (2000) indexed
+documents is not fingerprinted, so retrieval and answers for it are not cached. There is no
+conversation history in the prompt yet (R12-09 adds it and must add it to the answer key).
+
+Outside the chat pipeline, agent tools (`embed_and_retrieve`) and the evaluation worker now
+embed through the query-embedding cache too. Metric:
+`rudix_chat_result_cache_total{cache,result}` (`cache` = `rewrite`, `retrieval`, `answer`,
+`semantic_answer`; `result` = `hit`, `miss`, `stored`, `not_cacheable`, `skipped`).
 - **No semantic answer cache.** Answers are permission-sensitive; a semantic cache is a
   post-1.0 candidate.
 

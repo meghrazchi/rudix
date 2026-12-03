@@ -231,6 +231,28 @@ All keys include the organization and are versioned by the org cache version
   `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, with its match threshold gated by R12-11.
 - Tests: isolation (organization and user access), invalidation on document change and
   permission change, no caching of refusals, policy check on hits.
+- As implemented: deployment settings `CHAT_REWRITE_CACHE_*`, `CHAT_RETRIEVAL_CACHE_*`,
+  `CHAT_ANSWER_CACHE_*`, `CHAT_SEMANTIC_ANSWER_CACHE_*` (defaults as in the table; TTLs 3600,
+  120, 3600 seconds). The permission fingerprint hashes the documents in scope the user may
+  read *and* cite (the policy engine's `chat` and `cite` actions over
+  `ResourceContextBatchBuilder` contexts) with change markers (`updated_at`, trust status,
+  current version, chunk count); document changes invalidate through it rather than through
+  an organisation version bump, which would also flush every configuration cache on each
+  ingestion status change. A scope above `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` (2000) is
+  not fingerprinted and not cached. The retrieval key uses the normalised retrieval queries
+  with the embedding model and dimensions (which identify the query embedding) instead of a
+  hash of the vector, so a hit also skips the embedding call; runs with graph retrieval or a
+  failed branch are not cached. The answer lookup runs after the verified-answer shortcut
+  (outside the read phase), stores the answer before the AI policy post-check, and writes
+  after the persistence commit under the cache version read at lookup. Besides refusals,
+  not-found, and low-confidence answers, answers with failed verification or citation
+  validation, no citations, a degraded stage, or injection-flagged context are not stored.
+  The semantic cache keeps up to 50 question embeddings per key space. The evaluation worker
+  embeds through the cache only with a real `QueryRetrievalService`. Metric
+  `rudix_chat_result_cache_total{cache,result}`; trust metadata `result_cache`.
+  **Not done:** the verified-answer shortcut stays in shadow mode. Serving a card requires a
+  numeric `confidence_score` and trust confidence for a human-verified answer, and no value
+  may be invented (AGENTS.md); the contract decision (and the R12-11 threshold gate) is open.
 
 ### R12-09 — Follow-up questions (accuracy)
 

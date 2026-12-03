@@ -1603,6 +1603,14 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   `query_rewriting`, `query_decomposition`, `grounded_verification`, `conflict_detection`,
   `decision` one of `ran`, `skipped`, `capped` (docs/03, "Adaptive pipeline depth"). Names,
   levels, reasons, and counts only.
+- `trust_metadata.result_cache` (1.2.0, R12-08; additive, default `null`): present when a
+  result cache served the run. `answer_served_from_cache`, `answer_cache_kind` (`exact` or
+  `semantic`), `original_generated_at` (when the reused answer was generated; no id of the
+  original message, session, or user), `rewrite_cache_hit`, `retrieval_cache_hit`. A cached
+  answer keeps the response shape (`answer`, `citations`, `confidence_score`, ...); its usage
+  event has zero model tokens and `metadata.cache_hit: true` with `metadata.answer_cache_kind`
+  (both absent otherwise). The step stream gains an `answer_cache` activity step on a hit
+  (docs/03, "Result caches").
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is

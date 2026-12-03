@@ -1114,8 +1114,24 @@ question text is never part of a key).
   run's resolved document scope, and the cited chunk exists in that document. Any failure is
   no shortcut. Permission checks run per request and are never cached with the candidates.
   The shortcut is off by default and currently evaluates in shadow mode only.
-- No semantic answer cache. Generated answers are never cached; they depend on per-user
-  permissions. A semantic cache is a post-1.0 candidate.
+- Generated answers and retrievals are cached (1.2.0, R12-08) only under a permission
+  fingerprint. Namespaces `query_rewrite`, `chat_retrieval`, `chat_answer`, and
+  `chat_answer_semantic` are organisation-scoped like every other namespace, and the
+  retrieval and answer keys add a SHA-256 of the documents in scope the user may read and
+  cite (with their change markers), the index generation, and a settings digest. A cached
+  answer or retrieval is therefore only ever served to a user with exactly the same access
+  over the same document versions; a membership, role, policy, profile, or template change
+  bumps the organisation version, and a grant, deny, ACL, document, or trust-status change
+  changes the fingerprint. Owners and admins share a fingerprint only with each other.
+  Cached answers still pass the AI policy post-check on every hit. Refusals, not-found,
+  low-confidence, failed-verification, degraded, and injection-flagged answers are never
+  stored. Redis now holds generated answer text, citation snippets, and retrieved chunk text
+  (document text) for at most `CHAT_ANSWER_CACHE_TTL_SECONDS` and
+  `CHAT_RETRIEVAL_CACHE_TTL_SECONDS`: keep `REDIS_CACHE_URL` (or `REDIS_URL`) as private as
+  the database, or turn the caches off (`CHAT_ANSWER_CACHE_ENABLED`,
+  `CHAT_RETRIEVAL_CACHE_ENABLED`). Keys never contain question or document text. The
+  semantic answer cache is off by default and searches only within one fingerprint's key
+  space.
 
 - Never across organisations. Organisation-scoped values live under
   `rudix:{env}:org:{org_id}:v{n}:...` and user-scoped values under
