@@ -355,3 +355,33 @@ def test_token_metrics_are_reported(
 
 def test_token_metrics_of_a_run_without_summary(runner: ModuleType) -> None:
     assert runner.token_metrics({"summary": None}) == {}
+
+
+def test_agent_metrics_are_reported(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: ModuleType,
+    env: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    api = _FakeApi(["completed"])
+    api.summary = {
+        "agent_task_success_rate": 0.9,
+        "agent_tokens_per_task": 2400.0,
+        "agent_tool_precision": None,
+        "faithfulness_score": 0.9,
+    }
+    _install(monkeypatch, runner, api)
+
+    with pytest.raises(SystemExit) as exc:
+        runner.main()
+
+    assert exc.value.code == 0
+    report = json.loads((env / "report.json").read_text())
+    assert report["agent_metrics"] == {
+        "agent_task_success_rate": 0.9,
+        "agent_tokens_per_task": 2400.0,
+    }
+    assert report["token_metrics"] == {}
+    assert "Agent Metrics" in (env / "junit.xml").read_text()
+    assert "agent_task_success_rate: 0.9" in capsys.readouterr().out
+    assert runner.agent_metrics({"summary": None}) == {}

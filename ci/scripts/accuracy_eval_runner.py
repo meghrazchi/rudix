@@ -41,6 +41,12 @@ Optional:
 The report's ``token_metrics`` holds the run's token figures (R12-11); the quality gate
 enforces ``tokens_per_question_max``, ``llm_calls_per_question_max``, and the paired cost
 rule when the gate configures them.
+
+Agent evaluation (R13-08): point ACCURACY_EVAL_SET_ID at a published ``agent_task`` set
+(the nightly workflow does this with AGENT_EVAL_SET_ID and AGENT_QUALITY_GATE_ID). The run
+goes through the agent loop whatever EVAL_PIPELINE says, and the report's ``agent_metrics``
+holds the run's agent figures; the gate enforces ``agent_task_success_min`` and
+``agent_tokens_per_task_max`` when it configures them.
 """
 
 from __future__ import annotations
@@ -66,6 +72,22 @@ TOKEN_METRIC_KEYS = (
     "repair_rate",
     "cost_usd_per_question",
     "cache_hit_rates",
+)
+
+# Agent-task metrics of the evaluation summary copied into the report (R13-08).
+AGENT_METRIC_KEYS = (
+    "agent_task_count",
+    "agent_task_success_rate",
+    "agent_tool_precision",
+    "agent_tool_recall",
+    "agent_unnecessary_calls_per_task",
+    "agent_steps_per_task",
+    "agent_tokens_per_task",
+    "agent_cost_usd_per_task",
+    "agent_groundedness_score",
+    "agent_citation_accuracy_score",
+    "agent_refusal_accuracy_score",
+    "agent_runtime_engines",
 )
 
 
@@ -233,6 +255,17 @@ def _write_junit_xml(report: dict, xml_path: Path) -> None:
             f"  {key}={value}" for key, value in token_metrics.items()
         )
 
+    agent_metrics = report.get("agent_metrics")
+    if agent_metrics:
+        tc_agent = ET.SubElement(
+            suite,
+            "testcase",
+            {"classname": "accuracy_gate", "name": "Agent Metrics", "time": "0"},
+        )
+        ET.SubElement(tc_agent, "system-out").text = "\n".join(
+            f"  {key}={value}" for key, value in agent_metrics.items()
+        )
+
     # Baseline comparison as informational system-out on a summary case
     baseline = report.get("baseline_comparison")
     if baseline:
@@ -308,6 +341,12 @@ def _print_summary(report: dict) -> None:
         for key, value in token_metrics.items():
             _info(f"  {key}: {value}")
 
+    agent_metrics = report.get("agent_metrics")
+    if agent_metrics:
+        _info("Agent metrics:")
+        for key, value in agent_metrics.items():
+            _info(f"  {key}: {value}")
+
     baseline = report.get("baseline_comparison")
     if baseline:
         _info("Baseline comparison:")
@@ -353,12 +392,21 @@ def build_run_config(eval_mode: str) -> dict:
     return config
 
 
-def token_metrics(run: dict) -> dict:
-    """The token figures of a completed run's summary (empty for a legacy run)."""
+def _summary_metrics(run: dict, keys: tuple[str, ...]) -> dict:
     summary = run.get("summary")
     if not isinstance(summary, dict):
         return {}
-    return {key: summary[key] for key in TOKEN_METRIC_KEYS if summary.get(key) is not None}
+    return {key: summary[key] for key in keys if summary.get(key) is not None}
+
+
+def token_metrics(run: dict) -> dict:
+    """The token figures of a completed run's summary (empty for a legacy run)."""
+    return _summary_metrics(run, TOKEN_METRIC_KEYS)
+
+
+def agent_metrics(run: dict) -> dict:
+    """The agent figures of a completed ``agent_task`` run (empty for other runs)."""
+    return _summary_metrics(run, AGENT_METRIC_KEYS)
 
 
 def _trigger_eval_run(
@@ -476,6 +524,7 @@ def main() -> None:
     report = _api_request(report_url, token=token)
     report["eval_mode"] = eval_mode
     report["token_metrics"] = token_metrics(eval_run)
+    report["agent_metrics"] = agent_metrics(eval_run)
 
     # Step 5 — write artifacts
     _write_json(report, report_path)

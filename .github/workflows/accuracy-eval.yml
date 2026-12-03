@@ -57,6 +57,10 @@ jobs:
       QUALITY_GATE_DRY_RUN: ${{ github.event.inputs.dry_run }}
       # R12-11: scheduled runs go through the chat pipeline and report token metrics.
       EVAL_PIPELINE: ${{ github.event.inputs.pipeline || 'chat' }}
+      # R13-08: the full agent-task set and its gate (optional; the step below is skipped
+      # when either secret is unset).
+      AGENT_EVAL_SET_ID: ${{ secrets.AGENT_EVAL_SET_ID }}
+      AGENT_QUALITY_GATE_ID: ${{ secrets.AGENT_QUALITY_GATE_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -73,6 +77,17 @@ jobs:
       - name: Run accuracy eval script
         run: python3 ci/scripts/accuracy_eval_runner.py
 
+      # R13-08: the agent full set runs through the agent loop and is gated on
+      # agent_task_success_min and agent_tokens_per_task_max.
+      - name: Run agent eval script
+        if: ${{ !cancelled() && env.AGENT_EVAL_SET_ID != '' && env.AGENT_QUALITY_GATE_ID != '' }}
+        env:
+          ACCURACY_EVAL_SET_ID: ${{ env.AGENT_EVAL_SET_ID }}
+          QUALITY_GATE_ID: ${{ env.AGENT_QUALITY_GATE_ID }}
+          ACCURACY_EVAL_REPORT_PATH: artifacts/agent-eval-report.json
+          ACCURACY_EVAL_JUNIT_PATH: artifacts/agent-eval-junit.xml
+        run: python3 ci/scripts/accuracy_eval_runner.py
+
       - name: Upload accuracy eval report
         if: always()
         uses: actions/upload-artifact@v4
@@ -81,4 +96,6 @@ jobs:
           path: |
             artifacts/accuracy-eval-report.json
             artifacts/accuracy-eval-junit.xml
+            artifacts/agent-eval-report.json
+            artifacts/agent-eval-junit.xml
           if-no-files-found: ignore
