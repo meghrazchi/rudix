@@ -338,6 +338,11 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
     the run retrieved only; one grounded tool answer is verified without a new generation,
     and an answer without a valid chunk citation is not-found. A new final generation that
     would break the run's token or cost cap is not started (the run ends as a budget stop).
+  - `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (3): identical tool calls in a `tool_loop` run are
+    answered from the run's results; this many repeats end the run (`repeated_calls`).
+    Every tool result is scanned for prompt injection (`AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED`)
+    and wrapped in the untrusted boundary; the executor applies organization tool policy
+    overrides on every surface (R13-05).
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:

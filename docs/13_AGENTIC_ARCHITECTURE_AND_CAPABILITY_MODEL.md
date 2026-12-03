@@ -212,7 +212,10 @@ Design constraints:
 ### Enforced Controls
 
 - org isolation at tool-call authorization (`principal.organization_id == call.organization_id`)
-- role checks per `ToolSpec.required_roles`
+- role checks per `ToolSpec.required_roles`, or the organization's `required_roles` override
+  (1.3.0, R13-05: the executor applies every F173 override field on every surface)
+- the call's user is the principal's, the tool is open on the call's surface, and side-effect
+  tools never run through MCP (1.3.0, R13-05)
 - per-document authorization in the document tools (1.0.0, C1): `search_documents`,
   `get_document_detail`, `list_document_chunks`, `summarize_document`, `answer_from_context`,
   and `compare_documents` (and so the MCP tools and resources built on them) run the same
@@ -530,7 +533,11 @@ One iteration:
      depth) whose value is a UUID naming another organization fails the run with
      `authorization_failed`; one naming the principal's own organization is dropped (the
      executor scopes every call); one that is not a UUID string (null, a number, an object,
-     or free text such as the organization's display name) gets `validation_failed`.
+     or free text such as the organization's display name) gets `validation_failed`. Since
+     R13-05 the same rules cover user identifiers (`user_id`, `principal_id`, `actor_id`,
+     `requested_by_user_id`, `on_behalf_of_user_id`, `impersonate_user_id`): another user's
+     UUID fails the run (`Tool calls cannot act for another user.`), the principal's own is
+     dropped (`tool_argument_guard.py`).
    Invalid calls are answered with a typed `ToolError` up to `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
    times per run; the next one fails the run. A handler `validation_failed` error counts the
    same way; any other tool error fails the run as in `plan` mode, and `approval_required`
@@ -619,7 +626,79 @@ resumes a `tool_loop` run marks steps left `running`/`waiting_approval` as faile
 (`interrupted`), restores counters, the last grounded output, and the evidence chunk IDs from
 the completed steps, takes usage as the larger of the run's stored running totals and the completed steps'
 metrics (so a model call whose step was interrupted still counts against the caps), and starts a new conversation after the highest sequence; loop tools are read-only, so
-a repeated call is safe.
+a repeated call is safe. A step waiting for an approval that was granted is the exception
+(R13-05, below): its call runs again on the same step row before the first model call.
+
+Guardrails and policy on every step (1.3.0, R13-05):
+
+- Organization tool policy (F173). `AgentToolExecutor` applies the calling organization's
+  override of the tool (`PUT /admin/agent-policy/tools/{name}`) on every call, whatever the
+  surface (`plan` and `tool_loop` runs, MCP tools and resources): `enabled = false` refuses
+  the call with `tool_unavailable` ("Tool is disabled by organization policy."),
+  `required_roles` and `approval_required` replace the tool's own, and the budget fields
+  replace its budget (calls per run, input and output bytes, timeout, retries). Before
+  1.3.0 the executor applied none of them; only `tool_loop` selection and chat read
+  `enabled`. The override is read for the principal's organization, never the call's, so
+  another organization's policy is never consulted (the call is refused as
+  cross-organization). Overrides come from `AgentToolPolicyRepository.overrides_cached`
+  (namespace `chat_tool_policy`, invalidated on any override write). MCP adapters have no
+  request session and open one; if that lookup fails, the error is logged and the tool's own
+  specification applies (the same rule as the MCP trust guard; the tool handlers need the
+  same database). `tool_loop` selection applies `required_roles` overrides too, so a tool the
+  executor would refuse for the principal's role is not offered (`role`).
+- Executor call checks (`tool_argument_guard.ensure_call_context`): the call's user must be
+  the principal's (UUIDs compared as UUIDs), the tool must list the call's surface in
+  `ToolSpec.surfaces`, and a side-effect tool never runs through MCP unless its spec sets
+  `mcp_side_effect_approved` (no built-in tool does). Refusals are `authorization_failed`.
+- Context-injection scan (`tool_result_guard.py`). Before a tool result enters the model
+  context, every string in it is scanned with the prompt-injection patterns of the chat
+  context scan. A flagged string is withheld: replaced with a notice, its object marked
+  `"withheld": true`, identifiers kept. A withheld citation or `read_chunks` passage is not
+  evidence for the final answer, and a grounded answer whose own text was withheld is never
+  kept as the final draft (a resumed run scans the stored outputs again). Each result with
+  withheld text is audited (`agent.tool_result.withheld`, resource `agent_run`, metadata:
+  tool, step, withheld field count, pattern count; never text), logged, and counted in the
+  run's `blocked_document_instruction_signals`. The scan follows
+  `AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED` (default true). Stored step outputs keep the
+  tool's own result.
+- Untrusted boundary. Tool messages reach the model between the random
+  `<<<CONTEXT {boundary}>>>` and `<<<END CONTEXT {boundary}>>>` lines of the chat prompts
+  (one boundary per conversation, any `<<<` inside neutralised). The first user message opens
+  with the boundary declaration; the system rules say tool results arrive between those
+  markers and are data. The system rules stay identical for every run, so the cached static
+  prefix is unchanged by the boundary; its text changed once in R13-05 (a new prefix cache
+  key).
+- Repeated calls. The results of successful calls are kept for the run's conversation,
+  keyed by tool and normalized arguments. An identical call is answered from them without
+  running the tool or writing a step, and is counted; at
+  `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (default 3) repeats the run ends like a budget stop:
+  `outcome.budget_reached` `repeated_calls` with the last grounded answer, or
+  `budget_exceeded` with `details.budget` `repeated_calls` without one. The system rules ask
+  the model not to repeat an identical call.
+- Approvals and side effects (`tool_loop_step.py`). A tool that requires approval (its own
+  flag or an organization override) pauses the run in `waiting_approval` each time the model
+  calls it: a model-chosen call never carries an approval ID, so an approval covers the one
+  call it was requested for. In worker mode, approving it resumes the run, and
+  `tool_loop_resume.py` runs that call (the waiting step's tool and stored arguments) on the
+  same step row with the approval ID before the first model call; its result opens the new
+  conversation. A rejected or expired approval at that point fails the run
+  (`authorization_failed`). A side-effect tool's call carries the idempotency key
+  `{run_id}:{sequence}:{tool}`, so a resumed run reuses a call that already succeeded. The
+  selector still offers read-only tools only, so no side-effect tool reaches the model in
+  1.3.0.
+- Chat tool orchestration (F342). The chat pipeline reads the same organization overrides
+  (`overrides_cached`) for its eight capabilities: `enabled = false` denies with
+  `org_policy_disabled`, `approval_required = true` denies with `approval_required` (chat has
+  no approval pause), and `required_roles` replaces the capability's roles. The agent policy
+  API (`PUT /admin/agent-policy/tools/{name}`) accepts the chat capability names, and
+  `GET /admin/chat-tools/availability` shows the effective roles and approval flag
+  (`available` is false while approval is required). Records are no longer synthetic: an
+  authorized capability starts as not executed, and after the answer `record_executions`
+  marks only what the pipeline ran (`document_search` when retrieval ran,
+  `collection_search` when it ran in collection scope, `graph_search` attempted and
+  succeeded unless graph context was unavailable, `citation_preview` when the answer has
+  citations); the other capabilities stay not executed. Chat questions do not run through
+  the `tool_loop` engine in 1.3.0.
 
 ## Observability, Audit, and Metrics (F106)
 

@@ -157,6 +157,20 @@ R13-09 → R13-10.
   loop, with budgets and approvals; the trust panel shows what actually ran.
 - Tests: role and cross-organization denial, policy override applied, injection in a tool
   result is withheld, side-effect without approval is refused, safe error objects.
+- As implemented: `ToolPolicyResolver` (`tool_policy_overrides.py`) gives the executor the
+  principal organization's override on every surface (disabled, roles, approval, budgets);
+  `tool_loop` selection applies role overrides too. The scan is `tool_result_guard.py` (the
+  chat context-scan patterns; withheld strings replaced with a notice and marked, audited as
+  `agent.tool_result.withheld`, never evidence). The argument guard stays in the loop
+  (`tool_argument_guard.py`, organization and user keys) because external MCP tools may take
+  user arguments; the executor checks the call's user, surface, and refuses MCP side effects
+  (`ToolSpec.mcp_side_effect_approved`, default false). Approval pauses in the existing
+  `waiting_approval` status; an approval covers one call, and the worker resume runs the
+  approved call on its step row first. Side-effect tools stay out of loop selection, so the
+  idempotency key (`{run_id}:{sequence}:{tool}`) applies to none in 1.3.0. Repeats:
+  `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (3), `budget_reached` `repeated_calls`. Chat (F342)
+  is not routed through the loop: it applies the overrides (approval required denies) and
+  records only what the pipeline ran.
 
 ### R13-06 — Caching for agents
 

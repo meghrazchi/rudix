@@ -3017,6 +3017,24 @@ agent tool policy (`GET /admin/agent-policy`) and the governance tool catalogue
 not exposed through MCP. An organization that disables a tool in the agent tool policy no
 longer gets it offered in `tool_loop` runs.
 
+Guardrails (1.3.0, R13-05): request and response shapes are unchanged. Every agent tool call
+(workspace runs and MCP) now applies the organization's override from
+`PUT /admin/agent-policy/tools/{name}`: a disabled tool fails with `tool_unavailable`
+("Tool is disabled by organization policy."), and `required_roles`, `approval_required`, and
+the budget fields replace the tool's own. A `tool_loop` run pauses in `waiting_approval`
+each time the model calls a tool that requires approval; after approval the worker resumes it
+with that call. `outcome.budget_reached` and `error.details.budget` gain the value
+`repeated_calls` (identical calls repeated `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` times). The
+agent policy endpoints also accept the eight chat capability names (`document_search`,
+`collection_search`, `graph_search`, `connector_search`, `citation_preview`,
+`evaluation_lookup`, `feedback_creation`, `document_lifecycle_lookup`); in chat,
+`approval_required = true` denies the capability (`denial_reason` `approval_required`).
+`GET /admin/chat-tools/availability` reports the effective `required_roles` and
+`approval_required` after overrides, and `available` is false while approval is required.
+The trust metadata's `tool_orchestration` records mark `executed` and `succeeded` only for
+what the pipeline ran (retrieval, collection-scoped retrieval, graph context, citations);
+before 1.3.0 every authorized capability was reported as executed.
+
 Feature-gated behavior:
 
 - If `FEATURE_ENABLE_AGENTS=false`, endpoints return `404` with `feature_not_available`.

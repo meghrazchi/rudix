@@ -547,8 +547,12 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     the conversation (which holds document text) is never stored or logged, and model-call
     log events carry counts and token numbers only. Default run caps
     (`AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD`) are checked before every model
-    call. Context-injection scanning of tool results and approvals inside the loop arrive
-    with R13-05. MCP exposure is unchanged.
+    call. MCP exposure is unchanged. Since R13-05 every tool result is scanned for prompt
+    injection before it enters the model context (flagged text withheld, audited as
+    `agent.tool_result.withheld` without the text, never used as evidence), tool messages
+    sit inside the random untrusted-context boundary, user identifier arguments (`user_id`,
+    `principal_id`, `actor_id`, ...) are guarded like organization ones, and identical
+    repeated calls end the run at `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`.
 13. Tool set selection and navigation tools (R13-02): the tool set is chosen before a
     `tool_loop` run from read-only API tools only, after the principal's roles, the
     organization's disabled tools (agent tool policy), feature flags, and the specification
