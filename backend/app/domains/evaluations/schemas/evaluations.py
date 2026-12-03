@@ -367,7 +367,7 @@ class EvaluationRunConfig(BaseModel):
     def validate_setting_overrides(
         cls, value: dict[str, bool | int | float | str]
     ) -> dict[str, bool | int | float | str]:
-        return validate_setting_overrides(value)  # type: ignore[return-value]
+        return validate_setting_overrides(value)
 
     @field_validator("run_name")
     @classmethod

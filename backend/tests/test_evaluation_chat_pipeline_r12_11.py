@@ -79,6 +79,21 @@ def test_validate_setting_overrides_rejects(raw: dict[str, object], message: str
         validate_setting_overrides(raw)
 
 
+def test_validate_setting_overrides_runs_the_cross_field_checks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "rerank_api_url", None)
+    before = settings.rerank_default_adapter
+    with pytest.raises(ValueError, match="inconsistent") as raised:
+        validate_setting_overrides({"rerank_default_adapter": "api"})
+    assert "RERANK_API_URL" not in str(raised.value)
+    # The process settings are untouched by the check.
+    assert settings.rerank_default_adapter == before
+    assert validate_setting_overrides({"rerank_default_adapter": "llm_listwise"}) == {
+        "rerank_default_adapter": "llm_listwise"
+    }
+
+
 def test_validate_setting_overrides_when_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "evaluation_setting_overrides_enabled", False)
     with pytest.raises(ValueError, match="disabled"):
@@ -307,6 +322,20 @@ async def _ask(
 
 
 @pytest.mark.asyncio
+async def test_setting_overrides_keep_answers_out_of_the_cache(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config = _config(
+        cache_mode="warm", setting_overrides={"chat_answer_repair_model_enabled": True}
+    )
+
+    _, seen = await _ask(monkeypatch, _fake_ctx(), config=config)
+
+    assert seen["cache_mode"] == "warm"
+    assert seen["store_answer"] is False
+
+
+@pytest.mark.asyncio
 async def test_chat_pipeline_question_reads_the_ledger(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _judge(**_: Any) -> EvaluationJudgeScores:
         return EvaluationJudgeScores(
@@ -322,6 +351,7 @@ async def test_chat_pipeline_question_reads_the_ledger(monkeypatch: pytest.Monke
     computed, seen = await _ask(monkeypatch, _fake_ctx(repair=True), config=config)
 
     assert seen["cache_mode"] == "warm"
+    assert seen["store_answer"] is True
     assert seen["payload"].document_ids == [str(DOC)]
     assert seen["payload"].top_k == 3 and seen["payload"].rerank is False
     assert seen["session_factory"] is evaluation_tasks.SessionLocal

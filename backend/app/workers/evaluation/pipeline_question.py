@@ -100,6 +100,8 @@ async def _run_pipeline(
             usage_user_id=usage_user_id,
             request_id=request_id,
             cache_mode=config.cache_mode,
+            # An overridden variant's answers never reach the shared answer cache.
+            store_answer=not config.setting_overrides,
             session_factory=facade().SessionLocal,
         )
     except ChatPipelineError as exc:

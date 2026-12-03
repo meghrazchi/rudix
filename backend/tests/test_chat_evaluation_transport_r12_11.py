@@ -27,6 +27,7 @@ from test_chat_transport_parity import (
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.pipeline import ChatPipeline
+from app.application.chat.pipeline.stages import evaluation_persist
 from app.application.chat.pipeline.stages.evaluation_persist import (
     EVALUATION_USAGE_EVENT,
     EvaluationPersistStage,
@@ -65,6 +66,7 @@ async def _run(
     payload: ChatQueryRequest | None = None,
     usage_user_id: Any = None,
     run_id: Any = None,
+    store_answer: bool = True,
 ) -> ChatContext:
     return await run_evaluation_query(
         principal=principal,
@@ -72,6 +74,7 @@ async def _run(
         evaluation_run_id=run_id or uuid4(),
         usage_user_id=usage_user_id,
         request_id="eval-req",
+        store_answer=store_answer,
         session_factory=_SessionLocalOverride(db_session),
     )
 
@@ -128,6 +131,34 @@ async def test_answers_without_chat_rows_or_quota_and_tags_usage(
     # Operational metadata only: no question or answer text in the usage row.
     serialized = str(event.metadata_json)
     assert QUESTION not in serialized and "twenty days" not in serialized
+
+
+@pytest.mark.parametrize("store_answer", [True, False])
+async def test_store_answer_controls_the_answer_cache_store(
+    store_answer: bool,
+    chat_query_client: Any,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, organization, _ = await _seed_principal(db_session, role=OrganizationRole.admin)
+    await _seed_two_documents(db_session, organization=organization, user=user)
+    _inject_providers(monkeypatch, answer=ANSWER)
+    stored: list[ChatContext] = []
+
+    async def _store(ctx: ChatContext) -> None:
+        stored.append(ctx)
+
+    monkeypatch.setattr(evaluation_persist, "store_answer_in_cache", _store)
+
+    ctx = await _run(
+        db_session,
+        _principal(user, organization, OrganizationRole.admin),
+        store_answer=store_answer,
+    )
+
+    # A run with setting overrides (store_answer=False) never writes to the answer cache.
+    assert stored == ([ctx] if store_answer else [])
+    assert ctx.persist.assistant_message is not None
 
 
 async def test_document_access_rules_apply(

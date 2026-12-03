@@ -1166,7 +1166,9 @@ question text is never part of a key).
   bypass the result caches through a context variable, so no chat request is affected and no
   evaluation answer is cached. `config.setting_overrides` accepts only the allow-listed 1.2.0
   rollout switches (no secrets, URLs, models, or security settings), validated with each
-  setting's bounds; they apply to the evaluation worker process only, under a process lock.
+  setting's bounds and the startup cross-field checks; they apply to the evaluation worker
+  process only, under a process lock. A run with overrides never stores an answer in the
+  shared answer cache, even in `warm` mode, so a variant's answer never reaches chat users.
   Keep the `evaluations` queue on its own worker pool (R06-04) so an override never reaches
   a chat-adjacent task; `EVALUATION_SETTING_OVERRIDES_ENABLED=false` turns them off.
 

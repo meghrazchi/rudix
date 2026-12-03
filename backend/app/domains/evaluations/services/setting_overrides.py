@@ -3,7 +3,9 @@
 Every default change of this release ships as an A/B variant first (F304): a variant's
 evaluation run names the rollout settings it changes in ``config.setting_overrides``. Only
 the settings below can be overridden; each value is validated with the setting's own type
-and bounds. Secrets, URLs, model names, credentials, isolation and security switches are
+and bounds, then the overridden settings go through the same cross-field checks the
+settings run at startup (an ``api`` reranker needs ``RERANK_API_URL``, for example), so an
+inconsistent combination is rejected up front with a 422 instead of failing mid-run. Secrets, URLs, model names, credentials, isolation and security switches are
 never on the list.
 
 The evaluation worker applies the overrides to its own process for the duration of the run
@@ -15,13 +17,17 @@ so no chat request ever sees an override.
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Annotated, Any, Final
 
 from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import Settings, settings
+from app.core.settings.rag import validate_rag_thresholds
+from app.core.settings.rerank import validate_rerank_adapters
+
+SettingValue = bool | int | float | str
 
 OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
     {
@@ -55,6 +61,11 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
     }
 )
 MAX_SETTING_OVERRIDES: Final = 32
+# The startup cross-field checks that read an overridable setting.
+_CROSS_FIELD_CHECKS: Final[tuple[Callable[[Settings], None], ...]] = (
+    validate_rerank_adapters,
+    validate_rag_thresholds,
+)
 
 
 class SettingOverridesBusyError(RuntimeError):
@@ -74,7 +85,18 @@ def _adapter(name: str) -> TypeAdapter[Any]:
     return TypeAdapter(annotated)
 
 
-def validate_setting_overrides(raw: Mapping[str, object] | None) -> dict[str, object]:
+def _check_consistency(overrides: Mapping[str, SettingValue]) -> None:
+    candidate = settings.model_copy(update=dict(overrides))
+    for check in _CROSS_FIELD_CHECKS:
+        try:
+            check(candidate)
+        except ValueError as exc:
+            raise ValueError(
+                "setting_overrides: the values are inconsistent with this deployment's settings"
+            ) from exc
+
+
+def validate_setting_overrides(raw: Mapping[str, object] | None) -> dict[str, SettingValue]:
     """The validated overrides; ``ValueError`` with a safe message on any invalid entry."""
     if not raw:
         return {}
@@ -82,7 +104,7 @@ def validate_setting_overrides(raw: Mapping[str, object] | None) -> dict[str, ob
         raise ValueError("setting_overrides are disabled on this deployment")
     if len(raw) > MAX_SETTING_OVERRIDES:
         raise ValueError(f"setting_overrides accepts at most {MAX_SETTING_OVERRIDES} entries")
-    validated: dict[str, object] = {}
+    validated: dict[str, SettingValue] = {}
     for name, value in raw.items():
         key = str(name).strip().lower()
         if key not in OVERRIDABLE_SETTINGS:
@@ -91,6 +113,7 @@ def validate_setting_overrides(raw: Mapping[str, object] | None) -> dict[str, ob
             validated[key] = _adapter(key).validate_python(value)
         except ValidationError as exc:
             raise ValueError(f"setting_overrides: invalid value for {key}") from exc
+    _check_consistency(validated)
     return validated
 
 

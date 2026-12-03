@@ -11,7 +11,8 @@ experience them. Differences from a chat transport:
 - no persistence to user sessions: the last stage is ``EvaluationPersistStage``, which
   writes one usage event tagged ``evaluation`` and nothing else;
 - the result caches are bypassed by default (``cache_mode="cold"``); ``"warm"`` leaves them
-  on, to measure hit rates.
+  on, to measure hit rates; a run with setting overrides reads the caches but never stores
+  an answer (``store_answer=False``).
 
 Authorisation is not relaxed: the principal's document access, source scope, AI policy,
 plan stage limits, and organisation scoping apply exactly as on ``POST /chat``. Refusals
@@ -47,14 +48,16 @@ async def _no_quota(*_args: Any, **_kwargs: Any) -> None:
     return None
 
 
-def evaluation_stages(*, evaluation_run_id: UUID, usage_user_id: UUID | None) -> Sequence[Stage]:
+def evaluation_stages(
+    *, evaluation_run_id: UUID, usage_user_id: UUID | None, store_answer: bool = True
+) -> Sequence[Stage]:
     """``default_stages()`` with the persistence stage replaced."""
-    return [
-        EvaluationPersistStage(evaluation_run_id=evaluation_run_id, usage_user_id=usage_user_id)
-        if isinstance(stage, PersistStage)
-        else stage
-        for stage in default_stages()
-    ]
+    persist = EvaluationPersistStage(
+        evaluation_run_id=evaluation_run_id,
+        usage_user_id=usage_user_id,
+        store_answer=store_answer,
+    )
+    return [persist if isinstance(stage, PersistStage) else stage for stage in default_stages()]
 
 
 async def run_evaluation_query(
@@ -65,6 +68,7 @@ async def run_evaluation_query(
     usage_user_id: UUID | None,
     request_id: str | None,
     cache_mode: CacheMode = "cold",
+    store_answer: bool = True,
     session_factory: SessionFactory | None = None,
     deps: ChatPipelineDeps = default_deps,
 ) -> ChatContext:
@@ -72,7 +76,11 @@ async def run_evaluation_query(
     _, organization_id = _principal_user_and_org(principal)
     pipeline = ChatPipeline(
         replace(deps, ensure_quota=_no_quota),
-        stages=evaluation_stages(evaluation_run_id=evaluation_run_id, usage_user_id=usage_user_id),
+        stages=evaluation_stages(
+            evaluation_run_id=evaluation_run_id,
+            usage_user_id=usage_user_id,
+            store_answer=store_answer,
+        ),
     )
     scope = ShortSessionScope(
         organization_id=organization_id,

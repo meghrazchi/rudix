@@ -2593,7 +2593,9 @@ Notes:
   worker's own path or through `ChatPipeline` (no chat rows, no question quota, usage tagged
   `evaluation`); `config.cache_mode` (`cold`, the default, bypasses the result caches; `warm`
   uses them); `config.setting_overrides` (at most 32 allow-listed 1.2.0 rollout settings,
-  validated with each setting's type and bounds, 422 otherwise; values are not echoed).
+  validated with each setting's type and bounds and the startup cross-field checks, such as
+  `rerank_default_adapter=api` without `RERANK_API_URL`; 422 otherwise; values are not
+  echoed; a run with overrides never stores answers in the answer cache).
   The audit row `evaluation.run.requested` records the pipeline, the cache mode, and the
   override keys only. Chat-pipeline runs add tokens, calls, repair rate, cache hit rates,
   and cost per question to the summary; see

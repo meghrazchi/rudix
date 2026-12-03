@@ -1109,7 +1109,9 @@ variant first. A variant's run names the rollout settings it changes in
 `config.setting_overrides` (allow-list in
 `app/domains/evaluations/services/setting_overrides.py`: the R12-03 to R12-10 switches;
 never secrets, URLs, model names, or security switches). Values are validated with each
-setting's type and bounds (422 otherwise). The worker applies them to its own process for
+setting's type and bounds, then with the startup cross-field checks (an `api` reranker
+without `RERANK_API_URL` is rejected; 422 otherwise). A run with overrides reads the result
+caches in `warm` mode but never stores an answer in them. The worker applies them to its own process for
 the run, under a process lock, and restores them afterwards; a second run in the same
 process waits for a retry. `EVALUATION_SETTING_OVERRIDES_ENABLED=false` rejects them.
 

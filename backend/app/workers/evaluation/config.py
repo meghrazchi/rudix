@@ -11,7 +11,10 @@ from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
-from app.domains.evaluations.services.setting_overrides import validate_setting_overrides
+from app.domains.evaluations.services.setting_overrides import (
+    SettingValue,
+    validate_setting_overrides,
+)
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
@@ -56,7 +59,7 @@ class EvaluationRunConfig:
     # caches are bypassed (``cold``) or used (``warm``); allow-listed setting overrides.
     pipeline: Literal["legacy", "chat"] = "legacy"
     cache_mode: Literal["cold", "warm"] = "cold"
-    setting_overrides: dict[str, object] = field(default_factory=dict)
+    setting_overrides: dict[str, SettingValue] = field(default_factory=dict)
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -236,7 +239,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
 
 def _parse_pipeline_options(
     raw_config: dict[str, Any],
-) -> tuple[Literal["legacy", "chat"], Literal["cold", "warm"], dict[str, object]]:
+) -> tuple[Literal["legacy", "chat"], Literal["cold", "warm"], dict[str, SettingValue]]:
     """R12-11: ``pipeline`` (default ``EVALUATION_PIPELINE_DEFAULT``), ``cache_mode``
     (default ``cold``), and the validated ``setting_overrides``."""
     raw_pipeline = raw_config.get("pipeline")

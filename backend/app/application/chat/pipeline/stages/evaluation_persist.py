@@ -10,7 +10,9 @@ the evaluation worker also reads from the context.
 
 A warm evaluation run stores a qualifying answer in the answer cache, as a chat run does
 (a cold run's store is a no-op: the result caches are bypassed). The answer's timestamp is
-the time the run finished; no chat message row exists.
+the time the run finished; no chat message row exists. A run with ``setting_overrides``
+never stores an answer: not every overridable setting is part of the answer cache key, so
+an answer of an experimental variant could otherwise be served to chat users.
 """
 
 from __future__ import annotations
@@ -39,10 +41,18 @@ class EvaluationPersistStage:
     runs_when_terminal = True
     optional = False
 
-    def __init__(self, *, evaluation_run_id: UUID, usage_user_id: UUID | None) -> None:
+    def __init__(
+        self,
+        *,
+        evaluation_run_id: UUID,
+        usage_user_id: UUID | None,
+        store_answer: bool = True,
+    ) -> None:
         self._evaluation_run_id = evaluation_run_id
         # ``None`` when the run has no user (a service account started it).
         self._usage_user_id = usage_user_id
+        # ``False`` when the run has setting overrides: its answers stay out of the cache.
+        self._store_answer = store_answer
 
     async def run(self, ctx: ChatContext) -> None:
         ret = ctx.retrieval
@@ -79,7 +89,8 @@ class EvaluationPersistStage:
             content=ctx.generation.answer,
             created_at=datetime.now(UTC),
         )
-        await store_answer_in_cache(ctx)
+        if self._store_answer:
+            await store_answer_in_cache(ctx)
         ctx.latencies_ms["total"] = int((perf_counter() - ctx.total_started) * 1000)
 
     async def _write_usage(self, ctx: ChatContext, db_session: AsyncSession) -> None:
