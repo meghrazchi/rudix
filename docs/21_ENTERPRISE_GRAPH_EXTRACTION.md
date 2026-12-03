@@ -392,8 +392,10 @@ all of them:
   `organization_id`, disagree.
 
 The report holds counts only (no ids, names or text) and `consistent` is true when every
-count is zero. Each query runs under `NEO4J_QUERY_TIMEOUT_SECONDS`; a failure returns
-`checked: false` with `detail: consistency_query_failed`.
+count is zero. Each query runs under `NEO4J_QUERY_TIMEOUT_SECONDS`, sent to Neo4j as a
+transaction timeout (the server stops the query) and also bounding the client's wait for the
+run and the streamed result; a failure returns `checked: false` with
+`detail: consistency_query_failed`.
 
 ```bash
 cd backend
@@ -404,8 +406,12 @@ cd backend
 The script prints the report as JSON and exits 0 when consistent (or when the enterprise
 graph is disabled), 1 when it finds a problem, 2 when the check could not run.
 `GET /admin/graph/health?include_consistency=true` runs it for the caller's organization
-only. The check scans whole labels and all relationships of the organization: run it off
-peak on large graphs.
+only. The organization-scoped cross-organization query is anchored on the organization's
+nodes of each keyed label (`Document`, `Chunk`, `Entity`, `EntityAlias`,
+`EntityResolutionDecision`, `Collection`, `Folder`, `Topic`), so its cost follows the
+organization's size rather than the whole deployment's. The script without
+`--organization-id` scans every relationship of every tenant: run it off peak on large
+graphs.
 
 ---
 

@@ -5,7 +5,7 @@ check finds what slipped through. It prints the report as JSON (counts only).
 
 Usage::
 
-    python -m scripts.check_graph_consistency [--organization-id <uuid>]
+    python scripts/check_graph_consistency.py [--organization-id <uuid>]
 
 Exit codes: 0 when consistent or the enterprise graph is disabled, 1 when the report finds
 a problem, 2 when the check could not run (driver unavailable or a query failed).
