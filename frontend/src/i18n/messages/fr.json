@@ -7213,6 +7213,70 @@
         "description": "Source de connaissances — Examen de confiance",
         "objective": "Objectif: Examen de confiance"
       }
+    },
+    "progress": {
+      "title": "Progression de l'exécution",
+      "empty": "Aucune étape pour l'instant.",
+      "state": {
+        "approvalTitle": "En attente d'approbation",
+        "approvalBody": "L'exécution est en pause jusqu'à ce que quelqu'un approuve ou rejette l'action en attente.",
+        "budgetTitle": "L'exécution s'est arrêtée à sa limite de {kind}",
+        "budgetBody": "Elle a répondu avec les preuves réunies jusque-là. Augmentez le budget ou précisez la question pour aller plus loin."
+      },
+      "budgetKinds": {
+        "steps": "nombre d'étapes",
+        "tool_calls": "nombre d'appels d'outils",
+        "runtime": "durée",
+        "tokens": "budget de jetons",
+        "cost": "budget de coût",
+        "repeated_calls": "appels répétés",
+        "other": "budget"
+      },
+      "usage": {
+        "tokens": "Jetons",
+        "tokensOf": "{used} sur {limit}",
+        "cachedTokens": "Jetons d'entrée en cache",
+        "cost": "Coût",
+        "costOf": "{used} sur {limit}",
+        "cacheHits": "Succès du cache"
+      },
+      "rows": {
+        "model": "A choisi l'action suivante",
+        "final": "A rédigé la réponse fondée",
+        "tokens": "{count} jetons ({cached} en cache)"
+      },
+      "tools": {
+        "search_documents": "A recherché dans les documents",
+        "get_document_detail": "A lu les détails d'un document",
+        "list_document_chunks": "A listé les extraits d'un document",
+        "answer_from_context": "A répondu à partir du contexte récupéré",
+        "summarize_document": "A résumé un document",
+        "compare_documents": "A comparé des documents",
+        "list_documents": "A listé les documents",
+        "get_document_outline": "A lu le plan d'un document",
+        "read_chunks": "A lu des passages précis",
+        "fallback": "A utilisé {tool}"
+      },
+      "outcome": {
+        "success": "Réussi",
+        "failed": "Échec ({code})"
+      },
+      "cacheHit": "Résultat en cache",
+      "truncated": "Seules les premières étapes sont affichées."
+    },
+    "policy": {
+      "specTokens": "Jetons de spécification",
+      "withinBudget": "Dans le budget",
+      "overBudget": "Au-dessus du budget (non proposé)",
+      "noSpec": "Non proposé à la boucle",
+      "defaultsTitle": "Budgets d'exécution par défaut",
+      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Une requête peut les réduire, jamais les augmenter.",
+      "runtimeMode": "Mode d'exécution",
+      "maxSteps": "Étapes max.",
+      "maxToolCalls": "Appels d'outils max.",
+      "maxTokens": "Jetons max.",
+      "maxCost": "Coût max. (USD)",
+      "specMax": "Jetons de spécification max. par outil"
     }
   },
   "graphExplorer": {

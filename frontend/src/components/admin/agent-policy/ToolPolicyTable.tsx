@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type {
@@ -21,6 +22,7 @@ export function ToolPolicyTable({
   onDelete: (toolName: string) => void;
   isSaving: boolean;
 }) {
+  const t = useTranslations("agentWorkspace.policy");
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
@@ -41,6 +43,7 @@ export function ToolPolicyTable({
               <th className="py-2 text-left">Approval required</th>
               <th className="py-2 text-left">Roles</th>
               <th className="py-2 text-left">Max calls</th>
+              <th className="py-2 text-left">{t("specTokens")}</th>
               <th className="py-2 text-left">Overridden</th>
               <th className="py-2" />
             </tr>
@@ -54,7 +57,7 @@ export function ToolPolicyTable({
                   className="border-b border-[#f0edf8] last:border-0"
                 >
                   {isEditing ? (
-                    <td colSpan={7} className="py-3">
+                    <td colSpan={8} className="py-3">
                       <ToolPolicyOverrideForm
                         toolName={tool.tool_name}
                         existing={overrideByName[tool.tool_name] ?? null}
@@ -91,6 +94,28 @@ export function ToolPolicyTable({
                       </td>
                       <td className="py-2 pr-4 text-[#6a6780]">
                         {tool.max_calls_per_run}
+                      </td>
+                      <td className="py-2 pr-4 text-[#6a6780]">
+                        {tool.spec_tokens == null ? (
+                          <span className="text-xs text-[#b0a8c8]">
+                            {t("noSpec")}
+                          </span>
+                        ) : (
+                          <span
+                            className={
+                              tool.within_spec_budget
+                                ? "text-emerald-700"
+                                : "text-rose-700"
+                            }
+                            title={
+                              tool.within_spec_budget
+                                ? t("withinBudget")
+                                : t("overBudget")
+                            }
+                          >
+                            {tool.spec_tokens}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 pr-4">
                         {tool.is_overridden ? (

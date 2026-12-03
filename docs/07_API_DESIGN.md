@@ -3129,6 +3129,18 @@ continues through `POST /agent/runs` using the previewed request payload.
 
 Returns persisted run state, steps, tool calls, approvals, budget/costs, and safe error metadata.
 
+1.3.0 (R13-09): `usage` (also on `POST /agent/runs/{run_id}/cancel`) is the per-step usage
+ledger of a `tool_loop` run, or `null` for a `plan` run: `entries` (at most 200; `kind`
+`model`, `tool`, or `final`, `sequence`, `name`, `model`, `input_tokens`, `output_tokens`,
+`cached_tokens`, `total_tokens`, `cost_usd`, `duration_ms`, `outcome`, `stop_reason`,
+`cache_hit`), `totals` (including `cache_hits`), and `truncated`. Entries hold counts, names,
+and outcome codes only; never arguments, results, prompts, or document text. The detail stays
+organisation scoped like the rest of the run. `GET /admin/agent-policy` adds
+`resolved_tools[].spec_tokens` and `within_spec_budget` (estimated tokens of the tool's loop
+specification against `AGENT_TOOL_SPEC_MAX_TOKENS`; `null` for a tool the loop never offers)
+and `default_run_budget` (the environment defaults: runtime mode, steps, tool calls, tokens,
+cost, spec token cap). Both are additive.
+
 ### GET `/agent/runs/{run_id}/stream`
 
 Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as

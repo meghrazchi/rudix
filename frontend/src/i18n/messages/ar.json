@@ -7207,6 +7207,70 @@
         "description": "مصدر المعرفة — مراجعة الثقة",
         "objective": "الهدف: مراجعة الثقة"
       }
+    },
+    "progress": {
+      "title": "تقدم التشغيل",
+      "empty": "لا توجد خطوات بعد.",
+      "state": {
+        "approvalTitle": "في انتظار الموافقة",
+        "approvalBody": "التشغيل متوقف مؤقتاً حتى يوافق أحد على الإجراء المعلق أو يرفضه.",
+        "budgetTitle": "توقف التشغيل عند حد {kind}",
+        "budgetBody": "أجاب بالأدلة التي جُمعت حتى الآن. ارفع الميزانية أو ضيّق السؤال للمتابعة."
+      },
+      "budgetKinds": {
+        "steps": "عدد الخطوات",
+        "tool_calls": "عدد استدعاءات الأدوات",
+        "runtime": "الوقت",
+        "tokens": "ميزانية الرموز",
+        "cost": "ميزانية التكلفة",
+        "repeated_calls": "الاستدعاءات المتكررة",
+        "other": "الميزانية"
+      },
+      "usage": {
+        "tokens": "الرموز",
+        "tokensOf": "{used} من {limit}",
+        "cachedTokens": "رموز الإدخال المخزنة مؤقتاً",
+        "cost": "التكلفة",
+        "costOf": "{used} من {limit}",
+        "cacheHits": "إصابات التخزين المؤقت"
+      },
+      "rows": {
+        "model": "اختار الإجراء التالي",
+        "final": "كتب الإجابة المستندة إلى المصادر",
+        "tokens": "{count} رمز ({cached} مخزنة مؤقتاً)"
+      },
+      "tools": {
+        "search_documents": "بحث في المستندات",
+        "get_document_detail": "قرأ تفاصيل المستند",
+        "list_document_chunks": "عرض مقاطع المستند",
+        "answer_from_context": "أجاب من السياق المسترجع",
+        "summarize_document": "لخّص مستنداً",
+        "compare_documents": "قارن المستندات",
+        "list_documents": "عرض المستندات",
+        "get_document_outline": "قرأ مخطط مستند",
+        "read_chunks": "قرأ مقاطع محددة",
+        "fallback": "استخدم {tool}"
+      },
+      "outcome": {
+        "success": "نجح",
+        "failed": "فشل ({code})"
+      },
+      "cacheHit": "نتيجة مخزنة مؤقتاً",
+      "truncated": "تُعرض الخطوات الأولى فقط."
+    },
+    "policy": {
+      "specTokens": "رموز المواصفات",
+      "withinBudget": "ضمن الميزانية",
+      "overBudget": "فوق الميزانية (غير معروضة)",
+      "noSpec": "غير معروضة للحلقة",
+      "defaultsTitle": "ميزانيات التشغيل الافتراضية",
+      "defaultsBody": "إعدادات البيئة التي يبدأ بها كل تشغيل. يمكن للطلب خفضها لكن لا يمكنه رفعها.",
+      "runtimeMode": "وضع التشغيل",
+      "maxSteps": "الحد الأقصى للخطوات",
+      "maxToolCalls": "الحد الأقصى لاستدعاءات الأدوات",
+      "maxTokens": "الحد الأقصى للرموز",
+      "maxCost": "الحد الأقصى للتكلفة (دولار)",
+      "specMax": "الحد الأقصى لرموز المواصفات لكل أداة"
     }
   },
   "graphExplorer": {

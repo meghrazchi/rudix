@@ -7213,6 +7213,70 @@
         "description": "Wissensquelle — Vertrauensprüfung",
         "objective": "Ziel: Vertrauensprüfung"
       }
+    },
+    "progress": {
+      "title": "Fortschritt des Laufs",
+      "empty": "Noch keine Schritte.",
+      "state": {
+        "approvalTitle": "Warten auf Genehmigung",
+        "approvalBody": "Der Lauf ist pausiert, bis jemand die ausstehende Aktion genehmigt oder ablehnt.",
+        "budgetTitle": "Der Lauf hat sein Limit für {kind} erreicht",
+        "budgetBody": "Er hat mit den bisher gesammelten Belegen geantwortet. Erhöhen Sie das Budget oder grenzen Sie die Frage ein."
+      },
+      "budgetKinds": {
+        "steps": "Schrittanzahl",
+        "tool_calls": "Anzahl der Tool-Aufrufe",
+        "runtime": "Laufzeit",
+        "tokens": "Token-Budget",
+        "cost": "Kostenbudget",
+        "repeated_calls": "wiederholte Aufrufe",
+        "other": "Budget"
+      },
+      "usage": {
+        "tokens": "Tokens",
+        "tokensOf": "{used} von {limit}",
+        "cachedTokens": "Zwischengespeicherte Eingabe-Tokens",
+        "cost": "Kosten",
+        "costOf": "{used} von {limit}",
+        "cacheHits": "Cache-Treffer"
+      },
+      "rows": {
+        "model": "Nächste Aktion gewählt",
+        "final": "Fundierte Antwort verfasst",
+        "tokens": "{count} Tokens ({cached} aus dem Cache)"
+      },
+      "tools": {
+        "search_documents": "Dokumente durchsucht",
+        "get_document_detail": "Dokumentdetails gelesen",
+        "list_document_chunks": "Dokument-Abschnitte aufgelistet",
+        "answer_from_context": "Aus dem abgerufenen Kontext beantwortet",
+        "summarize_document": "Ein Dokument zusammengefasst",
+        "compare_documents": "Dokumente verglichen",
+        "list_documents": "Dokumente aufgelistet",
+        "get_document_outline": "Dokumentgliederung gelesen",
+        "read_chunks": "Bestimmte Passagen gelesen",
+        "fallback": "{tool} verwendet"
+      },
+      "outcome": {
+        "success": "Erfolgreich",
+        "failed": "Fehlgeschlagen ({code})"
+      },
+      "cacheHit": "Ergebnis aus dem Cache",
+      "truncated": "Es werden nur die ersten Schritte angezeigt."
+    },
+    "policy": {
+      "specTokens": "Spec-Tokens",
+      "withinBudget": "Im Budget",
+      "overBudget": "Über dem Budget (nicht angeboten)",
+      "noSpec": "Der Schleife nicht angeboten",
+      "defaultsTitle": "Standard-Laufbudgets",
+      "defaultsBody": "Umgebungsstandards, mit denen jeder Lauf startet. Eine Anfrage darf sie senken, aber nie erhöhen.",
+      "runtimeMode": "Laufzeitmodus",
+      "maxSteps": "Max. Schritte",
+      "maxToolCalls": "Max. Tool-Aufrufe",
+      "maxTokens": "Max. Tokens",
+      "maxCost": "Max. Kosten (USD)",
+      "specMax": "Max. Spec-Tokens pro Tool"
     }
   },
   "graphExplorer": {

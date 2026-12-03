@@ -52,6 +52,10 @@ export type AgentRunDetailResponse = WithRequired<
   "steps" | "tool_calls" | "approvals"
 >;
 
+export type AgentRunUsage = Schemas["AgentRunUsage"];
+
+export type AgentRunUsageEntry = Schemas["AgentRunUsageEntry"];
+
 export type AgentRunListItem = Schemas["AgentRunListItem"];
 
 export type AgentRunListResponse = Schemas["AgentRunListResponse"];

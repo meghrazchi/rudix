@@ -7086,6 +7086,70 @@
         "description": "Verify a weak answer and explain the trust gap.",
         "objective": "Investigate the low-confidence answer, verify the evidence, and explain the trust gaps."
       }
+    },
+    "progress": {
+      "title": "Run progress",
+      "empty": "No steps yet.",
+      "state": {
+        "approvalTitle": "Waiting for approval",
+        "approvalBody": "The run is paused until someone approves or rejects the pending action.",
+        "budgetTitle": "The run stopped at its {kind} limit",
+        "budgetBody": "It answered with the evidence collected so far. Raise the budget or narrow the question to go further."
+      },
+      "budgetKinds": {
+        "steps": "step count",
+        "tool_calls": "tool call count",
+        "runtime": "time",
+        "tokens": "token budget",
+        "cost": "cost budget",
+        "repeated_calls": "repeated calls",
+        "other": "budget"
+      },
+      "usage": {
+        "tokens": "Tokens",
+        "tokensOf": "{used} of {limit}",
+        "cachedTokens": "Cached input tokens",
+        "cost": "Cost",
+        "costOf": "{used} of {limit}",
+        "cacheHits": "Cache hits"
+      },
+      "rows": {
+        "model": "Chose the next action",
+        "final": "Wrote the grounded answer",
+        "tokens": "{count} tokens ({cached} cached)"
+      },
+      "tools": {
+        "search_documents": "Searched the documents",
+        "get_document_detail": "Read document details",
+        "list_document_chunks": "Listed document chunks",
+        "answer_from_context": "Answered from the retrieved context",
+        "summarize_document": "Summarized a document",
+        "compare_documents": "Compared documents",
+        "list_documents": "Listed documents",
+        "get_document_outline": "Read a document outline",
+        "read_chunks": "Read specific passages",
+        "fallback": "Used {tool}"
+      },
+      "outcome": {
+        "success": "Succeeded",
+        "failed": "Failed ({code})"
+      },
+      "cacheHit": "Cached result",
+      "truncated": "Showing the first steps only."
+    },
+    "policy": {
+      "specTokens": "Spec tokens",
+      "withinBudget": "Within budget",
+      "overBudget": "Over budget (not offered)",
+      "noSpec": "Not offered to the loop",
+      "defaultsTitle": "Default run budgets",
+      "defaultsBody": "Environment defaults every run starts with. A request may lower them but never raise them.",
+      "runtimeMode": "Runtime mode",
+      "maxSteps": "Max steps",
+      "maxToolCalls": "Max tool calls",
+      "maxTokens": "Max tokens",
+      "maxCost": "Max cost (USD)",
+      "specMax": "Max spec tokens per tool"
     }
   },
   "graphExplorer": {

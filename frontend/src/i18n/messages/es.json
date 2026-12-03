@@ -7213,6 +7213,70 @@
         "description": "Fuente de conocimiento — Revisión de confianza",
         "objective": "Objetivo: Revisión de confianza"
       }
+    },
+    "progress": {
+      "title": "Progreso de la ejecución",
+      "empty": "Aún no hay pasos.",
+      "state": {
+        "approvalTitle": "Esperando aprobación",
+        "approvalBody": "La ejecución está en pausa hasta que alguien apruebe o rechace la acción pendiente.",
+        "budgetTitle": "La ejecución se detuvo en su límite de {kind}",
+        "budgetBody": "Respondió con la evidencia reunida hasta ahora. Aumente el presupuesto o acote la pregunta para continuar."
+      },
+      "budgetKinds": {
+        "steps": "número de pasos",
+        "tool_calls": "número de llamadas a herramientas",
+        "runtime": "tiempo",
+        "tokens": "presupuesto de tokens",
+        "cost": "presupuesto de coste",
+        "repeated_calls": "llamadas repetidas",
+        "other": "presupuesto"
+      },
+      "usage": {
+        "tokens": "Tokens",
+        "tokensOf": "{used} de {limit}",
+        "cachedTokens": "Tokens de entrada en caché",
+        "cost": "Coste",
+        "costOf": "{used} de {limit}",
+        "cacheHits": "Aciertos de caché"
+      },
+      "rows": {
+        "model": "Eligió la siguiente acción",
+        "final": "Redactó la respuesta fundamentada",
+        "tokens": "{count} tokens ({cached} en caché)"
+      },
+      "tools": {
+        "search_documents": "Buscó en los documentos",
+        "get_document_detail": "Leyó detalles del documento",
+        "list_document_chunks": "Listó fragmentos del documento",
+        "answer_from_context": "Respondió con el contexto recuperado",
+        "summarize_document": "Resumió un documento",
+        "compare_documents": "Comparó documentos",
+        "list_documents": "Listó documentos",
+        "get_document_outline": "Leyó el esquema de un documento",
+        "read_chunks": "Leyó pasajes concretos",
+        "fallback": "Usó {tool}"
+      },
+      "outcome": {
+        "success": "Correcto",
+        "failed": "Error ({code})"
+      },
+      "cacheHit": "Resultado en caché",
+      "truncated": "Se muestran solo los primeros pasos."
+    },
+    "policy": {
+      "specTokens": "Tokens de especificación",
+      "withinBudget": "Dentro del presupuesto",
+      "overBudget": "Por encima del presupuesto (no se ofrece)",
+      "noSpec": "No se ofrece al bucle",
+      "defaultsTitle": "Presupuestos de ejecución por defecto",
+      "defaultsBody": "Valores del entorno con los que empieza cada ejecución. Una solicitud puede reducirlos pero nunca aumentarlos.",
+      "runtimeMode": "Modo de ejecución",
+      "maxSteps": "Pasos máx.",
+      "maxToolCalls": "Llamadas máx. a herramientas",
+      "maxTokens": "Tokens máx.",
+      "maxCost": "Coste máx. (USD)",
+      "specMax": "Tokens de especificación máx. por herramienta"
     }
   },
   "graphExplorer": {

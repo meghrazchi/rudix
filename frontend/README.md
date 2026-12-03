@@ -719,6 +719,23 @@ package is not approved as a dependency.
   `node scripts/check-prerendered-routes.mjs --dist-dir .next-e2e-runtime` passes. That build
   takes a few minutes the first time the suite starts.
 
+### Agent run progress (R13-09, 1.3.0)
+
+`AgentRunProgress` (`src/components/workspace/AgentRunProgress.tsx`) shows what an agent run
+did: each step (the model's decision, each tool with a plain-language purpose and its
+outcome, the grounded final answer), tokens against the run budget, cached input tokens,
+cost, and cache hits. It reads `usage` from `GET /agent/runs/{id}` (tool-loop runs) and falls
+back to the tool calls of a plan run. It shows a distinct state when a budget ended the run
+(`outcome.budget_reached`: steps, tool calls, time, tokens, cost, or repeated calls; the run
+still answered with its evidence) and when it waits for approval. It renders counts and tool
+names only, never arguments or results. The component is used in the agent workspace run
+detail and in the chat evidence panel timeline. The admin agent policy page lists each tool's
+specification tokens against the tool spec cap and the environment default run budgets
+(`GET /admin/agent-policy`, owner/admin only; forbidden, error, and rate-limit states come
+from the shared state components). Strings live in `agentWorkspace.progress` and
+`agentWorkspace.policy` in all six locale files. The Playwright spec
+`e2e/agent-run-progress.spec.ts` covers an approval pause and resume.
+
 ### Rich answers (R05-12, 0.9.0)
 
 - Chat answers, the streaming answer, and the shared answer and shared session pages render

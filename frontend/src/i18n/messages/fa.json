@@ -7211,6 +7211,70 @@
         "description": "منبع دانش — بررسی اطمینان",
         "objective": "هدف: بررسی اطمینان"
       }
+    },
+    "progress": {
+      "title": "پیشرفت اجرا",
+      "empty": "هنوز مرحله‌ای نیست.",
+      "state": {
+        "approvalTitle": "در انتظار تأیید",
+        "approvalBody": "اجرا تا زمانی که کسی اقدام در انتظار را تأیید یا رد کند متوقف است.",
+        "budgetTitle": "اجرا به حد {kind} رسید و متوقف شد",
+        "budgetBody": "با شواهدی که تا اینجا جمع شده پاسخ داد. بودجه را افزایش دهید یا پرسش را محدودتر کنید."
+      },
+      "budgetKinds": {
+        "steps": "تعداد مراحل",
+        "tool_calls": "تعداد فراخوانی ابزار",
+        "runtime": "زمان",
+        "tokens": "بودجه توکن",
+        "cost": "بودجه هزینه",
+        "repeated_calls": "فراخوانی‌های تکراری",
+        "other": "بودجه"
+      },
+      "usage": {
+        "tokens": "توکن‌ها",
+        "tokensOf": "{used} از {limit}",
+        "cachedTokens": "توکن‌های ورودی کش‌شده",
+        "cost": "هزینه",
+        "costOf": "{used} از {limit}",
+        "cacheHits": "برخوردهای کش"
+      },
+      "rows": {
+        "model": "اقدام بعدی را انتخاب کرد",
+        "final": "پاسخ مستند را نوشت",
+        "tokens": "{count} توکن ({cached} کش‌شده)"
+      },
+      "tools": {
+        "search_documents": "در اسناد جست‌وجو کرد",
+        "get_document_detail": "جزئیات سند را خواند",
+        "list_document_chunks": "بخش‌های سند را فهرست کرد",
+        "answer_from_context": "از زمینه بازیابی‌شده پاسخ داد",
+        "summarize_document": "یک سند را خلاصه کرد",
+        "compare_documents": "اسناد را مقایسه کرد",
+        "list_documents": "اسناد را فهرست کرد",
+        "get_document_outline": "ساختار یک سند را خواند",
+        "read_chunks": "بخش‌های مشخصی را خواند",
+        "fallback": "از {tool} استفاده کرد"
+      },
+      "outcome": {
+        "success": "موفق",
+        "failed": "ناموفق ({code})"
+      },
+      "cacheHit": "نتیجه کش‌شده",
+      "truncated": "فقط مراحل اول نمایش داده می‌شود."
+    },
+    "policy": {
+      "specTokens": "توکن‌های مشخصات",
+      "withinBudget": "در محدوده بودجه",
+      "overBudget": "بیش از بودجه (ارائه نمی‌شود)",
+      "noSpec": "به حلقه ارائه نمی‌شود",
+      "defaultsTitle": "بودجه‌های پیش‌فرض اجرا",
+      "defaultsBody": "پیش‌فرض‌های محیط که هر اجرا با آن‌ها شروع می‌شود. درخواست می‌تواند آن‌ها را کاهش دهد اما هرگز افزایش نمی‌دهد.",
+      "runtimeMode": "حالت اجرا",
+      "maxSteps": "حداکثر مراحل",
+      "maxToolCalls": "حداکثر فراخوانی ابزار",
+      "maxTokens": "حداکثر توکن",
+      "maxCost": "حداکثر هزینه (دلار)",
+      "specMax": "حداکثر توکن مشخصات برای هر ابزار"
     }
   },
   "graphExplorer": {
