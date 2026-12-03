@@ -315,15 +315,63 @@ are neither written nor deleted in that run; a row naming another organization, 
 builder does not own, is dropped (`rejected`) before any write; a document that no longer
 exists in the organization keeps no relations after a sync. Relations that do not touch the
 document (`CHILD_OF`) are read by id so they are only written when missing or changed, and a
-document sync never deletes them. The builders themselves arrive in R14-03; until then no
-builder is registered and nothing calls `sync_document`.
+document sync never deletes them.
 
-Known limits until R14-03/R14-04: Neo4j Community has no uniqueness constraints (D9), so two
+Known limits until R14-04: Neo4j Community has no uniqueness constraints (D9), so two
 concurrent syncs that `MERGE` the same edge or node can create a duplicate; syncs must be
 serialised per organization or document pair, and the consistency check should report and
 repair duplicate `relation_id` edges. The service checks the organization of every row but
 not that a `Document` endpoint exists in it, so builders must resolve endpoints through
 organization-scoped repositories.
+
+### Metadata relations (1.4.0, R14-03)
+
+Seven builders in `app/domains/graph/services/relation_builders/` read Postgres only (no
+model call, no Qdrant) and return the relations the data already implies. Every query is
+filtered by the document's organization, and the other endpoint is read inside it.
+
+| Builder | Types | Source | Notes |
+|---|---|---|---|
+| `versions` | `SUPERSEDES`, `VERSION_OF` | `documents.superseded_by_document_id`; same file name (case-insensitive), different content | `SUPERSEDES` runs replacement to old document. `VERSION_OF` runs newer to the immediately preceding upload, confidence `0.7`: `document_versions` rows belong to one document, so a file name match is the closest cross-document signal. Exact duplicates are never versions. |
+| `duplicates` | `DUPLICATE_OF` | `duplicate_of_document_id`; equal `checksum` | Duplicate to original; the earliest upload with a checksum is the original. |
+| `collections` | `IN_COLLECTION` | `collection_documents` | Archived collections and collections of another organization are skipped. |
+| `folders` | `IN_FOLDER`, `CHILD_OF` | connector `external_items.provider_parent_id` | Folder id is derived from organization, connection and provider id. The parent chain is walked up to 20 levels. Uploads have no folder. |
+| `topics` | `HAS_TOPIC` | `document_metadata` of active `select` and `multi_select` fields | Topic id from organization, field name and value (case-insensitive); the relation carries `field_key` and `value`. |
+| `near_duplicates` | `NEAR_DUPLICATE_OF` | shared `chunk_hash` of text chunks | Overlap is shared hashes over the larger document's distinct hashes, compared in the database; properties `overlap`, `shared_chunks`. Exact duplicates are skipped. |
+| `co_citations` | `CO_CITED_WITH` | `citations` of the same answer | Source `usage`; property `count` (answers citing both). |
+
+Each builder returns at most `GRAPH_RELATIONS_MAX_PER_BUILDER` (50) relations per document.
+Settings: `GRAPH_NEAR_DUPLICATE_THRESHOLD` (0.8), `GRAPH_NEAR_DUPLICATE_MIN_CHUNKS` (3),
+`GRAPH_CO_CITATION_MIN_COUNT` (2). `HAS_CHUNK` and node properties (`title`, `name`, `value`
+of `Document`, `Collection`, `Topic`) are not written by this release step; nodes carry
+their key only, and `HAS_TOPIC` carries the value on the relation.
+
+When the syncs run:
+
+- **Ingestion**: stage `graph_relations` runs after `graph_extract` (task
+  `documents.graph_relations`, graph queue) for persisted runs (not evaluation re-ingest),
+  also on reindex. It needs `ENTERPRISE_GRAPH_ENABLED` only; entity extraction may be off.
+  With the graph disabled it records `skipped`. It never fails the document or the run.
+- **Changes outside ingestion**: collection membership (including dynamic collections),
+  taxonomy values, trust status (also the superseding document), version promotion,
+  connector move or rename, and new citations of an answer that cites two or more documents
+  queue task `documents.graph_relations_sync` through the outbox. The row is delayed to the
+  end of the current `GRAPH_RELATIONS_DEBOUNCE_SECONDS` window (default 300) with a dedupe
+  key of document and window, so any number of changes collapse into one sync after the
+  window closes; the `outbox.relay` beat task publishes it. Organization ids come from the
+  document rows, never from the caller. One event queues at most
+  `GRAPH_RELATIONS_EVENT_MAX_DOCUMENTS` (200) documents.
+
+Outcome: `documents.graph_relations_status` (`completed`, `partial`, `failed`, `skipped`,
+`NULL` before the first sync; migration `20261204_0001`, nullable column, downgrade drops
+it) and stage metrics with counts only. Logs carry ids, counts and the exception class,
+never text.
+
+Limits: syncs are not serialised per document yet (R14-02 note: Community has no uniqueness
+constraints, so two concurrent syncs of one document can duplicate an edge until the R14-01
+consistency repair runs); the document's own `HAS_CHUNK` edges and `Document` node
+properties come with later packages; the Cypher has been run against the in-memory fake only
+and needs one pass against `make up-graph` before release.
 
 ---
 

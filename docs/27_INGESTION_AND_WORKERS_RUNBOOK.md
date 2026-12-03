@@ -43,6 +43,7 @@ platform"). Out of scope: vector index generations (A2), agent runs (C2), connec
 | `documents.ingest.extract`, `.clean_detect`, `.dlp`, `.chunk` | `CELERY_QUEUE_DOCUMENTS_PROCESSING` (`documents.processing`) |
 | `documents.ingest.embed`, `.index`, `.finalize` | `CELERY_QUEUE_DOCUMENTS_EMBEDDING` (`documents.processing`) |
 | `documents.graph_extract` | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
+| `documents.graph_relations`, `documents.graph_relations_sync` (1.4.0) | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
 
 `documents.process` (and `documents.reindex`) claim the document exactly as before, choose the
 run, and dispatch the first stage that is not completed. Each stage task:
@@ -178,6 +179,7 @@ with it; 0.6.0 package A2 adds index generations for that.
 | `ingestion.stage.dispatch_failed` | Broker unavailable during a hand-off | The current stage message is retried; its stage is completed, so the retry only publishes the next stage. |
 | Rows `pending` in `outbox_messages` | Broker outage at request time | `outbox.relay` publishes them; check `rudix_outbox_messages_total{outcome="relayed"}`. |
 | Rows `failed` in `outbox_messages` (not `cancelled`) | Broker down for `OUTBOX_MAX_ATTEMPTS` relay attempts | Fix the broker, then `UPDATE outbox_messages SET status='pending', attempts=0, available_at=now() WHERE status='failed' AND last_error <> 'cancelled';` |
+| `graph_relations_status = failed` or `partial`, document `indexed` (1.4.0) | Neo4j unavailable or a write batch failed | The next change to the document, or the next ingestion, syncs again (idempotent); no manual step. |
 | `graph_extraction_status = failed`, document `indexed` | Graph extraction failed (strict modes included) | `POST /api/v1/documents/{id}/graph/reindex`. |
 | `task.tenant_mismatch` warning | A message named another organisation than the document's | Investigate the publisher; nothing was written. |
 | `FailedJob` for `documents.process` with `metadata.stage` | Stage failed after retries | Dashboard retry resumes the run at that stage. |

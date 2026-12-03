@@ -852,7 +852,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 ### Ingestion stages (R06-01)
 
 Document processing runs as stages (`extract`, `clean_detect`, `dlp`, `chunk`,
-`graph_extract`, `embed`, `index`, `finalize`), each recorded in
+`graph_extract`, `graph_relations`, `embed`, `index`, `finalize`), each recorded in
 `document_processing_stages` for the run (`run_id` = the claiming Celery task id).
 
 | Metric | Labels | Meaning |
@@ -885,6 +885,8 @@ after `finalize` on its own queue.
 
 - Logs: `ingestion.stage_task.<outcome>`, `ingestion.stage.dispatched`,
   `ingestion.stage.dispatch_failed`, `ingestion.graph_extract.failed` (with `error_code`),
+  `graph.relation_sync.completed`, `graph.relation_sync.failed`,
+  `graph.relation_events.queued` (counts and the exception class only, 1.4.0),
   `outbox.publish_deferred`, `outbox.relay_completed`, `outbox.relay_gave_up`,
   `task.tenant_mismatch`, and `document.stage_artifacts.purged`. They carry ids, stage, run id,
   counts, and exception class names; never document text, task arguments, or broker URLs.

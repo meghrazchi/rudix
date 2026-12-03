@@ -200,6 +200,37 @@ Implementation notes (R14-02, done):
   one sync per document per interval). Uses the existing outbox pattern so retries are safe.
 - Tests: one per builder; idempotent re-sync; event debounce.
 
+Implementation notes (R14-03, done):
+
+- Builders: `versions`, `duplicates`, `collections`, `folders`, `topics`, `near_duplicates`,
+  `co_citations`, wired by `metadata_relation_service()`. `HAS_CHUNK` has no builder in this
+  package (the plan's builder list omits it); node properties (`Document.title`,
+  `Collection.name`, `Topic.value`, section 3.1) are not written yet, so `HAS_TOPIC` carries
+  `field_key` and `value` on the relation. Both are left to R14-07/R14-08, which read them.
+- Deviation, `VERSION_OF`: `document_versions` rows belong to one document, so no
+  document-to-document lineage exists in Postgres. The builder links a document to the
+  previous upload with the same file name (case-insensitive) and different content, with
+  confidence 0.7; `SUPERSEDES` is explicit (`superseded_by_document_id`).
+- Deviation, `NEAR_DUPLICATE_OF` overlap is shared distinct text hashes over the larger
+  document's distinct hashes (not a union), restricted to `DOCUMENT_INDEX_VERSION`.
+- Stage `graph_relations` is the last stage of `CHAIN_ORDER` (after `graph_extract`), a
+  `POST_FINALIZE` stage like it: skipped for evaluation re-ingest, never fails the document.
+  Outcome in `documents.graph_relations_status` (nullable column, migration
+  `20261204_0001`, no CHECK so the large `documents` table is not scanned); with the graph
+  disabled it records `skipped`. The sync holds its Postgres session while it writes to
+  Neo4j (the service takes a session), unlike `graph_extract`.
+- Events: `application/graph/relation_events.py`. Delay and debounce use
+  `outbox.enqueue(available_at=...)` (a new optional argument): the row is left to the relay
+  and its dedupe key is document plus window, so a burst collapses into one trailing sync.
+  Hooks sit in the collection and metadata repositories, dynamic collection refresh,
+  `update_document_trust_status`, `create_document_version`, `create_citations_bulk` (two or
+  more cited documents) and the connector differ (move, rename). They do nothing while the
+  graph is off. Per-pair serialisation of syncs (R14-02 note) is not built: a second sync of
+  one document can only run after the debounce window or another ingestion; Celery
+  concurrency on the graph queue still allows overlap, so the R14-01 consistency repair
+  remains the safety net.
+- Not run against a live Neo4j; tests use the in-memory fake and Postgres-free SQLite.
+
 ### R14-04 — Lifecycle: delete, version, permissions
 
 - Document delete removes the node, its `HAS_CHUNK` edges, and every document relation;

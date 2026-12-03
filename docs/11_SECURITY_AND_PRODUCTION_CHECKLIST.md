@@ -451,6 +451,10 @@ Connector operations must also enforce:
   `GET /admin/graph/health?include_consistency=true`, caller's organization
   only) must report zero duplicate keys and zero `cross_organization_edges`;
   the report holds counts only, never ids, names, or document text
+- Document relation builders (1.4.0) read only rows of the document's own organization (the
+  other endpoint, collection, folder, topic and cited document are all filtered by it), carry
+  identifiers and small values (no document text), and event-driven syncs take the
+  organization from the document row, never from the caller
 
 Collaboration bot operations must also enforce:
 

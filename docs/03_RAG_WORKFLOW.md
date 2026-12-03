@@ -79,9 +79,13 @@ model and extension pattern.
     one transaction (stage `finalize`, the only writer of `indexed`).
 12. Graph extraction runs after finalize, on its own queue, when it is enabled (stage
     `graph_extract`); its failure sets only `graph_extraction_status=failed`.
+13. Document relations from metadata (collections, versions, duplicates, folders, topics,
+    near duplicates, co-citations) are written to Neo4j after that (stage `graph_relations`,
+    1.4.0) when `ENTERPRISE_GRAPH_ENABLED` is on; no model call. Its failure sets only
+    `graph_relations_status`. See docs/21.
 
 With `INGEST_PIPELINE_MODE=chain` (default since `0.6.0` part 2) every stage is its own
-Celery task (`documents.ingest.<stage>`, `documents.graph_extract`): `documents.process`
+Celery task (`documents.ingest.<stage>`, `documents.graph_extract`, `documents.graph_relations`): `documents.process`
 claims the document and dispatches the first incomplete stage, and each stage publishes the
 next before its message is acknowledged. Every stage message carries `run_id`,
 `claim_token`, `document_id`, and `organization_id`; a task whose claim token no longer
