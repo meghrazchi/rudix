@@ -6205,7 +6205,8 @@
       "scimProvisioning": "Aprovisionamiento SCIM",
       "vectorIndex": "Índice vectorial",
       "collaborationBots": "Bots de Slack y Teams",
-      "emailAdministration": "Correo electrónico"
+      "emailAdministration": "Correo electrónico",
+      "modelKeys": "Claves de modelos de la organización"
     }
   },
   "adminUsage": {
@@ -9419,6 +9420,126 @@
       "none": "No hay plantillas disponibles.",
       "loading": "Generando vista previa…",
       "frameTitle": "Vista previa de {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "IA y modelos",
+      "title": "Claves de modelos de la organización",
+      "description": "Use sus propias claves de OpenAI, Anthropic o Gemini para que las llamadas a los modelos se facturen en sus cuentas. Las claves son de solo escritura: Rudix solo muestra los últimos cuatro caracteres."
+    },
+    "access": {
+      "title": "Solo propietarios",
+      "description": "Solo los propietarios de la organización pueden ver o cambiar las claves de modelos."
+    },
+    "states": {
+      "loading": "Cargando claves de modelos...",
+      "errorTitle": "No se pudieron cargar las claves de modelos",
+      "retry": "Reintentar",
+      "notEnabledTitle": "Las claves de modelos de la organización no están activadas",
+      "notEnabledDescription": "Pida al operador de la plataforma que active las claves de modelos de la organización en este despliegue.",
+      "empty": "Aún no hay claves. Añada una clave para usar su propia cuenta de proveedor."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini"
+    },
+    "status": {
+      "active": "Activa",
+      "invalid": "No válida",
+      "none": "Sin definir"
+    },
+    "card": {
+      "label": "Etiqueta",
+      "key": "Clave",
+      "lastVerified": "Última verificación",
+      "lastUsed": "Último uso",
+      "never": "Nunca",
+      "noKey": "No hay clave de la organización. Se usa la clave de la plataforma cuando está permitido.",
+      "invalidNote": "El proveedor rechazó esta clave. Cámbiela para restablecer las llamadas con su propia clave.",
+      "verifyOk": "El proveedor aceptó la clave.",
+      "verifyFailed": "La verificación falló.",
+      "verifyError": "No se pudo ejecutar la verificación. Inténtelo de nuevo."
+    },
+    "actions": {
+      "set": "Definir clave",
+      "rotate": "Cambiar clave",
+      "verify": "Verificar",
+      "remove": "Quitar"
+    },
+    "reasons": {
+      "invalid_key": "El proveedor no aceptó esta clave.",
+      "insufficient_quota": "La clave funciona, pero su cuenta no tiene cuota disponible.",
+      "network": "No se pudo contactar con el proveedor. Inténtelo de nuevo en un momento.",
+      "provider_error": "El proveedor devolvió un error. Inténtelo de nuevo en un momento.",
+      "credential_unavailable": "No se puede leer la clave guardada. Defínala de nuevo.",
+      "base_url_not_allowed": "La URL base no es un host de proveedor permitido."
+    },
+    "dialog": {
+      "setTitle": "Definir clave de {provider}",
+      "rotateTitle": "Cambiar clave de {provider}",
+      "description": "La clave se comprueba con el proveedor antes de guardarse. No se vuelve a mostrar nunca.",
+      "apiKey": "Clave de API",
+      "apiKeyHint": "Pegue la clave. Permanece oculta y se borra tras cada intento.",
+      "label": "Etiqueta",
+      "baseUrl": "URL base (opcional)",
+      "baseUrlHint": "Solo para hosts aprobados. Déjela vacía para usar el valor predeterminado del proveedor.",
+      "cancel": "Cancelar",
+      "save": "Verificar y guardar",
+      "saving": "Guardando..."
+    },
+    "validation": {
+      "tooShort": "Introduzca la clave de API completa.",
+      "tooLong": "La clave es demasiado larga.",
+      "invalidCharacters": "La clave debe ser un único token sin espacios.",
+      "labelRequired": "Introduzca una etiqueta.",
+      "labelTooLong": "Use 80 caracteres como máximo.",
+      "baseUrlInvalid": "Introduzca una dirección https o deje el campo vacío."
+    },
+    "remove": {
+      "title": "Quitar clave de {provider}",
+      "description": "Las llamadas a este proveedor dejan de usar su clave de inmediato. Usan la clave de la plataforma solo si su política lo permite.",
+      "cancel": "Cancelar",
+      "confirm": "Quitar clave",
+      "removing": "Quitando..."
+    },
+    "reauth": {
+      "title": "Confirme su contraseña",
+      "description": "Cambiar las claves de modelos requiere una confirmación reciente.",
+      "passwordLabel": "Contraseña",
+      "required": "Introduzca su contraseña.",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar",
+      "confirming": "Confirmando...",
+      "errors": {
+        "invalid": "La contraseña no es correcta.",
+        "locked": "La cuenta está bloqueada temporalmente. Inténtelo más tarde.",
+        "rateLimited": "Demasiados intentos. Espere un momento e inténtelo de nuevo.",
+        "unavailable": "Esta cuenta no tiene contraseña. Configure la verificación en dos pasos en sus ajustes de seguridad.",
+        "generic": "No se pudo confirmar. Inténtelo de nuevo."
+      }
+    },
+    "policy": {
+      "title": "Usar solo nuestras propias claves",
+      "description": "Si está activado, Rudix nunca recurre a las claves de la plataforma. Las respuestas del chat, los embeddings y otras funciones de modelo de un proveedor dejan de funcionar hasta que añada una clave para él.",
+      "noPlatformKeys": "Este despliegue no tiene claves de plataforma, por lo que siempre se requieren sus propias claves."
+    },
+    "errors": {
+      "rateLimited": "Demasiados cambios o comprobaciones. Espere un momento e inténtelo de nuevo.",
+      "requiresMfa": "Configure la verificación en dos pasos en sus ajustes de seguridad para hacer esto.",
+      "forbidden": "No tiene permiso para hacer esto.",
+      "notEnabled": "Las claves de modelos de la organización no están activadas.",
+      "conflict": "Hay otro cambio en curso. Inténtelo de nuevo.",
+      "validation": "No se aceptaron los datos. Revíselos e inténtelo de nuevo.",
+      "unavailable": "Las claves de modelos no se pueden guardar ahora. Inténtelo más tarde.",
+      "network": "Error de red. Compruebe su conexión e inténtelo de nuevo.",
+      "generic": "Algo salió mal. Inténtelo de nuevo."
+    },
+    "keySource": {
+      "organization": "Clave: la clave de su organización ••••{last4}",
+      "platform": "Clave: clave de la plataforma",
+      "missing": "Clave: ninguna (solo claves propias), las llamadas fallarán"
     }
   }
 }

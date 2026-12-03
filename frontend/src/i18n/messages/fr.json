@@ -6205,7 +6205,8 @@
       "scimProvisioning": "Provisionnement SCIM",
       "vectorIndex": "Index vectoriel",
       "collaborationBots": "Bots Slack et Teams",
-      "emailAdministration": "E-mail"
+      "emailAdministration": "E-mail",
+      "modelKeys": "Clés de modèles de l'organisation"
     }
   },
   "adminUsage": {
@@ -9419,6 +9420,126 @@
       "none": "Aucun modèle disponible.",
       "loading": "Génération de l'aperçu…",
       "frameTitle": "Aperçu de {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "IA et modèles",
+      "title": "Clés de modèles de l'organisation",
+      "description": "Utilisez vos propres clés OpenAI, Anthropic ou Gemini pour que les appels aux modèles soient facturés sur vos comptes. Les clés sont en écriture seule : Rudix n'affiche que les quatre derniers caractères."
+    },
+    "access": {
+      "title": "Réservé aux propriétaires",
+      "description": "Seuls les propriétaires de l'organisation peuvent consulter ou modifier les clés de modèles."
+    },
+    "states": {
+      "loading": "Chargement des clés de modèles...",
+      "errorTitle": "Impossible de charger les clés de modèles",
+      "retry": "Réessayer",
+      "notEnabledTitle": "Les clés de modèles de l'organisation ne sont pas activées",
+      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement.",
+      "empty": "Aucune clé définie pour l'instant. Ajoutez une clé pour utiliser votre propre compte fournisseur."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini"
+    },
+    "status": {
+      "active": "Active",
+      "invalid": "Invalide",
+      "none": "Non définie"
+    },
+    "card": {
+      "label": "Libellé",
+      "key": "Clé",
+      "lastVerified": "Dernière vérification",
+      "lastUsed": "Dernière utilisation",
+      "never": "Jamais",
+      "noKey": "Aucune clé d'organisation. La clé de la plateforme est utilisée si cela est autorisé.",
+      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la pour rétablir les appels avec votre propre clé.",
+      "verifyOk": "Le fournisseur a accepté la clé.",
+      "verifyFailed": "La vérification a échoué.",
+      "verifyError": "La vérification n'a pas pu s'exécuter. Réessayez."
+    },
+    "actions": {
+      "set": "Définir la clé",
+      "rotate": "Remplacer la clé",
+      "verify": "Vérifier",
+      "remove": "Supprimer"
+    },
+    "reasons": {
+      "invalid_key": "Le fournisseur n'a pas accepté cette clé.",
+      "insufficient_quota": "La clé fonctionne, mais son compte n'a plus de quota.",
+      "network": "Le fournisseur est injoignable. Réessayez dans un instant.",
+      "provider_error": "Le fournisseur a renvoyé une erreur. Réessayez dans un instant.",
+      "credential_unavailable": "La clé enregistrée est illisible. Définissez-la à nouveau.",
+      "base_url_not_allowed": "L'URL de base n'est pas un hôte de fournisseur autorisé."
+    },
+    "dialog": {
+      "setTitle": "Définir la clé {provider}",
+      "rotateTitle": "Remplacer la clé {provider}",
+      "description": "La clé est vérifiée auprès du fournisseur avant d'être enregistrée. Elle ne sera plus jamais affichée.",
+      "apiKey": "Clé API",
+      "apiKeyHint": "Collez la clé. Elle reste masquée et est effacée après chaque tentative.",
+      "label": "Libellé",
+      "baseUrl": "URL de base (facultatif)",
+      "baseUrlHint": "Uniquement pour les hôtes approuvés. Laissez vide pour la valeur par défaut du fournisseur.",
+      "cancel": "Annuler",
+      "save": "Vérifier et enregistrer",
+      "saving": "Enregistrement..."
+    },
+    "validation": {
+      "tooShort": "Saisissez la clé API complète.",
+      "tooLong": "La clé est trop longue.",
+      "invalidCharacters": "La clé doit être un seul jeton, sans espaces.",
+      "labelRequired": "Saisissez un libellé.",
+      "labelTooLong": "Utilisez 80 caractères au maximum.",
+      "baseUrlInvalid": "Saisissez une adresse https ou laissez vide."
+    },
+    "remove": {
+      "title": "Supprimer la clé {provider}",
+      "description": "Les appels vers ce fournisseur cessent aussitôt d'utiliser votre clé. Ils utilisent la clé de la plateforme uniquement si votre politique l'autorise.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer la clé",
+      "removing": "Suppression..."
+    },
+    "reauth": {
+      "title": "Confirmez votre mot de passe",
+      "description": "La modification des clés de modèles exige une nouvelle confirmation.",
+      "passwordLabel": "Mot de passe",
+      "required": "Saisissez votre mot de passe.",
+      "cancel": "Annuler",
+      "confirm": "Confirmer",
+      "confirming": "Confirmation...",
+      "errors": {
+        "invalid": "Ce mot de passe n'est pas correct.",
+        "locked": "Le compte est temporairement verrouillé. Réessayez plus tard.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "unavailable": "Ce compte n'a pas de mot de passe. Configurez la vérification en deux étapes dans vos paramètres de sécurité.",
+        "generic": "Confirmation impossible. Réessayez."
+      }
+    },
+    "policy": {
+      "title": "Utiliser uniquement nos propres clés",
+      "description": "Lorsque cette option est activée, Rudix n'utilise jamais les clés de la plateforme. Les réponses du chat, les embeddings et les autres fonctions de modèle d'un fournisseur cessent de fonctionner tant que vous n'y ajoutez pas de clé.",
+      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises."
+    },
+    "errors": {
+      "rateLimited": "Trop de modifications ou de vérifications. Patientez un instant puis réessayez.",
+      "requiresMfa": "Configurez la vérification en deux étapes dans vos paramètres de sécurité pour effectuer cette action.",
+      "forbidden": "Vous n'êtes pas autorisé à effectuer cette action.",
+      "notEnabled": "Les clés de modèles de l'organisation ne sont pas activées.",
+      "conflict": "Une autre modification est en cours. Réessayez.",
+      "validation": "Les informations n'ont pas été acceptées. Vérifiez-les puis réessayez.",
+      "unavailable": "Les clés de modèles ne peuvent pas être enregistrées pour le moment. Réessayez plus tard.",
+      "network": "Erreur réseau. Vérifiez votre connexion puis réessayez.",
+      "generic": "Une erreur s'est produite. Réessayez."
+    },
+    "keySource": {
+      "organization": "Clé : clé de votre organisation ••••{last4}",
+      "platform": "Clé : clé de la plateforme",
+      "missing": "Clé : aucune (clés propres uniquement), les appels échoueront"
     }
   }
 }

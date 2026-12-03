@@ -6078,7 +6078,8 @@
       "scimProvisioning": "SCIM Provisioning",
       "vectorIndex": "Vector Index",
       "collaborationBots": "Slack and Teams bots",
-      "emailAdministration": "Email"
+      "emailAdministration": "Email",
+      "modelKeys": "Organization model keys"
     }
   },
   "adminUsage": {
@@ -9292,6 +9293,126 @@
       "none": "No templates available.",
       "loading": "Rendering preview…",
       "frameTitle": "Preview of {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "AI and models",
+      "title": "Organization model keys",
+      "description": "Use your own OpenAI, Anthropic, or Gemini keys so model calls are billed to your accounts. Keys are write-only: Rudix shows only the last four characters."
+    },
+    "access": {
+      "title": "Owners only",
+      "description": "Only organization owners can view or change model keys."
+    },
+    "states": {
+      "loading": "Loading model keys...",
+      "errorTitle": "Could not load model keys",
+      "retry": "Try again",
+      "notEnabledTitle": "Organization model keys are not enabled",
+      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment.",
+      "empty": "No keys set yet. Add a key to use your own provider account."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini"
+    },
+    "status": {
+      "active": "Active",
+      "invalid": "Invalid",
+      "none": "Not set"
+    },
+    "card": {
+      "label": "Label",
+      "key": "Key",
+      "lastVerified": "Last verified",
+      "lastUsed": "Last used",
+      "never": "Never",
+      "noKey": "No organization key. The platform key is used when allowed.",
+      "invalidNote": "The provider rejected this key. Rotate it to restore your own-key calls.",
+      "verifyOk": "The provider accepted the key.",
+      "verifyFailed": "Verification failed.",
+      "verifyError": "Verification could not run. Try again."
+    },
+    "actions": {
+      "set": "Set key",
+      "rotate": "Rotate key",
+      "verify": "Verify",
+      "remove": "Remove"
+    },
+    "reasons": {
+      "invalid_key": "The provider did not accept this key.",
+      "insufficient_quota": "The key works but its account has no quota left.",
+      "network": "The provider could not be reached. Try again shortly.",
+      "provider_error": "The provider returned an error. Try again shortly.",
+      "credential_unavailable": "The stored key cannot be read. Set it again.",
+      "base_url_not_allowed": "The base URL is not an allowed provider host."
+    },
+    "dialog": {
+      "setTitle": "Set {provider} key",
+      "rotateTitle": "Rotate {provider} key",
+      "description": "The key is checked with the provider before it is saved. It is never shown again.",
+      "apiKey": "API key",
+      "apiKeyHint": "Paste the key. It stays hidden and is cleared after each attempt.",
+      "label": "Label",
+      "baseUrl": "Base URL (optional)",
+      "baseUrlHint": "Only for approved hosts. Leave empty for the provider default.",
+      "cancel": "Cancel",
+      "save": "Verify and save",
+      "saving": "Saving..."
+    },
+    "validation": {
+      "tooShort": "Enter the full API key.",
+      "tooLong": "The key is too long.",
+      "invalidCharacters": "The key must be a single token without spaces.",
+      "labelRequired": "Enter a label.",
+      "labelTooLong": "Use at most 80 characters.",
+      "baseUrlInvalid": "Enter an https address or leave this empty."
+    },
+    "remove": {
+      "title": "Remove {provider} key",
+      "description": "Calls for this provider stop using your key right away. They fall back to the platform key only if your policy allows it.",
+      "cancel": "Cancel",
+      "confirm": "Remove key",
+      "removing": "Removing..."
+    },
+    "reauth": {
+      "title": "Confirm your password",
+      "description": "Changing model keys needs a fresh confirmation.",
+      "passwordLabel": "Password",
+      "required": "Enter your password.",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "confirming": "Confirming...",
+      "errors": {
+        "invalid": "That password is not correct.",
+        "locked": "The account is temporarily locked. Try again later.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "unavailable": "This account has no password. Set up two-step verification in your security settings.",
+        "generic": "Could not confirm. Try again."
+      }
+    },
+    "policy": {
+      "title": "Use only our own keys",
+      "description": "When on, Rudix never falls back to the platform keys. Chat answers, embeddings, and other model features for a provider stop working until you add a key for it.",
+      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required."
+    },
+    "errors": {
+      "rateLimited": "Too many changes or checks. Wait a moment and try again.",
+      "requiresMfa": "Set up two-step verification in your security settings to do this.",
+      "forbidden": "You are not allowed to do this.",
+      "notEnabled": "Organization model keys are not enabled.",
+      "conflict": "Another change is in progress. Try again.",
+      "validation": "The details were not accepted. Check them and try again.",
+      "unavailable": "Model keys cannot be stored right now. Try again later.",
+      "network": "Network error. Check your connection and try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "keySource": {
+      "organization": "Key: your organization key ••••{last4}",
+      "platform": "Key: platform key",
+      "missing": "Key: none (own keys only), calls will fail"
     }
   }
 }

@@ -6205,7 +6205,8 @@
       "scimProvisioning": "SCIM-Bereitstellung",
       "vectorIndex": "Vektorindex",
       "collaborationBots": "Slack- und Teams-Bots",
-      "emailAdministration": "E-Mail"
+      "emailAdministration": "E-Mail",
+      "modelKeys": "Modellschlüssel der Organisation"
     }
   },
   "adminUsage": {
@@ -9419,6 +9420,126 @@
       "none": "Keine Vorlagen verfügbar.",
       "loading": "Vorschau wird erstellt…",
       "frameTitle": "Vorschau von {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "KI und Modelle",
+      "title": "Modellschlüssel der Organisation",
+      "description": "Nutzen Sie eigene OpenAI-, Anthropic- oder Gemini-Schlüssel, damit Modellaufrufe über Ihre Konten abgerechnet werden. Schlüssel sind nur schreibbar: Rudix zeigt nur die letzten vier Zeichen."
+    },
+    "access": {
+      "title": "Nur für Inhaber",
+      "description": "Nur Inhaber der Organisation können Modellschlüssel ansehen oder ändern."
+    },
+    "states": {
+      "loading": "Modellschlüssel werden geladen...",
+      "errorTitle": "Modellschlüssel konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "notEnabledTitle": "Modellschlüssel der Organisation sind nicht aktiviert",
+      "notEnabledDescription": "Bitten Sie den Plattformbetreiber, Modellschlüssel der Organisation für diese Installation zu aktivieren.",
+      "empty": "Noch keine Schlüssel hinterlegt. Fügen Sie einen Schlüssel hinzu, um Ihr eigenes Anbieterkonto zu nutzen."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini"
+    },
+    "status": {
+      "active": "Aktiv",
+      "invalid": "Ungültig",
+      "none": "Nicht festgelegt"
+    },
+    "card": {
+      "label": "Bezeichnung",
+      "key": "Schlüssel",
+      "lastVerified": "Zuletzt geprüft",
+      "lastUsed": "Zuletzt verwendet",
+      "never": "Nie",
+      "noKey": "Kein Schlüssel der Organisation. Der Plattformschlüssel wird verwendet, sofern erlaubt.",
+      "invalidNote": "Der Anbieter hat diesen Schlüssel abgelehnt. Wechseln Sie ihn, um Aufrufe mit eigenem Schlüssel wiederherzustellen.",
+      "verifyOk": "Der Anbieter hat den Schlüssel akzeptiert.",
+      "verifyFailed": "Die Prüfung ist fehlgeschlagen.",
+      "verifyError": "Die Prüfung konnte nicht ausgeführt werden. Versuchen Sie es erneut."
+    },
+    "actions": {
+      "set": "Schlüssel festlegen",
+      "rotate": "Schlüssel wechseln",
+      "verify": "Prüfen",
+      "remove": "Entfernen"
+    },
+    "reasons": {
+      "invalid_key": "Der Anbieter hat diesen Schlüssel nicht akzeptiert.",
+      "insufficient_quota": "Der Schlüssel funktioniert, aber das Konto hat kein Kontingent mehr.",
+      "network": "Der Anbieter war nicht erreichbar. Versuchen Sie es gleich erneut.",
+      "provider_error": "Der Anbieter hat einen Fehler gemeldet. Versuchen Sie es gleich erneut.",
+      "credential_unavailable": "Der gespeicherte Schlüssel kann nicht gelesen werden. Legen Sie ihn neu fest.",
+      "base_url_not_allowed": "Die Basis-URL ist kein zulässiger Anbieter-Host."
+    },
+    "dialog": {
+      "setTitle": "{provider}-Schlüssel festlegen",
+      "rotateTitle": "{provider}-Schlüssel wechseln",
+      "description": "Der Schlüssel wird vor dem Speichern beim Anbieter geprüft und danach nie wieder angezeigt.",
+      "apiKey": "API-Schlüssel",
+      "apiKeyHint": "Fügen Sie den Schlüssel ein. Er bleibt verborgen und wird nach jedem Versuch gelöscht.",
+      "label": "Bezeichnung",
+      "baseUrl": "Basis-URL (optional)",
+      "baseUrlHint": "Nur für freigegebene Hosts. Leer lassen für den Standard des Anbieters.",
+      "cancel": "Abbrechen",
+      "save": "Prüfen und speichern",
+      "saving": "Wird gespeichert..."
+    },
+    "validation": {
+      "tooShort": "Geben Sie den vollständigen API-Schlüssel ein.",
+      "tooLong": "Der Schlüssel ist zu lang.",
+      "invalidCharacters": "Der Schlüssel muss ein einzelnes Token ohne Leerzeichen sein.",
+      "labelRequired": "Geben Sie eine Bezeichnung ein.",
+      "labelTooLong": "Verwenden Sie höchstens 80 Zeichen.",
+      "baseUrlInvalid": "Geben Sie eine https-Adresse ein oder lassen Sie das Feld leer."
+    },
+    "remove": {
+      "title": "{provider}-Schlüssel entfernen",
+      "description": "Aufrufe für diesen Anbieter verwenden Ihren Schlüssel sofort nicht mehr. Sie nutzen den Plattformschlüssel nur, wenn Ihre Richtlinie es erlaubt.",
+      "cancel": "Abbrechen",
+      "confirm": "Schlüssel entfernen",
+      "removing": "Wird entfernt..."
+    },
+    "reauth": {
+      "title": "Passwort bestätigen",
+      "description": "Das Ändern von Modellschlüsseln erfordert eine erneute Bestätigung.",
+      "passwordLabel": "Passwort",
+      "required": "Geben Sie Ihr Passwort ein.",
+      "cancel": "Abbrechen",
+      "confirm": "Bestätigen",
+      "confirming": "Wird bestätigt...",
+      "errors": {
+        "invalid": "Das Passwort ist nicht korrekt.",
+        "locked": "Das Konto ist vorübergehend gesperrt. Versuchen Sie es später erneut.",
+        "rateLimited": "Zu viele Versuche. Warten Sie einen Moment und versuchen Sie es erneut.",
+        "unavailable": "Dieses Konto hat kein Passwort. Richten Sie in den Sicherheitseinstellungen die Zwei-Schritt-Bestätigung ein.",
+        "generic": "Bestätigung nicht möglich. Versuchen Sie es erneut."
+      }
+    },
+    "policy": {
+      "title": "Nur eigene Schlüssel verwenden",
+      "description": "Wenn aktiviert, greift Rudix nie auf die Plattformschlüssel zurück. Chat-Antworten, Einbettungen und andere Modellfunktionen eines Anbieters funktionieren erst wieder, wenn Sie dafür einen Schlüssel hinzufügen.",
+      "noPlatformKeys": "Diese Installation hat keine Plattformschlüssel, daher sind eigene Schlüssel immer erforderlich."
+    },
+    "errors": {
+      "rateLimited": "Zu viele Änderungen oder Prüfungen. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "requiresMfa": "Richten Sie dafür in den Sicherheitseinstellungen die Zwei-Schritt-Bestätigung ein.",
+      "forbidden": "Dazu haben Sie keine Berechtigung.",
+      "notEnabled": "Modellschlüssel der Organisation sind nicht aktiviert.",
+      "conflict": "Eine andere Änderung läuft gerade. Versuchen Sie es erneut.",
+      "validation": "Die Angaben wurden nicht akzeptiert. Prüfen Sie sie und versuchen Sie es erneut.",
+      "unavailable": "Modellschlüssel können derzeit nicht gespeichert werden. Versuchen Sie es später erneut.",
+      "network": "Netzwerkfehler. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
+    },
+    "keySource": {
+      "organization": "Schlüssel: Schlüssel Ihrer Organisation ••••{last4}",
+      "platform": "Schlüssel: Plattformschlüssel",
+      "missing": "Schlüssel: keiner (nur eigene Schlüssel), Aufrufe schlagen fehl"
     }
   }
 }
