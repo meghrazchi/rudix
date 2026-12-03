@@ -15,6 +15,12 @@ Rules that keep a sync safe:
 - A builder owns its ``relation_types`` and must return every relation of those types that
   touches the document, in either direction. Only those types are diffed, so relations
   built elsewhere (for example similarity) are never removed by another builder's sync.
+- A builder may set ``outgoing_only = True`` (``references``, R14-05): its relations are
+  directed and each is owned by its start document. Such a builder returns only the
+  document's outgoing relations; a row of its types that does not start at the document is
+  dropped (``rejected``), and a stored relation of its types that ends at the document is
+  neither written nor deleted by this document's sync (the start document's sync owns it).
+  When the document is missing or on its way out, every relation touching it is deleted.
 - A builder that fails keeps its types out of the diff for that run: its relations are
   neither written nor deleted, and the result is ``partial``.
 - A failed graph read writes nothing (``failed``): an unreadable graph is not an empty one.
@@ -119,6 +125,13 @@ class GraphRelationService:
         documents: DocumentRepository | None = None,
     ) -> None:
         self._builders = tuple(builders)
+        # Directed types whose relations belong to their start document (R14-05).
+        self._outgoing_only = frozenset(
+            t
+            for builder in self._builders
+            if getattr(builder, "outgoing_only", False)
+            for t in builder.relation_types
+        )
         self._repository = repository or DocumentRelationRepository()
         self._documents = documents or DocumentRepository()
 
@@ -153,7 +166,9 @@ class GraphRelationService:
             self._log(result, failed_builders)
             return result
 
-        touched = await self._apply(org, desired, stored, result)
+        # A gone document keeps nothing, so its incoming relations are deleted too.
+        foreign = self._outgoing_only if document is not None else frozenset()
+        touched = await self._apply(org, desired, stored, result, foreign)
         if result.created or result.updated or result.deleted:
             # R14-07: orphan the cached reads of every document whose relations changed.
             await bump_document_graph_versions(org, {doc, *touched})
@@ -174,6 +189,7 @@ class GraphRelationService:
         failed = 0
         if document is None:
             return desired, sorted(types), failed
+        doc = str(document.id)
         for builder in self._builders:
             try:
                 rows = await builder.build(session, document)
@@ -190,7 +206,11 @@ class GraphRelationService:
                 )
                 continue
             for row in rows:
-                if row.organization_id != org or row.relation_type not in builder.relation_types:
+                if (
+                    row.organization_id != org
+                    or row.relation_type not in builder.relation_types
+                    or (row.relation_type in self._outgoing_only and row.from_id != doc)
+                ):
                     result.rejected += 1
                     continue
                 current = desired.get(row.relation_id)
@@ -226,8 +246,13 @@ class GraphRelationService:
         desired: dict[str, DocumentRelation],
         stored: list[StoredRelation],
         result: RelationSyncResult,
+        foreign: frozenset[DocumentRelationType] = frozenset(),
     ) -> set[str]:
-        """Write the delta; returns the other documents of the relations written or deleted."""
+        """Write the delta; returns the other documents of the relations written or deleted.
+
+        A stored relation of a ``foreign`` type that does not start at the document belongs
+        to its start document's sync: it is left alone.
+        """
         current = {relation.relation_id: relation for relation in stored}
         touched: set[str] = set()
         # (row, is_new) per type; counted only once its batch has committed.
@@ -244,6 +269,8 @@ class GraphRelationService:
             )
         deletes: dict[DocumentRelationType, list[str]] = {}
         for relation_id, existing in current.items():
+            if existing.relation_type in foreign and existing.starts_here is False:
+                continue
             if relation_id not in desired:
                 deletes.setdefault(existing.relation_type, []).append(relation_id)
                 if existing.other_document_id:

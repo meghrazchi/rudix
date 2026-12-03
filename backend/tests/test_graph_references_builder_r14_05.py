@@ -77,9 +77,8 @@ async def test_exact_title_becomes_an_edge_with_position(world: World) -> None:
         "page_number": 2,
         "chunk_id": str(chunk.id),
     }
-    # The target's own sync sees the same edge as incoming.
-    incoming = await ReferencesBuilder().build(world.session, target)
-    assert set(_edges(incoming)) == {(str(source.id), str(target.id))}
+    # The edge belongs to the source: the target's own sync does not return it.
+    assert list(await ReferencesBuilder().build(world.session, target)) == []
 
 
 async def test_filename_normalized_title_and_identifier_matches(world: World) -> None:
@@ -218,14 +217,19 @@ async def _relations(world: World, document: Document) -> Any:
     return await ReferencesBuilder().build(world.session, document)
 
 
-async def test_incoming_edges_from_inactive_sources_are_dropped(world: World) -> None:
+async def test_edges_to_inactive_targets_are_dropped(world: World) -> None:
     source = await world.doc(filename="s.txt")
     target = await world.doc(filename="Handbook.pdf")
     await _chunk(world, source, "See Handbook now.")
-    await ReferencesBuilder().build(world.session, source)
-    source.status = "deleting"
+    repository = DocumentReferenceRepository()
+    builder = ReferencesBuilder(repository=repository)
+    assert len(await builder.build(world.session, source)) == 1
+    target.status = "deleting"
     await world.session.flush()
-    assert list(await ReferencesBuilder().build(world.session, target)) == []
+    rows = await repository.outgoing_edge_rows(
+        world.session, world.orgs[0].id, source.id, inactive=("deleting",)
+    )
+    assert rows == []
 
 
 async def test_disabled_setting_returns_nothing(

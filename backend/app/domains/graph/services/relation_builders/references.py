@@ -11,8 +11,12 @@ documents of the same organization (``reference_resolution``). The result is sto
 - with ``GRAPH_REFERENCE_UTILITY_RESOLUTION`` the organization's utility model may pick
   among candidates (``resolved`` with kind ``utility`` and a lower confidence).
 
-The builder returns every edge touching the document, outgoing from this scan and incoming
-from the scans of other documents, because a sync diffs all stored edges of its types.
+Each edge belongs to its source document (``outgoing_only``): the builder returns the
+document's outgoing edges only, at most ``GRAPH_RELATIONS_MAX_PER_BUILDER`` of them,
+strongest first. Edges into the document come from the scans of other documents and are
+written and deleted by their syncs, so a document cited by many others never loses its own
+references to them, and its sync never deletes an incoming edge a cap left out. When the
+document itself is deleted, its sync removes the edges in both directions.
 No model call unless the utility option is on; the text is never logged or stored beyond a
 200 character anchor.
 """
@@ -74,6 +78,7 @@ def identifier_patterns() -> list[re.Pattern[str]]:
 class ReferencesBuilder:
     name = "references"
     relation_types = (DocumentRelationType.REFERENCES,)
+    outgoing_only = True
 
     def __init__(
         self,
@@ -91,7 +96,7 @@ class ReferencesBuilder:
         mentions = await self._mentions(session, document)
         desired = await self._resolve(session, document, mentions) if mentions else []
         await self._repository.replace_for_source(session, organization_id, document.id, desired)
-        rows = await self._repository.edge_rows(
+        rows = await self._repository.outgoing_edge_rows(
             session, organization_id, document.id, inactive=INACTIVE_STATUSES
         )
         return cap(_relations(str(organization_id), rows))

@@ -321,7 +321,12 @@ committed; the rows of a failed batch appear only in `failed_batches`:
 
 Safety rules: a retry after success writes nothing; a builder owns its types and must return
 every relation of those types that touches the document in either direction, and only owned
-types are diffed (a metadata sync never removes similarity edges); a failed builder's types
+types are diffed (a metadata sync never removes similarity edges); the exception is a builder
+marked `outgoing_only` (`references`, R14-05), whose relations belong to their start
+document: it returns only the document's outgoing relations, a row of its types that does
+not start at the document is dropped (`rejected`), and a stored relation of its types that
+ends at the document is neither written nor deleted by this document's sync (unless the
+document is gone, when every relation touching it is deleted); a failed builder's types
 are neither written nor deleted in that run; a row naming another organization, or a type its
 builder does not own, is dropped (`rejected`) before any write; a document that no longer
 exists in the organization keeps no relations after a sync. Relations that do not touch the
@@ -351,7 +356,8 @@ filtered by the document's organization, and the other endpoint is read inside i
 | `near_duplicates` | `NEAR_DUPLICATE_OF` | shared `chunk_hash` of text chunks | Overlap is shared hashes over the larger document's distinct hashes, compared in the database; properties `overlap`, `shared_chunks`. Exact duplicates are skipped. |
 | `co_citations` | `CO_CITED_WITH` | `citations` of the same answer | Source `usage`; property `count` (answers citing both). |
 
-Each builder returns at most `GRAPH_RELATIONS_MAX_PER_BUILDER` (50) relations per document.
+Each builder returns at most `GRAPH_RELATIONS_MAX_PER_BUILDER` (50) relations per document
+(for `references`, at most that many outgoing edges; edges into the document do not count).
 Settings: `GRAPH_NEAR_DUPLICATE_THRESHOLD` (0.8), `GRAPH_NEAR_DUPLICATE_MIN_CHUNKS` (3),
 `GRAPH_CO_CITATION_MIN_COUNT` (2). `HAS_CHUNK` and node properties (`title`, `name`, `value`
 of `Document`, `Collection`, `Topic`) are not written by this release step; nodes carry
@@ -416,6 +422,17 @@ candidates (confidence 0.4, at most 5 per mention): not an edge and not traverse
 properties are `match`, `anchor` (the matched string, at most 200 characters), `page_number`,
 `chunk_id`, and `reviewed` once approved. Titles and file names are read from at most
 `GRAPH_REFERENCE_MAX_INDEX_DOCUMENTS` (20000, most recent first) documents of the organization.
+
+Ownership and cap: a `REFERENCES` edge belongs to its source document. The builder returns the
+document's outgoing edges only, the strongest `GRAPH_RELATIONS_MAX_PER_BUILDER` (50) of them
+(confidence, then row id), and the sync never writes or deletes the edges into the document:
+the sources' own syncs do. So a hub document cited by hundreds of others keeps its own
+references, and the edges into it do not depend on which document synced last. When the
+document is deleted (or on its way out), its sync removes edges in both directions. Remaining
+limit: a source with more than 50 resolved references keeps only its 50 strongest as edges
+(the rest stay in `document_references` and return when stronger ones disappear), and an
+edge into a document appears only after the source's sync, so a source scanned before its
+target existed gets the edge at its next sync (a change, a reindex or the R14-10 backfill).
 
 Review (the F138 pattern): `GET /admin/graph/reference-candidates` lists references by status
 (default `pending`), `POST /admin/graph/reference-candidates/{id}/decision` approves

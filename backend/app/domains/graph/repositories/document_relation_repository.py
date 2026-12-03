@@ -89,7 +89,7 @@ DOCUMENT_RELATIONS_CYPHER = (
     "  AND r.organization_id = $organization_id\n"
     "  AND r.relation_id IS NOT NULL\n"
     "RETURN DISTINCT type(r) AS relation_type, properties(r) AS properties,\n"
-    "       o.document_id AS other_document_id"
+    "       o.document_id AS other_document_id, startNode(r) = d AS starts_here"
 )
 
 
@@ -104,6 +104,8 @@ class StoredRelation:
     properties: dict[str, Any] = field(default_factory=dict)
     # The other endpoint when it is a Document (R14-07: its graph version is bumped too).
     other_document_id: str | None = None
+    # True when the document is the start node; ``None`` for reads by id (R14-05).
+    starts_here: bool | None = None
 
 
 def _stored(record: dict[str, Any]) -> StoredRelation:
@@ -118,6 +120,7 @@ def _stored(record: dict[str, Any]) -> StoredRelation:
         other_document_id=(
             str(record["other_document_id"]) if record.get("other_document_id") else None
         ),
+        starts_here=record.get("starts_here"),
     )
 
 

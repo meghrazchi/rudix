@@ -2,8 +2,8 @@
 
 Queries name the organization, except ``for_source`` and ``chunk_texts``, which take a
 document id the caller loaded with an organization filter (and RLS applies). ``replace_for_source`` keeps what an admin decided,
-``edge_rows`` returns what becomes a ``REFERENCES`` edge (both directions, both documents
-active), and the admin methods list candidates and record decisions.
+``outgoing_edge_rows`` returns what becomes a ``REFERENCES`` edge from the document (both
+documents active), and the admin methods list candidates and record decisions.
 """
 
 from __future__ import annotations
@@ -220,7 +220,7 @@ class DocumentReferenceRepository:
                     )
                 )
 
-    async def edge_rows(
+    async def outgoing_edge_rows(
         self,
         session: AsyncSession,
         organization_id: UUID,
@@ -228,7 +228,10 @@ class DocumentReferenceRepository:
         *,
         inactive: Sequence[str],
     ) -> list[DocumentReference]:
-        """Rows that are edges touching the document; both documents must be active."""
+        """Rows that are edges from the document, strongest first; both documents active.
+
+        Edges into the document are the rows of other sources: their own syncs own them.
+        """
         source, target = aliased(Document), aliased(Document)
         rows = await session.execute(
             select(DocumentReference)
@@ -237,10 +240,7 @@ class DocumentReferenceRepository:
             .where(
                 DocumentReference.organization_id == organization_id,
                 DocumentReference.status.in_(_ACTIVE_EDGE_STATUSES),
-                or_(
-                    DocumentReference.source_document_id == document_id,
-                    DocumentReference.target_document_id == document_id,
-                ),
+                DocumentReference.source_document_id == document_id,
                 and_(
                     source.organization_id == organization_id,
                     target.organization_id == organization_id,
