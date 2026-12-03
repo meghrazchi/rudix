@@ -225,6 +225,7 @@
             "annual leave for contractors"
           ]
         },
+        "related_sources": null,
         "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,

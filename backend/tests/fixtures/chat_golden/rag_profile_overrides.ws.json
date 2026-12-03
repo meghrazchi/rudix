@@ -207,6 +207,7 @@
           "rewritten_query_preview": "annual leave days",
           "sub_queries": []
         },
+        "related_sources": null,
         "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,
