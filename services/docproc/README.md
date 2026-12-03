@@ -4,11 +4,11 @@ The Rust document-processing service (v1.5.0). It takes the CPU-bound parts of i
 (OCR, PDF extraction, then chunking and cleaning) out of the Python workers. Plan and
 architecture: [`docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md`](../../docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
 
-Status: the service skeleton (R15-02), OCR (R15-04), and PDF extraction (R15-05). Every
-endpoint authenticates, validates, scopes, and limits a request; `/v1/ocr` runs OCR (see
-"OCR" below), `/v1/extract` extracts PDFs (see "PDF extraction"), and the other operations
-answer `501 not_implemented` until R15-06 (chunking, normalization, DLP). The Python path stays the
-default and the fallback: workers call the service only when an `INGEST_*_ENGINE` setting is
+Status: the service skeleton (R15-02), OCR (R15-04), PDF extraction (R15-05), and the text
+operations (R15-06). Every endpoint authenticates, validates, scopes, and limits a request:
+`/v1/ocr` runs OCR (see "OCR" below), `/v1/extract` extracts PDFs (see "PDF extraction"),
+and `/v1/normalize-scan` and `/v1/chunk` clean, scan, and chunk staged page text (see "Text
+operations"). The Python path stays the default and the fallback: workers call the service only when an `INGEST_*_ENGINE` setting is
 `rust` or `shadow` (R15-03, `backend/app/clients/docproc_client.py`; see
 `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`).
 
@@ -20,6 +20,7 @@ default and the fallback: workers call the service only when an `INGEST_*_ENGINE
 | `docproc-core` | `crates/core` | Pure functions, no I/O: request contract, tokens, tenant scoping, limits, error codes, OCR options, confidence, result and manifest (`ocr/`); PDF page analysis: text blocks, tables, reading order, result and manifest (`extract/`) |
 | `docproc-ocr` | `crates/ocr` | PDFium rasterizer, Tesseract recognizer (`leptess`), the bounded page pipeline |
 | `docproc-pdf` | `crates/pdf` | PDFium page reader (glyphs, paths, images) and the bounded extraction pipeline |
+| `docproc-text` | `crates/text` | Pure text stages: normalization, language detection, DLP (generated patterns), tiktoken tokenizer, six chunking strategies, results and manifests |
 | `docproc-storage` | `crates/storage` | Object storage port, S3/MinIO client, prefix-scoped store |
 | `docproc-telemetry` | `crates/telemetry` | JSON logs and Prometheus metrics |
 
@@ -81,7 +82,7 @@ that never echo request values:
 | `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, or object over `DOCPROC_MAX_FILE_BYTES` |
 | `busy` | 429 | yes | Job queue full; `Retry-After` header |
 | `timeout` | 504 | yes | Body read, queue wait, and run together exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
-| `not_implemented` | 501 | no | Operation not in this build (chunk, normalize-scan), or OCR and extract without PDFium |
+| `not_implemented` | 501 | no | Operation not in this build: OCR and extract without PDFium |
 | `storage_unavailable` | 503 | yes | Object storage unreachable or refusing the credentials |
 | `object_not_found` | 404 | no | The object does not exist |
 | `internal` | 500 | yes | Anything else, including a panic inside a job |
@@ -195,6 +196,63 @@ analysis pool cannot start, `extract_operation` logs `extract disabled` and extr
 off the same way (`extract_operation_from`, tested with a failed engine). Parity and
 throughput: [`docs/roadmap/V1_5_0_PDF_PARITY.md`](../../docs/roadmap/V1_5_0_PDF_PARITY.md).
 
+## Text operations (`POST /v1/normalize-scan`, `POST /v1/chunk`, R15-06)
+
+Both read page text the worker staged, not the upload: `object_key` must be a `.json` object
+below `<prefix>/docproc/`, different from `options.result_key` (otherwise `invalid_request`,
+field `object_key`). The worker writes it as
+`<prefix>/docproc/<version>/<stage>-<engine>-input.json`:
+
+```json
+{"version": 1, "pages": [{"page_number": 1, "text": "..."}]}
+```
+
+Unknown fields are refused and at most 100,000 pages are accepted; an input that does not
+parse is `invalid_request` with field `object_key`. Unknown options are refused, errors name
+the option as `options.<name>`.
+
+`/v1/normalize-scan` options:
+
+| Option | Meaning |
+|---|---|
+| `language` | Detect the language of the cleaned text (default `true`) |
+| `dlp` | Count DLP findings in the cleaned text (default `true`) |
+| `result_key` | Where the result is written: a `.json` key below `<prefix>/docproc/` |
+
+It cleans each page as `clean_extracted_sections` does (control characters, whitespace runs,
+line rules, the eight cleaning statistics) and, over the non-empty cleaned pages joined with
+`\n`, runs the Python language detector and the DLP patterns. The patterns are generated
+from `dlp_service._DLP_PATTERNS` (`backend/scripts/docproc_text_parity.py patterns`, file
+`crates/text/src/dlp_patterns.json`, embedded at build time); only counts per category are
+returned, never matched text. The result holds `pages` (`page_number`, `text`,
+`char_count`), `stats`, `language` (`code`, `confidence`), `dlp` (`findings` with
+`category` and `count`, `total_findings`, `skipped`), `duration_ms`, `source_sha256`, and
+`options_digest`; the manifest has no text: `page_count`, `stats`, `language`, `dlp`,
+`kind: "normalize-scan"`, and `fingerprint` (the backend's `clean_fingerprint`).
+
+`/v1/chunk` options (all required):
+
+| Option | Meaning |
+|---|---|
+| `strategy` | `token_recursive`, `token_fixed`, `paragraph_recursive`, `sentence_window`, `page_aware`, or `heading_aware` (`hierarchical` and `adaptive_hybrid` stay in Python) |
+| `chunk_size_tokens` | 1 to 100000 |
+| `chunk_overlap_tokens` | Below `chunk_size_tokens` |
+| `min_tokens` | At least 1 (the backend sends its profile's value) |
+| `encoding` | `cl100k_base`, `o200k_base`, `p50k_base`, `p50k_edit`, or `r50k_base` (the backend resolves it from the embedding model) |
+| `result_key` | Where the result is written: a `.json` key below `<prefix>/docproc/` |
+
+The strategies reproduce the Python ones exactly (boundaries, token counts, section paths,
+block types; `strategy_version` `1.0`). The result holds `strategy`, `strategy_version`,
+`encoding`, `chunks` (`chunk_index`, `page_number`, `text`, `token_count`, `section_path`,
+`block_type`), `duration_ms`, `source_sha256`, and `options_digest`; the manifest has
+`chunk_count`, `kind: "chunk"`, and `fingerprint` (the backend's `chunk_fingerprint`), no
+text. The backend computes `chunk_hash` from the returned text with its own function.
+
+A request whose stored result has the same staged-input SHA-256 and options digest gets it
+back (`reused: true`). Both run on a blocking thread holding the job slot and need no native
+library, so they are always on. Parity and timing:
+[`docs/roadmap/V1_5_0_TEXT_PARITY.md`](../../docs/roadmap/V1_5_0_TEXT_PARITY.md).
+
 ## Tokens
 
 The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
@@ -218,6 +276,8 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 - Request contract used by the backend: `request_id` is `<document>.<version>.<stage>.<engine>`
   and `options.result_key` is `<prefix>/docproc/<version>/<stage>-<engine>.json`, the object
   the operation writes its result to (R15-04 onward), so retries ask for the same result.
+  The text operations' `object_key` is the staged input next to it,
+  `<prefix>/docproc/<version>/<stage>-<engine>-input.json` (R15-06).
 - Single-use nonces (replay protection) are added in R15-07.
 
 ## Settings
@@ -273,7 +333,11 @@ Metrics: `rudix_docproc_requests_total{operation,outcome}`,
 `rudix_docproc_ocr_page_duration_seconds`, `rudix_docproc_ocr_reused_total`, and for PDF
 extraction `rudix_docproc_extract_pages_total{outcome}`,
 `rudix_docproc_extract_tables_total{detector}`, `rudix_docproc_extract_routes_total{reason}`,
-`rudix_docproc_extract_reused_total`. The OCR job log (`ocr finished`) carries IDs, page
+`rudix_docproc_extract_reused_total`, and for the text operations
+`rudix_docproc_text_jobs_total{operation,outcome}` (`computed`, `reused`),
+`rudix_docproc_chunks_total{strategy}`, and `rudix_docproc_dlp_findings_total{category}`.
+The text job logs (`chunk finished`, `normalize-scan finished`) carry IDs, counts, and the
+duration only. The OCR job log (`ocr finished`) carries IDs, page
 counts, and the duration; the extraction log (`extract finished`) IDs, page and table counts,
 whether the document is routed, and the duration. `crates/api/tests/ocr_logs.rs` and
 `extract_logs.rs` check they never carry text or keys.

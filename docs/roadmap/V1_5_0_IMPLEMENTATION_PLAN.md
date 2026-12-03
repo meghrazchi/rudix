@@ -241,6 +241,34 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
 - Hashing: streamed SHA-256 on upload stays in Python (`hashlib` is already native code);
   not moved.
 - DOCX and TXT extraction: move only if R15-01 shows a real cost.
+- Status: implemented.
+  - Rust: `services/docproc/crates/text/`, `crates/api/src/text.rs`.
+  - Backend: `app/workers/ingestion/docproc_text.py`, with the clean, dlp and chunk stages
+    switched over.
+  - Generator and benchmark: `backend/scripts/docproc_text_parity.py`.
+  - Results: [V1_5_0_TEXT_PARITY.md](./V1_5_0_TEXT_PARITY.md).
+- Parity is exact on 30 cases (6 edge cases and the 24 small corpus files):
+  - 63 of 63 cleaned pages, all statistics, 30 of 30 language results, and every DLP count
+    (28 findings);
+  - 2,942 of 2,942 chunks over 396 strategy runs (index, page, token count, text hash,
+    section path, block type).
+- Local CPU timing on the corpus cases, median of 10 runs: 0.95 to 1.07 ms in Rust against
+  7.45 to 7.86 ms in Python for normalize, language and DLP; 5.91 to 6.42 ms against 13.28 to
+  14.05 ms for the six strategies.
+- Deviations:
+  - `chunk_hash` is computed by the worker from the returned text, not by the service. The
+    function is the same, so equal text gives an equal hash.
+  - Cleaning and chunking read stage artifacts, so each job first stages its pages as
+    `<prefix>/docproc/<version>/<stage>-<engine>-input.json`. The engine switch gained a
+    `prepare` step for this. A staging failure falls back with `stage_input_failed`, and
+    text that cannot be encoded falls back with `unsupported`.
+  - On docproc, language and DLP come from the clean stage's single pass. The dlp stage
+    applies its policy to those counts and does not scan again.
+  - Shadow fingerprints for clean now include the statistics, language and DLP hashes.
+  - The IBAN pattern's Unicode `\b` can differ from Python's next to combining marks, some
+    connector punctuation and No-category digits. No measured case is affected.
+  - Upload hashing and DOCX/TXT extraction stay in Python, as the plan allows.
+  - The staging soak is a recorded procedure, not a result.
 
 ### R15-07 — Security review
 

@@ -30,3 +30,15 @@ Commands (from `backend/`):
 
 The golden outputs change only with a deliberate change of the Python implementation;
 `tests/test_docproc_corpus_r15_01.py` fails otherwise.
+
+The text stages (R15-06) reuse the small files' extracted pages, with OCR merged, together
+with hand-written edge cases. From them they build
+`services/docproc/crates/text/tests/fixtures/python_parity.json`, which the Rust crate is
+tested against:
+
+    python scripts/docproc_text_parity.py fixtures   # regenerate the text parity fixture
+    python scripts/docproc_text_parity.py patterns   # regenerate the docproc DLP patterns
+    python scripts/docproc_text_parity.py check      # both are current
+
+A change to these golden files, to the text stages, or to the DLP patterns must regenerate
+both outputs. `tests/test_docproc_text_r15_06.py` fails otherwise.

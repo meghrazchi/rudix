@@ -80,6 +80,7 @@ Number 33 is not used.
 - [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) — Measured per-stage baseline of the Python ingestion path on the synthetic parity corpus (R15-01), with findings that confirm or correct the stage ranking; the after-state is added in R15-08
 - [roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md) — OCR parity of the Rust service against the Python goldens and page throughput by pool size (R15-04), with the procedures still to run where PDFium is installed
 - [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md) — PDF extraction parity of the Rust service against the Python goldens (blocks, tables, downstream chunks and page numbers), analysis throughput, routing reasons (R15-05), with the procedures still to run where PDFium is installed
+- [roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md) — Exact parity of the Rust text operations (cleaning, language, DLP counts, six chunking strategies) with the Python stages, generated DLP patterns, and local CPU timing (R15-06), with the staging soak as a procedure
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) — Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) — Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
 

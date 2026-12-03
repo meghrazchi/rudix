@@ -193,7 +193,7 @@ baseline and the parity corpus for that move are in
 
 Four settings pick the engine of the CPU-bound stages: `INGEST_OCR_ENGINE`,
 `INGEST_PDF_ENGINE` (PDF documents only), `INGEST_CHUNK_ENGINE`, and `INGEST_CLEAN_ENGINE`
-(text normalization). Each is `python` (default, the 1.0.0 behaviour; docproc is never
+(text normalization, with language detection and DLP counting on docproc). Each is `python` (default, the 1.0.0 behaviour; docproc is never
 called), `rust`, or `shadow`. `rust` or `shadow` on any stage needs `DOCPROC_URL` and
 `DOCPROC_SHARED_SECRET` (the service's secret, 32+ bytes); the worker refuses to start
 without them.
@@ -206,8 +206,10 @@ without them.
   every attempt and backoff included, and then falls back with `timeout`. Celery time-limit
   exceptions are never turned into a fallback. `rudix_docproc_fallback_total{stage,reason}`
   counts it. Reasons: `not_implemented` (the service build lacks the operation),
-  `unsupported` (this backend cannot use the result yet, or the stage has no stored input),
-  `unavailable`, `timeout`, `busy`, `internal`, `bad_response`, `bad_manifest`, `rejected`
+  `unsupported` (this backend cannot use the result, the object is outside the
+  organization's folder, the chunking strategy stays in Python, or page text cannot be
+  encoded as UTF-8), `stage_input_failed` (the text stages could not write their staged
+  input to object storage), `unavailable`, `timeout`, `busy`, `internal`, `bad_response`, `bad_manifest`, `rejected`
   (`4xx`: check the secret and clocks), `circuit_open`, `not_configured`.
 - `shadow`: Python stays the source of truth. The docproc call runs at the same time (no
   retries). Once Python is done the stage waits at most `DOCPROC_SHADOW_WAIT_SECONDS` (30)
@@ -243,11 +245,8 @@ without them.
   tasks ask for the same result object. Only objects under `uploads/<organization>/` of the
   document's own organization are ever sent; anything else falls back (`unsupported`).
 
-State in this build: OCR (R15-04) and PDF extraction (R15-05) run on the service; chunking
-and cleaning answer `501` until R15-06 lands, so those stages fall back
-(`not_implemented`) and `shadow` records `not_implemented`. Chunking and cleaning read their
-input from stage artifacts in PostgreSQL, which the service cannot read; they report
-`unsupported` without calling the service until R15-06 stages that input in object storage.
+State in this build: OCR (R15-04), PDF extraction (R15-05), and cleaning and chunking
+(R15-06) run on the service.
 
 OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
 
@@ -315,6 +314,39 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
 - A retry with the same source and options gets the stored result back
   (`rudix_docproc_extract_reused_total`) unless pages were cut short by cancellation.
 - Parity and throughput: [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md).
+
+Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGINE`, R15-06):
+
+- Both stages read their pages from stage artifacts in PostgreSQL, which the service cannot
+  read. Before the call the worker writes the pages (text only) to
+  `<document prefix>/docproc/<version>/<stage>-<engine>-input.json` and sends that key as
+  the job's `object_key`; the service accepts no other input for these operations and
+  never writes outside `<document prefix>/docproc/`. The object is written again on a
+  retry and removed with the document's other objects. A failed write falls back
+  (`stage_input_failed`); page text with a lone surrogate cannot be written as UTF-8 and
+  falls back (`unsupported`).
+- Clean (`/v1/normalize-scan`): one pass cleans the pages, detects the language, and counts
+  DLP findings over the cleaned text. `rust` uses that language instead of detecting again
+  (an admin language override still wins) and keeps the finding counts, never matched
+  text, in the clean stage metrics (`docproc_dlp`). The dlp stage then applies
+  `DLP_ACTION` and `DLP_MIN_FINDINGS` to those counts without reading the text again, so
+  `warn`, `quarantine`, and `reject` behave as on the Python path. The service's patterns
+  are generated from the Python ones (`backend/scripts/docproc_text_parity.py patterns`);
+  a change to `dlp_service._DLP_PATTERNS` must regenerate them, or CI fails.
+- Chunk (`/v1/chunk`): the worker sends the strategy, sizes, `min_tokens`, and the encoding
+  it resolves from the embedding model. `token_recursive`, `token_fixed`,
+  `paragraph_recursive`, `sentence_window`, `page_aware`, and `heading_aware` run on the
+  service; `hierarchical` and `adaptive_hybrid` fall back (`unsupported`) without a call.
+  The worker computes `chunk_hash` from the returned text, so embedding reuse is unchanged.
+- `rust` reads the result object (only the key it asked for, size and SHA-256 checked) and
+  checks pages, statistics, language, DLP counts, strategy, encoding, and chunk indexes;
+  anything unexpected falls back (`bad_manifest`). `shadow` compares fingerprints: for
+  clean, page and character counts, the DLP finding total, and hashes of page numbers,
+  text, statistics, language, and DLP counts; for chunk, chunk and token counts and hashes
+  of text, token counts, and page numbers.
+- A retry with the same staged input and options gets the stored result back
+  (`rudix_docproc_text_jobs_total{outcome="reused"}`).
+- Parity and timing: [roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md).
 
 ## Failure Modes and Recovery
 

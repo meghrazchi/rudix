@@ -1856,6 +1856,22 @@ and `pdf_malformed` as the reason of a service error. An encrypted PDF fails the
 `rudix_docproc_permanent_total{stage="pdf",reason="pdf_encrypted"}`. Parity is measured offline
 ([roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)).
 
+Service side, cleaning and chunking (R15-06):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_text_jobs_total` | `operation`, `outcome` | `chunk` and `normalize-scan` jobs: `computed`, or `reused` (a stored result of the same staged input and options) |
+| `rudix_docproc_chunks_total` | `strategy` | Chunks produced, by ported strategy |
+| `rudix_docproc_dlp_findings_total` | `category` | DLP findings counted by `/v1/normalize-scan` (`ssn`, `credit_card`, `email_address`, `phone_number`, `iban`) |
+
+On the worker, the text stages' own fallback reasons are `stage_input_failed`, when the staged
+input could not be written to object storage, and `unsupported`. `unsupported` covers a
+chunking strategy that stays in Python and page text that cannot be encoded as UTF-8.
+Shadow mode compares the clean stage's statistics, language and DLP counts as well as its
+text, so a DLP pattern drift appears as `rudix_docproc_shadow_diff_fields_total{stage="clean",field="dlp"}`.
+Parity is measured offline
+([roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md)).
+
 Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
 also recorded on the pipeline run (node `docproc`). The R15-08 rollout gates (parity,
 fallback rate) read these counters; no threshold is set before staging measurements exist.
