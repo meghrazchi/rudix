@@ -56,7 +56,9 @@ def chunk_fingerprint(chunks: list[Any]) -> Fingerprint:
     )
 
 
-def _rust_call(ctx: StageContext, document: Any, svc: Any, sections: list[Any]) -> Any:
+def _rust_call(
+    ctx: StageContext, document: Any, svc: Any, sections: list[Any]
+) -> RustCall[list[Any]] | None:
     """The ``/v1/chunk`` job over the staged cleaned pages (R15-06); None for a strategy or
     service docproc does not run, or an object outside the organization's folder."""
     spec = chunk_job_spec(svc)

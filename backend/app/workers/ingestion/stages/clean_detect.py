@@ -88,7 +88,9 @@ def clean_fingerprint(result: CleanOutcome) -> Fingerprint:
     )
 
 
-def _rust_call(ctx: StageContext, document: Any, sections: list[Any]) -> Any:
+def _rust_call(
+    ctx: StageContext, document: Any, sections: list[Any]
+) -> RustCall[CleanOutcome] | None:
     """The ``/v1/normalize-scan`` job over the staged extract pages (R15-06)."""
     job = build_job(
         ctx,
