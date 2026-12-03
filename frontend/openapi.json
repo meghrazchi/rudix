@@ -27651,7 +27651,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": ["openai", "anthropic", "gemini"],
+                  "enum": ["openai", "anthropic", "gemini", "rerank"],
                   "type": "string"
                 },
                 {
@@ -27860,7 +27860,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "enum": ["openai", "anthropic", "gemini"],
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
               "type": "string",
               "title": "Provider"
             }
@@ -27959,7 +27959,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "enum": ["openai", "anthropic", "gemini"],
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
               "type": "string",
               "title": "Provider"
             }
@@ -28043,7 +28043,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "enum": ["openai", "anthropic", "gemini"],
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
               "type": "string",
               "title": "Provider"
             }
@@ -56254,7 +56254,7 @@
           },
           "provider": {
             "type": "string",
-            "enum": ["openai", "anthropic", "gemini"],
+            "enum": ["openai", "anthropic", "gemini", "rerank"],
             "title": "Provider"
           },
           "event_type": {
@@ -56452,7 +56452,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "enum": ["openai", "anthropic", "gemini"],
+            "enum": ["openai", "anthropic", "gemini", "rerank"],
             "title": "Provider"
           },
           "label": {
@@ -69753,7 +69753,9 @@
           "comparison",
           "embeddings",
           "evaluations",
-          "agentic"
+          "agentic",
+          "utility",
+          "rerank"
         ],
         "title": "TaskType"
       },
