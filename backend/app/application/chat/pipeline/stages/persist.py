@@ -14,6 +14,10 @@ from app.application.chat.pipeline.adaptive_depth import pipeline_depth_record
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stage_gates import gate_for
+from app.application.chat.pipeline.stages._history_summary import (
+    enqueue_history_summary,
+    publish_history_summary,
+)
 from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
 from app.application.chat.pipeline.stages._usage import (
     audit_metadata,
@@ -74,6 +78,8 @@ class PersistStage:
         async with ctx.sessions.write() as db_session:
             try:
                 await self._write(ctx, db_session)
+                # R12-09: the rolling session summary, when one is due (outbox row).
+                await enqueue_history_summary(ctx, db_session)
                 await db_session.commit()
             except Exception as exc:
                 await db_session.rollback()
@@ -90,6 +96,7 @@ class PersistStage:
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     message="Failed to persist chat response",
                 ) from exc
+            await publish_history_summary(ctx, db_session)
         ctx.latencies_ms["persist"] = int((perf_counter() - persist_started) * 1000)
         # R12-08: only a committed answer is cached.
         await store_answer_in_cache(ctx)

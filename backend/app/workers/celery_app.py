@@ -72,6 +72,8 @@ INCLUDE: list[str] = [
     "app.workers.billing_retention_tasks",
     # anchor: v100-D2
     "app.workers.status_probe_tasks",
+    # 1.2.0 (R12-09): rolling chat session summaries.
+    "app.workers.chat_history_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -128,6 +130,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "ops.beat.heartbeat": _route(settings.celery_task_default_queue),
     # anchor: v090-S1
     "auth.tokens.purge_expired": _route(settings.celery_task_default_queue),
+    # 1.2.0 (R12-09)
+    "chat.history.summarize": _route(settings.celery_task_default_queue),
     # anchor: v090-A1
     "auth.account.send_password_reset": _route(settings.celery_queue_email),
     "auth.account.send_verification": _route(settings.celery_queue_email),
