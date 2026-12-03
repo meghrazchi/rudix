@@ -116,6 +116,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api, ToolSurface.mcp],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="documents.get",
@@ -136,6 +137,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api, ToolSurface.mcp],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="search_documents",
@@ -146,6 +148,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api, ToolSurface.mcp],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="get_document_detail",
@@ -166,6 +169,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api, ToolSurface.mcp],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="answer_from_context",
@@ -264,6 +268,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="get_document_outline",
@@ -277,6 +282,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
         ToolSpec(
             name="read_chunks",
@@ -291,6 +297,7 @@ def build_default_tool_specs(
             surfaces=[ToolSurface.api],
             budget=read_budget,
             redaction=default_redaction,
+            truncatable_output=True,
         ),
     )
     return tuple(_with_model_texts(spec) for spec in specs)

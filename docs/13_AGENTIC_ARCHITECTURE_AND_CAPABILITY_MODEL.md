@@ -482,19 +482,27 @@ Compact results, truncation, and compaction (R13-03):
 
 - Paged results (`search_documents`, `list_document_chunks`, `list_documents`) put IDs and
   paging first and carry `has_more` and `next_offset`.
-- A tool output over `max_output_bytes` is shortened instead of rejected, after redaction (so
-  redacted values stay redacted): the largest list loses its tail, then long top-level
+- A listing or navigation tool (`ToolSpec.truncatable_output`: `search_documents`,
+  `list_documents`, `list_document_chunks`, `get_document_outline`, `read_chunks`,
+  `documents.list`, `documents.chunks.list`) whose output is over `max_output_bytes` is
+  shortened instead of rejected, after redaction (so redacted values stay redacted): the largest list loses its tail, then long top-level
   strings are cut. The output gains `truncation` with `truncated: true`, `omitted_items`,
   `omitted_ids` (up to 20 chunk or document IDs of dropped items, to fetch by ID), and
   `continuation` (`{"argument": "offset", "value": N}`) for a page with an `offset`. An
-  output that cannot be shortened under the budget is still `budget_exceeded`. The same
-  applies on the MCP surface, which keeps the server-side budget.
+  output that cannot be shortened under the budget is still `budget_exceeded`. On a cut
+  page `next_offset` is rewritten to the continuation value and `has_more` is set to true.
+  Grounded-answer tools (`answer_from_context`, `summarize_document`, `compare_documents`) are
+  not truncatable: an answer is never cut away from its citations, so they keep
+  `budget_exceeded`. MCP resources keep the server-side budget; the `truncation` block is
+  not part of the compact MCP resource payload.
 - History compaction: before each model call, all but the newest
   `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) tool results are replaced by a deterministic
   summary (scalar fields, list counts, and every chunk, document, and citation ID; free text
   is dropped and can be fetched again by ID). It is local to the model context: stored steps
   and the grounded output are unchanged, and a summary is never summarized again. No model
-  (`utility`) call is used.
+  (`utility`) call is used. Trade-off: a message is rewritten when it moves past the keep
+  window, so the prompt prefix changes once per step after that point and provider prompt
+  caching only covers the stable prefix before the rewritten message.
 
 One iteration:
 

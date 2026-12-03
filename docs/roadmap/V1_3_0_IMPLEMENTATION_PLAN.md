@@ -109,6 +109,11 @@ R13-09 → R13-10.
 - History compaction step using a `utility` call (R12-02) or a deterministic summary for
   search results.
 - Tests: output budget, redaction preserved after truncation, compaction keeps citation IDs.
+- As implemented: compaction is deterministic only (no `utility` call), controlled by
+  `AGENT_HISTORY_KEEP_RECENT_RESULTS`. Truncation is opt-in per tool through
+  `ToolSpec.truncatable_output` (listing and navigation tools only); grounded-answer tools
+  keep `budget_exceeded`. Truncated pages get a consistent `next_offset` and `has_more`.
+  MCP resources keep the executor budget and do not expose the `truncation` block.
 
 ### R13-04 — Grounding and final answer
 

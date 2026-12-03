@@ -264,6 +264,7 @@ def test_tool_contract_rejects_output_over_the_output_budget() -> None:
         effect_policy=ToolEffectPolicy.read_only,
         required_roles=["viewer"],
         budget=ToolBudget(max_output_bytes=512),
+        truncatable_output=True,
     )
     call = ToolCall(
         run_id="run-1",
@@ -280,3 +281,8 @@ def test_tool_contract_rejects_output_over_the_output_budget() -> None:
     # An output with nothing to cut under the budget is still rejected.
     with pytest.raises(ValueError, match="max_output_bytes budget"):
         build_tool_success_result(spec, call, output={f"k{i}": i for i in range(300)})
+
+    # A tool that is not truncatable keeps the rejection for a long string too.
+    strict = spec.model_copy(update={"truncatable_output": False})
+    with pytest.raises(ValueError, match="max_output_bytes budget"):
+        build_tool_success_result(strict, call, output={"status": "x" * 600})

@@ -113,7 +113,7 @@ def truncate_tool_output(output: dict[str, Any], max_bytes: int) -> dict[str, An
                 trial,
                 omitted=trial_omitted,
                 ids=trial_ids,
-                continuation=_continuation(trial, key, mid),
+                continuation=continuation or _continuation(trial, key, mid),
             )
             if size_bytes(marked) <= max_bytes:
                 low = mid
@@ -131,4 +131,20 @@ def truncate_tool_output(output: dict[str, Any], max_bytes: int) -> dict[str, An
         shaped = candidate()
     if size_bytes(shaped) > max_bytes:
         return None
-    return shaped
+    return _align_paging(shaped, continuation)
+
+
+def _align_paging(shaped: dict[str, Any], continuation: dict[str, Any] | None) -> dict[str, Any]:
+    """Point the page's own paging fields at the continuation of the cut page.
+
+    ``next_offset`` and ``has_more`` were computed for the untruncated page; left as they
+    are, a model following ``next_offset`` would skip the dropped items.
+    """
+    if continuation is None:
+        return shaped
+    aligned = dict(shaped)
+    if "next_offset" in aligned:
+        aligned["next_offset"] = continuation["value"]
+    if "has_more" in aligned:
+        aligned["has_more"] = True
+    return aligned

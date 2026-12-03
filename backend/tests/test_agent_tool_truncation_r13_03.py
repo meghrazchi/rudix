@@ -23,7 +23,9 @@ from app.domains.agents.services.tool_loop_compaction import (
 from app.domains.ai.providers.request_parts import ChatMessage
 
 
-def _spec(max_output_bytes: int, output_keys: list[str] | None = None) -> ToolSpec:
+def _spec(
+    max_output_bytes: int, output_keys: list[str] | None = None, truncatable: bool = True
+) -> ToolSpec:
     return ToolSpec(
         name="documents.get",
         description="Read a document metadata payload for the caller.",
@@ -32,6 +34,7 @@ def _spec(max_output_bytes: int, output_keys: list[str] | None = None) -> ToolSp
         required_roles=["viewer"],
         budget=ToolBudget(max_output_bytes=max_output_bytes),
         redaction=ToolRedactionPolicy(output_keys=output_keys or []),
+        truncatable_output=truncatable,
     )
 
 
@@ -231,3 +234,32 @@ def test_only_the_largest_list_is_cut_when_that_is_enough() -> None:
     assert out is not None
     assert out["small"] == [{"id": "s0"}]
     assert len(out["big"]) < 20
+
+
+def test_truncated_page_rewrites_next_offset_and_has_more() -> None:
+    output = {**_page(40, offset=10), "next_offset": 50, "has_more": False}
+    out = build_tool_success_result(_spec(1024), _call(), output=output).output
+    assert out is not None
+    kept = len(out["items"])
+    assert out["next_offset"] == 10 + kept == out["truncation"]["continuation"]["value"]
+    assert out["has_more"] is True
+
+
+def test_grounded_answer_output_over_budget_is_rejected_not_cut() -> None:
+    output = {
+        "response": "r" * 400,
+        "citations": [{"chunk_id": f"c{i}", "snippet": "s" * 80} for i in range(40)],
+    }
+    spec = _spec(1024, truncatable=False)
+    with pytest.raises(ValueError, match="max_output_bytes"):
+        build_tool_success_result(spec, _call(), output=output)
+
+
+def test_default_registry_marks_only_navigation_tools_truncatable() -> None:
+    from app.domains.agents.services.tool_registry import build_default_tool_specs
+
+    flags = {s.name: s.truncatable_output for s in build_default_tool_specs()}
+    for name in ("search_documents", "list_document_chunks", "list_documents", "read_chunks"):
+        assert flags[name] is True
+    for name in ("answer_from_context", "summarize_document", "compare_documents"):
+        assert flags[name] is False

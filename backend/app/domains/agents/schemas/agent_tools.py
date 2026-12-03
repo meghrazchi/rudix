@@ -83,6 +83,10 @@ class ToolSpec(BaseModel):
     # R13-02: JSON Schema of the compact result (IDs, titles, summaries, scores first); the
     # contract later result shaping and history compaction keep to.
     result_summary_schema: dict[str, Any] | None = None
+    # R13-03: only listing and navigation tools may have an over-budget output shortened.
+    # Grounded-answer tools (answer, summary, comparison) keep ``budget_exceeded`` so an
+    # answer is never cut away from the citations it relies on.
+    truncatable_output: bool = False
 
     @property
     def text_for_model(self) -> str:
@@ -247,7 +251,7 @@ def build_tool_success_result(
 ) -> ToolResult:
     safe_output = redact_tool_payload(spec, output, is_output=True)
     output_size = _payload_size_bytes(safe_output)
-    if output_size > spec.budget.max_output_bytes:
+    if output_size > spec.budget.max_output_bytes and spec.truncatable_output:
         # R13-03: redaction ran above; only redacted data is cut. An output that cannot be
         # shortened under the budget is still rejected.
         truncated = truncate_tool_output(safe_output, spec.budget.max_output_bytes)
