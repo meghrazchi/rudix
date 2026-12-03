@@ -52,3 +52,11 @@ page reports the effective mode (`GET /admin/agent-policy`, owner and admin only
 | Every tool call in the audit log, the trace, and the usage ledger | Present (R13-07 tests) |
 | Agent gates pass on the smoke set in CI | Smoke set and gates present (R13-08); nightly set needs a configured stack |
 | Guardrail, isolation, and agent suites pass; MCP exposure unchanged | Present; new tools are API only |
+
+## Follow-ups
+
+- Per-organization `AGENT_RUNTIME_MODE` override, gated by `FEATURE_ENABLE_AGENTS`: not built
+  in 1.3.0; track for a later release.
+- Release sign-off: after running the R13-08 agent set on staging with a real provider,
+  record the measured figures (cached input tokens from step 2, multi-step compare question
+  within default budgets) in this file.
