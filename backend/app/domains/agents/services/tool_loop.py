@@ -22,12 +22,14 @@ times per run; the next one fails the run. Arguments naming another organization
 run at once (``authorization_failed``). Tool calls run one after another: they share the
 run's database session.
 
-The answer is the output of the last grounded tool (``answer_from_context``,
-``summarize_document``, ``compare_documents``), whose citations and confidence come from the
-grounded generation; a run that never produced one ends with a not-found answer, so the
-loop never answers from model memory (R13-04 adds the final grounded generation). When a
-budget stops a run that has a grounded output, the run completes with it and
-``outcome.budget_reached`` names the budget; without one it fails with ``budget_exceeded``.
+The answer (R13-04, ``tool_loop_answer``) goes through the chat pipeline's grounded
+generation and verification, fed only with the chunks the run's tools retrieved
+(``tool_loop_evidence``): one grounded tool answer is verified as it is, more evidence is
+answered by one new grounded generation; an answer without a valid chunk citation becomes a
+not-found answer, so the loop never answers from model memory (the model's own closing text
+is never the answer). When a budget stops a run that has a grounded output, the run
+completes with its last grounded answer, verified, and ``outcome.budget_reached`` names the
+budget; without one it fails with ``budget_exceeded``.
 
 The conversation is never stored (it holds document text). A worker that resumes a
 ``tool_loop`` run starts a new conversation after the completed steps, with their counters,
@@ -39,7 +41,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
@@ -65,6 +67,7 @@ from app.domains.agents.services.runtime_steps import (
     _finish_step,
     _start_step,
 )
+from app.domains.agents.services.tool_loop_answer import NOT_FOUND_RESPONSE
 from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, exhausted_budget
 from app.domains.agents.services.tool_loop_calls import (
     CheckedCall,
@@ -72,6 +75,7 @@ from app.domains.agents.services.tool_loop_calls import (
     tool_error_message,
 )
 from app.domains.agents.services.tool_loop_compaction import compact_history
+from app.domains.agents.services.tool_loop_evidence import GROUNDED_TOOLS, RunEvidence, answer_key
 from app.domains.agents.services.tool_loop_setup import (
     SYSTEM_RULES,
     EngineSetup,
@@ -97,14 +101,7 @@ if TYPE_CHECKING:
 
 ProviderFactory = Callable[[ProviderContext, str | None], ChatCompletionProvider]
 
-NOT_FOUND_RESPONSE = "I could not find this information in the accessible document context."
-
-# Tools whose output is a grounded answer, the mode it answers, and the answer key.
-GROUNDED_TOOLS: dict[str, tuple[AgentRuntimeMode, str]] = {
-    "answer_from_context": (AgentRuntimeMode.answer, "response"),
-    "summarize_document": (AgentRuntimeMode.summarize, "summary"),
-    "compare_documents": (AgentRuntimeMode.compare, "comparison"),
-}
+__all__ = ["GROUNDED_TOOLS", "NOT_FOUND_RESPONSE", "AgentToolLoop", "ToolLoopContext"]
 
 
 class _RuntimeBudgetTimeout(Exception):
@@ -128,8 +125,11 @@ class ToolLoopContext:
     next_sequence: int = 1
     grounded_tool: str | None = None
     grounded_output: dict[str, Any] | None = None
+    # R13-04: the chunks the run's tools retrieved; the final answer is built from them.
+    evidence: RunEvidence = field(default_factory=RunEvidence)
 
     def record_grounded(self, tool_name: str, output: dict[str, Any]) -> None:
+        self.evidence.record(tool_name, output)
         if tool_name in GROUNDED_TOOLS:
             self.grounded_tool = tool_name
             self.grounded_output = output
@@ -451,16 +451,49 @@ class AgentToolLoop:
     async def _complete(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
         loop = ctx.loop
         context = loop.context
-        if ctx.grounded_tool is not None and ctx.grounded_output is not None:
-            context.mode = GROUNDED_TOOLS[ctx.grounded_tool][0]
-            context.latest_output = ctx.grounded_output
-        else:
-            context.latest_output = {
-                _answer_key(context.mode): NOT_FOUND_RESPONSE,
-                "not_found": True,
-                "citations": [],
-                "confidence": {},
-            }
+        try:
+            final = await self._rt._tool_loop_final_answer.build(
+                session=loop.session,
+                principal=loop.principal,
+                organization_id=loop.organization_id,
+                question=context.question,
+                mode=context.mode,
+                evidence=ctx.evidence,
+                budget_reached=context.budget_reached is not None,
+            )
+        except Exception as exc:
+            log_agent_event(
+                event="agent.tool_loop.final_answer_failed",
+                organization_id=str(loop.organization_id),
+                user_id=str(loop.user_id),
+                run_id=str(loop.run_id),
+                error_type=type(exc).__name__,
+            )
+            return await _fail(
+                self._rt,
+                loop,
+                code="final_answer_failed",
+                message="The final answer could not be generated.",
+                details={},
+            )
+        context.mode = final.mode
+        context.latest_output = final.output
+        context.total_tokens += final.total_tokens
+        context.total_cost_usd += final.cost_usd
+        grounding = final.output.get("grounding", {})
+        log_agent_event(
+            event="agent.tool_loop.final_answer",
+            organization_id=str(loop.organization_id),
+            user_id=str(loop.user_id),
+            run_id=str(loop.run_id),
+            source=grounding.get("source"),
+            not_found=final.output.get("not_found"),
+            reason=grounding.get("reason"),
+            citation_count=len(final.output.get("citations", [])),
+            invalid_citation_count=grounding.get("invalid_citation_count", 0),
+            evidence_chunks=len(ctx.evidence.chunks),
+            total_tokens=final.total_tokens,
+        )
         return await self._rt._complete_run(
             session=loop.session,
             principal=loop.principal,
@@ -474,5 +507,4 @@ class AgentToolLoop:
 
 
 def _answer_key(mode: AgentRuntimeMode) -> str:
-    keys = {grounded_mode: key for grounded_mode, key in GROUNDED_TOOLS.values()}
-    return keys.get(mode, "response")
+    return answer_key(mode)

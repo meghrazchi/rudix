@@ -4,7 +4,8 @@ The conversation of a ``tool_loop`` run is never stored (it holds document text)
 worker that resumes one starts a new conversation after the steps already taken:
 
 - the engine setup (tools, provider, model) is read from the planning step;
-- completed steps restore the counters and the last grounded output; the token and cost
+- completed steps restore the counters, the last grounded output, and the retrieved chunk
+  IDs of the final answer (R13-04, from the stored outputs); the token and cost
   totals are the larger of the run's running totals (``agent_runs.costs``, written after
   every model call, so calls whose steps never completed still count) and the completed
   steps' cumulative metrics; every model call is assumed to have run at least one tool, so the step
@@ -42,6 +43,7 @@ from app.domains.agents.services.tool_loop import (
     ToolLoopContext,
 )
 from app.domains.agents.services.tool_loop_budget import loop_step_budget
+from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.agents.services.tool_loop_setup import EngineSetup
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
@@ -128,6 +130,16 @@ def restore_tool_loop_state(
     return context, grounded_tool, grounded_output, next_sequence
 
 
+def restore_evidence(steps: list[AgentStep]) -> RunEvidence:
+    """The chunks the completed steps retrieved, in step order (R13-04)."""
+    evidence = RunEvidence()
+    for step in sorted(steps, key=lambda item: item.sequence):
+        if step.status == AgentStepStatus.completed.value:
+            tool_name = (step.inputs_json or {}).get("tool_name")
+            evidence.record(str(tool_name), dict(step.outputs_json or {}))
+    return evidence
+
+
 async def resume_tool_loop(
     rt: AgentRuntime,
     *,
@@ -181,5 +193,6 @@ async def resume_tool_loop(
             next_sequence=next_sequence,
             grounded_tool=grounded_tool,
             grounded_output=grounded_output,
+            evidence=restore_evidence(later),
         )
     )

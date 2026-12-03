@@ -32,11 +32,15 @@ from app.domains.ai.providers.protocols import (
     ChatCompletionResponse,
     ProviderToolCall,
 )
+from app.domains.documents.repositories.documents import DocumentRepository
 from app.models import Organization, User
+from app.models.document import DocumentChunk
+from app.models.enums import DocumentStatus
 
 DOC_A = "11111111-1111-1111-1111-111111111111"
 DOC_B = "33333333-3333-3333-3333-333333333333"
 CHUNK = "22222222-2222-2222-2222-222222222222"
+CHUNK_TEXT = "Grounded answer: remote work is allowed two days a week."
 
 
 class ScriptedProvider:
@@ -110,7 +114,45 @@ async def loop_subjects(db_session: AsyncSession) -> tuple[UUID, UUID, UUID]:
     user = User(organization_id=org_a.id, external_auth_id="loop-user", email="loop@example.com")
     db_session.add(user)
     await db_session.flush()
+    await seed_cited_chunk(db_session, organization_id=org_a.id, user_id=user.id)
     return org_a.id, user.id, org_b.id
+
+
+async def seed_cited_chunk(
+    db_session: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    document_id: str = DOC_A,
+    chunk_id: str = CHUNK,
+    text: str = CHUNK_TEXT,
+) -> None:
+    """The indexed document and chunk the fake grounded tools cite (R13-04: the final
+    answer reloads cited chunks by ID)."""
+    await DocumentRepository().create_document(
+        db_session,
+        document_id=UUID(document_id),
+        organization_id=organization_id,
+        uploaded_by_user_id=user_id,
+        filename="Policy.pdf",
+        file_type="pdf",
+        storage_bucket="documents",
+        storage_object_key=f"{organization_id}/{document_id}.pdf",
+        status=DocumentStatus.indexed.value,
+    )
+    db_session.add(
+        DocumentChunk(
+            id=UUID(chunk_id),
+            document_id=UUID(document_id),
+            chunk_index=0,
+            text=text,
+            token_count=12,
+            embedding_model="text-embedding-3-small",
+            index_version=settings.document_index_version,
+            page_number=1,
+        )
+    )
+    await db_session.flush()
 
 
 @pytest.fixture

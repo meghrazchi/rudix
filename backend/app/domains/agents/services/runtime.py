@@ -83,6 +83,7 @@ from app.domains.agents.services.runtime_start import StartArgs, prepare, start_
 from app.domains.agents.services.safety_guardrails import PromptInjectionGuard
 from app.domains.agents.services.tool_executor import AgentToolExecutor
 from app.domains.agents.services.tool_loop import ProviderFactory
+from app.domains.agents.services.tool_loop_answer import ToolLoopFinalAnswer
 from app.domains.agents.services.tool_registry import ToolRegistry, build_default_tool_specs
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
@@ -110,6 +111,7 @@ class AgentRuntime:
         external_mcp_tool_manager: ExternalMCPToolManager | None = None,
         source_scope_service: SourceScopeService | None = None,
         tool_loop_provider_factory: ProviderFactory | None = None,
+        tool_loop_final_answer: ToolLoopFinalAnswer | None = None,
     ) -> None:
         resolved_registry = registry or ToolRegistry(specs=build_default_tool_specs())
         if registry is None:
@@ -127,6 +129,8 @@ class AgentRuntime:
         self._prompt_template_service = PromptTemplateService()
         # R13-01: the chat provider of ``tool_loop`` runs (None: the organization's provider).
         self._tool_loop_provider_factory = tool_loop_provider_factory
+        # R13-04: grounded generation and verification of ``tool_loop`` final answers.
+        self._tool_loop_final_answer = tool_loop_final_answer or ToolLoopFinalAnswer()
         self._executor = executor or AgentToolExecutor(
             registry=self._registry,
             repository=self._repository,

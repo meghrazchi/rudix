@@ -46,6 +46,8 @@ class FeaturesSettings(BaseModel):
     # R13-03: newest tool results a ``tool_loop`` run keeps in full; older ones are replaced
     # by a compact summary that keeps their identifiers.
     agent_history_keep_recent_results: int = Field(default=4, ge=1, le=50)
+    # R13-04: most retrieved chunks a ``tool_loop`` final answer is generated from.
+    agent_final_answer_max_chunks: int = Field(default=12, ge=1, le=50)
     # F220: Model profiles and provider policy
     # feature_enable_local_llm_profiles — show local provider in admin model profile UI/API.
     # feature_enable_local_embedding_profiles — same for embedding task profiles.

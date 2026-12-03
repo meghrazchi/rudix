@@ -9,6 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from agent_tool_loop_support import CHUNK, seed_cited_chunk
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
@@ -148,10 +149,11 @@ async def test_worker_resume_of_a_tool_loop_run_continues_after_the_steps_taken(
     user = User(organization_id=org.id, external_auth_id="resume-loop", email="rl@example.com")
     db_session.add(user)
     await db_session.flush()
+    await seed_cited_chunk(db_session, organization_id=org.id, user_id=user.id)
 
     async def _answer(call: ToolCall, principal: AuthenticatedPrincipal) -> dict[str, Any]:
         del call, principal
-        return {"response": "Fresh answer", "not_found": False, "citations": [{"chunk_id": "c"}]}
+        return {"response": "Fresh answer", "not_found": False, "citations": [{"chunk_id": CHUNK}]}
 
     registry = ToolRegistry()
     registry.register_tool(spec=_spec("answer_from_context"), handler=_answer)
