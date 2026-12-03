@@ -2,7 +2,7 @@
 # docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md section 4 describes the architecture.
 [workspace]
 resolver = "2"
-members = ["crates/api", "crates/core", "crates/storage", "crates/telemetry"]
+members = ["crates/api", "crates/core", "crates/ocr", "crates/storage", "crates/telemetry"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 docproc-core = { path = "crates/core" }
+docproc-ocr = { path = "crates/ocr" }
 docproc-storage = { path = "crates/storage" }
 docproc-telemetry = { path = "crates/telemetry" }
 
@@ -21,7 +22,14 @@ base64 = "0.22"
 futures-core = "0.3"
 hmac = "0.12"
 http-body-util = "0.1"
+# Tesseract and Leptonica bindings (R15-04); the system libraries are linked through pkg-config.
+leptess = "0.14"
+# PDFium, bound at run time (no build-time download, no bundled image codecs).
+pdfium-render = { version = "0.9", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+# Test-only: decodes the PNG fixtures of the OCR tests.
+png = "0.18"
 prometheus = { version = "0.14", default-features = false }
+rayon = "1"
 rust-s3 = { version = "0.39", default-features = false, features = ["fail-on-err", "tokio-rustls-tls-ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

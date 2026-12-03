@@ -1,0 +1,129 @@
+use super::*;
+
+fn doc(pages: Vec<OcrPage>) -> OcrDocument {
+    OcrDocument::new(
+        pages,
+        vec!["eng".into()],
+        300,
+        42,
+        "abc".into(),
+        "digest".into(),
+    )
+}
+
+#[test]
+fn sequence_hash_matches_the_python_values() {
+    // Computed with backend/app/workers/ingestion/engines.py::sequence_hash.
+    assert_eq!(
+        sequence_hash(["1".to_string(), "2".to_string()]),
+        "c502b17784e13034"
+    );
+    assert_eq!(
+        sequence_hash(["completed".to_string(), "failed".to_string()]),
+        "c309ae9df7aab4c5"
+    );
+    assert_eq!(
+        sequence_hash(["Grüße".to_string(), String::new()]),
+        "2fb095161d09b34b"
+    );
+    assert_eq!(sequence_hash(Vec::<String>::new()), "e3b0c44298fc1c14");
+}
+
+#[test]
+fn completed_page_strips_and_scores_like_python() {
+    let page = OcrPage::completed(2, "\n  Hello world  \n\u{c}", 88, 7);
+    assert_eq!(page.text, "Hello world");
+    assert_eq!(page.char_count, 11);
+    assert_eq!(page.confidence, 0.147);
+    assert_eq!(page.tesseract_confidence, Some(0.88));
+    assert_eq!(page.status, PageStatus::Completed);
+    assert_eq!(page.warning, None);
+    let empty = OcrPage::completed(3, " \n", 0, 1);
+    assert_eq!(empty.confidence, 0.0);
+    assert_eq!(empty.tesseract_confidence, None);
+}
+
+#[test]
+fn status_rules_follow_python() {
+    let ok = OcrPage::completed(1, &"a".repeat(120), 90, 1);
+    let bad = OcrPage::failed(2, PageWarning::RenderFailed, 1);
+    assert_eq!(document_status(&[]), DocumentStatus::Skipped);
+    assert_eq!(
+        document_status(std::slice::from_ref(&ok)),
+        DocumentStatus::Completed
+    );
+    assert_eq!(
+        document_status(&[ok.clone(), bad.clone()]),
+        DocumentStatus::Partial
+    );
+    assert_eq!(
+        document_status(std::slice::from_ref(&bad)),
+        DocumentStatus::Failed
+    );
+    let partial = doc(vec![ok, bad]);
+    assert_eq!(partial.avg_confidence, Some(0.82));
+    assert_eq!(partial.avg_tesseract_confidence, Some(0.9));
+    assert_eq!(partial.duration_ms, 42);
+    let skipped = doc(vec![]);
+    assert_eq!(skipped.status, DocumentStatus::Skipped);
+    assert_eq!(skipped.duration_ms, 0);
+    assert_eq!(skipped.avg_confidence, None);
+}
+
+#[test]
+fn round_trips_and_refuses_other_versions() {
+    let document = doc(vec![OcrPage::completed(1, "text", 50, 3)]);
+    let bytes = document.to_bytes();
+    assert_eq!(OcrDocument::from_bytes(&bytes), Some(document.clone()));
+    let mut other = document.clone();
+    other.version = 99;
+    assert_eq!(OcrDocument::from_bytes(&other.to_bytes()), None);
+    assert_eq!(OcrDocument::from_bytes(b"not json"), None);
+}
+
+#[test]
+fn manifest_has_no_text_and_carries_the_fingerprint() {
+    let document = doc(vec![
+        OcrPage::completed(1, "secret page text", 70, 3),
+        OcrPage::failed(4, PageWarning::PageOutOfRange, 0),
+    ]);
+    let bytes = document.to_bytes();
+    let manifest = document.manifest("k.json", &bytes, true);
+    let rendered = manifest.to_string();
+    assert!(!rendered.contains("secret page text"));
+    assert_eq!(manifest["kind"], "ocr");
+    assert_eq!(manifest["reused"], true);
+    assert_eq!(manifest["status"], "partial");
+    assert_eq!(manifest["result_bytes"], bytes.len());
+    assert_eq!(manifest["result_sha256"].as_str().map(str::len), Some(64));
+    assert_eq!(manifest["pages"][1]["warning"], "page_out_of_range");
+    assert_eq!(manifest["fingerprint"]["counts"]["pages_failed"], 1);
+    assert_eq!(
+        manifest["fingerprint"]["hashes"]["statuses"],
+        sequence_hash(["completed".to_string(), "failed".to_string()])
+    );
+    assert_eq!(
+        manifest["fingerprint"]["hashes"]["text"],
+        sequence_hash(["secret page text".to_string(), String::new()])
+    );
+}
+
+#[test]
+fn wire_values_are_stable() {
+    for (warning, value) in [
+        (PageWarning::PdfOpenFailed, "pdf_open_failed"),
+        (PageWarning::PageOutOfRange, "page_out_of_range"),
+        (PageWarning::PageTooLarge, "page_too_large"),
+        (PageWarning::RenderFailed, "render_failed"),
+        (PageWarning::RecognizeFailed, "recognize_failed"),
+        (PageWarning::PageTimeout, "page_timeout"),
+        (PageWarning::Cancelled, "cancelled"),
+    ] {
+        assert_eq!(warning.as_str(), value);
+        assert_eq!(
+            serde_json::to_value(warning).unwrap_or_default(),
+            serde_json::json!(value)
+        );
+    }
+    assert_eq!(PageStatus::Failed.as_str(), "failed");
+}
