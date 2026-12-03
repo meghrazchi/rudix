@@ -24,6 +24,7 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services import AgentRuntime, ToolRegistry
 from app.domains.agents.services import tool_loop as tool_loop_module
+from app.domains.agents.services import tool_loop_budget as tool_loop_budget_module
 from app.domains.agents.services.run_stream import NullRunEvents
 from app.domains.agents.services.tool_loop_resume import (
     is_tool_loop_planning,
@@ -72,7 +73,7 @@ def _step(sequence: int, status: str, tool: str, **extra: Any) -> Any:
 
 
 def test_restore_tool_loop_state_counts_steps_and_keeps_the_grounded_output() -> None:
-    run = SimpleNamespace(observations_json={"mode": "bogus"})
+    run = SimpleNamespace(observations_json={"mode": "bogus"}, costs_json=None)
     planning = SimpleNamespace(observation_json=None, outputs_json={"runtime_engine": "tool_loop"})
     request = AgentRuntimeRequest(objective="Answer it", document_ids=[DOC])
     steps = [
@@ -103,11 +104,44 @@ def test_restore_tool_loop_state_counts_steps_and_keeps_the_grounded_output() ->
     assert next_sequence == 4
 
 
+@pytest.mark.parametrize(
+    ("costs", "tokens", "cost"),
+    [
+        # Running totals include a model call whose step never completed: they win.
+        ({"total_tokens": 450, "total_cost_usd": "0.05"}, 450, Decimal("0.05")),
+        # Older or smaller totals never lower the completed steps' metrics.
+        ({"total_tokens": 100, "total_cost_usd": "0.01"}, 300, Decimal("0.02")),
+        ({"total_tokens": "bad", "total_cost_usd": "bad"}, 300, Decimal("0.02")),
+        ({"total_tokens": -5}, 300, Decimal("0.02")),
+    ],
+)
+def test_restore_tool_loop_state_keeps_the_larger_of_run_and_step_usage(
+    costs: dict[str, Any], tokens: int, cost: Decimal
+) -> None:
+    run = SimpleNamespace(observations_json={"mode": "answer"}, costs_json=costs)
+    planning = SimpleNamespace(observation_json=None, outputs_json={})
+    step = _step(
+        1,
+        "completed",
+        "search_documents",
+        metrics={"total_tokens": 300, "total_cost_usd": "0.02"},
+    )
+    context, *_ = restore_tool_loop_state(
+        run=run,  # type: ignore[arg-type]
+        request=AgentRuntimeRequest(objective="Answer it"),
+        planning=planning,  # type: ignore[arg-type]
+        steps=[step],  # type: ignore[arg-type]
+    )
+    assert context.total_tokens == tokens
+    assert context.total_cost_usd == cost
+
+
 @pytest.mark.asyncio
 async def test_worker_resume_of_a_tool_loop_run_continues_after_the_steps_taken(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(tool_loop_module, "estimate_llm_cost", lambda *_a, **_k: Decimal("0"))
+    for module in (tool_loop_module, tool_loop_budget_module):
+        monkeypatch.setattr(module, "estimate_llm_cost", lambda *_a, **_k: Decimal("0"))
     org = Organization(name="Resume Loop Org", slug="resume-loop-org")
     db_session.add(org)
     await db_session.flush()

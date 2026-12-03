@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -94,6 +95,60 @@ async def test_success_path_runs_tools_and_answers_from_grounded_output(
     assert run is not None
     assert run.observations_json["model_calls"] == 3
     assert run.budget_json["max_total_tokens"] == settings.agent_run_max_total_tokens
+
+
+class _UsageProbeProvider(ScriptedProvider):
+    """Reads the run's stored running totals before each model call."""
+
+    def __init__(self, session: AsyncSession, org: UUID, responses: list[Any]) -> None:
+        super().__init__(responses)
+        self.session = session
+        self.org = org
+        self.run_id: UUID | None = None
+        self.stored: list[dict[str, Any]] = []
+
+    async def complete(self, request: Any) -> Any:
+        if self.run_id is not None:
+            run = await AgentRunRepository().get_agent_run(
+                self.session, agent_run_id=self.run_id, organization_id=self.org
+            )
+            assert run is not None
+            self.stored.append(dict(run.costs_json or {}))
+        return await super().complete(request)
+
+
+@pytest.mark.asyncio
+async def test_running_usage_is_stored_after_every_model_call(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    org, user, _ = subjects
+    provider = _UsageProbeProvider(
+        db_session,
+        org,
+        [
+            tool_calls(("search_documents", {"query": "policy"})),
+            tool_calls(("search_documents", {"query": "again"})),
+            final(),
+        ],
+    )
+    registry = loop_registry()
+
+    async def _capture_run_id(call: ToolCall, principal: Any) -> dict[str, Any]:
+        del principal
+        provider.run_id = UUID(call.run_id)
+        return {"total": 0, "items": []}
+
+    registry._handlers["search_documents"] = _capture_run_id
+    result = await loop_runtime(provider, registry).execute(
+        session=db_session, principal=principal(user, org), request=loop_request(), request_id="u"
+    )
+
+    assert result.status == AgentRunStatus.completed.value
+    # Before the 2nd and 3rd model calls the run already holds the earlier calls' usage.
+    assert provider.stored == [
+        {"total_tokens": 110, "total_cost_usd": "0.01"},
+        {"total_tokens": 220, "total_cost_usd": "0.02"},
+    ]
 
 
 @pytest.mark.asyncio

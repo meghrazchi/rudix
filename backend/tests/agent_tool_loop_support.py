@@ -25,6 +25,7 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services import AgentRuntime, ToolRegistry
 from app.domains.agents.services import tool_loop as tool_loop_module
+from app.domains.agents.services import tool_loop_budget as tool_loop_budget_module
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.protocols import (
     ChatCompletionRequest,
@@ -117,7 +118,8 @@ def tool_loop_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "agent_runtime_mode", "tool_loop")
     monkeypatch.setattr(settings, "llm_default_provider", "openai")
     # A fixed price per model call, independent of the price catalogue.
-    monkeypatch.setattr(tool_loop_module, "estimate_llm_cost", lambda *_a, **_k: Decimal("0.01"))
+    for module in (tool_loop_module, tool_loop_budget_module):
+        monkeypatch.setattr(module, "estimate_llm_cost", lambda *_a, **_k: Decimal("0.01"))
 
 
 def grounded(answer_key: str = "response") -> dict[str, Any]:

@@ -3,11 +3,14 @@
 ``AgentToolLoop.run(ctx)`` repeats one iteration until the model answers without a tool
 call or a limit is reached:
 
-1. budget check before the model call: steps (model calls, ``AGENT_MAX_STEPS``), runtime,
-   and the estimated tokens and cost of the next call against the run's caps;
+1. budget check before the model call (``tool_loop_budget``): steps (model calls,
+   ``AGENT_MAX_STEPS``), runtime, and the estimated tokens and cost of the next call
+   against the run's caps;
 2. one model call (``ChatCompletionRequest.messages``, ``tools``, ``cache_hints``) on the
    organization's ``agentic`` provider, bounded by the runtime budget left (a call still
-   running when it runs out stops the run like the runtime budget);
+   running when it runs out stops the run like the runtime budget); the run's running
+   token and cost totals are written to ``agent_runs.costs`` after the call, so a resumed
+   run keeps the usage of calls whose steps never completed;
 3. every tool call the model asked for (at most ``AGENT_MAX_PARALLEL_TOOL_CALLS``) is
    validated (``tool_loop_calls``) and run through ``AgentToolExecutor``, which keeps
    authorization, budgets, redaction, audit, and safe errors;
@@ -54,6 +57,7 @@ from app.domains.agents.schemas import (
     ToolErrorCode,
 )
 from app.domains.agents.services.run_stream import STEP_COMPLETED, STEP_STARTED
+from app.domains.agents.services.runtime_outcome import _costs
 from app.domains.agents.services.runtime_steps import (
     StepLoop,
     _cancel,
@@ -61,6 +65,7 @@ from app.domains.agents.services.runtime_steps import (
     _finish_step,
     _start_step,
 )
+from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, exhausted_budget
 from app.domains.agents.services.tool_loop_calls import (
     CheckedCall,
     check_tool_call,
@@ -92,10 +97,6 @@ if TYPE_CHECKING:
 ProviderFactory = Callable[[ProviderContext, str | None], ChatCompletionProvider]
 
 NOT_FOUND_RESPONSE = "I could not find this information in the accessible document context."
-# Completion tokens assumed for the next call when the profile sets no ``max_tokens``.
-DEFAULT_COMPLETION_ESTIMATE = 1024
-# Characters per token for the pre-call estimate (the same rule as stream usage estimates).
-CHARS_PER_TOKEN = 4
 
 # Tools whose output is a grounded answer, the mode it answers, and the answer key.
 GROUNDED_TOOLS: dict[str, tuple[AgentRuntimeMode, str]] = {
@@ -107,15 +108,6 @@ GROUNDED_TOOLS: dict[str, tuple[AgentRuntimeMode, str]] = {
 
 class _RuntimeBudgetTimeout(Exception):
     """The model call outlived the run's remaining runtime budget."""
-
-
-_BUDGET_MESSAGES = {
-    "steps": "Step budget exceeded",
-    "tool_calls": "Tool-call budget exceeded",
-    "runtime": "Runtime budget exceeded",
-    "tokens": "Token budget exceeded",
-    "cost": "Cost budget exceeded",
-}
 
 
 def _default_provider_factory(
@@ -153,20 +145,6 @@ def initial_user_message(ctx: ToolLoopContext) -> ChatMessage:
     if selected:
         lines.append("Documents in scope (IDs): " + ", ".join(selected[:20]))
     return ChatMessage(role="user", content="\n".join(lines))
-
-
-def estimate_prompt_tokens(
-    messages: list[ChatMessage], tools: list[ProviderToolSpec], system: str = SYSTEM_RULES
-) -> int:
-    characters = len(system)
-    for tool in tools:
-        characters += len(tool.name) + len(tool.description)
-        characters += len(json.dumps(tool.parameters, default=str))
-    for message in messages:
-        characters += len(message.text)
-        for call in message.tool_calls:
-            characters += len(call.name) + len(call.arguments)
-    return characters // CHARS_PER_TOKEN + 1
 
 
 class AgentToolLoop:
@@ -212,6 +190,7 @@ class AgentToolLoop:
                     message="The model provider could not complete the request.",
                     details={},
                 )
+            await self._record_usage(ctx)
             if not response.tool_calls:
                 return await self._complete(ctx)
             messages.append(
@@ -243,29 +222,14 @@ class AgentToolLoop:
     def _exhausted_budget(
         self, ctx: ToolLoopContext, messages: list[ChatMessage], tools: list[ProviderToolSpec]
     ) -> str | None:
-        """The budget the next model call would break, compared before the call."""
-        budget = ctx.budget
-        context = ctx.loop.context
-        if context.model_calls >= budget.max_steps:
-            return "steps"
-        if ctx.loop.elapsed_ms() > budget.max_runtime_ms:
-            return "runtime"
-        prompt_estimate = estimate_prompt_tokens(messages, tools)
-        completion_estimate = ctx.setup.max_tokens or DEFAULT_COMPLETION_ESTIMATE
-        if budget.max_total_tokens is not None and (
-            context.total_tokens + prompt_estimate + completion_estimate > budget.max_total_tokens
-        ):
-            return "tokens"
-        if budget.max_total_cost_usd is not None:
-            estimate = estimate_llm_cost(
-                prompt_estimate,
-                completion_estimate,
-                provider_key=ctx.setup.provider_key,
-                model_name=ctx.setup.model,
-            )
-            if context.total_cost_usd + estimate > budget.max_total_cost_usd:
-                return "cost"
-        return None
+        return exhausted_budget(
+            budget=ctx.budget,
+            context=ctx.loop.context,
+            elapsed_ms=ctx.loop.elapsed_ms(),
+            setup=ctx.setup,
+            messages=messages,
+            tools=tools,
+        )
 
     async def _budget_reached(self, ctx: ToolLoopContext, kind: str) -> AgentRuntimeResult:
         loop = ctx.loop
@@ -286,8 +250,18 @@ class AgentToolLoop:
             self._rt,
             loop,
             code="budget_exceeded",
-            message=_BUDGET_MESSAGES[kind],
+            message=BUDGET_MESSAGES[kind],
             details={"budget": kind},
+        )
+
+    async def _record_usage(self, ctx: ToolLoopContext) -> None:
+        """Write the run's running totals; the next checkpoint commits them."""
+        loop = ctx.loop
+        await self._rt._repository.update_agent_run(
+            loop.session,
+            agent_run_id=loop.run_id,
+            organization_id=loop.organization_id,
+            costs=_costs(loop.context),
         )
 
     async def _call_model(
@@ -500,9 +474,3 @@ class AgentToolLoop:
 def _answer_key(mode: AgentRuntimeMode) -> str:
     keys = {grounded_mode: key for grounded_mode, key in GROUNDED_TOOLS.values()}
     return keys.get(mode, "response")
-
-
-def loop_step_budget(budget: AgentBudgetConfig) -> AgentBudgetConfig:
-    """The step loop's copy of the budget: token and cost caps are checked before each
-    model call by the tool loop, not after each step."""
-    return budget.model_copy(update={"max_total_tokens": None, "max_total_cost_usd": None})

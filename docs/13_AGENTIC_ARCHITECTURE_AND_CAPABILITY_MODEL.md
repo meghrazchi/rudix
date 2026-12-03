@@ -459,12 +459,15 @@ the run with `provider_error` and only the error type.
 Budgets. `tool_loop` runs get default caps `AGENT_RUN_MAX_TOTAL_TOKENS` (200000) and
 `AGENT_RUN_MAX_COST_USD` (1.00); a request may set lower ones. `plan` runs keep no token or
 cost cap unless the request sets one. Token totals count every model call plus the usage the
-grounded tools report; run observations add `model_calls` and `invalid_tool_calls`.
+grounded tools report; run observations add `model_calls` and `invalid_tool_calls`. The
+running totals are written to `agent_runs.costs` after every model call, before its tool
+calls run.
 
 Worker resume. The conversation is never stored (it holds document text). A worker that
 resumes a `tool_loop` run marks steps left `running`/`waiting_approval` as failed
-(`interrupted`), restores counters, usage, and the last grounded output from the completed
-steps, and starts a new conversation after the highest sequence; loop tools are read-only, so
+(`interrupted`), restores counters and the last grounded output from the completed steps,
+takes usage as the larger of the run's stored running totals and the completed steps'
+metrics (so a model call whose step was interrupted still counts against the caps), and starts a new conversation after the highest sequence; loop tools are read-only, so
 a repeated call is safe.
 
 ## Observability, Audit, and Metrics (F106)

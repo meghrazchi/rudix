@@ -33,7 +33,8 @@ from app.domains.agents.services.runtime_context import (
     select_mode,
 )
 from app.domains.agents.services.runtime_steps import StepLoop, execute_steps
-from app.domains.agents.services.tool_loop import AgentToolLoop, ToolLoopContext, loop_step_budget
+from app.domains.agents.services.tool_loop import AgentToolLoop, ToolLoopContext
+from app.domains.agents.services.tool_loop_budget import loop_step_budget
 from app.domains.agents.services.tool_loop_setup import EngineSetup, resolve_engine
 from app.domains.chat.services.source_scope_service import ResolvedSourceScope
 from app.domains.prompt_templates.services.rendering import PromptTemplateValidationError

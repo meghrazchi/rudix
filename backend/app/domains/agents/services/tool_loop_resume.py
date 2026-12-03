@@ -4,8 +4,10 @@ The conversation of a ``tool_loop`` run is never stored (it holds document text)
 worker that resumes one starts a new conversation after the steps already taken:
 
 - the engine setup (tools, provider, model) is read from the planning step;
-- completed steps restore the counters, the cumulative token and cost totals, and the last
-  grounded output; every model call is assumed to have run at least one tool, so the step
+- completed steps restore the counters and the last grounded output; the token and cost
+  totals are the larger of the run's running totals (``agent_runs.costs``, written after
+  every model call, so calls whose steps never completed still count) and the completed
+  steps' cumulative metrics; every model call is assumed to have run at least one tool, so the step
   budget counts the executed tool calls (never fewer model calls than were made);
 - a step a previous task left running or waiting is marked failed (``interrupted``) and the
   loop continues after the highest sequence, so no step row is written twice;
@@ -38,8 +40,8 @@ from app.domains.agents.services.tool_loop import (
     GROUNDED_TOOLS,
     AgentToolLoop,
     ToolLoopContext,
-    loop_step_budget,
 )
+from app.domains.agents.services.tool_loop_budget import loop_step_budget
 from app.domains.agents.services.tool_loop_setup import EngineSetup
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
@@ -69,6 +71,13 @@ def _decimal(value: Any) -> Decimal:
         return Decimal("0")
 
 
+def _non_negative_int(value: Any) -> int:
+    try:
+        return max(int(value or 0), 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _mode(run: AgentRun, request: AgentRuntimeRequest) -> AgentRuntimeMode:
     try:
         return AgentRuntimeMode(str((run.observations_json or {}).get("mode")))
@@ -92,6 +101,9 @@ def restore_tool_loop_state(
         if isinstance(selected, list)
         else list(request.document_ids),
     )
+    stored = run.costs_json or {}
+    context.total_tokens = _non_negative_int(stored.get("total_tokens"))
+    context.total_cost_usd = _decimal(stored.get("total_cost_usd", "0"))
     grounded_tool: str | None = None
     grounded_output: dict[str, Any] | None = None
     next_sequence = 1
@@ -102,7 +114,9 @@ def restore_tool_loop_state(
             continue
         context.steps_executed += 1
         metrics = step.metrics_json or {}
-        context.total_tokens = max(context.total_tokens, int(metrics.get("total_tokens") or 0))
+        context.total_tokens = max(
+            context.total_tokens, _non_negative_int(metrics.get("total_tokens"))
+        )
         context.total_cost_usd = max(
             context.total_cost_usd, _decimal(metrics.get("total_cost_usd", "0"))
         )
