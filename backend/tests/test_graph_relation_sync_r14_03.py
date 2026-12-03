@@ -306,3 +306,38 @@ def test_sync_task_runs_the_workflow(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result == {"status": "completed"}
     assert calls == [(org, doc)]
     assert graph_relation_tasks.SYNC_TASK_NAME == "documents.graph_relations_sync"
+
+
+def test_sync_task_accepts_the_failed_job_retry_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.interfaces.http import failed_jobs
+    from app.models.failed_job import FailedJob
+
+    calls: list[tuple[UUID, UUID]] = []
+
+    async def fake(factory: Any, *, organization_id: UUID, document_id: UUID) -> Any:
+        calls.append((organization_id, document_id))
+        return RelationSyncOutcome(GraphRelationsStatus.completed)
+
+    monkeypatch.setattr(graph_relation_tasks, "run_relation_sync", fake)
+    sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        failed_jobs.celery_app,
+        "send_task",
+        lambda name, kwargs, queue: sent.append({"name": name, "kwargs": kwargs}),
+    )
+    org, doc = uuid4(), uuid4()
+    job = FailedJob(
+        id=uuid4(),
+        organization_id=org,
+        task_name=graph_relation_tasks.SYNC_TASK_NAME,
+        entity_type="document",
+        entity_id=doc,
+        queue_name="default",
+    )
+    failed_jobs._dispatch_retry(job)
+    assert sent[0]["name"] == "documents.graph_relations_sync"
+    result = graph_relation_tasks.sync_document_relations_task.run(**sent[0]["kwargs"])
+    assert result == {"status": "completed"}
+    assert calls == [(org, doc)]

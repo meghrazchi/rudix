@@ -371,7 +371,13 @@ Limits: syncs are not serialised per document yet (R14-02 note: Community has no
 constraints, so two concurrent syncs of one document can duplicate an edge until the R14-01
 consistency repair runs); the document's own `HAS_CHUNK` edges and `Document` node
 properties come with later packages; the Cypher has been run against the in-memory fake only
-and needs one pass against `make up-graph` before release.
+and needs one pass against `make up-graph` before release. Known limits: archiving a collection
+and deleting or deactivating a metadata field queue no sync, so affected documents keep a stale
+`IN_COLLECTION` or `HAS_TOPIC` edge until their next sync or the backfill; capped symmetric
+relations (`CO_CITED_WITH`, `NEAR_DUPLICATE_OF`, checksum `DUPLICATE_OF`) can flap for a pair
+that is inside one document's cap but outside the other's (only past 50 relations per
+document); the `superseded_by_document_id` and `lower(filename)` lookups are not index-backed
+(tracked for R14-10 or R14-11).
 
 ---
 

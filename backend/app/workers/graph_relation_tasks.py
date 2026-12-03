@@ -23,9 +23,19 @@ SYNC_TASK_NAME = "documents.graph_relations_sync"
 
 @celery_app.task(name=SYNC_TASK_NAME, bind=True, base=RudixTask, ignore_result=True)
 def sync_document_relations_task(
-    self: RudixTask, *, organization_id: str, document_id: str
+    self: RudixTask,
+    *,
+    organization_id: str,
+    document_id: str,
+    job_id: str | None = None,
+    request_id: str | None = None,
+    user_id: str | None = None,
 ) -> dict[str, str]:
-    """Sync the relations of one document."""
+    """Sync the relations of one document.
+
+    ``job_id`` is sent by the failed-job dashboard retry; ``request_id`` and ``user_id`` are
+    accepted for signature parity with ``documents.graph_reindex`` and ignored.
+    """
     outcome = run_async(
         run_relation_sync(
             SessionLocal,
