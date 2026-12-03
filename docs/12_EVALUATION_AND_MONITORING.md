@@ -696,29 +696,34 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   key fragment, or provider message is logged.
 - Model-call tracing and cost (1.1.0, R11-10): every chat and embedding call goes through
   `trace_llm_call` once (chat in `ResilientChatProvider`, including every streaming path; a
-  stream closed before it finished is traced with error code `cancelled_error`; embeddings in the OpenAI, local, and Gemini
-  adapters). A call refused by an open breaker makes no model call and is not traced. Each
-  trace carries the organization, hashed user, provider, model, task type (the chat answer's
-  profile task, `query_rewrite`, `rerank`, `answer_verification`, `conflict_detection`,
-  `answer_refinement`, `query_embedding`, `document_embedding`, `graph_extraction`,
-  `evaluation_judge`, `diagnostics`, `agent_tool`, else the operation `chat` or `embedding`),
-  `credential_source` (`organization` or
-  `platform`), input, output, and cached input tokens, cost, latency, outcome, and an error code
-  (the exception class, never its message). Traces hold metadata only, never a prompt,
-  completion, or document text. New counter
-  `rudix_llm_calls_total{provider,task_type,credential_source,outcome}` (`outcome` is
-  `success` or `error`; no organization label);
-  the 0.5.0 `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
+  stream closed before it finished is traced with error code `cancelled`; embeddings in the
+  OpenAI, local, and Gemini adapters). A call refused by an open breaker makes no model call
+  and is not traced. Each trace carries the organization, hashed user, provider, model, task
+  type (the chat answer's profile task, `query_rewrite`, `rerank`, `answer_verification`,
+  `conflict_detection`, `answer_refinement`, `query_embedding`, `document_embedding`,
+  `graph_extraction`, `evaluation_judge`, `diagnostics`, `agent_tool`, else the operation
+  `chat` or `embedding`), `credential_source` (`organization` or `platform`), input, output,
+  and cached input tokens, cost, latency, outcome, and an error code (the exception class,
+  never its message). Traces hold metadata only, never a prompt, completion, or document
+  text. New counter `rudix_llm_calls_total{provider,task_type,credential_source,outcome}`
+  (`outcome` is `success` or `error`; no organization label); the 0.5.0
+  `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
   stops the per-call platform Langfuse generations (the counter and usage rows stay).
 - Cost (R11-10): `MODEL_PRICE_CATALOG` (JSON, USD per million tokens,
   `{"anthropic": {"*": {"input": 3, "output": 15, "cached_input": 0.3}}}`) prices each call by
-  provider and model (`*` for any model of the provider); a profile's `cost_metadata`
-  (`input_cost_per_million_tokens_usd`, `output_...`, `cached_input_...`) wins, and a provider
+  provider and model (`*` for any model of the provider); for the answer task a profile's
+  `cost_metadata` (`input_cost_per_million_tokens_usd`, `output_...`, `cached_input_...`)
+  wins (auxiliary stages such as rerank, rewrite, verification, refinement, and conflict
+  detection are priced from the catalogue, as before 1.1.0), and a provider
   or model missing from the catalogue falls back to the `OPENAI_*_COST_PER_MILLION_TOKENS_USD`
   rates, so an empty catalogue keeps the pre-1.1.0 costs. Cached input tokens are billed at
   `cached_input`, else at `input`. Usage rows record `credential_source` (`mixed` when one row
   covers calls on both kinds of key; NULL before 1.1.0 or without a model call) and
-  `cached_input_tokens`; the usage dashboard and provider observability break usage down by
+  `cached_input_tokens`. The source is collected for chat answers, agent runs and tool calls,
+  vector reindex rows, and ingestion `document.embedding` rows (each embed batch part keeps
+  its sources, so a finalize in a later task still records them; parts written before 1.1.0
+  and fully reused batches give NULL). Rows without a model, such as approvals, stay NULL.
+  The usage dashboard and provider observability break usage down by
   provider and credential source.
 - Organization Langfuse projects (R11-10): with `LANGFUSE_ORG_PROJECTS_ENABLED=true`, an owner
   can send the organization's traces to its own Langfuse project as well

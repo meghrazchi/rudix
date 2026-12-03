@@ -246,7 +246,10 @@ WebSocket chat (`/chat/ws`):
   `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and never returned (`public_key_last4` only), logged, or
   audited. The host must be `https`, on `LANGFUSE_ORG_ALLOWED_HOSTS` (exact host names), and
   resolve to public addresses when stored; at load time the list is checked again, so removing
-  a host stops traces to it. The platform `LANGFUSE_REDACTION_MODE`, `LANGFUSE_SAMPLE_RATE`, and
+  a host stops traces to it. DNS is resolved only when the host is stored: the Langfuse SDK
+  resolves it again on its own, so a listed host that later resolves to a private address
+  would still receive traces. The allowlist is the control; list only hosts whose DNS you
+  trust. The platform `LANGFUSE_REDACTION_MODE`, `LANGFUSE_SAMPLE_RATE`, and
   `LANGFUSE_CAPTURE_INPUT_OUTPUT` are a floor: an organization can redact more, never less.
   Per-call traces carry metadata only (hashed user, no prompt or document text) and error
   class names, never provider messages.

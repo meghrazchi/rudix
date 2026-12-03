@@ -66,7 +66,8 @@ def estimate_llm_cost(
     model_name: str | None = None,
     cached_tokens: int = 0,
 ) -> Decimal:
-    """Approximate cost from the price catalogue (R11-10; same rates as the answer)."""
+    """Approximate cost from the price catalogue (R11-10). A profile's ``cost_metadata``
+    applies to the answer task only; auxiliary stages keep catalogue rates, as before."""
     return estimate_cost(
         provider_key or settings.llm_default_provider,
         model_name,
