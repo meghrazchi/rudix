@@ -6,7 +6,8 @@ call or a limit is reached:
 1. budget check before the model call: steps (model calls, ``AGENT_MAX_STEPS``), runtime,
    and the estimated tokens and cost of the next call against the run's caps;
 2. one model call (``ChatCompletionRequest.messages``, ``tools``, ``cache_hints``) on the
-   organization's ``agentic`` provider;
+   organization's ``agentic`` provider, bounded by the runtime budget left (a call still
+   running when it runs out stops the run like the runtime budget);
 3. every tool call the model asked for (at most ``AGENT_MAX_PARALLEL_TOOL_CALLS``) is
    validated (``tool_loop_calls``) and run through ``AgentToolExecutor``, which keeps
    authorization, budgets, redaction, audit, and safe errors;
@@ -32,6 +33,7 @@ usage, and last grounded output restored.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -101,6 +103,12 @@ GROUNDED_TOOLS: dict[str, tuple[AgentRuntimeMode, str]] = {
     "summarize_document": (AgentRuntimeMode.summarize, "summary"),
     "compare_documents": (AgentRuntimeMode.compare, "comparison"),
 }
+
+
+class _RuntimeBudgetTimeout(Exception):
+    """The model call outlived the run's remaining runtime budget."""
+
+
 _BUDGET_MESSAGES = {
     "steps": "Step budget exceeded",
     "tool_calls": "Tool-call budget exceeded",
@@ -187,13 +195,22 @@ class AgentToolLoop:
                 return stopped
             try:
                 response = await self._call_model(ctx, provider, messages, tools)
+            except _RuntimeBudgetTimeout:
+                return await self._budget_reached(ctx, "runtime")
             except Exception as exc:
+                log_agent_event(
+                    event="agent.tool_loop.provider_error",
+                    organization_id=str(loop.organization_id),
+                    user_id=str(loop.user_id),
+                    run_id=str(loop.run_id),
+                    error_type=type(exc).__name__,
+                )
                 return await _fail(
                     self._rt,
                     loop,
                     code="provider_error",
                     message="The model provider could not complete the request.",
-                    details={"error_type": type(exc).__name__},
+                    details={},
                 )
             if not response.tool_calls:
                 return await self._complete(ctx)
@@ -296,8 +313,16 @@ class AgentToolLoop:
             prompt_cache_key=prefix_cache_key(tools),
         )
         loop.context.model_calls += 1
+        remaining_ms = max(0, ctx.budget.max_runtime_ms - loop.elapsed_ms())
         with llm_task("agentic", user_id=str(loop.user_id)):
-            response = await provider.complete(request)
+            deadline = asyncio.timeout(remaining_ms / 1000)
+            try:
+                async with deadline:
+                    response = await provider.complete(request)
+            except TimeoutError as exc:
+                if deadline.expired():
+                    raise _RuntimeBudgetTimeout from exc
+                raise
         prompt_tokens = max(0, int(response.prompt_tokens or 0))
         completion_tokens = max(0, int(response.completion_tokens or 0))
         loop.context.total_tokens += prompt_tokens + completion_tokens

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from decimal import Decimal
 from typing import Any
@@ -129,7 +130,46 @@ async def test_provider_error_fails_with_a_safe_message(
     assert result.error is not None
     assert result.error.code == "provider_error"
     assert "sk-secret" not in result.model_dump_json()
-    assert result.error.details == {"error_type": "RuntimeError"}
+    assert result.error.details == {}
+
+
+class _HangingProvider(ScriptedProvider):
+    async def complete(self, request: Any) -> Any:
+        self.requests.append(request)
+        await asyncio.sleep(30)
+        raise AssertionError("unreachable")  # pragma: no cover
+
+
+@pytest.mark.asyncio
+async def test_model_call_outliving_the_runtime_budget_stops_the_run(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    org, user, _ = subjects
+    provider = _HangingProvider([])
+    result = await loop_runtime(provider).execute(
+        session=db_session,
+        principal=principal(user, org),
+        request=loop_request(budget=AgentBudgetConfig(max_runtime_ms=500)),
+    )
+    assert len(provider.requests) == 1
+    assert result.status == AgentRunStatus.failed.value
+    assert result.error is not None
+    assert result.error.code == "budget_exceeded"
+    assert result.error.details == {"budget": "runtime"}
+
+
+@pytest.mark.asyncio
+async def test_provider_timeout_inside_the_budget_is_a_provider_error(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+) -> None:
+    org, user, _ = subjects
+    provider = ScriptedProvider([TimeoutError("read timed out")])
+    result = await loop_runtime(provider).execute(
+        session=db_session, principal=principal(user, org), request=loop_request()
+    )
+    assert result.status == AgentRunStatus.failed.value
+    assert result.error is not None
+    assert result.error.code == "provider_error"
 
 
 @pytest.mark.asyncio
