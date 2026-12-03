@@ -30243,6 +30243,16 @@
               }
             ],
             "title": "Policy Updated At"
+          },
+          "default_run_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefaultRunBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -30412,6 +30422,16 @@
               }
             ],
             "title": "Policy Snapshot"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "started_at": {
             "anyOf": [
@@ -30622,6 +30642,162 @@
         "type": "object",
         "required": ["runs", "total", "limit", "offset"],
         "title": "AgentRunListResponse"
+      },
+      "AgentRunUsage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunUsageEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AgentRunUsageTotals"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AgentRunUsage"
+      },
+      "AgentRunUsageEntry": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "default": 0
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd",
+            "default": "0"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms",
+            "default": 0
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["kind"],
+        "title": "AgentRunUsageEntry"
+      },
+      "AgentRunUsageTotals": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd",
+            "default": "0"
+          },
+          "model_calls": {
+            "type": "integer",
+            "title": "Model Calls",
+            "default": 0
+          },
+          "tool_steps": {
+            "type": "integer",
+            "title": "Tool Steps",
+            "default": 0
+          },
+          "cache_hits": {
+            "type": "integer",
+            "title": "Cache Hits",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "AgentRunUsageTotals"
       },
       "AgentRuntimeError": {
         "properties": {
@@ -45054,6 +45230,46 @@
           "detail"
         ],
         "title": "DatasetValidationIssue"
+      },
+      "DefaultRunBudget": {
+        "properties": {
+          "runtime_mode": {
+            "type": "string",
+            "enum": ["plan", "tool_loop"],
+            "title": "Runtime Mode"
+          },
+          "max_steps": {
+            "type": "integer",
+            "title": "Max Steps"
+          },
+          "max_tool_calls_per_run": {
+            "type": "integer",
+            "title": "Max Tool Calls Per Run"
+          },
+          "max_total_tokens": {
+            "type": "integer",
+            "title": "Max Total Tokens"
+          },
+          "max_total_cost_usd": {
+            "type": "number",
+            "title": "Max Total Cost Usd"
+          },
+          "tool_spec_max_tokens": {
+            "type": "integer",
+            "title": "Tool Spec Max Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runtime_mode",
+          "max_steps",
+          "max_tool_calls_per_run",
+          "max_total_tokens",
+          "max_total_cost_usd",
+          "tool_spec_max_tokens"
+        ],
+        "title": "DefaultRunBudget",
+        "description": "Environment defaults a run starts with (``AGENT_*`` settings); a request may lower them."
       },
       "DeleteCollectionResponse": {
         "properties": {
@@ -70636,6 +70852,28 @@
           "is_overridden": {
             "type": "boolean",
             "title": "Is Overridden"
+          },
+          "spec_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Tokens"
+          },
+          "within_spec_budget": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Spec Budget"
           }
         },
         "type": "object",

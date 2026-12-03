@@ -9099,6 +9099,7 @@ export interface components {
             resolved_tools: components["schemas"]["ToolPolicyOverrideState"][];
             /** Policy Updated At */
             policy_updated_at?: string | null;
+            default_run_budget?: components["schemas"]["DefaultRunBudget"] | null;
         };
         /** AgentRunCreateRequest */
         AgentRunCreateRequest: {
@@ -9162,6 +9163,7 @@ export interface components {
             policy_snapshot?: {
                 [key: string]: unknown;
             } | null;
+            usage?: components["schemas"]["AgentRunUsage"] | null;
             /** Started At */
             started_at?: string | null;
             /** Completed At */
@@ -9226,6 +9228,116 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** AgentRunUsage */
+        AgentRunUsage: {
+            /** Entries */
+            entries?: components["schemas"]["AgentRunUsageEntry"][];
+            totals?: components["schemas"]["AgentRunUsageTotals"];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** AgentRunUsageEntry */
+        AgentRunUsageEntry: {
+            /** Kind */
+            kind: string;
+            /**
+             * Sequence
+             * @default 0
+             */
+            sequence: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Model */
+            model?: string | null;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Total Tokens
+             * @default 0
+             */
+            total_tokens: number;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: string;
+            /**
+             * Duration Ms
+             * @default 0
+             */
+            duration_ms: number;
+            /** Outcome */
+            outcome?: string | null;
+            /** Stop Reason */
+            stop_reason?: string | null;
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+        };
+        /** AgentRunUsageTotals */
+        AgentRunUsageTotals: {
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Total Tokens
+             * @default 0
+             */
+            total_tokens: number;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: string;
+            /**
+             * Model Calls
+             * @default 0
+             */
+            model_calls: number;
+            /**
+             * Tool Steps
+             * @default 0
+             */
+            tool_steps: number;
+            /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
         };
         /** AgentRuntimeError */
         AgentRuntimeError: {
@@ -14266,6 +14378,27 @@ export interface components {
             issue_type: "missing_scope" | "deleted_source" | "inaccessible_document" | "no_expected_answer" | "duplicate";
             /** Detail */
             detail: string;
+        };
+        /**
+         * DefaultRunBudget
+         * @description Environment defaults a run starts with (``AGENT_*`` settings); a request may lower them.
+         */
+        DefaultRunBudget: {
+            /**
+             * Runtime Mode
+             * @enum {string}
+             */
+            runtime_mode: "plan" | "tool_loop";
+            /** Max Steps */
+            max_steps: number;
+            /** Max Tool Calls Per Run */
+            max_tool_calls_per_run: number;
+            /** Max Total Tokens */
+            max_total_tokens: number;
+            /** Max Total Cost Usd */
+            max_total_cost_usd: number;
+            /** Tool Spec Max Tokens */
+            tool_spec_max_tokens: number;
         };
         /** DeleteCollectionResponse */
         DeleteCollectionResponse: {
@@ -23308,6 +23441,10 @@ export interface components {
             max_retry_attempts: number;
             /** Is Overridden */
             is_overridden: boolean;
+            /** Spec Tokens */
+            spec_tokens?: number | null;
+            /** Within Spec Budget */
+            within_spec_budget?: boolean | null;
         };
         /** ToolPolicyUpsertRequest */
         ToolPolicyUpsertRequest: {

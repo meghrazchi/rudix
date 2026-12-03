@@ -15,6 +15,7 @@ from app.domains.agents.repositories.agent_policy import (
 )
 from app.domains.agents.schemas.agent_policy import (
     AgentPolicyResponse,
+    DefaultRunBudget,
     EffectivePolicyResponse,
     OrgBudgetPolicySummary,
     ToolPolicyOverrideState,
@@ -22,17 +23,38 @@ from app.domains.agents.schemas.agent_policy import (
     ToolPolicyUpsertResponse,
 )
 from app.domains.agents.schemas.agent_tools import ToolSpec
+from app.domains.agents.services.tool_input_schemas import input_schema_for
 from app.domains.agents.services.tool_policy_overrides import (
     effective_approval,
     effective_roles,
     loosening_reason,
 )
 from app.domains.agents.services.tool_registry import build_default_tool_specs
+from app.domains.agents.services.tool_selector import provider_tool, spec_tokens
 from app.domains.chat.services.tool_orchestrator import CHAT_TOOL_CAPABILITIES
 from app.models.agent import AgentRun
 from app.models.agent_policy import AgentToolPolicyOverride
 
 CHAT_CAPABILITY_NAMES: frozenset[str] = frozenset(cap.name for cap in CHAT_TOOL_CAPABILITIES)
+
+
+def _spec_tokens(spec: ToolSpec) -> int | None:
+    """Estimated tokens of ``spec`` as the tool loop sends it; None without an input schema."""
+    schema = input_schema_for(spec.name)
+    if schema is None:
+        return None
+    return spec_tokens(provider_tool(spec, schema))
+
+
+def _default_run_budget() -> DefaultRunBudget:
+    return DefaultRunBudget(
+        runtime_mode=settings.agent_runtime_mode,
+        max_steps=settings.agent_max_steps,
+        max_tool_calls_per_run=settings.agent_tool_max_calls_per_run,
+        max_total_tokens=settings.agent_run_max_total_tokens,
+        max_total_cost_usd=float(settings.agent_run_max_cost_usd),
+        tool_spec_max_tokens=settings.agent_tool_spec_max_tokens,
+    )
 
 
 class AgentPolicyService:
@@ -88,6 +110,7 @@ class AgentPolicyService:
             tool_overrides=tool_overrides,
             resolved_tools=resolved,
             policy_updated_at=policy_updated_at,
+            default_run_budget=_default_run_budget(),
         )
 
     async def get_effective_policy_for_run(
@@ -282,8 +305,12 @@ class AgentPolicyService:
         spec: ToolSpec,
         override: AgentToolPolicyOverride | None,
     ) -> ToolPolicyOverrideState:
+        tokens = _spec_tokens(spec)
+        within = None if tokens is None else tokens <= settings.agent_tool_spec_max_tokens
         if override is None:
             return ToolPolicyOverrideState(
+                spec_tokens=tokens,
+                within_spec_budget=within,
                 tool_name=spec.name,
                 enabled=True,
                 approval_required=spec.approval_required,
@@ -298,6 +325,8 @@ class AgentPolicyService:
 
         is_overridden = True
         return ToolPolicyOverrideState(
+            spec_tokens=tokens,
+            within_spec_budget=within,
             tool_name=spec.name,
             enabled=override.enabled,
             approval_required=effective_approval(spec, override.approval_required),
