@@ -49,6 +49,14 @@ class _Deps:
         self.events.append(kwargs)
 
 
+@pytest.fixture(autouse=True)
+def _no_live_vector_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def noop(document: Any) -> None:
+        return None
+
+    monkeypatch.setattr(deletion_graph, "remove_document_vector", noop)
+
+
 async def _remove(deps: _Deps) -> list[UUID]:
     document = SimpleNamespace(id=DOC, organization_id=ORG)
     return await deletion_graph.remove_document_graph(

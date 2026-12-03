@@ -436,10 +436,16 @@ point per document in the Qdrant collection `GRAPH_DOCUMENT_VECTORS_COLLECTION` 
 `QDRANT_VECTOR_SIZE`, so a model change never meets a collection of another size). The
 collection is created on first use. The point id is a UUID5 of organization and document;
 the payload holds `organization_id`, `document_id`, `index_generation`, `vector_hash` and
-`chunk_count`, never text. Every search and delete carries the organization filter and
-the active `index_generation`; a hit naming another organization is dropped, and every
+`chunk_count`, never text. Every search carries the organization filter and the
+active `index_generation`; a delete filters on organization and document only. A hit naming another organization is dropped, and every
 neighbour is confirmed in Postgres inside the organization (not deleted or on its way
 out) before it becomes an endpoint.
+
+Known gaps (to be closed by the R14-10 backfill): the vector hash is stored before the
+neighbour-refresh outbox rows are committed, so a failed commit can leave neighbours
+unrefreshed until the next backfill; the mutual-neighbour checks read the other side's
+raw top list before the Postgres active-document filter, and the `SHARES_ENTITY`
+mutual check issues up to `cap` sequential graph reads per sync.
 
 Neighbour rule: the best `GRAPH_SIMILAR_TOP_K` (5) with score at least
 `GRAPH_SIMILAR_MIN_SCORE` (0.8). Candidates past the top k (up to k x
