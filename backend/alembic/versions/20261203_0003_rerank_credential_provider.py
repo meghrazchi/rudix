@@ -16,7 +16,9 @@ Changes:
 
 Data-safety notes:
 - Constraint-only change on PostgreSQL, run after ``SET LOCAL lock_timeout = '5s'``. The new
-  constraint is a superset of the old one, so validating it cannot fail. No table rewrite.
+  constraint is added ``NOT VALID`` and then validated in a separate statement, so existing
+  rows are not scanned under ``ACCESS EXCLUSIVE``. It is a superset of the old one, so
+  validating it cannot fail. No table rewrite.
 - No row changes on upgrade. The table keeps its strict tenant policy (R11-02).
 - SQLite (tests) builds the table from the model, which already lists ``rerank``; the
   migration is a no-op there.
@@ -49,7 +51,13 @@ def _is_postgresql() -> bool:
 def _replace_constraint(providers: str) -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
     op.execute(f"ALTER TABLE {TABLE} DROP CONSTRAINT {CONSTRAINT}")
-    op.execute(f"ALTER TABLE {TABLE} ADD CONSTRAINT {CONSTRAINT} CHECK (provider IN ({providers}))")
+    # NOT VALID, then VALIDATE: the scan of existing rows runs under SHARE UPDATE EXCLUSIVE
+    # instead of the ACCESS EXCLUSIVE lock of the ALTER TABLE.
+    op.execute(
+        f"ALTER TABLE {TABLE} ADD CONSTRAINT {CONSTRAINT} "
+        f"CHECK (provider IN ({providers})) NOT VALID"
+    )
+    op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT {CONSTRAINT}")
 
 
 def upgrade() -> None:

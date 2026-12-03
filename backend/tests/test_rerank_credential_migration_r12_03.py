@@ -60,11 +60,21 @@ def test_postgresql_statements_replace_the_constraint(monkeypatch: pytest.Monkey
         "DROP CONSTRAINT ck_org_provider_credentials_provider_allowed"
     )
     assert "'openai', 'anthropic', 'gemini', 'rerank'" in statements[2]
+    assert statements[2].endswith(" NOT VALID")
+    assert statements[3] == (
+        "ALTER TABLE org_provider_credentials "
+        "VALIDATE CONSTRAINT ck_org_provider_credentials_provider_allowed"
+    )
 
     statements.clear()
     migration.downgrade()
     assert statements[0] == "DELETE FROM org_provider_credentials WHERE provider = 'rerank'"
-    assert statements[-1].endswith("CHECK (provider IN ('openai', 'anthropic', 'gemini'))")
+    assert statements[-2].endswith(
+        "CHECK (provider IN ('openai', 'anthropic', 'gemini')) NOT VALID"
+    )
+    assert statements[-1].endswith(
+        "VALIDATE CONSTRAINT ck_org_provider_credentials_provider_allowed"
+    )
 
 
 def test_dropped_name_is_the_one_the_creating_migration_gives_postgresql() -> None:
