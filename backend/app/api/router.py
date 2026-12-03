@@ -237,6 +237,10 @@ protected_router.include_router(bots_admin_scopes.router)
 from app.interfaces.http import auth_reauth, model_credentials  # noqa: E402
 
 protected_router.include_router(auth_reauth.router)
+# 1.1.0 (R11-10): an organization's own Langfuse project; before ``/model-credentials/{provider}``.
+from app.interfaces.http import model_credentials_observability  # noqa: E402
+
+protected_router.include_router(model_credentials_observability.router)
 protected_router.include_router(model_credentials.router)
 
 api_router.include_router(protected_router)

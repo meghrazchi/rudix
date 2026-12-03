@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-578 routes: 21 public, 231 internal, 326 admin.
+581 routes: 21 public, 231 internal, 329 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -463,6 +463,9 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/metrics` | internal | metrics |  |
 | GET | `/api/v1/model-credentials` | admin | model-credentials |  |
 | GET | `/api/v1/model-credentials/events` | admin | model-credentials |  |
+| DELETE | `/api/v1/model-credentials/observability` | admin | model-credentials |  |
+| GET | `/api/v1/model-credentials/observability` | admin | model-credentials |  |
+| PUT | `/api/v1/model-credentials/observability` | admin | model-credentials |  |
 | PATCH | `/api/v1/model-credentials/policy` | admin | model-credentials |  |
 | DELETE | `/api/v1/model-credentials/{provider}` | admin | model-credentials |  |
 | PUT | `/api/v1/model-credentials/{provider}` | admin | model-credentials |  |

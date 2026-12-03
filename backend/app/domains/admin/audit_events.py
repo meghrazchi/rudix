@@ -70,3 +70,8 @@ MODEL_CREDENTIAL_VERIFICATION_FAILED = "model_credential.verification_failed"
 MODEL_CREDENTIAL_REVOKED = "model_credential.revoked"
 MODEL_CREDENTIAL_MARKED_INVALID = "model_credential.marked_invalid"
 MODEL_CREDENTIAL_POLICY_CHANGED = "model_credential.policy_changed"
+
+# An organization's own Langfuse project (1.1.0, R11-10). Metadata: host, version, redaction
+# mode, sample rate; never a Langfuse key.
+MODEL_OBSERVABILITY_SET = "model_observability.set"
+MODEL_OBSERVABILITY_REMOVED = "model_observability.removed"
