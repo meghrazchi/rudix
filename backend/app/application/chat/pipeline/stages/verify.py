@@ -7,6 +7,7 @@ from typing import Literal, cast
 
 from fastapi import status
 
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.events import ChatEvent, plural
 from app.application.chat.pipeline.stage_gates import gate_for
@@ -73,7 +74,6 @@ class VerifyStage:
     async def _grounded_verification(ctx: ChatContext) -> None:
         """Grounded-answer verification (F296/F309); strict mode refuses weak evidence."""
         req = ctx.request
-        cfg = ctx.config
         gen = ctx.generation
         ver = ctx.verification
         citation_result = gen.citation_result
@@ -103,7 +103,7 @@ class VerifyStage:
                 citations=_build_verifier_citations(gen.citations),
                 mode=cast(Literal["strict", "standard"], gv_mode),
                 threshold=gv_threshold,
-                resolved_profile=cfg.chat_profile,
+                resolved_profile=aux_profile(ctx, "verifier"),
                 context_boundary=ctx.context_boundary,
             ),
             action=ACTION_ANSWER_WITHHELD if strict else None,
@@ -255,7 +255,7 @@ class VerifyStage:
                 draft_answer=gen.answer,
                 critic_instruction=critic.refiner_instruction,
                 citation_snippets=snippets,
-                resolved_profile=cfg.chat_profile,
+                resolved_profile=aux_profile(ctx, "refiner"),
                 context_boundary=ctx.context_boundary,
             ),
         )

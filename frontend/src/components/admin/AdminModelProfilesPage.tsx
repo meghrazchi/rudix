@@ -34,6 +34,7 @@ const ALL_TASK_TYPES: TaskType[] = [
   "embeddings",
   "evaluations",
   "agentic",
+  "utility",
 ];
 
 const TASK_LABELS: Record<TaskType, string> = {
@@ -43,6 +44,12 @@ const TASK_LABELS: Record<TaskType, string> = {
   embeddings: "Embeddings",
   evaluations: "Evaluations",
   agentic: "Agentic Workflows",
+  utility: "Helper tasks",
+};
+
+const TASK_DESCRIPTIONS: Partial<Record<TaskType, string>> = {
+  utility:
+    "Small supporting steps that run around an answer: rewriting the question, re-ordering sources, checking for conflicts, and verifying the answer. A smaller, cheaper model is usually enough here. Leave it unset to use your Chat model.",
 };
 
 type DraftProfile = {
@@ -575,6 +582,11 @@ export function AdminModelProfilesPage() {
                   </span>
                 )}
               </div>
+              {TASK_DESCRIPTIONS[taskType] && (
+                <p className="mb-2 text-sm text-gray-600">
+                  {TASK_DESCRIPTIONS[taskType]}
+                </p>
+              )}
               {resolved && (
                 <div className="mb-2">
                   <ModelKeySourceHint provider={resolved.provider_type} />

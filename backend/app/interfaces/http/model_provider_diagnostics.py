@@ -99,7 +99,7 @@ class TestProviderResponse(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-_CHAT_TASK_TYPES = ["chat", "summarization", "comparison", "evaluations", "agentic"]
+_CHAT_TASK_TYPES = ["chat", "summarization", "comparison", "evaluations", "agentic", "utility"]
 _EMBEDDING_TASK_TYPES = ["embeddings"]
 
 # Timeout in seconds for the live connectivity probe

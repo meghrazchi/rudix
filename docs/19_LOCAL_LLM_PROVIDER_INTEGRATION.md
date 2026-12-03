@@ -185,6 +185,24 @@ startup.
 | `ANTHROPIC_SEND_SAMPLING_PARAMS` | `false` | Send `temperature` (only for models that accept it) |
 | `ANTHROPIC_FORCED_TOOL_CHOICE_ENABLED` | `false` | Send forced tool choice and use the tool-forced JSON schema (only for models that accept it) |
 
+### Utility model profile (R12-02)
+
+The auxiliary chat stages (query rewriting, reranking, conflict detection, grounded
+verification, answer refiner) use the `utility` task type ("Helper tasks" on the model profiles
+page) so a smaller, cheaper model can serve them. Resolution order per organization: its
+`utility` profile, then `UTILITY_LLM_PROVIDER` / `UTILITY_LLM_MODEL` when set, then its resolved
+`chat` profile. Nothing changes until one of the first two is set. `AUX_STAGE_TASK_TYPES`
+(`stage=chat|utility`, comma-separated, stages `rewrite`, `rerank`, `conflict`, `verifier`,
+`refiner`) pins single stages to the chat model, for example `verifier=chat`. Answer generation,
+tree search, and agent runs are unaffected. The organization provider resolver, F225 governance,
+`disabled_models`, and organization keys apply to the utility provider on every call.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `UTILITY_LLM_PROVIDER` | empty | Provider of the deployment-wide helper model; empty keeps the chat provider |
+| `UTILITY_LLM_MODEL` | empty | Helper model; empty keeps the chat model |
+| `AUX_STAGE_TASK_TYPES` | empty | Per-stage pins, `stage=chat` or `stage=utility` |
+
 ### Gemini adapters (R11-06)
 
 `GeminiChatProvider` and `GeminiEmbeddingProvider` (`backend/app/domains/ai/providers/gemini/`)

@@ -106,6 +106,8 @@ class ConfigState:
     rag_profile_source: str = "system_default"
     rerank_settings: RerankSettings | None = None
     chat_profile: ResolvedTaskProfile | None = None
+    # R12-02: helper-model profile for auxiliary stages (the chat profile when none is set).
+    utility_profile: ResolvedTaskProfile | None = None
     pcr_enabled: bool = False
     pcr_mode: str = "high_risk_only"
     pcr_high_risk: frozenset[str] = frozenset()

@@ -315,6 +315,7 @@ async def test_task_assignments(diag_client, admin_ctx) -> None:
         "comparison",
         "evaluations",
         "agentic",
+        "utility",
     }
     assert providers["embeddings"]["task_assignments"] == ["embeddings"]
 

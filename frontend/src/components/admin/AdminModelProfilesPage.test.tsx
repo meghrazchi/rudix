@@ -197,7 +197,7 @@ describe("AdminModelProfilesPage", () => {
     expect(screen.getByText(/restricted/i)).toBeTruthy();
   });
 
-  it("renders all six task type headings", async () => {
+  it("renders all seven task type headings", async () => {
     renderPage();
     await waitFor(() => {
       expect(screen.getByText("Chat")).toBeTruthy();
@@ -207,6 +207,10 @@ describe("AdminModelProfilesPage", () => {
     expect(screen.getByText("Embeddings")).toBeTruthy();
     expect(screen.getByText("Evaluations")).toBeTruthy();
     expect(screen.getByText("Agentic Workflows")).toBeTruthy();
+    expect(screen.getByText("Helper tasks")).toBeTruthy();
+    expect(
+      screen.getByText(/Leave it unset to use your Chat model/),
+    ).toBeTruthy();
   });
 
   it("shows 'env default' badges when no org profiles exist", async () => {

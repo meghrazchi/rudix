@@ -91,7 +91,24 @@ class AiProvidersSettings(BaseModel):
     anthropic_send_sampling_params: bool = False
     anthropic_forced_tool_choice_enabled: bool = False
 
-    @field_validator("openai_embedding_model", "openai_llm_model", "anthropic_llm_model")
+    # R12-02: helper model for the auxiliary stages (rewrite, rerank, conflict, verifier,
+    # refiner). Both empty keeps the chat model. An organization's own ``utility`` model
+    # profile wins over these. AUX_STAGE_TASK_TYPES pins single stages, ``stage=chat|utility``.
+    utility_llm_provider: str = Field(default="", max_length=64)
+    utility_llm_model: str = Field(default="", max_length=128)
+    aux_stage_task_types: str = Field(default="", max_length=500)
+
+    @field_validator("aux_stage_task_types")
+    @classmethod
+    def validate_aux_stage_task_types(cls, value: str) -> str:
+        from app.domains.chat.services.aux_stage_routing import parse_stage_task_types
+
+        parse_stage_task_types(value)
+        return value.strip()
+
+    @field_validator(
+        "openai_embedding_model", "openai_llm_model", "anthropic_llm_model", "utility_llm_model"
+    )
     @classmethod
     def validate_model_names(cls, value: str) -> str:
         cleaned = value.strip()

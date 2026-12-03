@@ -4,6 +4,7 @@ conflict detection (R05-01)."""
 from collections.abc import Awaitable
 from time import perf_counter
 
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import (
     _build_conflict_detection_chunks,
@@ -98,7 +99,7 @@ class RerankPackStage:
                 enabled=enabled,
                 final_top_k=ret.final_top_k,
                 settings_override=ctx.config.rerank_settings,
-                resolved_profile=ctx.config.chat_profile,
+                resolved_profile=aux_profile(ctx, "rerank"),
                 context_boundary=ctx.context_boundary,
             )
 
@@ -177,7 +178,7 @@ class RerankPackStage:
                     org_stale_threshold_days=ret.freshness_stale_threshold_days,
                 ),
                 min_source_docs=min_docs,
-                resolved_profile=ctx.config.chat_profile,
+                resolved_profile=aux_profile(ctx, "conflict"),
                 context_boundary=ctx.context_boundary,
             ),
         )

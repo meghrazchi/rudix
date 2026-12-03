@@ -16,6 +16,8 @@ class TaskType(StrEnum):
     embeddings = "embeddings"
     evaluations = "evaluations"
     agentic = "agentic"
+    # R12-02: auxiliary pipeline stages (rewrite, rerank, conflict, verifier, refiner).
+    utility = "utility"
 
 
 ALL_TASK_TYPES = list(TaskType)

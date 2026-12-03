@@ -55,6 +55,7 @@ _CHAT_TASKS = {
     TaskType.comparison,
     TaskType.evaluations,
     TaskType.agentic,
+    TaskType.utility,
 }
 
 
@@ -68,6 +69,10 @@ def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
             model = getattr(app_settings, "anthropic_llm_model", model)
         elif provider == "gemini":
             model = getattr(app_settings, "gemini_llm_model", model)
+        if task_type == TaskType.utility:
+            # R12-02: a deployment may name a cheaper helper model; unset keeps the chat model.
+            provider = (getattr(app_settings, "utility_llm_provider", "") or "").strip() or provider
+            model = (getattr(app_settings, "utility_llm_model", "") or "").strip() or model
         json_mode = task_type in JSON_MODE_REQUIRED_TASKS
         return ResolvedTaskProfile(
             task_type=task_type,
@@ -369,6 +374,29 @@ async def resolve_task_profile_cached(
         loader=load,
     )
     return resolved if resolved is not None else _env_default_for_task(task_type)
+
+
+async def resolve_utility_profile_cached(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    chat_profile: ResolvedTaskProfile,
+) -> ResolvedTaskProfile:
+    """Profile for the auxiliary stages (R12-02).
+
+    The organisation's ``utility`` profile when it has one; otherwise the deployment's
+    ``UTILITY_LLM_*`` default when set; otherwise the already-resolved ``chat`` profile, so
+    nothing changes until a cheaper helper model is configured.
+    """
+    utility = await resolve_task_profile_cached(
+        db, organization_id=organization_id, task_type=TaskType.utility
+    )
+    if utility.source == ProfileSource.env_default and not (
+        (getattr(app_settings, "utility_llm_model", "") or "").strip()
+        or (getattr(app_settings, "utility_llm_provider", "") or "").strip()
+    ):
+        return chat_profile
+    return utility
 
 
 async def resolve_effective_policy(

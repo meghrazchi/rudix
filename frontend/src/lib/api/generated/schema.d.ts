@@ -22948,7 +22948,7 @@ export interface components {
          * TaskType
          * @enum {string}
          */
-        TaskType: "chat" | "summarization" | "comparison" | "embeddings" | "evaluations" | "agentic";
+        TaskType: "chat" | "summarization" | "comparison" | "embeddings" | "evaluations" | "agentic" | "utility";
         /** TeamMemberDetailResponse */
         TeamMemberDetailResponse: {
             /** Member Id */

@@ -26,7 +26,10 @@ from app.application.chat.scope_inventory import _is_scope_inventory_question
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.ai.profile.schemas import TaskType
-from app.domains.ai.profile.service import resolve_task_profile_cached
+from app.domains.ai.profile.service import (
+    resolve_task_profile_cached,
+    resolve_utility_profile_cached,
+)
 from app.domains.billing.services.plan_lookup import current_plan_key
 from app.domains.chat.services.answer_planner_service import STRATEGY_LABELS
 from app.domains.chat.services.language_service import detect_language, resolve_answer_language
@@ -117,6 +120,12 @@ class ResolveConfigStage:
             db_session,
             organization_id=req.organization_id,
             task_type=TaskType.chat,
+        )
+        # R12-02: auxiliary stages run on the helper model (chat model when none is set).
+        cfg.utility_profile = await resolve_utility_profile_cached(
+            db_session,
+            organization_id=req.organization_id,
+            chat_profile=cfg.chat_profile,
         )
 
     @staticmethod
