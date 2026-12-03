@@ -59,9 +59,18 @@ _OwnerManage = Annotated[
 _AdminRateLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))]
 _DB = Annotated[AsyncSession, Depends(get_db_session)]
 _RESPONSES: dict[int | str, dict[str, object]] = {
+    status.HTTP_403_FORBIDDEN: {
+        "model": ModelCredentialErrorResponse,
+        "description": "Not an owner, or re-authentication or step-up needed "
+        "(`reauth_required`, `step_up_required`, ...).",
+    },
     status.HTTP_404_NOT_FOUND: {"model": ModelCredentialErrorResponse},
     status.HTTP_409_CONFLICT: {"model": ModelCredentialErrorResponse},
     status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": ModelCredentialErrorResponse},
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+    },
     status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ModelCredentialErrorResponse},
 }
 _MESSAGES = {

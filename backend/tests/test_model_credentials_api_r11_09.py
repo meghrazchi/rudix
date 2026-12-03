@@ -384,6 +384,13 @@ async def test_openapi_has_no_key_example() -> None:
     assert "sk-" not in schema.replace("sk-ant-", "")
 
 
+async def test_openapi_documents_refusal_and_rate_limit_responses() -> None:
+    paths = app.openapi()["paths"]
+    put = paths["/api/v1/model-credentials/{provider}"]["put"]["responses"]
+    verify = paths["/api/v1/model-credentials/{provider}/verify"]["post"]["responses"]
+    assert {"403", "429"} <= set(put) and {"403", "429"} <= set(verify)
+
+
 # --- re-authentication ------------------------------------------------------------------------
 
 

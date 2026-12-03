@@ -121,7 +121,13 @@ async def _consume_reauth(
 
 
 def require_recent_auth(action: str) -> Callable[..., Any]:
-    """FastAPI dependency factory: ``dependencies=[Depends(require_recent_auth("..."))]``."""
+    """FastAPI dependency factory for a fresh re-authentication before ``action``.
+
+    Declare it as a route parameter after the authorization and rate-limit dependencies
+    (``_: Annotated[None, Depends(require_recent_auth("..."))]``), not in
+    ``dependencies=[...]``: route-level dependencies run first, so a caller refused by the
+    owner check or the rate limit would still use up the single-use token.
+    """
 
     async def dependency(
         request: Request,
