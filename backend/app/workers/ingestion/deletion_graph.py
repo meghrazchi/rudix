@@ -20,11 +20,30 @@ from typing import Any
 from uuid import UUID
 
 from app.application.graph.relation_events import request_relation_sync
+from app.core.config import settings
 from app.core.logging import get_logger
+from app.domains.graph.repositories.document_vector_repository import DocumentVectorRepository
 
 logger = get_logger("worker.ingestion")
 
 DELETE_GRAPH_STAGE = "delete_graph"
+
+
+async def remove_document_vector(document: Any) -> None:
+    """Delete the document's similarity vector (R14-06); never raises."""
+    if not (settings.enterprise_graph_enabled and settings.graph_similarity_enabled):
+        return
+    try:
+        await DocumentVectorRepository().delete(
+            organization_id=document.organization_id, document_id=document.id
+        )
+    except Exception as exc:
+        logger.warning(
+            "graph.document_vector.delete_failed",
+            organization_id=str(document.organization_id),
+            document_id=str(document.id),
+            error_type=type(exc).__name__,
+        )
 
 
 async def remove_document_graph(
@@ -50,6 +69,7 @@ async def remove_document_graph(
         )
         return []
 
+    await remove_document_vector(document)
     try:
         result = await deps.graph_service.clear_document_graph_facts(
             organization_id=document.organization_id,

@@ -111,6 +111,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.graph_extract": _route(settings.celery_queue_documents_graph),
     "documents.graph_relations": _route(settings.celery_queue_documents_graph),
     "documents.graph_relations_sync": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_repair": _route(settings.celery_queue_documents_graph),
     "outbox.relay": _route(settings.celery_task_default_queue),
     "documents.stage_artifacts.purge": _route(settings.celery_task_default_queue),
     # anchor: A2
@@ -233,6 +234,11 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "billing-purge-webhook-events": {
         "task": "billing.purge_webhook_events",
         "schedule": crontab(hour=3, minute=40),
+    },
+    # R14-06: re-queues documents whose relation sync failed; a no-op while the graph is off.
+    "documents-graph-relations-repair": {
+        "task": "documents.graph_relations_repair",
+        "schedule": settings.graph_similarity_repair_interval_seconds,
     },
     # anchor: v100-D2
     # R10-05: the task is a no-op unless STATUS_PAGE_PROBES_ENABLED.
