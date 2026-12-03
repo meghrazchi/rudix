@@ -88,7 +88,13 @@ async def test_resolve_targets_branches(monkeypatch: pytest.MonkeyPatch) -> None
     gs = embed_generations.generation_service
     legacy = SimpleNamespace(is_legacy=True)
     live = SimpleNamespace(is_legacy=False)
-    ctx = _ctx()
+    ctx = _ctx(organization_id=str(uuid4()))
+
+    async def no_own_targets(organization_id: Any) -> None:
+        return None
+
+    # No organization-owned index (R11-08): the shared generations decide.
+    monkeypatch.setattr(embed_generations.org_index_service, "write_targets", no_own_targets)
     monkeypatch.setattr(gs, "configured_alias", lambda: None)
     assert await embed_generations.resolve_targets(ctx) is None
     monkeypatch.setattr(gs, "configured_alias", lambda: "alias")
@@ -104,6 +110,14 @@ async def test_resolve_targets_branches(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setattr(gs, "resolve_write_targets", live_targets)
     assert await embed_generations.resolve_targets(ctx) == [legacy, live]
+    own = [SimpleNamespace(is_legacy=False, organization_id=ctx.organization_id)]
+
+    async def own_targets(organization_id: Any) -> list[Any]:
+        assert str(organization_id) == ctx.organization_id
+        return own
+
+    monkeypatch.setattr(embed_generations.org_index_service, "write_targets", own_targets)
+    assert await embed_generations.resolve_targets(ctx) == own
     ctx.options.vector_collection = "eval"
     assert await embed_generations.resolve_targets(ctx) is None
 
