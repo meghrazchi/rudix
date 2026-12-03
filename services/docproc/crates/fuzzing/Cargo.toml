@@ -1,0 +1,18 @@
+[package]
+name = "docproc-fuzzing"
+description = "Fuzz target bodies and hostile seed documents of rudix-docproc (R15-07)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+docproc-core.workspace = true
+docproc-ocr.workspace = true
+docproc-pdf.workspace = true
+docproc-text.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

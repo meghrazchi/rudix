@@ -508,6 +508,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "docproc-fuzzing"
+version = "0.1.0"
+dependencies = [
+ "docproc-core",
+ "docproc-ocr",
+ "docproc-pdf",
+ "docproc-text",
+ "serde_json",
+]
+
+[[package]]
 name = "docproc-ocr"
 version = "0.1.0"
 dependencies = [

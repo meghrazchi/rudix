@@ -96,3 +96,45 @@ def test_ocr_build_dependencies_and_traineddata_r15_04() -> None:
     for package in ("libtesseract-dev", "libleptonica-dev", "libclang-dev"):
         assert package in dockerfile, package
     assert "OMP_THREAD_LIMIT=1" in dockerfile
+
+
+def test_fuzz_workflow_runs_every_target_bounded_and_nightly_r15_07() -> None:
+    workflow = _workflow("docproc-fuzz.yml")
+    triggers = workflow[True]
+    assert "pull_request" in triggers
+    assert triggers["schedule"][0]["cron"]
+    assert workflow["permissions"] == {"contents": "read"}
+    job = workflow["jobs"]["fuzz"]
+    targets = job["strategy"]["matrix"]["target"]
+    assert targets == ["token", "request", "text", "pdf_geometry", "pdf"]
+    for target in targets:
+        assert (_SERVICE / "fuzz" / "fuzz_targets" / f"{target}.rs").is_file(), target
+    runs = _runs(job)
+    assert "rustup toolchain install nightly --profile minimal" in runs
+    assert 'cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET"' in runs
+    assert "schedule) seconds=1800" in runs
+    assert "*) seconds=60" in runs
+    assert "-rss_limit_mb=2048" in runs
+    assert "--example write_seeds -- fuzz/corpus" in runs
+    assert "--test pdfium_seeds" in runs
+    assert "sha256sum -c -" in runs
+
+
+def test_fuzz_workflow_pins_the_image_pdfium_release_r15_07() -> None:
+    env = _workflow("docproc-fuzz.yml")["jobs"]["fuzz"]["env"]
+    dockerfile = (_SERVICE / "Dockerfile").read_text()
+    assert f"ARG PDFIUM_RELEASE={env['PDFIUM_RELEASE']}" in dockerfile
+    assert f"ARG PDFIUM_SHA256_AMD64={env['PDFIUM_SHA256_AMD64']}" in dockerfile
+
+
+def test_fuzz_crate_is_outside_the_service_workspace_and_its_output_ignored_r15_07() -> None:
+    workspace = (_SERVICE / "Cargo.toml").read_text()
+    assert 'exclude = ["fuzz"]' in workspace
+    assert '"crates/fuzzing"' in workspace
+    fuzz = (_SERVICE / "fuzz" / "Cargo.toml").read_text()
+    assert "cargo-fuzz = true" in fuzz
+    assert 'libfuzzer-sys = "0.4"' in fuzz
+    assert (_SERVICE / "fuzz" / "Cargo.lock").is_file()
+    ignored = (_REPO / ".gitignore").read_text().splitlines()
+    for path in ("target", "corpus", "artifacts"):
+        assert f"services/docproc/fuzz/{path}/" in ignored, path

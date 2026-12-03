@@ -1,0 +1,59 @@
+# cargo-fuzz targets of rudix-docproc (R15-07). Needs a nightly toolchain and cargo-fuzz:
+#   cargo +nightly fuzz run <target> -- -max_total_time=60
+# Targets: token, request, text, pdf_geometry, pdf (PDFium when DOCPROC_PDFIUM_LIBRARY is
+# set). The bodies live in crates/fuzzing and also run on stable in `cargo test`. Its own
+# workspace (excluded from ../Cargo.toml), so the service build never needs libFuzzer.
+[package]
+name = "docproc-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "PolyForm-Noncommercial-1.0.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+docproc-fuzzing = { path = "../crates/fuzzing" }
+libfuzzer-sys = "0.4"
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "token"
+path = "fuzz_targets/token.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "request"
+path = "fuzz_targets/request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf_geometry"
+path = "fuzz_targets/pdf_geometry.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf"
+path = "fuzz_targets/pdf.rs"
+test = false
+doc = false
+bench = false

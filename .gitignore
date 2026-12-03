@@ -57,3 +57,8 @@ deploy/compose/edge/certs/
 
 # rudix-docproc Rust build output (R15-02)
 services/docproc/target/
+# cargo-fuzz build output, corpus, and crash artifacts (R15-07)
+services/docproc/fuzz/target/
+services/docproc/fuzz/corpus/
+services/docproc/fuzz/artifacts/
+services/docproc/fuzz/coverage/
