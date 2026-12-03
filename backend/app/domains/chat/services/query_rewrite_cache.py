@@ -3,8 +3,9 @@
 The query rewriter's parsed output is cached in the application cache under the
 organization scope (the organization id and its cache version are part of every key),
 namespace ``query_rewrite``. The key is the SHA-256 of the rewrite provider and model, the
-rewrite prompt digest (``REWRITE_PROMPT_DIGEST``), the profile switches and sub-query cap
-passed to the rewriter, and the normalized question, so no question text appears in a key
+rewrite prompt digest (``REWRITE_PROMPT_DIGEST``), the profile switches, the effective
+sub-query cap (the service default when the call passes none), a digest of the resolved
+utility profile (sampling, limits, version), and the normalized question, so no question text appears in a key
 and a change of model, prompt, or profile never reuses an old result. Only a result the
 model produced is stored; a fallback (provider or parse failure) never is.
 
@@ -68,6 +69,7 @@ def query_rewrite_key(
     decomposition_enabled: bool,
     max_sub_queries: int | None,
     question: str,
+    profile_digest: str = "",
 ) -> str:
     material = "|".join(
         (
@@ -77,9 +79,26 @@ def query_rewrite_key(
             str(int(rewriting_enabled)),
             str(int(decomposition_enabled)),
             str(max_sub_queries),
+            profile_digest,
             normalise_question(question),
         )
     )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _effective_max_sub_queries(service: QueryRewriter, max_sub_queries: int | None) -> int:
+    """The cap the rewriter really applies: the call's, else the service default."""
+    if max_sub_queries:
+        return max_sub_queries
+    default = getattr(service, "default_max_sub_queries", None)
+    return default if isinstance(default, int) else settings.query_rewriting_max_sub_queries
+
+
+def _profile_digest(profile: ResolvedTaskProfile | None) -> str:
+    """Digest of the resolved utility profile (model, sampling, limits, version)."""
+    if profile is None:
+        return ""
+    material = profile.model_dump_json(exclude={"cost_metadata"})
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -129,20 +148,24 @@ async def rewrite_cached(
         model_name=route.model_name,
         rewriting_enabled=profile_rewriting_enabled,
         decomposition_enabled=profile_decomposition_enabled,
-        max_sub_queries=max_sub_queries,
+        max_sub_queries=_effective_max_sub_queries(service, max_sub_queries),
         question=question,
+        profile_digest=_profile_digest(resolved_profile),
     )
     scope = OrgScope(organization_id)
     version, hits = await read_many(
         scope=scope, namespace=NAMESPACE_QUERY_REWRITE, key_ids=[key], adapter=_ADAPTER
     )
+    if version is None:
+        # Cache off or Redis unavailable: not a miss, the rewriter just runs.
+        return await call()
     cached = hits.get(key)
     if cached is not None:
         record_chat_result_cache("rewrite", "hit")
         return _from_cache(question, cached)
     record_chat_result_cache("rewrite", "miss")
     result = await call()
-    if result.from_model and version is not None:
+    if result.from_model:
         record_chat_result_cache("rewrite", "stored")
         await write_many(
             scope=scope,

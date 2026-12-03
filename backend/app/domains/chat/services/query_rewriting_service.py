@@ -162,6 +162,11 @@ class QueryRewritingService:
         self._timeout_seconds = timeout_seconds or settings.query_rewriting_timeout_seconds
         self._max_sub_queries = max_sub_queries or settings.query_rewriting_max_sub_queries
 
+    @property
+    def default_max_sub_queries(self) -> int:
+        """The sub-query cap used when a call passes none (part of the rewrite cache key)."""
+        return self._max_sub_queries
+
     def _resolve_provider(self, provider_key: str | None = None) -> ChatCompletionProvider:
         from app.domains.ai.providers.factory import default_provider_factory
 
