@@ -24,8 +24,10 @@ scope of ``app.core.cache``, so it carries the organization id and its cache ver
 Never cached: side-effect tools (``ToolSpec`` refuses ``cacheable_output`` on them and the
 lookup checks again), runs without a database session, a scope with more documents than
 ``CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`` (no fingerprint), and results of failed calls.
-The entry lives ``AGENT_TOOL_CACHE_TTL_SECONDS`` (short, as a bound on any staleness). Every failure is a miss. The
-metric is ``rudix_chat_result_cache_total{cache="agent_tool"}``.
+The entry lives ``AGENT_TOOL_CACHE_TTL_SECONDS`` (short, as a bound on any staleness).
+Every failure is a miss. Organizations above the scope cap pay one bounded document query per
+call and never hit; they should set ``AGENT_TOOL_CACHE_ENABLED=false``. The metric is
+``rudix_chat_result_cache_total{cache="agent_tool"}``.
 """
 
 from __future__ import annotations

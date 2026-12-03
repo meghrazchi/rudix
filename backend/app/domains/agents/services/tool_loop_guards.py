@@ -7,9 +7,9 @@
 - ``RepeatedCalls``: a run-local memo of the results of successful read-only calls (R13-06:
   never a side-effect call), keyed by tool and normalized arguments. An identical call is
   answered from it without running the tool again and is counted; when the count reaches
-  ``AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`` the run ends like a budget stop (``budget_reached`` ``repeated_calls``: the last grounded
-  answer, verified, or ``budget_exceeded`` without one). The memo lives in the run's
-  conversation only; a resumed run starts a new one.
+  ``AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`` the run ends like a budget stop (``budget_reached``
+  ``repeated_calls``: the last grounded answer, verified, or ``budget_exceeded`` without
+  one). The memo lives in the run's conversation only; a resumed run starts a new one.
 """
 
 from __future__ import annotations

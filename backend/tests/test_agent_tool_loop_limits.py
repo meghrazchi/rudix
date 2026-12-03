@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from agent_tool_loop_support import (
@@ -215,7 +215,9 @@ async def test_tool_requiring_approval_pauses_the_run(
     org, user, _ = subjects
     provider = ScriptedProvider([tool_calls(("answer_from_context", {"question": "What?"}))])
     result = await loop_runtime(provider, loop_registry(answer_approval=True)).execute(
-        session=db_session, principal=principal(user, org), request=loop_request()
+        session=db_session,
+        principal=principal(user, org),
+        request=loop_request(approval_ids={"answer_from_context": str(uuid4())}),
     )
     assert result.status == AgentRunStatus.waiting_approval.value
     assert result.error is not None
