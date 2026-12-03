@@ -18,8 +18,10 @@ either.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
+from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
 from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest
@@ -28,6 +30,9 @@ from app.domains.chat.services.untrusted_context import (
     with_untrusted_rule,
     with_untrusted_system_rule,
 )
+
+if TYPE_CHECKING:
+    from app.domains.chat.services.answer_output import ParsedCitation
 
 _CACHE_KEY_PREFIX = "rudix-"
 _CACHE_KEY_DIGEST_CHARS = 40
@@ -48,24 +53,30 @@ def prompt_cache_key(organization_id: object | None, system_message: str) -> str
 @dataclass(frozen=True)
 class PromptLayout:
     """A generation prompt: ``system_message`` ``None`` is the legacy layout (the whole
-    prompt in ``prompt`` and the LLM service's default system message)."""
+    prompt in ``prompt`` and the LLM service's default system message).
+
+    ``citation_refs`` (R12-05, lean prompt) maps each short context reference (``c1``) to the
+    full citation the server joins back after generation."""
 
     prompt: str
     system_message: str | None = None
     cache_key: str | None = None
+    citation_refs: Mapping[str, ParsedCitation] | None = None
 
     @property
     def cacheable(self) -> bool:
         return self.system_message is not None
 
-    def llm_kwargs(self) -> dict[str, str]:
-        """Extra ``LLMService`` arguments; empty for the legacy layout, so callers and test
-        doubles that predate R12-04 keep working."""
-        if self.system_message is None:
-            return {}
-        kwargs = {"system_message": self.system_message}
-        if self.cache_key is not None:
-            kwargs["prompt_cache_key"] = self.cache_key
+    def llm_kwargs(self) -> dict[str, Any]:
+        """Extra ``LLMService`` arguments; empty for the legacy layout and prompt, so callers
+        and test doubles that predate R12-04 keep working."""
+        kwargs: dict[str, Any] = {}
+        if self.system_message is not None:
+            kwargs["system_message"] = self.system_message
+            if self.cache_key is not None:
+                kwargs["prompt_cache_key"] = self.cache_key
+        if self.citation_refs is not None:
+            kwargs["citation_refs"] = self.citation_refs
         return kwargs
 
 

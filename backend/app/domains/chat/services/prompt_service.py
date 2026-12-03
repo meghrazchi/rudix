@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.core.config import settings
+from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.answer_prompt_layout import (
     ANSWER_SYSTEM_TEMPLATE,
     CUSTOM_TEMPLATE_SYSTEM_MESSAGE,
+    LEAN_ANSWER_SYSTEM_TEMPLATE,
     answer_user_message,
+    lean_answer_user_message,
     request_instructions,
 )
 from app.domains.chat.services.prompt_cache import (
@@ -70,6 +74,45 @@ def _context_blocks(chunks: list[PromptContextChunk], boundary: str) -> str:
         for index, chunk in enumerate(chunks, start=1)
     ]
     return "\n\n".join(context_lines) if context_lines else "<none>"
+
+
+def citation_ref(index: int) -> str:
+    """The short reference of the ``index``-th (1-based) context block (R12-05)."""
+    return f"c{index}"
+
+
+def _lean_header_filename(filename: str) -> str:
+    return " ".join(neutralise_markers(filename).split())
+
+
+def _lean_context_blocks(chunks: list[PromptContextChunk], boundary: str) -> str:
+    """R12-05: each block opens with one header line, ``[c3] policy.pdf p.4``; IDs, ranks,
+    and scores stay out of the prompt (they are in the debug metadata)."""
+    blocks = []
+    for index, chunk in enumerate(chunks, start=1):
+        page = f" p.{chunk.page_number}" if chunk.page_number is not None else ""
+        header = f"[{citation_ref(index)}] {_lean_header_filename(chunk.filename)}{page}"
+        blocks.append(wrap_context(f"{header}\n{neutralise_markers(chunk.text)}", boundary))
+    return "\n\n".join(blocks) if blocks else "<none>"
+
+
+def _lean_allowed_refs(chunks: list[PromptContextChunk]) -> str:
+    refs = [citation_ref(index) for index in range(1, len(chunks) + 1)]
+    return ", ".join(refs) if refs else "<none>"
+
+
+def lean_citation_refs(chunks: list[PromptContextChunk]) -> dict[str, ParsedCitation]:
+    """Short reference to the full citation joined back after generation (no snippet: the
+    server fills it from the cited chunk)."""
+    return {
+        citation_ref(index): ParsedCitation(
+            document_id=chunk.document_id,
+            chunk_id=chunk.chunk_id,
+            filename=chunk.filename,
+            page_number=chunk.page_number,
+        )
+        for index, chunk in enumerate(chunks, start=1)
+    }
 
 
 def _language_instruction(answer_language: str | None, *, numbered: bool = True) -> str:
@@ -147,7 +190,20 @@ class PromptService:
         boundary-free untrusted-context rule, and the user message opens with the boundary
         declaration, so no untrusted text (question, context, conflict guidance) comes
         before it. An organization-edited template is sent whole in the user message.
+        R12-05: with ``CHAT_LEAN_PROMPT_ENABLED`` the default template is sent in its lean
+        version (``_lean_layout``), in either layout.
         """
+        if settings.chat_lean_prompt_enabled and _is_default_template(template):
+            return self._lean_layout(
+                question=question,
+                chunks=chunks,
+                not_found_answer=not_found_answer,
+                conflict_context=conflict_context,
+                strategy_instruction=strategy_instruction,
+                answer_language=answer_language,
+                boundary=context_boundary or new_context_boundary(),
+                organization_id=organization_id,
+            )
         if not prompt_cache_layout_enabled():
             return PromptLayout(
                 prompt=self.build_prompt(
@@ -196,6 +252,48 @@ class PromptService:
             prompt=declare_boundary(body, boundary),
             system_message=system_message,
             cache_key=prompt_cache_key(organization_id, system_message),
+        )
+
+    @staticmethod
+    def _lean_layout(
+        *,
+        question: str,
+        chunks: list[PromptContextChunk],
+        not_found_answer: str,
+        conflict_context: str,
+        strategy_instruction: str,
+        answer_language: str | None,
+        boundary: str,
+        organization_id: object | None,
+    ) -> PromptLayout:
+        """The lean answer prompt (R12-05). Cache layout: the static lean rules are the
+        system message and the user message opens with the boundary declaration. Legacy
+        layout: one prompt, the boundary rule first, then the rules and the request part."""
+        rules = render_prompt_template(
+            LEAN_ANSWER_SYSTEM_TEMPLATE, {"not_found_answer": not_found_answer}
+        )
+        body = lean_answer_user_message(
+            instructions=request_instructions(
+                strategy_instruction=strategy_instruction,
+                conflict_context=conflict_context,
+                language_instruction=_language_instruction(answer_language, numbered=False),
+            ),
+            allowed_refs=_lean_allowed_refs(chunks),
+            question=question,
+            context_blocks=_lean_context_blocks(chunks, boundary),
+        )
+        refs = lean_citation_refs(chunks)
+        if not prompt_cache_layout_enabled():
+            return PromptLayout(
+                prompt=f"{untrusted_context_rule(boundary)}\n\n{rules}\n\n{body}",
+                citation_refs=refs,
+            )
+        system_message = with_untrusted_system_rule(rules)
+        return PromptLayout(
+            prompt=declare_boundary(body, boundary),
+            system_message=system_message,
+            cache_key=prompt_cache_key(organization_id, system_message),
+            citation_refs=refs,
         )
 
     def build_guidance_prompt(

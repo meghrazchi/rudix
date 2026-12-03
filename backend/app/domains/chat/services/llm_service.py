@@ -8,7 +8,7 @@ from decimal import Decimal
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
@@ -23,6 +23,12 @@ from app.domains.ai.providers.errors import (
 from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.ai.providers.resilience import BreakerOpenError, as_resilient
+from app.domains.chat.services.answer_output import (
+    ParsedCitation,
+    ParsedLLMOutput,
+    answer_max_tokens,
+    resolve_citation_refs,
+)
 from app.domains.chat.services.answer_stream import (
     AnswerStream,
     ResetCallback,
@@ -52,20 +58,6 @@ class PermanentLLMServiceError(LLMServiceError):
 class ProviderBusyLLMServiceError(PermanentLLMServiceError):
     """The organisation's concurrent LLM call limit is reached (R05-06): no retry, no
     fallback; the chat transports answer ``provider_busy``."""
-
-
-class ParsedCitation(BaseModel):
-    document_id: str
-    chunk_id: str
-    filename: str | None = None
-    page_number: int | None = None
-    text_snippet: str | None = None
-
-
-class ParsedLLMOutput(BaseModel):
-    answer: str
-    not_found: bool
-    citations: list[ParsedCitation] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -222,18 +214,24 @@ class LLMService:
         json_mode: bool,
         system_message: str | None,
         prompt_cache_key: str | None,
+        max_tokens: int | None = None,
     ) -> ChatCompletionRequest:
         """Legacy request without ``system_message``; else the cache layout (R12-04): the
         static system message is a cache breakpoint and carries the routing key."""
         if system_message is None:
             return ChatCompletionRequest(
-                prompt=prompt, model=model_name, temperature=0.0, json_mode=json_mode
+                prompt=prompt,
+                model=model_name,
+                temperature=0.0,
+                json_mode=json_mode,
+                max_tokens=max_tokens,
             )
         return cacheable_request(
             prompt=prompt,
             system_message=system_message,
             model=model_name,
             json_mode=json_mode,
+            max_tokens=max_tokens,
             cache_key=prompt_cache_key,
         )
 
@@ -247,6 +245,7 @@ class LLMService:
         stream: AnswerStream | None = None,
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> tuple[ChatCompletionResponse, ParsedLLMOutput, bool, int]:
         """Run a completion with retry loop.
 
@@ -269,6 +268,7 @@ class LLMService:
                 json_mode=supports_json_mode,
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
+                max_tokens=max_tokens,
             )
             try:
                 if stream is not None:
@@ -357,8 +357,11 @@ class LLMService:
         fallback_to: str | None = None,
         fallback_reason: str | None = None,
         cost_metadata: Mapping[str, Any] | None = None,
+        citation_refs: Mapping[str, ParsedCitation] | None = None,
     ) -> LLMAnswerResult:
         answer, not_found, citations = self._normalise_answer(parsed)
+        if citation_refs is not None:
+            citations = resolve_citation_refs(citations, citation_refs)
         return LLMAnswerResult(
             answer=answer,
             not_found=not_found,
@@ -395,14 +398,17 @@ class LLMService:
         resolved_profile: ResolvedTaskProfile | None = None,
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
+        citation_refs: Mapping[str, ParsedCitation] | None = None,
     ) -> LLMAnswerResult:
         """``system_message`` set sends the cache layout (R12-04): that static message is a
-        cache breakpoint and ``prompt`` holds the per-request part."""
+        cache breakpoint and ``prompt`` holds the per-request part. ``citation_refs`` (R12-05,
+        lean prompt) joins the full citations back onto the model's short references."""
         return await self._answer(
             prompt=prompt,
             resolved_profile=resolved_profile,
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
+            citation_refs=citation_refs,
         )
 
     async def stream_answer(
@@ -415,6 +421,7 @@ class LLMService:
         progress: StreamProgress | None = None,
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
+        citation_refs: Mapping[str, ParsedCitation] | None = None,
     ) -> LLMAnswerResult:
         """``generate_answer`` with the answer text streamed to ``on_text`` (R05-03).
 
@@ -434,6 +441,7 @@ class LLMService:
             ),
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
+            citation_refs=citation_refs,
         )
 
     async def _answer(
@@ -444,6 +452,7 @@ class LLMService:
         stream: AnswerStream | None = None,
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
+        citation_refs: Mapping[str, ParsedCitation] | None = None,
     ) -> LLMAnswerResult:
         # R11-10: the calls are traced as this profile's task, costed at its rates.
         task_type = resolved_profile.task_type.value if resolved_profile is not None else None
@@ -455,6 +464,7 @@ class LLMService:
                 stream=stream,
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
+                citation_refs=citation_refs,
             )
 
     async def _answer_in_task(
@@ -465,6 +475,7 @@ class LLMService:
         stream: AnswerStream | None = None,
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
+        citation_refs: Mapping[str, ParsedCitation] | None = None,
     ) -> LLMAnswerResult:
         if not settings.feature_enable_llm:
             raise PermanentLLMServiceError("LLM feature is disabled")
@@ -498,6 +509,7 @@ class LLMService:
             primary_provider = as_resilient(self._resolve_provider(None), primary_provider_key)
 
         started = perf_counter()
+        max_tokens = answer_max_tokens(resolved_profile)
         if stream is not None:
             stream.provider_key = primary_provider_key
 
@@ -510,6 +522,7 @@ class LLMService:
                 stream=stream,
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
+                max_tokens=max_tokens,
             )
         except TransientLLMServiceError as primary_exc:
             if not fallback_key:
@@ -538,6 +551,7 @@ class LLMService:
                     stream=stream,
                     system_message=system_message,
                     prompt_cache_key=prompt_cache_key,
+                    max_tokens=max_tokens,
                 )
             except ProviderBusyLLMServiceError:
                 raise
@@ -557,6 +571,7 @@ class LLMService:
                 fallback_from=primary_provider_key,
                 fallback_to=fallback_key,
                 fallback_reason=fallback_reason,
+                citation_refs=citation_refs,
             )
 
         return self._build_result(
@@ -567,4 +582,5 @@ class LLMService:
             started=started,
             provider_key=primary_provider_key,
             cost_metadata=resolved_profile.cost_metadata if resolved_profile is not None else None,
+            citation_refs=citation_refs,
         )
