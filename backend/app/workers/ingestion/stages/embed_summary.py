@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.config import settings
+from app.core.llm_call_context import LLMUsageLedger, combined_credential_source
 from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_service import EmbeddingResult
 from app.workers.ingestion.context import StageContext
@@ -23,6 +24,23 @@ _SUMMED = (
     "reused_count",
 )
 _FIRST = ("model_name", "index_version", "provider_type", "vector_dimension")
+SOURCES_KEY = "credential_sources"
+CACHED_KEY = "cached_input_tokens"
+
+
+def ledger_fields(ledger: LLMUsageLedger) -> dict[str, Any]:
+    """What a part keeps of the model calls of its batch (R11-10): the credential sources
+    and the cached input tokens."""
+    return {SOURCES_KEY: sorted(ledger.sources), CACHED_KEY: ledger.cached_input_tokens}
+
+
+def merge_ledger_fields(parts: list[dict[str, Any]]) -> dict[str, Any]:
+    """``credential_source`` (None without calls, e.g. parts written before 1.1.0) and the
+    summed ``cached_input_tokens`` of several parts."""
+    sources = {source for part in parts for source in part.get(SOURCES_KEY) or ()}
+    source = combined_credential_source(sources)
+    cached = sum(int(part.get(CACHED_KEY) or 0) for part in parts)
+    return {"credential_source": source, CACHED_KEY: cached if source is not None else None}
 
 
 async def summarize_parts(ctx: StageContext) -> dict[str, Any]:
@@ -30,8 +48,10 @@ async def summarize_parts(ctx: StageContext) -> dict[str, Any]:
     summary.update({key: None for key in _FIRST})
     cost = Decimal("0")
     parts = 0
+    seen: list[dict[str, Any]] = []
     async for part in ctx.store.iter_artifacts(StageName.embed):
         parts += 1
+        seen.append({key: part.get(key) for key in (SOURCES_KEY, CACHED_KEY)})
         for key in _SUMMED:
             summary[key] += int(part.get(key) or 0)
         for key in _FIRST:
@@ -40,6 +60,7 @@ async def summarize_parts(ctx: StageContext) -> dict[str, Any]:
         cost += Decimal(str(part.get("cost") or "0"))
     summary["cost"] = str(cost)
     summary["parts"] = parts
+    summary.update(merge_ledger_fields(seen))
     if summary["model_name"] is None:
         summary["model_name"] = default_embedding_model_name(settings)
     return summary

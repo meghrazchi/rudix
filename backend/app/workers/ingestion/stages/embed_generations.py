@@ -33,6 +33,7 @@ from uuid import UUID
 from sqlalchemy import delete
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_usage_ledger
 from app.core.logging import get_logger
 from app.domains.documents.services.embedding_service import (
     PermanentEmbeddingError,
@@ -52,6 +53,7 @@ from app.workers.ingestion.errors import (
 )
 from app.workers.ingestion.stages.base import StageName
 from app.workers.ingestion.stages.embed_reuse import ReusedOnlyResult, embedding_model_of
+from app.workers.ingestion.stages.embed_summary import ledger_fields, merge_ledger_fields
 
 logger = get_logger("worker.ingestion")
 
@@ -210,16 +212,17 @@ async def dual_write(
             primary.vector_size,
         )
         try:
-            write = await write_rows(
-                qdrant_service=ctx.deps.qdrant_service,
-                embedding_service=ctx.deps.embedding_service,
-                target=target,
-                document=_document_view(ctx, document),
-                rows=rows,
-                parent_text=parents,
-                ingest_run_id=ctx.run_id,
-                known_vectors=vectors if same_model else None,
-            )
+            with llm_usage_ledger() as ledger:
+                write = await write_rows(
+                    qdrant_service=ctx.deps.qdrant_service,
+                    embedding_service=ctx.deps.embedding_service,
+                    target=target,
+                    document=_document_view(ctx, document),
+                    rows=rows,
+                    parent_text=parents,
+                    ingest_run_id=ctx.run_id,
+                    known_vectors=vectors if same_model else None,
+                )
         except Exception as exc:
             logger.warning(
                 "vector_index.dual_write_failed",
@@ -233,12 +236,14 @@ async def dual_write(
             "input_tokens": write.input_tokens,
             "total_tokens": write.total_tokens,
             "cost": str(write.cost),
+            **ledger_fields(ledger),
         }
     return spent
 
 
 def sum_generation_writes(parts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     totals: dict[str, dict[str, Any]] = {}
+    writes: dict[str, list[dict[str, Any]]] = {}
     for part in parts:
         for generation_id, spent in (part.get(WRITES_KEY) or {}).items():
             entry = totals.setdefault(
@@ -247,6 +252,9 @@ def sum_generation_writes(parts: list[dict[str, Any]]) -> dict[str, dict[str, An
             entry["input_tokens"] += int(spent.get("input_tokens") or 0)
             entry["total_tokens"] += int(spent.get("total_tokens") or 0)
             entry["cost"] = str(Decimal(entry["cost"]) + Decimal(str(spent.get("cost") or 0)))
+            writes.setdefault(generation_id, []).append(spent)
+    for generation_id, entry in totals.items():
+        entry.update(merge_ledger_fields(writes[generation_id]))
     return totals
 
 
@@ -339,6 +347,8 @@ async def record_generation_documents(
                     input_tokens=int(tokens.get("input_tokens") or 0),
                     output_tokens=None,
                     cost_usd=Decimal(str(tokens.get("cost") or 0)),
+                    credential_source=tokens.get("credential_source"),
+                    cached_input_tokens=tokens.get("cached_input_tokens"),
                     metadata={
                         "reason": "vector_reindex_dual_write",
                         "generation": target.generation,

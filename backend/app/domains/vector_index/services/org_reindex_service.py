@@ -37,6 +37,7 @@ from uuid import UUID
 from sqlalchemy import delete
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_usage_ledger
 from app.core.logging import get_logger
 from app.db.tenant_context import tenant_context_scope
 from app.domains.vector_index.repositories import org_generations as repo
@@ -385,13 +386,15 @@ async def build_org_generation(
                 progress.finished = True
                 break
             for document in page:
-                await _build_document(
-                    target=target,
-                    document=document,
-                    qdrant_service=qdrant_service,
-                    embedding_service=embedding_service,
-                    usage_repository=usage_repository,
-                )
+                # R11-10: the document's usage row says which key paid for its embeddings.
+                with llm_usage_ledger():
+                    await _build_document(
+                        target=target,
+                        document=document,
+                        qdrant_service=qdrant_service,
+                        embedding_service=embedding_service,
+                        usage_repository=usage_repository,
+                    )
                 progress.documents_written += 1
             progress.pages += 1
             done, total = await _refresh_progress(organization_id, generation_id)

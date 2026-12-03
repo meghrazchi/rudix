@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
-from app.core.llm_call_context import llm_task
+from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.core.logging import get_logger, log_agent_event
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.admin.services.audit_service import AuditLogService
@@ -76,6 +76,20 @@ class AgentToolExecutor:
         call: ToolCall,
         principal: AuthenticatedPrincipal,
         request_id: str | None = None,
+    ) -> ToolResult:
+        # R11-10: the tool's usage row says which key paid for the model calls it made.
+        with llm_usage_ledger():
+            return await self._execute(
+                session=session, call=call, principal=principal, request_id=request_id
+            )
+
+    async def _execute(
+        self,
+        *,
+        session: AsyncSession | None,
+        call: ToolCall,
+        principal: AuthenticatedPrincipal,
+        request_id: str | None,
     ) -> ToolResult:
         registered = self._registry.resolve(call.tool_name)
         if registered is None:

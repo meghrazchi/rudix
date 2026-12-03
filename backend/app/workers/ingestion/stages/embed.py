@@ -26,6 +26,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_usage_ledger
 from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_concurrency import run_bounded
 from app.domains.documents.services.embedding_service import (
@@ -43,7 +44,11 @@ from app.workers.ingestion.heartbeat import note_parts
 from app.workers.ingestion.stages import embed_generations
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.embed_reuse import embed_with_reuse
-from app.workers.ingestion.stages.embed_summary import log_embed_completed, summarize_parts
+from app.workers.ingestion.stages.embed_summary import (
+    ledger_fields,
+    log_embed_completed,
+    summarize_parts,
+)
 
 
 async def _read_batch(ctx: StageContext, batch: int, size: int) -> tuple[list[Any], dict]:
@@ -204,15 +209,17 @@ async def _process_batch(
         rows, parents = await _read_batch(ctx, batch, size)
     ctx.current_stage = "embed"
     primary = targets[0] if targets else None
-    if primary is None or embed_generations.primary_uses_configured_service(ctx, primary):
-        vectors, result, reused = await embed_with_reuse(ctx, document, rows, _embed)
-        ctx.current_stage = "index"
-        upsert = await _upsert(ctx, document, rows, vectors, parents, primary)
-    else:
-        vectors, result, upsert, reused = await embed_generations.write_primary_other_model(
-            ctx, document, rows, parents, primary
-        )
-    part = {**_part(result, rows, upsert, size), "reused_count": reused}
+    # R11-10: the part keeps which key paid for the batch, for the finalize usage row.
+    with llm_usage_ledger() as ledger:
+        if primary is None or embed_generations.primary_uses_configured_service(ctx, primary):
+            vectors, result, reused = await embed_with_reuse(ctx, document, rows, _embed)
+            ctx.current_stage = "index"
+            upsert = await _upsert(ctx, document, rows, vectors, parents, primary)
+        else:
+            vectors, result, upsert, reused = await embed_generations.write_primary_other_model(
+                ctx, document, rows, parents, primary
+            )
+    part = {**_part(result, rows, upsert, size), "reused_count": reused, **ledger_fields(ledger)}
     if primary is not None and targets is not None and len(targets) > 1:
         part[embed_generations.WRITES_KEY] = await embed_generations.dual_write(
             ctx, document, rows, parents, vectors=vectors, primary=primary, extra=targets[1:]

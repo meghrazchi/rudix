@@ -5,8 +5,10 @@ layer reads it when it traces each call (``trace_llm_call``). Without a task, ch
 traced as ``chat`` and embedding calls as ``embedding``.
 
 ``llm_usage_ledger()`` collects the credential source and cached input tokens of the calls
-made inside it, so the usage row written for the unit of work (a chat answer, an ingestion)
-can say which key paid for it (``UsageEvent.credential_source``).
+made inside it, so the usage row written for the unit of work can say which key paid for it
+(``UsageEvent.credential_source``). Ledgers are open around a chat answer, an agent run and
+each agent tool call, a vector reindex of one document, and each ingestion embed batch (the
+batch part keeps the sources, so ``finalize`` can write them even in a later task).
 
 The credential source of the call in flight (``organization`` or ``platform``) is set by the
 routed providers around the delegated call (``credential_source_scope``).
@@ -16,7 +18,7 @@ Context variables follow the asyncio task, so a scope covers the calls awaited i
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -54,11 +56,18 @@ class LLMUsageLedger:
     @property
     def credential_source(self) -> str | None:
         """The one source of every call, ``mixed`` when they differ, None without calls."""
-        if not self.sources:
-            return None
-        if len(self.sources) > 1:
-            return MIXED_CREDENTIAL_SOURCE
-        return next(iter(self.sources))
+        return combined_credential_source(self.sources)
+
+
+def combined_credential_source(sources: Iterable[str]) -> str | None:
+    """One source for several calls: the shared one, ``mixed`` when they differ, None for
+    no calls."""
+    distinct = set(sources)
+    if not distinct:
+        return None
+    if len(distinct) > 1:
+        return MIXED_CREDENTIAL_SOURCE
+    return next(iter(distinct))
 
 
 _EMPTY_SCOPE = LLMCallScope()

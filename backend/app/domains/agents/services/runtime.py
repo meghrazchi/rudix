@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.agents.repositories import AgentRunRepository, AgentRunWorkerRepository
@@ -155,22 +156,24 @@ class AgentRuntime:
             trace_request_id=request_id,
         )
         events = events_factory(run.id) if events_factory is not None else NullRunEvents()
-        result = await start_run(
-            self,
-            StartArgs(
-                session=session,
-                principal=principal,
-                run_id=run.id,
-                request=request,
-                prepared=prepared,
-                context=context,
-                started_at=started_at,
-                started_perf=started_perf,
-                request_id=request_id,
-                cancel_signal=cancel_signal,
-                events=events,
-            ),
-        )
+        # R11-10: the run's usage row says which key paid for the model calls of its tools.
+        with llm_task(user_id=user_id), llm_usage_ledger():
+            result = await start_run(
+                self,
+                StartArgs(
+                    session=session,
+                    principal=principal,
+                    run_id=run.id,
+                    request=request,
+                    prepared=prepared,
+                    context=context,
+                    started_at=started_at,
+                    started_perf=started_perf,
+                    request_id=request_id,
+                    cancel_signal=cancel_signal,
+                    events=events,
+                ),
+            )
         await emit_result(events, result)
         return result
 
@@ -191,6 +194,29 @@ class AgentRuntime:
         emits the result event after its final commit, so a stream never reports an outcome
         that was not committed (a concurrent cancel wins).
         """
+        # R11-10: the usage row of this part of the run says which key paid for its calls.
+        with llm_task(user_id=run.user_id), llm_usage_ledger():
+            return await self._execute_queued(
+                session=session,
+                principal=principal,
+                run=run,
+                request=request,
+                request_id=request_id,
+                checkpoint=checkpoint,
+                events=events,
+            )
+
+    async def _execute_queued(
+        self,
+        *,
+        session: AsyncSession,
+        principal: AuthenticatedPrincipal,
+        run: AgentRun,
+        request: AgentRuntimeRequest,
+        request_id: str | None,
+        checkpoint: Callable[[], Awaitable[None]],
+        events: RunEventSink,
+    ) -> AgentRuntimeResult:
         steps = await self._repository.list_agent_steps(
             session, agent_run_id=run.id, organization_id=run.organization_id
         )
