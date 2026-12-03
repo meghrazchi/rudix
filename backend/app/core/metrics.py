@@ -179,10 +179,11 @@ CHAT_STAGE_SKIPPED_TOTAL = Counter(
 )
 
 # Chat token ledger (R05-07): tokens of every provider call in a chat run, by pipeline
-# stage and kind (prompt, completion, cached). Counted once the run is persisted.
+# stage and kind (prompt, completion, cached, and R12-04 cache_write). Counted once the run
+# is persisted.
 CHAT_TOKENS_TOTAL = Counter(
     "rudix_chat_tokens_total",
-    "Chat pipeline tokens by stage and kind (prompt, completion, cached)",
+    "Chat pipeline tokens by stage and kind (prompt, completion, cached, cache_write)",
     ["stage", "kind"],
     registry=registry,
 )

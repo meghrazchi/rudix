@@ -44,6 +44,8 @@ class AuxCallUsage:
     completion_tokens: int = 0
     cached_tokens: int = 0
     cost_usd: Decimal | None = None
+    # R12-04: prompt tokens written to the provider cache (Anthropic; 0 elsewhere).
+    cache_write_tokens: int = 0
 
     @property
     def total_tokens(self) -> int:
@@ -84,6 +86,12 @@ def cached_prompt_tokens(response: object) -> int:
     return int(value) if isinstance(value, int) else 0
 
 
+def cache_write_tokens(response: object) -> int:
+    """Prompt tokens written to the provider cache when reported (0 otherwise)."""
+    value = getattr(response, "cache_write_tokens", 0) or 0
+    return max(0, value) if isinstance(value, int) else 0
+
+
 def usage_from_response(route: AuxRoute, response: ChatCompletionResponse) -> AuxCallUsage:
     # Providers that report no usage (some local servers) count as 0 tokens.
     prompt_tokens = max(0, int(getattr(response, "prompt_tokens", 0) or 0))
@@ -95,6 +103,7 @@ def usage_from_response(route: AuxRoute, response: ChatCompletionResponse) -> Au
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
         cached_tokens=cached,
+        cache_write_tokens=cache_write_tokens(response),
         cost_usd=estimate_llm_cost(
             prompt_tokens,
             completion_tokens,

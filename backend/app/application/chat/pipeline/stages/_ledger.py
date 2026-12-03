@@ -30,6 +30,7 @@ def record_aux_usage(ctx: ChatContext, stage: str, usage: AuxCallUsage | None) -
         usage.prompt_tokens,
         usage.completion_tokens,
         cached_tokens=usage.cached_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
         cost_usd=usage.cost_usd,
     )
 
@@ -55,6 +56,7 @@ def record_llm_results(
             result.prompt_tokens,
             result.completion_tokens,
             cached_tokens=result.cached_prompt_tokens,
+            cache_write_tokens=result.cache_write_tokens,
             cost_usd=result.approximate_cost_usd,
         )
 
@@ -66,7 +68,7 @@ def ledger_metadata(ledger: TokenLedger) -> list[dict[str, Any]]:
 
 def stage_costs(ledger: TokenLedger) -> dict[str, dict[str, Any]]:
     """Per-stage totals for ``usage_events.metadata_json.stage_costs`` (R09-09): tokens,
-    cached prompt tokens, the cost in USD (``None`` when no entry of the stage carries one),
+    cached prompt tokens (and, R12-04, prompt tokens written to the cache), the cost in USD (``None`` when no entry of the stage carries one),
     ``estimated``, and (R12-01) the call count with the provider, model, and credential
     source (``mixed`` when the stage's calls differ)."""
     by_stage: dict[str, list[LedgerEntry]] = {}
@@ -77,6 +79,7 @@ def stage_costs(ledger: TokenLedger) -> dict[str, dict[str, Any]]:
             "prompt_tokens": totals.prompt_tokens,
             "completion_tokens": totals.completion_tokens,
             "cached_tokens": totals.cached_tokens,
+            "cache_write_tokens": totals.cache_write_tokens,
             "cost_usd": float(totals.cost_usd) if totals.cost_usd is not None else None,
             "estimated": totals.estimated,
             "calls": sum(entry.call_count for entry in by_stage[stage]),
@@ -108,6 +111,7 @@ def _entry_metadata(entry: LedgerEntry) -> dict[str, Any]:
         "prompt_tokens": entry.prompt_tokens,
         "completion_tokens": entry.completion_tokens,
         "cached_tokens": entry.cached_tokens,
+        "cache_write_tokens": entry.cache_write_tokens,
         "credential_source": entry.credential_source,
         "cost_usd": float(entry.cost_usd) if entry.cost_usd is not None else None,
         "estimated": entry.estimated,

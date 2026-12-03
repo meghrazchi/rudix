@@ -79,6 +79,7 @@ class _StageTotals:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     cached_tokens: int = 0
+    cache_write_tokens: int = 0
     calls: int = 0
     cost: Decimal | None = None
     estimated: bool = False
@@ -88,6 +89,7 @@ class _StageTotals:
         self.prompt_tokens += _int(entry.get("prompt_tokens"))
         self.completion_tokens += _int(entry.get("completion_tokens"))
         self.cached_tokens += _int(entry.get("cached_tokens"))
+        self.cache_write_tokens += _int(entry.get("cache_write_tokens"))
         # Runs before R12-01 carry no call count: each entry counts as one call.
         self.calls += _int(entry["calls"]) if "calls" in entry else 1
         cost = _decimal(entry.get("cost_usd"))
@@ -177,6 +179,7 @@ def _response(
             completion_tokens=t.completion_tokens,
             cached_tokens=t.cached_tokens,
             call_count=t.calls,
+            cache_write_tokens=t.cache_write_tokens,
             cost_usd=_float(t.cost),
             estimated=t.estimated,
             run_count=t.runs,

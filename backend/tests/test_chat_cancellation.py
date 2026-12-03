@@ -225,10 +225,13 @@ async def test_reported_usage_is_used_when_the_provider_sent_it() -> None:
     assert meta["chat_session_id"] == str(ctx.ids.chat_session_id)
     assert meta["streamed_chars"] == len("partial")
     # R09-09: the per-stage entries keep their keys and gain the stage cost; plan key.
+    # R12-04: and the provider cache reads and writes.
     assert meta["token_ledger"]["retrieve"] == {
         "prompt_tokens": 7,
         "completion_tokens": 0,
         "estimated": False,
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
         "cost_usd": None,
     }
     assert meta["token_ledger"]["generate"]["cost_usd"] == pytest.approx(940 / 1_000_000)

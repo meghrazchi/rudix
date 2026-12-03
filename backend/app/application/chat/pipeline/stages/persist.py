@@ -277,6 +277,7 @@ class PersistStage:
             record_chat_tokens(entry.stage, "prompt", entry.prompt_tokens)
             record_chat_tokens(entry.stage, "completion", entry.completion_tokens)
             record_chat_tokens(entry.stage, "cached", entry.cached_tokens)
+            record_chat_tokens(entry.stage, "cache_write", entry.cache_write_tokens)
         # R09-09: per-stage cost and one question, labelled by plan.
         record_chat_stage_costs(
             {stage: cost["cost_usd"] for stage, cost in stage_costs(ctx.ledger).items()},

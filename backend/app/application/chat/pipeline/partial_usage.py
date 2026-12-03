@@ -40,6 +40,7 @@ def record_generation_attempts(ctx: ChatContext) -> None:
             prompt_tokens,
             completion_tokens,
             cached_tokens=cached,
+            cache_write_tokens=0 if estimated else attempt.cache_write_tokens or 0,
             cost_usd=llm_service._estimate_cost(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
@@ -74,6 +75,9 @@ def _metadata(ctx: ChatContext) -> dict[str, Any]:
                 "prompt_tokens": stage_totals.prompt_tokens,
                 "completion_tokens": stage_totals.completion_tokens,
                 "estimated": stage_totals.estimated,
+                # R12-04: provider cache reads and writes.
+                "cached_tokens": stage_totals.cached_tokens,
+                "cache_write_tokens": stage_totals.cache_write_tokens,
                 "cost_usd": (
                     float(stage_totals.cost_usd) if stage_totals.cost_usd is not None else None
                 ),

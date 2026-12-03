@@ -101,6 +101,7 @@ async def test_usage_event_equals_sum_of_stubbed_calls_with_all_stages_on(
                 "prompt_tokens",
                 "completion_tokens",
                 "cached_tokens",
+                "cache_write_tokens",
                 "credential_source",
                 "cost_usd",
                 "estimated",
@@ -136,6 +137,7 @@ def test_ledger_metadata_lists_each_entry_without_text() -> None:
             "prompt_tokens": 3,
             "completion_tokens": 2,
             "cached_tokens": 1,
+            "cache_write_tokens": 0,
             "credential_source": None,
             "cost_usd": 0.5,
             "estimated": False,
@@ -147,6 +149,7 @@ def test_ledger_metadata_lists_each_entry_without_text() -> None:
             "prompt_tokens": 4,
             "completion_tokens": 0,
             "cached_tokens": 0,
+            "cache_write_tokens": 0,
             "credential_source": None,
             "cost_usd": None,
             "estimated": False,
@@ -161,7 +164,7 @@ def test_stage_costs_carry_cached_tokens_calls_and_sources() -> None:
         record_traced_call("organization")
         ledger.record("rerank", "openai", "m", 10, 2, cached_tokens=4, cost_usd=Decimal("0.5"))
         record_traced_call("platform")
-        ledger.record("rerank", "openai", "m", 5, 1, cached_tokens=0)
+        ledger.record("rerank", "openai", "m", 5, 1, cached_tokens=0, cache_write_tokens=6)
         record_traced_call("platform")
         ledger.record("generate", "anthropic", "a", 7, 3, credential_source="organization")
     ledger.record("retrieve", None, None, 4, 0)  # no open ledger: source unknown
@@ -172,6 +175,7 @@ def test_stage_costs_carry_cached_tokens_calls_and_sources() -> None:
         "prompt_tokens": 15,
         "completion_tokens": 3,
         "cached_tokens": 4,
+        "cache_write_tokens": 6,
         "cost_usd": 0.5,
         "estimated": False,
         "calls": 2,

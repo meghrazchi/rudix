@@ -830,6 +830,7 @@
         "selected_count": 1,
         "stage_costs": {
           "generate": {
+            "cache_write_tokens": 0,
             "cached_tokens": 0,
             "calls": 1,
             "completion_tokens": 17,
@@ -841,6 +842,7 @@
             "provider": "openai"
           },
           "retrieve": {
+            "cache_write_tokens": 0,
             "cached_tokens": 0,
             "calls": 0,
             "completion_tokens": 0,
@@ -854,6 +856,7 @@
         },
         "token_ledger": [
           {
+            "cache_write_tokens": 0,
             "cached_tokens": 0,
             "completion_tokens": 0,
             "cost_usd": null,
@@ -865,6 +868,7 @@
             "stage": "retrieve"
           },
           {
+            "cache_write_tokens": 0,
             "cached_tokens": 0,
             "completion_tokens": 17,
             "cost_usd": 0.0,
