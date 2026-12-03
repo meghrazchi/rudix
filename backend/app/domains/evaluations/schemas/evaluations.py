@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domains.admin.schemas.chunking_profiles import ChunkingProfileConfigInput
+from app.domains.evaluations.services.setting_overrides import validate_setting_overrides
 
 
 class CreateEvaluationSetRequest(BaseModel):
@@ -355,6 +356,18 @@ class EvaluationRunConfig(BaseModel):
         max_length=6,
     )
     regression_thresholds: EvaluationRegressionThresholds | None = None
+    # R12-11: ``chat`` answers through ChatPipeline (default: EVALUATION_PIPELINE_DEFAULT);
+    # ``warm`` uses the result caches; allow-listed rollout settings for this run only.
+    pipeline: Literal["legacy", "chat"] | None = None
+    cache_mode: Literal["cold", "warm"] = "cold"
+    setting_overrides: dict[str, bool | int | float | str] = Field(default_factory=dict)
+
+    @field_validator("setting_overrides")
+    @classmethod
+    def validate_setting_overrides(
+        cls, value: dict[str, bool | int | float | str]
+    ) -> dict[str, bool | int | float | str]:
+        return validate_setting_overrides(value)  # type: ignore[return-value]
 
     @field_validator("run_name")
     @classmethod

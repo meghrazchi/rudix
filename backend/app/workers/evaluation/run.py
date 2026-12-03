@@ -18,6 +18,10 @@ from app.domains.ai.profile.service import (
     get_profile_by_id,
     resolve_task_profile,
 )
+from app.domains.evaluations.services.setting_overrides import (
+    SettingOverridesBusyError,
+    apply_setting_overrides,
+)
 from app.models.document import Document
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation import facade
@@ -34,6 +38,7 @@ from app.workers.evaluation.config import (
     _resolve_corpus_document_ids,
     resolve_comparison_targets,
 )
+from app.workers.evaluation.principal import EvaluationPrincipal, resolve_evaluation_principal
 from app.workers.evaluation.target import RunContext, evaluate_target
 
 
@@ -121,6 +126,15 @@ async def _load_context(
         llm_service = f.LLMService(model_name=run_config.model_name)
         owner_id = evaluation_set.organization_id
         resolved_profile = await _resolve_profile(session, run_config, owner_id)
+        pipeline_principal: EvaluationPrincipal | None = None
+        if run_config.pipeline == "chat":
+            # R12-11: every question is authorised as this principal by the chat pipeline.
+            pipeline_principal = await resolve_evaluation_principal(
+                session,
+                organization_id=owner_id,
+                user_id=user_id,
+                evaluation_run_id=parsed_run_id,
+            )
         documents_by_id: dict[UUID, Document] = {}
         for document_id in _resolve_corpus_document_ids(
             selected_document_ids=run_config.selected_document_ids, questions=questions
@@ -146,6 +160,7 @@ async def _load_context(
         prompt_template_content=template_content,
         prompt_template_metadata=template_metadata,
         resolved_profile=resolved_profile,
+        pipeline_principal=pipeline_principal,
     )
     return ctx, documents_by_id
 
@@ -211,13 +226,20 @@ async def _run_evaluation_async(
     per_target_question_scores: dict[str, dict[str, float | None]] = {}
     primary_success_count = 0
     primary_failure_count = 0
-    for target_index, target in enumerate(resolve_comparison_targets(run_config)):
-        outcome = await evaluate_target(ctx, target_index=target_index, target=target)
-        if target_index == 0:
-            primary_success_count = outcome.success_count
-            primary_failure_count = outcome.failure_count
-        target_summaries.append(outcome.summary)
-        per_target_question_scores[target.label] = outcome.question_scores
+    try:
+        with apply_setting_overrides(run_config.setting_overrides):
+            for target_index, target in enumerate(resolve_comparison_targets(run_config)):
+                outcome = await evaluate_target(ctx, target_index=target_index, target=target)
+                if target_index == 0:
+                    primary_success_count = outcome.success_count
+                    primary_failure_count = outcome.failure_count
+                target_summaries.append(outcome.summary)
+                per_target_question_scores[target.label] = outcome.question_scores
+    except SettingOverridesBusyError as exc:
+        # Another run of this worker process holds the overrides: retry later.
+        raise TransientTaskError(
+            f"Evaluation setting overrides are in use; run {evaluation_run_id} will retry"
+        ) from exc
 
     total_questions = len(ctx.questions)
     primary_summary = (
@@ -248,6 +270,12 @@ async def _run_evaluation_async(
         metrics_summary["prompt_template"] = dict(ctx.prompt_template_metadata)
     if comparison_payload is not None:
         metrics_summary["comparison"] = comparison_payload
+    # R12-11: which pipeline answered, with which caches and setting overrides.
+    metrics_summary["evaluation_pipeline"] = {
+        "pipeline": run_config.pipeline,
+        "cache_mode": run_config.cache_mode,
+        "setting_overrides": dict(run_config.setting_overrides),
+    }
     if ctx.resolved_profile is not None:
         metrics_summary["model_profile"] = model_profile_summary(ctx.resolved_profile)
 

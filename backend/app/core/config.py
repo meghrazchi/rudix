@@ -58,6 +58,7 @@ from app.core.settings.enums import (
     RerankFallbackBehavior,
     RlsEnforcement,
 )
+from app.core.settings.evaluation_pipeline import EvaluationPipelineSettings
 from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
@@ -144,6 +145,8 @@ class Settings(
     ChatHistorySettings,
     # 1.2.0 (R12-10): retrieval quality defaults.
     RetrievalQualitySettings,
+    # 1.2.0 (R12-11): evaluation through the chat pipeline.
+    EvaluationPipelineSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,

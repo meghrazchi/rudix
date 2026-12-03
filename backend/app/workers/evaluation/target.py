@@ -30,6 +30,7 @@ from app.workers.evaluation.collection import evaluation_collection, reingest_em
 from app.workers.evaluation.comparison import _build_target_summary, _derive_target_score
 from app.workers.evaluation.config import ChunkingComparisonTarget, EvaluationRunConfig
 from app.workers.evaluation.corpus import _build_target_index_version, _cleanup_target_index_async
+from app.workers.evaluation.principal import EvaluationPrincipal
 from app.workers.evaluation.question import EvaluationQuestionComputation
 from app.workers.evaluation_index_cleanup import is_eval_index_version
 
@@ -51,6 +52,8 @@ class RunContext:
     prompt_template_content: str | None = None
     prompt_template_metadata: dict[str, Any] | None = None
     resolved_profile: ResolvedTaskProfile | None = None
+    # R12-11: set when the run uses the chat pipeline (``config.pipeline == "chat"``).
+    pipeline_principal: EvaluationPrincipal | None = None
     cleanup_results: list[dict[str, Any]] = field(default_factory=list)
 
     @property
@@ -132,6 +135,54 @@ def _failed_computation(
     )
 
 
+def uses_chat_pipeline(ctx: RunContext, index_version: str) -> bool:
+    """R12-11: the chat pipeline answers from the live index only; a re-ingested comparison
+    target (an ``eval-`` index version) keeps the legacy path."""
+    return ctx.pipeline_principal is not None and not is_eval_index_version(index_version)
+
+
+async def _compute_question(
+    ctx: RunContext,
+    *,
+    question: EvaluationQuestion,
+    index_version: str,
+    retrieval_service: Any | None,
+    offload_blocking: bool,
+) -> EvaluationQuestionComputation:
+    f = facade()
+    if uses_chat_pipeline(ctx, index_version):
+        assert ctx.pipeline_principal is not None
+        return await f._evaluate_question_chat_pipeline_async(
+            question_text=question.question,
+            expected_answer=question.expected_answer,
+            expected_document_id=question.expected_document_id,
+            expected_page_number=question.expected_page_number,
+            principal=ctx.pipeline_principal.principal,
+            evaluation_run_id=ctx.parsed_run_id,
+            usage_user_id=ctx.pipeline_principal.usage_user_id,
+            config=ctx.run_config,
+            request_id=ctx.request_id,
+            resolved_profile=ctx.resolved_profile,
+        )
+    computed: EvaluationQuestionComputation = await f._evaluate_question_pipeline_async(
+        question_text=question.question,
+        expected_answer=question.expected_answer,
+        expected_document_id=question.expected_document_id,
+        expected_page_number=question.expected_page_number,
+        organization_id=ctx.owner_organization_id,
+        config=ctx.run_config,
+        llm_service=ctx.llm_service,
+        index_version=index_version,
+        prompt_template_content=ctx.prompt_template_content,
+        prompt_template_metadata=ctx.prompt_template_metadata,
+        resolved_profile=ctx.resolved_profile,
+        retrieval_service=retrieval_service,
+        offload_blocking=offload_blocking,
+    )
+    computed.details.setdefault("pipeline", "legacy")
+    return computed
+
+
 async def _evaluate_one(
     ctx: RunContext,
     *,
@@ -155,18 +206,10 @@ async def _evaluate_one(
         # R11-08: the run task is not bound to a tenant; a baseline target must embed and
         # search with the organization's own index, as its chat queries do.
         with tenant_context_scope(ctx.owner_organization_id):
-            computed = await facade()._evaluate_question_pipeline_async(
-                question_text=question.question,
-                expected_answer=question.expected_answer,
-                expected_document_id=question.expected_document_id,
-                expected_page_number=question.expected_page_number,
-                organization_id=ctx.owner_organization_id,
-                config=ctx.run_config,
-                llm_service=ctx.llm_service,
+            computed = await _compute_question(
+                ctx,
+                question=question,
                 index_version=index_version,
-                prompt_template_content=ctx.prompt_template_content,
-                prompt_template_metadata=ctx.prompt_template_metadata,
-                resolved_profile=ctx.resolved_profile,
                 retrieval_service=retrieval_service,
                 offload_blocking=offload_blocking,
             )

@@ -152,6 +152,10 @@ async def trigger_evaluation_workflow(
             if payload.config.regression_thresholds is not None
             else None
         ),
+        # R12-11: the pipeline is fixed when the run is created, so the stored run says it.
+        "pipeline": payload.config.pipeline or settings.evaluation_pipeline_default,
+        "cache_mode": payload.config.cache_mode,
+        "setting_overrides": dict(payload.config.setting_overrides),
         "prompt_template": {
             "key": PromptTemplateKey.answer_generation.value,
             "version_number": prompt_version.version_number,
@@ -186,6 +190,9 @@ async def trigger_evaluation_workflow(
             "selected_document_count": len(selected_document_ids_as_strings),
             "comparison_target_count": len(normalized_comparison_targets),
             "chunking_strategy": config_payload.get("chunking_strategy"),
+            "pipeline": config_payload["pipeline"],
+            "cache_mode": config_payload["cache_mode"],
+            "setting_override_keys": sorted(payload.config.setting_overrides),
             "prompt_template_key": PromptTemplateKey.answer_generation.value,
             "prompt_template_version": prompt_version.version_number,
             "status_code": status.HTTP_202_ACCEPTED,

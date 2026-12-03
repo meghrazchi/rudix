@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, Literal
 from uuid import UUID
 
 from app.core.config import settings
@@ -11,6 +11,7 @@ from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
+from app.domains.evaluations.services.setting_overrides import validate_setting_overrides
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
@@ -51,6 +52,11 @@ class EvaluationRunConfig:
     # Optional: pin a specific OrgModelProfile UUID for this run.
     # When None the org's evaluations task profile is resolved at runtime.
     model_profile_id: str | None = None
+    # R12-11: ``legacy`` (the worker's own path) or ``chat`` (``ChatPipeline``); the result
+    # caches are bypassed (``cold``) or used (``warm``); allow-listed setting overrides.
+    pipeline: Literal["legacy", "chat"] = "legacy"
+    cache_mode: Literal["cold", "warm"] = "cold"
+    setting_overrides: dict[str, object] = field(default_factory=dict)
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -202,6 +208,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
     profile_version = _optional_str(raw_config, "profile_version")
     model_profile_id = _optional_str(raw_config, "model_profile_id")
 
+    pipeline, cache_mode, setting_overrides = _parse_pipeline_options(raw_config)
     metrics_service = facade()._evaluation_metrics_service
     return EvaluationRunConfig(
         run_name=run_name,
@@ -221,7 +228,39 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         comparison_targets=_parse_comparison_targets(raw_config.get("comparison_targets", [])),
         regression_thresholds=_parse_regression_thresholds(raw_config.get("regression_thresholds")),
         model_profile_id=model_profile_id,
+        pipeline=pipeline,
+        cache_mode=cache_mode,
+        setting_overrides=setting_overrides,
     )
+
+
+def _parse_pipeline_options(
+    raw_config: dict[str, Any],
+) -> tuple[Literal["legacy", "chat"], Literal["cold", "warm"], dict[str, object]]:
+    """R12-11: ``pipeline`` (default ``EVALUATION_PIPELINE_DEFAULT``), ``cache_mode``
+    (default ``cold``), and the validated ``setting_overrides``."""
+    raw_pipeline = raw_config.get("pipeline")
+    if raw_pipeline is None:
+        pipeline: Literal["legacy", "chat"] = settings.evaluation_pipeline_default
+    elif raw_pipeline in ("legacy", "chat"):
+        pipeline = raw_pipeline
+    else:
+        raise PermanentTaskError("Invalid evaluation run config: pipeline")
+    raw_cache_mode = raw_config.get("cache_mode")
+    if raw_cache_mode is None:
+        cache_mode: Literal["cold", "warm"] = "cold"
+    elif raw_cache_mode in ("cold", "warm"):
+        cache_mode = raw_cache_mode
+    else:
+        raise PermanentTaskError("Invalid evaluation run config: cache_mode")
+    raw_overrides = raw_config.get("setting_overrides")
+    if raw_overrides is not None and not isinstance(raw_overrides, dict):
+        raise PermanentTaskError("Invalid evaluation run config: setting_overrides")
+    try:
+        overrides = validate_setting_overrides(raw_overrides)
+    except ValueError as exc:
+        raise PermanentTaskError("Invalid evaluation run config: setting_overrides") from exc
+    return pipeline, cache_mode, overrides
 
 
 def _resolve_corpus_document_ids(
