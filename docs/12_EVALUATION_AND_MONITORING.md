@@ -681,6 +681,13 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   means repairs are not enough: check the `utility` `failed`/`rejected` outcomes and consider
   `CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED`. `error` outcomes of the `utility` step point at the
   helper model's provider. Repair tokens appear as the `answer_repair` stage of the ledger.
+- Adaptive pipeline depth (1.2.0, R12-07): skipped stages count in
+  `rudix_chat_stage_skipped_total` with reasons `simple_question` (rewrite),
+  `confident_answer` (verify), and `no_source_disagreement` (conflict), next to the budget
+  reasons. Trust metadata `pipeline_depth` explains each answer. To catch a regression the
+  skips hide, keep `CHAT_ADAPTIVE_VERIFIER_SAMPLE_RATE` above `0` and compare the verifier
+  verdicts of sampled answers with those of low-confidence ones; R12-11 compares accuracy and
+  calls per question with each switch on and off. No figure is recorded until that run.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers

@@ -975,6 +975,54 @@ rejects it is retried without it. Turn it on after the R12-11 gate; it should re
 parse failures. Metric: `rudix_chat_answer_repairs_total{step,outcome}` (steps
 `deterministic`, `utility`, `regenerate`; outcomes `success`, `failed`, `rejected`, `error`).
 
+### Adaptive pipeline depth (1.2.0, R12-07)
+
+The optional model stages (rewriting and decomposition, grounded verification, conflict
+detection) run on every question once a flag, RAG profile, or policy enables them. Adaptive
+depth lets each of them decide per question. It runs only after the stage gate allowed the
+stage, so it can only remove model calls: it never adds one and never overrides a plan
+exclusion. Every switch defaults to `false` (today's behaviour); the R12-11 gate decides the
+new defaults.
+
+- **Rewriting** (`CHAT_ADAPTIVE_REWRITE_ENABLED`): a deterministic classifier
+  (`question_complexity.py`; no model call) rates the question `simple`, `moderate`, or
+  `complex` from its length (`CHAT_ADAPTIVE_SIMPLE_MAX_WORDS`, default `12`), entity-like
+  tokens (capitalised words after a sentence start, quoted phrases, digits, acronyms),
+  conjunctions, comparison words, several question marks, and follow-up markers (a leading
+  pronoun, "what about", "the same"), with English, German, Spanish, and French word lists.
+  A simple question skips the rewrite call and retrieves with the original wording. A moderate
+  one is decomposed into at most `CHAT_ADAPTIVE_MODERATE_MAX_SUB_QUERIES` (default `2`; `0`
+  allows rewriting only); a complex one keeps the configured maximum (profile, else
+  `QUERY_REWRITING_MAX_SUB_QUERIES`). A follow-up is never simple. German capitalises every
+  noun, so German questions reach the entity signal sooner (they are rewritten more often,
+  never less).
+- **Grounded verification** (`CHAT_ADAPTIVE_VERIFIER_ENABLED`): runs in strict mode (never
+  skipped), when the AI response policy sets a verification mode, for planner high-risk
+  questions, when the answer's confidence is below
+  `CHAT_ADAPTIVE_VERIFIER_CONFIDENCE_THRESHOLD` (default `0.75`), or on a monitoring sample
+  of `CHAT_ADAPTIVE_VERIFIER_SAMPLE_RATE` (default `0.1`) of answers, chosen
+  deterministically from the assistant message id. Otherwise it is skipped as
+  `confident_answer`.
+- **Conflict detection** (`CHAT_ADAPTIVE_CONFLICT_ENABLED`): runs when the AI response policy
+  sets strict verification, for comparison questions (planner strategy `comparison` or a
+  comparison word), or when a cheap check over the selected chunks
+  (`source_disagreement.py`) finds that two documents may disagree: the same term followed
+  by different numbers (`numbers`) or dates (`dates`, ISO dates and years), or a question
+  term negated in one document and stated plainly in another (`negation`). Numbers written
+  as words are not compared. Otherwise it is skipped as `no_source_disagreement`. With fewer
+  documents than `CONFLICT_DETECTION_MIN_SOURCE_DOCS` the detector skips itself as before
+  and no decision is recorded.
+
+Every skip emits a `skipped` activity step (`rewriting_query`, `verifying_claims`,
+`checking_conflicts`; the chat timeline hides skipped steps, the event stream keeps them),
+counts in `rudix_chat_stage_skipped_total{stage,reason}` (stages `rewrite`, `verify`,
+`conflict`; reasons `simple_question`, `confident_answer`, `no_source_disagreement`), and is
+logged as `query.adaptive_depth.skipped` with names and reasons only. Trust metadata gains
+`pipeline_depth` (null when every switch is off): the complexity level and signals, and one
+`{stage, decision, reason, max_sub_queries, signals}` entry per decision (`ran`, `skipped`,
+or `capped`). The trust panel shows it as "Checks for this question". No question or
+document text is recorded.
+
 ## Citation requirements
 
 Each citation should include:

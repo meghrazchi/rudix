@@ -193,6 +193,20 @@ callers get the deterministic step and the answer-profile model step but no help
 - Every skip is recorded in the activity timeline and trust metadata, so the trust panel
   still explains what ran.
 - Settings default to today's behaviour; the gate in R12-11 decides the new defaults.
+- As implemented: three switches, `CHAT_ADAPTIVE_REWRITE_ENABLED`,
+  `CHAT_ADAPTIVE_VERIFIER_ENABLED`, `CHAT_ADAPTIVE_CONFLICT_ENABLED` (all `false`), so R12-11
+  can gate each stage separately; they are deployment settings, not per-organization flags,
+  like the other R12 switches. The checks run after the stage gate and can only remove calls.
+  "Answer mode or AI policy requires it" means strict verification mode or an AI policy with
+  a verification mode (the chat answer modes are `grounded`/`guidance`; guidance answers never
+  reach the verifier); planner high-risk questions also keep the verifier. Conflict detection
+  also runs for comparison questions, and the "policy" trigger is an AI policy with strict
+  verification (the policy has no conflict setting). The verifier sample is deterministic by
+  assistant message id. The disagreement signal compares numbers and dates keyed by the
+  preceding term and negated question terms; numbers written as words are not compared.
+  Trust metadata `pipeline_depth` records every decision, and the trust panel shows it; skips
+  reuse `rudix_chat_stage_skipped_total` with new reasons rather than a new metric. No token
+  figure is recorded until a measured run.
 
 ### R12-08 — Caches
 

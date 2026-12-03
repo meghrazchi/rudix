@@ -1595,6 +1595,14 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   The usage event of the run also gains `metadata.stage_costs` (per ledger stage:
   `prompt_tokens`, `completion_tokens`, `cost_usd`, `estimated`) and `metadata.plan_key`;
   cancelled runs add `cost_usd` to each `token_ledger` entry and record `plan_key`.
+- `trust_metadata.pipeline_depth` (1.2.0, R12-07; additive, default `null`): present when an
+  adaptive depth setting (`CHAT_ADAPTIVE_REWRITE_ENABLED`, `CHAT_ADAPTIVE_VERIFIER_ENABLED`,
+  `CHAT_ADAPTIVE_CONFLICT_ENABLED`) is on. `question_complexity` (`simple`, `moderate`,
+  `complex`), `complexity_signals`, and `decisions`: one `{"stage", "decision", "reason",
+  "max_sub_queries", "signals"}` entry per adaptive decision, `stage` one of
+  `query_rewriting`, `query_decomposition`, `grounded_verification`, `conflict_detection`,
+  `decision` one of `ran`, `skipped`, `capped` (docs/03, "Adaptive pipeline depth"). Names,
+  levels, reasons, and counts only.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
