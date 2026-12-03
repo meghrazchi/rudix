@@ -263,3 +263,22 @@ def test_default_registry_marks_only_navigation_tools_truncatable() -> None:
         assert flags[name] is True
     for name in ("answer_from_context", "summarize_document", "compare_documents"):
         assert flags[name] is False
+
+
+def test_bare_string_id_lists_are_reported_as_omitted_ids() -> None:
+    output = {"deferred_chunk_ids": [f"chunk-{i:03d}-" + "x" * 20 for i in range(40)]}
+    out = truncate_tool_output(output, 1500)
+    assert out is not None
+    block = out["truncation"]
+    assert block["omitted_ids"][0].startswith("chunk-")
+    assert block["omitted_items"] == 40 - len(out["deferred_chunk_ids"])
+
+
+def test_member_filtered_page_continuation_never_skips_rows() -> None:
+    # A member's page is filtered after fetching: 40 rows were fetched at offset 10, 30 are
+    # visible. The continuation may repeat rows but must never point past the cut.
+    visible = _page(30, offset=10)
+    output = {**visible, "next_offset": 50, "has_more": True}
+    out = build_tool_success_result(_spec(1024), _call(), output=output).output
+    assert out is not None
+    assert out["next_offset"] == 10 + len(out["items"]) <= 50

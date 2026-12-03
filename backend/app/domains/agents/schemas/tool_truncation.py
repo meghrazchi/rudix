@@ -58,6 +58,8 @@ def _cut_list(
     items: list[Any] = output[key]
     dropped = items[kept:]
     ids = ids_before + [i for i in map(_item_id, dropped) if i is not None]
+    if key.endswith("_ids"):  # bare ID lists (deferred/unavailable chunk IDs) stay fetchable
+        ids += [i for i in dropped if isinstance(i, str) and i]
     omitted = omitted_before + len(dropped)
     return {**output, key: items[:kept]}, omitted, ids
 

@@ -493,8 +493,12 @@ Compact results, truncation, and compaction (R13-03):
   page `next_offset` is rewritten to the continuation value and `has_more` is set to true.
   Grounded-answer tools (`answer_from_context`, `summarize_document`, `compare_documents`) are
   not truncatable: an answer is never cut away from its citations, so they keep
-  `budget_exceeded`. MCP resources keep the server-side budget; the `truncation` block is
-  not part of the compact MCP resource payload.
+  `budget_exceeded`. The `documents.list` and `documents.chunks` MCP resources share the
+  executor, so a cut page reaches them too: they pass on `next_offset` (and `has_more` for
+  chunks) and the `truncation` block so a client paging by offset does not skip dropped
+  items. For a member, whose list pages are filtered by policy after fetching, a cut page's
+  `next_offset` may repeat rows already seen but never skips one. Bare ID lists such as
+  `deferred_chunk_ids` report their dropped IDs in `omitted_ids`.
 - History compaction: before each model call, all but the newest
   `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) tool results are replaced by a deterministic
   summary (scalar fields, list counts, and every chunk, document, and citation ID; free text
