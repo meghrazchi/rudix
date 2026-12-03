@@ -17,9 +17,11 @@ A docproc job is keyed by document, version, stage, and engine: its ``request_id
 ``result_key`` option are derived from those four, so a retried stage or a redelivered task
 asks for the same result object instead of creating another one.
 
-Until R15-04 to R15-06 add the operations, the service answers ``501`` and every stage
-falls back (reason ``not_implemented``); a stage without a stored input object (chunking
-and cleaning read stage artifacts from PostgreSQL) falls back with reason ``unsupported``.
+OCR runs on docproc from R15-04 (``app/workers/ingestion/docproc_ocr.py`` reads the result
+object and the manifest fingerprint). Until R15-05 and R15-06 add the other operations the
+service answers ``501`` for them and those stages fall back (reason ``not_implemented``); a
+stage without a stored input object (chunking and cleaning read stage artifacts from
+PostgreSQL) falls back with reason ``unsupported``.
 """
 
 from __future__ import annotations
@@ -118,7 +120,8 @@ class RustCall[T]:
 
     ``convert`` turns a manifest into the stage result (``rust`` mode); ``fingerprint``
     reads a manifest's fingerprint without side effects (``shadow`` mode). Either is
-    ``None`` until the operation's package (R15-04 to R15-06) defines the manifest.
+    ``None`` until the operation's package defines the manifest (OCR: R15-04; PDF and the
+    text stages: R15-05, R15-06).
     """
 
     job: DocprocJob

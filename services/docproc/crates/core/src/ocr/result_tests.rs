@@ -127,3 +127,36 @@ fn wire_values_are_stable() {
     }
     assert_eq!(PageStatus::Failed.as_str(), "failed");
 }
+
+/// The contract fixtures the backend parses (`backend/tests/test_docproc_ocr_r15_04.py`).
+/// Regenerate with `DOCPROC_WRITE_FIXTURES=1 cargo test -p docproc-core` after a deliberate
+/// change of the result layout (and bump `RESULT_VERSION`).
+#[test]
+fn contract_fixtures_match() {
+    let document = OcrDocument::new(
+        vec![
+            OcrPage::completed(2, "\n Grüße aus dem Lager.\nZweite Zeile  \n", 91, 412),
+            OcrPage::failed(5, PageWarning::PageOutOfRange, 0),
+            OcrPage::completed(1, "", 0, 37),
+        ],
+        vec!["deu".into(), "eng".into()],
+        300,
+        455,
+        "a".repeat(64),
+        "0123456789abcdef".into(),
+    );
+    let bytes = document.to_bytes();
+    let key = "uploads/0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f/u/doc/docproc/base/ocr-rust.json";
+    let manifest = serde_json::to_string_pretty(&document.manifest(key, &bytes, false))
+        .unwrap_or_default();
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    if std::env::var_os("DOCPROC_WRITE_FIXTURES").is_some() {
+        let _ = std::fs::write(dir.join("ocr_result_v1.json"), &bytes);
+        let _ = std::fs::write(dir.join("ocr_manifest_v1.json"), format!("{manifest}\n"));
+    }
+    let stored = std::fs::read(dir.join("ocr_result_v1.json")).unwrap_or_default();
+    let stored_manifest =
+        std::fs::read_to_string(dir.join("ocr_manifest_v1.json")).unwrap_or_default();
+    assert_eq!(stored, bytes);
+    assert_eq!(stored_manifest, format!("{manifest}\n"));
+}

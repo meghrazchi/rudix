@@ -7,6 +7,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.docproc_ocr import convert_ocr_manifest, ocr_manifest_fingerprint
 from app.workers.ingestion.engines import (
     EngineStage,
     Fingerprint,
@@ -37,7 +38,7 @@ def ocr_fingerprint(result: Any) -> Fingerprint:
 
 
 def _rust_call(ctx: StageContext, document: Any, detection: Any, languages: str) -> Any:
-    """The ``/v1/ocr`` job; manifest conversion arrives with R15-04."""
+    """The ``/v1/ocr`` job; the manifest is read back through the result object (R15-04)."""
     job = build_job(
         ctx,
         document,
@@ -50,7 +51,24 @@ def _rust_call(ctx: StageContext, document: Any, detection: Any, languages: str)
             "page_timeout_ms": settings.ocr_page_timeout_seconds * 1000,
         },
     )
-    return None if job is None else RustCall[Any](job=job)
+    if job is None:
+        return None
+    result_key = str(job.options["result_key"])
+
+    async def convert(manifest: dict[str, Any]) -> Any:
+        return await convert_ocr_manifest(
+            manifest, bucket=document.storage_bucket, result_key=result_key
+        )
+
+    return RustCall[Any](job=job, convert=convert, fingerprint=ocr_manifest_fingerprint)
+
+
+def _page_confidence(page: Any) -> dict[str, Any]:
+    entry = {"page_number": page.page_number, "status": page.status, "confidence": page.confidence}
+    tesseract = getattr(page, "tesseract_confidence", None)
+    if tesseract is not None:
+        entry["tesseract_confidence"] = tesseract
+    return entry
 
 
 async def run_ocr_step(
@@ -119,12 +137,14 @@ async def run_ocr_step(
         "pages_failed": failed,
         "duration_ms": result.duration_ms,
         "avg_confidence": result.avg_confidence,
-        "page_confidences": [
-            {"page_number": p.page_number, "status": p.status, "confidence": p.confidence}
-            for p in result.pages
-        ],
+        "page_confidences": [_page_confidence(p) for p in result.pages],
         "warnings": warnings,
     }
+    # The docproc engine also reports Tesseract's own word confidence (R15-04); the
+    # character-density value above stays the one F299 classifies.
+    avg_tesseract = getattr(result, "avg_tesseract_confidence", None)
+    if avg_tesseract is not None:
+        snapshot["avg_tesseract_confidence"] = avg_tesseract
     await ctx.recorder.emit_stage(
         stage="ocr",
         stage_status=stage_status,

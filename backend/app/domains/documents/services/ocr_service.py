@@ -45,6 +45,8 @@ class OcrPageResult:
     status: Literal["completed", "failed", "skipped"]
     warning: str | None = None
     confidence: float | None = None
+    # Tesseract's own mean word confidence (0-1); only the docproc engine reports it (R15-04).
+    tesseract_confidence: float | None = None
 
 
 @dataclass
@@ -55,6 +57,7 @@ class OcrDocumentResult:
     languages: list[str]
     mode: str = ""
     avg_confidence: float | None = None
+    avg_tesseract_confidence: float | None = None
 
 
 def run_ocr(
