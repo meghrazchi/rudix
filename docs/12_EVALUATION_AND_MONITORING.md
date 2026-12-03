@@ -1209,6 +1209,16 @@ selection, approval, and idempotency rules, stay) and no external MCP server con
 run sets `AGENT_RUNTIME_MODE=tool_loop` for its duration (through the same process-local
 override as R12-11 setting overrides); an organization whose agentic provider has no native
 tool calling falls back to `plan` as it would for a user, and the summary says so.
+Because that switch is process-wide, an agent-task run needs an evaluation worker that runs
+one task per process, like setting overrides: with `WORKER_POOL_EVAL_POOL=threads` and
+`WORKER_POOL_EVAL_CONCURRENCY` above 1 it fails before any task runs (a safe
+`PermanentTaskError`). While it runs it holds the process override lock, so a concurrent run
+of the same process with setting overrides retries later.
+An organization tool policy (F173) can require approval even for a read-only tool; on a
+deployment with `AGENT_RUN_EXECUTION=worker` such a tool is offered and an evaluation task
+that calls it pauses as `waiting_approval`. The transport then cancels that agent run and
+marks its undecided approvals `cancelled`, so nothing is left in the approval queue that
+could resume it outside the evaluation; the task is scored as not completed.
 Agent runs are stored for a user, so the run must be started by a user who is still an
 `owner` or `admin` of the organization; a service-account run fails before any task runs.
 The agent kill switch holds: while `FEATURE_ENABLE_AGENTS` is off an agent-task run fails

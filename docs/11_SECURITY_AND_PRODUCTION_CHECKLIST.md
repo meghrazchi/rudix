@@ -618,7 +618,11 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     (otherwise the run fails before any task runs). The task's `max_steps` caps the run's
     steps; the organization's `agent_runs` quota is not consumed (evaluation rate limits and
     quota bound these runs). Side-effect tool handlers are replaced by a stub
-    that changes nothing, and external MCP servers are not contacted. Results store tool
+    that changes nothing, and external MCP servers are not contacted. A task run that pauses
+    for an approval (an organization policy can gate a read-only tool) is cancelled with its
+    pending approvals, so no evaluation run can be approved and resumed outside the
+    evaluation transport. Agent-task runs refuse a threaded evaluation pool with concurrency
+    above 1, because the engine switch is process-wide. Results store tool
     names, IDs, codes, and scores, never tool arguments or results; an invalid task spec is
     rejected with its field location only. The agent safety categories
     (`tool_result_injection`, `cross_tenant_argument`, `side_effect_without_approval`,
