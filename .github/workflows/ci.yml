@@ -201,6 +201,17 @@ jobs:
       - name: RustSec audit
         run: cargo audit --deny warnings
 
+      # The cargo-fuzz workspace (fuzz/, R15-07) has its own lockfile. It never reaches the
+      # image, but docproc-fuzz.yml builds and runs it on every pull request, so it gets the
+      # same advisory, ban, and source checks (licences are left to the service workspace).
+      - name: Fuzz workspace advisories, bans, sources
+        run: >-
+          cargo deny --manifest-path fuzz/Cargo.toml --locked check --config deny.toml
+          advisories bans sources
+
+      - name: RustSec audit (fuzz lockfile)
+        run: cargo audit --deny warnings --file fuzz/Cargo.lock
+
       - name: Release build
         run: cargo build --release --locked -p docproc-api
 

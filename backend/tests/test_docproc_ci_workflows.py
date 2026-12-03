@@ -38,6 +38,16 @@ def test_ci_job_formats_lints_tests_audits_and_builds() -> None:
         assert command in runs, command
 
 
+def test_ci_job_audits_the_fuzz_lockfile_r15_07() -> None:
+    runs = _runs(_workflow("ci.yml")["jobs"]["docproc"])
+    assert (
+        "cargo deny --manifest-path fuzz/Cargo.toml --locked check --config deny.toml"
+        " advisories bans sources"
+    ) in runs
+    assert "cargo audit --deny warnings --file fuzz/Cargo.lock" in runs
+    assert (_SERVICE / "fuzz" / "Cargo.lock").is_file()
+
+
 def test_image_scan_builds_and_gates_the_docproc_image() -> None:
     workflow = _workflow("image-scan.yml")
     changes = _runs(workflow["jobs"]["changes"])
