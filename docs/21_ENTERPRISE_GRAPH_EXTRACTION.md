@@ -442,6 +442,12 @@ counts and the exception class, never a link, anchor or text.
 
 Limits: documents extracted before this release have no stored links until re-extracted (text
 mentions work at once); title matching needs the cue words above (an uncued title is not found);
+a document is scanned when it is synced, against the documents that exist then, so a document
+uploaded later is not linked from earlier documents that mention it, a resolved match is not
+demoted when a second document with the same title arrives, and a renamed target keeps its old
+match, until the source is synced again or backfilled (follow-up: R14-10 backfill or periodic
+rescan); a wrong unique match cannot be rejected yet (review endpoints decide pending rows
+only); the admin review page is a follow-up (backend endpoints only so far).
 Not run against a live Neo4j yet (see the R14-11 pass).
 
 Deletion and version changes: see section 7 (R14-04).

@@ -1,6 +1,7 @@
 """Postgres side of the references found in text (R14-05).
 
-Every query names the organization. ``replace_for_source`` keeps what an admin decided,
+Queries name the organization, except ``for_source`` and ``chunk_texts``, which take a
+document id the caller loaded with an organization filter (and RLS applies). ``replace_for_source`` keeps what an admin decided,
 ``edge_rows`` returns what becomes a ``REFERENCES`` edge (both directions, both documents
 active), and the admin methods list candidates and record decisions.
 """

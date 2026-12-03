@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from test_graph_relation_builders_r14_03 import World
 
 from app.core.config import settings
+from app.domains.documents.extraction.reference_extractor import Mention
 from app.domains.graph.repositories.document_reference_repository import (
     DocumentReferenceRepository,
 )
+from app.domains.graph.services import reference_resolution as resolution
 from app.domains.graph.services.reference_utility import ReferenceUtilityResolver
 from app.domains.graph.services.relation_builders import ReferencesBuilder
 from app.models.connector import ExternalItem
@@ -343,3 +345,11 @@ async def test_review_listing_scopes_to_the_organization(world: World) -> None:
     assert (none, count) == ([], 0)
     assert await repository.get(world.session, world.orgs[1].id, mine[0].id) is None
     assert (await repository.get(world.session, world.orgs[0].id, mine[0].id)) is not None
+
+
+async def test_utility_pass_skips_the_call_without_two_named_candidates() -> None:
+    fake = _FakeUtility([])
+    match = resolution.Match(Mention("url", "https://x.example.com"), "url", "a", "h", ("x", "y"))
+    builder = ReferencesBuilder(utility_factory=lambda org: fake)
+    assert await builder._utility_choice(fake, resolution.TargetIndex([], [], {}), match) is None
+    assert fake.calls == []

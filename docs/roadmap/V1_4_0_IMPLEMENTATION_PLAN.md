@@ -319,6 +319,11 @@ Implementation notes (R14-05, done):
 - "Exact" edges: url, file name, exact title, identifier; a unique normalized-title match is an
   edge at 0.75 (property `match`), ambiguous ones are candidates at 0.4. R14-07 decides the
   default traversal threshold from `confidence` and `match`.
+- Known gap (follow-up R14-10 backfill or periodic rescan): a source is matched only when it
+  is synced, so documents uploaded later are not linked from earlier mentions, a new same-title
+  document does not demote a resolved match, and a renamed target keeps its match. Also
+  follow-ups: a frontend review page (reason: this package delivers the contract first) and
+  rejecting `resolved` rows.
 - Not covered: titles without a cue word; documents extracted before this release have no links.
 
 ### R14-06 — Similarity relations

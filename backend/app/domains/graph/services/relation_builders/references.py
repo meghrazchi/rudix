@@ -27,7 +27,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.logging import get_logger
 from app.domains.documents.extraction.reference_extractor import (
     Mention,
     find_mentions,
@@ -58,8 +57,6 @@ from app.models.document_reference import (
     ReferenceMatchKind,
     ReferenceStatus,
 )
-
-logger = get_logger("graph.relation_builders.references")
 
 UtilityFactory = Callable[[UUID], ReferenceUtilityResolver]
 
@@ -188,6 +185,8 @@ class ReferencesBuilder:
     ) -> str | None:
         names = {doc.id: doc.filename for doc in index.documents}
         ordered = [t for t in match.targets if t in names]
+        if len(ordered) < 2:
+            return None
         picked = await utility.pick(match.anchor, [names[t] for t in ordered])
         return None if picked is None else ordered[picked]
 

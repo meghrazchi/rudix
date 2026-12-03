@@ -50,6 +50,12 @@ def test_quoted_and_capitalized_titles_after_a_cue() -> None:
     ]
 
 
+def test_a_single_generic_word_prefix_is_not_tried() -> None:
+    found = find_mentions("see Section 4.2 of the Employee Handbook", [])
+    assert "Section" not in list(found[0].phrases())
+    assert list(Mention("name", "Handbook").phrases()) == ["Handbook"]
+
+
 def test_lowercase_after_a_cue_is_not_a_title() -> None:
     assert find_mentions("see below for details, per the rules", []) == []
 

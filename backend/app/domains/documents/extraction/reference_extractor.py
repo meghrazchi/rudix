@@ -37,6 +37,13 @@ _ID_QUERY_KEYS = frozenset(
 )
 _TRAILING = ".,;:!?)]}>\"'"
 
+_GENERIC_WORDS = frozenset(
+    {
+        "section", "sections", "chapter", "article", "clause", "appendix", "annex", "page",
+        "table", "figure", "paragraph", "part", "item", "schedule", "exhibit", "attachment",
+        "document", "policy", "the", "this", "that", "our", "your", "all", "any",
+    }
+)  # fmt: skip
 _URL = re.compile(r"https?://[^\s<>\"'\\^`{|}]+", re.IGNORECASE)
 _FILENAME = re.compile(r"(?<![\w/@])[\w][\w\-.()]*\.(?:pdf|docx|txt)\b", re.IGNORECASE)
 _CUE = (
@@ -74,6 +81,9 @@ class Mention:
         words = self.value.split()
         seen: set[str] = set()
         for count in range(len(words), 0, -1):
+            # A bare structural word ("Section", "Appendix") is not a document title.
+            if count == 1 and len(words) > 1 and words[0].casefold() in _GENERIC_WORDS:
+                break
             phrase = " ".join(words[:count]).rstrip(_TRAILING).strip()
             if len(phrase) >= 3 and phrase not in seen:
                 seen.add(phrase)

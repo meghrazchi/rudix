@@ -5,7 +5,7 @@ One row per (source document, target document, mention). ``status`` says what th
 - ``resolved``: one document matched exactly; it becomes a ``REFERENCES`` edge;
 - ``pending``: the mention matched several documents (or only loosely); a candidate with low
   confidence that the graph does not traverse until an admin approves it;
-- ``approved``: an admin (or the optional utility pass) confirmed it; it becomes an edge;
+- ``approved``: an admin confirmed it (the optional utility pass writes ``resolved`` with kind ``utility``); it becomes an edge;
 - ``rejected``: an admin refused it; later scans keep it out.
 
 ``mention_hash`` is a SHA-256 of the normalized mention, so a mention is identified without
