@@ -63,7 +63,7 @@ def test_all_features_renders_api_and_worker_monitors_with_the_token_secret() ->
     objects = render_chart([CI_VALUES])
     assert_common_invariants(objects)
     monitors = _monitors(objects)
-    assert set(monitors) == {"rudix-api-metrics", "rudix-worker-metrics"}
+    assert set(monitors) == {"rudix-api-metrics", "rudix-worker-metrics", "rudix-docproc-metrics"}
     api, workers = monitors["rudix-api-metrics"], monitors["rudix-worker-metrics"]
     for monitor in (api, workers):
         assert monitor["apiVersion"] == "monitoring.coreos.com/v1"
@@ -166,3 +166,30 @@ def test_service_monitor_renders_only_with_metrics_enabled(tmp_path: Path) -> No
         },
     )
     assert _monitors(render_chart([CI_VALUES, override])) == {}
+
+
+def test_docproc_monitor_scrapes_the_metrics_port_without_the_token() -> None:
+    objects = render_chart([CI_VALUES])
+    monitor = _monitors(objects)["rudix-docproc-metrics"]
+    assert monitor["spec"]["selector"]["matchLabels"]["app.kubernetes.io/component"] == "docproc"
+    assert monitor["spec"]["namespaceSelector"] == {"matchNames": [NAMESPACE]}
+    assert monitor["metadata"]["labels"]["release"] == "kube-prometheus-stack"
+    [endpoint] = monitor["spec"]["endpoints"]
+    assert (endpoint["port"], endpoint["path"]) == ("metrics", "/metrics")
+    assert endpoint["relabelings"][0]["replacement"] == "rudix-docproc"
+    # The service's own metrics port serves no application data and takes no bearer token.
+    assert "bearerTokenSecret" not in endpoint
+    services = {o["metadata"]["name"]: o for o in objects if o["kind"] == "Service"}
+    ports = {p["name"]: p["port"] for p in services["rudix-docproc"]["spec"]["ports"]}
+    assert ports["metrics"] == 9091
+
+
+def test_no_docproc_monitor_when_docproc_or_metrics_is_off(tmp_path: Path) -> None:
+    off = _values(tmp_path, {"docproc": {"enabled": False}}, "docproc-off.yaml")
+    assert "rudix-docproc-metrics" not in _monitors(render_chart([CI_VALUES, off]))
+    no_metrics = _values(
+        tmp_path,
+        {"metrics": {"enabled": False}, "autoscaling": {"enabled": False}},
+        "metrics-off.yaml",
+    )
+    assert _monitors(render_chart([CI_VALUES, no_metrics])) == {}

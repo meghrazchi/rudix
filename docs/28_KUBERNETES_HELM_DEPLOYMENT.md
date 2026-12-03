@@ -629,8 +629,15 @@ replica until the autoscaler applies its minimum (seconds); do it outside peak t
   age; plan section 3); `minReplicaCount` 1 (a pool is never scaled to zero unless set). The
   frontend scales on CPU and memory. HPA behavior: scale up at most 100% per minute, scale down
   one pod per minute after a 300 s stabilization window.
+- docproc (1.5.0, R15-08), with `docproc.enabled`: a ScaledObject `rudix-docproc`
+  (`autoscaling.docproc`) between 2 and 6 replicas on jobs waiting for a slot per replica
+  (`sum(rudix_docproc_jobs_queued{...})`, target 2) and CPU utilization (70%); the Deployment
+  omits `replicas` while it is on. The series needs the docproc ServiceMonitor
+  (`<release>-docproc-metrics`, port `metrics`, job `rudix-docproc`, no bearer token), rendered with
+  `metrics.serviceMonitor.enabled`; without a scrape the queue trigger reads 0 and only CPU scales.
+  Sizing and gates: [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
 - `mode: hpa`: `autoscaling/v2` HorizontalPodAutoscalers on CPU and memory for the api and the
-  frontend; worker pools keep fixed replicas.
+  frontend; worker pools and docproc keep fixed replicas.
 - Queries add `namespace="<release namespace>"`; set `autoscaling.prometheus.labelMatchers`
   when your scrape config labels the series differently. The queue metrics come from the
   default pool's sampler (`WORKER_SAMPLE_QUEUE_DEPTH`), so scrape the worker metrics port.

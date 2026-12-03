@@ -365,6 +365,17 @@ Security review (R15-07) signals on the service side:
   `cargo +nightly fuzz run <target> <artifact>`, and handle it as a security report
   (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model").
 
+### Rolling the engines out (1.5.0, R15-08)
+
+Order OCR, PDF, chunking, cleaning; each stage `python` -> `shadow` soak -> `rust` soak on
+staging, then on each production environment, and a stage takes `rust` only after the earlier
+ones. Gates (parity, fallback rate, no rise in failed stage runs) come from
+`python scripts/docproc_rollout_gate.py` (from `backend/`), which reports and never switches.
+Setting a stage back to `python` and restarting the `ingest` pool is the rollback.
+`WORKER_POOL_INGEST_CONCURRENCY` keeps its default; raise it in steps only while
+`rudix_docproc_jobs_queued` stays near zero and the database connection budget holds.
+Procedure, thresholds, and the open decisions: [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
+
 ## Failure Modes and Recovery
 
 | Symptom | Cause | Recovery |

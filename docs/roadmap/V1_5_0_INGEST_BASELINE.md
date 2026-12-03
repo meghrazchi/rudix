@@ -83,3 +83,124 @@ Event-loop lag while OCR runs (heartbeat tick 10 ms; the longest gap between tic
 | In a worker thread (R15-01) | 0.203 |
 
 <!-- ingest-benchmark:before:end -->
+
+<!-- ingest-benchmark:after:begin -->
+### Measurements: after
+
+- Date (UTC): 2026-12-03 23:17
+- Machine: Apple M4, 10 logical cores, Darwin
+- Python: 3.13.5
+- PyMuPDF: 1.28.2
+- tiktoken: 0.14.0
+- Corpus manifest: sha256 40fb22fc979a
+
+Medians of the repeats, each stage in a fresh process over the whole corpus. Peak memory is the rise of the process high-water mark during the stage (resident set, native allocations included). Share is of the summed wall time of the rows.
+
+| Stage | Plan row | Unit | Units | Wall (s) | CPU (s) | Units/s | Peak RSS added (MB) | Share |
+|---|---|---|---|---|---|---|---|---|
+| OCR (Tesseract through PyMuPDF, 300 dpi) | 1 | page | 19 | 4.6252 | 4.4170 | 4.1 | 378.0 | 79.4% |
+| PDF text, layout, tables (structured engine) | 2 | page | 216 | 1.0813 | 1.0774 | 199.8 | 7.2 | 18.6% |
+| PDF plain text (legacy engine) | 2 | page | 216 | 0.0854 | 0.0854 | 2528.2 | 3.6 | 1.5% |
+| Chunking and tokenization (token_recursive) | 3 | page | 254 | 0.0066 | 0.0065 | 38645.1 | 35.0 | 0.1% |
+| DOCX and TXT extraction | 4 | section | 19 | 0.0058 | 0.0058 | 3252.8 | 29.8 | 0.1% |
+| Normalization | 5 | page | 254 | 0.0172 | 0.0172 | 14799.2 | 0.4 | 0.3% |
+| DLP scan | 6 | page | 254 | 0.0065 | 0.0065 | 39258.9 | 0.0 | 0.1% |
+| Language detection | 7 | page | 254 | 0.0001 | 0.0001 | 2110073.5 | 0.0 | 0.0% |
+| Hashing (files and chunks, SHA-256) | 8 | page | 254 | 0.0005 | 0.0005 | 534034.1 | 0.1 | 0.0% |
+
+Ranking by wall time:
+
+1. OCR (Tesseract through PyMuPDF, 300 dpi): 4.625 s (79.4%)
+2. PDF text, layout, tables (structured engine): 1.081 s (18.6%)
+3. PDF plain text (legacy engine): 0.085 s (1.5%)
+4. Normalization: 0.017 s (0.3%)
+5. Chunking and tokenization (token_recursive): 0.007 s (0.1%)
+6. DLP scan: 0.006 s (0.1%)
+7. DOCX and TXT extraction: 0.006 s (0.1%)
+8. Hashing (files and chunks, SHA-256): 0.000 s (0.0%)
+9. Language detection: 0.000 s (0.0%)
+
+Event-loop lag while OCR runs (heartbeat tick 10 ms; the longest gap between ticks):
+
+| OCR runs | Longest heartbeat gap (s) |
+|---|---|
+| On the event loop (before R15-01) | 0.747 |
+| In a worker thread (R15-01) | 0.189 |
+
+<!-- ingest-benchmark:after:end -->
+
+## After-state (R15-08)
+
+Written by hand from the measurements below; the generated blocks above are replaced by
+`ingest_stage_benchmark.py`, this section is not. Same machine (Apple M4, 10 logical cores,
+macOS), same corpus (manifest `40fb22fc979a`), measured on 2026-12-03 and 2026-12-04, one stage
+at a time and never next to another test or build run.
+
+**What was and was not measured.** `ingest_stage_benchmark.py` times the Python stages, so its
+`after` block above is a control run of the same code: it shows the run-to-run noise on this
+machine (OCR 4.87 s before, 4.63 s after; structured PDF 1.12 s and 1.08 s), not a gain. The
+Rust side was measured with the service's own parity programs, which time the Rust code
+without PDFium (it is not installed on this machine) and without the HTTP and object-storage
+hops:
+
+- OCR: `ocr_parity` recognizes the pages PyMuPDF rendered (the same pixels Python recognizes);
+- PDF: `extract_parity` runs the page analysis on geometry exported from PyMuPDF;
+- text: `text_bench` against `docproc_text_parity.py bench`, the same 24 corpus cases.
+
+Reproduce each with the commands in [V1_5_0_OCR_PARITY.md](./V1_5_0_OCR_PARITY.md),
+[V1_5_0_PDF_PARITY.md](./V1_5_0_PDF_PARITY.md), and [V1_5_0_TEXT_PARITY.md](./V1_5_0_TEXT_PARITY.md).
+
+### OCR throughput (19 pages in 6 documents; the 12-page scan alone)
+
+| Run | Corpus pages/s | 12-page scan pages/s |
+|---|---|---|
+| Python path, before (R15-01, one page at a time, rendering included) | 3.9 | not measured |
+| Python path, control re-run | 4.1 | not measured |
+| Rust recognition, 1 thread | 3.8 | 4.0 |
+| Rust recognition, 2 threads | 5.9 | 7.6 |
+| Rust recognition, 4 threads | 8.1 | 13.9 |
+| Rust recognition, 8 threads | 9.0 | 18.6 |
+
+- Parity in the same run: 18 of 19 pages identical to the goldens, worst normalized CER 0.002
+  (spa), no `OcrQualityStatus` change.
+- Against the plan's target "OCR throughput scales with cores, at least 3x on 4 cores": the
+  12-page scan reaches 3.5x of its own one-thread rate (13.9 against 4.0 pages/s) and 3.6x of
+  the Python rate; the whole corpus reaches 2.0x of the Python control (8.1 against 4.1
+  pages/s) because four of its six documents have one page and parallelism is per document.
+  Several workers sending at once share the pool, which this single-sender run does not show.
+  Excluded: PDFium rasterization time, HTTP, and storage.
+
+### PDF extraction
+
+| Work | Python (ms, 216 pages, structured engine, includes opening and reading the PDF) | Rust (ms, 237 pages, analysis only) |
+|---|---|---|
+| Corpus | 1,081 | 2.2 (1 thread), 1.2 (2), 1.2 (4), 0.9 (8) |
+
+These rows are not the same work: the Rust figure leaves out reading the PDF (PDFium, one
+thread per job), which is where the service spends its time and which could not be measured
+here. The plan's target "PDF extraction at least 2x" is therefore unmeasured end to end; do
+not read 1,081 ms against 2.2 ms as a speed-up. The parity in the same run: 15 of 15 page
+counts, 873 of 873 blocks and 237 of 237 pages equal, tables identical (cell agreement 44 of
+44), identical chunks and citation page numbers downstream.
+
+### Normalization, language, DLP, and chunking (24 cases, 37,983 characters, 193 chunks)
+
+| Work | Python (ms) | Rust (ms) |
+|---|---|---|
+| Normalize, language, DLP | 7.23 | 0.95 |
+| Six strategies at 700 / 120 tokens | 12.48 | 5.90 |
+
+Median of 10 runs after a warm-up, one invocation each (the table in
+[V1_5_0_TEXT_PARITY.md](./V1_5_0_TEXT_PARITY.md) has three). The absolute gain is a few
+milliseconds per document, which the baseline already ranked under 1% of the CPU-bound time;
+the HTTP call and the staged input write cost the same order, so the small-document value of
+these two stages is decided by the staging soak ([V1_5_0_ROLLOUT.md](./V1_5_0_ROLLOUT.md)).
+
+### Not measured, procedures
+
+- Peak memory of the service under the parity corpus, event-loop lag with OCR on the service,
+  and end-to-end document latency need the service with PDFium: run the corpus through
+  `rust` on staging and read `rudix_ingest_stage_seconds` and the `docproc` pipeline events.
+- Whether embeddings dominate document latency (see the findings above) needs staging traffic.
+- The Linux (Debian Tesseract) throughput tables repeat in the image, as the parity documents
+  describe.

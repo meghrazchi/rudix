@@ -720,6 +720,13 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   traineddata that the image ships; `DOCPROC_OCR_THREADS` (default: the container's CPUs)
   sizes the page pool. PDF extraction (R15-05) uses the same PDFium binding;
   `DOCPROC_EXTRACT_THREADS` (default: the container's CPUs) sizes its page-analysis pool.
+  R15-08: the release workflow deploys the signed docproc digest (`RUDIX_DOCPROC_IMAGE`,
+  written by Terraform next to the api and worker images), and `check_deploy_env.sh` also
+  requires that image to be pinned (a tag other than `latest`, or a digest; from the env file
+  or the workflow's environment) when the profile is on. `rollback.sh` restores the tag's
+  docproc image when the release has one; roll every engine back to `python` before rolling
+  back to a release without it. The engine rollout order and gates are in
+  [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
   Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
   [`services/docproc/README.md`](../services/docproc/README.md).

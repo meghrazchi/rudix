@@ -360,6 +360,29 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   `deploy/scripts/check_deploy_env.sh` must require a pinned `RUDIX_DOCPROC_IMAGE` (the
   staging and production compose files fall back to `registry.invalid/rudix/docproc:unset`,
   so a missing value only shows up as a pull failure).
+- Status: implemented as far as it can be without staging, Docker, or PDFium (procedure,
+  gates, and results in [V1_5_0_ROLLOUT.md](./V1_5_0_ROLLOUT.md) and the after-state in
+  [V1_5_0_INGEST_BASELINE.md](./V1_5_0_INGEST_BASELINE.md)).
+  - Gates: `app/workers/ingestion/docproc_rollout.py` (pure decisions) and
+    `backend/scripts/docproc_rollout_gate.py` (reads Prometheus; reports, never switches).
+    The new `rudix_docproc_rust_total{stage}` counter is the denominator of the rust fallback
+    rate. Mismatch limits per stage are starting values for the owner to review.
+  - Deploy: the release workflow deploys, verifies, and promotes the docproc digest like
+    api and worker (Terraform `docproc_image`), `check_deploy_env.sh` requires a pinned
+    `RUDIX_DOCPROC_IMAGE` when the `docproc` profile is on (the follow-up from R15-02), and
+    `rollback.sh` restores the tag's docproc image.
+  - Autoscaling: a `rudix-docproc` ScaledObject (queued jobs per replica and CPU) and a
+    docproc ServiceMonitor in the chart. The `ingest` pool concurrency default stays 2; no
+    higher value was measured, the sizing method is in the rollout document.
+  - After-state, local: OCR recognition 13.9 pages/s on four threads against 4.0 on one
+    (3.5x) for a 12-page scan, 2.0x on the whole corpus; text work 7.2 and 12.5 ms in Python
+    against 1.0 and 5.9 ms in Rust. The PDF figure is analysis only (PDFium is not
+    installed), so the 2x target for extraction is unmeasured end to end.
+  - Not done, as procedures: the staging shadow and rust soaks, the production switches, the
+    production-side before/after, and the PDFium-dependent measurements.
+- Deviations: `ingest_stage_benchmark.py` only times the Python stages, so its `after` block
+  is a control run (noise) and the Rust numbers come from the parity programs. The
+  `ocr_parity` example was broken by the R15-07 header check and is fixed.
 
 ### R15-09 — Documentation
 

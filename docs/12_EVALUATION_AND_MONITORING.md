@@ -1819,9 +1819,16 @@ the last result; alert on `0` for several intervals. Enabling probes is an opera
 
 ### docproc engine switch (1.5.0, R15-03)
 
+Rollout gates (R15-08): `backend/scripts/docproc_rollout_gate.py` reads these counters and
+`rudix_ingest_stage_seconds_count{outcome}` from Prometheus over a soak window and the window
+before it, and reports order, sample size, parity, fallback rate, and failure rise per stage
+([roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md)). `rudix_docproc_jobs_queued` of the
+service drives its KEDA scaling.
+
 | Metric | Labels | Meaning |
 |---|---|---|
 | `rudix_docproc_fallback_total` | `stage`, `reason` | A stage on the `rust` engine ran the Python path instead |
+| `rudix_docproc_rust_total` | `stage` | A stage on the `rust` engine served by the docproc result (R15-08; the denominator of the fallback rate) |
 | `rudix_docproc_shadow_total` | `stage`, `outcome` | Shadow comparisons: `match`, `mismatch`, or the reason the docproc call failed |
 | `rudix_docproc_shadow_diff_fields_total` | `stage`, `field` | Fingerprint fields (counts or hashes) that differed |
 | `rudix_docproc_permanent_total` | `stage`, `reason` | A stage on the `rust` engine that docproc ended with a permanent error instead of a fallback (`pdf`: `pdf_encrypted`) |

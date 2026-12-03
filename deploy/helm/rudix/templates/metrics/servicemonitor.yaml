@@ -3,7 +3,10 @@ Prometheus Operator ServiceMonitors (R08-09, B2; off by default). The api Servic
 serves /metrics and every worker pool Service port `metrics` (contract 5.2.2). With
 metrics.requireAuth the operator reads the bearer token from secrets.existingSecret key
 metrics.tokenSecretKey. Needs the monitoring.coreos.com CRDs (kube-prometheus-stack); load
-the rule files as described in docs/28 "Metrics and alerting".
+the rule files as described in docs/28 "Metrics and alerting". R15-08: with docproc.enabled the
+Service port `metrics` of docproc is scraped too (no bearer token: the port serves only
+/metrics and the NetworkPolicy opens it to the monitoring namespace), which the docproc
+ScaledObject and the rollout gates read.
 */ -}}
 {{- include "rudix.b2.validate" . -}}
 {{- $sm := .Values.metrics.serviceMonitor | default dict -}}
@@ -58,5 +61,34 @@ spec:
           {{- toYaml $workers | nindent 10 }}
   endpoints:
     {{- include "rudix.b2.endpoint" (dict "root" . "port" "metrics" "job" "rudix-worker") | nindent 4 }}
+{{- end }}
+{{- if .Values.docproc.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ printf "%s-docproc-metrics" (include "rudix.fullname" .) | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "rudix.b2.labels" . | nindent 4 }}
+    {{- with $sm.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      {{- include "rudix.selectorLabels" (dict "root" . "component" "docproc") | nindent 6 }}
+  endpoints:
+    - port: metrics
+      path: /metrics
+      scheme: http
+      interval: {{ $sm.interval | default "30s" }}
+      scrapeTimeout: {{ $sm.scrapeTimeout | default "10s" }}
+      relabelings:
+        - action: replace
+          targetLabel: job
+          replacement: rudix-docproc
 {{- end }}
 {{- end }}

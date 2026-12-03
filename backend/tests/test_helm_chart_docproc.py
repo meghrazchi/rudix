@@ -66,6 +66,7 @@ def test_all_features_renders_every_docproc_object() -> None:
         "PodDisruptionBudget/rudix-docproc",
         "ScaledObject/rudix-docproc",
         "Service/rudix-docproc",
+        "ServiceMonitor/rudix-docproc-metrics",
     ]
 
 
