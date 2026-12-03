@@ -27,6 +27,11 @@ from app.application.chat.pipeline.stages._retrieval_cache import (
     lookup_retrieval,
     store_retrieval,
 )
+from app.application.chat.pipeline.stages._retrieval_quality import (
+    collapse_duplicate_chunks,
+    hybrid_weights,
+    narrow_by_query_filters,
+)
 from app.application.chat.pipeline.stages.policies import record_stage_degradation, stage_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -146,8 +151,14 @@ class RetrieveStage:
         route_result = ctx.config.route_result
         route_wants_vector_only = route_result is not None and route_result.method == "vector"
         effective_hybrid = gate_for(ctx).flag("hybrid_retrieval") and not route_wants_vector_only
+        # R12-10: question filters narrow the authorised ids (a subset, never a widening).
+        narrowed_ids = await narrow_by_query_filters(ctx, db_session)
+        search_ids = narrowed_ids if narrowed_ids is not None else document_ids
+        vector_weight, exact_match_boost = hybrid_weights(ctx)
         # R12-08: the same access, scope, queries, and index reuse a recent retrieval.
-        cache_slot = await lookup_retrieval(ctx, db_session, hybrid=effective_hybrid)
+        cache_slot = await lookup_retrieval(
+            ctx, db_session, hybrid=effective_hybrid, narrowed_ids=narrowed_ids
+        )
         if ctx.cache.retrieval_hit:
             return
         budget = ParallelRetrievalBudget(
@@ -168,7 +179,7 @@ class RetrieveStage:
         parallel_result = await deps.parallel_retrieval_optimizer.execute(
             session=db_session,
             organization_id=req.organization_id,
-            document_ids=document_ids,
+            document_ids=search_ids,
             queries=ret.retrieval_queries,
             query_retrieval_service=deps.query_retrieval_service,
             keyword_retrieval_service=deps.keyword_retrieval_service,
@@ -177,7 +188,7 @@ class RetrieveStage:
             keyword_enabled=effective_hybrid,
             qdrant_client=_get_qdrant_client(),
             top_k=ret.retrieval_top_k,
-            exact_match_boost=settings.hybrid_retrieval_exact_match_boost,
+            exact_match_boost=exact_match_boost,
             budget=budget,
             index_versions=settings.active_index_versions,
             embed_query=build_query_embedder(ctx),
@@ -201,9 +212,9 @@ class RetrieveStage:
                     vector_candidates=record.vector_candidates,
                     keyword_candidates=record.keyword_candidates.candidates,
                     exact_match_tokens=record.keyword_candidates.exact_match_tokens,
-                    vector_weight=settings.hybrid_retrieval_vector_weight,
+                    vector_weight=vector_weight,
                     rrf_k=settings.hybrid_retrieval_rrf_k,
-                    exact_match_boost=settings.hybrid_retrieval_exact_match_boost,
+                    exact_match_boost=exact_match_boost,
                 )
                 batch_chunks = [_hybrid_to_retrieved_chunk(c) for c in hybrid_result.candidates]
                 if record.query == primary_query:
@@ -254,6 +265,7 @@ class RetrieveStage:
                 user_roles=req.user_roles,
                 chunks=retrieved,
             )
+        retrieved = await collapse_duplicate_chunks(ctx, db_session, retrieved)
         ret.retrieved_chunks = _with_original_ranks(retrieved)
         if cache_slot is not None:
             await store_retrieval(ctx, cache_slot)

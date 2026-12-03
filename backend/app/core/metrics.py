@@ -197,6 +197,14 @@ CHAT_ANSWER_REPAIRS_TOTAL = Counter(
 )
 
 # Chat result caches (R12-08): rewrite, retrieval, answer, semantic_answer lookups and stores.
+# Retrieval quality defaults (R12-10): query-time filters and near-duplicate collapse.
+CHAT_RETRIEVAL_QUALITY_TOTAL = Counter(
+    "rudix_chat_retrieval_quality_total",
+    "Query filter and near-duplicate collapse outcomes by feature and result",
+    ["feature", "result"],
+    registry=registry,
+)
+
 CHAT_RESULT_CACHE_TOTAL = Counter(
     "rudix_chat_result_cache_total",
     "Chat result cache lookups and stores by cache and result",
@@ -634,6 +642,16 @@ def record_chat_result_cache(cache: str, result: str) -> None:
         CHAT_RESULT_CACHE_TOTAL.labels(cache=cache, result=result).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_result_cache_failed: %s", exc)
+
+
+def record_chat_retrieval_quality(feature: str, result: str, count: int = 1) -> None:
+    """R12-10: query filters (applied, skipped) and near-duplicate collapse (collapsed)."""
+    if not is_metrics_enabled() or count <= 0:
+        return
+    try:
+        CHAT_RETRIEVAL_QUALITY_TOTAL.labels(feature=feature, result=result).inc(count)
+    except Exception as exc:
+        logger.debug("metrics.record_chat_retrieval_quality_failed: %s", exc)
 
 
 def record_chat_context_injection_flagged(action: str, count: int) -> None:

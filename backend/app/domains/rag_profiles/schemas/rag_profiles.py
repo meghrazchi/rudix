@@ -23,6 +23,8 @@ class RagProfileConfig(BaseModel):
     rerank_max_candidate_chars: int | None = Field(default=None, ge=128, le=20_000)
     rerank_fallback_behavior: Literal["original", "disabled"] = Field(default="original")
     confidence_threshold: float = Field(default=0.0, ge=0.0, le=1.0)
+    # R12-10: calibrated not-found threshold; None keeps CONFIDENCE_NOT_FOUND_THRESHOLD.
+    not_found_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     citation_strictness: Literal["strict", "moderate", "lenient"] = Field(default="moderate")
     model_provider: str | None = Field(default=None, max_length=64)
     model_name: str | None = Field(default=None, max_length=255)

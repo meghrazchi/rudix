@@ -20570,6 +20570,8 @@ export interface components {
              * @default 0
              */
             confidence_threshold: number;
+            /** Not Found Threshold */
+            not_found_threshold?: number | null;
             /**
              * Citation Strictness
              * @default moderate

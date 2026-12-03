@@ -63889,6 +63889,19 @@
             "title": "Confidence Threshold",
             "default": 0.0
           },
+          "not_found_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Found Threshold"
+          },
           "citation_strictness": {
             "type": "string",
             "enum": ["strict", "moderate", "lenient"],

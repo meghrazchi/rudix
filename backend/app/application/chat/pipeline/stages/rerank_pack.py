@@ -19,6 +19,7 @@ from app.application.chat.pipeline.stages._packing import (
     apply_context_packing,
     apply_parent_context_expansion,
 )
+from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
 from app.application.chat.pipeline.stages.policies import run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -143,10 +144,9 @@ class RerankPackStage:
             if ret.context_pack_result is not None
             else 1
         )
-        ctx.generation.not_found = (
-            len(ret.selected_chunks) < min_chunks_for_answer
-            or ver.confidence_score < settings.confidence_not_found_threshold
-        )
+        ctx.generation.not_found = len(
+            ret.selected_chunks
+        ) < min_chunks_for_answer or ver.confidence_score < not_found_threshold(ctx)
         if ctx.generation.not_found:
             result = confidence.score(
                 chunks=ver.confidence_signals,

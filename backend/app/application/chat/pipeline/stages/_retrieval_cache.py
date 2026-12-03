@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Final
+from uuid import UUID
 
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +31,7 @@ from app.application.chat.pipeline.cache_keys import (
     record_cache_failure,
     retrieval_key,
     settings_digest,
+    sha256,
 )
 from app.application.chat.pipeline.context import ChatContext
 from app.core.cache import OrgScope, cache_available
@@ -64,6 +66,7 @@ async def lookup_retrieval(
     db_session: AsyncSession,
     *,
     hybrid: bool,
+    narrowed_ids: list[UUID] | None = None,
 ) -> RetrievalCacheSlot | None:
     """Apply a cached retrieval and return ``None``, or return the slot to store into.
 
@@ -74,7 +77,7 @@ async def lookup_retrieval(
     if not settings.chat_retrieval_cache_enabled or ret.graph_enabled or not cache_available():
         return None
     try:
-        return await _lookup(ctx, db_session, hybrid=hybrid)
+        return await _lookup(ctx, db_session, hybrid=hybrid, narrowed_ids=narrowed_ids)
     except Exception as exc:
         # A cache failure is a miss: retrieval runs as usual and nothing is stored.
         ctx.cache.retrieval_hit = False
@@ -83,7 +86,11 @@ async def lookup_retrieval(
 
 
 async def _lookup(
-    ctx: ChatContext, db_session: AsyncSession, *, hybrid: bool
+    ctx: ChatContext,
+    db_session: AsyncSession,
+    *,
+    hybrid: bool,
+    narrowed_ids: list[UUID] | None,
 ) -> RetrievalCacheSlot | None:
     ret = ctx.retrieval
     fingerprint = await ensure_fingerprint(ctx, db_session)
@@ -101,6 +108,10 @@ async def _lookup(
             "hybrid": hybrid,
             "route": route.method if route is not None else None,
             "language": ctx.config.detected_language,
+            # R12-10: the documents the question filters kept (None: the whole scope).
+            "narrowed": sha256(",".join(sorted(map(str, narrowed_ids))))
+            if narrowed_ids is not None
+            else None,
         },
     )
     scope = OrgScope(ctx.request.organization_id)
