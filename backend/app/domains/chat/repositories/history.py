@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -27,11 +28,14 @@ class MessageText:
 
 @dataclass(frozen=True)
 class SummarySource:
-    """What the summary task reads: the owner, the stored summary, and every message."""
+    """What the summary task reads: the owner, the stored summary, and only the messages
+    between the stored coverage and the recent window (``messages[covered_count:end_count]``
+    of the session, oldest first)."""
 
     user_id: UUID
     summary: str | None
     covered_count: int
+    end_count: int
     messages: tuple[MessageText, ...]
 
 
@@ -103,9 +107,11 @@ class ChatHistoryRepository:
         *,
         chat_session_id: UUID,
         organization_id: UUID,
+        recent_messages: int,
     ) -> SummarySource | None:
-        """The session's summary state and messages, oldest first; ``None`` when the session
-        does not exist in ``organization_id``."""
+        """The session's summary state and the messages not yet summarized, leaving out the
+        last ``recent_messages``; ``None`` when the session does not exist in
+        ``organization_id``. Only that slice is read, never the whole conversation."""
         chat_session = (
             await session.execute(
                 select(ChatSession).where(
@@ -116,18 +122,26 @@ class ChatHistoryRepository:
         ).scalar_one_or_none()
         if chat_session is None:
             return None
-        messages = (
-            await session.execute(
-                select(ChatMessage.role, ChatMessage.content)
-                .where(ChatMessage.chat_session_id == chat_session_id)
-                .order_by(*(column.asc() for column in message_sort_columns()))
-            )
-        ).all()
+        covered = chat_session.history_summary_message_count or 0
+        total = await self.count_messages(session, chat_session_id=chat_session_id)
+        end = max(0, total - recent_messages)
+        rows: Sequence[Any] = ()
+        if end > covered:
+            rows = (
+                await session.execute(
+                    select(ChatMessage.role, ChatMessage.content)
+                    .where(ChatMessage.chat_session_id == chat_session_id)
+                    .order_by(*(column.asc() for column in message_sort_columns()))
+                    .offset(covered)
+                    .limit(end - covered)
+                )
+            ).all()
         return SummarySource(
             user_id=chat_session.user_id,
             summary=chat_session.history_summary,
-            covered_count=chat_session.history_summary_message_count or 0,
-            messages=tuple(MessageText(m.role, m.content) for m in messages),
+            covered_count=covered,
+            end_count=end,
+            messages=tuple(MessageText(m.role, m.content) for m in rows),
         )
 
     async def store_summary(

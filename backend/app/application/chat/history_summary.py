@@ -2,8 +2,8 @@
 
 Run by the ``chat.history.summarize`` task inside the task's tenant binding. Steps:
 
-1. Read the session (in the task's organization only) and its messages; the turns between
-   the stored coverage and the recent window are new. Nothing new: ``up_to_date``.
+1. Read the session (in the task's organization only) and only the messages between the
+   stored coverage and the recent window; those turns are new. Nothing new: ``up_to_date``.
 2. Resolve the ``summary`` stage profile (the helper model, else the chat model) and close
    the session, so no connection is held during the model call.
 3. Fold the new turns into the summary, then write it only if the stored coverage is still
@@ -92,16 +92,19 @@ async def _summarize(
 ) -> str:
     async with session_factory() as db:
         source = await repo.load_summary_source(
-            db, chat_session_id=chat_session_id, organization_id=organization_id
+            db,
+            chat_session_id=chat_session_id,
+            organization_id=organization_id,
+            recent_messages=settings.chat_history_recent_turns * 2,
         )
         if source is None:
             return "session_missing"
-        end = max(0, len(source.messages) - settings.chat_history_recent_turns * 2)
+        end = source.end_count
         if end <= source.covered_count:
             return "up_to_date"
         profile = await _summary_profile(db, organization_id)
         await db.commit()
-    new_turns = pair_turns(source.messages[source.covered_count : end])
+    new_turns = pair_turns(source.messages)
     with llm_usage_ledger():
         result = await service.summarize(source.summary, new_turns, resolved_profile=profile)
         if result.summary is None:

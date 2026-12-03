@@ -110,7 +110,10 @@ async def test_load_recent_reads_nothing_for_another_user_or_organization(
         )
     assert (
         await _history.load_summary_source(
-            db_session, chat_session_id=session_id, organization_id=other_org.id
+            db_session,
+            chat_session_id=session_id,
+            organization_id=other_org.id,
+            recent_messages=0,
         )
         is None
     )
@@ -131,11 +134,13 @@ async def test_store_summary_only_moves_from_the_coverage_read(
     session_id = await _session_with_turns(db_session, organization.id, user.id, 3)
 
     source = await _history.load_summary_source(
-        db_session, chat_session_id=session_id, organization_id=organization.id
+        db_session, chat_session_id=session_id, organization_id=organization.id, recent_messages=2
     )
     assert source is not None
     assert source.user_id == user.id and source.covered_count == 0 and source.summary is None
-    assert [m.content for m in source.messages] == ["Q0", "A0", "Q1", "A1", "Q2", "A2"]
+    # Only the slice before the recent window is read.
+    assert source.end_count == 4
+    assert [m.content for m in source.messages] == ["Q0", "A0", "Q1", "A1"]
 
     assert await _history.store_summary(
         db_session,
@@ -156,7 +161,15 @@ async def test_store_summary_only_moves_from_the_coverage_read(
     )
     await db_session.commit()
     updated = await _history.load_summary_source(
-        db_session, chat_session_id=session_id, organization_id=organization.id
+        db_session, chat_session_id=session_id, organization_id=organization.id, recent_messages=2
     )
     assert updated is not None
-    assert (updated.summary, updated.covered_count) == ("S1", 2)
+    assert (updated.summary, updated.covered_count, updated.end_count) == ("S1", 2, 4)
+    # The read starts at the stored coverage.
+    assert [m.content for m in updated.messages] == ["Q1", "A1"]
+    # Nothing past the coverage before the window: no message is read.
+    caught_up = await _history.load_summary_source(
+        db_session, chat_session_id=session_id, organization_id=organization.id, recent_messages=4
+    )
+    assert caught_up is not None
+    assert (caught_up.end_count, caught_up.messages) == (2, ())
