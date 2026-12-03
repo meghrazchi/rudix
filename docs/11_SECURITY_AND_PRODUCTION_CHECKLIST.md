@@ -455,6 +455,12 @@ Connector operations must also enforce:
   other endpoint, collection, folder, topic and cited document are all filtered by it), carry
   identifiers and small values (no document text), and event-driven syncs take the
   organization from the document row, never from the caller
+- Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
+  relations, its `Document` node, chunks, extraction runs and every document relation, and
+  the collection, folder and topic nodes left without members, all bound to the document's
+  organization; a relation sync never recreates a deleted document. Graph extraction runs on
+  the organization's own key when it has one, and its logs carry error kinds and exception
+  classes only (no model output, entity names or provider messages)
 
 Collaboration bot operations must also enforce:
 

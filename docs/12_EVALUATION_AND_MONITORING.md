@@ -781,6 +781,14 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   (`outcome` is `success` or `error`; no organization label); the 0.5.0
   `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
   stops the per-call platform Langfuse generations (the counter and usage rows stay).
+  Since 1.4.0 (R14-04) a trace also carries `document_id` in its metadata when the calls
+  are made for one document (graph extraction).
+- Graph extraction cost per document (1.4.0, R14-04): each extraction run writes one usage
+  event `document.graph_extraction` (input, output and cached tokens, catalogue cost,
+  provider, model, `credential_source`, `task_type` `graph_extraction` or `utility`,
+  `metadata.document_id`, `metadata.llm_calls`); none when no call completed. Sum it per
+  `metadata.document_id` with `document.embedding` for a document's indexing cost. A stage
+  that runs the extraction again makes, and records, new calls.
 - Cost (R11-10): `MODEL_PRICE_CATALOG` (JSON, USD per million tokens,
   `{"anthropic": {"*": {"input": 3, "output": 15, "cached_input": 0.3}}}`) prices each call by
   provider and model (`*` for any model of the provider); for the answer task a profile's
@@ -887,6 +895,9 @@ after `finalize` on its own queue.
   `ingestion.stage.dispatch_failed`, `ingestion.graph_extract.failed` (with `error_code`),
   `graph.relation_sync.completed`, `graph.relation_sync.failed`,
   `graph.relation_events.queued` (counts and the exception class only, 1.4.0),
+  `graph.document.graph_deleted`, `graph.document.graph_delete_failed`,
+  `graph.relation_events.delete_resync_failed`, `ingestion.graph_extraction.usage_failed`
+  (R14-04),
   `outbox.publish_deferred`, `outbox.relay_completed`, `outbox.relay_gave_up`,
   `task.tenant_mismatch`, and `document.stage_artifacts.purged`. They carry ids, stage, run id,
   counts, and exception class names; never document text, task arguments, or broker URLs.

@@ -77,6 +77,17 @@ All variables are set in `.env`. Restart the API and Celery workers after change
 | `ENTITY_EXTRACTION_TIMEOUT_SECONDS` | `60` | Per-batch LLM call timeout (5–300 s). |
 | `ENTITY_EXTRACTION_MAX_RETRIES` | `2` | Retry count on LLM timeout or error (0–5). |
 | `ENTITY_EXTRACTION_STRICT_MODE` | `false` | When `true`, extraction failure aborts the document pipeline. Default: count errors and continue. |
+| `GRAPH_EXTRACTION_MODEL_PROFILE` | `default` | Model of entity and relation extraction (1.4.0, R14-04). `default`: the deployment's default chat provider and model, as before. `utility`: the organization's `utility` profile (R12-02; it falls back to the organization's chat profile until a helper model is configured). |
+
+**Provider and cost (1.4.0, R14-04).** Extraction calls are bound to the document's
+organization (`ProviderContext`, R11-07): the organization's own key is used when it has
+one, else the platform key (D2). Each call is traced once by the provider layer
+(`trace_llm_call`, task `graph_extraction`) with the document id in the trace metadata, and
+each extraction run writes one usage event `document.graph_extraction` (organization,
+uploader, model, provider, input, output and cached tokens, catalogue cost, credential
+source, `task_type`, and `metadata.document_id` and `metadata.llm_calls`; no text). No event
+is written when no call completed. Extraction logs carry the error kind or exception class
+only (no model output, no entity names, no provider message).
 
 ### 2.3 Entity resolution
 
@@ -367,6 +378,8 @@ Outcome: `documents.graph_relations_status` (`completed`, `partial`, `failed`, `
 it) and stage metrics with counts only. Logs carry ids, counts and the exception class,
 never text.
 
+Deletion and version changes: see section 7 (R14-04).
+
 Limits: syncs are not serialised per document yet (R14-02 note: Community has no uniqueness
 constraints, so two concurrent syncs of one document can duplicate an edge until the R14-01
 consistency repair runs); the document's own `HAS_CHUNK` edges and `Document` node
@@ -434,7 +447,30 @@ of the same document writes the same deterministic ids, so it creates no duplica
 
 **Re-extraction** — `POST /documents/{document_id}/graph/reindex` clears the previous graph facts for the document (evidence links, aliases, relations derived from it) and queues a fresh extraction. Orphaned entity nodes (no remaining evidence) are pruned automatically.
 
-**Delete** — document deletion removes all evidence links and relation edges for that document, then prunes orphaned entity nodes.
+**Re-extraction keeps the document graph (1.4.0, R14-04)** — clearing entity facts removes
+evidence, entity relations and aliases only. Document relations (section 5) start at a
+`Document` or `Folder` node and are never matched by it, so `HAS_CHUNK`, `VERSION_OF`,
+`IN_COLLECTION` and the other document relations survive a reindex; the `graph_relations`
+stage then writes only what changed.
+
+**Delete** — document deletion removes all evidence links and relation edges for that
+document, then prunes orphaned entity nodes. Since 1.4.0 (R14-04) it also removes, in one
+write transaction bound to the organization: every document relation touching the
+`Document` node (both directions), the document's `Chunk` nodes, its `ExtractionRun` nodes,
+the `Document` node itself, and the `Collection`, `Folder` and `Topic` nodes nothing points
+to any more (then the parent folders that became empty, up to 16 levels). Run again, it
+changes nothing. After the document is marked `deleted`, the documents it was linked to get
+a debounced relation sync (reason `document_deleted`), so for example a `VERSION_OF` chain
+closes over the gap. A relation sync of a document that is `delete_requested`, `deleting`
+or `deleted` has no desired relations: it removes what is left and never recreates the
+node. A graph failure never blocks the delete: it is logged as stage `delete_graph` with
+the exception class only, and the consistency check (section 8) reports what is left.
+
+**Version change** — a new version (`create_document_version`) queues a relation sync of
+the document with every builder the relation service runs, so `VERSION_OF` is recomputed;
+text and similarity builders (R14-05, R14-06) must register with the same service so a
+version change re-derives their relations too. A re-ingest of the new content runs
+`graph_extract` (entity facts) and `graph_relations` again.
 
 **Connector re-sync** — when a connector updates or creates a document, `graph_extraction_status` resets to `pending` so the graph is kept in sync with the source.
 

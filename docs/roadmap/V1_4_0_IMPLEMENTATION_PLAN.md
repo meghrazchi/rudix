@@ -241,6 +241,53 @@ Implementation notes (R14-03, done):
   `trace_llm_call`, which is missing today.
 - Tests: delete leaves no orphans; re-ingest does not duplicate; cross-organization isolation.
 
+Implementation notes (R14-04, done):
+
+- Delete: `repositories/document_graph_deletion.py` runs one write transaction bound to the
+  organization: delete the document relations touching the `Document` node (both
+  directions, every `DOCUMENT_RELATIONSHIP_TYPES` type) and collect the related documents
+  and the `Collection`/`Folder`/`Topic` endpoints; `DETACH DELETE` the document's `Chunk`
+  nodes (by `source_document_id`), its `ExtractionRun` nodes and the node; then prune the
+  endpoints nothing points to, plus the parent folders emptied that way (one pass per level,
+  at most 16). `clear_document_graph_facts(delete_document_node=True)` calls it before the
+  orphan sweeps (a `HAS_CHUNK` edge would otherwise keep chunks alive) and returns the extra
+  counts and `related_document_ids`. The deletion worker (`workers/ingestion/deletion_graph.py`)
+  queues a debounced relation sync (reason `document_deleted`) for those documents after the
+  `deleted` commit, so a `VERSION_OF` chain closes over the gap. Graph failures never block
+  the delete and are logged with the exception class only (the `delete_graph` event now has
+  `error_type`, not `error`).
+- `GraphRelationService.sync_document` treats a `delete_requested`, `deleting` or `deleted`
+  document as missing (no desired relations), so a late or debounced sync removes what is
+  left and never recreates the node; `INACTIVE_DOCUMENT_STATUSES` moved to the service and
+  the builders reuse it.
+- `delete_relations_for_document` (entity facts) now matches `(a)-[r]->()` with `a` neither a
+  `Document` nor a `Folder`: document relations always start at one of those, while entity
+  relations run `Entity`-to-`Entity` (`SUPERSEDES` is in both vocabularies, so a type filter
+  would not do).
+- Version change: no new code. `create_document_version` already queues a sync of all
+  metadata builders (R14-03), which recomputes `VERSION_OF`. R14-05 and R14-06 must add their
+  builders to the service `run_relation_sync` uses (`metadata_relation_service()` today) so
+  a version change re-derives `REFERENCES` and `SIMILAR_TO` too.
+- Extraction: `domains/graph/services/extraction_routing.py`. The worker resolves an
+  `ExtractionRoute` per document: `get_chat_provider_for(ProviderContext(org, task_type))`
+  (organization key when set, else platform key) and, with the new
+  `GRAPH_EXTRACTION_MODEL_PROFILE=utility` (default `default` = unchanged model), the
+  organization's `utility` profile via `resolve_utility_profile_cached`. The services take an
+  optional `route` (without one they keep `get_chat_provider()`) and total tokens and
+  catalogue cost per completed call (`ExtractionUsage`). Per-document cost: every call is
+  still traced once by the provider layer; `llm_task` gained `document_id` (inherited by
+  nested tasks) and the trace carries it to Langfuse metadata; the worker writes one usage
+  event `document.graph_extraction` per extraction run inside a usage ledger (so
+  `credential_source` is filled), also when strict mode fails the run after calls were made.
+- Safe errors: extraction logs no longer carry provider messages, pydantic validation text
+  (which quotes model output) or entity names.
+- No Postgres change, no Alembic migration. Not run against a live Neo4j: the deletion Cypher
+  (`elementId`, `EXISTS { MATCH (n)<--() }`, aggregation after `DELETE`) was checked with the
+  in-memory fake only; add it to the R14-11 `make up-graph` pass.
+- Not built here: a `HAS_CHUNK` builder (no builder writes the edge yet; the delete removes it
+  when one does); removing the graph of a document whose graph delete failed (the document
+  is `deleted`, a second delete task is skipped) is left to the R14-10 repair.
+
 ### R14-05 — References from text
 
 - `backend/app/domains/documents/extraction/reference_extractor.py`: hyperlinks from PDF and

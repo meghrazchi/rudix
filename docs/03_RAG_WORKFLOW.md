@@ -366,7 +366,12 @@ mode it is the task `documents.graph_extract` on `CELERY_QUEUE_DOCUMENTS_GRAPH`:
    `pending`; connector-only documents that are blocked or infected are marked
    `skipped`.
 8. Document delete removes graph facts, orphaned evidence, and the graph
-   document node so no document-scoped facts remain behind.
+   document node so no document-scoped facts remain behind. Since 1.4.0 (R14-04) it also
+   removes the document's chunks, extraction runs, every document relation, and the
+   collection, folder and topic nodes left without members, then queues a relation sync of
+   the documents it was linked to. Clearing entity facts for a reindex keeps the document
+   relations. Extraction runs on the organization's provider and records a
+   `document.graph_extraction` usage event per run (docs/21).
 
 Graph-backed chat retrieval is a separate runtime feature. It reuses the same
 organization and document scoping as the vector pipeline, but it never replaces
