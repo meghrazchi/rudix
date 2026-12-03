@@ -635,8 +635,11 @@ Guardrails and policy on every step (1.3.0, R13-05):
   override of the tool (`PUT /admin/agent-policy/tools/{name}`) on every call, whatever the
   surface (`plan` and `tool_loop` runs, MCP tools and resources): `enabled = false` refuses
   the call with `tool_unavailable` ("Tool is disabled by organization policy."),
-  `required_roles` and `approval_required` replace the tool's own, and the budget fields
-  replace its budget (calls per run, input and output bytes, timeout, retries), each capped
+  `required_roles` and `approval_required` replace the tool's own for read-only tools, and
+  only tighten a side-effect tool's baseline: its approval cannot be turned off, and its
+  roles can be narrowed but never widened (`effective_approval`, `effective_roles`; the
+  write is refused with `422` and an override stored before is narrowed when applied). The
+  budget fields replace its budget (calls per run, input and output bytes, timeout, retries), each capped
   at its deployment ceiling (`AGENT_TOOL_MAX_CALLS_PER_RUN`, `AGENT_TOOL_MAX_INPUT_BYTES`,
   `AGENT_TOOL_MAX_OUTPUT_BYTES`, `AGENT_TOOL_TIMEOUT_MS`, `AGENT_TOOL_MAX_RETRY_ATTEMPTS`):
   an override can lower a budget, never raise it above the environment limit. Before
@@ -651,6 +654,19 @@ Guardrails and policy on every step (1.3.0, R13-05):
   specification applies (the same rule as the MCP trust guard; the tool handlers need the
   same database). `tool_loop` selection applies `required_roles` overrides too, so a tool the
   executor would refuse for the principal's role is not offered (`role`).
+- Approvals bind to their tool. An approval authorizes only the tool named in its
+  `request_payload.tool_name`; an approval without one (created by hand through
+  `POST /agent-runs/{id}/approvals` with no `tool_name`) authorizes no tool call.
+- Approvals need worker execution. Only the worker resumes a `tool_loop` run paused for an
+  approval (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, `tool_loop`
+  selection does not offer a tool that needs approval (its own flag or the organization's
+  override; reason `approval_inline`), so an inline run cannot pause on an approval that
+  nothing would resume.
+- Chat capability overrides are advisory in 1.3.0. The agent policy endpoints accept the
+  chat capability names and the chat pipeline records the decision in trust metadata, but
+  retrieval and graph context still run whatever the decision; the upsert response says so
+  with `enforcement = "advisory"`. Gating those stages on the decision is tracked as a
+  follow-up (R13-09 or 1.4.0).
 - Executor call checks (`tool_argument_guard.ensure_call_context`): the call's user must be
   the principal's (UUIDs compared as UUIDs), the tool must list the call's surface in
   `ToolSpec.surfaces`, and a side-effect tool never runs through MCP unless its spec sets

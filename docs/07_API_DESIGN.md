@@ -3021,9 +3021,16 @@ Guardrails (1.3.0, R13-05): request and response shapes are unchanged. Every age
 (workspace runs and MCP) now applies the organization's override from
 `PUT /admin/agent-policy/tools/{name}`: a disabled tool fails with `tool_unavailable`
 ("Tool is disabled by organization policy."), and `required_roles`, `approval_required`, and
-the budget fields replace the tool's own. A `tool_loop` run pauses in `waiting_approval`
-each time the model calls a tool that requires approval; after approval the worker resumes it
-with that call. `outcome.budget_reached` and `error.details.budget` gain the value
+the budget fields replace the tool's own. For side-effect tools an override only tightens:
+`PUT /admin/agent-policy/tools/{name}` returns `422` when it would turn off a required
+approval or add a role the tool does not allow. The upsert response gains `enforcement`:
+`enforced` for agent tools, `advisory` for chat capabilities (chat still runs retrieval and
+graph context and only records the decision). A `tool_loop` run pauses in
+`waiting_approval` each time the model calls a tool that requires approval; after approval
+the worker resumes it with that call. Resuming needs `AGENT_RUN_EXECUTION=worker`; with the
+default `inline` execution such tools are not offered to `tool_loop` runs (excluded as
+`approval_inline`). An approval authorizes only the tool named in its
+`request_payload.tool_name`; one created without a `tool_name` authorizes no tool call. `outcome.budget_reached` and `error.details.budget` gain the value
 `repeated_calls` (identical calls repeated `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` times). The
 agent policy endpoints also accept the eight chat capability names (`document_search`,
 `collection_search`, `graph_search`, `connector_search`, `citation_preview`,
