@@ -500,7 +500,10 @@ Document relation tools (1.4.0, R14-09; read-only, surfaces `api` and `mcp`, cap
   (new safe error code, retryable; the cause is never returned).
 - Selection: offered only when the graph is enabled and the `graph_rag` feature flag is on for
   the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
-  rank `get_related_documents`, `compare` ranks `explain_relation`. Adding them changed the
+  rank `get_related_documents`, `compare` ranks `explain_relation`. The organization-resolved
+  `graph_rag` flag affects only this loop selection: MCP calls and direct API tool executions
+  check `ENTERPRISE_GRAPH_ENABLED` (as the R14-08 relation REST routes do), plus the permission
+  and access rules above. Adding them changed the
   `tool_loop` static prefix once (snapshot updated).
 - MCP: both are public MCP tools when the graph is enabled (`tool_catalog.py`); they run the
   same executor, policy, budget and redaction as the API surface.

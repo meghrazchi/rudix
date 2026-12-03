@@ -505,12 +505,18 @@ Implementation notes (R14-09, done):
 - Trust metadata: `related_sources` (additive); the chat golden fixtures gained
   `"related_sources": null`.
 - Agent tools: capability `documents.read`, surfaces `api` and `mcp`, gated by the existing
-  `graph_rag` feature flag and `ENTERPRISE_GRAPH_ENABLED` (no new flag). New safe error
+  `graph_rag` feature flag and `ENTERPRISE_GRAPH_ENABLED` (no new flag); the org-resolved
+  `graph_rag` flag only affects agent-loop selection, MCP and direct API executions check
+  `ENTERPRISE_GRAPH_ENABLED` like the R14-08 REST routes. Both tools apply the same
+  hidden-status and view checks to every given document. New safe error
   `tool_unavailable` (`ToolUnavailableError`) for a disabled or unreadable graph. The
   `tool_loop` prefix snapshot changed once.
 - Deviation, frontend: the plan says "using the existing graph explorer components"; those
   render entities and their evidence, not documents, so the tab has its own list and a small
   SVG graph (`RelationGraphView.tsx`) with a text list of the same edges for screen readers.
+- Deviation, context budget: the plan says "within the context budget"; the expansion runs
+  after context packing with its own cap (`graph_document_expansion_max_tokens`), so the final
+  context can exceed the packer's budget by up to that many tokens.
 - Deviation, scope: question filters narrowed by the R12-10 classifier are not applied to the
   expansion; it uses the run's scope (never wider than the caller may read).
 - Follow-ups: the R14-08 open item (readable set for the explorer entity routes) is still open;

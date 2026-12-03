@@ -393,6 +393,10 @@ the other types. It adds at most `GRAPH_DOCUMENT_EXPANSION_CHUNKS_PER_DOCUMENT` 
 related document, taken from the run's own retrieved candidates first and otherwise from an
 organization- and document-filtered keyword search, within the profile caps
 `graph_document_expansion_max_chunks` (4) and `graph_document_expansion_max_tokens` (1500).
+The expansion runs after context packing, so its token cap comes on top of the packer's
+budget: the final context can exceed the packed budget by up to
+`graph_document_expansion_max_tokens` (keep the sum within the model's context window when
+raising either).
 Added chunks pass the same active-index, cite-access, freshness and prompt-injection checks as
 the rest of the context (a flagged chunk is dropped). When a context document is superseded by
 a related document that made it into the context, the superseded document's chunks move to the
