@@ -392,6 +392,10 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   `docs/28_KUBERNETES_HELM_DEPLOYMENT.md`, `docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`,
   `docs/08_SERVICE_IMPLEMENTATION_GUIDE.md` (Rust toolchain), `.env.example`, `AGENTS.md` (Rust standards and
   commands), `docs/CHANGELOG.md`.
+- Status: implemented (`docs/37_DOCPROC_SERVICE.md`). Docs 10, 14, 27, 28, and `.env.example` were
+  updated by their own packages (R15-02 to R15-08) and are unchanged here; this package added
+  doc 37, the index entry, the architecture and implementation-guide sections, the `AGENTS.md`
+  Rust standards, and the changelog line.
 
 ## 6. Exit criteria
 

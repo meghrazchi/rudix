@@ -42,6 +42,7 @@ Number 33 is not used.
 34. [34_CHUNKING_OBSERVABILITY.md](./34_CHUNKING_OBSERVABILITY.md) — Chunking strategies, rollout controls, and runbook (moved from `16_`)
 35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) — Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist (moved from `23_`)
 36. [36_ORGANIZATION_MODEL_KEYS.md](./36_ORGANIZATION_MODEL_KEYS.md) — Organization-owned model keys: architecture, threat model, key-ring rotation runbook, operator settings, and rollout
+37. [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) — Rust document-processing service (1.5.0): architecture, API, security, limits, operations, and parity method
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
