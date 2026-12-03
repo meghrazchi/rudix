@@ -217,7 +217,10 @@ model profiles page): `provider_type` names the adapter (`llm_listwise`, `api`, 
 Without an organization profile, `RERANK_DEFAULT_ADAPTER` applies. `RERANK_DEFAULT_PROVIDER`
 and `RERANK_DEFAULT_MODEL_NAME` keep their meaning: the LLM provider and model of the listwise
 reranker. `llm_listwise` stays the default until the R12-11 evaluation gate shows a dedicated
-reranker is at least as accurate.
+reranker is at least as accurate, with confidence calibration re-checked for that adapter
+(rerank scores feed confidence scoring, and their scale differs per adapter). Saving a `local`
+profile needs `RERANK_LOCAL_URL`, and an `api` profile needs `RERANK_API_URL` unless
+organization keys are on (`rerank_endpoint_not_configured`).
 
 The `api` and `local` adapters (`backend/app/domains/ai/providers/rerank/`) post JSON over
 HTTP. Cohere style sends `{"model", "query", "documents", "top_n"}` and reads
@@ -232,7 +235,7 @@ stage `rerank`, costed with `MODEL_PRICE_CATALOG` or `RERANK_*_COST_PER_MILLION_
 |---|---|---|
 | `RERANK_DEFAULT_ADAPTER` | `llm_listwise` | Adapter without an organization `rerank` profile; `api` needs `RERANK_API_URL`, `local` needs `RERANK_LOCAL_URL` (checked at startup) |
 | `RERANK_API_URL` | empty | Full URL of the hosted rerank route |
-| `RERANK_API_MODEL` | empty | Hosted rerank model |
+| `RERANK_API_MODEL` | empty | Hosted rerank model; set it so organization `rerank` key verification also checks the model |
 | `RERANK_API_KEY` | empty | Platform key of the hosted endpoint (secret) |
 | `RERANK_API_TIMEOUT_SECONDS` | `10` | HTTP timeout of a hosted call |
 | `RERANK_LOCAL_URL` | empty | Full URL of the self-hosted rerank route |

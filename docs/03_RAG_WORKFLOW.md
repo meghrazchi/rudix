@@ -731,6 +731,11 @@ Key properties:
   The `api` adapter counts as a cloud provider: an organization in local-only mode or with an
   allow list that does not name `rerank` (or `local` for the self-hosted adapter) stays on
   `llm_listwise`, and the admin effective-profiles view shows `llm_listwise` for it too.
+  A dedicated adapter with no endpoint in the deployment (`local` without `RERANK_LOCAL_URL`;
+  `api` without `RERANK_API_URL` while organization keys are off) is refused when a profile
+  is saved (`rerank_endpoint_not_configured`) and, for older rows, also resolves to
+  `llm_listwise`. With organization keys on, `api` without a platform URL needs the
+  organization's own `rerank` key with a `base_url`; without one, chat keeps the vector order.
   The governance read is cached under the organization's scope (namespace
   `provider_policy`, TTL `CACHE_TTL_POLICIES_SECONDS`, invalidated by governance writes).
   A successful call with the organization's own `rerank` key updates the key's
@@ -742,6 +747,12 @@ Key properties:
   key's own URL from sharing scores, TTL `RERANK_SCORE_CACHE_TTL_SECONDS`, switch
   `RERANK_SCORE_CACHE_ENABLED`). A changed chunk has a new hash, so no explicit
   invalidation is needed; only uncached candidates are sent to the endpoint.
+- Confidence calibration: rerank scores feed confidence scoring
+  (`confidence_weight_rerank_score` and the retrieval/rerank agreement score). Cross-encoder
+  and hosted relevance scores have a different scale and calibration from listwise LLM
+  scores, so confidence numbers can shift when the adapter changes. Re-check confidence
+  calibration per adapter in the R12-11 evaluation gate before `RERANK_DEFAULT_ADAPTER` or an
+  organization profile moves off `llm_listwise`.
 - Retrieval diagnostics store original rank, rerank score/rank, final rank, and
   rerank cost/latency metadata for safe admin-visible debugging.
 - When multiple retrieved documents disagree, the conflict detector scores

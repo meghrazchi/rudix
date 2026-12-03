@@ -3529,7 +3529,10 @@ with `backend/scripts/org_model_credentials_flag.py` (docs/36, "Rollout").
 - `provider` is `openai`, `anthropic`, `gemini`, or `rerank` (the hosted rerank endpoint of
   the dedicated reranker, 1.2.0 R12-03; anything else `422`). A `rerank` key's `base_url` is
   the full URL of the rerank route (without one, `RERANK_API_URL`); verification reranks the
-  fixed word `ping`, nothing from the organization.
+  fixed word `ping`, nothing from the organization. The probe names `RERANK_API_MODEL`; set
+  it so verification checks the model too. When it is empty, an endpoint that refuses the
+  body (`400`/`422`) after accepting the key counts as verified (the organization's rerank
+  profile names the model at call time); `401`/`403` and other refusals still fail.
 - `api_key` is 8-512 characters of one token (letters, digits, `-_.~+/=:`), `label` 1-80
   characters, unknown fields `422`. Validation errors never echo the key: the input of a
   secret-named field is `***`, secret keys inside an echoed body are masked, and provider key
