@@ -18,6 +18,7 @@ use s3::error::S3Error;
 use s3::region::Region;
 use s3::Bucket;
 use thiserror::Error;
+use tokio::io::AsyncReadExt;
 
 /// A boxed, sendable future (object-safe async trait methods without extra crates).
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -155,12 +156,19 @@ impl ObjectStore for S3Store {
             if u64::try_from(declared).unwrap_or(u64::MAX) > max_bytes {
                 return Err(StorageError::TooLarge);
             }
-            let response = self
+            // The object can be replaced between HEAD and GET, so the body is streamed and
+            // reading stops one byte past the limit: an oversized body is never buffered.
+            let stream = self
                 .bucket
-                .get_object(key)
+                .get_object_stream(key)
                 .await
                 .map_err(|error| map_s3_error(&error))?;
-            let body = response.to_vec();
+            let mut body = Vec::new();
+            stream
+                .take(max_bytes.saturating_add(1))
+                .read_to_end(&mut body)
+                .await
+                .map_err(|_| StorageError::Unavailable)?;
             if body.len() as u64 > max_bytes {
                 return Err(StorageError::TooLarge);
             }

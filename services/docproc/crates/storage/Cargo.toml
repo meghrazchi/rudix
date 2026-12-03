@@ -11,11 +11,8 @@ rust-version.workspace = true
 docproc-core.workspace = true
 rust-s3.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
-tracing.workspace = true
-
-[dev-dependencies]
 tokio = { workspace = true, features = ["io-util"] }
+tracing.workspace = true
 
 [lints]
 workspace = true

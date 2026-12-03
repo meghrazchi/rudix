@@ -121,6 +121,17 @@ async fn s3_store_reads_writes_and_checks() {
         ("HEAD", "/documents/big") => (200, vec![("content-length".into(), "99".into())], vec![]),
         ("HEAD", "/documents/lies") => (200, vec![("content-length".into(), "1".into())], vec![]),
         ("GET", "/documents/lies") => (200, vec![], b"longer than declared".to_vec()),
+        // Replaced between HEAD and GET with a much larger object: refused, not buffered.
+        ("HEAD", "/documents/swapped") => {
+            (200, vec![("content-length".into(), "4".into())], vec![])
+        }
+        ("GET", "/documents/swapped") => (200, vec![], vec![b'x'; 1024 * 1024]),
+        ("HEAD", "/documents/exact") => (200, vec![("content-length".into(), "10".into())], vec![]),
+        ("GET", "/documents/exact") => (200, vec![], b"0123456789".to_vec()),
+        // Deleted between HEAD and GET.
+        ("HEAD", "/documents/vanished") => {
+            (200, vec![("content-length".into(), "1".into())], vec![])
+        }
         ("PUT", "/documents/out") => (200, vec![("etag".into(), "\"x\"".into())], vec![]),
         _ => (404, vec![], b"<Error>private</Error>".to_vec()),
     })
@@ -130,6 +141,9 @@ async fn s3_store_reads_writes_and_checks() {
     assert_eq!(store.get("small", 10).await, Ok(b"abc".to_vec()));
     assert_eq!(store.get("big", 10).await, Err(StorageError::TooLarge));
     assert_eq!(store.get("lies", 10).await, Err(StorageError::TooLarge));
+    assert_eq!(store.get("swapped", 10).await, Err(StorageError::TooLarge));
+    assert_eq!(store.get("exact", 10).await, Ok(b"0123456789".to_vec()));
+    assert_eq!(store.get("vanished", 10).await, Err(StorageError::NotFound));
     assert_eq!(store.get("missing", 10).await, Err(StorageError::NotFound));
     assert_eq!(
         store.put("out", b"x".to_vec(), "application/json").await,
