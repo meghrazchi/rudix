@@ -11,6 +11,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.domains.ai.profile.schemas import ResolvedTaskProfile, TaskType
 from app.domains.ai.profile.service import (
@@ -224,9 +225,19 @@ async def _persist_summary(
 
 
 def _effective_overrides(ctx: RunContext) -> dict[str, Any]:
-    """The run's setting overrides; an agent-task run measures the ``tool_loop`` engine."""
+    """The run's setting overrides; an agent-task run measures the ``tool_loop`` engine.
+
+    The engine switch is a process-wide override, so like ``setting_overrides`` it needs an
+    evaluation worker that runs one task per process."""
     overrides: dict[str, Any] = dict(ctx.run_config.setting_overrides)
     if ctx.dataset_type == DATASET_TYPE_AGENT_TASK:
+        if (
+            settings.worker_pool_eval_pool == "threads"
+            and settings.worker_pool_eval_concurrency > 1
+        ):
+            raise PermanentTaskError(
+                "Agent-task evaluation needs an evaluation worker that runs one task per process"
+            )
         overrides[AGENT_RUNTIME_MODE_SETTING] = AGENT_RUNTIME_TOOL_LOOP
     return overrides
 
