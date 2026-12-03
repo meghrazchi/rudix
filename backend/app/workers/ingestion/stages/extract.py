@@ -39,6 +39,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     DocumentPipelineTransientError,
 )
+from app.workers.ingestion.offload import iterate_cpu, run_cpu
 from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
 from app.workers.ingestion.reference_links import store_reference_links
 from app.workers.ingestion.stages.base import StageName, StageOutcome
@@ -125,7 +126,8 @@ async def _advanced(
     ctx: StageContext, document: Any, path: Path, sink: _PageSink
 ) -> ExtractionResult:
     try:
-        stream = _stream_function()(
+        stream = await run_cpu(
+            _stream_function(),
             path,
             file_type=document.file_type,
             min_chars_per_page=settings.ocr_min_text_chars_per_page,
@@ -138,13 +140,13 @@ async def _advanced(
     try:
         _check_profile(stream.early_profile)
         try:
-            for page in stream.pages():
+            async for page in iterate_cpu(iter(stream.pages())):
                 await sink.add(page_to_section(page), _page_extras(page))
         except ValueError as exc:
             raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
         result = stream.result()
     finally:
-        stream.close()
+        await run_cpu(stream.close)
     _check_profile(result.document_profile)
 
     deps = ctx.deps
@@ -192,7 +194,7 @@ async def _legacy(document: Any, path: Path, sink: _PageSink) -> None:
             sections = iter_pdf_sections(path)
         else:
             sections = iter_text_sections(file_type=document.file_type, content=path)
-        for section in sections:
+        async for section in iterate_cpu(iter(sections)):
             await sink.add(section, {})
     except ValueError as exc:
         raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc

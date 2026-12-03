@@ -8,6 +8,7 @@ from typing import Any
 from app.core.config import settings
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
+from app.workers.ingestion.offload import run_cpu
 
 
 async def run_ocr_step(
@@ -35,7 +36,8 @@ async def run_ocr_step(
         },
     )
     try:
-        result = ocr_fn(
+        result = await run_cpu(
+            ocr_fn,
             content,
             detection.ocr_candidate_pages,
             languages=languages,

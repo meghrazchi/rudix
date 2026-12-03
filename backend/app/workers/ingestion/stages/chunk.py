@@ -22,6 +22,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     safe_duration_ms,
 )
+from app.workers.ingestion.offload import run_cpu_coroutine
 from app.workers.ingestion.pages import read_pages, table_from_dict, to_sections
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.chunk_metrics import chunk_metrics, log_chunk_completed
@@ -152,13 +153,15 @@ async def run(ctx: StageContext) -> StageOutcome:
         index_version=index_version,
     )
     started_at = datetime.now(UTC)
-    chunks = await svc.chunk(
-        document_id=ctx.document_id,
-        pages=sections,
-        document_context={
-            "file_type": document.file_type,
-            "ocr_applied": bool(ctx.metrics.get(StageName.extract, {}).get("ocr_applied")),
-        },
+    chunks = await run_cpu_coroutine(
+        svc.chunk(
+            document_id=ctx.document_id,
+            pages=sections,
+            document_context={
+                "file_type": document.file_type,
+                "ocr_applied": bool(ctx.metrics.get(StageName.extract, {}).get("ocr_applied")),
+            },
+        )
     )
     if not chunks:
         raise DocumentPipelinePermanentError(

@@ -12,6 +12,7 @@ from app.domains.documents.services.dlp_service import scan_text_for_dlp
 from app.models.enums import DocumentStatus
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
+from app.workers.ingestion.offload import run_cpu
 from app.workers.ingestion.pages import read_pages
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 
@@ -27,7 +28,8 @@ async def run(ctx: StageContext) -> StageOutcome:
     )
     pages = await read_pages(ctx, StageName.clean_detect)
     full_text = "\n".join(str(page["text"]) for page in pages if page["text"])
-    result = scan_text_for_dlp(
+    result = await run_cpu(
+        scan_text_for_dlp,
         full_text,
         enabled=True,
         action=settings.dlp_action,  # type: ignore[arg-type]
