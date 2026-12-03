@@ -35,6 +35,11 @@ from app.domains.ai.providers.protocols import RerankRequest, RerankResponse
 RerankWireStyle = Literal["cohere", "tei"]
 
 
+class RerankRequestRejectedError(ProviderPolicyBlockedError):
+    """The endpoint accepted the credentials but refused the request body (400 or 422),
+    for example because it needs a ``model`` the request did not name."""
+
+
 def _raise_for_status(response: httpx.Response) -> None:
     code = response.status_code
     if code < 400:
@@ -48,6 +53,8 @@ def _raise_for_status(response: httpx.Response) -> None:
         )
     if code >= 500:
         raise ProviderInternalError("rerank endpoint returned a server error")
+    if code in (400, 422):
+        raise RerankRequestRejectedError("rerank endpoint refused the request body")
     raise ProviderPolicyBlockedError("rerank endpoint refused the request")
 
 

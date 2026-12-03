@@ -73,10 +73,19 @@ async def _probe_gemini(api_key: str, base_url: str | None, timeout: float) -> N
 
 
 async def _probe_rerank(api_key: str, base_url: str | None, timeout: float) -> None:
-    """One rerank of a fixed word (R12-03): nothing from the organization is sent."""
+    """One rerank of a fixed word (R12-03): nothing from the organization is sent.
+
+    The probe names ``RERANK_API_MODEL``. When the platform leaves it empty, an endpoint that
+    needs a model refuses the body (400/422) after accepting the key; the key then counts as
+    verified, since the organization's rerank profile names the model at call time. A
+    rejected key (401/403) still fails.
+    """
     from app.domains.ai.providers.errors import UnsupportedCapabilityError
     from app.domains.ai.providers.protocols import RerankRequest
-    from app.domains.ai.providers.rerank.http_adapter import HttpRerankProvider
+    from app.domains.ai.providers.rerank.http_adapter import (
+        HttpRerankProvider,
+        RerankRequestRejectedError,
+    )
 
     url = base_url or (str(settings.rerank_api_url) if settings.rerank_api_url else None)
     if url is None:
@@ -88,7 +97,11 @@ async def _probe_rerank(api_key: str, base_url: str | None, timeout: float) -> N
         timeout_seconds=timeout,
         style="cohere",
     )
-    await provider.rerank(RerankRequest(query="ping", documents=["ping"]))
+    try:
+        await provider.rerank(RerankRequest(query="ping", documents=["ping"]))
+    except RerankRequestRejectedError:
+        if settings.rerank_api_model:
+            raise
 
 
 def _translate_rerank(exc: Exception) -> Exception:
