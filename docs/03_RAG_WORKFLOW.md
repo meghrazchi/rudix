@@ -392,8 +392,10 @@ staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only 
    orchestration. The planning, strategy, and tool steps are emitted after they are
    computed. Stages 1, 2, and 4 share one read session that is committed and released
    before stage 5; configuration leaves it as plain snapshots.
-4. **Rewrite** (stage 5, optional). Query rewriting and decomposition; the organisation and
-   document filters are never changed.
+4. **Follow-up and rewrite** (optional). With `CHAT_HISTORY_MODE=condense` a follow-up in an
+   existing session is first turned into a standalone question (stage `condense`, R12-09;
+   see "Follow-up questions" below). Then query rewriting and decomposition (stage 5); the
+   organisation and document filters are never changed.
 5. **Embed** the question (or the rewritten queries) with the index's embedding model.
 6. **Organisation-filtered search** (stage 6). Vector search in Qdrant with the
    `organization_id`, document, and index-version filters, keyword and graph branches when
@@ -736,8 +738,11 @@ Any cache failure (the fingerprint query, the index target refresh, Redis) is a 
 counted as `rudix_chat_result_cache_total{result="error"}`, logged as
 `query.result_cache.failed` with the error class only, and the run retrieves and generates as
 usual; a failed store after the persistence commit never fails the turn. A deployment setting
-outside the digest needs a cache flush (or waits out the TTL) to take effect on cached results. There is no
-conversation history in the prompt yet (R12-09 adds it and must add it to the answer key).
+outside the digest needs a cache flush (or waits out the TTL) to take effect on cached results. Conversation
+history never reaches the answer prompt (R12-09): a follow-up is condensed into a standalone
+question before the answer-cache lookup, and the exact and semantic keys use that question, so
+two turns share an answer only when they ask the same standalone question with the same
+access, scope, and settings.
 
 Outside the chat pipeline, agent tools (`embed_and_retrieve`) and the evaluation worker now
 embed through the query-embedding cache too. Metric:
@@ -764,6 +769,67 @@ embedding model (settings), never on the RAG profile, model profile, or policies
 stage 2 when no rewriting can apply, and stage 6 awaits it. It is off by default because the
 embedding then runs while the read-phase connection is checked out (R05-02 holds no
 connection during provider calls).
+
+### Follow-up questions (1.2.0, R12-09)
+
+`CHAT_HISTORY_MODE` (`off` by default until the R12-11 gate, or `condense`). With `off`
+every question is answered on its own, as before: no history is read and no summary is
+written.
+
+With `condense`, the `condense` stage runs after the verified-answer shortcut and before the
+answer cache, for grounded questions (not blocked, not scope-inventory, not guidance) in an
+existing chat session:
+
+1. **History read.** One short session reads the session summary
+   (`chat_sessions.history_summary`) and the last `CHAT_HISTORY_RECENT_TURNS` turns (default
+   `2`), with the organisation and the session owner checked again in the query (stage 1
+   already refused another user's session). Only message text is read; earlier citations are
+   never reused, so the follow-up is answered from a fresh retrieval.
+2. **Deterministic pass.** A question without a pronoun or demonstrative that may point back
+   (`it`, `they`, `that`, `there`, ... in English, German, Spanish, French), a follow-up
+   phrase (`what about`, `the same`, `you said`, ...), or an ellipsis (three words or fewer,
+   or a leading `and`/`but`/`also`) is kept unchanged with no model call (`unchanged`).
+3. **Condense call.** Otherwise one helper-model call (aux stage `condense`, the `utility`
+   profile unless `AUX_STAGE_TASK_TYPES` pins it to `chat`) rewrites the question. The summary
+   and the recent turns, each message cut to `CHAT_HISTORY_MESSAGE_MAX_CHARS` (2000), sit
+   inside the run's context boundary as untrusted text (in both prompt layouts); the model
+   returns `{"question": "..."}` only, capped at `CHAT_HISTORY_CONDENSE_MAX_OUTPUT_TOKENS`.
+   The call has its own optional budget, `CHAT_STAGE_BUDGET_CONDENSE_MS` (degraded action
+   `original_question`), and records a `condense` ledger entry.
+4. **Checks.** A reply that is not a JSON object with a non-empty question of at most 1000
+   characters, a failed call, or a standalone question the prompt-injection guard flags
+   falls back to the question as asked (`fallback`, reasons `invalid_output`, `error`,
+   `injection`). The guard check matters because the standalone question reaches the answer
+   prompt outside the boundary, and history could try to smuggle instructions into it.
+
+The standalone question (`ChatContext.question`) is what the answer cache key, query
+rewriting, retrieval, reranking, context packing, tree search, and the answer prompt use; the
+stored user message, the session title, the trace, and the AI policy log keep the question
+as asked. The query-embedding prefetch is not started for a question that may be condensed.
+Usage events of runs with the mode on carry `metadata.conversation_history` (`method`,
+`reason`, `rewritten`, `prior_turn_count`, `turns_used`, `summary_used`; codes and counts, no
+text), and `rudix_chat_history_condense_total{method}` counts `no_history`, `unchanged`,
+`model`, and `fallback`.
+
+**Session summary.** Every `CHAT_HISTORY_SUMMARY_EVERY_TURNS` turns (default `4`) once a
+session has more turns than the recent window, the persist transaction adds an outbox row for
+`chat.history.summarize` (deduplicated by session and message count) and publishes it after
+the commit; a publish failure is left to the outbox relay and never fails the answer. The
+task (default queue, bound to the organisation of its arguments) reads the session in that
+organisation only, folds the turns between the stored coverage and the recent window into the
+previous summary with one helper-model call (aux stage `summary`, both texts inside a fresh
+boundary), cuts the result to `CHAT_HISTORY_SUMMARY_MAX_TOKENS` (400), masks provider-key
+shaped tokens, inline credentials, and bearer tokens (the patterns the organisation export
+applies to chat messages, now in `core/secret_patterns.py`), and stores it with the number of messages it covers
+(`chat_sessions.history_summary_message_count`). It writes only if the stored coverage is
+still the one it read, together with one `chat.history_summary` usage event (task type
+`utility`), so a retry or duplicate never writes twice. Turns between the summary and the
+recent window wait for the next summary. Outcomes count in
+`rudix_chat_history_summary_total{outcome}` (`updated`, `up_to_date`, `conflict`,
+`session_missing`, `failed`). The summary is deleted with its session; it is not part of the
+organisation data export.
+
+No accuracy or token figure is recorded until a measured run (R12-11).
 
 ## Re-ranking
 

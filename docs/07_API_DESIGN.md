@@ -1611,6 +1611,15 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   event has zero model tokens and `metadata.cache_hit: true` with `metadata.answer_cache_kind`
   (both absent otherwise). The step stream gains an `answer_cache` activity step on a hit
   (docs/03, "Result caches").
+- Follow-up questions (1.2.0, R12-09; `CHAT_HISTORY_MODE`, default `off`): request and
+  response shapes are unchanged. With `condense`, a question sent with an existing
+  `chat_session_id` may be answered as a standalone rewrite built from the session's earlier
+  turns; the stored user message (and `GET /chat/sessions/{id}/messages`) keeps the question
+  as asked, and citations come from a fresh retrieval only. The `chat.completion` usage event
+  gains `metadata.conversation_history` (`method`, `reason`, `rewritten`,
+  `prior_turn_count`, `turns_used`, `summary_used`; absent when the mode is off), and the
+  background summary writes `chat.history_summary` usage events (docs/03, "Follow-up
+  questions"). Trust metadata is unchanged.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is

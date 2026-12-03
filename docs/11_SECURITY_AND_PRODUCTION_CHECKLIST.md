@@ -1137,6 +1137,18 @@ question text is never part of a key).
   semantic answer cache is off by default and searches only within one fingerprint's key
   space. The settings digest covers the deployment settings that shape retrieval or the
   answer; after changing any other setting, flush the cache namespaces or wait out the TTL.
+- Conversation history is untrusted input (1.2.0, R12-09, `CHAT_HISTORY_MODE=condense`, off
+  by default). Earlier questions and answers (which repeat document text) and the session
+  summary reach only the condense and summary prompts, always inside the context boundary;
+  the answer prompt sees the standalone question, never the history, and earlier citations
+  are never reused without a fresh retrieval. The standalone question passes the
+  prompt-injection guard before it is used (a flagged rewrite falls back to the question as
+  asked). History is read with the organisation and the session owner in the query, and the
+  summary task reads sessions of its own organisation only. `chat_sessions.history_summary`
+  holds conversation text: it is capped at `CHAT_HISTORY_SUMMARY_MAX_TOKENS`, provider keys,
+  inline credentials, and bearer tokens are masked before it is stored, it is deleted with
+  its session, it is not exported, and logs, metrics, task arguments, and usage metadata
+  carry ids, codes, and counts only.
 
 - Never across organisations. Organisation-scoped values live under
   `rudix:{env}:org:{org_id}:v{n}:...` and user-scoped values under

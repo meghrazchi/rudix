@@ -266,6 +266,27 @@ No conversation history reaches the model today.
 - History is treated as untrusted input (inside the boundary), and prior citations are not
   reused without retrieval.
 - Setting `CHAT_HISTORY_MODE` (`off`, `condense`); default `off` until R12-11.
+- As implemented: the `condense` stage runs after the verified-answer shortcut and before the
+  answer cache, for grounded questions in an existing session; the standalone question
+  (`ChatContext.question`) drives the answer cache key, rewriting, retrieval, and the answer
+  prompt, so history never reaches the answer prompt and the answer key needs no history
+  part. The deterministic pass is `follow_up_detection.py` (pronouns and demonstratives
+  anywhere, follow-up phrases, at most three words or a leading conjunction; EN/DE/ES/FR). The
+  model output must be `{"question": ...}` and must pass the prompt-injection guard, else the
+  question as asked is used. Settings `CHAT_HISTORY_RECENT_TURNS` (2),
+  `CHAT_HISTORY_MESSAGE_MAX_CHARS` (2000), `CHAT_HISTORY_CONDENSE_MAX_OUTPUT_TOKENS` (256),
+  `CHAT_HISTORY_SUMMARY_EVERY_TURNS` (4), `CHAT_HISTORY_SUMMARY_MAX_TOKENS` (400),
+  `CHAT_STAGE_BUDGET_CONDENSE_MS` (0); new aux stages `condense` and `summary`. The summary
+  lives in two nullable columns (`history_summary`, `history_summary_message_count`,
+  migration `20261203_0004`); the background task is `chat.history.summarize`, scheduled
+  through the outbox by the persist transaction and written with an optimistic coverage check
+  plus one `chat.history_summary` usage event. "Redacted like messages" means the inline
+  credential and bearer patterns the organisation export applies to messages, plus the
+  provider-key mask, at write time. The run's record is usage metadata
+  `conversation_history`, not a trust-metadata field (so no golden or frontend change); a
+  trust-panel line for "answered as: <standalone question>" is a follow-up. Summary tokens
+  are a usage event but do not count toward the organisation's token quota. No accuracy or
+  token figure is recorded until a measured run (R12-11).
 
 ### R12-10 — Retrieval quality defaults
 
