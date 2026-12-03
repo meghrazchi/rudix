@@ -409,7 +409,13 @@ graph is disabled), 1 when it finds a problem, 2 when the check could not run.
 only. The organization-scoped cross-organization query is anchored on the organization's
 nodes of each keyed label (`Document`, `Chunk`, `Entity`, `EntityAlias`,
 `EntityResolutionDecision`, `Collection`, `Folder`, `Topic`), so its cost follows the
-organization's size rather than the whole deployment's. The script without
+organization's size rather than the whole deployment's. Because of that anchoring the scoped
+count does not see edges between two unkeyed nodes (`ExtractionRun`, `Community`, ...), nor
+a relationship stamped with the caller's `organization_id` whose endpoints both belong to
+another organization; the script without `--organization-id` counts both. The check runs 12
+queries one after another (8 duplicate-key, 3 orphan, 1 cross-organization), each bounded by
+`NEO4J_QUERY_TIMEOUT_SECONDS`, so one health request with `include_consistency=true` can
+take up to 12 times that timeout in the worst case. The script without
 `--organization-id` scans every relationship of every tenant: run it off peak on large
 graphs.
 

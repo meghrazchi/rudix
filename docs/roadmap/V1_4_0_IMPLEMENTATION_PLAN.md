@@ -112,6 +112,21 @@ Implementation notes (R14-01, done):
   have no separate workspace column). `source_connector` is the connector provider key for
   connector documents (read org-scoped, best effort) and unset for uploads. Alias ids do not
   include it, so ids written before 1.4.0 are unchanged.
+- `document_version_id` is filled on `EVIDENCE_FOR` (evidence) rows only, not on relation
+  or alias rows: a relation or alias is shared by every document that supports it, so a
+  single version id on it would be wrong. The version is reached through the relation's
+  evidence. `workspace_id` and `source_connector` are filled on all three row types.
+- The organization-scoped cross-organization count is anchored on keyed labels; it misses
+  edges between unkeyed nodes and relationships stamped with the caller's organization whose
+  endpoints both belong to another one (the whole-deployment script form catches both).
+  The consistency check runs 12 sequential queries, so its worst case is 12 times
+  `NEO4J_QUERY_TIMEOUT_SECONDS` (documented in docs/07 and docs/21).
+- Not yet verified against a live Neo4j 5 Community server: the `0005` Cypher (multi-label
+  FULLTEXT index, relationship-property indexes, `SUPERSEDES` reuse) and the consistency
+  queries (`EXISTS` subqueries, `CALL { UNION }`) were tested with in-memory fakes only.
+  Before release, run once against `make up-graph` (Neo4j 5 Community): `cd backend &&
+  make migrate-graph` twice (repeatable), then `scripts/check_graph_consistency.py`
+  (follow-up, to record in the R14-11 rollout notes).
 - The consistency check also counts `cross_organization_edges`. In the health endpoint it is
   opt-in (`include_consistency=true`, default off, keeping the current response cost) and
   always scoped to the caller's organization.

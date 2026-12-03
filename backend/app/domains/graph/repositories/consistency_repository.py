@@ -5,7 +5,10 @@ what slipped through. It runs from ``scripts/check_graph_consistency.py`` (every
 organization, or one) and from ``GET /admin/graph/health?include_consistency=true`` (the
 caller's organization). Read-only, counts only. Each count carries the Neo4j query timeout
 as a server-side transaction timeout (so the server stops the query too) and the client
-waits at most that long for the run and the streamed result together.
+waits at most that long for the run and the streamed result together. The queries run one
+after another (one per keyed label, three orphan counts, one cross-organization count), so
+the worst case is that many times the query timeout. The organization-scoped
+cross-organization count is anchored on keyed labels; see ``cross_organization_cypher``.
 A failure returns ``checked=false`` with a safe reason, never the driver's message.
 """
 
@@ -76,6 +79,9 @@ def cross_organization_cypher(*, scoped: bool) -> str:
         return f"MATCH (a)-[r]->(b)\n{_CROSS_ORGANIZATION_WHERE}RETURN count(r) AS total"
     # Scoped: anchor on the caller's keyed-label nodes so the cost
     # follows the organization's size, not the shared graph's. UNION removes repeats.
+    # Not covered by this form: edges between two unkeyed nodes (ExtractionRun, Community...)
+    # and a relationship stamped with the caller's organization_id whose endpoints both
+    # belong to another organization. The whole-deployment form above counts both.
     branches = "\n  UNION\n".join(
         f"  MATCH {_node('a', label, scoped=True)}-[r]-(b)\n"
         + "".join(f"  {line}\n" for line in _CROSS_ORGANIZATION_WHERE.splitlines())

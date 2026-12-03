@@ -813,7 +813,11 @@ and only return graph records derived from evidence-backed sources.
   `aliases_without_entity`, `chunks_without_edges`), and
   `cross_organization_edges`, with `checked`, `consistent`, and a safe `detail`.
   It always runs for the caller's organization only and is skipped (`null`) when
-  the graph is not connected. Counts only; no ids, names, or text.
+  the graph is not connected. Counts only; no ids, names, or text. The check
+  runs 12 queries in sequence, each bounded by `NEO4J_QUERY_TIMEOUT_SECONDS`, so
+  the worst-case latency is 12 times that timeout; the default call
+  (`include_consistency=false`) is unaffected. The scoped cross-organization
+  count is anchored on keyed labels (see docs/21, consistency check).
 
 ### Relation provenance
 
