@@ -1,0 +1,65 @@
+{
+  "duration_ms": 31,
+  "engine": "docproc",
+  "fingerprint": {
+    "counts": {
+      "chars": 95,
+      "pages": 3,
+      "tables": 1
+    },
+    "hashes": {
+      "page_numbers": "9ec8298cf33a29d1",
+      "text": "39df381c8989b309"
+    }
+  },
+  "kind": "extract",
+  "max_pages": 100,
+  "page_count": 3,
+  "pages": [
+    {
+      "char_count": 47,
+      "image_block_count": 1,
+      "image_coverage_ratio": 0.25,
+      "page_number": 1,
+      "requires_ocr": false,
+      "table_block_count": 1,
+      "text_block_count": 1,
+      "text_coverage_ratio": 0.0123,
+      "warning": null
+    },
+    {
+      "char_count": 0,
+      "image_block_count": 0,
+      "image_coverage_ratio": 0.0,
+      "page_number": 2,
+      "requires_ocr": true,
+      "table_block_count": 0,
+      "text_block_count": 0,
+      "text_coverage_ratio": 0.0,
+      "warning": "page_read_failed"
+    },
+    {
+      "char_count": 0,
+      "image_block_count": 0,
+      "image_coverage_ratio": 0.25,
+      "page_number": 3,
+      "requires_ocr": true,
+      "table_block_count": 0,
+      "text_block_count": 0,
+      "text_coverage_ratio": 0.0123,
+      "warning": null
+    }
+  ],
+  "result_bytes": 1331,
+  "result_key": "uploads/0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f/u/doc/docproc/base/pdf-rust.json",
+  "result_sha256": "8ce31e0b07a852a61916935f81fdfd7218ce448f2c368c70c64b090cf5aae35f",
+  "reused": false,
+  "route": [],
+  "totals": {
+    "images": 1,
+    "tables": 1,
+    "text_blocks": 1,
+    "whitespace_candidates": 0
+  },
+  "version": 1
+}

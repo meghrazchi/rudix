@@ -1,8 +1,10 @@
 //! Pure logic of rudix-docproc: the HTTP contract types, token verification, tenant scoping,
 //! and limits. No I/O, no global state; every function is deterministic for its inputs.
-//! Parsing and processing code added by R15-04 to R15-06 lives here too (`ocr`, R15-04).
+//! Parsing and processing code added by R15-04 to R15-06 lives here too (`ocr`, R15-04;
+//! `extract`, R15-05).
 
 pub mod error;
+pub mod extract;
 pub mod limits;
 pub mod ocr;
 pub mod operation;
