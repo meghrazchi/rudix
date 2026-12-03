@@ -34,6 +34,8 @@ from app.domains.graph.services.graph_relation_service import GraphRelationServi
 from app.models.enums import OrganizationRole
 from tests.cov_http3_support import seed_org, seed_user
 
+pytest_plugins = ["tests.cov_http3_support"]
+
 ORG = UUID("11111111-1111-1111-1111-111111111111")
 OTHER = UUID("22222222-2222-2222-2222-222222222222")
 
