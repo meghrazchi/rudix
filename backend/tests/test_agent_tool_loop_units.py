@@ -120,6 +120,8 @@ def test_every_loop_tool_has_a_closed_object_schema() -> None:
 
 ORG_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 ORG_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+USER_A = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+USER_B = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 
 
 def _check(name: str, arguments: str, org: str = ORG_A) -> Any:
@@ -127,6 +129,7 @@ def _check(name: str, arguments: str, org: str = ORG_A) -> Any:
         ProviderToolCall(id="c1", name=name, arguments=arguments),
         schemas=TOOL_INPUT_SCHEMAS,
         organization_id=org,
+        user_id=USER_A,
     )
 
 
@@ -188,6 +191,23 @@ def test_cross_organization_wins_over_a_malformed_organization_argument() -> Non
         ),
     )
     assert sibling.is_cross_organization
+
+
+def test_user_identifiers_are_supplied_by_the_platform() -> None:
+    own = _check("search_documents", json.dumps({"query": "x", "user_id": USER_A.upper()}))
+    assert own.is_valid and own.arguments == {"query": "x"}
+    other = _check("search_documents", json.dumps({"query": "x", "actor_id": USER_B}))
+    assert other.is_cross_organization
+    assert other.error is not None
+    assert other.error.safe_message == "Tool calls cannot act for another user."
+    assert USER_B not in other.error.safe_message
+    nested = _check("search_documents", json.dumps({"query": {"on_behalf_of_user_id": USER_B}}))
+    assert nested.is_cross_organization
+    for value in (None, "someone@example.com", 3):
+        malformed = _check("search_documents", json.dumps({"query": "x", "principal_id": value}))
+        assert malformed.error is not None
+        assert malformed.error.code is ToolErrorCode.validation_failed
+        assert "example.com" not in malformed.error.safe_message
 
 
 # --- setup -------------------------------------------------------------------------------

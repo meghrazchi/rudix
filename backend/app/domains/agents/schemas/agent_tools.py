@@ -87,6 +87,9 @@ class ToolSpec(BaseModel):
     # Grounded-answer tools (answer, summary, comparison) keep ``budget_exceeded`` so an
     # answer is never cut away from the citations it relies on.
     truncatable_output: bool = False
+    # R13-05: a side-effect tool runs through the MCP surface only when this is set (an
+    # explicit approval); the executor refuses it otherwise, whatever ``surfaces`` lists.
+    mcp_side_effect_approved: bool = False
 
     @property
     def text_for_model(self) -> str:

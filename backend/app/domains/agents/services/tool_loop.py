@@ -344,7 +344,10 @@ class AgentToolLoop:
                 )
             )
         checked = check_tool_call(
-            call, schemas=schemas, organization_id=str(ctx.loop.organization_id)
+            call,
+            schemas=schemas,
+            organization_id=str(ctx.loop.organization_id),
+            user_id=str(ctx.loop.user_id),
         )
         if checked.is_cross_organization:
             assert checked.error is not None

@@ -27,6 +27,7 @@ from app.domains.agents.schemas import (
     redact_tool_payload,
     validate_tool_call_budget,
 )
+from app.domains.agents.services.tool_argument_guard import ensure_call_context
 from app.domains.agents.services.tool_call_reuse import reusable_result
 from app.domains.agents.services.tool_policy_overrides import (
     ToolDisabledError,
@@ -122,6 +123,7 @@ class AgentToolExecutor:
             spec = await self._policy_resolver.effective_spec(
                 session, spec=spec, organization_id=principal.organization_id or ""
             )
+            ensure_call_context(spec, call, principal)
             authorize_tool_call(
                 spec,
                 call,
