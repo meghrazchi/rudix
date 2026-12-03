@@ -29,6 +29,7 @@ from app.domains.agents.services import ToolRegistry
 from app.domains.agents.services import tool_loop as tool_loop_module
 from app.domains.agents.services import tool_loop_budget as tool_loop_budget_module
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
+from app.domains.evaluations.schemas.agent_task import AgentTaskSpec
 from app.models.agent import AgentRun
 from app.models.enums import OrganizationRole
 from app.models.evaluation import EvaluationResult
@@ -196,6 +197,9 @@ async def test_agent_task_run_scores_tasks_and_summarizes(
     assert other_org.id not in {run.organization_id for run in runs}
     completed = [result for result in results if result.details["status"] == "completed"]
     assert {result.details["agent_run_id"] for result in completed} == {str(run.id) for run in runs}
+    # The task's step ceiling is the run's budget; a task without one keeps the deployment's.
+    budgets = sorted(run.budget_json["max_steps"] for run in runs)
+    assert budgets == sorted([5, settings.agent_max_steps])
 
 
 async def test_agent_task_run_records_a_failed_run_as_a_safe_error(
@@ -242,6 +246,51 @@ async def test_agent_task_run_needs_a_user(
         )
 
 
+async def test_agent_task_run_honours_the_agents_kill_switch(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user, organization, _ = await _seed_principal(db_session, role=OrganizationRole.admin)
+    monkeypatch.setattr(evaluation_tasks, "SessionLocal", _SessionLocalOverride(db_session))
+    monkeypatch.setattr(settings, "feature_enable_agents", False)
+    provider = ScriptedProvider([final()])
+    _use_provider(monkeypatch, provider)
+    run_id = await _seed_run(
+        db_session, organization_id=organization.id, tasks=[("A question", {})]
+    )
+
+    with pytest.raises(PermanentTaskError, match="agentic mode"):
+        await evaluation_tasks._run_evaluation_async(
+            run_id, organization_id=str(organization.id), user_id=str(user.id)
+        )
+    assert list((await db_session.scalars(select(AgentRun))).all()) == []
+    assert list((await db_session.scalars(select(EvaluationResult))).all()) == []
+
+
+async def test_evaluate_agent_tasks_refuses_when_agents_are_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_agents", False)
+    with pytest.raises(PermanentTaskError, match="agentic mode"):
+        await agent_task_module.evaluate_agent_tasks(_ctx())
+
+
+async def test_task_budget_is_capped_at_the_deployment_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "agent_max_steps", 8)
+    monkeypatch.setattr(settings, "agent_run_max_total_tokens", 1000)
+    budget = agent_task_module._budget
+
+    assert budget(AgentTaskSpec()) is None
+    assert budget(AgentTaskSpec(max_tokens=400)) is None  # a scoring ceiling only
+    above = budget(AgentTaskSpec(max_steps=50))
+    assert above is not None
+    assert (above.max_steps, above.max_total_tokens) == (8, 1000)
+    below = budget(AgentTaskSpec(max_steps=3))
+    assert below is not None
+    assert below.max_steps == 3
+
+
 async def test_agent_task_run_refuses_a_member_of_another_organization(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -259,9 +308,8 @@ async def test_agent_task_run_refuses_a_member_of_another_organization(
     assert list((await db_session.scalars(select(AgentRun))).all()) == []
 
 
-async def test_rag_set_keeps_the_question_pipeline(db_session: AsyncSession) -> None:
-    del db_session
-    ctx = agent_task_module.RunContext(
+def _ctx() -> Any:
+    return agent_task_module.RunContext(
         parsed_run_id=uuid4(),
         evaluation_run_id="run",
         owner_organization_id=uuid4(),
@@ -273,6 +321,11 @@ async def test_rag_set_keeps_the_question_pipeline(db_session: AsyncSession) -> 
         questions=[],
         document_ids=[],
     )
+
+
+async def test_rag_set_keeps_the_question_pipeline(db_session: AsyncSession) -> None:
+    del db_session
+    ctx = _ctx()
     from app.workers.evaluation.run import _effective_overrides, _rag_targets
 
     assert ctx.dataset_type == "rag"

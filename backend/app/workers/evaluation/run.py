@@ -33,6 +33,7 @@ from app.workers.evaluation.agent_task import (
     AGENT_TASK_LABEL,
     PIPELINE_AGENT,
     evaluate_agent_tasks,
+    require_agents_enabled,
     require_user_principal,
 )
 from app.workers.evaluation.comparison import (
@@ -152,7 +153,9 @@ async def _load_context(
                 evaluation_run_id=parsed_run_id,
             )
         if dataset_type == DATASET_TYPE_AGENT_TASK:
-            # R13-08: agent runs are stored for a user; fail before any task runs.
+            # R13-08: the agent kill switch holds, and agent runs are stored for a user;
+            # fail before any task runs.
+            require_agents_enabled()
             require_user_principal(pipeline_principal)
         documents_by_id: dict[UUID, Document] = {}
         for document_id in _resolve_corpus_document_ids(

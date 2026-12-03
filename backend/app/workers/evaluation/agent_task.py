@@ -7,7 +7,15 @@ through ``AgentRuntime.execute`` in the evaluation transport
 (``app.application.agents.evaluation_transport``: side-effect tools stubbed, no external
 MCP servers), as the run's principal: the user who started the run, with their current
 role. Agent runs need a user (they are stored like any agent run), so a run started by a
-service account fails up front.
+service account fails up front, and so does any agent-task run while agentic mode is off
+(``FEATURE_ENABLE_AGENTS=false``): the kill switch holds for evaluation as for the API.
+
+The task's ``max_steps`` is both a scoring ceiling and the run's step budget (never above
+the deployment's ``AGENT_MAX_STEPS``): a task that reaches it stops as ``budget_exceeded``
+instead of spending the deployment budget. ``max_tokens`` is a scoring ceiling only; the
+run's tokens and cost stay capped by the deployment's agent run budget.
+Evaluation-driven runs are bounded by the evaluation rate limit and quota, not the
+organization's ``agent_runs`` quota.
 
 The run applies ``AGENT_RUNTIME_MODE=tool_loop`` for its duration (``run.py``), so the loop
 is measured whatever the deployment default is; an organization whose agentic provider has
@@ -31,10 +39,12 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.application.agents.evaluation_transport import evaluation_runtime, run_agent_task
+from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.db.tenant_context import tenant_context_scope
-from app.domains.agents.schemas import AgentRuntimeRequest
+from app.domains.agents.schemas import AgentBudgetConfig, AgentRuntimeRequest
 from app.domains.agents.services.runtime import AgentRuntime
+from app.domains.agents.services.runtime_context import resolve_budget
 from app.domains.evaluations.schemas.agent_task import AgentTaskSpec, agent_task_spec
 from app.domains.evaluations.services.agent_task_metrics import (
     AgentTaskObservation,
@@ -76,12 +86,30 @@ def require_user_principal(principal: EvaluationPrincipal | None) -> EvaluationP
     return principal
 
 
+def require_agents_enabled() -> None:
+    """Agent-task runs honour the ``FEATURE_ENABLE_AGENTS`` kill switch like the agent API."""
+    if not settings.feature_enable_agents:
+        raise PermanentTaskError("Agent-task evaluation needs agentic mode to be enabled")
+
+
+def _budget(spec: AgentTaskSpec) -> AgentBudgetConfig | None:
+    """The task's ``max_steps`` as the run's step budget, never above the deployment's
+    limits (the runtime caps a requested budget at them again). ``max_tokens`` stays a
+    scoring ceiling: the run's token cap is checked on pessimistic pre-call estimates, so
+    it would stop a task well below a realistic ceiling."""
+    if spec.max_steps is None:
+        return None
+    limits = resolve_budget(None, tool_loop=True)
+    return limits.model_copy(update={"max_steps": min(spec.max_steps, limits.max_steps)})
+
+
 def _request(question: EvaluationQuestion, spec: AgentTaskSpec, run_id: str) -> AgentRuntimeRequest:
     text = question.question[:OBJECTIVE_MAX_CHARS]
     return AgentRuntimeRequest(
         objective=text,
         question=text,
         document_ids=[str(document_id) for document_id in spec.document_ids],
+        budget=_budget(spec),
         metadata={"evaluation_run_id": run_id, "evaluation_question_id": str(question.id)},
     )
 
@@ -245,6 +273,7 @@ async def _evaluate_task(
 
 async def evaluate_agent_tasks(ctx: RunContext) -> TargetOutcome:
     """Run every task of the set, persist each result, and summarize the run."""
+    require_agents_enabled()
     principal = require_user_principal(ctx.pipeline_principal)
     outcomes: list[_TaskOutcome] = []
     for question in ctx.questions:
