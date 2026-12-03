@@ -152,6 +152,12 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   identical page ordering and page numbers.
 - Expected gain comes mainly from page parallelism; the baseline decides whether DPI or
   preprocessing (deskew, binarize) also changes.
+- Prerequisite carried from R15-02: the docproc runtime image ships only the `eng`, `ara`,
+  and `fas` traineddata (copied from the worker image), but the R15-01 corpus has scanned
+  PDFs in en, de, es, and fr (`deu`, `spa`, `fra` in `ocr_language_config.py`). Add
+  `tesseract-ocr-deu`, `-spa`, and `-fra` to `services/docproc/Dockerfile` (and to the worker
+  image if the Python goldens assume them) before measuring de/es/fr parity, or state which
+  languages the parity check covers.
 
 ### R15-05 — PDF extraction
 
@@ -189,6 +195,9 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   bounded time and nightly for longer.
 - Tests: oversized file, zip bomb, timeout, cross-organization object key refused, expired
   and replayed token refused, no text in logs.
+- Follow-up carried from R15-02: with `networkPolicy.egress` enabled, docproc gets the
+  release-wide egress (DNS, all release pods, `extraRules` such as model providers); give it
+  its own egress policy limited to object storage and DNS.
 
 ### R15-08 — Rollout
 
@@ -200,6 +209,10 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   `docs/roadmap/V1_5_0_INGEST_BASELINE.md`.
 - Worker pool sizing revisited (the `ingest` pool becomes mostly I/O-bound, so concurrency
   can rise); KEDA trigger for `docproc` on queue depth and CPU.
+- Follow-up carried from R15-02: when the docproc profile is on,
+  `deploy/scripts/check_deploy_env.sh` must require a pinned `RUDIX_DOCPROC_IMAGE` (the
+  staging and production compose files fall back to `registry.invalid/rudix/docproc:unset`,
+  so a missing value only shows up as a pull failure).
 
 ### R15-09 — Documentation
 
