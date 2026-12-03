@@ -1138,6 +1138,11 @@ question text is never part of a key).
   semantic answer cache is off by default and searches only within one fingerprint's key
   space. The settings digest covers the deployment settings that shape retrieval or the
   answer; after changing any other setting, flush the cache namespaces or wait out the TTL.
+- Query filters and duplicate collapse (1.2.0, R12-10): the question-derived filters only
+  narrow the document ids the principal is already authorised for (and the organisation's
+  documents), never widen them; the chunk-hash lookup for the collapse is organisation
+  scoped. Both are covered by `pytest.mark.isolation` tests. Logs carry counts and filter
+  kinds, never the question or document text.
 - Conversation history is untrusted input (1.2.0, R12-09, `CHAT_HISTORY_MODE=condense`, off
   by default). Earlier questions and answers (which repeat document text) and the session
   summary reach only the condense and summary prompts, always inside the context boundary;

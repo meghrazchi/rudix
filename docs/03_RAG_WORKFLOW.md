@@ -1185,6 +1185,35 @@ can still skip it, and that skip is reported in `stage_degradations`. No `capped
 recorded when the RAG profile turned decomposition off. The trust panel shows it as "Checks
 for this question". No question or document text is recorded.
 
+### Retrieval quality defaults (1.2.0, R12-10)
+
+Four changes to retrieval and the not-found decision. The two switches default to the
+earlier behaviour; R12-12 changes a default only after its evaluation gate passed.
+
+- **Hybrid weights from the RAG profile.** With a RAG profile the merge uses its
+  `hybrid_vector_weight` and `hybrid_exact_match_boost`; without one it keeps
+  `HYBRID_RETRIEVAL_VECTOR_WEIGHT` and `HYBRID_RETRIEVAL_EXACT_MATCH_BOOST`. `HYBRID_RETRIEVAL_RRF_K`
+  stays a deployment setting. Hybrid retrieval itself is still gated by
+  `FEATURE_ENABLE_HYBRID_RETRIEVAL` (default off until its gate passes, R12-12).
+- **Query-time filters** (`CHAT_QUERY_FILTERS_ENABLED`, default off). Deterministic patterns
+  (no model call) read a file type ("the PDF files", "in the docx") and a document year range
+  ("documents from 2023", "reports since 2021", "files before 2020", "between 2022 and 2024")
+  from the question. The matching documents (file type; effective date, else creation date)
+  replace the authorised document ids in the Qdrant payload filter and the keyword search, so
+  fewer candidates reach rerank. The result is always a subset of the scope the principal may
+  read and of the organisation; a filter that matches no document, or every document, is not
+  applied (no false not-found). Collection scope is already a document-id filter from the
+  source scope step. The narrowed id set is part of the retrieval cache key.
+- **Near-duplicate collapse** (`CHAT_NEAR_DUPLICATE_COLLAPSE_ENABLED`, default off). After the
+  access filters, chunks with the same `chunk_hash` (within the organisation) are collapsed to
+  the best-scored one before rerank and packing; chunks without a hash are kept.
+- **Calibrated not-found threshold.** A RAG profile may set `not_found_threshold` (0 to 1);
+  it replaces `CONFIDENCE_NOT_FOUND_THRESHOLD` for that profile's pre-generation not-found
+  decision. `calibrate_not_found_threshold` (`not_found_calibration.py`) picks the threshold
+  with the best refusal accuracy over (score, answerable) samples of the evaluation set. No
+  value is recommended until it is run on a measured evaluation set (R12-11); see
+  `docs/roadmap/V1_2_0_TOKEN_BASELINE.md`.
+
 ## Citation requirements
 
 Each citation should include:

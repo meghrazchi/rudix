@@ -688,6 +688,12 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   skips hide, keep `CHAT_ADAPTIVE_VERIFIER_SAMPLE_RATE` above `0` and compare the verifier
   verdicts of sampled answers with those of low-confidence ones; R12-11 compares accuracy and
   calls per question with each switch on and off. No figure is recorded until that run.
+- Retrieval quality (1.2.0, R12-10): `rudix_chat_retrieval_quality_total{feature,result}`
+  counts `query_filters` (`applied`, `skipped` when the filter matched no or every document)
+  and `near_duplicates` (`collapsed`, by chunk count). Logs `query.retrieval.filters_applied`
+  and `query.retrieval.duplicates_collapsed` carry counts and filter kinds only. The
+  not-found threshold is calibrated on the evaluation set (refusal accuracy) in R12-11; no
+  figure is recorded before that run.
 - Result caches (1.2.0, R12-08): `rudix_chat_result_cache_total{cache,result}` counts
   lookups and stores of the `rewrite`, `retrieval`, `answer`, and `semantic_answer` caches
   (`hit`, `miss`, `stored`, `not_cacheable`, `skipped` for a scope too large to fingerprint,
