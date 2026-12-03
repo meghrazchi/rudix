@@ -11,6 +11,11 @@ a trace is sent) returns it. At most ``LANGFUSE_ORG_CLIENT_POOL_SIZE`` clients a
 recently used dropped first). A change through the API drops this process's entry at once;
 other processes pick it up when their entry expires.
 
+A client that is dropped, replaced or evicted is shut down (``Langfuse.shutdown``: flush, stop
+its consumer threads, unregister its exit hook) in a short daemon thread, so the caller does
+not wait for the flush and old clients do not leak threads. ``flush_all`` (process shutdown)
+shuts every client down in the calling thread.
+
 The platform settings are the floor: the effective redaction is the stricter of the platform's
 and the organization's mode, the sample rate the lower of both, and input/output capture is on
 only when both allow it. An organization can redact more, never less.
@@ -19,6 +24,7 @@ only when both allow it. An organization can redact more, never less.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
@@ -69,6 +75,7 @@ class _Entry:
 
 OrgLangfuseLoader = Callable[[UUID], Awaitable[OrgLangfuseConfig | None]]
 ClientFactory = Callable[[OrgLangfuseConfig], Any]
+ClientRetirer = Callable[[Any], None]
 
 
 def stricter_redaction(
@@ -108,11 +115,18 @@ async def _default_loader(organization_id: UUID) -> OrgLangfuseConfig | None:
     return await load_org_langfuse_config(organization_id)
 
 
-def _flush(client: Any) -> None:
+def _shutdown(client: Any) -> None:
     try:
-        client.flush()
+        client.shutdown()
     except Exception as exc:
-        _logger.debug("langfuse_org.flush_failed error=%s", exc.__class__.__name__)
+        _logger.debug("langfuse_org.shutdown_failed error=%s", exc.__class__.__name__)
+
+
+def _shutdown_in_background(client: Any) -> None:
+    """Shut a client down off the hot path (``shutdown`` blocks while it flushes)."""
+    threading.Thread(
+        target=_shutdown, args=(client,), name="langfuse-org-shutdown", daemon=True
+    ).start()
 
 
 def _key(organization_id: UUID | str) -> str | None:
@@ -129,9 +143,11 @@ class OrgLangfusePool:
         loader: OrgLangfuseLoader | None = None,
         client_factory: ClientFactory | None = None,
         clock: Callable[[], float] = time.monotonic,
+        retire: ClientRetirer | None = None,
     ) -> None:
         self.loader = loader or _default_loader
         self.client_factory = client_factory or _default_client_factory
+        self._retire = retire or _shutdown_in_background
         self._clock = clock
         self._entries: OrderedDict[str, _Entry] = OrderedDict()
 
@@ -201,12 +217,12 @@ class OrgLangfusePool:
         old = self._entries.pop(key, None)
         if old is not None and old.target is not None:
             if entry.target is None or entry.target.client is not old.target.client:
-                _flush(old.target.client)
+                self._retire(old.target.client)
         self._entries[key] = entry
         while len(self._entries) > settings.langfuse_org_client_pool_size:
             _, evicted = self._entries.popitem(last=False)
             if evicted.target is not None:
-                _flush(evicted.target.client)
+                self._retire(evicted.target.client)
 
     def get(self, organization_id: UUID | str | None) -> OrgTraceTarget | None:
         """The organization's trace target, when one is loaded (no I/O)."""
@@ -217,16 +233,19 @@ class OrgLangfusePool:
         return entry.target if entry is not None else None
 
     def drop(self, organization_id: UUID | str) -> None:
-        """Forget this process's entry (the settings changed); flushes its client."""
+        """Forget this process's entry (the settings changed); shuts its client down."""
         key = _key(organization_id)
         entry = self._entries.pop(key, None) if key is not None else None
         if entry is not None and entry.target is not None:
-            _flush(entry.target.client)
+            self._retire(entry.target.client)
 
     def flush_all(self) -> None:
-        for entry in self._entries.values():
+        """Process shutdown: send what is queued and stop every client (in this thread)."""
+        entries = list(self._entries.values())
+        self._entries.clear()
+        for entry in entries:
             if entry.target is not None:
-                _flush(entry.target.client)
+                _shutdown(entry.target.client)
 
     def reset(self) -> None:
         self._entries.clear()

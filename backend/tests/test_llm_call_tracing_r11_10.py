@@ -9,7 +9,10 @@ that tracing never raises and never carries prompt text or keys.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
+import time
 from decimal import Decimal
 from typing import Any
 from unittest.mock import MagicMock
@@ -341,7 +344,12 @@ async def test_pool_loads_caches_reuses_and_replaces_clients(
         built.append(client)
         return client
 
-    pool = OrgLangfusePool(loader=_loader(configs, calls), client_factory=factory, clock=clock)
+    pool = OrgLangfusePool(
+        loader=_loader(configs, calls),
+        client_factory=factory,
+        clock=clock,
+        retire=pool_module._shutdown,
+    )
     await pool.warm(ORG)
     await pool.warm(ORG)
     assert len(calls) == 1
@@ -354,12 +362,13 @@ async def test_pool_loads_caches_reuses_and_replaces_clients(
     clock.now += 61
     await pool.warm(ORG)
     assert pool.get(ORG).client is built[1]  # type: ignore[union-attr]
-    built[0].flush.assert_called_once()
+    built[0].shutdown.assert_called_once()  # replaced: its threads are stopped
+    built[1].shutdown.assert_not_called()
     configs[ORG] = None
     clock.now += 61
     await pool.warm(ORG)
     assert pool.get(ORG) is None
-    built[1].flush.assert_called_once()
+    built[1].shutdown.assert_called_once()
     await pool.warm("not-a-uuid")
     assert pool.get("not-a-uuid") is None
     assert pool.get(None) is None
@@ -404,18 +413,77 @@ async def test_pool_evicts_least_recent_and_drops(monkeypatch: pytest.MonkeyPatc
     pool = OrgLangfusePool(
         loader=_loader({org: _config(org) for org in orgs}),
         client_factory=lambda config: clients[config.version],
+        retire=pool_module._shutdown,
     )
     for org in orgs:
         await pool.warm(org)
     assert pool.get(orgs[0]) is None
-    clients[orgs[0]].flush.assert_called_once()
-    clients[orgs[1]].flush.side_effect = RuntimeError("flush failed")
-    pool.flush_all()
+    clients[orgs[0]].shutdown.assert_called_once()  # evicted
     pool.drop(orgs[2])
     assert pool.get(orgs[2]) is None
+    clients[orgs[2]].shutdown.assert_called_once()  # dropped
     pool.drop(orgs[2])
     pool.drop("not-a-uuid")
-    assert clients[orgs[2]].flush.call_count == 2
+    clients[orgs[1]].shutdown.side_effect = RuntimeError("shutdown failed")
+    pool.flush_all()  # process shutdown: every client stopped, failures swallowed
+    clients[orgs[1]].shutdown.assert_called_once()
+    assert pool.get(orgs[1]) is None
+    assert clients[orgs[2]].shutdown.call_count == 1
+    for client in clients.values():
+        client.flush.assert_not_called()
+
+
+async def test_pool_shuts_old_clients_down_in_a_background_thread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "langfuse_org_projects_enabled", True)
+    monkeypatch.setattr(settings, "langfuse_org_client_pool_size", 1)
+    done: dict[str, threading.Event] = {}
+    callers: list[str] = []
+
+    class Client:
+        def __init__(self, name: str) -> None:
+            self.name = name
+            done[name] = threading.Event()
+
+        def shutdown(self) -> None:
+            callers.append(threading.current_thread().name)
+            done[self.name].set()
+
+    orgs = [str(uuid4()) for _ in range(3)]
+    configs: dict[str, Any] = {org: _config(org) for org in orgs}
+    pool = OrgLangfusePool(
+        loader=_loader(configs), client_factory=lambda config: Client(config.version)
+    )
+    await pool.warm(orgs[0])
+    await pool.warm(orgs[1])  # evicts orgs[0]
+    pool.drop(orgs[1])
+    await pool.warm(orgs[2])
+    configs[orgs[2]] = _config("replaced")
+    pool._entries[orgs[2]].loaded_at = -1e9  # expire the entry
+    await pool.warm(orgs[2])  # new version: the old client is replaced
+    for name in (orgs[0], orgs[1], orgs[2]):
+        assert done[name].wait(timeout=5)
+    assert not done["replaced"].is_set()
+    assert callers == ["langfuse-org-shutdown"] * 3
+
+
+async def test_pool_does_not_leak_real_langfuse_threads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Real SDK clients: evicted and dropped clients stop their consumer threads."""
+    monkeypatch.setattr(settings, "langfuse_org_projects_enabled", True)
+    monkeypatch.setattr(settings, "langfuse_org_client_pool_size", 1)
+    orgs = [str(uuid4()) for _ in range(2)]
+    pool = OrgLangfusePool(
+        loader=_loader({org: _config(org, host="http://127.0.0.1:9") for org in orgs})
+    )
+    baseline = threading.active_count()
+    await pool.warm(orgs[0])
+    await pool.warm(orgs[1])  # evicts orgs[0]
+    pool.drop(orgs[1])
+    deadline = time.monotonic() + 15
+    while threading.active_count() > baseline and time.monotonic() < deadline:
+        await asyncio.sleep(0.1)
+    assert threading.active_count() <= baseline
 
 
 # --- chat traces ----------------------------------------------------------------------------
@@ -465,7 +533,7 @@ def test_chat_trace_failure_is_swallowed(monkeypatch: pytest.MonkeyPatch) -> Non
     langfuse_tracer.trace_chat_query(_chat_metadata())
 
 
-def test_shutdown_flushes_org_clients(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_shutdown_stops_org_clients(monkeypatch: pytest.MonkeyPatch) -> None:
     flushed: list[bool] = []
     monkeypatch.setattr(org_langfuse_pool, "flush_all", lambda: flushed.append(True))
     langfuse_tracer.shutdown_langfuse()

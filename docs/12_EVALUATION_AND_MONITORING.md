@@ -728,7 +728,10 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 - Organization Langfuse projects (R11-10): with `LANGFUSE_ORG_PROJECTS_ENABLED=true`, an owner
   can send the organization's traces to its own Langfuse project as well
   (`/model-credentials/observability`). Clients are pooled per organization
-  (`LANGFUSE_ORG_CLIENT_POOL_SIZE`, least recently used dropped and flushed) and the settings
+  (`LANGFUSE_ORG_CLIENT_POOL_SIZE`, least recently used dropped first). A client that is
+  evicted, replaced by a settings change, or dropped is shut down in a short background
+  thread (queue flushed, consumer threads stopped), so pool churn does not leak threads; the
+  settings
   are reloaded after `LANGFUSE_ORG_SETTINGS_CACHE_SECONDS`; a change takes effect at once in
   the process that made it and within that time elsewhere. Logs: `model_observability.stored`
   and `.removed` (organization, version), `langfuse_org.load_failed`,
