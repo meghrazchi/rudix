@@ -3499,6 +3499,40 @@
       "excerpt": {
         "cited": "Zitierter Auszug",
         "chunk": "Text des zitierten Abschnitts"
+      },
+      "depth": {
+        "title": "Prüfungen für diese Frage",
+        "complexity": "Komplexität der Frage",
+        "level": {
+          "simple": "Einfach",
+          "moderate": "Mittel",
+          "complex": "Komplex"
+        },
+        "stage": {
+          "query_rewriting": "Präzisierung der Frage",
+          "query_decomposition": "Teilfragen",
+          "grounded_verification": "Aussagenprüfung",
+          "conflict_detection": "Quellenvergleich"
+        },
+        "decision": {
+          "ran": "Ausgeführt",
+          "skipped": "Übersprungen",
+          "capped": "Begrenzt auf {count}"
+        },
+        "reason": {
+          "simple_question": "einfache Frage",
+          "moderate_question": "mittlere Frage",
+          "complex_question": "komplexe Frage",
+          "strict_mode": "strenge Prüfung",
+          "policy_required": "durch Richtlinie gefordert",
+          "high_risk_question": "Frage mit hohem Risiko",
+          "low_confidence": "Konfidenz unter Schwellenwert",
+          "sampled": "Qualitätsstichprobe",
+          "confident_answer": "hohe Konfidenz",
+          "source_disagreement": "Quellen weichen möglicherweise ab",
+          "comparison_question": "Vergleichsfrage",
+          "no_source_disagreement": "Quellen stimmen überein"
+        }
       }
     },
     "activity": {

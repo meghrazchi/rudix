@@ -3372,6 +3372,40 @@
       "excerpt": {
         "cited": "Cited excerpt",
         "chunk": "Cited chunk text"
+      },
+      "depth": {
+        "title": "Checks for this question",
+        "complexity": "Question complexity",
+        "level": {
+          "simple": "Simple",
+          "moderate": "Moderate",
+          "complex": "Complex"
+        },
+        "stage": {
+          "query_rewriting": "Question refinement",
+          "query_decomposition": "Sub-questions",
+          "grounded_verification": "Claim check",
+          "conflict_detection": "Source comparison"
+        },
+        "decision": {
+          "ran": "Ran",
+          "skipped": "Skipped",
+          "capped": "Limited to {count}"
+        },
+        "reason": {
+          "simple_question": "simple question",
+          "moderate_question": "moderate question",
+          "complex_question": "complex question",
+          "strict_mode": "strict verification",
+          "policy_required": "required by policy",
+          "high_risk_question": "high-risk question",
+          "low_confidence": "confidence below threshold",
+          "sampled": "quality sample",
+          "confident_answer": "high confidence",
+          "source_disagreement": "sources may disagree",
+          "comparison_question": "comparison question",
+          "no_source_disagreement": "sources agree"
+        }
       }
     },
     "activity": {

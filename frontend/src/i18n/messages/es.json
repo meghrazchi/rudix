@@ -3499,6 +3499,40 @@
       "excerpt": {
         "cited": "Extracto citado",
         "chunk": "Texto del fragmento citado"
+      },
+      "depth": {
+        "title": "Comprobaciones para esta pregunta",
+        "complexity": "Complejidad de la pregunta",
+        "level": {
+          "simple": "Simple",
+          "moderate": "Moderada",
+          "complex": "Compleja"
+        },
+        "stage": {
+          "query_rewriting": "Precisión de la pregunta",
+          "query_decomposition": "Subpreguntas",
+          "grounded_verification": "Comprobación de afirmaciones",
+          "conflict_detection": "Comparación de fuentes"
+        },
+        "decision": {
+          "ran": "Ejecutado",
+          "skipped": "Omitido",
+          "capped": "Limitado a {count}"
+        },
+        "reason": {
+          "simple_question": "pregunta simple",
+          "moderate_question": "pregunta moderada",
+          "complex_question": "pregunta compleja",
+          "strict_mode": "verificación estricta",
+          "policy_required": "exigido por la política",
+          "high_risk_question": "pregunta de alto riesgo",
+          "low_confidence": "confianza por debajo del umbral",
+          "sampled": "muestra de calidad",
+          "confident_answer": "confianza alta",
+          "source_disagreement": "las fuentes pueden discrepar",
+          "comparison_question": "pregunta comparativa",
+          "no_source_disagreement": "las fuentes coinciden"
+        }
       }
     },
     "activity": {

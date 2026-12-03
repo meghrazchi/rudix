@@ -16,6 +16,7 @@ import { ConfidenceSection } from "@/components/chat/trust-panel/ConfidenceSecti
 import { ConflictSection } from "@/components/chat/trust-panel/ConflictSection";
 import { GraphRagSection } from "@/components/chat/trust-panel/GraphRagSection";
 import { ModelSection } from "@/components/chat/trust-panel/ModelSection";
+import { PipelineDepthSection } from "@/components/chat/trust-panel/PipelineDepthSection";
 import { PlannerCriticSection } from "@/components/chat/trust-panel/PlannerCriticSection";
 import { PolicySection } from "@/components/chat/trust-panel/PolicySection";
 import { QueryInterpretationSection } from "@/components/chat/trust-panel/QueryInterpretationSection";
@@ -278,6 +279,11 @@ export function AnswerTrustPanel({
       {/* Planner / Critic / Refiner (F339) */}
       <PlannerCriticSection
         plannerCritic={trustMetadata?.planner_critic ?? null}
+      />
+
+      {/* Adaptive pipeline depth (R12-07) */}
+      <PipelineDepthSection
+        pipelineDepth={trustMetadata?.pipeline_depth ?? null}
       />
 
       {/* Dynamic retrieval method (F341) */}

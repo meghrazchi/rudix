@@ -3497,6 +3497,40 @@
       "excerpt": {
         "cited": "گزیده ارجاع‌شده",
         "chunk": "متن قطعه ارجاع‌شده"
+      },
+      "depth": {
+        "title": "بررسی‌های این پرسش",
+        "complexity": "پیچیدگی پرسش",
+        "level": {
+          "simple": "ساده",
+          "moderate": "متوسط",
+          "complex": "پیچیده"
+        },
+        "stage": {
+          "query_rewriting": "بازنویسی پرسش",
+          "query_decomposition": "زیرپرسش‌ها",
+          "grounded_verification": "بررسی ادعاها",
+          "conflict_detection": "مقایسه منابع"
+        },
+        "decision": {
+          "ran": "اجرا شد",
+          "skipped": "رد شد",
+          "capped": "محدود به {count}"
+        },
+        "reason": {
+          "simple_question": "پرسش ساده",
+          "moderate_question": "پرسش متوسط",
+          "complex_question": "پرسش پیچیده",
+          "strict_mode": "بررسی سخت‌گیرانه",
+          "policy_required": "الزام سیاست",
+          "high_risk_question": "پرسش پرریسک",
+          "low_confidence": "اطمینان کمتر از آستانه",
+          "sampled": "نمونه کیفیت",
+          "confident_answer": "اطمینان بالا",
+          "source_disagreement": "احتمال اختلاف منابع",
+          "comparison_question": "پرسش مقایسه‌ای",
+          "no_source_disagreement": "منابع هم‌نظرند"
+        }
       }
     },
     "activity": {

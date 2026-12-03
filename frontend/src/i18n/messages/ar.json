@@ -3493,6 +3493,40 @@
       "excerpt": {
         "cited": "المقتطف المذكور",
         "chunk": "نص المقطع المذكور"
+      },
+      "depth": {
+        "title": "عمليات التحقق لهذا السؤال",
+        "complexity": "تعقيد السؤال",
+        "level": {
+          "simple": "بسيط",
+          "moderate": "متوسط",
+          "complex": "معقد"
+        },
+        "stage": {
+          "query_rewriting": "تحسين السؤال",
+          "query_decomposition": "أسئلة فرعية",
+          "grounded_verification": "التحقق من الادعاءات",
+          "conflict_detection": "مقارنة المصادر"
+        },
+        "decision": {
+          "ran": "تم التنفيذ",
+          "skipped": "تم التخطي",
+          "capped": "محدود بـ {count}"
+        },
+        "reason": {
+          "simple_question": "سؤال بسيط",
+          "moderate_question": "سؤال متوسط",
+          "complex_question": "سؤال معقد",
+          "strict_mode": "تحقق صارم",
+          "policy_required": "مطلوب بموجب السياسة",
+          "high_risk_question": "سؤال عالي المخاطر",
+          "low_confidence": "ثقة أقل من الحد",
+          "sampled": "عينة جودة",
+          "confident_answer": "ثقة عالية",
+          "source_disagreement": "قد تختلف المصادر",
+          "comparison_question": "سؤال مقارنة",
+          "no_source_disagreement": "المصادر متفقة"
+        }
       }
     },
     "activity": {

@@ -874,6 +874,28 @@ describe("AnswerTrustPanel", () => {
     expect(screen.queryByText(/Sources/)).not.toBeInTheDocument();
   });
 
+  it("shows adaptive pipeline depth decisions from trust metadata (R12-07)", () => {
+    renderPanel({
+      trustMetadata: {
+        ...baseTrustMetadata,
+        pipeline_depth: {
+          question_complexity: "simple",
+          complexity_signals: [],
+          decisions: [
+            {
+              stage: "query_rewriting",
+              decision: "skipped",
+              reason: "simple_question",
+              signals: [],
+            },
+          ],
+        },
+      },
+    });
+    expect(screen.getByTestId("trust-pipeline-depth")).toBeInTheDocument();
+    expect(screen.getByText("Skipped — simple question")).toBeInTheDocument();
+  });
+
   it("renders without debug gracefully", () => {
     renderPanel({ debug: null });
     expect(screen.queryByText("Retrieval")).not.toBeInTheDocument();
