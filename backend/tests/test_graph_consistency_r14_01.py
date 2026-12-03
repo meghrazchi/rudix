@@ -7,6 +7,7 @@ Python, honouring the ``$organization_id`` scope the query was built with.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections import Counter
 from dataclasses import dataclass, field
@@ -16,6 +17,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from neo4j import Query  # type: ignore[import-untyped]
 
 import app.clients.neo4j_client as neo4j_module
 from app.auth.dependencies import get_current_principal
@@ -55,6 +57,7 @@ class _SeededGraph:
     edges: list[_Edge] = field(default_factory=list)
     fail: bool = False
     queries: list[tuple[str, str | None]] = field(default_factory=list)
+    timeouts: list[float | None] = field(default_factory=list)
 
     def add(self, label: str, **props: Any) -> int:
         self.nodes.append(_Node(label, props))
@@ -117,13 +120,20 @@ class _SeededGraph:
         if cypher == repo.cross_organization_cypher(scoped=scoped):
             total = 0
             for e in self.edges:
-                a = self.nodes[e.start].props.get("organization_id")
-                b = self.nodes[e.end].props.get("organization_id")
-                if scoped and org not in (a, b):
-                    continue
+                start, end = self.nodes[e.start], self.nodes[e.end]
+                a = start.props.get("organization_id")
+                b = end.props.get("organization_id")
                 r = e.props.get("organization_id")
-                if a != b or (r is not None and r != a):
-                    total += 1
+                if not scoped:
+                    total += a != b or (r is not None and r != a)
+                    continue
+                # Scoped: anchored on the organization's keyed nodes, either direction.
+                anchors = [
+                    (n, other)
+                    for n, other in ((start, b), (end, a))
+                    if n.label in NODE_KEYS and n.props.get("organization_id") == org
+                ]
+                total += any(other != org or (r is not None and r != org) for _, other in anchors)
             return total
         raise AssertionError(f"unexpected query: {cypher[:80]}")
 
@@ -146,11 +156,12 @@ class _Session:
     async def __aexit__(self, *_: Any) -> None:
         return None
 
-    async def run(self, cypher: str, *, organization_id: str | None) -> _Result:
+    async def run(self, query: Query, *, organization_id: str | None) -> _Result:
         if self.graph.fail:
             raise RuntimeError("bolt://neo4j:secret@db refused")
-        self.graph.queries.append((cypher, organization_id))
-        return _Result(self.graph.answer(cypher, organization_id))
+        self.graph.timeouts.append(query.timeout)
+        self.graph.queries.append((query.text, organization_id))
+        return _Result(self.graph.answer(query.text, organization_id))
 
 
 def _clean_org(graph: _SeededGraph, org: str, suffix: str) -> None:
@@ -252,7 +263,7 @@ async def test_relationship_with_wrong_organization_is_reported(seeded: _SeededG
 async def test_empty_result_counts_as_zero(
     seeded: _SeededGraph, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def _no_rows(self: _Session, cypher: str, *, organization_id: str | None) -> _Result:
+    async def _no_rows(self: _Session, query: Query, *, organization_id: str | None) -> _Result:
         return _Result(None)
 
     monkeypatch.setattr(_Session, "run", _no_rows)
@@ -281,6 +292,49 @@ async def test_query_failure_returns_a_safe_report(
     dumped = json.dumps(report.model_dump())
     assert "secret" not in dumped and "bolt" not in dumped
     assert warnings == [{"organization_id": ORG_A, "error": "RuntimeError"}]
+
+
+async def test_every_count_carries_the_server_side_timeout(
+    seeded: _SeededGraph, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "neo4j_query_timeout_seconds", 7.5)
+    await repo.check_graph_consistency(ORG_A)
+    assert seeded.timeouts and set(seeded.timeouts) == {7.5}
+
+
+async def test_slow_result_streaming_is_bounded_by_the_timeout(
+    seeded: _SeededGraph, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _SlowResult(_Result):
+        async def data(self) -> list[dict[str, Any]]:
+            await asyncio.sleep(5)
+            return []
+
+    async def _slow(self: _Session, query: Query, *, organization_id: str | None) -> _Result:
+        return _SlowResult(0)
+
+    monkeypatch.setattr(_Session, "run", _slow)
+    monkeypatch.setattr(settings, "neo4j_query_timeout_seconds", 0.01)
+    report = await repo.check_graph_consistency(ORG_A)
+    assert (report.checked, report.detail) == (False, "consistency_query_failed")
+
+
+def test_scoped_cross_organization_query_is_anchored_on_keyed_labels() -> None:
+    scoped = repo.cross_organization_cypher(scoped=True)
+    assert "MATCH (a)-[r]->(b)" not in scoped
+    for label in NODE_KEYS:
+        assert f"MATCH (a:{label} {{organization_id: $organization_id}})-[r]-(b)" in scoped
+    assert scoped.count("UNION") == len(NODE_KEYS) - 1
+    assert "count(DISTINCT r)" in scoped
+    assert repo.cross_organization_cypher(scoped=False).startswith("MATCH (a)-[r]->(b)")
+
+
+async def test_scoped_cross_organization_edge_found_from_either_end(
+    seeded: _SeededGraph,
+) -> None:
+    seeded.link("RELATED_TO", 4, 1)  # org B document -> org A chunk (incoming for org A)
+    report_a = await repo.check_graph_consistency(ORG_A)
+    assert report_a.cross_organization_edges == 1
 
 
 def test_scoped_queries_bind_the_organization_on_every_match() -> None:

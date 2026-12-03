@@ -3,7 +3,9 @@
 Uniqueness on Neo4j Community is enforced by MERGE on the node key (D9); this check reports
 what slipped through. It runs from ``scripts/check_graph_consistency.py`` (every
 organization, or one) and from ``GET /admin/graph/health?include_consistency=true`` (the
-caller's organization). Read-only, counts only, each query under the Neo4j query timeout.
+caller's organization). Read-only, counts only. Each count carries the Neo4j query timeout
+as a server-side transaction timeout (so the server stops the query too) and the client
+waits at most that long for the run and the streamed result together.
 A failure returns ``checked=false`` with a safe reason, never the driver's message.
 """
 
@@ -12,6 +14,8 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 from uuid import UUID
+
+from neo4j import Query  # type: ignore[import-untyped]
 
 from app.core.logging import get_logger
 from app.domains.graph.repositories._base import _get_driver_and_settings
@@ -60,28 +64,39 @@ def orphan_cyphers(*, scoped: bool) -> dict[str, str]:
     }
 
 
+_CROSS_ORGANIZATION_WHERE = (
+    "WHERE a.organization_id <> b.organization_id\n"
+    "   OR (r.organization_id IS NOT NULL AND r.organization_id <> a.organization_id)\n"
+)
+
+
 def cross_organization_cypher(*, scoped: bool) -> str:
-    scope = (
-        "(a.organization_id = $organization_id OR b.organization_id = $organization_id)\n  AND "
-        if scoped
-        else ""
+    if not scoped:
+        # Whole-deployment check (script only): every relationship of every tenant.
+        return f"MATCH (a)-[r]->(b)\n{_CROSS_ORGANIZATION_WHERE}RETURN count(r) AS total"
+    # Scoped: anchor on the caller's keyed-label nodes so the cost
+    # follows the organization's size, not the shared graph's. UNION removes repeats.
+    branches = "\n  UNION\n".join(
+        f"  MATCH {_node('a', label, scoped=True)}-[r]-(b)\n"
+        + "".join(f"  {line}\n" for line in _CROSS_ORGANIZATION_WHERE.splitlines())
+        + "  RETURN r"
+        for label in NODE_KEYS
     )
-    return (
-        "MATCH (a)-[r]->(b)\n"
-        f"WHERE {scope}(a.organization_id <> b.organization_id\n"
-        "       OR (r.organization_id IS NOT NULL AND r.organization_id <> a.organization_id))\n"
-        "RETURN count(r) AS total"
-    )
+    return f"CALL {{\n{branches}\n}}\nRETURN count(DISTINCT r) AS total"
 
 
-async def _count(session: Any, cypher: str, organization_id: str | None, timeout: float) -> int:
-    result = await asyncio.wait_for(
-        session.run(cypher, organization_id=organization_id), timeout=timeout
-    )
+async def _run_count(session: Any, cypher: str, organization_id: str | None, timeout: float) -> int:
+    result = await session.run(Query(cypher, timeout=timeout), organization_id=organization_id)
     records = await result.data()
     if not records:
         return 0
     return int(records[0].get("total") or 0)
+
+
+async def _count(session: Any, cypher: str, organization_id: str | None, timeout: float) -> int:
+    return await asyncio.wait_for(
+        _run_count(session, cypher, organization_id, timeout), timeout=timeout
+    )
 
 
 async def check_graph_consistency(
