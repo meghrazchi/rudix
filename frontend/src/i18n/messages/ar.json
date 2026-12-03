@@ -9440,7 +9440,8 @@
     "providers": {
       "openai": "OpenAI",
       "anthropic": "Anthropic",
-      "gemini": "Gemini"
+      "gemini": "Gemini",
+      "rerank": "واجهة إعادة الترتيب"
     },
     "status": {
       "active": "نشط",

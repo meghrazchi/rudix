@@ -457,4 +457,20 @@ describe("AdminModelProfilesPage", () => {
     ).map((option) => option.getAttribute("value"));
     expect(options).toEqual(["openai", "anthropic", "gemini"]);
   });
+
+  it("explains source ranking and suggests reranker adapters for it", async () => {
+    renderPage();
+    expect(await screen.findByText("Source ranking")).toBeTruthy();
+    expect(
+      screen.getByText(/Puts the most relevant sources first/),
+    ).toBeTruthy();
+    const adapters = Array.from(
+      document.querySelectorAll("#rerank-adapter-options option"),
+    ).map((option) => option.getAttribute("value"));
+    expect(adapters).toEqual(["llm_listwise", "api", "local"]);
+    const rerankProvider = screen.getByPlaceholderText("llm_listwise");
+    expect(rerankProvider.getAttribute("list")).toBe("rerank-adapter-options");
+    expect(screen.getByPlaceholderText("rerank-v3.5")).toBeTruthy();
+    expect(screen.getByPlaceholderText("text-embedding-3-small")).toBeTruthy();
+  });
 });

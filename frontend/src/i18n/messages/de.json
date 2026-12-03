@@ -9446,7 +9446,8 @@
     "providers": {
       "openai": "OpenAI",
       "anthropic": "Anthropic",
-      "gemini": "Gemini"
+      "gemini": "Gemini",
+      "rerank": "Rerank-API"
     },
     "status": {
       "active": "Aktiv",

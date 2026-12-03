@@ -19,7 +19,7 @@ import { canViewAdminUsage } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { ModelKeySourceHint } from "@/components/admin/model-keys/ModelKeySourceHint";
-import { MODEL_CREDENTIAL_PROVIDERS } from "@/lib/schemas/model-credentials";
+import { CHAT_MODEL_PROVIDERS } from "@/lib/schemas/model-credentials";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -366,7 +366,7 @@ export function AdminModelProviderPage() {
           ) : null}
 
           <datalist id="model-provider-options">
-            {MODEL_CREDENTIAL_PROVIDERS.map((provider) => (
+            {CHAT_MODEL_PROVIDERS.map((provider) => (
               <option key={provider} value={provider} />
             ))}
           </datalist>

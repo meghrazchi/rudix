@@ -9444,7 +9444,8 @@
     "providers": {
       "openai": "OpenAI",
       "anthropic": "Anthropic",
-      "gemini": "Gemini"
+      "gemini": "Gemini",
+      "rerank": "API رتبه‌بندی"
     },
     "status": {
       "active": "فعال",

@@ -17916,7 +17916,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "gemini";
+            provider: "openai" | "anthropic" | "gemini" | "rerank";
             /** Event Type */
             event_type: string;
             /** Version */
@@ -17998,7 +17998,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "gemini";
+            provider: "openai" | "anthropic" | "gemini" | "rerank";
             /** Label */
             label: string;
             /** Last4 */
@@ -22948,7 +22948,7 @@ export interface components {
          * TaskType
          * @enum {string}
          */
-        TaskType: "chat" | "summarization" | "comparison" | "embeddings" | "evaluations" | "agentic" | "utility";
+        TaskType: "chat" | "summarization" | "comparison" | "embeddings" | "evaluations" | "agentic" | "utility" | "rerank";
         /** TeamMemberDetailResponse */
         TeamMemberDetailResponse: {
             /** Member Id */
@@ -43256,7 +43256,7 @@ export interface operations {
     list_model_credential_events_api_v1_model_credentials_events_get: {
         parameters: {
             query?: {
-                provider?: ("openai" | "anthropic" | "gemini") | null;
+                provider?: ("openai" | "anthropic" | "gemini" | "rerank") | null;
                 limit?: number;
                 offset?: number;
             };
@@ -43414,7 +43414,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "openai" | "anthropic" | "gemini";
+                provider: "openai" | "anthropic" | "gemini" | "rerank";
             };
             cookie?: never;
         };
@@ -43494,7 +43494,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "openai" | "anthropic" | "gemini";
+                provider: "openai" | "anthropic" | "gemini" | "rerank";
             };
             cookie?: never;
         };
@@ -43568,7 +43568,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "openai" | "anthropic" | "gemini";
+                provider: "openai" | "anthropic" | "gemini" | "rerank";
             };
             cookie?: never;
         };

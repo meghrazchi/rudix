@@ -171,7 +171,7 @@ export function AdminModelKeysPage() {
             {t("states.empty")}
           </p>
         ) : null}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {MODEL_CREDENTIAL_PROVIDERS.map((provider) => (
             <ProviderKeyCard
               key={provider}

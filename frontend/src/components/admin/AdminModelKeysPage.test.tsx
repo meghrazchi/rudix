@@ -198,8 +198,11 @@ describe("AdminModelKeysPage states", () => {
     api.listModelCredentials.mockResolvedValue(list({ items: [] }));
     renderPage();
     expect(await screen.findByText(/No keys set yet/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Set key/ })).toHaveLength(3);
-    expect(screen.getAllByText("Not set")).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /Set key/ })).toHaveLength(4);
+    expect(screen.getAllByText("Not set")).toHaveLength(4);
+    expect(
+      screen.getByRole("heading", { name: "Rerank API" }),
+    ).toBeInTheDocument();
   });
 });
 
