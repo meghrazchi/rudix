@@ -796,7 +796,10 @@ Neo4j is not reachable.
 
 - `GET /graph/entities` searches evidence-backed entities with `query`,
   `entity_type`, `min_confidence`, `source_document_id`, `source_connector`,
-  `rel_type`, `relationship_direction`, `skip`, and `limit` filters.
+  `rel_type`, `relationship_direction`, `skip`, and `limit` filters. Since 1.4.0
+  (R14-07) `query` goes through the `entity_name_ft` full-text index (each term as a
+  prefix), falling back to a substring match when the index finds nothing or is missing
+  (`GRAPH_ENTITY_LOOKUP_MODE=contains` keeps the substring match only; docs/21).
 - `GET /graph/entities/{entity_id}` returns entity detail with aliases,
   evidence links, relationships, connected documents, connected entities, and
   summary counts.

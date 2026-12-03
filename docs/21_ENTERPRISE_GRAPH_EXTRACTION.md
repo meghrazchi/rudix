@@ -786,13 +786,19 @@ Since 1.4.0 (R14-07):
   only word characters reach Lucene), the organization predicate is added after the index
   lookup, and at most 1,000 index hits are read before it (the index spans every
   organization, so a very common name in other organizations can crowd out hits). When the
-  index query fails (for example migration `0005` has not run) the `CONTAINS` scan runs in
-  the same session; `contains` forces the scan.
+  index query fails (for example migration `0005` has not run) or returns nothing (a
+  mid-word substring such as `corp` in `AcmeCorp` matches no whole-term prefix), the
+  `CONTAINS` scan runs in the same session; `contains` forces the scan. The same lookup
+  serves the member graph explorer search (`GET /graph/entities?query=`), so its results are
+  ranked by index score first and fall back to the scan the same way.
 - **Permissions**: with the caller's readable document ids, an entity (seed or related) is
   returned only when a chunk of a readable document is `EVIDENCE_FOR` it, and an alias only
   when its `source_document_id` is readable. No readable document means no lookup at all
   (reason `no_readable_documents`). `None` (organization-wide access) keeps the organization
-  filter only.
+  filter only. Evidence reads (`get_evidence_for_entities`) follow the same rule at the
+  repository level: `document_ids=None` reads the organization, an empty list reads nothing.
+  The explorer surfaces (entity search, neighbours) do not pass a readable set yet
+  (follow-up for R14-08/R14-09).
 - The multi-hop traversal's relation-type filter is joined to its `WHERE` with `AND`; before
   1.4.0 a second `WHERE` made the query invalid whenever the allowlist was set, so related
   entities were silently empty.
