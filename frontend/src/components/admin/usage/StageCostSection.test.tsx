@@ -155,13 +155,14 @@ describe("StageCostSection", () => {
       screen.getByRole("columnheader", { name: "Cached tokens" }),
     ).toBeInTheDocument();
     expect(screen.getByText("640")).toBeInTheDocument();
-    // R12-04: cache writes per stage and the cached share of all prompt tokens.
+    // R12-04: cache writes per stage and the cached share of LLM prompt tokens
+    // (640 of 1601: the embedding stage is left out of the denominator).
     expect(
       screen.getByRole("columnheader", { name: "Cache writes" }),
     ).toBeInTheDocument();
     expect(screen.getByText("320")).toBeInTheDocument();
     expect(screen.getByText("Cached input share")).toBeInTheDocument();
-    expect(screen.getByText(/^39(\.1)?%$/)).toBeInTheDocument();
+    expect(screen.getByText(/^40(\.0)?%$/)).toBeInTheDocument();
     expect(screen.getByText("Query embeddings")).toBeInTheDocument();
     expect(screen.getByText("mystery")).toBeInTheDocument();
     expect(screen.getByText("Estimated")).toBeInTheDocument();
@@ -176,6 +177,18 @@ describe("StageCostSection", () => {
     mockApi.getUsageStageCosts.mockResolvedValue({
       ...RESPONSE,
       stages: [{ ...RESPONSE.stages[3], prompt_tokens: 0 }],
+    });
+    renderSection();
+    await waitFor(() =>
+      expect(screen.getByText("Cached input share")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("N/A").length).toBeGreaterThan(0);
+  });
+
+  it("shows no cached share when only embedding stages ran", async () => {
+    mockApi.getUsageStageCosts.mockResolvedValue({
+      ...RESPONSE,
+      stages: [RESPONSE.stages[2]],
     });
     renderSection();
     await waitFor(() =>

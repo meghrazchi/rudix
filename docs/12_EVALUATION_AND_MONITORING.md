@@ -1402,7 +1402,8 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   `credential_source`, and the usage page charts tokens per stage with cached tokens and calls
   in the table. 1.2.0 (R12-04): stages and cancelled-run entries also carry
   `cache_write_tokens`, and the usage page shows the cached input share (cached over prompt
-  tokens of all stages) and cache writes per stage. The source comes from the model-call trace (`trace_llm_call`) of the call just
+  tokens of the LLM stages; the `retrieve` embedding stage is never cached and is left out)
+  and cache writes per stage. The source comes from the model-call trace (`trace_llm_call`) of the call just
   made; without an open usage ledger it is `null`.
 - **Token baseline (1.2.0, R12-01).** `backend/scripts/token_baseline_report.py` reads one
   organization's completed chat runs in a window and writes

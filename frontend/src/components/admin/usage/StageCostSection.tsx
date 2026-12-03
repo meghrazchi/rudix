@@ -16,6 +16,9 @@ import { queryKeys } from "@/lib/api/query";
 import { formatInteger, formatPercentage, formatUsd } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 
+/** Ledger stages that only embed text; providers never cache their input. */
+const EMBEDDING_STAGES: ReadonlySet<string> = new Set(["retrieve"]);
+
 /** Per-stage chat cost and cost per question (0.9.0, R09-09). */
 export function StageCostSection({
   from,
@@ -111,12 +114,16 @@ function StageCostBody({
     }))
     .filter((point) => point.value > 0);
   const unrecordedCount = data.unrecorded_breakdown_count ?? 0;
-  // R12-04: share of prompt tokens served from the provider's prompt cache.
-  const promptTotal = data.stages.reduce(
+  // R12-04: share of LLM prompt tokens served from the provider's prompt cache.
+  // Embedding stages are never cached, so they stay out of the denominator.
+  const llmStages = data.stages.filter(
+    (row) => !EMBEDDING_STAGES.has(row.stage),
+  );
+  const promptTotal = llmStages.reduce(
     (sum, row) => sum + (row.prompt_tokens ?? 0),
     0,
   );
-  const cachedTotal = data.stages.reduce(
+  const cachedTotal = llmStages.reduce(
     (sum, row) => sum + (row.cached_tokens ?? 0),
     0,
   );
