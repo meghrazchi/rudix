@@ -12,9 +12,13 @@ worker that resumes one starts a new conversation after the steps already taken:
   budget counts the executed tool calls (never fewer model calls than were made);
 - a step a previous task left running or waiting is marked failed (``interrupted``) and the
   loop continues after the highest sequence, so no step row is written twice;
+- R13-05: a step waiting for an approval that was granted (its tool is in the request's
+  ``approval_ids``) is not interrupted: its call (tool and stored arguments) runs again on the
+  same step row with that approval ID before the first model call (``PendingCall``);
 - earlier tasks' step durations count towards the runtime budget.
 
-Tools of a ``tool_loop`` run are read-only, so calling one again after a resume is safe.
+The model is offered read-only tools only, so calling one again after a resume is safe; a
+side-effect call carries a per-step idempotency key (``tool_loop_step``).
 """
 
 from __future__ import annotations
@@ -46,6 +50,7 @@ from app.domains.agents.services.tool_loop import (
 from app.domains.agents.services.tool_loop_budget import loop_step_budget
 from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.agents.services.tool_loop_setup import EngineSetup
+from app.domains.agents.services.tool_loop_step import PendingCall
 from app.domains.agents.services.tool_result_guard import scan_tool_output
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
@@ -132,6 +137,28 @@ def restore_tool_loop_state(
     return context, grounded_tool, grounded_output, next_sequence
 
 
+def approved_pending_call(
+    steps: list[AgentStep], request: AgentRuntimeRequest
+) -> tuple[AgentStep | None, PendingCall | None]:
+    """The last step waiting for an approval the request now carries, and its call."""
+    for step in reversed(steps):
+        if step.status != AgentStepStatus.waiting_approval.value:
+            continue
+        inputs = step.inputs_json or {}
+        tool_name = inputs.get("tool_name")
+        approval_id = request.approval_ids.get(str(tool_name))
+        arguments = inputs.get("arguments")
+        if not isinstance(tool_name, str) or approval_id is None:
+            return None, None
+        return step, PendingCall(
+            sequence=step.sequence,
+            tool_name=tool_name,
+            approval_id=approval_id,
+            arguments=dict(arguments) if isinstance(arguments, dict) else {},
+        )
+    return None, None
+
+
 def restore_evidence(steps: list[AgentStep]) -> RunEvidence:
     """The chunks the completed steps retrieved, in step order (R13-04). Stored outputs are
     the tools' own results, so the context-injection scan runs again (R13-05)."""
@@ -160,7 +187,10 @@ async def resume_tool_loop(
     checkpoint: Callable[[], Awaitable[None]],
 ) -> AgentRuntimeResult:
     later = sorted((step for step in steps if step.sequence >= 1), key=lambda s: s.sequence)
+    pending_step, pending = approved_pending_call(later, request)
     for step in later:
+        if step is pending_step:
+            continue
         if step.status in _OPEN_STATUSES:
             await rt._repository.update_agent_step(
                 session,
@@ -171,9 +201,12 @@ async def resume_tool_loop(
                 error_details={"code": "interrupted"},
                 completed_at=datetime.now(tz=UTC),
             )
+    taken = [step for step in later if step is not pending_step]
     context, grounded_tool, grounded_output, next_sequence = restore_tool_loop_state(
-        run=run, request=request, planning=planning, steps=later
+        run=run, request=request, planning=planning, steps=taken
     )
+    if pending is not None:
+        next_sequence = max(next_sequence, pending.sequence + 1)
     budget = rt._resolve_budget(request.budget, tool_loop=True)
     loop = StepLoop(
         session=session,
@@ -189,6 +222,7 @@ async def resume_tool_loop(
         started_perf=perf_counter(),
         events=events,
         checkpoint=checkpoint,
+        existing_steps={pending_step.sequence: pending_step} if pending_step is not None else {},
         base_elapsed_ms=sum(int(step.duration_ms or 0) for step in [planning, *later]),
     )
     return await AgentToolLoop(rt, provider_factory=rt._tool_loop_provider_factory).run(
@@ -199,6 +233,7 @@ async def resume_tool_loop(
             next_sequence=next_sequence,
             grounded_tool=grounded_tool,
             grounded_output=grounded_output,
-            evidence=restore_evidence(later),
+            evidence=restore_evidence(taken),
+            pending=pending,
         )
     )

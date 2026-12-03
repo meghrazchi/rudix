@@ -49,8 +49,6 @@ import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
@@ -60,24 +58,18 @@ from app.domains.agents.schemas import (
     AgentBudgetConfig,
     AgentRuntimeMode,
     AgentRuntimeResult,
-    PlannedToolSelection,
-    ToolCall,
     ToolError,
     ToolErrorCode,
 )
-from app.domains.agents.services.run_stream import STEP_COMPLETED, STEP_STARTED
 from app.domains.agents.services.runtime_outcome import _costs
 from app.domains.agents.services.runtime_steps import (
     StepLoop,
     _cancel,
     _fail,
-    _finish_step,
-    _start_step,
 )
 from app.domains.agents.services.tool_loop_answer import NOT_FOUND_RESPONSE
 from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, exhausted_budget
 from app.domains.agents.services.tool_loop_calls import (
-    CheckedCall,
     check_tool_call,
     tool_error_message,
 )
@@ -87,7 +79,6 @@ from app.domains.agents.services.tool_loop_finish import complete_run
 from app.domains.agents.services.tool_loop_guards import (
     REPEATED_CALLS,
     RepeatedCalls,
-    admit_tool_output,
     call_key,
 )
 from app.domains.agents.services.tool_loop_setup import (
@@ -96,6 +87,7 @@ from app.domains.agents.services.tool_loop_setup import (
     prefix_cache_key,
     provider_tools,
 )
+from app.domains.agents.services.tool_loop_step import PendingCall, run_tool_step
 from app.domains.agents.services.tool_result_guard import declare_tool_boundary, wire_messages
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.factory import default_provider_factory
@@ -110,7 +102,6 @@ from app.domains.ai.providers.protocols import (
 )
 from app.domains.chat.services.aux_llm import estimate_llm_cost
 from app.domains.chat.services.untrusted_context import new_context_boundary
-from app.models.enums import AgentRunStatus, AgentStepStatus
 
 if TYPE_CHECKING:
     from app.domains.agents.services.runtime import AgentRuntime
@@ -145,6 +136,8 @@ class ToolLoopContext:
     evidence: RunEvidence = field(default_factory=RunEvidence)
     # R13-05: results of the run's calls, for identical calls (``tool_loop_guards``).
     repeated: RepeatedCalls = field(default_factory=RepeatedCalls)
+    # R13-05: a call whose approval was granted, run first after a worker resume.
+    pending: PendingCall | None = None
 
     def record_grounded(self, tool_name: str, output: dict[str, Any]) -> None:
         self.evidence.record(tool_name, output)
@@ -188,6 +181,9 @@ class AgentToolLoop:
         # R13-05: tool results reach the model inside this conversation's random boundary.
         boundary = new_context_boundary()
         messages: list[ChatMessage] = [declare_tool_boundary(initial_user_message(ctx), boundary)]
+        resumed = await self._run_pending(ctx, messages)
+        if resumed is not None:
+            return resumed
         while True:
             compact_history(messages, keep_recent=settings.agent_history_keep_recent_results)
             wired = wire_messages(messages, boundary)
@@ -389,7 +385,7 @@ class AgentToolLoop:
             return await self._repeated_call(ctx, call.name, cached)
         if ctx.loop.context.tool_calls_executed >= ctx.budget.max_tool_calls:
             return await self._budget_reached(ctx, "tool_calls")
-        return await self._execute(ctx, checked)
+        return await self._execute(ctx, call.name, dict(checked.arguments or {}))
 
     async def _repeated_call(
         self, ctx: ToolLoopContext, tool_name: str, cached: str
@@ -433,69 +429,56 @@ class AgentToolLoop:
         return tool_error_message(error)
 
     async def _execute(
-        self, ctx: ToolLoopContext, checked: CheckedCall
+        self,
+        ctx: ToolLoopContext,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        sequence: int | None = None,
+        approval_id: str | None = None,
     ) -> str | AgentRuntimeResult:
-        rt = self._rt
-        loop = ctx.loop
-        name = checked.call.name
-        arguments = dict(checked.arguments or {})
-        sequence = ctx.next_sequence
-        ctx.next_sequence += 1
-        selection = PlannedToolSelection(
-            step_name=f"tool_loop_{sequence}_{name}"[:120], tool_name=name, arguments=arguments
+        if sequence is None:
+            sequence = ctx.next_sequence
+            ctx.next_sequence += 1
+        outcome = await run_tool_step(
+            self._rt,
+            ctx,
+            name=name,
+            arguments=arguments,
+            sequence=sequence,
+            approval_id=approval_id,
         )
-        step_started_perf = perf_counter()
-        step = await _start_step(rt, loop, sequence, selection, arguments)
-        await loop.emit_step(STEP_STARTED, sequence, selection, status="running")
-        await loop.save()
-        tool_result = await rt._executor.execute(
-            session=loop.session,
-            call=ToolCall(
-                run_id=str(loop.run_id),
-                tool_name=name,
-                organization_id=str(loop.organization_id),
-                user_id=str(loop.user_id),
-                arguments=arguments,
-                approval_id=loop.request.approval_ids.get(name),
-            ),
-            principal=loop.principal,
-            request_id=loop.request_id,
+        if outcome.error is not None:
+            return await self._invalid_call(ctx, outcome.error)
+        if outcome.result is not None:
+            return outcome.result
+        return outcome.content
+
+    async def _run_pending(
+        self, ctx: ToolLoopContext, messages: list[ChatMessage]
+    ) -> AgentRuntimeResult | None:
+        """R13-05: the call an approval was granted for runs first after a resume."""
+        pending = ctx.pending
+        if pending is None:
+            return None
+        ctx.pending = None
+        answered = await self._execute(
+            ctx,
+            pending.tool_name,
+            dict(pending.arguments),
+            sequence=pending.sequence,
+            approval_id=pending.approval_id,
         )
-        loop.context.tool_calls_executed += 1
-        await loop.save()
-        error = tool_result.error
-        if error is not None and error.code is ToolErrorCode.validation_failed:
-            await rt._repository.update_agent_step(
-                loop.session,
-                agent_step_id=step.id,
-                organization_id=loop.organization_id,
-                status=AgentStepStatus.failed.value,
-                outputs={},
-                metrics={"latency_ms": tool_result.latency_ms or 0},
-                error_message=error.safe_message,
-                error_details=error.model_dump(),
-                completed_at=datetime.now(tz=UTC),
-                duration_ms=int((perf_counter() - step_started_perf) * 1000),
-            )
-            await loop.emit_step(STEP_COMPLETED, sequence, selection, status="failed")
-            await loop.save()
-            return await self._invalid_call(ctx, error)
-        result = await _finish_step(
-            rt, loop, step, sequence, selection, tool_result, step_started_perf
+        if isinstance(answered, AgentRuntimeResult):
+            return answered
+        call = ProviderToolCall(
+            id=f"approved-{pending.sequence}",
+            name=pending.tool_name,
+            arguments=json.dumps(pending.arguments, ensure_ascii=False, default=str),
         )
-        if result is None or result.status != AgentRunStatus.waiting_approval.value:
-            status = "completed" if result is None else "failed"
-            await loop.emit_step(STEP_COMPLETED, sequence, selection, status=status)
-        await loop.save()
-        if result is not None:
-            return result
-        output = await admit_tool_output(
-            rt, loop, tool_name=name, sequence=sequence, output=tool_result.output or {}
-        )
-        ctx.record_grounded(name, output)
-        content = json.dumps(output, ensure_ascii=False, default=str)
-        ctx.repeated.remember(call_key(name, arguments), content)
-        return content
+        messages.append(ChatMessage(role="assistant", tool_calls=(call,)))
+        messages.append(ChatMessage(role="tool", tool_call_id=call.id, content=answered))
+        return None
 
     async def _complete(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
         return await complete_run(self._rt, ctx)
