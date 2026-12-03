@@ -34,7 +34,7 @@ from enum import StrEnum
 from typing import Any
 
 from app.clients import factory
-from app.clients.docproc_client import DocprocError, DocprocJob
+from app.clients.docproc_client import DocprocError, DocprocJob, get_docproc_breaker
 from app.clients.docproc_token import DocprocOperation
 from app.core.config import settings
 from app.core.metrics_docproc import record_docproc_fallback, record_docproc_shadow
@@ -247,17 +247,49 @@ async def _shadow_fingerprint(build: Callable[[], RustCall[Any] | None]) -> Fing
     try:
         return rust.fingerprint(manifest)
     except Exception as exc:
+        _reraise_time_limit(exc)
         raise DocprocError("bad_manifest") from exc
+
+
+async def _cancel_shadow(task: asyncio.Task[Fingerprint]) -> None:
+    """Cancel the shadow task and wait for it to end.
+
+    Only the shadow task's own ending is absorbed: its ``CancelledError`` or error. A
+    cancellation aimed at the stage itself (``run_async`` cancels the stage after a time
+    limit signal) and a task time limit propagate."""
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        if (current := asyncio.current_task()) is not None and current.cancelling():
+            raise
+    except Exception as exc:
+        _reraise_time_limit(exc)
+
+
+def _count_shadow_timeout() -> None:
+    """A shadow call cancelled after the shadow wait never reaches the client's own failure
+    accounting, so it counts here; a hanging service then opens the circuit."""
+    get_docproc_breaker(
+        threshold=settings.docproc_breaker_failure_threshold,
+        reset_seconds=settings.docproc_breaker_reset_seconds,
+    ).record_failure()
 
 
 async def _await_shadow(task: asyncio.Task[Fingerprint]) -> Fingerprint:
     """The shadow result, waiting at most ``DOCPROC_SHADOW_WAIT_SECONDS`` after Python is
-    done; a slower call is cancelled and recorded as ``timeout``."""
-    done, _pending = await asyncio.wait({task}, timeout=settings.docproc_shadow_wait_seconds)
-    if not done:
+    done; a slower call is cancelled, counted by the circuit breaker, and recorded as
+    ``timeout``."""
+    try:
+        done, _pending = await asyncio.wait({task}, timeout=settings.docproc_shadow_wait_seconds)
+    except BaseException:
         task.cancel()
         with contextlib.suppress(BaseException):
             await task
+        raise
+    if not done:
+        await _cancel_shadow(task)
+        _count_shadow_timeout()
         raise DocprocError("timeout")
     return task.result()
 
@@ -283,7 +315,8 @@ async def _run_shadow[T](
         rust_print = await _await_shadow(task)
     except DocprocError as error:
         outputs = {"outcome": error.reason}
-    except Exception:
+    except Exception as exc:
+        _reraise_time_limit(exc)
         outputs = {"outcome": "internal"}
     else:
         try:
@@ -295,7 +328,8 @@ async def _run_shadow[T](
                 "python": python_print.to_record(),
                 "rust": rust_print.to_record(),
             }
-        except Exception:
+        except Exception as exc:
+            _reraise_time_limit(exc)
             outputs = {"outcome": "compare_failed"}
     record_docproc_shadow(stage.value, outputs["outcome"], outputs.get("differing", []))
     await _record(ctx, stage, outputs)

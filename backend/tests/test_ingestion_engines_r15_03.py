@@ -12,8 +12,8 @@ import httpx
 import pytest
 from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
 
-from app.clients import factory
-from app.clients.docproc_client import DocprocError, DocprocJob
+from app.clients import docproc_client, factory
+from app.clients.docproc_client import DocprocError, DocprocJob, get_docproc_breaker
 from app.clients.docproc_token import DocprocOperation
 from app.core.config import settings
 from app.workers.ingestion import engines
@@ -545,6 +545,8 @@ async def test_a_slow_shadow_call_is_cancelled_after_the_shadow_wait(
         return {}  # pragma: no cover - cancelled above
 
     monkeypatch.setattr(engines, "_call", slow_call)
+    monkeypatch.setattr(docproc_client, "_breaker", None)
+    monkeypatch.setattr(settings, "docproc_breaker_failure_threshold", 1)
     ctx: Any = FakeCtx()
     loop = asyncio.get_running_loop()
     started = loop.time()
@@ -560,3 +562,143 @@ async def test_a_slow_shadow_call_is_cancelled_after_the_shadow_wait(
     assert cancelled == [True]
     assert docproc.shadows == [("chunk", "timeout", [])]
     assert ctx.recorder.events[0]["outputs"]["outcome"] == "timeout"
+    # The cancelled call never reached the client's accounting; it counts as a failure here.
+    breaker = get_docproc_breaker(
+        threshold=settings.docproc_breaker_failure_threshold,
+        reset_seconds=settings.docproc_breaker_reset_seconds,
+    )
+    assert breaker.failures == 1 and breaker.is_open
+
+
+# --- shadow mode never swallows a time limit or a cancellation of the stage -------------
+
+
+def _time_limited_print(_value: Any) -> Fingerprint:
+    raise SoftTimeLimitExceeded()
+
+
+@pytest.mark.parametrize("where", ["python_fingerprint", "rust_fingerprint", "client"])
+async def test_shadow_engine_never_swallows_a_task_time_limit(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    _engine(monkeypatch, EngineStage.ocr, "shadow")
+    if where == "client":
+        docproc.outcome = SoftTimeLimitExceeded()
+    rust_print = _time_limited_print if where == "rust_fingerprint" else _shadow_print
+    python_print = _time_limited_print if where == "python_fingerprint" else lambda _r: PRINT
+    ctx: Any = FakeCtx()
+    with pytest.raises(SoftTimeLimitExceeded):
+        await run_with_engine(
+            ctx,
+            EngineStage.ocr,
+            python=_python_value,
+            rust=lambda: _call(fingerprint=rust_print),
+            fingerprint=python_print,
+        )
+    assert docproc.shadows == [] and ctx.recorder.events == []
+
+
+@pytest.mark.parametrize(
+    ("error", "propagates"), [(RuntimeError("late"), False), (SoftTimeLimitExceeded(), True)]
+)
+async def test_a_shadow_call_that_ends_badly_after_cancellation(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch, error: BaseException, propagates: bool
+) -> None:
+    _engine(monkeypatch, EngineStage.chunk, "shadow")
+    monkeypatch.setattr(settings, "docproc_shadow_wait_seconds", 0.01)
+    monkeypatch.setattr(docproc_client, "_breaker", None)
+
+    async def slow_call(_job: DocprocJob, *, max_retries: int | None) -> dict[str, Any]:
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            raise error from None
+        return {}  # pragma: no cover - cancelled above
+
+    monkeypatch.setattr(engines, "_call", slow_call)
+    ctx: Any = FakeCtx()
+    run = run_with_engine(
+        ctx,
+        EngineStage.chunk,
+        python=_python_value,
+        rust=lambda: _call(fingerprint=_shadow_print),
+        fingerprint=lambda _r: PRINT,
+    )
+    if propagates:
+        with pytest.raises(SoftTimeLimitExceeded):
+            await run
+        assert docproc.shadows == []
+    else:
+        assert await run == "python"
+        assert docproc.shadows == [("chunk", "timeout", [])]
+
+
+async def test_cancelling_the_stage_while_it_drains_the_shadow_call(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _engine(monkeypatch, EngineStage.chunk, "shadow")
+    monkeypatch.setattr(settings, "docproc_shadow_wait_seconds", 0.01)
+    monkeypatch.setattr(docproc_client, "_breaker", None)
+    draining = asyncio.Event()
+
+    async def stubborn_call(_job: DocprocJob, *, max_retries: int | None) -> dict[str, Any]:
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            draining.set()
+            await asyncio.sleep(30)  # cancelled again when the stage itself is cancelled
+        return {}  # pragma: no cover - cancelled above
+
+    monkeypatch.setattr(engines, "_call", stubborn_call)
+    ctx: Any = FakeCtx()
+    stage = asyncio.create_task(
+        run_with_engine(
+            ctx,
+            EngineStage.chunk,
+            python=_python_value,
+            rust=lambda: _call(fingerprint=_shadow_print),
+            fingerprint=lambda _r: PRINT,
+        )
+    )
+    await asyncio.wait_for(draining.wait(), timeout=5)
+    stage.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(stage, timeout=5)
+    assert docproc.shadows == [] and ctx.recorder.events == []
+
+
+async def test_cancelling_the_stage_while_it_waits_for_the_shadow_call(
+    docproc: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _engine(monkeypatch, EngineStage.chunk, "shadow")
+    started = asyncio.Event()
+    cancelled: list[bool] = []
+
+    async def slow_call(_job: DocprocJob, *, max_retries: int | None) -> dict[str, Any]:
+        started.set()
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+        return {}  # pragma: no cover - cancelled above
+
+    monkeypatch.setattr(engines, "_call", slow_call)
+    ctx: Any = FakeCtx()
+    # Python returns without suspending, so the stage already waits for the shadow call
+    # once that call has started.
+    stage = asyncio.create_task(
+        run_with_engine(
+            ctx,
+            EngineStage.chunk,
+            python=_python_value,
+            rust=lambda: _call(fingerprint=_shadow_print),
+            fingerprint=lambda _r: PRINT,
+        )
+    )
+    await asyncio.wait_for(started.wait(), timeout=5)
+    stage.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(stage, timeout=5)
+    assert cancelled == [True]
+    assert docproc.shadows == [] and ctx.recorder.events == []
