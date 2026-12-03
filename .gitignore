@@ -19,6 +19,7 @@ infra/observability/secrets/
 __pycache__/
 *.py[cod]
 *.so
+.venv
 .venv/
 venv/
 

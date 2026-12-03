@@ -341,3 +341,41 @@ def test_sync_task_accepts_the_failed_job_retry_kwargs(
     result = graph_relation_tasks.sync_document_relations_task.run(**sent[0]["kwargs"])
     assert result == {"status": "completed"}
     assert calls == [(org, doc)]
+
+
+def test_terminal_graph_extract_failure_still_dispatches_relations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    task = ingest_tasks.STAGE_TASKS[StageName.graph_extract]
+    dispatched: list[tuple[Any, dict[str, Any]]] = []
+    marked: list[Any] = []
+
+    class _Deps:
+        def run(self, coro: Any) -> None:
+            coro.close()
+
+        def update_document_graph_status_async(self, document_id: Any, **kw: Any) -> Any:
+            marked.append(kw["status"])
+
+            async def _noop() -> None:
+                return None
+
+            return _noop()
+
+    monkeypatch.setattr(ingest_tasks, "current_deps", lambda: _Deps())
+    monkeypatch.setattr(
+        ingest_tasks, "dispatch_stage", lambda stage, kw: dispatched.append((stage, kw))
+    )
+    kwargs = {"document_id": str(uuid4()), "organization_id": str(uuid4()), "run_id": "r1"}
+    task.on_terminal_failure(exc=RuntimeError("x"), args=(), kwargs=kwargs)
+    assert marked == ["failed"]
+    assert dispatched == [(StageName.graph_relations, kwargs)]
+
+    # A failing status write or publish never raises out of the failure hook.
+    def _boom(*_: Any, **__: Any) -> None:
+        raise RuntimeError("down")
+
+    _Deps.run = lambda self, coro: (coro.close(), _boom())  # type: ignore[assignment,method-assign]
+    monkeypatch.setattr(ingest_tasks, "dispatch_stage", _boom)
+    task.on_terminal_failure(exc=RuntimeError("x"), args=(), kwargs=kwargs)
+    task.on_terminal_failure(exc=RuntimeError("x"), args=(), kwargs={"document_id": "nope"})

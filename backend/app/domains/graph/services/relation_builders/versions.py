@@ -48,13 +48,18 @@ class VersionsBuilder:
         """Pairs ``(newer, older)``; the other document must belong to the organization."""
         pairs: list[tuple[str, str]] = []
         in_org = Document.organization_id == document.organization_id
+        active = Document.status.not_in(INACTIVE_STATUSES)
         if document.superseded_by_document_id is not None:
             found = await session.execute(
-                select(Document.id).where(in_org, Document.id == document.superseded_by_document_id)
+                select(Document.id).where(
+                    in_org, active, Document.id == document.superseded_by_document_id
+                )
             )
             pairs.extend((str(newer), str(document.id)) for newer in found.scalars())
         replaced = await session.execute(
-            select(Document.id).where(in_org, Document.superseded_by_document_id == document.id)
+            select(Document.id).where(
+                in_org, active, Document.superseded_by_document_id == document.id
+            )
         )
         pairs.extend((str(document.id), str(older)) for older in replaced.scalars())
         return [

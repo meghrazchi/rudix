@@ -52,7 +52,11 @@ class DuplicatesBuilder:
         pairs: list[tuple[str, str]] = []
         if document.duplicate_of_document_id is not None:
             found = await session.execute(
-                select(Document.id).where(in_org, Document.id == document.duplicate_of_document_id)
+                select(Document.id).where(
+                    in_org,
+                    Document.id == document.duplicate_of_document_id,
+                    Document.status.not_in(INACTIVE_STATUSES),
+                )
             )
             pairs.extend((str(document.id), str(original)) for original in found.scalars())
         copies = await session.execute(

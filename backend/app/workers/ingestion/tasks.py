@@ -26,6 +26,7 @@ from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.celery_app import celery_app
 from app.workers.ingestion.chain import REINDEX_MODE
 from app.workers.ingestion.deps import current_deps
+from app.workers.ingestion.dispatch import dispatch_stage
 from app.workers.ingestion.stage_task import (
     execute_plan,
     run_stage_message,
@@ -86,6 +87,12 @@ class GraphExtractTask(IngestStageTask):
                     document_id, status=GraphExtractionStatus.failed.value, run_id=None
                 )
             )
+        except Exception:
+            pass
+        # The relation sync is independent of entity extraction (R14-03): hand off to it
+        # even though this stage failed for good, so metadata relations are still built.
+        try:
+            dispatch_stage(StageName.graph_relations, dict(kwargs))
         except Exception:
             return
 
