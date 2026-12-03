@@ -277,9 +277,11 @@ pub struct PdfTarget {
 }
 
 impl PdfTarget {
-    /// Binds PDFium from `library`; `None` when it does not load.
-    pub fn bind(library: &Path) -> Option<PdfTarget> {
-        let pdfium: Arc<Pdfium> = bind_pdfium(library).ok()?;
+    /// A target over an already bound library. pdfium-render keeps its bindings in a
+    /// process-global cell and allows one bind per process (a second `bind_to_library` fails
+    /// with `PdfiumLibraryBindingsAlreadyInitialized`), so a caller that also reads PDFs
+    /// itself binds once and hands the same handle here.
+    pub fn from_pdfium(pdfium: Arc<Pdfium>) -> Option<PdfTarget> {
         let extract = ExtractEngine::new(Arc::new(PdfiumSource::new(pdfium.clone())), 1).ok()?;
         Some(PdfTarget {
             extract,
@@ -287,9 +289,29 @@ impl PdfTarget {
         })
     }
 
-    /// Binds PDFium from `DOCPROC_PDFIUM_LIBRARY`; `None` when unset or not loadable.
+    /// Binds PDFium from `library` (the one bind of this process); `None` when it does not
+    /// load.
+    pub fn bind(library: &Path) -> Option<PdfTarget> {
+        PdfTarget::from_pdfium(bind_pdfium(library).ok()?)
+    }
+
+    /// The target for `library`: `None` when no library is configured. A configured library
+    /// that does not bind panics, so a misconfigured fuzz run fails loudly instead of
+    /// fuzzing only the header check.
+    #[allow(clippy::panic)] // A fuzz harness setup error: failing loudly is the point.
+    pub fn for_library(library: Option<&Path>) -> Option<PdfTarget> {
+        let library = library?;
+        match PdfTarget::bind(library) {
+            Some(target) => Some(target),
+            None => panic!("DOCPROC_PDFIUM_LIBRARY is set but PDFium does not bind"),
+        }
+    }
+
+    /// The target for `DOCPROC_PDFIUM_LIBRARY`: `None` when unset; panics when it is set but
+    /// does not bind (see [`PdfTarget::for_library`]).
     pub fn from_env() -> Option<PdfTarget> {
-        PdfTarget::bind(Path::new(&std::env::var_os("DOCPROC_PDFIUM_LIBRARY")?))
+        let library = std::env::var_os("DOCPROC_PDFIUM_LIBRARY");
+        PdfTarget::for_library(library.as_deref().map(Path::new))
     }
 
     /// Extracts the first pages and renders the first two at a small size.

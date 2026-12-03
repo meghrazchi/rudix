@@ -16,7 +16,8 @@ use docproc_fuzzing::mutate::{mutate, Rng};
 use docproc_fuzzing::{seeds, targets};
 use docproc_pdf::{bind_pdfium, ExtractEngine, ExtractJob, PdfiumSource};
 
-// One test: PDFium binds once per process.
+// One test, one bind: pdfium-render keeps its bindings in a process-global cell and allows
+// one bind per process, so the engine below and the fuzz target share the same handle.
 #[test]
 fn hostile_seeds_route_to_python_and_mutations_do_not_panic() {
     let Some(library) = std::env::var_os("DOCPROC_PDFIUM_LIBRARY") else {
@@ -50,7 +51,7 @@ fn hostile_seeds_route_to_python_and_mutations_do_not_panic() {
         .run(&seeds::text_pdf(), &job, &AtomicBool::new(false))
         .unwrap();
     assert!(plain.pages[0].route.is_empty());
-    let target = targets::PdfTarget::bind(std::path::Path::new(&library)).expect("binds again");
+    let target = targets::PdfTarget::from_pdfium(pdfium).expect("target over the same binding");
     let mut rng = Rng::new(15_07);
     for seed in seeds::pdf() {
         targets::pdf(Some(&target), &seed);

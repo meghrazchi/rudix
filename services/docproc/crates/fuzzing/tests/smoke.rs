@@ -63,6 +63,18 @@ fn pdf_target_without_pdfium_checks_the_header_only() {
 }
 
 #[test]
+fn pdf_target_is_absent_only_when_no_library_is_configured() {
+    assert!(targets::PdfTarget::for_library(None).is_none());
+}
+
+#[test]
+#[should_panic(expected = "DOCPROC_PDFIUM_LIBRARY is set but PDFium does not bind")]
+fn pdf_target_with_an_unloadable_library_fails_loudly() {
+    let missing = std::path::Path::new("/nonexistent/docproc-fuzz/libpdfium.so");
+    let _ = targets::PdfTarget::for_library(Some(missing));
+}
+
+#[test]
 fn geometry_decoding_covers_every_item_kind() {
     let geometry = targets::geometry_of(&seeds::geometry()[0]);
     assert_eq!(geometry.width, 50.0 + 120.0 * 4.0);
