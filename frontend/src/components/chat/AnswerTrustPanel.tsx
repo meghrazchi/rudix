@@ -19,6 +19,7 @@ import { ModelSection } from "@/components/chat/trust-panel/ModelSection";
 import { PipelineDepthSection } from "@/components/chat/trust-panel/PipelineDepthSection";
 import { PlannerCriticSection } from "@/components/chat/trust-panel/PlannerCriticSection";
 import { PolicySection } from "@/components/chat/trust-panel/PolicySection";
+import { RelatedSourcesSection } from "@/components/chat/trust-panel/RelatedSourcesSection";
 import { QueryInterpretationSection } from "@/components/chat/trust-panel/QueryInterpretationSection";
 import { RetrievalDiagnosticsSection } from "@/components/chat/trust-panel/RetrievalDiagnosticsSection";
 import { ResultCacheSection } from "@/components/chat/trust-panel/ResultCacheSection";
@@ -243,6 +244,11 @@ export function AnswerTrustPanel({
         trustCitations={trustCitations}
         messageId={messageId}
         onOpenCitation={onOpenCitation}
+      />
+
+      {/* Related sources (R14-09) */}
+      <RelatedSourcesSection
+        relatedSources={trustMetadata?.related_sources ?? null}
       />
 
       {/* Retrieval Diagnostics */}

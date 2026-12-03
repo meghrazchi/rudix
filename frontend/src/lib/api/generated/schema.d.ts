@@ -956,6 +956,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/relations/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Relation Path
+         * @description Shortest relation path between two readable documents (at most three hops).
+         */
+        get: operations["get_relation_path_api_v1_documents_relations_path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Relations
+         * @description Related documents, grouped by relation type, with reason and evidence.
+         */
+        get: operations["get_document_relations_api_v1_documents__document_id__relations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/relations/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Relation Graph
+         * @description Nodes and edges within one or two hops of the document (capped).
+         */
+        get: operations["get_document_relation_graph_api_v1_documents__document_id__relations_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/collections": {
         parameters: {
             query?: never;
@@ -4612,6 +4672,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/graph/relations/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Relation Status
+         * @description Relation counts per type, last change and relation sync outcomes of the organization.
+         */
+        get: operations["get_relation_status_api_v1_admin_graph_relations_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/graph/relations/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Relation Backfill
+         * @description Queue the relation backfill of the organization's indexed documents.
+         */
+        post: operations["start_relation_backfill_api_v1_admin_graph_relations_backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/graph/relations": {
         parameters: {
             query?: never;
@@ -4678,6 +4778,46 @@ export interface paths {
          * @description Transition the review status of a relation (verify, reject, etc.).
          */
         patch: operations["update_relation_status_api_v1_admin_graph_relations__relation_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/graph/reference-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reference Candidates
+         * @description References of the organization in one status; ``pending`` are the candidates.
+         */
+        get: operations["list_reference_candidates_api_v1_admin_graph_reference_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/graph/reference-candidates/{reference_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Reference Candidate
+         * @description Approve (becomes a ``REFERENCES`` edge) or reject a pending candidate.
+         */
+        post: operations["decide_reference_candidate_api_v1_admin_graph_reference_candidates__reference_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/failed-jobs": {
@@ -10195,6 +10335,7 @@ export interface components {
             stage_skips?: components["schemas"]["StageSkipRecord"][];
             pipeline_depth?: components["schemas"]["PipelineDepthRecord"] | null;
             result_cache?: components["schemas"]["ResultCacheRecord"] | null;
+            related_sources?: components["schemas"]["RelatedSourcesRecord"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -10551,6 +10692,17 @@ export interface components {
             mfa_required: false;
             /** Mfa Enrolment Due At */
             mfa_enrolment_due_at?: string | null;
+        };
+        /** BackfillStartedResponse */
+        BackfillStartedResponse: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @default queued
+             * @constant
+             */
+            status: "queued";
         };
         /** BaselineMetricDelta */
         BaselineMetricDelta: {
@@ -14994,6 +15146,21 @@ export interface components {
          * @enum {string}
          */
         DocumentQualityState: "draft" | "verified" | "reviewed" | "unreviewed" | "stale" | "expired" | "deprecated" | "archived";
+        /** DocumentRef */
+        DocumentRef: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** File Type */
+            file_type?: string | null;
+        };
+        /**
+         * DocumentRelationType
+         * @description Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks.
+         * @enum {string}
+         */
+        DocumentRelationType: "HAS_CHUNK" | "VERSION_OF" | "SUPERSEDES" | "DUPLICATE_OF" | "NEAR_DUPLICATE_OF" | "IN_COLLECTION" | "IN_FOLDER" | "CHILD_OF" | "HAS_TOPIC" | "REFERENCES" | "SIMILAR_TO" | "SHARES_ENTITY" | "CO_CITED_WITH";
         /**
          * DocumentReviewStatus
          * @enum {string}
@@ -16669,6 +16836,22 @@ export interface components {
             /** Consistent */
             readonly consistent: boolean;
         };
+        /** GraphEdge */
+        GraphEdge: {
+            relation_type: components["schemas"]["DocumentRelationType"];
+            /** Relation Id */
+            relation_id: string;
+            /** From Document Id */
+            from_document_id: string;
+            /** To Document Id */
+            to_document_id: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source?: string | null;
+            /** Confidence */
+            confidence: number;
+        };
         /** GraphEntityDetailResponse */
         GraphEntityDetailResponse: {
             entity: components["schemas"]["GraphEntitySearchItem"];
@@ -16872,6 +17055,16 @@ export interface components {
             rel_type?: string | null;
             /** Direction */
             direction?: string | null;
+        };
+        /** GraphNode */
+        GraphNode: {
+            document: components["schemas"]["DocumentRef"];
+            /** Hops */
+            hops: number;
+            /** Score */
+            score: number;
+            /** Is Seed */
+            is_seed: boolean;
         };
         /** GraphObservabilityRange */
         GraphObservabilityRange: {
@@ -20899,6 +21092,21 @@ export interface components {
              */
             parent_context_max_tokens_per_chunk: number;
             /**
+             * Graph Document Expansion
+             * @default false
+             */
+            graph_document_expansion: boolean;
+            /**
+             * Graph Document Expansion Max Chunks
+             * @default 4
+             */
+            graph_document_expansion_max_chunks: number;
+            /**
+             * Graph Document Expansion Max Tokens
+             * @default 1500
+             */
+            graph_document_expansion_max_tokens: number;
+            /**
              * Planner Critic Refiner Enabled
              * @default false
              */
@@ -21064,6 +21272,81 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /**
+         * ReferenceCandidate
+         * @description One reference found in a document's text. No document text, only the matched anchor.
+         */
+        ReferenceCandidate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "resolved" | "approved" | "rejected";
+            /** Match Kind */
+            match_kind: string;
+            /** Confidence */
+            confidence: number;
+            /** Candidate Count */
+            candidate_count: number;
+            /** Anchor */
+            anchor: string | null;
+            /** Page Number */
+            page_number: number | null;
+            /**
+             * Source Document Id
+             * Format: uuid
+             */
+            source_document_id: string;
+            /** Source Filename */
+            source_filename: string | null;
+            /**
+             * Target Document Id
+             * Format: uuid
+             */
+            target_document_id: string;
+            /** Target Filename */
+            target_filename: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ReferenceCandidateList */
+        ReferenceCandidateList: {
+            /** Items */
+            items: components["schemas"]["ReferenceCandidate"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** ReferenceDecisionRequest */
+        ReferenceDecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+        };
+        /**
+         * ReferenceDecisionResponse
+         * @description The decided candidate and how many sibling candidates the decision closed.
+         */
+        ReferenceDecisionResponse: {
+            candidate: components["schemas"]["ReferenceCandidate"];
+            /** Closed Siblings */
+            closed_siblings: number;
+        };
         /** RefreshRulesResponse */
         RefreshRulesResponse: {
             /** Collection Id */
@@ -21126,6 +21409,145 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** RelatedDocumentItem */
+        RelatedDocumentItem: {
+            document: components["schemas"]["DocumentRef"];
+            relation_type: components["schemas"]["DocumentRelationType"];
+            /** Relation Id */
+            relation_id: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Reason */
+            reason: string;
+            /** Source */
+            source?: string | null;
+            /** Confidence */
+            confidence: number;
+            /** Score */
+            score: number;
+            /** Updated At */
+            updated_at?: string | null;
+            evidence: components["schemas"]["RelationEvidence"];
+        };
+        /** RelatedDocumentsResponse */
+        RelatedDocumentsResponse: {
+            /** Document Id */
+            document_id: string;
+            /** Groups */
+            groups: components["schemas"]["RelationGroup"][];
+            /** Count */
+            count: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * RelatedSourceRecord
+         * @description One related document added to the context.
+         */
+        RelatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Related To Document Id */
+            related_to_document_id: string;
+            /** Relation Type */
+            relation_type: string;
+            /** Reason */
+            reason: string;
+            /** Chunk Ids */
+            chunk_ids?: string[];
+            /**
+             * Successor
+             * @default false
+             */
+            successor: boolean;
+        };
+        /**
+         * RelatedSourcesRecord
+         * @description Outcome of the related-document expansion; ``None`` on the answer when it did not run.
+         *
+         *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
+         *     context as it was). ``superseded_document_ids`` are top sources moved after their
+         *     successor. ``injection_dropped_count`` counts related chunks left out because their text
+         *     matched a prompt-injection pattern.
+         */
+        RelatedSourcesRecord: {
+            /**
+             * Applied
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Unavailable
+             * @default false
+             */
+            unavailable: boolean;
+            /**
+             * Added Chunk Count
+             * @default 0
+             */
+            added_chunk_count: number;
+            /** Superseded Document Ids */
+            superseded_document_ids?: string[];
+            /**
+             * Injection Dropped Count
+             * @default 0
+             */
+            injection_dropped_count: number;
+            /** Sources */
+            sources?: components["schemas"]["RelatedSourceRecord"][];
+        };
+        /**
+         * RelationEvidence
+         * @description Why two documents are related: the small scalar properties of the relation.
+         */
+        RelationEvidence: {
+            /** Anchor */
+            anchor?: string | null;
+            /** Match */
+            match?: string | null;
+            /** Page Number */
+            page_number?: number | null;
+            /** Reviewed */
+            reviewed?: boolean | null;
+            /** Similarity */
+            similarity?: number | null;
+            /** Overlap */
+            overlap?: number | null;
+            /** Entity Count */
+            entity_count?: number | null;
+            /** Shared Entity Ids */
+            shared_entity_ids?: string[];
+            /** Count */
+            count?: number | null;
+        };
+        /** RelationGraphResponse */
+        RelationGraphResponse: {
+            /** Document Id */
+            document_id: string;
+            /** Depth */
+            depth: number;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+        };
+        /** RelationGroup */
+        RelationGroup: {
+            relation_type: components["schemas"]["DocumentRelationType"];
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["RelatedDocumentItem"][];
+        };
         /** RelationItem */
         RelationItem: {
             /** From Entity Id */
@@ -21145,6 +21567,71 @@ export interface components {
             entity_id: string;
             /** Items */
             items: components["schemas"]["RelationItem"][];
+        };
+        /** RelationPathResponse */
+        RelationPathResponse: {
+            /** From Document Id */
+            from_document_id: string;
+            /** To Document Id */
+            to_document_id: string;
+            /** Found */
+            found: boolean;
+            /** Hops */
+            hops: number;
+            /** Documents */
+            documents: components["schemas"]["DocumentRef"][];
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+        };
+        /** RelationStatusResponse */
+        RelationStatusResponse: {
+            /**
+             * Graph Status
+             * @enum {string}
+             */
+            graph_status: "ok" | "unavailable";
+            /** Relations By Type */
+            relations_by_type: {
+                [key: string]: number;
+            };
+            /** Relations Total */
+            relations_total: number;
+            /** Last Relation Change At */
+            last_relation_change_at: string | null;
+            documents: components["schemas"]["RelationSyncCounts"];
+            /** Failures */
+            failures: number;
+        };
+        /**
+         * RelationSyncCounts
+         * @description Indexed documents by the outcome of their last relation sync.
+         */
+        RelationSyncCounts: {
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Partial
+             * @default 0
+             */
+            partial: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Not Synced
+             * @default 0
+             */
+            not_synced: number;
         };
         /**
          * ReleaseGateRecommendation
@@ -27416,6 +27903,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadSampleDatasetResponse"];
+                };
+            };
+        };
+    };
+    get_relation_path_api_v1_documents_relations_path_get: {
+        parameters: {
+            query: {
+                from_document_id: string;
+                to_document_id: string;
+                max_hops?: number;
+                /** @description Relation types to include (default: all). */
+                types?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationPathResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_relations_api_v1_documents__document_id__relations_get: {
+        parameters: {
+            query?: {
+                /** @description Relation types to include (default: all). */
+                types?: string[] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedDocumentsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_relation_graph_api_v1_documents__document_id__relations_graph_get: {
+        parameters: {
+            query?: {
+                /** @description Relation types to include (default: all). */
+                types?: string[] | null;
+                depth?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationGraphResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -35135,6 +35729,46 @@ export interface operations {
             };
         };
     };
+    get_relation_status_api_v1_admin_graph_relations_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationStatusResponse"];
+                };
+            };
+        };
+    };
+    start_relation_backfill_api_v1_admin_graph_relations_backfill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStartedResponse"];
+                };
+            };
+        };
+    };
     list_relations_api_v1_admin_graph_relations_get: {
         parameters: {
             query?: {
@@ -35298,6 +35932,74 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reference_candidates_api_v1_admin_graph_reference_candidates_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "resolved" | "approved" | "rejected";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCandidateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_reference_candidate_api_v1_admin_graph_reference_candidates__reference_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceDecisionResponse"];
                 };
             };
             /** @description Validation Error */

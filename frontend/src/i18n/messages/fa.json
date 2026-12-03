@@ -2781,6 +2781,7 @@
       "reviewer": "بازبین",
       "tabVersions": "نسخه‌ها",
       "tabMetadata": "فراداده",
+      "tabRelations": "اسناد مرتبط",
       "traceId": "شناسه ردیابی",
       "selectOcrLanguage": "انتخاب زبان OCR",
       "selectOverrideLanguage": "انتخاب زبان جایگزین",
@@ -2821,6 +2822,51 @@
         "expired": "منقضی",
         "deprecated": "منسوخ",
         "archived": "بایگانی‌شده"
+      }
+    },
+    "relations": {
+      "title": "اسناد مرتبط",
+      "description": "اسنادی که از راه ارجاع، نسخه، تکرار یا محتوای مشابه به این سند پیوند دارند. فقط اسنادی نمایش داده می‌شوند که می‌توانید باز کنید.",
+      "viewLabel": "نما",
+      "viewList": "فهرست",
+      "viewGraph": "گراف",
+      "loading": "در حال بارگذاری اسناد مرتبط…",
+      "emptyTitle": "هنوز سند مرتبطی نیست",
+      "emptyDescription": "روابط پس از نمایه‌سازی سند و یافتن اسناد مرتبط نمایش داده می‌شوند.",
+      "forbiddenTitle": "نمی‌توانید روابط را ببینید",
+      "forbiddenDescription": "برای دیدن روابط اسناد به مجوز مشاهدهٔ گراف نیاز است. از مدیر دسترسی بخواهید.",
+      "unavailableTitle": "روابط در دسترس نیستند",
+      "unavailableDescription": "گراف روابط اسناد خاموش است یا اکنون در دسترس نیست.",
+      "previous": "قبلی",
+      "next": "بعدی",
+      "depthLabel": "عمق",
+      "depthOne": "روابط مستقیم",
+      "depthTwo": "دو گام",
+      "unknownDocument": "سند ناشناخته",
+      "graph": {
+        "aria": "گراف روابط با {count, plural, one {# رابطه} other {# رابطه}}"
+      },
+      "evidence": {
+        "page": "صفحهٔ {page}",
+        "similarity": "شباهت {value}",
+        "overlap": "هم‌پوشانی {value}",
+        "entities": "{count, plural, one {# موجودیت مشترک} other {# موجودیت مشترک}}",
+        "coCited": "{count, plural, one {یک بار با هم استناد شده} other {# بار با هم استناد شده}}",
+        "confidence": "اطمینان {value}"
+      },
+      "reasons": {
+        "supersedes": "جایگزین",
+        "superseded_by": "جایگزین‌شده با",
+        "version_of": "نسخهٔ جدیدتر از",
+        "has_version": "نسخهٔ قدیمی‌تر از",
+        "duplicate_of": "تکراری از",
+        "near_duplicate": "تقریباً یکسان",
+        "references": "ارجاع به",
+        "referenced_by": "ارجاع‌شده در",
+        "similar_content": "محتوای مشابه",
+        "shares_entities": "موجودیت‌های مشترک",
+        "co_cited": "با هم استناد شده",
+        "related": "مرتبط"
       }
     }
   },
@@ -3542,6 +3588,28 @@
         "search": "جستجوی اسناد",
         "refinement": "بهبود پرسش",
         "reused": "استفاده مجدد از نتیجه اخیر"
+      },
+      "related": {
+        "title": "منابع مرتبط",
+        "unavailable": "اسناد مرتبط برای این پاسخ بررسی نشدند.",
+        "none": "هیچ سند مرتبطی افزوده نشد.",
+        "addedPassages": "بخش‌های افزوده‌شده",
+        "superseded": "منابع دارای جایگزین جدیدتر",
+        "injectionDropped": "بخش‌های کنارگذاشته‌شده برای ایمنی",
+        "reasons": {
+          "supersedes": "جایگزین",
+          "superseded_by": "جایگزین‌شده با",
+          "version_of": "نسخهٔ جدیدتر از",
+          "has_version": "نسخهٔ قدیمی‌تر از",
+          "duplicate_of": "تکراری از",
+          "near_duplicate": "تقریباً یکسان",
+          "references": "ارجاع به",
+          "referenced_by": "ارجاع‌شده در",
+          "similar_content": "محتوای مشابه",
+          "shares_entities": "موجودیت‌های مشترک",
+          "co_cited": "با هم استناد شده",
+          "related": "مرتبط"
+        }
       }
     },
     "activity": {
@@ -7254,7 +7322,9 @@
         "list_documents": "اسناد را فهرست کرد",
         "get_document_outline": "ساختار یک سند را خواند",
         "read_chunks": "بخش‌های مشخصی را خواند",
-        "fallback": "از {tool} استفاده کرد"
+        "fallback": "از {tool} استفاده کرد",
+        "get_related_documents": "اسناد مرتبط را فهرست کرد",
+        "explain_relation": "توضیح داد دو سند چگونه به هم مرتبط‌اند"
       },
       "outcome": {
         "success": "موفق",

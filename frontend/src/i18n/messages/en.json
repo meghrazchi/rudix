@@ -2656,6 +2656,7 @@
       "reviewer": "Reviewer",
       "tabVersions": "versions",
       "tabMetadata": "metadata",
+      "tabRelations": "Related documents",
       "traceId": "Trace ID",
       "selectOcrLanguage": "Select OCR language",
       "selectOverrideLanguage": "Select override language",
@@ -2696,6 +2697,51 @@
         "expired": "expired",
         "deprecated": "deprecated",
         "archived": "archived"
+      }
+    },
+    "relations": {
+      "title": "Related documents",
+      "description": "Documents connected to this one by references, versions, duplicates, or similar content. Only documents you can open are shown.",
+      "viewLabel": "View",
+      "viewList": "List",
+      "viewGraph": "Graph",
+      "loading": "Loading related documents…",
+      "emptyTitle": "No related documents yet",
+      "emptyDescription": "Relations appear after the document is indexed and related documents are found.",
+      "forbiddenTitle": "You cannot view relations",
+      "forbiddenDescription": "Viewing document relations needs the graph view permission. Ask an administrator for access.",
+      "unavailableTitle": "Relations are not available",
+      "unavailableDescription": "The document relationship graph is turned off or not reachable right now.",
+      "previous": "Previous",
+      "next": "Next",
+      "depthLabel": "Depth",
+      "depthOne": "Direct relations",
+      "depthTwo": "Two steps",
+      "unknownDocument": "Unknown document",
+      "graph": {
+        "aria": "Relation graph with {count, plural, one {# relation} other {# relations}}"
+      },
+      "evidence": {
+        "page": "Page {page}",
+        "similarity": "Similarity {value}",
+        "overlap": "Overlap {value}",
+        "entities": "{count, plural, one {# shared entity} other {# shared entities}}",
+        "coCited": "{count, plural, one {Cited together once} other {Cited together # times}}",
+        "confidence": "Confidence {value}"
+      },
+      "reasons": {
+        "supersedes": "Supersedes",
+        "superseded_by": "Superseded by",
+        "version_of": "Newer version of",
+        "has_version": "Older version of",
+        "duplicate_of": "Duplicate of",
+        "near_duplicate": "Near duplicate",
+        "references": "References",
+        "referenced_by": "Referenced by",
+        "similar_content": "Similar content",
+        "shares_entities": "Shares entities",
+        "co_cited": "Cited together",
+        "related": "Related"
       }
     }
   },
@@ -3417,6 +3463,28 @@
         "search": "Document search",
         "refinement": "Question refinement",
         "reused": "Reused recent result"
+      },
+      "related": {
+        "title": "Related sources",
+        "unavailable": "Related documents could not be checked for this answer.",
+        "none": "No related documents were added.",
+        "addedPassages": "Passages added",
+        "superseded": "Sources with a newer replacement",
+        "injectionDropped": "Passages left out for safety",
+        "reasons": {
+          "supersedes": "Supersedes",
+          "superseded_by": "Superseded by",
+          "version_of": "Newer version of",
+          "has_version": "Older version of",
+          "duplicate_of": "Duplicate of",
+          "near_duplicate": "Near duplicate",
+          "references": "References",
+          "referenced_by": "Referenced by",
+          "similar_content": "Similar content",
+          "shares_entities": "Shares entities",
+          "co_cited": "Cited together",
+          "related": "Related"
+        }
       }
     },
     "activity": {
@@ -7129,7 +7197,9 @@
         "list_documents": "Listed documents",
         "get_document_outline": "Read a document outline",
         "read_chunks": "Read specific passages",
-        "fallback": "Used {tool}"
+        "fallback": "Used {tool}",
+        "get_related_documents": "Listed related documents",
+        "explain_relation": "Explained how two documents are related"
       },
       "outcome": {
         "success": "Succeeded",

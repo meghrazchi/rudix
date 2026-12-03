@@ -2744,6 +2744,266 @@
         }
       }
     },
+    "/api/v1/documents/relations/path": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Relation Path",
+        "description": "Shortest relation path between two readable documents (at most three hops).",
+        "operationId": "get_relation_path_api_v1_documents_relations_path_get",
+        "parameters": [
+          {
+            "name": "from_document_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "From Document Id"
+            }
+          },
+          {
+            "name": "to_document_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "To Document Id"
+            }
+          },
+          {
+            "name": "max_hops",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 3,
+              "title": "Max Hops"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationPathResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/relations": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Document Relations",
+        "description": "Related documents, grouped by relation type, with reason and evidence.",
+        "operationId": "get_document_relations_api_v1_documents__document_id__relations_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedDocumentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/relations/graph": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Document Relation Graph",
+        "description": "Nodes and edges within one or two hops of the document (capped).",
+        "operationId": "get_document_relation_graph_api_v1_documents__document_id__relations_graph_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2,
+              "minimum": 1,
+              "default": 1,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationGraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "tags": ["collections"],
@@ -15901,6 +16161,46 @@
         }
       }
     },
+    "/api/v1/admin/graph/relations/status": {
+      "get": {
+        "tags": ["admin-graph"],
+        "summary": "Get Relation Status",
+        "description": "Relation counts per type, last change and relation sync outcomes of the organization.",
+        "operationId": "get_relation_status_api_v1_admin_graph_relations_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/relations/backfill": {
+      "post": {
+        "tags": ["admin-graph"],
+        "summary": "Start Relation Backfill",
+        "description": "Queue the relation backfill of the organization's indexed documents.",
+        "operationId": "start_relation_backfill_api_v1_admin_graph_relations_backfill_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStartedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/graph/relations": {
       "get": {
         "tags": ["admin-graph"],
@@ -16187,6 +16487,125 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Update Relation Status Api V1 Admin Graph Relations  Relation Id  Status Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/reference-candidates": {
+      "get": {
+        "tags": ["admin-graph"],
+        "summary": "List Reference Candidates",
+        "description": "References of the organization in one status; ``pending`` are the candidates.",
+        "operationId": "list_reference_candidates_api_v1_admin_graph_reference_candidates_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["pending", "resolved", "approved", "rejected"],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceCandidateList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/reference-candidates/{reference_id}/decision": {
+      "post": {
+        "tags": ["admin-graph"],
+        "summary": "Decide Reference Candidate",
+        "description": "Approve (becomes a ``REFERENCES`` edge) or reject a pending candidate.",
+        "operationId": "decide_reference_candidate_api_v1_admin_graph_reference_candidates__reference_id__decision_post",
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDecisionResponse"
                 }
               }
             }
@@ -33169,6 +33588,16 @@
               }
             ]
           },
+          "related_sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelatedSourcesRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -34207,6 +34636,23 @@
           "session_id"
         ],
         "title": "AuthSessionResponse"
+      },
+      "BackfillStartedResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "queued",
+            "title": "Status",
+            "default": "queued"
+          }
+        },
+        "type": "object",
+        "required": ["job_id"],
+        "title": "BackfillStartedResponse"
       },
       "BaselineMetricDelta": {
         "properties": {
@@ -47423,6 +47869,52 @@
         ],
         "title": "DocumentQualityState"
       },
+      "DocumentRef": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "file_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Type"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "filename"],
+        "title": "DocumentRef"
+      },
+      "DocumentRelationType": {
+        "type": "string",
+        "enum": [
+          "HAS_CHUNK",
+          "VERSION_OF",
+          "SUPERSEDES",
+          "DUPLICATE_OF",
+          "NEAR_DUPLICATE_OF",
+          "IN_COLLECTION",
+          "IN_FOLDER",
+          "CHILD_OF",
+          "HAS_TOPIC",
+          "REFERENCES",
+          "SIMILAR_TO",
+          "SHARES_ENTITY",
+          "CO_CITED_WITH"
+        ],
+        "title": "DocumentRelationType",
+        "description": "Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks."
+      },
       "DocumentReviewStatus": {
         "type": "string",
         "enum": [
@@ -52557,6 +53049,54 @@
         "required": ["checked", "consistent"],
         "title": "GraphConsistencyReport"
       },
+      "GraphEdge": {
+        "properties": {
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "relation_id": {
+            "type": "string",
+            "title": "Relation Id"
+          },
+          "from_document_id": {
+            "type": "string",
+            "title": "From Document Id"
+          },
+          "to_document_id": {
+            "type": "string",
+            "title": "To Document Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relation_type",
+          "relation_id",
+          "from_document_id",
+          "to_document_id",
+          "reason",
+          "confidence"
+        ],
+        "title": "GraphEdge"
+      },
       "GraphEntityDetailResponse": {
         "properties": {
           "entity": {
@@ -53270,6 +53810,28 @@
         "type": "object",
         "required": ["entity_id"],
         "title": "GraphNeighborItem"
+      },
+      "GraphNode": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentRef"
+          },
+          "hops": {
+            "type": "integer",
+            "title": "Hops"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          }
+        },
+        "type": "object",
+        "required": ["document", "hops", "score", "is_seed"],
+        "title": "GraphNode"
       },
       "GraphObservabilityRange": {
         "properties": {
@@ -64535,6 +65097,25 @@
             "title": "Parent Context Max Tokens Per Chunk",
             "default": 512
           },
+          "graph_document_expansion": {
+            "type": "boolean",
+            "title": "Graph Document Expansion",
+            "default": false
+          },
+          "graph_document_expansion_max_chunks": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Graph Document Expansion Max Chunks",
+            "default": 4
+          },
+          "graph_document_expansion_max_tokens": {
+            "type": "integer",
+            "maximum": 16000.0,
+            "minimum": 64.0,
+            "title": "Graph Document Expansion Max Tokens",
+            "default": 1500
+          },
           "planner_critic_refiner_enabled": {
             "type": "boolean",
             "title": "Planner Critic Refiner Enabled",
@@ -64901,6 +65482,175 @@
         "required": ["reauth_token", "expires_in"],
         "title": "ReauthResponse"
       },
+      "ReferenceCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "resolved", "approved", "rejected"],
+            "title": "Status"
+          },
+          "match_kind": {
+            "type": "string",
+            "title": "Match Kind"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Document Id"
+          },
+          "source_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Filename"
+          },
+          "target_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Document Id"
+          },
+          "target_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Filename"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "match_kind",
+          "confidence",
+          "candidate_count",
+          "anchor",
+          "page_number",
+          "source_document_id",
+          "source_filename",
+          "target_document_id",
+          "target_filename",
+          "reviewed_at",
+          "created_at"
+        ],
+        "title": "ReferenceCandidate",
+        "description": "One reference found in a document's text. No document text, only the matched anchor."
+      },
+      "ReferenceCandidateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceCandidate"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "title": "ReferenceCandidateList"
+      },
+      "ReferenceDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["approve", "reject"],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": ["decision"],
+        "title": "ReferenceDecisionRequest"
+      },
+      "ReferenceDecisionResponse": {
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/ReferenceCandidate"
+          },
+          "closed_siblings": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Closed Siblings"
+          }
+        },
+        "type": "object",
+        "required": ["candidate", "closed_siblings"],
+        "title": "ReferenceDecisionResponse",
+        "description": "The decided candidate and how many sibling candidates the decision closed."
+      },
       "RefreshRulesResponse": {
         "properties": {
           "collection_id": {
@@ -65051,6 +65801,354 @@
         "type": "object",
         "title": "RejectVariantRequest"
       },
+      "RelatedDocumentItem": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentRef"
+          },
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "relation_id": {
+            "type": "string",
+            "title": "Relation Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["out", "in"],
+            "title": "Direction"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/RelationEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "relation_type",
+          "relation_id",
+          "direction",
+          "reason",
+          "confidence",
+          "score",
+          "evidence"
+        ],
+        "title": "RelatedDocumentItem"
+      },
+      "RelatedDocumentsResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RelationGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "groups",
+          "count",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "RelatedDocumentsResponse"
+      },
+      "RelatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "related_to_document_id": {
+            "type": "string",
+            "title": "Related To Document Id"
+          },
+          "relation_type": {
+            "type": "string",
+            "title": "Relation Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chunk Ids"
+          },
+          "successor": {
+            "type": "boolean",
+            "title": "Successor",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "related_to_document_id",
+          "relation_type",
+          "reason"
+        ],
+        "title": "RelatedSourceRecord",
+        "description": "One related document added to the context."
+      },
+      "RelatedSourcesRecord": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "unavailable": {
+            "type": "boolean",
+            "title": "Unavailable",
+            "default": false
+          },
+          "added_chunk_count": {
+            "type": "integer",
+            "title": "Added Chunk Count",
+            "default": 0
+          },
+          "superseded_document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Superseded Document Ids"
+          },
+          "injection_dropped_count": {
+            "type": "integer",
+            "title": "Injection Dropped Count",
+            "default": 0
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "title": "RelatedSourcesRecord",
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
+      },
+      "RelationEvidence": {
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "reviewed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "overlap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap"
+          },
+          "entity_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Count"
+          },
+          "shared_entity_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Entity Ids"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "title": "RelationEvidence",
+        "description": "Why two documents are related: the small scalar properties of the relation."
+      },
+      "RelationGraphResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "depth", "nodes", "edges"],
+        "title": "RelationGraphResponse"
+      },
+      "RelationGroup": {
+        "properties": {
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedDocumentItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["relation_type", "count", "items"],
+        "title": "RelationGroup"
+      },
       "RelationItem": {
         "properties": {
           "from_entity_id": {
@@ -65097,6 +66195,130 @@
         "type": "object",
         "required": ["entity_id", "items"],
         "title": "RelationListResponse"
+      },
+      "RelationPathResponse": {
+        "properties": {
+          "from_document_id": {
+            "type": "string",
+            "title": "From Document Id"
+          },
+          "to_document_id": {
+            "type": "string",
+            "title": "To Document Id"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          },
+          "hops": {
+            "type": "integer",
+            "title": "Hops"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRef"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_document_id",
+          "to_document_id",
+          "found",
+          "hops",
+          "documents",
+          "edges"
+        ],
+        "title": "RelationPathResponse"
+      },
+      "RelationStatusResponse": {
+        "properties": {
+          "graph_status": {
+            "type": "string",
+            "enum": ["ok", "unavailable"],
+            "title": "Graph Status"
+          },
+          "relations_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Relations By Type"
+          },
+          "relations_total": {
+            "type": "integer",
+            "title": "Relations Total"
+          },
+          "last_relation_change_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Relation Change At"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/RelationSyncCounts"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "graph_status",
+          "relations_by_type",
+          "relations_total",
+          "last_relation_change_at",
+          "documents",
+          "failures"
+        ],
+        "title": "RelationStatusResponse"
+      },
+      "RelationSyncCounts": {
+        "properties": {
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "partial": {
+            "type": "integer",
+            "title": "Partial",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "not_synced": {
+            "type": "integer",
+            "title": "Not Synced",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "RelationSyncCounts",
+        "description": "Indexed documents by the outcome of their last relation sync."
       },
       "ReleaseGateRecommendation": {
         "properties": {

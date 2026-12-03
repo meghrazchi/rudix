@@ -20,6 +20,11 @@ vi.mock("@/components/documents/DocumentMetadataPanel", () => ({
     canEdit: boolean;
   }) => <div data-testid="metadata-panel">{`${documentId}:${canEdit}`}</div>,
 }));
+vi.mock("@/components/documents/detail/DocumentRelationsTab", () => ({
+  DocumentRelationsTab: ({ documentId }: { documentId: string }) => (
+    <div data-testid="relations-tab">{documentId}</div>
+  ),
+}));
 vi.mock("@/components/documents/DocumentVersionHistoryPanel", () => ({
   DocumentVersionHistoryPanel: ({ documentId }: { documentId: string }) => (
     <div data-testid="versions-panel">{documentId}</div>
@@ -313,13 +318,27 @@ describe("DocumentDetailTabs", () => {
       "tabErrors2",
       "tabVersions",
       "tabMetadata",
+      "tabRelations",
     ]);
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
     fireEvent.click(tabs[3]);
     expect(setActiveTab).toHaveBeenCalledWith("versions");
     fireEvent.click(tabs[1]);
     expect(setActiveTab).toHaveBeenCalledWith("chunks");
+    fireEvent.click(tabs[5]);
+    expect(setActiveTab).toHaveBeenCalledWith("relations");
     expect(screen.getByText("errorLog")).toBeInTheDocument();
+  });
+
+  it("renders the related documents tab", () => {
+    render(
+      <DocumentDetailTabs
+        ctl={makeCtl({ activeTab: "relations" })}
+        detail={detail}
+        currentStatus="indexed"
+      />,
+    );
+    expect(screen.getByTestId("relations-tab")).toHaveTextContent("doc-1");
   });
 
   it("renders the overview body", () => {

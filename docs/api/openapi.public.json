@@ -1743,6 +1743,16 @@
               }
             ]
           },
+          "related_sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelatedSourcesRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -7913,6 +7923,93 @@
         ],
         "title": "QueryInterpretationRecord",
         "description": "Safe query interpretation surfaced in the trust panel."
+      },
+      "RelatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "related_to_document_id": {
+            "type": "string",
+            "title": "Related To Document Id"
+          },
+          "relation_type": {
+            "type": "string",
+            "title": "Relation Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chunk Ids"
+          },
+          "successor": {
+            "type": "boolean",
+            "title": "Successor",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "related_to_document_id",
+          "relation_type",
+          "reason"
+        ],
+        "title": "RelatedSourceRecord",
+        "description": "One related document added to the context."
+      },
+      "RelatedSourcesRecord": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "unavailable": {
+            "type": "boolean",
+            "title": "Unavailable",
+            "default": false
+          },
+          "added_chunk_count": {
+            "type": "integer",
+            "title": "Added Chunk Count",
+            "default": 0
+          },
+          "superseded_document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Superseded Document Ids"
+          },
+          "injection_dropped_count": {
+            "type": "integer",
+            "title": "Injection Dropped Count",
+            "default": 0
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "title": "RelatedSourcesRecord",
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
       },
       "ResultCacheRecord": {
         "properties": {

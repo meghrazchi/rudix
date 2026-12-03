@@ -2783,6 +2783,7 @@
       "reviewer": "Revisor",
       "tabVersions": "versiones",
       "tabMetadata": "metadatos",
+      "tabRelations": "Documentos relacionados",
       "traceId": "ID de traza",
       "selectOcrLanguage": "Seleccionar idioma de OCR",
       "selectOverrideLanguage": "Seleccionar idioma de reemplazo",
@@ -2823,6 +2824,51 @@
         "expired": "caducado",
         "deprecated": "obsoleto",
         "archived": "archivado"
+      }
+    },
+    "relations": {
+      "title": "Documentos relacionados",
+      "description": "Documentos conectados con este mediante referencias, versiones, duplicados o contenido similar. Solo se muestran los documentos que puede abrir.",
+      "viewLabel": "Vista",
+      "viewList": "Lista",
+      "viewGraph": "Grafo",
+      "loading": "Cargando documentos relacionados…",
+      "emptyTitle": "Aún no hay documentos relacionados",
+      "emptyDescription": "Las relaciones aparecen cuando el documento está indexado y se encuentran documentos relacionados.",
+      "forbiddenTitle": "No puede ver las relaciones",
+      "forbiddenDescription": "Ver las relaciones de documentos requiere el permiso de ver el grafo. Pida acceso a un administrador.",
+      "unavailableTitle": "Las relaciones no están disponibles",
+      "unavailableDescription": "El grafo de relaciones de documentos está desactivado o no se puede acceder a él en este momento.",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "depthLabel": "Profundidad",
+      "depthOne": "Relaciones directas",
+      "depthTwo": "Dos pasos",
+      "unknownDocument": "Documento desconocido",
+      "graph": {
+        "aria": "Grafo de relaciones con {count, plural, one {# relación} other {# relaciones}}"
+      },
+      "evidence": {
+        "page": "Página {page}",
+        "similarity": "Similitud {value}",
+        "overlap": "Solapamiento {value}",
+        "entities": "{count, plural, one {# entidad compartida} other {# entidades compartidas}}",
+        "coCited": "{count, plural, one {Citados juntos una vez} other {Citados juntos # veces}}",
+        "confidence": "Confianza {value}"
+      },
+      "reasons": {
+        "supersedes": "Sustituye a",
+        "superseded_by": "Sustituido por",
+        "version_of": "Versión más reciente de",
+        "has_version": "Versión anterior de",
+        "duplicate_of": "Duplicado de",
+        "near_duplicate": "Casi idéntico",
+        "references": "Hace referencia a",
+        "referenced_by": "Referenciado por",
+        "similar_content": "Contenido similar",
+        "shares_entities": "Comparte entidades",
+        "co_cited": "Citados juntos",
+        "related": "Relacionado"
       }
     }
   },
@@ -3544,6 +3590,28 @@
         "search": "Búsqueda de documentos",
         "refinement": "Refinamiento de la pregunta",
         "reused": "Resultado reciente reutilizado"
+      },
+      "related": {
+        "title": "Fuentes relacionadas",
+        "unavailable": "No se pudieron comprobar los documentos relacionados para esta respuesta.",
+        "none": "No se añadieron documentos relacionados.",
+        "addedPassages": "Pasajes añadidos",
+        "superseded": "Fuentes con un reemplazo más reciente",
+        "injectionDropped": "Pasajes omitidos por seguridad",
+        "reasons": {
+          "supersedes": "Sustituye a",
+          "superseded_by": "Sustituido por",
+          "version_of": "Versión más reciente de",
+          "has_version": "Versión anterior de",
+          "duplicate_of": "Duplicado de",
+          "near_duplicate": "Casi idéntico",
+          "references": "Hace referencia a",
+          "referenced_by": "Referenciado por",
+          "similar_content": "Contenido similar",
+          "shares_entities": "Comparte entidades",
+          "co_cited": "Citados juntos",
+          "related": "Relacionado"
+        }
       }
     },
     "activity": {
@@ -7256,7 +7324,9 @@
         "list_documents": "Listó documentos",
         "get_document_outline": "Leyó el esquema de un documento",
         "read_chunks": "Leyó pasajes concretos",
-        "fallback": "Usó {tool}"
+        "fallback": "Usó {tool}",
+        "get_related_documents": "Listó documentos relacionados",
+        "explain_relation": "Explicó cómo se relacionan dos documentos"
       },
       "outcome": {
         "success": "Correcto",

@@ -24,7 +24,13 @@ type TimelineStep = {
   outputs: Record<string, unknown> | null;
 };
 
-type DetailTab = "overview" | "chunks" | "errors" | "versions" | "metadata";
+type DetailTab =
+  | "overview"
+  | "chunks"
+  | "errors"
+  | "versions"
+  | "metadata"
+  | "relations";
 type MetadataCopyField = "document-id" | "checksum";
 
 type ErrorRow = {

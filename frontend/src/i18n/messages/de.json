@@ -2783,6 +2783,7 @@
       "reviewer": "Prüfer",
       "tabVersions": "Versionen",
       "tabMetadata": "Metadaten",
+      "tabRelations": "Verwandte Dokumente",
       "traceId": "Trace-ID",
       "selectOcrLanguage": "OCR-Sprache auswählen",
       "selectOverrideLanguage": "Überschreibungssprache auswählen",
@@ -2823,6 +2824,51 @@
         "expired": "abgelaufen",
         "deprecated": "veraltet (nicht empfohlen)",
         "archived": "archiviert"
+      }
+    },
+    "relations": {
+      "title": "Verwandte Dokumente",
+      "description": "Dokumente, die über Verweise, Versionen, Duplikate oder ähnliche Inhalte mit diesem verbunden sind. Es werden nur Dokumente angezeigt, die Sie öffnen dürfen.",
+      "viewLabel": "Ansicht",
+      "viewList": "Liste",
+      "viewGraph": "Graph",
+      "loading": "Verwandte Dokumente werden geladen…",
+      "emptyTitle": "Noch keine verwandten Dokumente",
+      "emptyDescription": "Beziehungen erscheinen, sobald das Dokument indexiert ist und verwandte Dokumente gefunden wurden.",
+      "forbiddenTitle": "Sie können keine Beziehungen ansehen",
+      "forbiddenDescription": "Für Dokumentbeziehungen ist die Berechtigung zum Anzeigen des Graphen nötig. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.",
+      "unavailableTitle": "Beziehungen sind nicht verfügbar",
+      "unavailableDescription": "Der Dokumentbeziehungsgraph ist ausgeschaltet oder derzeit nicht erreichbar.",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "depthLabel": "Tiefe",
+      "depthOne": "Direkte Beziehungen",
+      "depthTwo": "Zwei Schritte",
+      "unknownDocument": "Unbekanntes Dokument",
+      "graph": {
+        "aria": "Beziehungsgraph mit {count, plural, one {# Beziehung} other {# Beziehungen}}"
+      },
+      "evidence": {
+        "page": "Seite {page}",
+        "similarity": "Ähnlichkeit {value}",
+        "overlap": "Überschneidung {value}",
+        "entities": "{count, plural, one {# gemeinsame Entität} other {# gemeinsame Entitäten}}",
+        "coCited": "{count, plural, one {Einmal gemeinsam zitiert} other {# Mal gemeinsam zitiert}}",
+        "confidence": "Konfidenz {value}"
+      },
+      "reasons": {
+        "supersedes": "Ersetzt",
+        "superseded_by": "Ersetzt durch",
+        "version_of": "Neuere Version von",
+        "has_version": "Ältere Version von",
+        "duplicate_of": "Duplikat von",
+        "near_duplicate": "Fast identisch",
+        "references": "Verweist auf",
+        "referenced_by": "Referenziert von",
+        "similar_content": "Ähnlicher Inhalt",
+        "shares_entities": "Gemeinsame Entitäten",
+        "co_cited": "Gemeinsam zitiert",
+        "related": "Verwandt"
       }
     }
   },
@@ -3544,6 +3590,28 @@
         "search": "Dokumentsuche",
         "refinement": "Fragenverfeinerung",
         "reused": "Aktuelles Ergebnis wiederverwendet"
+      },
+      "related": {
+        "title": "Verwandte Quellen",
+        "unavailable": "Verwandte Dokumente konnten für diese Antwort nicht geprüft werden.",
+        "none": "Es wurden keine verwandten Dokumente hinzugefügt.",
+        "addedPassages": "Hinzugefügte Passagen",
+        "superseded": "Quellen mit neuerem Ersatz",
+        "injectionDropped": "Aus Sicherheitsgründen ausgelassene Passagen",
+        "reasons": {
+          "supersedes": "Ersetzt",
+          "superseded_by": "Ersetzt durch",
+          "version_of": "Neuere Version von",
+          "has_version": "Ältere Version von",
+          "duplicate_of": "Duplikat von",
+          "near_duplicate": "Fast identisch",
+          "references": "Verweist auf",
+          "referenced_by": "Referenziert von",
+          "similar_content": "Ähnlicher Inhalt",
+          "shares_entities": "Gemeinsame Entitäten",
+          "co_cited": "Gemeinsam zitiert",
+          "related": "Verwandt"
+        }
       }
     },
     "activity": {
@@ -7256,7 +7324,9 @@
         "list_documents": "Dokumente aufgelistet",
         "get_document_outline": "Dokumentgliederung gelesen",
         "read_chunks": "Bestimmte Passagen gelesen",
-        "fallback": "{tool} verwendet"
+        "fallback": "{tool} verwendet",
+        "get_related_documents": "Verwandte Dokumente aufgelistet",
+        "explain_relation": "Beziehung zwischen zwei Dokumenten erklärt"
       },
       "outcome": {
         "success": "Erfolgreich",

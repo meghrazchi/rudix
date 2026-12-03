@@ -140,6 +140,18 @@ export type PipelineDepthRecord = WithRequired<
  */
 export type ResultCacheRecord = Schemas["ResultCacheRecord"];
 
+/** One related document added to the answer context (R14-09). */
+export type RelatedSourceRecord = Schemas["RelatedSourceRecord"];
+
+/**
+ * Related-document expansion (R14-09): documents related to the top sources that joined
+ * the context, with a reason code. Absent (null) when the expansion did not run.
+ */
+export type RelatedSourcesRecord = WithRequired<
+  Schemas["RelatedSourcesRecord"],
+  "sources" | "superseded_document_ids"
+>;
+
 /** Versioned, organization-scoped answer trust metadata. schema_version "1" is current. */
 export type AnswerTrustMetadataResponse = Overlay<
   Schemas["AnswerTrustMetadataResponse"],
@@ -155,6 +167,7 @@ export type AnswerTrustMetadataResponse = Overlay<
     tool_orchestration?: ToolOrchestrationRecord;
     pipeline_depth?: PipelineDepthRecord | null;
     result_cache?: ResultCacheRecord | null;
+    related_sources?: RelatedSourcesRecord | null;
   }
 >;
 

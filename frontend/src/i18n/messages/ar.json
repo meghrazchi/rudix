@@ -2777,6 +2777,7 @@
       "reviewer": "المراجع",
       "tabVersions": "الإصدارات",
       "tabMetadata": "البيانات الوصفية",
+      "tabRelations": "مستندات ذات صلة",
       "traceId": "معرّف التتبع",
       "selectOcrLanguage": "اختيار لغة OCR",
       "selectOverrideLanguage": "اختيار اللغة البديلة",
@@ -2817,6 +2818,51 @@
         "expired": "منتهي",
         "deprecated": "مهمل",
         "archived": "مؤرشف"
+      }
+    },
+    "relations": {
+      "title": "مستندات ذات صلة",
+      "description": "مستندات مرتبطة بهذا المستند عبر المراجع أو الإصدارات أو النسخ المكررة أو المحتوى المشابه. لا تظهر إلا المستندات التي يمكنك فتحها.",
+      "viewLabel": "العرض",
+      "viewList": "قائمة",
+      "viewGraph": "مخطط",
+      "loading": "جارٍ تحميل المستندات ذات الصلة…",
+      "emptyTitle": "لا توجد مستندات ذات صلة بعد",
+      "emptyDescription": "تظهر العلاقات بعد فهرسة المستند والعثور على مستندات ذات صلة.",
+      "forbiddenTitle": "لا يمكنك عرض العلاقات",
+      "forbiddenDescription": "يتطلب عرض علاقات المستندات إذن عرض المخطط. اطلب الوصول من المسؤول.",
+      "unavailableTitle": "العلاقات غير متاحة",
+      "unavailableDescription": "مخطط علاقات المستندات متوقف أو غير متاح حاليًا.",
+      "previous": "السابق",
+      "next": "التالي",
+      "depthLabel": "العمق",
+      "depthOne": "علاقات مباشرة",
+      "depthTwo": "خطوتان",
+      "unknownDocument": "مستند غير معروف",
+      "graph": {
+        "aria": "مخطط علاقات يضم {count, plural, one {علاقة واحدة} other {# علاقات}}"
+      },
+      "evidence": {
+        "page": "الصفحة {page}",
+        "similarity": "التشابه {value}",
+        "overlap": "التداخل {value}",
+        "entities": "{count, plural, one {كيان مشترك واحد} other {# كيانات مشتركة}}",
+        "coCited": "{count, plural, one {استُشهد بهما معًا مرة واحدة} other {استُشهد بهما معًا # مرات}}",
+        "confidence": "الثقة {value}"
+      },
+      "reasons": {
+        "supersedes": "يحل محل",
+        "superseded_by": "حلّ محله",
+        "version_of": "إصدار أحدث من",
+        "has_version": "إصدار أقدم من",
+        "duplicate_of": "نسخة مكررة من",
+        "near_duplicate": "شبه مطابق",
+        "references": "يشير إلى",
+        "referenced_by": "مُشار إليه في",
+        "similar_content": "محتوى مشابه",
+        "shares_entities": "كيانات مشتركة",
+        "co_cited": "استُشهد بهما معًا",
+        "related": "ذو صلة"
       }
     }
   },
@@ -3538,6 +3584,28 @@
         "search": "البحث في المستندات",
         "refinement": "تحسين السؤال",
         "reused": "أعيد استخدام نتيجة حديثة"
+      },
+      "related": {
+        "title": "مصادر ذات صلة",
+        "unavailable": "تعذّر التحقق من المستندات ذات الصلة لهذه الإجابة.",
+        "none": "لم تُضف أي مستندات ذات صلة.",
+        "addedPassages": "المقاطع المضافة",
+        "superseded": "مصادر لها بديل أحدث",
+        "injectionDropped": "مقاطع استُبعدت لأسباب أمنية",
+        "reasons": {
+          "supersedes": "يحل محل",
+          "superseded_by": "حلّ محله",
+          "version_of": "إصدار أحدث من",
+          "has_version": "إصدار أقدم من",
+          "duplicate_of": "نسخة مكررة من",
+          "near_duplicate": "شبه مطابق",
+          "references": "يشير إلى",
+          "referenced_by": "مُشار إليه في",
+          "similar_content": "محتوى مشابه",
+          "shares_entities": "كيانات مشتركة",
+          "co_cited": "استُشهد بهما معًا",
+          "related": "ذو صلة"
+        }
       }
     },
     "activity": {
@@ -7250,7 +7318,9 @@
         "list_documents": "عرض المستندات",
         "get_document_outline": "قرأ مخطط مستند",
         "read_chunks": "قرأ مقاطع محددة",
-        "fallback": "استخدم {tool}"
+        "fallback": "استخدم {tool}",
+        "get_related_documents": "سرد المستندات ذات الصلة",
+        "explain_relation": "شرح العلاقة بين مستندين"
       },
       "outcome": {
         "success": "نجح",

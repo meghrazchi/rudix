@@ -27,6 +27,8 @@ const KNOWN_TOOLS = new Set([
   "list_documents",
   "get_document_outline",
   "read_chunks",
+  "get_related_documents",
+  "explain_relation",
 ]);
 
 const TONE_CLASS: Record<OutcomeTone, string> = {
