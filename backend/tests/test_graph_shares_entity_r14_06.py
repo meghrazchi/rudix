@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from graph_vector_fakes import FakeQdrant
+from qdrant_client.http.exceptions import UnexpectedResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_graph_relation_builders_r14_03 import World
 
@@ -85,6 +86,46 @@ async def test_shares_entity_cap_and_empty(world: World, monkeypatch: pytest.Mon
         )
         == []
     )
+
+
+class MappedOverlap:
+    def __init__(self, by_doc: dict[Any, list[SharedEntities] | None]) -> None:
+        self.by_doc = by_doc
+
+    async def shared_entities(self, **kwargs: Any) -> list[SharedEntities] | None:
+        return self.by_doc[kwargs["document_id"]]
+
+
+async def test_shares_entity_past_cap_kept_only_when_mutual(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "graph_shares_entity_max_per_document", 1)
+    a, b, c, d = await world.doc(), await world.doc(), await world.doc(), await world.doc()
+    fake = MappedOverlap(
+        {
+            a.id: [SharedEntities(str(x.id), 5, ["e"]) for x in (b, c, d)],
+            c.id: [SharedEntities(str(a.id), 4, ["e"])],
+            d.id: [SharedEntities(str(b.id), 9, ["e"])],
+        }
+    )
+    rows = await SharesEntityBuilder(fake).build(world.session, a)  # type: ignore[arg-type]
+    others = {r.to_id if r.from_id == str(a.id) else r.from_id for r in rows}
+    assert others == {str(b.id), str(c.id)}
+
+
+async def test_shares_entity_mutual_failed_read_raises(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "graph_shares_entity_max_per_document", 1)
+    a, b, c = await world.doc(), await world.doc(), await world.doc()
+    fake = MappedOverlap(
+        {
+            a.id: [SharedEntities(str(b.id), 5, ["e"]), SharedEntities(str(c.id), 4, ["e"])],
+            c.id: None,
+        }
+    )
+    with pytest.raises(RuntimeError):
+        await SharesEntityBuilder(fake).build(world.session, a)  # type: ignore[arg-type]
 
 
 async def test_shares_entity_failed_read_raises_so_edges_are_kept(world: World) -> None:
@@ -194,7 +235,7 @@ async def test_delete_removes_only_this_documents_vector(
     assert await repo.get_stored(organization_id=b.organization_id, document_id=b.id) is not None
 
 
-async def test_delete_hook_is_skipped_when_disabled_and_swallows_failures(
+async def test_delete_hook_runs_without_flags_and_swallows_failures(
     world: World, qdrant: FakeQdrant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     a = await world.doc()
@@ -206,15 +247,45 @@ async def test_delete_hook_is_skipped_when_disabled_and_swallows_failures(
 
     monkeypatch.setattr(DocumentVectorRepository, "delete", fake_delete)
     monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
-    await deletion_graph.remove_document_vector(a)
-    assert calls == []
-    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     monkeypatch.setattr(settings, "graph_similarity_enabled", False)
     await deletion_graph.remove_document_vector(a)
-    assert calls == []
-    monkeypatch.setattr(settings, "graph_similarity_enabled", True)
-    await deletion_graph.remove_document_vector(a)
     assert len(calls) == 1
+
+
+async def test_upsert_recreates_a_collection_dropped_outside_the_worker(
+    qdrant: FakeQdrant,
+) -> None:
+    from graph_vector_fakes import not_found
+
+    repo = DocumentVectorRepository()
+    mean = MeanVector([1.0, 0.0, 0.0, 0.0], "h", 1, 0)
+    org, doc = uuid4(), uuid4()
+    await repo.upsert(organization_id=org, document_id=doc, mean=mean)
+    qdrant.collections.clear()
+    original = qdrant.upsert
+    state = {"failed": False}
+
+    def flaky(**kw: Any) -> None:
+        if not state["failed"]:
+            state["failed"] = True
+            raise not_found()
+        original(**kw)
+
+    qdrant.upsert = flaky  # type: ignore[method-assign]
+    await repo.upsert(organization_id=org, document_id=doc, mean=mean)
+    assert await repo.get_stored(organization_id=org, document_id=doc) is not None
+
+
+async def test_upsert_other_errors_propagate(qdrant: FakeQdrant) -> None:
+    repo = DocumentVectorRepository()
+    mean = MeanVector([1.0, 0.0, 0.0, 0.0], "h", 1, 0)
+
+    def boom(**_: Any) -> None:
+        raise UnexpectedResponse(500, "x", b"", None)  # type: ignore[arg-type]
+
+    qdrant.upsert = boom  # type: ignore[method-assign]
+    with pytest.raises(UnexpectedResponse):
+        await repo.upsert(organization_id=uuid4(), document_id=uuid4(), mean=mean)
 
 
 # --- repair task -----------------------------------------------------------------------
@@ -250,6 +321,38 @@ async def test_repair_queues_failed_and_partial_documents(
     monkeypatch.setattr(db_session, "begin", lambda: _NoTransaction(), raising=False)
     assert await tasks._queue_failed_syncs() == 2
     assert queued[0][0] == {failed.id, partial.id} and queued[0][1] == "repair"
+
+
+async def test_repair_respects_batch_limit_and_oldest_first(
+    world: World, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    base = datetime(2026, 1, 1, tzinfo=UTC)
+    docs = [
+        await world.doc(graph_relations_status="failed", updated_at=base + timedelta(hours=h))
+        for h in (3, 1, 2, 0)
+    ]
+    queued: list[Any] = []
+
+    class FakeMaintenance:
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *_: Any) -> None:
+            return None
+
+    async def fake_request(session: Any, ids: Any, *, reason: str) -> int:
+        queued.append(set(ids))
+        return len(queued[-1])
+
+    monkeypatch.setattr(tasks, "maintenance_session", lambda: FakeMaintenance())
+    monkeypatch.setattr(tasks, "request_relation_sync", fake_request)
+    monkeypatch.setattr(settings, "graph_similarity_repair_batch_size", 2)
+    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(db_session, "begin", lambda: _NoTransaction(), raising=False)
+    assert await tasks._queue_failed_syncs() == 2
+    assert queued[0] == {docs[3].id, docs[1].id}
 
 
 class _NoTransaction:

@@ -20,7 +20,6 @@ from typing import Any
 from uuid import UUID
 
 from app.application.graph.relation_events import request_relation_sync
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.graph.repositories.document_vector_repository import DocumentVectorRepository
 
@@ -31,8 +30,7 @@ DELETE_GRAPH_STAGE = "delete_graph"
 
 async def remove_document_vector(document: Any) -> None:
     """Delete the document's similarity vector (R14-06); never raises."""
-    if not (settings.enterprise_graph_enabled and settings.graph_similarity_enabled):
-        return
+    # Not gated on the flags: a point written before a flag went off must still go.
     try:
         await DocumentVectorRepository().delete(
             organization_id=document.organization_id, document_id=document.id

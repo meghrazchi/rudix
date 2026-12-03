@@ -1,7 +1,8 @@
 """``SHARES_ENTITY`` relations from shared entity evidence (R14-06).
 
 Documents whose chunks are evidence for at least ``GRAPH_SHARES_ENTITY_MIN_ENTITIES`` of the
-same entities, strongest first, capped at ``GRAPH_SHARES_ENTITY_MAX_PER_DOCUMENT``. The
+same entities, strongest first, capped at ``GRAPH_SHARES_ENTITY_MAX_PER_DOCUMENT``. Past the cap, a
+document stays only when this document is inside its own cap (symmetric edge set). The
 relation is symmetric and carries ``entity_count`` and ``top_entity_ids`` (identifiers, no
 names). The graph read is organization-anchored, and the other document is confirmed in
 Postgres inside the organization. A failed graph read raises, so the sync keeps the
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.domains.graph.repositories.document_entity_overlap_repository import (
     DocumentEntityOverlapRepository,
+    SharedEntities,
 )
 from app.domains.graph.schemas.document_relations import (
     DocumentRelation,
@@ -64,14 +66,17 @@ class SharesEntityBuilder:
         )
         active = set(rows.scalars().all())
         org = str(document.organization_id)
-        relations: list[DocumentRelation] = []
+        valid: list[tuple[UUID, SharedEntities]] = []
         for item in found:
             try:
                 other = UUID(item.document_id)
             except ValueError:
                 continue
-            if other not in active or other == document.id:
-                continue
+            if other in active and other != document.id:
+                valid.append((other, item))
+        kept = valid[:cap] + await self._mutual(document, valid[cap:], cap)
+        relations: list[DocumentRelation] = []
+        for other, item in kept:
             relations.append(
                 DocumentRelation(
                     organization_id=org,
@@ -85,4 +90,27 @@ class SharesEntityBuilder:
                     },
                 )
             )
-        return relations[:cap]
+        return relations
+
+    async def _mutual(
+        self, document: Document, rest: list[tuple[UUID, SharedEntities]], cap: int
+    ) -> list[tuple[UUID, SharedEntities]]:
+        """Candidates past the cap whose own top ``cap`` holds the document.
+
+        The relation is symmetric and diffed per document, so a one-sided cap would make
+        each side delete the edge the other writes.
+        """
+        kept: list[tuple[UUID, SharedEntities]] = []
+        for other, item in rest:
+            theirs = await self._overlap.shared_entities(
+                organization_id=document.organization_id,
+                document_id=other,
+                min_entities=int(settings.graph_shares_entity_min_entities),
+                top_entities=int(settings.graph_shares_entity_top_entities),
+                limit=cap,
+            )
+            if theirs is None:
+                raise RuntimeError("graph read failed")
+            if any(hit.document_id == str(document.id) for hit in theirs):
+                kept.append((other, item))
+        return kept

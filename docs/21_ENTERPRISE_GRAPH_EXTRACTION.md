@@ -463,7 +463,7 @@ part of the stored point); a full re-derivation is the R14-10 backfill.
 
 `SHARES_ENTITY` (source `metadata`, symmetric): documents whose chunks are `EVIDENCE_FOR`
 at least `GRAPH_SHARES_ENTITY_MIN_ENTITIES` (3) of the same entities, strongest first,
-capped at `GRAPH_SHARES_ENTITY_MAX_PER_DOCUMENT` (25). Properties `entity_count` and
+capped at `GRAPH_SHARES_ENTITY_MAX_PER_DOCUMENT` (25); past the cap a document stays only when this document is in its own top 25, so the symmetric edge set does not depend on which side synced last (one extra graph read per such candidate). Properties `entity_count` and
 `top_entity_ids` (at most `GRAPH_SHARES_ENTITY_TOP_ENTITIES`, identifiers only, no names).
 The Cypher anchors every node on `$organization_id`; a failed read keeps the existing
 edges. Entities that appear in a very large number of documents are not discounted yet.
@@ -587,7 +587,7 @@ or `deleted` has no desired relations: it removes what is left and never recreat
 node. A graph failure never blocks the delete: it is logged as stage `delete_graph` with
 the exception class only, and the consistency check (section 8) reports what is left.
 
-**Similarity vectors** — the delete also removes the document's point from the document
+**Similarity vectors** — the delete also removes the document's point (regardless of the graph flags; old-size collections after a model change are an R14-10 cleanup item) from the document
 vector collection (R14-06; best effort, logged as `graph.document_vector.delete_failed`).
 
 **Version change** — a new version (`create_document_version`) queues a relation sync of

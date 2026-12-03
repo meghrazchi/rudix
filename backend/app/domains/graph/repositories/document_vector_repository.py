@@ -200,24 +200,38 @@ class DocumentVectorRepository:
     async def upsert(self, *, organization_id: UUID, document_id: UUID, mean: MeanVector) -> None:
         collection = self.collection_for(len(mean.values))
         await self._ensure_collection(collection, len(mean.values))
-        await _call(
-            self._client(write=True).upsert,
-            collection_name=collection,
-            points=[
-                PointStruct(
-                    id=point_id(organization_id, document_id),
-                    vector=mean.values,
-                    payload={
-                        "organization_id": str(organization_id),
-                        "document_id": str(document_id),
-                        "index_generation": mean.generation,
-                        "vector_hash": mean.vector_hash,
-                        "chunk_count": mean.chunk_count,
-                    },
-                )
-            ],
-            wait=True,
-        )
+        points = [
+            PointStruct(
+                id=point_id(organization_id, document_id),
+                vector=mean.values,
+                payload={
+                    "organization_id": str(organization_id),
+                    "document_id": str(document_id),
+                    "index_generation": mean.generation,
+                    "vector_hash": mean.vector_hash,
+                    "chunk_count": mean.chunk_count,
+                },
+            )
+        ]
+        try:
+            await _call(
+                self._client(write=True).upsert,
+                collection_name=collection,
+                points=points,
+                wait=True,
+            )
+        except UnexpectedResponse as exc:
+            if not _is_missing(exc):
+                raise
+            # The collection vanished outside this process: re-create it and retry once.
+            _ensured.discard(collection)
+            await self._ensure_collection(collection, len(mean.values))
+            await _call(
+                self._client(write=True).upsert,
+                collection_name=collection,
+                points=points,
+                wait=True,
+            )
 
     async def delete(self, *, organization_id: UUID, document_id: UUID) -> bool:
         """Remove the document's vector (organization filter included); False if no collection."""
