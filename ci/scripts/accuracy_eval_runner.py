@@ -33,6 +33,14 @@ Optional:
   QUALITY_GATE_DRY_RUN      Set to '1' to evaluate without blocking (always exits 0)
   EVAL_POLL_INTERVAL_SEC    Seconds between status polls (default: 10)
   EVAL_TIMEOUT_SEC          Max seconds to wait for eval completion (default: 900)
+  EVAL_PIPELINE             'chat' (default: every question through the chat pipeline, which
+                            reports tokens, calls, repair rate, and cost per question),
+                            'legacy', or 'default' (the deployment's EVALUATION_PIPELINE_DEFAULT)
+  EVAL_CACHE_MODE           'cold' (default on the API: result caches bypassed) or 'warm'
+
+The report's ``token_metrics`` holds the run's token figures (R12-11); the quality gate
+enforces ``tokens_per_question_max``, ``llm_calls_per_question_max``, and the paired cost
+rule when the gate configures them.
 """
 
 from __future__ import annotations
@@ -47,6 +55,18 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 USER_AGENT = "rudix-ci/1.0 (accuracy-eval)"
+
+# Token metrics of the evaluation summary copied into the report (R12-11).
+TOKEN_METRIC_KEYS = (
+    "tokens_per_question",
+    "token_input_count_per_question",
+    "token_output_count_per_question",
+    "token_cached_count_per_question",
+    "llm_calls_per_question",
+    "repair_rate",
+    "cost_usd_per_question",
+    "cache_hit_rates",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -202,6 +222,17 @@ def _write_junit_xml(report: dict, xml_path: Path) -> None:
             tc, "failure", {"message": detail, "type": "AccuracyRegression"}
         ).text = detail
 
+    token_metrics = report.get("token_metrics")
+    if token_metrics:
+        tc_tokens = ET.SubElement(
+            suite,
+            "testcase",
+            {"classname": "accuracy_gate", "name": "Token Metrics", "time": "0"},
+        )
+        ET.SubElement(tc_tokens, "system-out").text = "\n".join(
+            f"  {key}={value}" for key, value in token_metrics.items()
+        )
+
     # Baseline comparison as informational system-out on a summary case
     baseline = report.get("baseline_comparison")
     if baseline:
@@ -271,6 +302,12 @@ def _print_summary(report: dict) -> None:
         actual_str = f"{actual:.4f}" if isinstance(actual, float) else str(actual)
         _info(f"  ✓ {check.get('label')}: actual={actual_str}")
 
+    token_metrics = report.get("token_metrics")
+    if token_metrics:
+        _info("Token metrics:")
+        for key, value in token_metrics.items():
+            _info(f"  {key}: {value}")
+
     baseline = report.get("baseline_comparison")
     if baseline:
         _info("Baseline comparison:")
@@ -300,6 +337,30 @@ def build_run_name(eval_mode: str) -> str:
     return name[:120]
 
 
+def build_run_config(eval_mode: str) -> dict:
+    """The run config: its name, and the pipeline and cache mode (R12-11)."""
+    config: dict = {"run_name": build_run_name(eval_mode)}
+    pipeline = _env("EVAL_PIPELINE", default="chat").lower()
+    if pipeline not in {"chat", "legacy", "default"}:
+        _die(f"EVAL_PIPELINE must be 'chat', 'legacy', or 'default', got {pipeline!r}")
+    if pipeline != "default":
+        config["pipeline"] = pipeline
+    cache_mode = _env("EVAL_CACHE_MODE").lower()
+    if cache_mode:
+        if cache_mode not in {"cold", "warm"}:
+            _die(f"EVAL_CACHE_MODE must be 'cold' or 'warm', got {cache_mode!r}")
+        config["cache_mode"] = cache_mode
+    return config
+
+
+def token_metrics(run: dict) -> dict:
+    """The token figures of a completed run's summary (empty for a legacy run)."""
+    summary = run.get("summary")
+    if not isinstance(summary, dict):
+        return {}
+    return {key: summary[key] for key in TOKEN_METRIC_KEYS if summary.get(key) is not None}
+
+
 def _trigger_eval_run(
     api_base: str,
     token: str,
@@ -309,7 +370,7 @@ def _trigger_eval_run(
     """Start an evaluation run (``POST /evaluations/run``) and return its id."""
     body = {
         "evaluation_set_id": eval_set_id,
-        "config": {"run_name": build_run_name(eval_mode)},
+        "config": build_run_config(eval_mode),
     }
     url = f"{api_base}/evaluations/run"
     _info(f"Triggering {eval_mode} evaluation run on set {eval_set_id}...")
@@ -414,6 +475,7 @@ def main() -> None:
     report_url = f"{api_base}/quality-gates/runs/{gate_run_id}/report"
     report = _api_request(report_url, token=token)
     report["eval_mode"] = eval_mode
+    report["token_metrics"] = token_metrics(eval_run)
 
     # Step 5 — write artifacts
     _write_json(report, report_path)

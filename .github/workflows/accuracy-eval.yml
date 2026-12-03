@@ -26,6 +26,15 @@ on:
         required: false
         type: boolean
         default: false
+      pipeline:
+        description: "chat (token metrics, R12-11), legacy, or default (the deployment's)"
+        required: false
+        type: choice
+        options:
+          - chat
+          - legacy
+          - default
+        default: chat
 
 permissions:
   contents: read
@@ -46,6 +55,8 @@ jobs:
       EVAL_MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'nightly' }}
       QUESTION_LIMIT: ${{ github.event.inputs.question_limit || '20' }}
       QUALITY_GATE_DRY_RUN: ${{ github.event.inputs.dry_run }}
+      # R12-11: scheduled runs go through the chat pipeline and report token metrics.
+      EVAL_PIPELINE: ${{ github.event.inputs.pipeline || 'chat' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

@@ -12,6 +12,14 @@
 # All score fields are in the range [0.0, 1.0].
 # latency_ms_p95_max is in milliseconds.
 # cost_usd_per_question_max is in US dollars.
+#
+# 1.2.0 (R12-11), for evaluation runs with pipeline "chat":
+#   paired_accuracy_tolerance — when the cost (or tokens) per question dropped versus the
+#     baseline run, faithfulness, citation accuracy, and refusal accuracy may each drop by
+#     at most this value.
+#   tokens_per_question_max and llm_calls_per_question_max are budgets. They stay unset here
+#     until the measured baseline (docs/roadmap/V1_2_0_TOKEN_BASELINE.md) exists; set them on
+#     the quality gate (or below) from that baseline, never from an estimate.
 
 # ---------------------------------------------------------------------------
 # Smoke evaluation (MR pipelines) — relaxed, fast subset of ~20 questions
@@ -28,6 +36,7 @@ smoke:
   cost_usd_per_question_max: 0.05
   # Regression vs baseline: allow up to 8% drop on any metric in smoke mode.
   regression_delta_max: 0.08
+  paired_accuracy_tolerance: 0.05
 
 # ---------------------------------------------------------------------------
 # Nightly evaluation — full dataset, strict thresholds for release gates
@@ -44,6 +53,7 @@ nightly:
   cost_usd_per_question_max: 0.03
   # Regression vs baseline: block on any metric dropping more than 5%.
   regression_delta_max: 0.05
+  paired_accuracy_tolerance: 0.02
 
 # ---------------------------------------------------------------------------
 # Production release gate — stricter than nightly, requires manual override
@@ -59,3 +69,4 @@ production:
   latency_ms_p95_max: 4000
   cost_usd_per_question_max: 0.02
   regression_delta_max: 0.03
+  paired_accuracy_tolerance: 0.02

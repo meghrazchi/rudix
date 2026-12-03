@@ -47,7 +47,13 @@ def env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     monkeypatch.setenv("EVAL_POLL_INTERVAL_SEC", "1")
     monkeypatch.setenv("ACCURACY_EVAL_REPORT_PATH", str(tmp_path / "report.json"))
     monkeypatch.setenv("ACCURACY_EVAL_JUNIT_PATH", str(tmp_path / "junit.xml"))
-    for name in ("QUESTION_LIMIT", "QUALITY_GATE_DRY_RUN", "GITHUB_RUN_ID"):
+    for name in (
+        "QUESTION_LIMIT",
+        "QUALITY_GATE_DRY_RUN",
+        "GITHUB_RUN_ID",
+        "EVAL_PIPELINE",
+        "EVAL_CACHE_MODE",
+    ):
         monkeypatch.delenv(name, raising=False)
     return tmp_path
 
@@ -85,6 +91,7 @@ class _FakeApi:
         self.statuses = list(statuses)
         self.report = report or _report()
         self.requests: list[Any] = []
+        self.summary: dict[str, Any] | None = None
 
     def __call__(self, request: Any, timeout: float = 0) -> _Response:
         self.requests.append(request)
@@ -100,6 +107,7 @@ class _FakeApi:
                 "status": status,
                 "failure_reason": "All questions failed" if status == "failed" else None,
                 "results": {"items": [], "total": 12, "limit": 1, "offset": 0},
+                "summary": self.summary if status == "completed" else None,
             }
         elif method == "POST" and url == f"{API}/quality-gates/{GATE_ID}/runs":
             body = {"gate_run_id": GATE_RUN_ID, "verdict": self.report["verdict"]}
@@ -142,7 +150,7 @@ def test_nightly_run_calls_the_real_endpoints(
             f"{API}/evaluations/run",
             {
                 "evaluation_set_id": SET_ID,
-                "config": {"run_name": "CI accuracy eval (nightly)"},
+                "config": {"run_name": "CI accuracy eval (nightly)", "pipeline": "chat"},
             },
         ),
         ("GET", f"{API}/evaluations/runs/{RUN_ID}?limit=1", None),
@@ -181,7 +189,7 @@ def test_smoke_sends_no_fields_the_api_ignores(
     assert (method, url) == ("POST", f"{API}/evaluations/run")
     assert body == {
         "evaluation_set_id": SET_ID,
-        "config": {"run_name": "CI accuracy eval (smoke) #987"},
+        "config": {"run_name": "CI accuracy eval (smoke) #987", "pipeline": "chat"},
     }
     assert "QUESTION_LIMIT is ignored" in capsys.readouterr().out
 
@@ -274,3 +282,76 @@ def test_api_error_names_status_without_token(
 def test_build_run_name_is_capped(monkeypatch: pytest.MonkeyPatch, runner: ModuleType) -> None:
     monkeypatch.setenv("GITHUB_RUN_ID", "9" * 200)
     assert len(runner.build_run_name("nightly")) == 120
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "cache_mode", "expected"),
+    [
+        ("legacy", "", {"pipeline": "legacy"}),
+        ("default", "warm", {"cache_mode": "warm"}),
+        ("CHAT", "cold", {"pipeline": "chat", "cache_mode": "cold"}),
+    ],
+)
+def test_pipeline_and_cache_mode_are_sent(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: ModuleType,
+    env: Path,
+    pipeline: str,
+    cache_mode: str,
+    expected: dict[str, str],
+) -> None:
+    monkeypatch.setenv("EVAL_PIPELINE", pipeline)
+    monkeypatch.setenv("EVAL_CACHE_MODE", cache_mode)
+    api = _FakeApi(["completed"])
+    _install(monkeypatch, runner, api)
+
+    with pytest.raises(SystemExit) as exc:
+        runner.main()
+
+    assert exc.value.code == 0
+    body = _calls(api)[0][2]
+    assert body["config"] == {"run_name": "CI accuracy eval (nightly)", **expected}
+
+
+@pytest.mark.parametrize(("name", "value"), [("EVAL_PIPELINE", "fast"), ("EVAL_CACHE_MODE", "hot")])
+def test_invalid_pipeline_options_stop_before_any_call(
+    monkeypatch: pytest.MonkeyPatch, runner: ModuleType, env: Path, name: str, value: str
+) -> None:
+    monkeypatch.setenv(name, value)
+    api = _FakeApi(["completed"])
+    _install(monkeypatch, runner, api)
+
+    with pytest.raises(SystemExit) as exc:
+        runner.main()
+
+    assert exc.value.code == 1
+    assert api.requests == []
+
+
+def test_token_metrics_are_reported(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: ModuleType,
+    env: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    api = _FakeApi(["completed"])
+    api.summary = {
+        "tokens_per_question": 1800.5,
+        "llm_calls_per_question": 3.0,
+        "repair_rate": None,
+        "faithfulness_score": 0.9,
+    }
+    _install(monkeypatch, runner, api)
+
+    with pytest.raises(SystemExit) as exc:
+        runner.main()
+
+    assert exc.value.code == 0
+    report = json.loads((env / "report.json").read_text())
+    assert report["token_metrics"] == {"tokens_per_question": 1800.5, "llm_calls_per_question": 3.0}
+    assert "Token Metrics" in (env / "junit.xml").read_text()
+    assert "tokens_per_question: 1800.5" in capsys.readouterr().out
+
+
+def test_token_metrics_of_a_run_without_summary(runner: ModuleType) -> None:
+    assert runner.token_metrics({"summary": None}) == {}
