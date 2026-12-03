@@ -76,6 +76,7 @@ impl PdfSource for FakeSource {
 fn job(max_pages: u32) -> ExtractJob {
     ExtractJob {
         max_pages,
+        requested_max_pages: max_pages,
         page: PageOptions {
             min_chars_per_page: 30,
             tables: true,
@@ -120,6 +121,32 @@ fn the_page_limit_stops_reading() {
     assert_eq!((run.page_count, run.pages.len()), (9, 4));
     let reads = source.reads.lock().map(|r| r.clone()).unwrap_or_default();
     assert_eq!(reads, vec![1, 2, 3, 4]);
+}
+
+#[test]
+fn a_document_over_the_service_limit_is_not_read() {
+    let source = Arc::new(FakeSource {
+        pages: 9,
+        ..FakeSource::default()
+    });
+    let limited = ExtractJob {
+        requested_max_pages: 500,
+        ..job(4)
+    };
+    let run = engine(source.clone(), 1)
+        .run(b"%PDF", &limited, &AtomicBool::new(false))
+        .unwrap_or_else(|_| unreachable!());
+    assert_eq!((run.page_count, run.pages.len()), (9, 0));
+    assert_eq!(source.reads.lock().map(|r| r.len()).unwrap_or(1), 0);
+    // A document within the service limit is read as usual.
+    let short = Arc::new(FakeSource {
+        pages: 3,
+        ..FakeSource::default()
+    });
+    let run = engine(short, 1)
+        .run(b"%PDF", &limited, &AtomicBool::new(false))
+        .unwrap_or_else(|_| unreachable!());
+    assert_eq!(run.pages.len(), 3);
 }
 
 #[test]

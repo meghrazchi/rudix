@@ -9,7 +9,9 @@
 //! An encrypted PDF answers `pdf_encrypted`, one PDFium cannot open `pdf_malformed`; both are
 //! final for this service (the backend maps the first to `PDF_ENCRYPTED` and retries the
 //! second on the Python path). A document the analysis is not sure about is still answered:
-//! the manifest's `route` names the reasons and the backend extracts it with Python.
+//! the manifest's `route` names the reasons and the backend extracts it with Python. A
+//! document longer than `DOCPROC_MAX_PAGES` when the request asked for more routes on
+//! `page_limit` without any page being read (the backend would discard them).
 
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -78,6 +80,7 @@ impl ExtractOperation {
         }
         let job = ExtractJob {
             max_pages: options.max_pages,
+            requested_max_pages: options.requested_max_pages,
             page: options.page,
         };
         let started = Instant::now();

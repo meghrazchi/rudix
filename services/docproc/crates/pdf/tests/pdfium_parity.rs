@@ -27,6 +27,7 @@ fn corpus() -> PathBuf {
 fn job() -> ExtractJob {
     ExtractJob {
         max_pages: 500,
+        requested_max_pages: 500,
         page: PageOptions {
             min_chars_per_page: 30,
             tables: true,

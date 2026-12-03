@@ -186,17 +186,32 @@ async fn storage_failures_are_safe_errors() {
 
 #[tokio::test]
 async fn routed_documents_name_their_reasons() {
-    let h = extract_harness(Arc::new(FakePdf::default()), &[("DOCPROC_MAX_PAGES", "2")]);
+    let h = extract_harness(Arc::new(FakePdf::default()), &[]);
     h.store.insert(&source_key(), b"%PDF-rotated");
     let (status, value) = call(&h, &extract_body(options())).await;
     assert_eq!(status, StatusCode::OK);
     let manifest = &value["manifest"];
-    // The service limit (2) is below the backend's (500): the Python path extracts it.
-    assert_eq!(manifest["route"], json!(["page_limit", "rotated_page"]));
-    assert_eq!(manifest["max_pages"], 2);
-    assert_eq!(manifest["pages"].as_array().unwrap().len(), 2);
+    assert_eq!(manifest["route"], json!(["rotated_page"]));
+    assert_eq!(manifest["pages"].as_array().unwrap().len(), 3);
     let metrics = h.state.metrics.render().unwrap();
     assert!(metrics.contains("rudix_docproc_extract_routes_total{reason=\"rotated_page\"} 1"));
+}
+
+#[tokio::test]
+async fn a_document_over_the_service_page_limit_is_routed_unread() {
+    let source = Arc::new(FakePdf::default());
+    let h = extract_harness(source.clone(), &[("DOCPROC_MAX_PAGES", "2")]);
+    h.store.insert(&source_key(), b"%PDF-rotated");
+    let (status, value) = call(&h, &extract_body(options())).await;
+    assert_eq!(status, StatusCode::OK);
+    let manifest = &value["manifest"];
+    // The service limit (2) is below the backend's (500): the Python path extracts it, so
+    // no page is read or analysed (the rotated page is never seen).
+    assert_eq!(manifest["route"], json!(["page_limit"]));
+    assert_eq!(manifest["max_pages"], 2);
+    assert_eq!(manifest["pages"].as_array().unwrap().len(), 0);
+    assert_eq!(source.reads.load(Ordering::SeqCst), 0);
+    let metrics = h.state.metrics.render().unwrap();
     assert!(metrics.contains("rudix_docproc_extract_routes_total{reason=\"page_limit\"} 1"));
 }
 

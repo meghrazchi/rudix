@@ -6,7 +6,8 @@
 //! A page the reader cannot read is an empty page with `page_read_failed`, a panic in its
 //! analysis an empty page with `analysis_failed` (the Python path records
 //! `Page N extraction failed` the same way and goes on). A cancelled job (the request
-//! stopped waiting) reads no further batch; its remaining pages are `cancelled`.
+//! stopped waiting) reads no further batch; its remaining pages are `cancelled`. A document
+//! that routes on `page_limit` is opened for its page count only.
 
 use std::fmt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -24,6 +25,10 @@ use crate::{OpenError, PageError, PdfSource};
 pub struct ExtractJob {
     /// Pages beyond this are not extracted.
     pub max_pages: u32,
+    /// The `max_pages` the caller asked for. A document longer than `max_pages` when that
+    /// is below this routes to the Python path (`page_limit`) whatever its pages hold, so
+    /// none of its pages is read.
+    pub requested_max_pages: u32,
     /// What each page extracts.
     pub page: PageOptions,
 }
@@ -97,6 +102,12 @@ impl ExtractEngine {
     ) -> Result<ExtractRun, OpenError> {
         let document = self.source.open(pdf)?;
         let page_count = document.page_count();
+        if page_count > job.max_pages && job.max_pages < job.requested_max_pages {
+            return Ok(ExtractRun {
+                page_count,
+                pages: Vec::new(),
+            });
+        }
         let last = page_count.min(job.max_pages);
         let batch = u32::try_from(self.threads.saturating_mul(2)).unwrap_or(u32::MAX);
         let mut pages: Vec<Page> = Vec::with_capacity(last as usize);

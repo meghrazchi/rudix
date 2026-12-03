@@ -161,15 +161,17 @@ boxes, `char_count`, text and image coverage, and `requires_ocr`. Each block als
 `reading_order` (XY-cut); section text keeps content order, as Python. Whitespace-grid table
 candidates are counted per page. A page PDFium cannot read, or whose analysis panics, is
 empty with a fixed warning (`page_read_failed`, `analysis_failed`); when the request stops
-waiting no further pages are read (`cancelled`). One page is capped at 200,000 glyphs and
-200,000 path segments.
+waiting no further pages are read (`cancelled`). One page is capped at 200,000 glyphs,
+200,000 path segments, 10,000 images, and form XObjects nested 16 deep; beyond any cap the
+page routes the document to Python (`page_too_complex`).
 
 The result's `route` lists why the backend should extract the document with Python
 instead: `table_low_confidence` (a ruled table with missing cells or a character across a
 cell border), `table_too_complex` (more than 5,000 path boxes, 4,000 intersections, or 4
 million edge pairs), `rotated_page`, `page_too_complex` (a page over the caps),
 `form_content` (paths or images inside form XObjects, which the reader does not place), and
-`page_limit` (`DOCPROC_MAX_PAGES` below the requested `max_pages`; raise `DOCPROC_MAX_PAGES`
+`page_limit` (more pages than `DOCPROC_MAX_PAGES` and that below the requested `max_pages`;
+such a document is answered without reading any page; raise `DOCPROC_MAX_PAGES`
 to the backend's `PDF_EXTRACTION_MAX_PAGES`, 500 by default, or long documents stay on
 Python). An encrypted PDF answers `pdf_encrypted`, one PDFium cannot open `pdf_malformed`.
 
