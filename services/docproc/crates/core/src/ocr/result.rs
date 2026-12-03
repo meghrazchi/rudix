@@ -72,6 +72,15 @@ impl PageWarning {
             PageWarning::Cancelled => "cancelled",
         }
     }
+
+    /// Whether the failure may not recur on a new attempt (a timeout, a recognizer failure
+    /// or panic, a cancelled job). A stored result with such a page is not reused.
+    pub fn is_transient(self) -> bool {
+        matches!(
+            self,
+            PageWarning::RecognizeFailed | PageWarning::PageTimeout | PageWarning::Cancelled
+        )
+    }
 }
 
 /// Status of the document, by the Python rules.
@@ -166,7 +175,8 @@ pub struct OcrDocument {
     pub dpi: u32,
     /// Wall time of the job, milliseconds.
     pub duration_ms: u64,
-    /// Mean character-density confidence of the completed pages (Python `avg_confidence`).
+    /// Mean character-density confidence of the completed pages (Python `avg_confidence`);
+    /// 0 when the PDF could not be opened, as the Python path records it.
     pub avg_confidence: Option<f64>,
     /// Mean Tesseract confidence of the completed pages that have text.
     pub avg_tesseract_confidence: Option<f64>,
@@ -215,18 +225,35 @@ impl OcrDocument {
             .iter()
             .filter_map(|p| p.tesseract_confidence)
             .collect();
+        let open_failed = !pages.is_empty()
+            && pages
+                .iter()
+                .all(|p| p.warning == Some(PageWarning::PdfOpenFailed));
+        let avg_confidence = if open_failed {
+            Some(0.0)
+        } else {
+            rounded_mean(&density)
+        };
         OcrDocument {
             version: RESULT_VERSION,
             status: document_status(&pages),
             languages,
             dpi,
             duration_ms: if pages.is_empty() { 0 } else { duration_ms },
-            avg_confidence: rounded_mean(&density),
+            avg_confidence,
             avg_tesseract_confidence: rounded_mean(&tesseract),
             pages,
             source_sha256,
             options_digest,
         }
+    }
+
+    /// Whether a stored copy may answer a retry: no page failed for a transient reason.
+    pub fn reusable(&self) -> bool {
+        !self
+            .pages
+            .iter()
+            .any(|p| p.warning.is_some_and(PageWarning::is_transient))
     }
 
     /// Serialized result bytes (compact JSON).

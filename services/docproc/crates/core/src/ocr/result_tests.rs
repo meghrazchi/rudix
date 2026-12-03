@@ -83,6 +83,41 @@ fn status_rules_follow_python() {
 }
 
 #[test]
+fn an_unopenable_pdf_averages_zero_like_python() {
+    // `run_ocr`'s open-failure branch returns `avg_confidence=0.0`, not `None`.
+    let failed = doc(vec![
+        OcrPage::failed(1, PageWarning::PdfOpenFailed, 0),
+        OcrPage::failed(2, PageWarning::PdfOpenFailed, 0),
+    ]);
+    assert_eq!(failed.status, DocumentStatus::Failed);
+    assert_eq!(failed.avg_confidence, Some(0.0));
+    assert_eq!(failed.avg_tesseract_confidence, None);
+    // Pages that failed for other reasons keep the Python `None`.
+    let render = doc(vec![OcrPage::failed(1, PageWarning::RenderFailed, 0)]);
+    assert_eq!(render.avg_confidence, None);
+}
+
+#[test]
+fn only_results_without_transient_failures_are_reusable() {
+    let ok = OcrPage::completed(1, "text", 50, 3);
+    assert!(doc(vec![ok.clone()]).reusable());
+    assert!(doc(vec![]).reusable());
+    for (warning, transient) in [
+        (PageWarning::PdfOpenFailed, false),
+        (PageWarning::PageOutOfRange, false),
+        (PageWarning::PageTooLarge, false),
+        (PageWarning::RenderFailed, false),
+        (PageWarning::RecognizeFailed, true),
+        (PageWarning::PageTimeout, true),
+        (PageWarning::Cancelled, true),
+    ] {
+        assert_eq!(warning.is_transient(), transient, "{warning:?}");
+        let document = doc(vec![ok.clone(), OcrPage::failed(2, warning, 1)]);
+        assert_eq!(document.reusable(), !transient, "{warning:?}");
+    }
+}
+
+#[test]
 fn round_trips_and_refuses_other_versions() {
     let document = doc(vec![OcrPage::completed(1, "text", 50, 3)]);
     let bytes = document.to_bytes();
