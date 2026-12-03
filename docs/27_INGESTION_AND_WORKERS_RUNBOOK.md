@@ -302,6 +302,8 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
   only the key it asked for), rebuilds the Python page objects, classifies the document
   profile with the Python rules, then writes the pages (OCR candidates held back as on the
   Python path), the extraction snapshot (`extraction_engine` `docproc`), and the stage log.
+  Table blocks, and so table chunk metadata, also carry `extraction_engine` `docproc`
+  (`pymupdf` on the Python path); this is intended and marks the producing engine.
   A malformed result falls back (`bad_manifest`) before anything is written; a write error
   after that fails the stage like a Python write error (no fallback, so pages are never
   written twice). `shadow` compares the manifest fingerprint (pages, characters, tables,

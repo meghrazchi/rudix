@@ -188,7 +188,10 @@ page numbers and section texts). `crates/core/tests/fixtures/extract_*_v1.json` 
 layout; the backend parses them (`backend/tests/test_docproc_extract_r15_05.py`).
 
 Extraction is on when `DOCPROC_PDFIUM_LIBRARY` loads (one binding shared with OCR);
-otherwise `/v1/extract` answers `501` and the backend keeps the Python path. Parity and
+otherwise `/v1/extract` answers `501` and the backend keeps the Python path. If the rayon
+analysis pool cannot start, `extract_operation` logs `extract disabled` and extraction is
+off the same way; that branch has no test (a pool start failure cannot be forced from a
+test without changing `ExtractEngine::new`). Parity and
 throughput: [`docs/roadmap/V1_5_0_PDF_PARITY.md`](../../docs/roadmap/V1_5_0_PDF_PARITY.md).
 
 ## Tokens

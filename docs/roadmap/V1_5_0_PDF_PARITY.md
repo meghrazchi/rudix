@@ -108,7 +108,11 @@ when any page has:
   `Page N extraction failed: page_read_failed` (or `analysis_failed`); the Python path
   writes the exception message after the colon.
 - `extraction_engine` in the extraction snapshot is `docproc`; table blocks carry
-  `extraction_engine` `docproc` and the Python confidence 0.9.
+  `extraction_engine` `docproc` and the Python confidence 0.9. Table chunk metadata
+  (`table_chunking_service.py`, `workers/ingestion/pages.py`) copies that value, so table
+  chunks read `extraction_engine` `docproc` on the rust path and `pymupdf` on the Python
+  path. This is intended: it records which engine produced the chunk. Chunk text, token
+  counts, chunk counts, and citation page numbers are the same on both paths.
 - The legacy (non-advanced) PDF path (`FEATURE_ENABLE_ADVANCED_PDF_EXTRACTION=false`) is not
   reproduced; with it the stage falls back with reason `unsupported`.
 
