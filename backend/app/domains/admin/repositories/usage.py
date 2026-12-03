@@ -11,6 +11,7 @@ from sqlalchemy import String, and_, cast, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
+from app.core.llm_call_context import current_usage_ledger
 from app.models.usage import AuditLog, UsageEvent
 from app.shared.pagination import CursorValue, apply_keyset
 
@@ -195,7 +196,19 @@ class UsageRepository:
         fallback_used: bool = False,
         error_code: str | None = None,
         request_id: str | None = None,
+        credential_source: str | None = None,
+        cached_input_tokens: int | None = None,
     ) -> UsageEvent:
+        # R11-10: for a row about model use (a model or tokens), without explicit values, the
+        # calls of the open usage ledger say which key paid and how many input tokens came
+        # from the provider cache.
+        ledger = current_usage_ledger()
+        about_model_use = model_name is not None or input_tokens is not None
+        if ledger is not None and ledger.calls and about_model_use:
+            if credential_source is None:
+                credential_source = ledger.credential_source
+            if cached_input_tokens is None:
+                cached_input_tokens = ledger.cached_input_tokens
         usage_event = UsageEvent(
             organization_id=organization_id,
             user_id=user_id,
@@ -213,6 +226,8 @@ class UsageRepository:
             fallback_used=fallback_used,
             error_code=error_code,
             request_id=request_id,
+            credential_source=credential_source,
+            cached_input_tokens=cached_input_tokens,
         )
         session.add(usage_event)
         await session.flush()

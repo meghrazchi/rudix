@@ -34,6 +34,15 @@ class UsageEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "retry_count IS NULL OR retry_count >= 0",
             name="usage_events_retry_count_non_negative",
         ),
+        CheckConstraint(
+            "cached_input_tokens IS NULL OR cached_input_tokens >= 0",
+            name="usage_events_cached_input_tokens_non_negative",
+        ),
+        CheckConstraint(
+            "credential_source IS NULL OR credential_source IN "
+            "('organization', 'platform', 'mixed')",
+            name="usage_events_credential_source_allowed",
+        ),
         Index("idx_usage_org_created", "organization_id", "created_at"),
         Index("idx_usage_org_provider_created", "organization_id", "provider_key", "created_at"),
         Index("idx_usage_events_user_created", "user_id", "created_at"),
@@ -64,6 +73,10 @@ class UsageEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     fallback_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     request_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # R11-10: which key paid (organization, platform, or mixed when a unit of work used
+    # both; NULL before 1.1.0 or when unknown) and the input tokens served from the cache.
+    credential_source: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    cached_input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     organization = relationship("Organization", back_populates="usage_events")
     user = relationship("User", back_populates="usage_events")

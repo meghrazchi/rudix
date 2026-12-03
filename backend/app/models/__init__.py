@@ -83,6 +83,7 @@ from app.models.model_provider_settings import (
     OrgModelProviderSettings,
 )
 from app.models.notification import Notification
+from app.models.observability_settings import OrgObservabilitySettings
 from app.models.org_domain_verification import OrgDomainVerification
 from app.models.org_embedding_generation import (
     OrgEmbeddingGeneration,
@@ -198,6 +199,7 @@ __all__ = [
     "OrgModelProfileChangeLog",
     "OrgModelProviderChangeLog",
     "OrgModelProviderSettings",
+    "OrgObservabilitySettings",
     "OrgProviderCredential",
     "OrgProviderCredentialEvent",
     "OrgQuotaChangeLog",

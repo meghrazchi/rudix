@@ -77,6 +77,7 @@ ALTER TABLE org_model_profile_change_log NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_profiles NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_provider_change_log NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_model_provider_settings NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE org_observability_settings NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_provider_credential_events NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_provider_credentials NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE org_quota_change_log NO FORCE ROW LEVEL SECURITY;

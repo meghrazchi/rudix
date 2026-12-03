@@ -29,6 +29,9 @@ MIGRATION_1_1_0_PATH = MIGRATION_PATH.with_name("20261201_0001_org_provider_cred
 MIGRATION_1_1_0_EMBEDDINGS_PATH = MIGRATION_PATH.with_name(
     "20261202_0001_org_embedding_generations.py"
 )
+MIGRATION_1_1_0_OBSERVABILITY_PATH = MIGRATION_PATH.with_name(
+    "20261203_0002_llm_call_observability.py"
+)
 
 
 def _load_migration(path: Path = MIGRATION_PATH) -> ModuleType:
@@ -214,5 +217,12 @@ def test_1_1_0_migration_literal_matches_the_1_1_0_list() -> None:
     embeddings = _load_migration(MIGRATION_1_1_0_EMBEDDINGS_PATH)
     assert embeddings.revision == "20261202_0001"
     assert embeddings.down_revision == "20261201_0001"
-    created = tuple(migration.STRICT_TABLES) + tuple(embeddings.STRICT_TABLES)
+    observability = _load_migration(MIGRATION_1_1_0_OBSERVABILITY_PATH)
+    assert observability.revision == "20261203_0002"
+    assert observability.down_revision == "20261203_0001"
+    created = (
+        tuple(migration.STRICT_TABLES)
+        + tuple(embeddings.STRICT_TABLES)
+        + tuple(observability.STRICT_TABLES)
+    )
     assert created == rls.RLS_STRICT_TABLES_1_1_0
