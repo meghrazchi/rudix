@@ -3570,8 +3570,9 @@ either key. Errors carry `{"code", "message"}` under `detail`.
 - The platform settings are a floor: the effective redaction is the stricter of the
   organization's and `LANGFUSE_REDACTION_MODE`, the sample rate the lower of the two, and
   input/output capture only when both allow it. An organization can redact more, never less.
-- Other errors: `503` `encryption_unavailable` (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty).
-- `PUT` shares `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` with the key routes; `PUT` and `DELETE`
+- Other errors: `503` `encryption_unavailable` (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty);
+  `409` `conflict` when two first-time `PUT`s for one organization race (retry).
+- `PUT` and `DELETE` share `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` with the key routes and
   need the same re-authentication as `/model-credentials` (`X-Rudix-Step-Up` or
   `X-Rudix-Reauth`).
 - Audit actions: `model_observability.set` and `model_observability.removed` (host, version,

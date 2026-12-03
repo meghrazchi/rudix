@@ -9,8 +9,8 @@ membership role; API keys and service accounts are refused), and only while
 - PUT    ``/model-credentials/observability``  set or replace (host allowlisted)
 - DELETE ``/model-credentials/observability``  remove
 
-``PUT`` shares the key-change rate limit (``RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS``); ``PUT``
-and ``DELETE`` need a fresh re-authentication. Registered before ``/model-credentials`` so
+``PUT`` and ``DELETE`` share the key-change rate limit (``RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS``)
+and need a fresh re-authentication. Registered before ``/model-credentials`` so
 ``observability`` is never read as a provider name.
 """
 
@@ -56,6 +56,10 @@ _RESPONSES: dict[int | str, dict[str, object]] = {
         "description": "Not an owner, or re-authentication or step-up needed.",
     },
     status.HTTP_404_NOT_FOUND: {"model": ModelCredentialErrorResponse},
+    status.HTTP_409_CONFLICT: {
+        "model": ModelCredentialErrorResponse,
+        "description": "A concurrent change for the organization; retry.",
+    },
     status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": ModelCredentialErrorResponse},
     status.HTTP_429_TOO_MANY_REQUESTS: {"model": ModelCredentialErrorResponse},
     status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ModelCredentialErrorResponse},
@@ -64,6 +68,7 @@ _MESSAGES = {
     "not_found": "No Langfuse project is configured here.",
     "host_not_allowed": "The Langfuse host is not an allowed host.",
     "encryption_unavailable": "Langfuse keys cannot be stored right now.",
+    "conflict": "The Langfuse project was changed at the same time. Try again.",
 }
 
 
@@ -147,7 +152,7 @@ async def set_observability_settings(
 async def remove_observability_settings(
     request: Request,
     principal: _OwnerManage,
-    _: _AdminRateLimit,
+    _: _ChangeLimit,
     __: _ReauthRemove,
     db: _DB,
 ) -> Response:

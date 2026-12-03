@@ -185,6 +185,45 @@ async def test_owner_sets_reads_replaces_and_removes_the_project(
         assert audit.metadata_json["host"] == HOST
 
 
+async def test_racing_first_writes_get_a_safe_conflict(
+    monkeypatch: pytest.MonkeyPatch,
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    owner = await _member(db_session)
+    first = await _put(mfa_client, owner, BODY)
+    assert first.status_code == 200
+    headers = await _reauth(mfa_client, owner)
+
+    async def not_seen_yet(session: AsyncSession, *, organization_id: UUID) -> None:
+        # The second writer read before the first one committed: it inserts as well.
+        return None
+
+    original_get = observability_settings._repository.get
+    monkeypatch.setattr(observability_settings._repository, "get", not_seen_yet)
+    raced = await mfa_client.put(URL, headers=headers, json={**BODY, "redaction_mode": "all"})
+    assert raced.status_code == 409 and _code(raced) == "conflict"
+    assert SECRET not in raced.text and PUBLIC not in raced.text
+    monkeypatch.setattr(observability_settings._repository, "get", original_get)
+    read = await mfa_client.get(URL, headers=bearer(owner.access))
+    assert (read.json()["version"], read.json()["redaction_mode"]) == (1, "none")
+
+
+async def test_delete_shares_the_key_change_rate_limit() -> None:
+    from app.interfaces.http import model_credentials_observability as routes
+
+    def dependencies(method: str) -> set[Any]:
+        [route] = [
+            r
+            for r in routes.router.routes
+            if method in getattr(r, "methods", set()) and r.path == routes.router.prefix  # type: ignore[attr-defined]
+        ]
+        return {d.call for d in route.dependant.dependencies}  # type: ignore[attr-defined]
+
+    assert routes._change_limit in dependencies("PUT")
+    assert routes._change_limit in dependencies("DELETE")
+
+
 @pytest.mark.parametrize(
     "host",
     [
