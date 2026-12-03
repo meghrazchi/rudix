@@ -294,9 +294,11 @@ class ResilientChatProvider:
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         prepared = await self._prepare(request)
         breaker = self._breaker(prepared.request, prepared.breaker_scope)
-        probe = breaker.before_call()
+        # Warm the trace target before taking a breaker probe: a cancelled warm must not
+        # leave a half-open probe unrecorded.
         organization_id = call_organization(prepared.organization_id)
         await prepare_call_tracing(organization_id)
+        probe = breaker.before_call()
         started = time.perf_counter()
         try:
             with self._span(breaker, current=True):
@@ -327,9 +329,11 @@ class ResilientChatProvider:
         prepared = await self._prepare(request)
         request = prepared.request
         breaker = self._breaker(request, prepared.breaker_scope)
-        probe = breaker.before_call()
+        # Warm the trace target before taking a breaker probe: a cancelled warm must not
+        # leave a half-open probe unrecorded.
         organization_id = call_organization(prepared.organization_id)
         await prepare_call_tracing(organization_id)
+        probe = breaker.before_call()
         started = time.perf_counter()
         usage: dict[str, int] = {}
         model: str | None = None
