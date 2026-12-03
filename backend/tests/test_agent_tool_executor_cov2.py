@@ -389,7 +389,9 @@ async def test_enforce_approval_requirement_existing_approval_states() -> None:
     repo.approval = SimpleNamespace(id=uuid4(), status="mystery")
     with pytest.raises(AuthorizationError, match="not in approved state"):
         await check(_call(spec, approval_id=approval_id))
-    repo.approval = SimpleNamespace(id=uuid4(), status=AgentApprovalStatus.approved.value)
+    repo.approval = SimpleNamespace(
+        id=uuid4(), status=AgentApprovalStatus.approved.value, request_payload_json={}
+    )
     await check(_call(spec, approval_id=approval_id))
 
 

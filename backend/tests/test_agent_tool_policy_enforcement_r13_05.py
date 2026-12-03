@@ -12,6 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
+from app.core.config import settings
+from app.db.tenant_context import get_current_tenant_id
 from app.domains.agents.repositories import AgentRunRepository
 from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.agents.schemas import (
@@ -94,6 +96,34 @@ def test_apply_tool_override_replaces_roles_approval_and_budget() -> None:
     assert partial.budget == spec.budget
 
 
+def test_override_budgets_are_capped_at_the_deployment_ceilings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "agent_tool_max_calls_per_run", 7)
+    monkeypatch.setattr(settings, "agent_tool_max_input_bytes", 4096)
+    monkeypatch.setattr(settings, "agent_tool_max_output_bytes", 8192)
+    monkeypatch.setattr(settings, "agent_tool_timeout_ms", 1000)
+    monkeypatch.setattr(settings, "agent_tool_max_retry_attempts", 1)
+    effective = apply_tool_override(
+        _spec(),
+        OrgToolPolicyOverride(
+            tool_name="documents.get",
+            max_calls_per_run=500,
+            max_input_bytes=10_000_000,
+            max_output_bytes=10_000_000,
+            timeout_ms=300_000,
+            max_retry_attempts=10,
+        ),
+    )
+    assert effective.budget == ToolBudget(
+        max_calls_per_run=7,
+        max_input_bytes=4096,
+        max_output_bytes=8192,
+        timeout_ms=1000,
+        max_retry_attempts=1,
+    )
+
+
 class _Repo:
     def __init__(self, overrides: dict[str, OrgToolPolicyOverride]) -> None:
         self.overrides = overrides
@@ -129,7 +159,7 @@ async def test_resolver_reads_the_session_or_its_own_factory() -> None:
             organization_id=org,
         )
 
-    own = object()
+    own = _OwnSession()
 
     @asynccontextmanager
     async def _factory() -> Any:
@@ -141,6 +171,49 @@ async def test_resolver_reads_the_session_or_its_own_factory() -> None:
         is override
     )
     assert repo.sessions[-1] is own
+
+
+class _OwnSession:
+    """A session-less adapter's own session: records the tenant bound during the lookup."""
+
+    def __init__(self) -> None:
+        self.info: dict[str, Any] = {}
+        self.context_tenant: UUID | None = None
+
+    def in_transaction(self) -> bool:
+        return False
+
+
+class _TenantRecordingRepo(_Repo):
+    async def overrides_cached(
+        self, session: Any, *, organization_id: UUID
+    ) -> dict[str, OrgToolPolicyOverride]:
+        session.context_tenant = get_current_tenant_id()
+        return await super().overrides_cached(session, organization_id=organization_id)
+
+
+@pytest.mark.asyncio
+async def test_the_session_less_lookup_binds_the_calling_organization() -> None:
+    # Strict RLS returns no rows without a bound tenant, so the MCP lookup must bind it.
+    org = uuid4()
+    override = OrgToolPolicyOverride(tool_name="documents.get", enabled=False)
+    own = _OwnSession()
+
+    @asynccontextmanager
+    async def _factory() -> Any:
+        yield own
+
+    resolver = ToolPolicyResolver(
+        repository=_TenantRecordingRepo({"documents.get": override}),  # type: ignore[arg-type]
+        session_factory=_factory,
+    )
+    before = get_current_tenant_id()
+    found = await resolver.override_for(None, organization_id=str(org), tool_name="documents.get")
+    assert found is override
+    assert own.info["organization_id"] == org
+    assert own.context_tenant == org
+    # The previous binding is restored after the lookup.
+    assert get_current_tenant_id() == before
 
 
 @pytest.mark.asyncio
@@ -360,4 +433,45 @@ async def test_another_organizations_override_never_applies(
     )
     assert cross.error is not None
     assert cross.error.code is ToolErrorCode.authorization_failed
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_approval_only_covers_the_tool_it_was_requested_for(
+    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID, UUID]
+) -> None:
+    org, user, _, _ = subjects
+    await _override(db_session, org, "documents.get", approval_required=True)
+    calls: list[ToolCall] = []
+    executor = _executor(calls)
+    run_id = await _run(db_session, org, user)
+    repo = AgentRunRepository()
+
+    async def _approved(payload: dict[str, Any]) -> str:
+        approval = await repo.create_agent_approval(
+            db_session,
+            organization_id=org,
+            agent_run_id=UUID(run_id),
+            status=AgentApprovalStatus.approved.value,
+            request_payload=payload,
+        )
+        return str(approval.id)
+
+    other_tool = _call(run_id, org, user).model_copy(
+        update={"approval_id": await _approved({"tool_name": "documents.delete"})}
+    )
+    refused = await executor.execute(
+        session=db_session, call=other_tool, principal=_principal(user, org)
+    )
+    assert refused.error is not None
+    assert refused.error.code is ToolErrorCode.authorization_failed
+    assert calls == []
+
+    same_tool = _call(run_id, org, user).model_copy(
+        update={"approval_id": await _approved({"tool_name": "documents.get"})}
+    )
+    allowed = await executor.execute(
+        session=db_session, call=same_tool, principal=_principal(user, org)
+    )
+    assert allowed.success is True
     assert len(calls) == 1

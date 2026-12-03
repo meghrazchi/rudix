@@ -13,7 +13,6 @@ from app.domains.agents.schemas.agent_policy import OrgToolPolicyOverride
 from app.models.agent_policy import AgentToolPolicyOverride
 
 NAMESPACE_CHAT_TOOL_POLICY = "chat_tool_policy"
-_TOOL_NAMES_ADAPTER: TypeAdapter[list[str]] = TypeAdapter(list[str])
 _OVERRIDES_ADAPTER: TypeAdapter[list[OrgToolPolicyOverride]] = TypeAdapter(
     list[OrgToolPolicyOverride]
 )
@@ -58,26 +57,14 @@ class AgentToolPolicyRepository:
         *,
         organization_id: UUID,
     ) -> frozenset[str]:
-        """Names of the organisation's disabled tools, cached per organisation (R05-05).
+        """Names of the organisation's disabled tools (R05-05).
 
-        Only the names are cached (namespace ``chat_tool_policy``, TTL
-        ``CACHE_TTL_POLICIES_SECONDS``); any override write bumps the organisation's cache
-        version on commit.
+        Derived from ``overrides_cached`` (R13-05), so the namespace ``chat_tool_policy``
+        holds a single cache entry per organisation; any override write bumps the
+        organisation's cache version on commit.
         """
-
-        async def load() -> list[str]:
-            overrides = await self.list_by_organization(session, organization_id=organization_id)
-            return sorted(o.tool_name for o in overrides if not o.enabled)
-
-        names = await get_or_load(
-            scope=OrgScope(organization_id),
-            namespace=NAMESPACE_CHAT_TOOL_POLICY,
-            key_id="disabled",
-            ttl=settings.cache_ttl_policies_seconds,
-            adapter=_TOOL_NAMES_ADAPTER,
-            loader=load,
-        )
-        return frozenset(names)
+        overrides = await self.overrides_cached(session, organization_id=organization_id)
+        return frozenset(name for name, override in overrides.items() if not override.enabled)
 
     async def overrides_cached(
         self,
@@ -85,8 +72,9 @@ class AgentToolPolicyRepository:
         *,
         organization_id: UUID,
     ) -> dict[str, OrgToolPolicyOverride]:
-        """Every override of the organisation by tool name, cached like the disabled names
-        (R13-05: the tool executor applies them on each call)."""
+        """Every override of the organisation by tool name, cached per organisation (namespace
+        ``chat_tool_policy``, TTL ``CACHE_TTL_POLICIES_SECONDS``; R13-05: the tool executor
+        applies them on each call)."""
 
         async def load() -> list[OrgToolPolicyOverride]:
             overrides = await self.list_by_organization(session, organization_id=organization_id)
