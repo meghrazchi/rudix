@@ -13,7 +13,8 @@ class HistoryState:
     while the stored user message keeps the question as asked."""
 
     # ``off`` (no history read), else how the question was obtained (``CondenseMethod``)
-    # or why the stage did not run (``new_session``, ``not_grounded``, ``session_missing``).
+    # or why the stage did not run (``new_session``, ``not_grounded``, ``session_missing``);
+    # ``blocked`` (reason ``policy``) when the AI policy topic check refused the rewrite.
     method: str = "off"
     reason: str | None = None
     prior_turn_count: int = 0

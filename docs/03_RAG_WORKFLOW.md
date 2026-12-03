@@ -801,6 +801,12 @@ existing chat session:
    falls back to the question as asked (`fallback`, reasons `invalid_output`, `error`,
    `injection`). The guard check matters because the standalone question reaches the answer
    prompt outside the boundary, and history could try to smuggle instructions into it.
+5. **AI policy.** A rewritten question passes the AI response policy topic check
+   (`evaluate_pre_generation`) again, since stage 2 checked only the question as asked and a
+   blocked topic could come back from history. A block refuses the turn exactly like a
+   pre-generation block (the policy refusal, `query.rejected.policy_topic_blocked` with
+   `source=condensed_question`, the AI policy log, audit, and usage), and the stage records
+   `method=blocked`, `reason=policy`. No question text is logged.
 
 The standalone question (`ChatContext.question`) is what the answer cache key, query
 rewriting, retrieval, reranking, context packing, tree search, and the answer prompt use; the
@@ -809,7 +815,13 @@ as asked. The query-embedding prefetch is not started for a question that may be
 Usage events of runs with the mode on carry `metadata.conversation_history` (`method`,
 `reason`, `rewritten`, `prior_turn_count`, `turns_used`, `summary_used`; codes and counts, no
 text), and `rudix_chat_history_condense_total{method}` counts `no_history`, `unchanged`,
-`model`, and `fallback`.
+`model`, `fallback`, and `blocked`.
+
+The answer cache key carries the standalone question (`answer_exact_key(...,
+question=ctx.question)` in `answer_cache.py`), so two conversations asking "tell me more"
+about different topics get different keys once condensed. A question kept as asked
+(`unchanged`, `fallback`) needs no history fingerprint: history never reaches the answer
+prompt, so its answer is the same in every conversation.
 
 **Session summary.** Every `CHAT_HISTORY_SUMMARY_EVERY_TURNS` turns (default `4`) once a
 session has more turns than the recent window, the persist transaction adds an outbox row for
