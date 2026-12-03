@@ -16629,6 +16629,46 @@ export interface components {
              */
             relation_count: number;
         };
+        /** GraphConsistencyReport */
+        GraphConsistencyReport: {
+            /**
+             * Organization Id
+             * @description Organization checked; null when every organization was.
+             */
+            organization_id?: string | null;
+            /**
+             * Checked
+             * @description False when the graph was unavailable or a query failed.
+             */
+            checked: boolean;
+            /**
+             * Duplicate Keys
+             * @description Per label: keys (organization_id, key) held by more than one node.
+             */
+            duplicate_keys?: {
+                [key: string]: number;
+            };
+            /**
+             * Orphans
+             * @description chunks_without_document: Chunk whose source_document_id has no Document node; aliases_without_entity: EntityAlias with no HAS_ALIAS from an Entity; chunks_without_edges: Chunk with no relationship at all.
+             */
+            orphans?: {
+                [key: string]: number;
+            };
+            /**
+             * Cross Organization Edges
+             * @description Relationships whose endpoints, or the relationship itself, disagree on organization_id.
+             * @default 0
+             */
+            cross_organization_edges: number;
+            /**
+             * Detail
+             * @description Safe reason when checked is false.
+             */
+            detail?: string | null;
+            /** Consistent */
+            readonly consistent: boolean;
+        };
         /** GraphEntityDetailResponse */
         GraphEntityDetailResponse: {
             entity: components["schemas"]["GraphEntitySearchItem"];
@@ -16809,6 +16849,7 @@ export interface components {
             pool_size?: number | null;
             /** Detail */
             detail?: string | null;
+            consistency?: components["schemas"]["GraphConsistencyReport"] | null;
         };
         /** GraphNeighborItem */
         GraphNeighborItem: {
@@ -34330,7 +34371,10 @@ export interface operations {
     };
     get_graph_health_api_v1_admin_graph_health_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also run the consistency check for the caller's organization. */
+                include_consistency?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -34344,6 +34388,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

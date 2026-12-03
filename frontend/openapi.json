@@ -14500,6 +14500,20 @@
         "summary": "Get Graph Health",
         "description": "Return Neo4j Enterprise Graph health status.\n\nNever exposes credentials, passwords, or URI auth components.",
         "operationId": "get_graph_health_api_v1_admin_graph_health_get",
+        "parameters": [
+          {
+            "name": "include_consistency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also run the consistency check for the caller's organization.",
+              "default": false,
+              "title": "Include Consistency"
+            },
+            "description": "Also run the consistency check for the caller's organization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14507,6 +14521,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GraphHealthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -52470,6 +52494,69 @@
         "required": ["entity_id"],
         "title": "GraphConnectedEntityItem"
       },
+      "GraphConsistencyReport": {
+        "properties": {
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id",
+            "description": "Organization checked; null when every organization was."
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "False when the graph was unavailable or a query failed."
+          },
+          "duplicate_keys": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Duplicate Keys",
+            "description": "Per label: keys (organization_id, key) held by more than one node."
+          },
+          "orphans": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Orphans",
+            "description": "chunks_without_document: Chunk whose source_document_id has no Document node; aliases_without_entity: EntityAlias with no HAS_ALIAS from an Entity; chunks_without_edges: Chunk with no relationship at all."
+          },
+          "cross_organization_edges": {
+            "type": "integer",
+            "title": "Cross Organization Edges",
+            "description": "Relationships whose endpoints, or the relationship itself, disagree on organization_id.",
+            "default": 0
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "Safe reason when checked is false."
+          },
+          "consistent": {
+            "type": "boolean",
+            "title": "Consistent",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["checked", "consistent"],
+        "title": "GraphConsistencyReport"
+      },
       "GraphEntityDetailResponse": {
         "properties": {
           "entity": {
@@ -53086,6 +53173,16 @@
               }
             ],
             "title": "Detail"
+          },
+          "consistency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphConsistencyReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
