@@ -36,6 +36,7 @@ from app.clients import redis_client as redis_module
 from app.core import cache
 from app.core.cache import OrgScope
 from app.core.config import settings
+from app.core.metrics import CHAT_RESULT_CACHE_TOTAL, record_chat_result_cache
 from app.domains.chat.services.answer_cache import (
     cosine_similarity,
     find_semantic,
@@ -428,3 +429,23 @@ async def test_evaluation_worker_embeds_through_the_cache(
             retrieval_service=QueryRetrievalService(embedding_provider=FakeEmbeddingProvider()),
         )
     assert calls == ["Leave?"]
+
+
+def test_result_cache_metric_counts_and_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    def count() -> float:
+        return float(CHAT_RESULT_CACHE_TOTAL.labels(cache="answer", result="hit")._value.get())
+
+    monkeypatch.setattr(settings, "metrics_enabled", False)
+    before = count()
+    record_chat_result_cache("answer", "hit")
+    assert count() == before
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    record_chat_result_cache("answer", "hit")
+    assert count() == before + 1
+
+    class Broken:
+        def labels(self, **_: Any) -> Any:
+            raise RuntimeError("x")
+
+    monkeypatch.setattr("app.core.metrics.CHAT_RESULT_CACHE_TOTAL", Broken())
+    record_chat_result_cache("answer", "hit")
