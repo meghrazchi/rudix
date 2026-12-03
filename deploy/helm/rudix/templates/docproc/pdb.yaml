@@ -1,0 +1,3 @@
+{{- if and .Values.docproc.enabled .Values.podDisruptionBudget.enabled }}
+{{- include "rudix.c1.pdb" (dict "root" . "component" "docproc") }}
+{{- end }}

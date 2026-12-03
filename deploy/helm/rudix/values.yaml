@@ -42,6 +42,11 @@ image:
     repository: frontend
     tag: ""
     digest: ""
+  # Rust document-processing service (1.5.0, R15-02; services/docproc/Dockerfile).
+  docproc:
+    repository: docproc
+    tag: ""
+    digest: ""
 
 # owner: S1
 config:
@@ -692,3 +697,39 @@ cdn:
   # One image for staging and production needs one CDN host for both.
   assetPrefix: ""
   publicAssetCacheControl: ""
+
+# owner: R15
+docproc:
+  # Rust document-processing service (1.5.0, R15-02). Off by default, like the Compose
+  # `docproc` profile; the worker engine switches (R15-03) stay on `python` until it is on.
+  # Internal only: a ClusterIP Service and a NetworkPolicy that admits only worker pods.
+  enabled: false
+  replicas: 2
+  port: 8091
+  # /metrics is served on its own port so the monitoring namespace never reaches /v1/*.
+  metricsPort: 9091
+  # Existing Secret with DOCPROC_SHARED_SECRET, DOCPROC_S3_ACCESS_KEY, DOCPROC_S3_SECRET_KEY
+  # and, while rotating, DOCPROC_SHARED_SECRET_PREVIOUS. Required when enabled. The pod
+  # never receives the application Secret or ConfigMap.
+  existingSecret: ""
+  s3:
+    # Required when enabled, e.g. http://minio.storage.svc:9000.
+    endpoint: ""
+    # Required when enabled: the documents bucket (MINIO_BUCKET).
+    bucket: ""
+    region: us-east-1
+    pathStyle: true
+  # Extra non-secret DOCPROC_* settings (limits), e.g. DOCPROC_MAX_CONCURRENT_JOBS: "2".
+  env: {}
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 5
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []

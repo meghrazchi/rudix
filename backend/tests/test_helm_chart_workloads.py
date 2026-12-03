@@ -254,8 +254,9 @@ def test_replicas_and_spread_across_nodes() -> None:
 
 def test_pod_disruption_budgets_cover_web_tiers_but_never_beat() -> None:
     pdbs = _by_kind(render_chart([CI_VALUES]), "PodDisruptionBudget")
-    # all-features also turns on the PgBouncer pooler (C2), which has two replicas.
-    assert sorted(pdbs) == sorted(f"rudix-{name}" for name in (*WEB, "pgbouncer"))
+    # all-features also turns on the PgBouncer pooler (C2) and docproc (R15-02), each with
+    # two replicas.
+    assert sorted(pdbs) == sorted(f"rudix-{name}" for name in (*WEB, "pgbouncer", "docproc"))
     for name, pdb in pdbs.items():
         assert pdb["spec"]["maxUnavailable"] == 1
         selector = pdb["spec"]["selector"]["matchLabels"]
