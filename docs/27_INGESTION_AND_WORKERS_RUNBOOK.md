@@ -200,14 +200,19 @@ without them.
 
 - `rust`: the worker calls the Rust service (`app/clients/docproc_client.py`, one fresh
   HMAC token per attempt, retries on `429`, retryable `5xx`, timeouts, and connection
-  errors) and uses its result. Any failure runs the Python path for that stage, so a
-  stopped service never fails a document; `rudix_docproc_fallback_total{stage,reason}`
+  errors) and uses its result. Any failure, including an unexpected error in the client
+  path (reason `internal`), runs the Python path for that stage, so a stopped or slow
+  service never fails a document: `DOCPROC_CALL_BUDGET_SECONDS` (180) bounds a whole call,
+  every attempt and backoff included, and then falls back with `timeout`. Celery time-limit
+  exceptions are never turned into a fallback. `rudix_docproc_fallback_total{stage,reason}`
   counts it. Reasons: `not_implemented` (the service build lacks the operation),
   `unsupported` (this backend cannot use the result yet, or the stage has no stored input),
   `unavailable`, `timeout`, `busy`, `internal`, `bad_response`, `bad_manifest`, `rejected`
   (`4xx`: check the secret and clocks), `circuit_open`, `not_configured`.
 - `shadow`: Python stays the source of truth. The docproc call runs at the same time (no
-  retries) and only fingerprints are compared: counts and short SHA-256 hashes of page
+  retries). Once Python is done the stage waits at most `DOCPROC_SHADOW_WAIT_SECONDS` (30)
+  more for it; a slower call is cancelled and recorded as `timeout`, so a slow service adds
+  at most that much to the stage. Only fingerprints are compared: counts and short SHA-256 hashes of page
   numbers, texts, and token counts, never text. `rudix_docproc_shadow_total{stage,outcome}`
   (`match`, `mismatch`, or a failure reason) and
   `rudix_docproc_shadow_diff_fields_total{stage,field}` record the outcome.
@@ -216,11 +221,20 @@ without them.
   and a `document.pipeline.stage` log line.
 - Circuit breaker (per worker process): after `DOCPROC_BREAKER_FAILURE_THRESHOLD` (5)
   consecutive failed calls every stage falls back at once (`circuit_open`) until
-  `DOCPROC_BREAKER_RESET_SECONDS` (30) let one probe through.
+  `DOCPROC_BREAKER_RESET_SECONDS` (30) let one probe through. Only retryable failures
+  (`busy`, `timeout`, `unavailable`, `internal`, `bad_response`) count; a non-retryable
+  answer (`rejected`, `not_implemented`) shows the service is reachable, so it resets the
+  count and closes a half-open circuit.
+- Time budget: the worker refuses to start when an engine is not `python` and, for any
+  ingestion task, the docproc calls it can make (2 for `documents.ingest.extract`, 1 for
+  `clean_detect` and `chunk`, 4 for the inline `documents.process` and `documents.reindex`)
+  times the larger of `DOCPROC_CALL_BUDGET_SECONDS` and `DOCPROC_SHADOW_WAIT_SECONDS`
+  exceed half of that task's soft time limit; the other half is left for the Python path.
 - Other settings: `DOCPROC_TOKEN_TTL_SECONDS` (120, at most the service's 300),
   `DOCPROC_CONNECT_TIMEOUT_SECONDS` (2), `DOCPROC_REQUEST_TIMEOUT_SECONDS` (300, one attempt),
   `DOCPROC_MAX_RETRIES` (2), `DOCPROC_RETRY_BACKOFF_SECONDS` (0.5, doubling) up to
   `DOCPROC_RETRY_BACKOFF_MAX_SECONDS` (10; a `Retry-After` is honoured up to this cap).
+  The call budget caps the per-attempt timeout too.
 - Idempotency: a job's `request_id` is `<document>.<version>.<stage>.<engine>` (version is
   the document's current F253 version id, or `base`) and its `result_key` option is
   `<document prefix>/docproc/<version>/<stage>-<engine>.json`, so retries and redelivered
