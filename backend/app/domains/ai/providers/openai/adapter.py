@@ -32,7 +32,12 @@ from app.domains.ai.providers.openai.streaming import (
     close_stream,
     parse_stream_chunk,
 )
-from app.domains.ai.providers.openai.wire import normalize_stop_reason, parse_tool_calls
+from app.domains.ai.providers.openai.wire import (
+    OPENAI_FEATURES,
+    WireFeatures,
+    normalize_stop_reason,
+    parse_tool_calls,
+)
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
     ChatCompletionRequest,
@@ -106,13 +111,22 @@ class OpenAIChatClientLike(Protocol):
 class OpenAIChatProvider:
     """ChatCompletionProvider backed by the OpenAI chat completions API."""
 
-    def __init__(self, *, client: OpenAIChatClientLike, model_name: str) -> None:
+    def __init__(
+        self,
+        *,
+        client: OpenAIChatClientLike,
+        model_name: str,
+        features: WireFeatures = OPENAI_FEATURES,
+    ) -> None:
         self._client = client
         self._model_name = model_name
+        self._features = features
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         model = request.model or self._model_name
-        payload = build_chat_payload(request, model=model, json_mode=request.json_mode)
+        payload = build_chat_payload(
+            request, model=model, json_mode=request.json_mode, features=self._features
+        )
 
         started = perf_counter()
         try:
@@ -153,7 +167,11 @@ class OpenAIChatProvider:
         (``stream_options.include_usage``). Closing this iterator closes the HTTP stream."""
         model = request.model or self._model_name
         payload = build_chat_payload(
-            request, model=model, json_mode=request.json_mode, streaming=True
+            request,
+            model=model,
+            json_mode=request.json_mode,
+            features=self._features,
+            streaming=True,
         )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}

@@ -7,8 +7,9 @@ the provider). The legacy request shape (no R11-04 field set) is mapped exactly 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from app.domains.ai.providers.protocols import (
     ChatCompletionRequest,
@@ -42,6 +43,20 @@ OPENAI_FEATURES = WireFeatures()
 LOCAL_FEATURES = WireFeatures(
     native_tools=False, json_schema_output=False, content_parts=False, prompt_cache_key=False
 )
+
+# The platform OpenAI API host; only it is known to accept ``prompt_cache_key``.
+OPENAI_PLATFORM_HOST = "api.openai.com"
+
+
+def openai_features_for(base_url: str | None) -> WireFeatures:
+    """Wire features for an OpenAI adapter on ``base_url`` (``None`` is the platform API).
+
+    An organization key with an allowlisted custom ``base_url`` (R11-09, e.g. a proxy or an
+    Azure-style gateway) may reject unknown parameters, so ``prompt_cache_key`` is sent only
+    to the platform host (R12-04)."""
+    if base_url is None or urlsplit(base_url).hostname == OPENAI_PLATFORM_HOST:
+        return OPENAI_FEATURES
+    return replace(OPENAI_FEATURES, prompt_cache_key=False)
 
 
 def _content(message: ChatMessage, features: WireFeatures) -> object:

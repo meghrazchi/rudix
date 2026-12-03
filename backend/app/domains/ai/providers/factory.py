@@ -281,9 +281,12 @@ class ProviderFactory:
     ) -> ChatCompletionProvider:
         from app.core.config import settings
         from app.domains.ai.providers.openai.adapter import OpenAIChatProvider
+        from app.domains.ai.providers.openai.wire import openai_features_for
 
         return OpenAIChatProvider(
-            client=_openai_client(api_key, base_url), model_name=settings.openai_llm_model
+            client=_openai_client(api_key, base_url),
+            model_name=settings.openai_llm_model,
+            features=openai_features_for(base_url),
         )
 
     def _build_anthropic_chat_provider(

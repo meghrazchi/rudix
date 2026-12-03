@@ -861,9 +861,13 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
   variable is the fixed not-found answer), so providers can reuse it: Anthropic gets
   `cache_control` on it (`CacheHint(target="system")`), OpenAI caches the stable prefix and
   receives `prompt_cache_key` (`rudix-` plus a SHA-256 of organization id and system text, so
-  it names neither), Gemini caches implicitly. Local OpenAI-compatible servers get no key.
+  it names neither), Gemini caches implicitly. Local OpenAI-compatible servers, and an
+  organization OpenAI key with a custom `base_url` (R11-09, a proxy or gateway that may reject
+  unknown parameters), get no key: it is sent only to `api.openai.com`.
 - The boundary stays random per request. Untrusted text (question, retrieved text, source
-  agreement guidance) only appears after the boundary declaration
+  agreement guidance) only appears after the boundary declaration; rule 11 of the system
+  message marks the source-agreement guidance (written by a model from document text) as
+  advisory data, never instructions
   (`tests/test_prompt_cache_layout_r12_04.py`). The question stays before the context, as in
   the legacy template, so a context-window truncation cuts context, never the question.
 - An organization-edited answer template is not split: it is sent whole in the user message,

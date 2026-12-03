@@ -68,8 +68,8 @@ def ledger_metadata(ledger: TokenLedger) -> list[dict[str, Any]]:
 
 def stage_costs(ledger: TokenLedger) -> dict[str, dict[str, Any]]:
     """Per-stage totals for ``usage_events.metadata_json.stage_costs`` (R09-09): tokens,
-    cached prompt tokens (and, R12-04, prompt tokens written to the cache), the cost in USD (``None`` when no entry of the stage carries one),
-    ``estimated``, and (R12-01) the call count with the provider, model, and credential
+    cached prompt tokens (and, R12-04, prompt tokens written to the cache), the cost in USD
+    (``None`` when no entry of the stage carries one), ``estimated``, and (R12-01) the call count with the provider, model, and credential
     source (``mixed`` when the stage's calls differ)."""
     by_stage: dict[str, list[LedgerEntry]] = {}
     for entry in ledger.entries:
