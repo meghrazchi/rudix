@@ -56,6 +56,7 @@ from app.core.metrics_docproc import (
     record_docproc_shadow,
 )
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.offload import run_cpu
 from app.workers.time_limits import time_limit_error_code
 
 RECORD_NODE = "docproc"
@@ -369,7 +370,8 @@ async def _run_shadow[T](
         outputs = {"outcome": "internal"}
     else:
         try:
-            python_print = fingerprint(result)
+            # A Python fingerprint may hash or scan the whole text; keep it off the loop.
+            python_print = await run_cpu(fingerprint, result)
             differing = python_print.differing(rust_print)
             outputs = {
                 "outcome": "mismatch" if differing else "match",

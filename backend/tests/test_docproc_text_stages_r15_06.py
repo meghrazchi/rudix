@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import json
+import threading
 from types import SimpleNamespace
 from typing import Any
 
@@ -188,6 +189,47 @@ async def test_a_failing_prepare_never_calls_docproc(
     assert result == "python" and calls == []
     outputs = ctx.events[-1]["outputs"]
     assert outputs["reason" if engine == "rust" else "outcome"] == reason
+
+
+async def test_the_shadow_python_fingerprint_runs_off_the_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The Python clean fingerprint may detect the language and scan the whole text for
+    DLP, so shadow mode computes it in a worker thread, not on the loop."""
+    monkeypatch.setattr(settings, "ingest_clean_engine", "shadow")
+
+    async def call(job: Any, *, max_retries: int | None) -> dict[str, Any]:
+        return {}
+
+    monkeypatch.setattr(engines, "_call", call)
+    threads: list[int] = []
+
+    def fingerprint(_result: str) -> Fingerprint:
+        threads.append(threading.get_ident())
+        return Fingerprint()
+
+    async def python() -> str:
+        return "python"
+
+    job = DocprocJob(
+        operation=EngineStage.clean.operation,
+        organization_id=ORG,
+        document_id=str(DOC),
+        object_key="k",
+        prefix="p",
+        request_id="r",
+    )
+    ctx: Any = _Ctx()
+    result = await run_with_engine(
+        ctx,
+        EngineStage.clean,
+        python=python,
+        rust=lambda: RustCall[str](job=job, fingerprint=lambda _manifest: Fingerprint()),
+        fingerprint=fingerprint,
+    )
+    assert result == "python"
+    assert ctx.events[-1]["outputs"]["outcome"] == "match"
+    assert threads and threads[0] != threading.get_ident()
 
 
 # --- whole ingestion runs on the emulated service -------------------------------------------
