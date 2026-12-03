@@ -149,6 +149,24 @@ async def test_step_one_repairs_without_another_call() -> None:
     assert _count("deterministic", "success") == before + 1
 
 
+async def test_streamed_answer_is_repaired_without_regeneration() -> None:
+    provider = _Provider(["```json\n" + GOOD + "\n```"])
+    streamed: list[str] = []
+    resets: list[int] = []
+
+    async def on_text(text: str) -> None:
+        streamed.append(text)
+
+    async def on_reset() -> None:
+        resets.append(1)
+
+    result = await _service(provider).stream_answer(prompt="p", on_text=on_text, on_reset=on_reset)
+    assert len(provider.requests) == 1
+    assert result.answer == "Twenty days."
+    assert result.retry_count == 0
+    assert resets == []
+
+
 async def test_step_two_sends_only_the_malformed_output() -> None:
     malformed = '{"answer":"Twenty days." "not_found":false,"citations":[{"chunk_id":"c1"}]}'
     provider = _Provider([malformed, GOOD])

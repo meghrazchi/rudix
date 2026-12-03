@@ -32,18 +32,16 @@ from app.domains.chat.services.answer_output import (
 )
 from app.domains.chat.services.answer_repair import (
     ANSWER_RESPONSE_SCHEMA,
-    OUTCOME_ERROR,
     OUTCOME_FAILED,
     OUTCOME_SUCCESS,
-    STEP_DETERMINISTIC,
     STEP_REGENERATE,
-    STEP_UTILITY,
     RepairRoute,
-    looks_repairable,
+    RepairSpec,
+    RepairState,
+    collect_repair_usage,
     repair_enabled,
-    repair_json_text,
-    repair_model_enabled,
-    repair_with_model,
+    repair_output,
+    repair_state,
     structured_output_enabled,
 )
 from app.domains.chat.services.answer_stream import (
@@ -105,16 +103,6 @@ class LLMAnswerResult:
     repair_usage: tuple[AuxCallUsage, ...] = ()
 
 
-@dataclass(frozen=True)
-class RepairSpec:
-    """Where the model-repair step runs (R12-06); ``provider_key`` ``None`` keeps the
-    service's default provider."""
-
-    provider_key: str | None
-    model_name: str
-    task_type: str | None = None
-
-
 _TRANSIENT_PROVIDER_ERRORS = (
     ProviderTimeoutError,
     ProviderQuotaExceededError,
@@ -128,55 +116,7 @@ _CHARS_PER_TOKEN = 4
 _CONTEXT_WINDOW_PROMPT_BUDGET = 0.85
 
 
-@dataclass
-class _RepairState:
-    """The model-repair step of one answer call: its route is resolved on first use and
-    its usage collected for the ledger."""
-
-    spec: RepairSpec
-    route: RepairRoute | None = None
-
-
 class LLMService:
-    async def _repair_output(
-        self, raw_text: str, repair: _RepairState | None
-    ) -> ParsedLLMOutput | None:
-        """Steps 1 and 2 of the repair ladder (R12-06); ``None`` sends the caller on to the
-        full regeneration. Disabled (``CHAT_ANSWER_REPAIR_ENABLED``) it does nothing."""
-        if not repair_enabled():
-            return None
-        repaired = repair_json_text(raw_text)
-        if repaired is not None:
-            record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_SUCCESS)
-            return repaired
-        record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_FAILED)
-        if repair is None or not repair_model_enabled() or not looks_repairable(raw_text):
-            return None
-        if repair.route is None:
-            try:
-                repair.route = self._repair_route(repair.spec)
-            except Exception:
-                record_chat_answer_repair(STEP_UTILITY, OUTCOME_ERROR)
-                return None
-        return await repair_with_model(repair.route, raw_text)
-
-    def _repair_state(self, profile: ResolvedTaskProfile | None) -> _RepairState | None:
-        """The model-repair route: the helper profile, else the answer's profile, else the
-        service defaults. ``None`` while the model step is disabled."""
-        if not repair_model_enabled():
-            return None
-        if profile is None:
-            return _RepairState(RepairSpec(None, self.model_name))
-        return _RepairState(
-            RepairSpec(profile.provider_type, profile.base_model, profile.task_type.value)
-        )
-
-    @staticmethod
-    def _repair_usage(repair: _RepairState | None) -> tuple[AuxCallUsage, ...]:
-        if repair is None or repair.route is None:
-            return ()
-        return tuple(repair.route.usage)
-
     def _repair_route(self, spec: RepairSpec) -> RepairRoute:
         key = spec.provider_key or settings.llm_default_provider
         return RepairRoute(
@@ -336,7 +276,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         max_tokens: int | None = None,
-        repair: _RepairState | None = None,
+        repair: RepairState | None = None,
     ) -> tuple[ChatCompletionResponse, ParsedLLMOutput, bool, int]:
         """Run a completion with retry loop.
 
@@ -418,7 +358,7 @@ class LLMService:
                 if regen_pending:
                     record_chat_answer_repair(STEP_REGENERATE, OUTCOME_FAILED)
                     regen_pending = False
-                repaired = await self._repair_output(raw_text, repair)
+                repaired = await repair_output(raw_text, repair, self._repair_route)
                 if repaired is not None:
                     return response, repaired, True, retries
                 if attempt < max_attempts:
@@ -625,7 +565,7 @@ class LLMService:
 
         started = perf_counter()
         max_tokens = answer_max_tokens(resolved_profile)
-        repair = self._repair_state(repair_profile or resolved_profile)
+        repair = repair_state(repair_profile or resolved_profile, self.model_name)
         if stream is not None:
             stream.provider_key = primary_provider_key
 
@@ -690,7 +630,7 @@ class LLMService:
                 fallback_to=fallback_key,
                 fallback_reason=fallback_reason,
                 citation_refs=citation_refs,
-                repair_usage=self._repair_usage(repair),
+                repair_usage=collect_repair_usage(repair),
             )
 
         return self._build_result(
@@ -702,5 +642,5 @@ class LLMService:
             provider_key=primary_provider_key,
             cost_metadata=resolved_profile.cost_metadata if resolved_profile is not None else None,
             citation_refs=citation_refs,
-            repair_usage=self._repair_usage(repair),
+            repair_usage=collect_repair_usage(repair),
         )

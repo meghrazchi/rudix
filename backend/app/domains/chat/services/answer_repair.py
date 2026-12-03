@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
@@ -46,6 +47,9 @@ OUTCOME_SUCCESS = "success"
 OUTCOME_FAILED = "failed"
 OUTCOME_REJECTED = "rejected"
 OUTCOME_ERROR = "error"
+
+if TYPE_CHECKING:
+    from app.domains.ai.profile.schemas import ResolvedTaskProfile
 
 _FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?(.*?)\n?```\s*$", re.DOTALL)
 _OPEN_FENCE_RE = re.compile(r"^\s*```[a-zA-Z0-9_-]*\s*\n?", re.DOTALL)
@@ -243,3 +247,65 @@ async def repair_with_model(route: RepairRoute, raw_text: str) -> ParsedLLMOutpu
         return None
     record_chat_answer_repair(STEP_UTILITY, OUTCOME_SUCCESS)
     return repaired
+
+
+@dataclass(frozen=True)
+class RepairSpec:
+    """Where the model-repair step runs; ``provider_key`` ``None`` keeps the service's
+    default provider."""
+
+    provider_key: str | None
+    model_name: str
+    task_type: str | None = None
+
+
+@dataclass
+class RepairState:
+    """The model-repair step of one answer call: its route is resolved on first use and
+    its usage collected for the ledger."""
+
+    spec: RepairSpec
+    route: RepairRoute | None = None
+
+
+def repair_state(profile: ResolvedTaskProfile | None, default_model: str) -> RepairState | None:
+    """The model-repair route: the helper profile, else the answer's profile, else the
+    service defaults. ``None`` while the model step is disabled."""
+    if not repair_model_enabled():
+        return None
+    if profile is None:
+        return RepairState(RepairSpec(None, default_model))
+    return RepairState(
+        RepairSpec(profile.provider_type, profile.base_model, profile.task_type.value)
+    )
+
+
+def collect_repair_usage(repair: RepairState | None) -> tuple[AuxCallUsage, ...]:
+    if repair is None or repair.route is None:
+        return ()
+    return tuple(repair.route.usage)
+
+
+async def repair_output(
+    raw_text: str,
+    repair: RepairState | None,
+    make_route: Callable[[RepairSpec], RepairRoute],
+) -> ParsedLLMOutput | None:
+    """Steps 1 and 2 of the repair ladder; ``None`` sends the caller on to the full
+    regeneration. Disabled (``CHAT_ANSWER_REPAIR_ENABLED``) it does nothing."""
+    if not repair_enabled():
+        return None
+    repaired = repair_json_text(raw_text)
+    if repaired is not None:
+        record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_SUCCESS)
+        return repaired
+    record_chat_answer_repair(STEP_DETERMINISTIC, OUTCOME_FAILED)
+    if repair is None or not repair_model_enabled() or not looks_repairable(raw_text):
+        return None
+    if repair.route is None:
+        try:
+            repair.route = make_route(repair.spec)
+        except Exception:
+            record_chat_answer_repair(STEP_UTILITY, OUTCOME_ERROR)
+            return None
+    return await repair_with_model(repair.route, raw_text)
