@@ -2,7 +2,7 @@
 # docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md section 4 describes the architecture.
 [workspace]
 resolver = "2"
-members = ["crates/api", "crates/core", "crates/ocr", "crates/pdf", "crates/storage", "crates/telemetry"]
+members = ["crates/api", "crates/core", "crates/ocr", "crates/pdf", "crates/storage", "crates/telemetry", "crates/text"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,6 +17,7 @@ docproc-ocr = { path = "crates/ocr" }
 docproc-pdf = { path = "crates/pdf" }
 docproc-storage = { path = "crates/storage" }
 docproc-telemetry = { path = "crates/telemetry" }
+docproc-text = { path = "crates/text" }
 
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
 base64 = "0.22"
@@ -31,11 +32,15 @@ pdfium-render = { version = "0.9", default-features = false, features = ["pdfium
 png = "0.18"
 prometheus = { version = "0.14", default-features = false }
 rayon = "1"
+# Chunk-stage patterns (R15-06) and the DLP patterns generated from the Python definitions.
+regex = "1"
 rust-s3 = { version = "0.39", default-features = false, features = ["fail-on-err", "tokio-rustls-tls-ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 thiserror = "2"
+# The tokenizer of the chunk stage (R15-06): the BPE ranks ship inside the crate (no download).
+tiktoken-rs = "0.12"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 tracing = "0.1"
