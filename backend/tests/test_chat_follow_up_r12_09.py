@@ -23,6 +23,7 @@ from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stages.condense import CondenseStage
 from app.core.config import settings
 from app.domains.ai.providers.protocols import ChatCompletionRequest, ChatCompletionResponse
+from app.domains.chat.repositories.history import ChatHistoryRepository
 from app.domains.chat.services.answer_mode_service import AnswerModeResult
 from app.models.chat import ChatMessage
 from app.models.enums import OrganizationRole
@@ -254,6 +255,37 @@ async def test_summary_is_scheduled_through_the_outbox(
     assert [(row.task_name, row.dedupe_key, row.status) for row in rows] == [
         ("chat.history.summarize", f"chat-history-summary:{session_id}:4", "published")
     ]
+
+
+async def test_schedule_failure_never_fails_the_answer(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, condense_mode: None
+) -> None:
+    monkeypatch.setattr(settings, "chat_history_recent_turns", 1)
+    monkeypatch.setattr(settings, "chat_history_summary_every_turns", 2)
+
+    async def broken(*_args: Any, **_kwargs: Any) -> int:
+        raise RuntimeError("count failed")
+
+    monkeypatch.setattr(ChatHistoryRepository, "count_messages", broken)
+    world = await make_world(db_session, monkeypatch, provider=_HistoryProvider())
+    first = await run_pipeline(db_session, world.principal)
+    session_id = first.ids.chat_session_id
+    second = await run_pipeline(
+        db_session, world.principal, question=FOLLOW_UP, chat_session_id=str(session_id)
+    )
+    # The savepoint is rolled back; the answer and both turns are committed.
+    assert second.persist.assistant_message is not None
+    messages = (
+        (
+            await db_session.execute(
+                select(ChatMessage).where(ChatMessage.chat_session_id == session_id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(messages) == 4
+    assert (await db_session.execute(select(OutboxMessage))).scalars().all() == []
 
 
 async def test_publish_failure_never_fails_the_answer(

@@ -15,8 +15,8 @@ from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._history_summary import (
-    enqueue_history_summary,
     publish_history_summary,
+    schedule_history_summary,
 )
 from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
 from app.application.chat.pipeline.stages._usage import (
@@ -78,8 +78,9 @@ class PersistStage:
         async with ctx.sessions.write() as db_session:
             try:
                 await self._write(ctx, db_session)
-                # R12-09: the rolling session summary, when one is due (outbox row).
-                await enqueue_history_summary(ctx, db_session)
+                # R12-09: the rolling session summary, when one is due (outbox row, in a
+                # SAVEPOINT so a scheduling failure never fails the answer).
+                await schedule_history_summary(ctx, db_session)
                 await db_session.commit()
             except Exception as exc:
                 await db_session.rollback()

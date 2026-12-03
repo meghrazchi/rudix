@@ -4,13 +4,15 @@ With ``CHAT_HISTORY_MODE=condense``, every ``CHAT_HISTORY_SUMMARY_EVERY_TURNS`` 
 session has more turns than the recent window) the persist transaction adds an outbox row for
 ``chat.history.summarize``; it is published after the commit. The dedupe key names the session
 and its message count, so a retried write never schedules the same summary twice, and the task
-itself only writes when the stored coverage is unchanged. A publish failure leaves the row to
-the outbox relay and never fails the answer.
+itself only writes when the stored coverage is unchanged. Scheduling runs in a SAVEPOINT: a
+failed count or outbox insert rolls back only the savepoint and is logged, so it never fails
+the answer. A publish failure leaves the row to the outbox relay and never fails the answer.
 """
 
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from app.application import outbox
 from app.application.chat.pipeline.context import ChatContext
@@ -29,11 +31,8 @@ def summary_due(message_count: int) -> bool:
     )
 
 
-async def enqueue_history_summary(ctx: ChatContext, db_session: Any) -> bool:
+async def enqueue_history_summary(ctx: ChatContext, db_session: Any, chat_session_id: UUID) -> bool:
     """Add the summary task to the persist transaction when one is due."""
-    chat_session_id = ctx.ids.chat_session_id
-    if settings.chat_history_mode != "condense" or chat_session_id is None:
-        return False
     count = await ctx.deps.chat_history_repository.count_messages(
         db_session, chat_session_id=chat_session_id
     )
@@ -49,6 +48,25 @@ async def enqueue_history_summary(ctx: ChatContext, db_session: Any) -> bool:
         dedupe_key=f"chat-history-summary:{chat_session_id}:{count}",
     )
     return message_id is not None
+
+
+async def schedule_history_summary(ctx: ChatContext, db_session: Any) -> bool:
+    """``enqueue_history_summary`` in a SAVEPOINT; a failure is logged, never raised."""
+    chat_session_id = ctx.ids.chat_session_id
+    if settings.chat_history_mode != "condense" or chat_session_id is None:
+        return False
+    try:
+        async with db_session.begin_nested():
+            return await enqueue_history_summary(ctx, db_session, chat_session_id)
+    except Exception as exc:
+        log_query_event(
+            event="query.history.summary_schedule_failed",
+            organization_id=ctx.request.principal.organization_id,
+            user_id=ctx.request.principal.user_id,
+            job_id=ctx.job_id,
+            error=exc.__class__.__name__,
+        )
+        return False
 
 
 async def publish_history_summary(ctx: ChatContext, db_session: Any) -> None:

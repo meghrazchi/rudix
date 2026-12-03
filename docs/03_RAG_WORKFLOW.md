@@ -813,10 +813,13 @@ text), and `rudix_chat_history_condense_total{method}` counts `no_history`, `unc
 
 **Session summary.** Every `CHAT_HISTORY_SUMMARY_EVERY_TURNS` turns (default `4`) once a
 session has more turns than the recent window, the persist transaction adds an outbox row for
-`chat.history.summarize` (deduplicated by session and message count) and publishes it after
-the commit; a publish failure is left to the outbox relay and never fails the answer. The
+`chat.history.summarize` (deduplicated by session and message count) inside a SAVEPOINT and
+publishes it after the commit. A failed count or outbox insert rolls back only the savepoint
+(logged as `query.history.summary_schedule_failed`; the next interval schedules again), and a
+publish failure is left to the outbox relay, so scheduling never fails the answer. The
 task (default queue, bound to the organisation of its arguments) reads the session in that
-organisation only, folds the turns between the stored coverage and the recent window into the
+organisation only, loading just the messages between the stored coverage and the recent
+window (a SQL count, then an offset/limit slice), folds those turns into the
 previous summary with one helper-model call (aux stage `summary`, both texts inside a fresh
 boundary), cuts the result to `CHAT_HISTORY_SUMMARY_MAX_TOKENS` (400), masks provider-key
 shaped tokens, inline credentials, and bearer tokens (the patterns the organisation export
@@ -824,7 +827,8 @@ applies to chat messages, now in `core/secret_patterns.py`), and stores it with 
 (`chat_sessions.history_summary_message_count`). It writes only if the stored coverage is
 still the one it read, together with one `chat.history_summary` usage event (task type
 `utility`), so a retry or duplicate never writes twice. Turns between the summary and the
-recent window wait for the next summary. Outcomes count in
+recent window wait for the next summary (they are not in the condense prompt until then;
+R12-11 measures the effect on follow-up accuracy). Outcomes count in
 `rudix_chat_history_summary_total{outcome}` (`updated`, `up_to_date`, `conflict`,
 `session_missing`, `failed`). The summary is deleted with its session; it is not part of the
 organisation data export.
