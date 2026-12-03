@@ -782,7 +782,8 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
   stops the per-call platform Langfuse generations (the counter and usage rows stay).
   Since 1.4.0 (R14-04) a trace also carries `document_id` in its metadata when the calls
-  are made for one document (graph extraction).
+  are made for one document (graph extraction); graph extraction calls on the utility
+  profile are traced with task type `utility`, the same as their usage event.
 - Graph extraction cost per document (1.4.0, R14-04): each extraction run writes one usage
   event `document.graph_extraction` (input, output and cached tokens, catalogue cost,
   provider, model, `credential_source`, `task_type` `graph_extraction` or `utility`,

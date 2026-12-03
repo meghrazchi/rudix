@@ -15,7 +15,6 @@ from sqlalchemy import text
 from app.core.config import settings
 from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.domains.graph.services.extraction_routing import (
-    GRAPH_EXTRACTION_TASK,
     ExtractionRoute,
     ExtractionUsage,
     resolve_extraction_route,
@@ -89,12 +88,13 @@ async def _run_document_graph_extraction_async(
         return {"entity_count": 0, "relation_count": 0}
 
     # R14-04: the organization's provider (and, by option, its utility profile); every call
-    # is traced with the document id, and the calls' cost is recorded once per document.
+    # is traced with the document id and the route's task type (``graph_extraction`` or
+    # ``utility``, as on the usage event), and the cost is recorded once per document.
     route = await resolve_extraction_route(
         document.organization_id, session_factory=deps.SessionLocal
     )
     usage = ExtractionUsage()
-    with llm_task(GRAPH_EXTRACTION_TASK, document_id=document.id), llm_usage_ledger():
+    with llm_task(route.task_type, document_id=document.id), llm_usage_ledger():
         try:
             return await _extract_document_graph(
                 deps,

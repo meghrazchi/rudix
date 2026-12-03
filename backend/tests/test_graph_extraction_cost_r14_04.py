@@ -460,7 +460,8 @@ async def _run_extraction(document: Any) -> dict[str, int]:
 
 def _extract_with_usage(seen: list[Any]) -> Any:
     async def extract(**kwargs: Any) -> Any:
-        seen.append((kwargs["route"], current_llm_scope().document_id))
+        scope = current_llm_scope()
+        seen.append((kwargs["route"], scope.document_id, scope.task_type))
         usage = ExtractionUsage()
         with credential_source_scope("organization", ORG):
             from app.core.llm_call_context import current_usage_ledger
@@ -492,9 +493,10 @@ async def test_worker_records_one_usage_event_per_document(
 
     await _run_extraction(document)
 
-    route, scoped_document = seen[0]
+    route, scoped_document, scoped_task = seen[0]
     assert route.provider is not None and route.task_type == "graph_extraction"
     assert scoped_document == str(document.id)
+    assert scoped_task == "graph_extraction"
     assert len(repo.events) == 1 and sessions == ["commit"]
     event = repo.events[0]
     assert event["event_type"] == graph_usage.GRAPH_EXTRACTION_EVENT
@@ -505,6 +507,33 @@ async def test_worker_records_one_usage_event_per_document(
     assert event["task_type"] == "graph_extraction"
     assert event["ledger_source"] == "organization"
     assert event["metadata"] == {"document_id": str(document.id), "llm_calls": 1}
+
+
+@pytest.mark.asyncio
+async def test_worker_traces_with_the_route_task_type_in_utility_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.workers.ingestion import graph as graph_module
+
+    seen: list[Any] = []
+    repo = _UsageRepo()
+    _install_worker(monkeypatch, _extract_with_usage(seen), repo)
+    utility = ExtractionRoute(
+        provider=object(),
+        aux=AuxRoute(provider_key="anthropic", model_name="helper-model"),
+        model="helper-model",
+        task_type="utility",
+    )
+
+    async def resolve(*_: Any, **__: Any) -> ExtractionRoute:
+        return utility
+
+    monkeypatch.setattr(graph_module, "resolve_extraction_route", resolve)
+    await _run_extraction(_document())
+
+    # The trace scope and the usage event name the same task type.
+    assert seen[0][2] == "utility"
+    assert repo.events[0]["task_type"] == "utility"
 
 
 @pytest.mark.asyncio
