@@ -248,6 +248,17 @@ WebSocket chat (`/chat/ws`):
   step-up token issued more than ten minutes ago even when `AUTH_STEP_UP_TTL_SECONDS` is 900, and
   the re-authentication or step-up token is committed as used before the change runs, so a
   refused change cannot be retried with it.
+- [ ] Dedicated reranker (1.2.0, R12-03): the `api` and `local` adapters send the question and
+  the retrieved chunk text (capped at `RERANK_DEFAULT_CANDIDATE_CHARS`) to the configured rerank
+  endpoint; point `RERANK_API_URL` and `RERANK_LOCAL_URL` only at endpoints trusted with
+  customer documents, and keep `RERANK_API_KEY` / `RERANK_LOCAL_API_KEY` in the secret store.
+  The hosted endpoint is a cloud provider for F225 governance: organizations in local-only mode,
+  or with an allow list that does not name `rerank` (or `local` for the self-hosted endpoint),
+  stay on the listwise LLM reranker. Endpoint errors are mapped to fixed messages (the body is
+  never echoed or logged). The per-chunk score cache key holds only hashes (no query or chunk
+  text) under the organization's cache scope. An organization's own `rerank` key follows the
+  model key rules above; its `base_url` is the full rerank URL and must be on
+  `MODEL_PROVIDER_ALLOWED_HOSTS`.
 - Organization Langfuse projects (1.1.0, R11-10): off unless
   `LANGFUSE_ORG_PROJECTS_ENABLED=true`; owner only, with the same re-authentication and rate
   limit as the model keys. Both Langfuse keys are encrypted with

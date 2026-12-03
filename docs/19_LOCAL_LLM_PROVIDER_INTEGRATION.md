@@ -209,6 +209,44 @@ provider (local-only mode or an allow list): helper stages then stay on the chat
 | `UTILITY_LLM_MODEL` | empty | Helper model; empty keeps the chat model |
 | `AUX_STAGE_TASK_TYPES` | empty | Per-stage pins, `stage=chat` or `stage=utility` |
 
+### Dedicated reranker (R12-03)
+
+The reranker is chosen per organization by the `rerank` task type ("Source ranking" on the
+model profiles page): `provider_type` names the adapter (`llm_listwise`, `api`, `local`) and
+`base_model` the rerank model (ignored by `llm_listwise`, whose LLM is the `utility` profile).
+Without an organization profile, `RERANK_DEFAULT_ADAPTER` applies. `RERANK_DEFAULT_PROVIDER`
+and `RERANK_DEFAULT_MODEL_NAME` keep their meaning: the LLM provider and model of the listwise
+reranker. `llm_listwise` stays the default until the R12-11 evaluation gate shows a dedicated
+reranker is at least as accurate.
+
+The `api` and `local` adapters (`backend/app/domains/ai/providers/rerank/`) post JSON over
+HTTP. Cohere style sends `{"model", "query", "documents", "top_n"}` and reads
+`{"results": [{"index", "relevance_score"}]}` (Cohere, Jina, Voyage, vLLM, LiteLLM, Infinity);
+TEI style sends `{"query", "texts", "raw_scores": false, "truncate": true}` and reads
+`[{"index", "score"}]`. Scores are clamped to `[0, 1]`. HTTP errors become provider errors with
+fixed messages (the endpoint's body is never echoed); any failure keeps the vector order. Calls
+are traced through `trace_llm_call` (operation `rerank`) and recorded in the token ledger under
+stage `rerank`, costed with `MODEL_PRICE_CATALOG` or `RERANK_*_COST_PER_MILLION_TOKENS_USD`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RERANK_DEFAULT_ADAPTER` | `llm_listwise` | Adapter without an organization `rerank` profile; `api` needs `RERANK_API_URL`, `local` needs `RERANK_LOCAL_URL` (checked at startup) |
+| `RERANK_API_URL` | empty | Full URL of the hosted rerank route |
+| `RERANK_API_MODEL` | empty | Hosted rerank model |
+| `RERANK_API_KEY` | empty | Platform key of the hosted endpoint (secret) |
+| `RERANK_API_TIMEOUT_SECONDS` | `10` | HTTP timeout of a hosted call |
+| `RERANK_LOCAL_URL` | empty | Full URL of the self-hosted rerank route |
+| `RERANK_LOCAL_MODEL` | empty | Self-hosted model name (sent in Cohere style) |
+| `RERANK_LOCAL_API_STYLE` | `tei` | `tei` or `cohere` |
+| `RERANK_LOCAL_API_KEY` | empty | Optional bearer token of the self-hosted endpoint (secret) |
+| `RERANK_LOCAL_TIMEOUT_SECONDS` | `10` | HTTP timeout of a self-hosted call |
+| `RERANK_SCORE_CACHE_ENABLED` | `true` | Per-chunk score cache of the dedicated adapters |
+| `RERANK_SCORE_CACHE_TTL_SECONDS` | `3600` | Score cache TTL |
+| `RERANK_LLM_EARLY_EXIT_SCORE_GAP` | `0` | Listwise early exit on the top-two vector score gap (0 = off) |
+
+The listwise candidate text cap is the existing `RERANK_DEFAULT_CANDIDATE_CHARS` (default
+2000, also per RAG profile); the dedicated adapters use the same cap.
+
 ### Gemini adapters (R11-06)
 
 `GeminiChatProvider` and `GeminiEmbeddingProvider` (`backend/app/domains/ai/providers/gemini/`)

@@ -79,6 +79,14 @@ Auxiliary calls use the chat profile's model (`aux_llm.resolve_aux_route`).
   unchanged), early exit when the top vector scores are far apart, `utility` model (R12-02).
 - Tests: adapter contract, cache hit and miss, fallback to vector order on provider failure
   (already the behaviour), org isolation of cache keys.
+- As implemented: `RERANK_DEFAULT_PROVIDER` already named the listwise reranker's LLM
+  provider, so the adapter default is the new `RERANK_DEFAULT_ADAPTER` (`llm_listwise`). The
+  protocol takes a `RerankRequest` (query, documents, top_n, model) and returns a
+  `RerankResponse` with scores in input order. `llm_listwise` stays inside `RerankService`
+  (batching, boundaries, ledger) rather than behind the protocol. The organization key provider
+  is `rerank`. The candidate cap setting already existed (`RERANK_DEFAULT_CANDIDATE_CHARS`).
+  Agent tools and the evaluation worker stay on `llm_listwise` until they resolve a rerank
+  profile (R12-11, R13).
 
 ### R12-04 — Prompt layout for provider caching
 

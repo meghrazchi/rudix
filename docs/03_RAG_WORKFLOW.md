@@ -715,6 +715,25 @@ Key properties:
   configurable through the RAG profile or environment defaults.
 - If the reranker fails, times out, or is unavailable, the backend falls back to
   the original retrieval order instead of breaking chat.
+- Reranker adapters (1.2.0, R12-03) sit behind the `RerankProvider` protocol
+  (`backend/app/domains/ai/providers/protocols.py`). The organization's `rerank` model
+  profile, else `RERANK_DEFAULT_ADAPTER`, selects one of:
+  - `llm_listwise` (default): the chat-model listwise reranker, on the `utility` profile
+    (R12-02). `RERANK_LLM_EARLY_EXIT_SCORE_GAP` (0 = off) skips its LLM calls when the top
+    two vector scores are at least that far apart (`skipped_reason=score_gap`).
+  - `api`: a hosted rerank endpoint with a Cohere-style body (`RERANK_API_URL`,
+    `RERANK_API_MODEL`, `RERANK_API_KEY`, or the organization's own `rerank` key).
+  - `local`: a self-hosted cross-encoder (`RERANK_LOCAL_URL`, TEI or OpenAI-compatible
+    style via `RERANK_LOCAL_API_STYLE`).
+  The `api` adapter counts as a cloud provider: an organization in local-only mode or with an
+  allow list that does not name `rerank` (or `local` for the self-hosted adapter) stays on
+  `llm_listwise`. Agent retrieval tools and the evaluation worker keep `llm_listwise` (they
+  resolve no rerank profile yet).
+- Dedicated adapter scores are cached per candidate in Redis (organization scope and cache
+  version, namespace `rerank_score`, key `sha256(adapter | model | sha256(query) | chunk id |
+  sha256(chunk text))`, TTL `RERANK_SCORE_CACHE_TTL_SECONDS`, switch
+  `RERANK_SCORE_CACHE_ENABLED`). A changed chunk has a new hash, so no explicit
+  invalidation is needed; only uncached candidates are sent to the endpoint.
 - Retrieval diagnostics store original rank, rerank score/rank, final rank, and
   rerank cost/latency metadata for safe admin-visible debugging.
 - When multiple retrieved documents disagree, the conflict detector scores

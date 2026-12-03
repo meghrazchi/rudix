@@ -28,7 +28,7 @@ settings, and the rollout steps. Detail lives in the linked docs; this page is t
 | Key ring and cipher | `app/shared/crypto/credential_cipher.py` | `MODEL_CREDENTIAL_ENCRYPTION_KEYS`; first entry encrypts, all decrypt |
 | Storage | `org_provider_credentials`, `org_provider_credential_events` | Strict RLS, secret column deferred, rows revoked not deleted |
 | Resolution | `app/domains/ai/providers/credential_resolver.py` | Organization key, else platform key (`PLATFORM_KEY_FALLBACK_ENABLED`, `own_keys_only`), else `provider_not_configured` |
-| Adapters | `app/domains/ai/providers/` | OpenAI, Anthropic, Gemini, local (docs/19) |
+| Adapters | `app/domains/ai/providers/` | OpenAI, Anthropic, Gemini, local, and the hosted rerank endpoint (provider `rerank`, R12-03) (docs/19) |
 | Embedding index identity | `org_embedding_generations` | Provider, model, and size define the index (docs/03) |
 | Owner API | `/model-credentials` | docs/07; re-authentication for set and remove |
 | Owner UI | `/admin/model-keys` | frontend/README.md |

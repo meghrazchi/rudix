@@ -823,7 +823,10 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   tree search) run on the organisation's resolved `chat` model profile (R05-08), so with
   `LLM_DEFAULT_PROVIDER=local` no stage sends `OPENAI_LLM_MODEL`. A rerank provider or model
   set in the RAG profile still wins; `RERANK_DEFAULT_PROVIDER` applies only to callers
-  without a profile. Query embeddings stay on the index's embedding model.
+  without a profile. From 1.2.0 (R12-03) the organization's `rerank` profile (else
+  `RERANK_DEFAULT_ADAPTER`, default `llm_listwise`) can switch chat to a hosted (`api`) or
+  self-hosted (`local`) cross-encoder with a per-chunk score cache (docs/19, "Dedicated
+  reranker"). Query embeddings stay on the index's embedding model.
 - Every provider call records into the run's token ledger (R05-07): the usage event stores
   the totals and `metadata.token_ledger`, the `tokens` quota records the total, and
   `rudix_chat_tokens_total{stage,kind}` counts them. Reported usage now includes auxiliary

@@ -3526,7 +3526,10 @@ with `backend/scripts/org_model_credentials_flag.py` (docs/36, "Rollout").
 | `GET` | `/model-credentials/events` | History, newest first: `?provider=&limit=` (1-100, default 50) `&offset=` (0-10000). `{"items": [{"id", "provider", "event_type", "version", "fingerprint_prefix", "actor_user_id", "error_code", "created_at"}], "limit", "offset", "has_more"}` |
 | `PATCH` | `/model-credentials/policy` | `{"own_keys_only": true}`: the organization never uses the platform key. An admin's `DELETE /admin/model-provider-settings` reset keeps it |
 
-- `provider` is `openai`, `anthropic`, or `gemini` (anything else `422`).
+- `provider` is `openai`, `anthropic`, `gemini`, or `rerank` (the hosted rerank endpoint of
+  the dedicated reranker, 1.2.0 R12-03; anything else `422`). A `rerank` key's `base_url` is
+  the full URL of the rerank route (without one, `RERANK_API_URL`); verification reranks the
+  fixed word `ping`, nothing from the organization.
 - `api_key` is 8-512 characters of one token (letters, digits, `-_.~+/=:`), `label` 1-80
   characters, unknown fields `422`. Validation errors never echo the key: the input of a
   secret-named field is `***`, secret keys inside an echoed body are masked, and provider key
