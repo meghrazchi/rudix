@@ -1,5 +1,7 @@
 "use client";
 
+import { ModelKeySourceHint } from "@/components/admin/model-keys/ModelKeySourceHint";
+import { MODEL_CREDENTIAL_PROVIDERS } from "@/lib/schemas/model-credentials";
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -204,6 +206,7 @@ function ProfileEditor({
           </label>
           <input
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+            list="model-provider-options"
             value={activeDraft.provider_type}
             placeholder="openai"
             onChange={(e) => update("provider_type", e.target.value)}
@@ -228,6 +231,7 @@ function ProfileEditor({
           </label>
           <input
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+            list="model-provider-options"
             value={activeDraft.fallback_provider_key}
             placeholder="openai (optional)"
             onChange={(e) => update("fallback_provider_key", e.target.value)}
@@ -549,6 +553,11 @@ export function AdminModelProfilesPage() {
         </div>
       )}
 
+      <datalist id="model-provider-options">
+        {MODEL_CREDENTIAL_PROVIDERS.map((provider) => (
+          <option key={provider} value={provider} />
+        ))}
+      </datalist>
       <div className="space-y-6">
         {ALL_TASK_TYPES.map((taskType) => {
           const resolved = effectiveMap[taskType];
@@ -566,6 +575,11 @@ export function AdminModelProfilesPage() {
                   </span>
                 )}
               </div>
+              {resolved && (
+                <div className="mb-2">
+                  <ModelKeySourceHint provider={resolved.provider_type} />
+                </div>
+              )}
               <ProfileEditor
                 taskType={taskType}
                 existing={existing}

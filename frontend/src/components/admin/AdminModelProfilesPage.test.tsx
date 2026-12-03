@@ -40,6 +40,12 @@ vi.mock("@/lib/api/model-profiles", () => ({
     mockApi.validateModelProfile(payload),
 }));
 
+const credentialApi = vi.hoisted(() => ({ listModelCredentials: vi.fn() }));
+vi.mock("@/lib/api/model-credentials", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/model-credentials")>()),
+  listModelCredentials: () => credentialApi.listModelCredentials(),
+}));
+
 const ADMIN_SESSION: SessionState = {
   status: "authenticated",
   session: {
@@ -393,5 +399,52 @@ describe("AdminModelProfilesPage", () => {
     await waitFor(() => {
       expect(mockApi.deleteModelProfile).toHaveBeenCalledWith("chat");
     });
+  });
+
+  it("shows which key each profile uses, for owners only", async () => {
+    credentialApi.listModelCredentials.mockResolvedValue({
+      items: [
+        {
+          provider: "openai",
+          label: "Prod",
+          last4: "7890",
+          status: "active",
+          base_url: null,
+          last_verified_at: null,
+          last_used_at: null,
+          last_error_code: null,
+          version: 1,
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+      own_keys_only: false,
+      platform_key_fallback_enabled: true,
+    });
+    mockState.authState = {
+      status: "authenticated",
+      session: {
+        userId: "u1",
+        organizationId: "org-1",
+        organizationName: "Org One",
+        role: "owner",
+        email: "o@test.com",
+      },
+    };
+    renderPage();
+    expect(
+      (await screen.findAllByText("Key: your organization key ••••7890"))
+        .length,
+    ).toBe(6);
+  });
+
+  it("offers the supported providers as suggestions and skips key lookups for admins", async () => {
+    renderPage();
+    await screen.findByText("Chat");
+    expect(credentialApi.listModelCredentials).not.toHaveBeenCalled();
+    const options = Array.from(
+      document.querySelectorAll("#model-provider-options option"),
+    ).map((option) => option.getAttribute("value"));
+    expect(options).toEqual(["openai", "anthropic", "gemini"]);
   });
 });

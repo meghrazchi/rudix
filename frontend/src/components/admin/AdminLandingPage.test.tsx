@@ -113,4 +113,30 @@ describe("AdminLandingPage", () => {
       screen.getByRole("link", { name: "Open Service Monitoring" }),
     ).toHaveAttribute("href", "/admin/monitoring");
   });
+
+  it.each([
+    ["owner", true],
+    ["admin", false],
+  ])("shows the model keys card only to owners (%s)", (role, visible) => {
+    mockState.authState = {
+      status: "authenticated",
+      session: {
+        userId: "u-1",
+        email: "x@example.com",
+        role,
+        organizationId: "org-1",
+        organizationName: "Org 1",
+        accessToken: "token-1",
+      },
+    } as SessionState;
+    render(<AdminLandingPage />);
+    const link = screen.queryByRole("link", {
+      name: "Open Organization model keys",
+    });
+    if (visible) {
+      expect(link).toHaveAttribute("href", "/admin/model-keys");
+    } else {
+      expect(link).toBeNull();
+    }
+  });
 });
