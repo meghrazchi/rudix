@@ -14,6 +14,10 @@ from app.core.metrics import is_metrics_enabled, registry
 
 logger = logging.getLogger(__name__)
 
+# The engine-switch stages (``app.workers.ingestion.engines.EngineStage``; a test keeps the two
+# in step). Listed here because ``engines`` imports this module.
+DOCPROC_STAGES: tuple[str, ...] = ("ocr", "pdf", "chunk", "clean")
+
 # stage: ocr, pdf, chunk, clean. reason: see ``app.workers.ingestion.engines.FallbackReason``.
 DOCPROC_FALLBACK_TOTAL = Counter(
     "rudix_docproc_fallback_total",
@@ -58,6 +62,22 @@ DOCPROC_CLIENT_CALLS_TOTAL = Counter(
     ["operation", "outcome"],
     registry=registry,
 )
+
+
+def prime_docproc_metrics() -> None:
+    """Create the shadow and rust series at 0 for every stage (R15-08).
+
+    A labelled counter has no series until its first increment, and ``increase()`` over a
+    window does not count the increment that creates a series. Without this, the first
+    mismatch on each freshly started worker would be invisible to the rollout gate.
+    """
+    for stage in DOCPROC_STAGES:
+        DOCPROC_RUST_TOTAL.labels(stage=stage)
+        for outcome in ("match", "mismatch"):
+            DOCPROC_SHADOW_TOTAL.labels(stage=stage, outcome=outcome)
+
+
+prime_docproc_metrics()
 
 
 def _inc(counter: Counter, **labels: str) -> None:
