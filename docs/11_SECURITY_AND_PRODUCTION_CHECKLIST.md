@@ -195,6 +195,14 @@ WebSocket chat (`/chat/ws`):
   `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. Staging and production refuse to
   start when `org_provider_credentials` holds any row but the ring is empty (checked with the
   maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization). Only the API enforces this (workers do not); the check is skipped with a warning when the table is not migrated or the database is down, and a warning is logged when `DATABASE_MAINTENANCE_URL` is unset. Credentials are only revoked, never hard-deleted.
+- [ ] Organization model keys access (1.1.0, R11-12): the F159 flag `org_model_credentials` is
+  operator-only. The organization admin feature-flag API refuses to set or clear it (`403`, also
+  for owners), so an organization cannot grant itself access. Before
+  `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true`, run
+  `python scripts/org_model_credentials_flag.py seed --all-existing` (maintenance session,
+  `DATABASE_MAINTENANCE_URL`; idempotent; counts only; audit row per change with
+  `source=operator_script`) and turn organizations on with `seed --organization-id <id> --value
+  true`. Organizations created later inherit the environment switch until they get an override.
 - Organization-aware provider resolution (1.1.0, R11-07): off unless
   `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true`. Keys are resolved per call from the call's
   organization (tenant context or an explicit `ProviderContext`), in sessions bound to that

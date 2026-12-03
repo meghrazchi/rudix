@@ -3504,6 +3504,12 @@ for the organization. The key is write-only: no response, error, audit row, log 
 OpenAPI example contains it (`last4` is the display hint). Errors carry
 `{"code", "message"}` under `detail` (plus `reason` for a failed verification).
 
+The flag `org_model_credentials` is operator-only (R11-12): `PUT` and `DELETE
+/admin/feature-flags/org_model_credentials` return `403` with
+`{"detail": "This feature flag is managed by the platform operator"}` for owners and admins
+alike, and nothing is stored. `GET /admin/feature-flags` still lists it. The operator sets it
+with `backend/scripts/org_model_credentials_flag.py` (docs/36, "Rollout").
+
 | Method | Path | Behaviour |
 |---|---|---|
 | `GET` | `/model-credentials` | `{"items": [...], "own_keys_only": false, "platform_key_fallback_enabled": true}`; one item per non-revoked key: `provider`, `label`, `last4`, `status` (`active`, `invalid`), `base_url`, `last_verified_at`, `last_used_at`, `last_error_code`, `version`, `created_at`, `updated_at` |

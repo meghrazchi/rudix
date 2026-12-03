@@ -18,7 +18,10 @@ from app.domains.admin.schemas.feature_flags import (
     FeatureFlagsResponse,
 )
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.admin.services.feature_flag_service import FeatureFlagService
+from app.domains.admin.services.feature_flag_service import (
+    FeatureFlagService,
+    OperatorOnlyFlagError,
+)
 from app.models.enums import OrganizationRole
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
@@ -57,6 +60,14 @@ def _request_id(request: Request) -> str | None:
     if isinstance(rid, str) and rid.strip():
         return rid
     return request.headers.get("x-request-id")
+
+
+def _operator_only() -> HTTPException:
+    """R11-12: an organization's owner or admin cannot change a flag the operator grants."""
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="This feature flag is managed by the platform operator",
+    )
 
 
 def _validate_flag_name(flag_name: str) -> None:
@@ -108,6 +119,8 @@ async def set_feature_flag(
             reason=payload.reason,
             overridden_by_user_id=user_id,
         )
+    except OperatorOnlyFlagError:
+        raise _operator_only() from None
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -155,6 +168,8 @@ async def clear_feature_flag(
             organization_id=organization_id,
             flag_name=flag_name,
         )
+    except OperatorOnlyFlagError:
+        raise _operator_only() from None
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)

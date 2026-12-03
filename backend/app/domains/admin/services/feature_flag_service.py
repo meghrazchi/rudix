@@ -56,6 +56,26 @@ _SETTINGS_ATTR: dict[str, str] = {
 
 _OVERRIDE_MAP_ADAPTER: TypeAdapter[dict[str, bool]] = TypeAdapter(dict[str, bool])
 
+# Flags the platform operator sets per organization (``scripts/org_model_credentials_flag.py``
+# for ``org_model_credentials``), never an organization's own owner or admin: they gate
+# access the operator grants, so the organization admin API refuses to change them (R11-12).
+OPERATOR_ONLY_FLAGS: frozenset[str] = frozenset({"org_model_credentials"})
+
+
+class OperatorOnlyFlagError(Exception):
+    """The flag is changed by the platform operator, not through the organization API."""
+
+    def __init__(self, flag_name: str) -> None:
+        super().__init__(f"Feature flag {flag_name!r} is managed by the platform operator")
+        self.flag_name = flag_name
+
+
+def _check_writable(flag_name: str, *, allow_operator_only: bool) -> None:
+    if flag_name not in _SETTINGS_ATTR:
+        raise ValueError(f"Unknown feature flag: {flag_name!r}")
+    if flag_name in OPERATOR_ONLY_FLAGS and not allow_operator_only:
+        raise OperatorOnlyFlagError(flag_name)
+
 
 def _env_default(flag_name: str) -> bool:
     """Returns the environment-level default for a flag (None treated as False)."""
@@ -138,9 +158,11 @@ class FeatureFlagService:
         enabled: bool,
         reason: str | None,
         overridden_by_user_id: UUID | None,
+        allow_operator_only: bool = False,
     ) -> FeatureFlagSetResponse:
-        if flag_name not in _SETTINGS_ATTR:
-            raise ValueError(f"Unknown feature flag: {flag_name!r}")
+        """Raises ``OperatorOnlyFlagError`` for an ``OPERATOR_ONLY_FLAGS`` flag unless
+        ``allow_operator_only`` (operator scripts only)."""
+        _check_writable(flag_name, allow_operator_only=allow_operator_only)
         override = await self._repository.upsert(
             session,
             organization_id=organization_id,
@@ -161,9 +183,9 @@ class FeatureFlagService:
         *,
         organization_id: UUID,
         flag_name: str,
+        allow_operator_only: bool = False,
     ) -> FeatureFlagDeleteResponse:
-        if flag_name not in _SETTINGS_ATTR:
-            raise ValueError(f"Unknown feature flag: {flag_name!r}")
+        _check_writable(flag_name, allow_operator_only=allow_operator_only)
         await self._repository.delete(session, organization_id=organization_id, flag_name=flag_name)
         env_default = _env_default(flag_name)
         return FeatureFlagDeleteResponse(
