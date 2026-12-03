@@ -570,7 +570,7 @@ Implementation notes (R14-10, done):
 Implementation notes (R14-11, done):
 
 - Each package updated its own sections of docs/03, 07, 11, 12, 21, `.env.example` and the
-  changelog; R14-11 checked that every 1.4.0 setting is in `.env.example` and docs/21, and
+  changelog; R14-11 checked that every 1.4.0 setting is in `.env.example` and documented in docs/03 or docs/21, and
   added the rollout record `V1_4_0_ROLLOUT.md` with its index entry.
 - Not done: the live `make up-graph` pass (Cypher of `0005` and the consistency queries,
   `PROFILE` plans, latency against the exit targets, concurrent sync duplicates). Docker was

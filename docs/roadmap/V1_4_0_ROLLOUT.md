@@ -4,10 +4,11 @@ Status: the document relationship graph is part of the optional Neo4j layer.
 `ENTERPRISE_GRAPH_ENABLED` stays `false`, so a deployment that does not use the graph
 behaves as in 1.3.0 (no relation is written or read, and the relation routes and agent tools
 report the graph as unavailable). The changes that are active without the graph are
-additive: `documents.reference_links` is filled at extraction and the table
-`document_references` exists (migration `20261204_0002`, strict RLS), and the ingestion chain
-carries a `graph_relations` stage that skips when the graph is off. Nothing in this record was measured on a stack with a live Neo4j, a real model, or
-Qdrant populated with production data (see "Not yet verified").
+additive: `documents.graph_relations_status` (migration `20261204_0001`),
+`documents.reference_links`, filled at extraction, and the table `document_references`
+(migration `20261204_0002`, strict RLS). The ingestion chain carries a `graph_relations` stage
+that skips when the graph is off. Nothing in this record was measured on a stack with a live
+Neo4j, a real model, or Qdrant populated with production data (see "Not yet verified").
 
 ## Switches
 
@@ -32,8 +33,10 @@ no live model and populated graph were available (decision in docs/12).
 
 ## Rollout procedure
 
-1. Deploy with `ENTERPRISE_GRAPH_ENABLED=false`. Run migrations (additive: the `reference_links`
-   column and the `document_references` table; rollback `alembic downgrade 20261204_0001`).
+1. Deploy with `ENTERPRISE_GRAPH_ENABLED=false`. Run migrations (additive: the
+   `graph_relations_status` and `reference_links` columns and the `document_references` table; full 1.4.0 rollback
+   `alembic downgrade 20261203_0005`; `alembic downgrade 20261204_0001` is the partial step that
+   only removes the references table and its column and keeps `graph_relations_status`).
 2. On staging, start the graph (`make up-graph`), set `ENTERPRISE_GRAPH_ENABLED=true`, and
    run the graph migration runner (it applies `0005`; repeatable, `IF NOT EXISTS`).
 3. Backfill existing documents with `POST /admin/graph/relations/backfill` (an owner or admin;
@@ -44,7 +47,8 @@ no live model and populated graph were available (decision in docs/12).
    `backend/scripts/check_graph_consistency.py`). Duplicate keys, orphans and
    `cross_organization_edges` must be zero.
 5. Watch `rudix_graph_relation_sync_seconds`, `rudix_graph_relation_syncs_total`,
-   `rudix_graph_query_seconds` and the alerts in `rules/graph.yml`; then enable in production.
+   `rudix_graph_query_seconds` and the alerts in
+   `infra/observability/prometheus/rules/graph.yml`; then enable in production.
 6. Leave `graph_document_expansion` off until a paired evaluation justifies it.
 
 Rollback: set `ENTERPRISE_GRAPH_ENABLED=false`. Graph data stays and is not read. To drop it,
@@ -86,4 +90,5 @@ These need one pass on a stack with Docker (`make up-graph`), which was not avai
 - Per-job backfill progress lives in Redis for `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`; there is
   no concurrent-job guard.
 - Frontend review page for `REFERENCES` candidates (the contract exists).
-- `promtool test rules` unit tests for `rules/graph.yml`.
+- `promtool test rules` unit tests for
+  `infra/observability/prometheus/rules/graph.yml`.
