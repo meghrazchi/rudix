@@ -15,7 +15,9 @@ the per-default record lives in this file.
 |---|---|---|---|---|
 | `AUX_STAGE_TASK_TYPES` / utility profile | R12-02 | unset (chat model) | not run | none |
 | `RERANK_DEFAULT_ADAPTER` | R12-03 | `llm_listwise` | not run | none |
+| `RERANK_SCORE_CACHE_ENABLED` | R12-03 | `true` (only active with a dedicated adapter) | not run | none |
 | `PROMPT_CACHE_LAYOUT_ENABLED` | R12-04 | `false` | not run | none |
+| `CHAT_CONTEXT_TOKEN_COUNTER` | R12-05 | `estimate` | not run | none |
 | `CHAT_LEAN_PROMPT_ENABLED` | R12-05 | `false` | not run | none |
 | `CHAT_ANSWER_REPAIR_ENABLED` | R12-06 | `true` (shipped on, replaces a dearer path) | not run | none |
 | `CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED` | R12-06 | `false` | not run | none |

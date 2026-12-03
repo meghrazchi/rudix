@@ -749,8 +749,8 @@ embed through the query-embedding cache too. Metric:
 `rudix_chat_result_cache_total{cache,result}` (`cache` = `rewrite`, `retrieval`, `answer`,
 `semantic_answer`; `result` = `hit`, `miss`, `stored`, `not_cacheable`, `skipped`,
 `stale_access`, `error`).
-- **No semantic answer cache.** Answers are permission-sensitive; a semantic cache is a
-  post-1.0 candidate.
+- **Semantic answer cache is off by default** (`CHAT_SEMANTIC_ANSWER_CACHE_ENABLED`, decision
+  D6); answers are permission-sensitive, so it stays opt-in.
 
 Latency budget (R05-04). `CHAT_TOTAL_DEADLINE_MS` and `CHAT_STAGE_BUDGET_*_MS` (all 0 = off)
 bound the optional steps only; required steps (authorise, guard, vector retrieval, generate,
