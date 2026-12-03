@@ -1,5 +1,5 @@
-"""Stage 7: rerank, context packing, the not-found decision, parent context, and source
-conflict detection (R05-01)."""
+"""Stage 7: rerank, context packing, the not-found decision, related-document expansion
+(R14-09), parent context, and source conflict detection (R05-01)."""
 
 from collections.abc import Awaitable
 from time import perf_counter
@@ -18,6 +18,9 @@ from app.application.chat.pipeline.stages._packing import (
     apply_context_injection_scan,
     apply_context_packing,
     apply_parent_context_expansion,
+)
+from app.application.chat.pipeline.stages._related_expansion import (
+    apply_related_document_expansion,
 )
 from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
 from app.application.chat.pipeline.stages.policies import run_with_budget
@@ -81,6 +84,8 @@ class RerankPackStage:
         apply_context_injection_scan(ctx)
         apply_context_packing(ctx)
         self._decide_not_found(ctx)
+        # R14-09: chunks of related documents join an answer that goes ahead.
+        await apply_related_document_expansion(ctx)
         apply_parent_context_expansion(ctx)
         if ret.selected_chunks and not ctx.generation.not_found:
             await self._detect_conflicts(ctx)

@@ -160,6 +160,12 @@ class GraphSettings(BaseModel):
     # pause before the next batch, so one organization cannot flood the graph queue.
     graph_backfill_batch_size: int = Field(default=100, ge=1, le=1000)
     graph_backfill_delay_seconds: int = Field(default=10, ge=1, le=3600)
+    # Related-document expansion of the chat context (R14-09; on per RAG profile with
+    # ``graph_document_expansion``): distinct top documents used as seeds, relations read
+    # per seed, and chunks taken from one related document.
+    graph_document_expansion_seed_documents: int = Field(default=3, ge=1, le=10)
+    graph_document_expansion_relations_per_seed: int = Field(default=5, ge=1, le=20)
+    graph_document_expansion_chunks_per_document: int = Field(default=2, ge=1, le=5)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.

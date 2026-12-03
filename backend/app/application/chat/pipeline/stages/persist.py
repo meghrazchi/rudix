@@ -226,6 +226,7 @@ class PersistStage:
             prompt_format_version=layout.prompt_format_version if layout is not None else None,
             pipeline_depth=pipeline_depth_record(ctx),
             result_cache=result_cache_record(ctx),
+            related_sources=ret.related_sources,
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")

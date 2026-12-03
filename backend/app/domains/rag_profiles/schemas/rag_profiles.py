@@ -77,6 +77,14 @@ class RagProfileConfig(BaseModel):
     #   Parent texts exceeding this limit are truncated at a word boundary.
     parent_context_expansion_enabled: bool = Field(default=True)
     parent_context_max_tokens_per_chunk: int = Field(default=512, ge=64, le=8192)
+    # Related-document expansion (R14-09). Needs FEATURE_ENABLE_GRAPH_RAG (organization
+    # resolved) and the enterprise graph. After rerank, chunks of documents related to the
+    # top results (REFERENCES, SUPERSEDES, VERSION_OF first) join the context within
+    # graph_document_expansion_max_chunks and graph_document_expansion_max_tokens; a
+    # superseded document is moved after its successor. Off by default until R14-10.
+    graph_document_expansion: bool = Field(default=False)
+    graph_document_expansion_max_chunks: int = Field(default=4, ge=1, le=20)
+    graph_document_expansion_max_tokens: int = Field(default=1500, ge=64, le=16_000)
     # Planner-critic-refiner pipeline (F339).
     # planner_critic_refiner_enabled: run the planner/critic/refiner on applicable answers.
     # planner_critic_refiner_mode: "high_risk_only" limits to strategies flagged as high-risk;

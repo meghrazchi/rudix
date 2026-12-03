@@ -14,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
+from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.result_cache import ResultCacheRecord
 
 
@@ -475,6 +476,8 @@ class AnswerTrustMetadataResponse(BaseModel):
     pipeline_depth: PipelineDepthRecord | None = None
     # R12-08: which result caches served this answer; ``None`` when none did.
     result_cache: ResultCacheRecord | None = None
+    # R14-09: related sources added to the context; ``None`` when the expansion did not run.
+    related_sources: RelatedSourcesRecord | None = None
     generated_at: datetime
 
 

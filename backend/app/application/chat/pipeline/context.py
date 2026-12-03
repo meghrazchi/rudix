@@ -29,6 +29,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
     PolicyEvaluationResult as AiPolicyEvaluationResult,
 )
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryRequest
+from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.trust_metadata import (
     AnswerTrustMetadataResponse,
     StageDegradationRecord,
@@ -191,6 +192,8 @@ class RetrievalState:
     parent_context_tokens_used: int = 0
     context_pack_result: ContextPackResult | None = None
     context_packing_rejected_count: int = 0
+    # R14-09: related-document expansion after rerank; ``None`` when it did not run.
+    related_sources: RelatedSourcesRecord | None = None
     conflict_detection_enabled: bool = False
     conflict_detection_applied: bool = False
     conflict_detection_latency_ms: int = 0

@@ -45,6 +45,8 @@ class RagSettings(BaseModel):
     chat_stage_budget_tree_search_ms: int = Field(default=0, ge=0, le=600_000)
     chat_stage_budget_verify_ms: int = Field(default=0, ge=0, le=600_000)
     chat_stage_budget_refine_ms: int = Field(default=0, ge=0, le=600_000)
+    # R14-09: related-document expansion after rerank (graph reads and chunk lookups).
+    chat_stage_budget_related_expansion_ms: int = Field(default=0, ge=0, le=600_000)
     rerank_default_input_candidates: int = Field(default=20, ge=1, le=200)
     rerank_default_candidate_chars: int = Field(default=2000, ge=128, le=20_000)
     rerank_default_fallback_behavior: RerankFallbackBehavior = RerankFallbackBehavior.original

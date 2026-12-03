@@ -17,6 +17,8 @@ tree_search    chat_stage_budget_tree_      ``single_generation``
 verify         chat_stage_budget_verify     ``skipped`` (standard mode) or
                                             ``answer_withheld`` (strict mode)
 refine         chat_stage_budget_refine     ``skipped`` (critic and refiner)
+related_       chat_stage_budget_related_   ``skipped`` (reranked context kept,
+expansion      expansion                    R14-09)
 =============  ===========================  =======================================
 
 Required stages are never cut short: authorize, guard, vector retrieval, generate, citation
@@ -71,6 +73,8 @@ OPTIONAL_STAGE_POLICIES: Final[dict[str, StagePolicy]] = {
         StagePolicy("tree_search", "chat_stage_budget_tree_search_ms", "single_generation"),
         StagePolicy("verify", "chat_stage_budget_verify_ms", "skipped"),
         StagePolicy("refine", "chat_stage_budget_refine_ms", "skipped"),
+        # R14-09: related-document expansion; degraded keeps the reranked context.
+        StagePolicy("related_expansion", "chat_stage_budget_related_expansion_ms", "skipped"),
     )
 }
 ACTION_ANSWER_WITHHELD: Final = "answer_withheld"

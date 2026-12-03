@@ -10,6 +10,7 @@ from app.domains.chat.schemas.chat import (
     ChatCitationResponse,
 )
 from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
+from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.result_cache import ResultCacheRecord
 from app.domains.chat.schemas.trust_metadata import (
     AnswerTrustMetadataResponse,
@@ -124,6 +125,7 @@ def _build_trust_metadata(
     prompt_format_version: int | None = None,
     pipeline_depth: PipelineDepthRecord | None = None,
     result_cache: ResultCacheRecord | None = None,
+    related_sources: RelatedSourcesRecord | None = None,
 ) -> AnswerTrustMetadataResponse:
     """Build the versioned trust metadata contract from pipeline state.
 
@@ -384,6 +386,7 @@ def _build_trust_metadata(
         stage_skips=[record.model_copy() for record in stage_skips],
         pipeline_depth=pipeline_depth,
         result_cache=result_cache,
+        related_sources=related_sources,
         generated_at=generated_at,
     )
 

@@ -57,6 +57,9 @@ from app.domains.chat.services.tree_search_service import TreeSearchService
 from app.domains.connectors.services.source_provenance import SourceProvenanceService
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.documents.services.ocr_quality_service import OcrQualityService
+from app.domains.graph.services.document_relation_read_service import (
+    DocumentRelationReadService,
+)
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
 
 EnsureQuota = Callable[..., Awaitable[None]]
@@ -117,6 +120,10 @@ class ChatPipelineDeps:
         default_factory=ParallelRetrievalOptimizer
     )
     context_packer_service: ContextPackerService = field(default_factory=ContextPackerService)
+    # R14-09: related-document expansion reads the document relationship graph.
+    document_relation_read_service: DocumentRelationReadService = field(
+        default_factory=DocumentRelationReadService
+    )
     retrieval_strategy_router: RetrievalStrategyRouter = field(
         default_factory=RetrievalStrategyRouter
     )
