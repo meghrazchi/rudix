@@ -209,16 +209,27 @@ async def test_summarize_reports_failure_and_conflict_without_writing(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "chat_history_recent_turns", 1)
-    org_id, _user_id, session_id = await _session_with_turns(db_session, 3)
+    org_id, user_id, session_id = await _session_with_turns(db_session, 3)
     common = {
         "organization_id": org_id,
         "chat_session_id": session_id,
         "session_factory": _factory(db_session),
     }
+
+    async def summary_events() -> list[UsageEvent]:
+        rows = (await db_session.execute(select(UsageEvent))).scalars().all()
+        return [e for e in rows if e.event_type == "chat.history_summary"]
+
+    # The provider raised: no completed call, nothing to bill.
     failed = await workflow.summarize_session(
         **common, service=_service(_Provider(error=RuntimeError("down")))
     )
     assert failed == "failed"
+    assert await summary_events() == []
+
+    # An empty reply still spent tokens: billed once with outcome=failed, no summary.
+    empty = await workflow.summarize_session(**common, service=_service(_Provider("   ")))
+    assert empty == "failed"
 
     class _Moved(ChatHistoryRepository):
         async def store_summary(self, *args: Any, **kwargs: Any) -> bool:
@@ -232,8 +243,13 @@ async def test_summarize_reports_failure_and_conflict_without_writing(
     assert row is not None
     await db_session.refresh(row)
     assert row.history_summary is None
-    events = (await db_session.execute(select(UsageEvent))).scalars().all()
-    assert not [e for e in events if e.event_type == "chat.history_summary"]
+    events = await summary_events()
+    assert sorted((e.metadata_json or {}).get("outcome", "") for e in events) == [
+        "conflict",
+        "failed",
+    ]
+    assert all((e.user_id, e.input_tokens, e.output_tokens) == (user_id, 50, 20) for e in events)
+    assert all((e.metadata_json or {})["messages_summarized"] == 4 for e in events)
 
 
 # -- task and scheduling -------------------------------------------------------------

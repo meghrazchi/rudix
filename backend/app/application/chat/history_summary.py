@@ -10,8 +10,13 @@ Run by the ``chat.history.summarize`` task inside the task's tenant binding. Ste
    the one read (``conflict`` otherwise), with one ``chat.history_summary`` usage event in
    the same transaction.
 
-Idempotent: a retry or a duplicate task finds the coverage moved and writes nothing, so no
-summary or usage event is written twice. Logs carry ids, counts, and outcome codes only.
+Every completed model call is billed once: when the call returned usage but the run ends as
+``conflict`` (the coverage moved) or ``failed`` (an empty reply), the usage event is written
+alone in a short transaction with ``metadata.outcome`` set, and no summary is written.
+
+Idempotent: a retry or a duplicate task finds the coverage moved and writes no summary; a
+usage event is written once per completed model call, never twice for one call. Logs carry
+ids, counts, and outcome codes only.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ from app.domains.ai.profile.service import (
     resolve_utility_profile_cached,
 )
 from app.domains.chat.repositories.history import ChatHistoryRepository, pair_turns
+from app.domains.chat.services.aux_llm import AuxCallUsage
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
 from app.domains.chat.services.session_summary_service import SessionSummaryService
 
@@ -105,37 +111,71 @@ async def _summarize(
         profile = await _summary_profile(db, organization_id)
         await db.commit()
     new_turns = pair_turns(source.messages)
+    summarized = end - source.covered_count
     with llm_usage_ledger():
         result = await service.summarize(source.summary, new_turns, resolved_profile=profile)
+        usage = result.usage
         if result.summary is None:
-            return "failed"
-        async with session_factory() as db:
-            stored = await repo.store_summary(
-                db,
-                chat_session_id=chat_session_id,
-                organization_id=organization_id,
-                expected_count=source.covered_count,
-                summary=result.summary,
-                covered_count=end,
-            )
-            if not stored:
-                await db.rollback()
-                return "conflict"
-            usage = result.usage
+            outcome = "failed"
+        else:
             # A summary only comes from a completed call, which always reports usage.
             assert usage is not None
-            await usage_repository.create_usage_event(
-                db,
-                organization_id=organization_id,
-                user_id=source.user_id,
-                event_type=SUMMARY_EVENT_TYPE,
-                model_name=usage.model_name,
-                input_tokens=usage.prompt_tokens,
-                output_tokens=usage.completion_tokens,
-                cost_usd=usage.cost_usd,
-                provider_key=usage.provider_key,
-                task_type="utility",
-                metadata={"stage": "summary", "messages_summarized": end - source.covered_count},
-            )
-            await db.commit()
-    return "updated"
+            async with session_factory() as db:
+                stored = await repo.store_summary(
+                    db,
+                    chat_session_id=chat_session_id,
+                    organization_id=organization_id,
+                    expected_count=source.covered_count,
+                    summary=result.summary,
+                    covered_count=end,
+                )
+                if stored:
+                    await _record_usage(
+                        db, usage_repository, organization_id, source.user_id, usage, summarized
+                    )
+                    await db.commit()
+                    return "updated"
+                await db.rollback()
+            outcome = "conflict"
+        if usage is not None:
+            # The call completed and spent tokens; bill it even though nothing is stored.
+            async with session_factory() as db:
+                await _record_usage(
+                    db,
+                    usage_repository,
+                    organization_id,
+                    source.user_id,
+                    usage,
+                    summarized,
+                    outcome=outcome,
+                )
+                await db.commit()
+    return outcome
+
+
+async def _record_usage(
+    db: Any,
+    usage_repository: UsageRepository,
+    organization_id: UUID,
+    user_id: UUID | None,
+    usage: AuxCallUsage,
+    summarized: int,
+    *,
+    outcome: str | None = None,
+) -> None:
+    metadata: dict[str, Any] = {"stage": "summary", "messages_summarized": summarized}
+    if outcome is not None:
+        metadata["outcome"] = outcome
+    await usage_repository.create_usage_event(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        event_type=SUMMARY_EVENT_TYPE,
+        model_name=usage.model_name,
+        input_tokens=usage.prompt_tokens,
+        output_tokens=usage.completion_tokens,
+        cost_usd=usage.cost_usd,
+        provider_key=usage.provider_key,
+        task_type="utility",
+        metadata=metadata,
+    )

@@ -826,7 +826,9 @@ shaped tokens, inline credentials, and bearer tokens (the patterns the organisat
 applies to chat messages, now in `core/secret_patterns.py`), and stores it with the number of messages it covers
 (`chat_sessions.history_summary_message_count`). It writes only if the stored coverage is
 still the one it read, together with one `chat.history_summary` usage event (task type
-`utility`), so a retry or duplicate never writes twice. Turns between the summary and the
+`utility`), so a retry or duplicate never writes twice. A completed call whose run ends as
+`conflict` (the coverage moved) or `failed` (an empty reply) still writes its usage event,
+alone and with `metadata.outcome`, so every completed call is billed exactly once. Turns between the summary and the
 recent window wait for the next summary (they are not in the condense prompt until then;
 R12-11 measures the effect on follow-up accuracy). Outcomes count in
 `rudix_chat_history_summary_total{outcome}` (`updated`, `up_to_date`, `conflict`,
