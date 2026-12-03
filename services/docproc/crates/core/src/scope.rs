@@ -66,12 +66,16 @@ pub fn validate_prefix_for_organization(
 /// `.` and the rest of the key is a file extension on the last segment (no further `/`). So
 /// the prefix `uploads/o/u/doc` covers `uploads/o/u/doc.pdf` and `uploads/o/u/doc/page-1.json`,
 /// but not `uploads/o/u/doc2.pdf` or the sibling directory `uploads/o/u/doc.x/page-1.json`.
+/// The extension boundary needs a prefix of at least three segments (`root/org/...`): a prefix
+/// that ends on the organization segment covers only that organization's folder, never
+/// `uploads/o.pdf` next to it.
 pub fn key_within_prefix(key: &str, prefix: &str) -> Result<(), ScopeError> {
     validate_key(key)?;
     let Some(rest) = key.strip_prefix(prefix) else {
         return Err(ScopeError::OutsidePrefix);
     };
-    let extension = rest.starts_with('.') && !rest.contains('/');
+    let below_organization = prefix.split('/').count() >= 3;
+    let extension = below_organization && rest.starts_with('.') && !rest.contains('/');
     if rest.is_empty() || rest.starts_with('/') || extension {
         Ok(())
     } else {
@@ -182,6 +186,16 @@ mod tests {
         assert_eq!(key_within_prefix(&format!("{user}/doc.pdf"), &user), Ok(()));
         assert_eq!(
             key_within_prefix(&format!("uploads/{ORG}/user.x/doc.pdf"), &user),
+            Err(ScopeError::OutsidePrefix)
+        );
+        // An organization-level prefix covers the folder, not a file named after it.
+        let organization = format!("uploads/{ORG}");
+        assert_eq!(
+            key_within_prefix(&format!("{organization}/user/doc.pdf"), &organization),
+            Ok(())
+        );
+        assert_eq!(
+            key_within_prefix(&format!("{organization}.pdf"), &organization),
             Err(ScopeError::OutsidePrefix)
         );
         assert_eq!(

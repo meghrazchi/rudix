@@ -90,7 +90,8 @@ The backend signs one token per request with `DOCPROC_SHARED_SECRET` (R15-03):
   (30) in the future; not expired.
 - Scope: `op` equals the endpoint; `org` and `doc` equal the body; the prefix's second path
   segment is the organization (`uploads/<org>/...`); `object_key` sits under the prefix on a
-  `/` or `.` boundary. Jobs get a store that refuses every key outside the prefix, so one
+  `/` boundary, or on a `.` file-extension boundary when the prefix goes below the
+  organization folder (`uploads/<org>` never covers `uploads/<org>.pdf`). Jobs get a store that refuses every key outside the prefix, so one
   organization's token can never read another organization's objects.
 - `crates/core/tests/fixtures/token_v1.txt` is a known-answer vector computed with Python's
   `hmac`; the Python signer must reproduce it.
