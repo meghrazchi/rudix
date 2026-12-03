@@ -20322,7 +20322,7 @@ export interface components {
             regression_delta_max?: number | null;
             /**
              * Tokens Per Question Max
-             * @description Maximum mean input plus output tokens per evaluated question (every provider call of the chat pipeline). Reported by runs with pipeline 'chat'.
+             * @description Maximum mean input plus output tokens per evaluated question. Runs with pipeline 'chat' count every provider call of the chat pipeline; legacy runs count generation tokens only, so set budgets from a run of the same pipeline.
              */
             tokens_per_question_max?: number | null;
             /**

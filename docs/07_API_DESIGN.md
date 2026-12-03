@@ -2395,6 +2395,8 @@ Quality gate thresholds (`POST`/`PATCH /quality-gates`, `thresholds`) accept, in
 `tokens_per_question_max`, `llm_calls_per_question_max` (both `>= 0`), and
 `paired_accuracy_tolerance` (`0..1`, needs `baseline_evaluation_run_id`); failed checks are
 named `tokens_per_question_max`, `llm_calls_per_question_max`, and `paired:<metric>`.
+Legacy runs report `tokens_per_question` from the generation call only and no call count,
+so token budgets are meant for runs with `pipeline: "chat"`.
 
 ### POST `/evaluation-sets`
 

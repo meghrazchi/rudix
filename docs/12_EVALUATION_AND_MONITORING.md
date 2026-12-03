@@ -1138,7 +1138,10 @@ Run summary (`metrics_summary`), added in 1.2.0: `tokens_per_question`,
 `token_cached_count_per_question`, `token_cached_count_total`, `llm_calls_per_question`,
 `llm_call_count_total`, `repair_rate`, `cache_hit_rates`, `cost_usd_per_question`,
 `refusal_accuracy_score`, `latency_ms_p95`, and `evaluation_pipeline` (pipeline, cache mode,
-overrides). On the legacy path calls, repair rate, and cache hit rates are `null`. The last
+overrides). On the legacy path calls, repair rate, and cache hit rates are `null`, and
+the token figures count the generation call only (no embeddings, rewrite, rerank, repair,
+or verifier), so a `tokens_per_question_max` budget taken from a chat-pipeline baseline is
+not comparable with a legacy run: gate runs of the same pipeline. The last
 three keys are the names the quality gate and the A/B comparison already read (before 1.2.0
 the summary did not carry them, so those thresholds always failed as "not available").
 
