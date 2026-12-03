@@ -15,6 +15,7 @@ path = "src/main.rs"
 axum.workspace = true
 docproc-core.workspace = true
 docproc-ocr.workspace = true
+docproc-pdf.workspace = true
 docproc-storage.workspace = true
 docproc-telemetry.workspace = true
 serde.workspace = true

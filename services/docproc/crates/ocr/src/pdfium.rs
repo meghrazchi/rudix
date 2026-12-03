@@ -4,6 +4,7 @@
 
 use std::fmt;
 use std::path::Path;
+use std::sync::Arc;
 
 use pdfium_render::prelude::{PdfBitmapFormat, PdfDocument, PdfRenderConfig, Pdfium};
 
@@ -15,7 +16,7 @@ pub struct BindError;
 
 /// Renders pages with PDFium.
 pub struct PdfiumRasterizer {
-    pdfium: Pdfium,
+    pdfium: Arc<Pdfium>,
 }
 
 impl fmt::Debug for PdfiumRasterizer {
@@ -29,9 +30,14 @@ impl PdfiumRasterizer {
     /// a second call fails.
     pub fn bind(library: &Path) -> Result<PdfiumRasterizer, BindError> {
         let bindings = Pdfium::bind_to_library(library).map_err(|_| BindError)?;
-        Ok(PdfiumRasterizer {
-            pdfium: Pdfium::new(bindings),
-        })
+        Ok(PdfiumRasterizer::from_pdfium(Arc::new(Pdfium::new(
+            bindings,
+        ))))
+    }
+
+    /// A rasterizer over a library already bound (shared with PDF extraction, R15-05).
+    pub fn from_pdfium(pdfium: Arc<Pdfium>) -> PdfiumRasterizer {
+        PdfiumRasterizer { pdfium }
     }
 }
 

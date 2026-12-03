@@ -29,11 +29,16 @@ pub enum ErrorCode {
     ObjectNotFound,
     /// Any other failure, including a panic in a job.
     Internal,
+    /// The PDF needs a password (R15-05; the backend's `PDF_ENCRYPTED`).
+    PdfEncrypted,
+    /// The PDF cannot be opened (R15-05; the backend retries it on the Python path, which
+    /// repairs more files, before failing with `TEXT_EXTRACTION_FAILED`).
+    PdfMalformed,
 }
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 10] = [
+    pub const ALL: [ErrorCode; 12] = [
         ErrorCode::Unauthorized,
         ErrorCode::Forbidden,
         ErrorCode::InvalidRequest,
@@ -44,6 +49,8 @@ impl ErrorCode {
         ErrorCode::StorageUnavailable,
         ErrorCode::ObjectNotFound,
         ErrorCode::Internal,
+        ErrorCode::PdfEncrypted,
+        ErrorCode::PdfMalformed,
     ];
 
     /// The wire value of the code.
@@ -59,6 +66,8 @@ impl ErrorCode {
             ErrorCode::StorageUnavailable => "storage_unavailable",
             ErrorCode::ObjectNotFound => "object_not_found",
             ErrorCode::Internal => "internal",
+            ErrorCode::PdfEncrypted => "pdf_encrypted",
+            ErrorCode::PdfMalformed => "pdf_malformed",
         }
     }
 
@@ -75,6 +84,7 @@ impl ErrorCode {
             ErrorCode::StorageUnavailable => 503,
             ErrorCode::ObjectNotFound => 404,
             ErrorCode::Internal => 500,
+            ErrorCode::PdfEncrypted | ErrorCode::PdfMalformed => 422,
         }
     }
 
@@ -91,6 +101,8 @@ impl ErrorCode {
             ErrorCode::StorageUnavailable => "Object storage is unavailable",
             ErrorCode::ObjectNotFound => "The object was not found",
             ErrorCode::Internal => "Internal error",
+            ErrorCode::PdfEncrypted => "The PDF is encrypted",
+            ErrorCode::PdfMalformed => "The PDF cannot be opened",
         }
     }
 
@@ -140,6 +152,8 @@ mod tests {
         assert_eq!(ErrorCode::StorageUnavailable.http_status(), 503);
         assert_eq!(ErrorCode::ObjectNotFound.http_status(), 404);
         assert_eq!(ErrorCode::Internal.http_status(), 500);
+        assert_eq!(ErrorCode::PdfEncrypted.http_status(), 422);
+        assert_eq!(ErrorCode::PdfMalformed.http_status(), 422);
         let retryable: Vec<_> = ErrorCode::ALL
             .into_iter()
             .filter(|c| c.retryable())

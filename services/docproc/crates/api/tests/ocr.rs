@@ -14,7 +14,7 @@ use axum::http::StatusCode;
 use common::ocr_fakes::*;
 use common::*;
 use docproc_api::executor::ServiceExecutor;
-use docproc_api::{available_languages, build_ocr, ocr_operation};
+use docproc_api::{available_languages, bind_library, build_ocr, ocr_operation};
 use docproc_core::ocr::OcrDocument;
 use docproc_core::Operation;
 use docproc_telemetry::Metrics;
@@ -329,8 +329,9 @@ fn the_operation_starts_only_with_an_installed_language() {
     );
     assert!(ServiceExecutor::new(some).ocr_enabled());
     // Without PDFium (not configured, or not loadable) OCR is off.
-    assert!(build_ocr(&ocr_config(1), metrics.clone()).is_none());
+    assert!(bind_library(&ocr_config(1)).is_none());
     let mut missing = ocr_config(1);
     missing.pdfium_library = Some("/nonexistent/libpdfium.so".into());
-    assert!(build_ocr(&missing, metrics).is_none());
+    assert!(bind_library(&missing).is_none());
+    assert!(build_ocr(&missing, None, metrics).is_none());
 }

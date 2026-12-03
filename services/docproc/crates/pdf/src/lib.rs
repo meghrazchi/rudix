@@ -16,6 +16,8 @@ use docproc_core::extract::PageGeometry;
 
 pub use engine::{ExtractEngine, ExtractJob, ExtractRun};
 pub use pdfium::{bind_pdfium, BindError, PdfiumSource};
+/// The bound library, shared with the OCR rasterizer.
+pub use pdfium_render::prelude::Pdfium;
 
 /// The most glyphs read from one page; beyond it the page routes the document to Python.
 pub const MAX_PAGE_GLYPHS: usize = 200_000;

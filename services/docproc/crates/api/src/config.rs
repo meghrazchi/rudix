@@ -30,7 +30,7 @@ pub enum ConfigError {
 /// mapping (`eng`, `deu`, `spa`, `fra`) plus the worker image's `ara` and `fas`.
 pub const DEFAULT_OCR_LANGUAGES: &str = "eng,deu,spa,fra,ara,fas";
 
-/// Most OCR recognition threads accepted.
+/// Most OCR recognition or PDF analysis threads accepted.
 pub const MAX_OCR_THREADS: usize = 256;
 
 /// OCR settings (R15-04).
@@ -77,6 +77,9 @@ pub struct Config {
     pub ready_timeout: Duration,
     /// OCR (`DOCPROC_PDFIUM_LIBRARY`, `DOCPROC_OCR_*`, `DOCPROC_TESSDATA_PREFIX`).
     pub ocr: OcrConfig,
+    /// `DOCPROC_EXTRACT_THREADS`: PDF page-analysis pool size (R15-05); default the CPUs
+    /// available to the process. Extraction also needs `DOCPROC_PDFIUM_LIBRARY`.
+    pub extract_threads: usize,
 }
 
 impl fmt::Debug for Config {
@@ -93,6 +96,7 @@ impl fmt::Debug for Config {
             .field("s3", &self.s3)
             .field("ready_timeout", &self.ready_timeout)
             .field("ocr", &self.ocr)
+            .field("extract_threads", &self.extract_threads)
             .finish()
     }
 }
@@ -215,6 +219,10 @@ impl Config {
         if ocr.threads == 0 || ocr.threads > MAX_OCR_THREADS {
             return Err(ConfigError::Invalid("DOCPROC_OCR_THREADS"));
         }
+        let extract_threads: usize = env.parsed("DOCPROC_EXTRACT_THREADS", default_threads())?;
+        if extract_threads == 0 || extract_threads > MAX_OCR_THREADS {
+            return Err(ConfigError::Invalid("DOCPROC_EXTRACT_THREADS"));
+        }
         let endpoint = env.required("DOCPROC_S3_ENDPOINT")?;
         if !(endpoint.starts_with("http://") || endpoint.starts_with("https://")) {
             return Err(ConfigError::Invalid("DOCPROC_S3_ENDPOINT"));
@@ -246,6 +254,7 @@ impl Config {
             },
             ready_timeout: Duration::from_millis(ready_timeout_ms),
             ocr,
+            extract_threads,
         })
     }
 }
@@ -302,6 +311,7 @@ mod tests {
         );
         assert_eq!(config.ocr.threads, default_threads());
         assert!(config.ocr.threads >= 1);
+        assert_eq!(config.extract_threads, default_threads());
     }
 
     #[test]
@@ -321,6 +331,7 @@ mod tests {
         env.insert("DOCPROC_TESSDATA_PREFIX", "/usr/share/tessdata".into());
         env.insert("DOCPROC_OCR_LANGUAGES", "eng, deu".into());
         env.insert("DOCPROC_OCR_THREADS", "3".into());
+        env.insert("DOCPROC_EXTRACT_THREADS", "5".into());
         let Ok(config) = load(&env) else {
             unreachable!("overrides refused");
         };
@@ -341,6 +352,7 @@ mod tests {
         );
         assert_eq!(config.ocr.languages, vec!["eng", "deu"]);
         assert_eq!(config.ocr.threads, 3);
+        assert_eq!(config.extract_threads, 5);
         assert!(with("DOCPROC_S3_PATH_STYLE", "YES").is_ok_and(|c| c.s3.path_style));
     }
 
@@ -384,6 +396,8 @@ mod tests {
             ("DOCPROC_OCR_THREADS", "0"),
             ("DOCPROC_OCR_THREADS", "257"),
             ("DOCPROC_OCR_THREADS", "many"),
+            ("DOCPROC_EXTRACT_THREADS", "0"),
+            ("DOCPROC_EXTRACT_THREADS", "257"),
         ];
         for (name, value) in cases {
             let error = with(name, value).err();

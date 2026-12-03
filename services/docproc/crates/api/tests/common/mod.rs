@@ -1,6 +1,7 @@
 //! Shared helpers of the API integration tests.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, dead_code)]
 
+pub mod extract_fakes;
 pub mod ocr_fakes;
 
 use std::sync::Arc;

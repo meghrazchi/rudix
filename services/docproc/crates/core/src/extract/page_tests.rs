@@ -185,6 +185,8 @@ fn rotation_and_merged_cells_route_to_python() {
     assert_eq!(analyze_page(1, &partial, &options()).route, partial.route);
     assert_eq!(RouteReason::FormContent.as_str(), "form_content");
     assert_eq!(RouteReason::PageTooComplex.as_str(), "page_too_complex");
+    assert_eq!(Detector::Ruled.as_str(), "ruled");
+    assert_eq!(Detector::Whitespace.as_str(), "whitespace");
 }
 
 #[test]

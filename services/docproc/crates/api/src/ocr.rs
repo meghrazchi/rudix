@@ -41,7 +41,7 @@ pub struct OcrOperation {
 
 /// Sets the job's cancellation flag when the request stops waiting (timeout, client gone),
 /// so the page pipeline starts no further page.
-struct CancelOnDrop(Arc<AtomicBool>);
+pub(crate) struct CancelOnDrop(pub(crate) Arc<AtomicBool>);
 
 impl Drop for CancelOnDrop {
     fn drop(&mut self) {
@@ -59,7 +59,7 @@ pub fn storage_error(error: StorageError) -> ErrorCode {
     }
 }
 
-fn millis(elapsed: Duration) -> u64 {
+pub(crate) fn millis(elapsed: Duration) -> u64 {
     u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
 }
 

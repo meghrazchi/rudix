@@ -73,6 +73,16 @@ pub enum Detector {
     Whitespace,
 }
 
+impl Detector {
+    /// The wire value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Detector::Ruled => "ruled",
+            Detector::Whitespace => "whitespace",
+        }
+    }
+}
+
 /// A text block.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

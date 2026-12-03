@@ -1,11 +1,13 @@
 //! HTTP API of rudix-docproc (R15-02): routing, token authentication, tenant scoping,
 //! limits, health, readiness, and metrics. Operations plug in through [`executor::Executor`]
-//! (OCR from R15-04, [`ocr`]).
+//! (OCR from R15-04, [`ocr`]; PDF extraction from R15-05, [`extract`]). PDFium is bound once
+//! per process ([`bind_library`]) and shared by both.
 
 pub mod app;
 pub mod config;
 pub mod error;
 pub mod executor;
+pub mod extract;
 pub mod limiter;
 pub mod ocr;
 
@@ -15,6 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use docproc_ocr::{OcrEngine, PdfiumRasterizer, Rasterizer, Recognizer, TesseractRecognizer};
+use docproc_pdf::{bind_pdfium, ExtractEngine, PdfSource, Pdfium, PdfiumSource};
 use docproc_storage::{ObjectStore, S3Store};
 use docproc_telemetry::{init_tracing, Metrics};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -23,6 +26,7 @@ use tokio::net::{TcpListener, TcpStream};
 use crate::app::{metrics_router, router, system_clock, AppState};
 use crate::config::{Config, OcrConfig};
 use crate::executor::{Executor, ServiceExecutor};
+use crate::extract::ExtractOperation;
 use crate::limiter::JobLimiter;
 use crate::ocr::OcrOperation;
 
@@ -71,18 +75,29 @@ pub fn ocr_operation(
     )))
 }
 
-/// The OCR operation from the settings: binds PDFium and checks the traineddata. `None`
-/// (OCR off, `/v1/ocr` answers `not_implemented`) when PDFium is not configured or does not
+/// Binds the PDFium library of the settings once for the process. `None` (OCR and
+/// extraction off, both answer `not_implemented`) when it is not configured or does not
 /// load; the message never carries the library path.
-pub fn build_ocr(config: &OcrConfig, metrics: Metrics) -> Option<Arc<OcrOperation>> {
+pub fn bind_library(config: &OcrConfig) -> Option<Arc<Pdfium>> {
     let Some(library) = &config.pdfium_library else {
-        tracing::warn!("ocr disabled: DOCPROC_PDFIUM_LIBRARY is not set");
+        tracing::warn!("ocr and extract disabled: DOCPROC_PDFIUM_LIBRARY is not set");
         return None;
     };
-    let Ok(rasterizer) = PdfiumRasterizer::bind(library) else {
-        tracing::warn!("ocr disabled: the PDFium library cannot be loaded");
+    let Ok(pdfium) = bind_pdfium(library) else {
+        tracing::warn!("ocr and extract disabled: the PDFium library cannot be loaded");
         return None;
     };
+    Some(pdfium)
+}
+
+/// The OCR operation over a bound PDFium: checks the traineddata. `None` (OCR off) without
+/// PDFium.
+pub fn build_ocr(
+    config: &OcrConfig,
+    pdfium: Option<Arc<Pdfium>>,
+    metrics: Metrics,
+) -> Option<Arc<OcrOperation>> {
+    let rasterizer = PdfiumRasterizer::from_pdfium(pdfium?);
     let recognizer = TesseractRecognizer::new(config.tessdata_prefix.clone());
     let probe = recognizer.clone();
     ocr_operation(
@@ -92,6 +107,30 @@ pub fn build_ocr(config: &OcrConfig, metrics: Metrics) -> Option<Arc<OcrOperatio
         move |code| probe.check(code),
         metrics,
     )
+}
+
+/// The extraction operation from a PDF source: `None` (extraction off, logged) when the
+/// analysis pool cannot start.
+pub fn extract_operation(
+    source: Arc<dyn PdfSource>,
+    threads: usize,
+    metrics: Metrics,
+) -> Option<Arc<ExtractOperation>> {
+    let Ok(engine) = ExtractEngine::new(source, threads) else {
+        tracing::warn!("extract disabled: the analysis pool did not start");
+        return None;
+    };
+    tracing::info!(threads = engine.threads(), "extract enabled");
+    Some(Arc::new(ExtractOperation::new(Arc::new(engine), metrics)))
+}
+
+/// The extraction operation over a bound PDFium. `None` (extraction off) without PDFium.
+pub fn build_extract(
+    pdfium: Option<Arc<Pdfium>>,
+    threads: usize,
+    metrics: Metrics,
+) -> Option<Arc<ExtractOperation>> {
+    extract_operation(Arc::new(PdfiumSource::new(pdfium?)), threads, metrics)
 }
 
 /// Builds the state from settings, a store, and an executor.
@@ -196,7 +235,11 @@ pub async fn run_from_env() -> Result<(), String> {
     init_tracing(config.log_format, &config.log_level);
     let metrics = Metrics::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let store = S3Store::new(&config.s3).map_err(|error| error.to_string())?;
-    let executor = ServiceExecutor::new(build_ocr(&config.ocr, metrics.clone()));
+    let pdfium = bind_library(&config.ocr);
+    let executor =
+        ServiceExecutor::new(build_ocr(&config.ocr, pdfium.clone(), metrics.clone())).with_extract(
+            build_extract(pdfium, config.extract_threads, metrics.clone()),
+        );
     let state = build_state(&config, Arc::new(store), Arc::new(executor), metrics);
     let api = TcpListener::bind(config.bind_addr)
         .await

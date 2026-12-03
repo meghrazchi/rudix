@@ -76,6 +76,14 @@ pub struct Metrics {
     pub ocr_page_duration: Histogram,
     /// OCR requests answered from a stored result of the same request (retries).
     pub ocr_reused: IntCounter,
+    /// Extracted PDF pages by outcome: `completed` or the page warning code (R15-05).
+    pub extract_pages: IntCounterVec,
+    /// Tables found by detector (`ruled`, `whitespace`).
+    pub extract_tables: IntCounterVec,
+    /// Extractions that route the document to the Python path, by reason.
+    pub extract_routes: IntCounterVec,
+    /// Extraction requests answered from a stored result of the same request (retries).
+    pub extract_reused: IntCounter,
 }
 
 impl Metrics {
@@ -127,6 +135,31 @@ impl Metrics {
             "rudix_docproc_ocr_reused_total",
             "OCR requests answered from a stored result",
         )?;
+        let extract_pages = IntCounterVec::new(
+            Opts::new(
+                "rudix_docproc_extract_pages_total",
+                "Extracted PDF pages by outcome",
+            ),
+            &["outcome"],
+        )?;
+        let extract_tables = IntCounterVec::new(
+            Opts::new(
+                "rudix_docproc_extract_tables_total",
+                "Tables found by detector",
+            ),
+            &["detector"],
+        )?;
+        let extract_routes = IntCounterVec::new(
+            Opts::new(
+                "rudix_docproc_extract_routes_total",
+                "Extractions routed to the Python path, by reason",
+            ),
+            &["reason"],
+        )?;
+        let extract_reused = IntCounter::new(
+            "rudix_docproc_extract_reused_total",
+            "Extraction requests answered from a stored result",
+        )?;
         registry.register(Box::new(requests.clone()))?;
         registry.register(Box::new(duration.clone()))?;
         registry.register(Box::new(jobs_in_flight.clone()))?;
@@ -136,6 +169,10 @@ impl Metrics {
         registry.register(Box::new(ocr_pages.clone()))?;
         registry.register(Box::new(ocr_page_duration.clone()))?;
         registry.register(Box::new(ocr_reused.clone()))?;
+        registry.register(Box::new(extract_pages.clone()))?;
+        registry.register(Box::new(extract_tables.clone()))?;
+        registry.register(Box::new(extract_routes.clone()))?;
+        registry.register(Box::new(extract_reused.clone()))?;
         build_info.with_label_values(&[version]).set(1);
         Ok(Metrics {
             registry,
@@ -148,6 +185,10 @@ impl Metrics {
             ocr_pages,
             ocr_page_duration,
             ocr_reused,
+            extract_pages,
+            extract_tables,
+            extract_routes,
+            extract_reused,
         })
     }
 
@@ -191,6 +232,16 @@ mod tests {
         metrics.ocr_pages.with_label_values(&["completed"]).inc();
         metrics.ocr_page_duration.observe(0.3);
         metrics.ocr_reused.inc();
+        metrics
+            .extract_pages
+            .with_label_values(&["completed"])
+            .inc();
+        metrics.extract_tables.with_label_values(&["ruled"]).inc();
+        metrics
+            .extract_routes
+            .with_label_values(&["rotated_page"])
+            .inc();
+        metrics.extract_reused.inc();
         let text = metrics.render().unwrap_or_default();
         for needle in [
             "rudix_docproc_requests_total{operation=\"ocr\",outcome=\"ok\"} 1",
@@ -202,6 +253,10 @@ mod tests {
             "rudix_docproc_ocr_pages_total{outcome=\"completed\"} 1",
             "rudix_docproc_ocr_page_duration_seconds_count 1",
             "rudix_docproc_ocr_reused_total 1",
+            "rudix_docproc_extract_pages_total{outcome=\"completed\"} 1",
+            "rudix_docproc_extract_tables_total{detector=\"ruled\"} 1",
+            "rudix_docproc_extract_routes_total{reason=\"rotated_page\"} 1",
+            "rudix_docproc_extract_reused_total 1",
         ] {
             assert!(text.contains(needle), "{needle}");
         }

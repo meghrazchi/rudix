@@ -80,10 +80,12 @@ that never echo request values:
 | `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, or object over `DOCPROC_MAX_FILE_BYTES` |
 | `busy` | 429 | yes | Job queue full; `Retry-After` header |
 | `timeout` | 504 | yes | Body read, queue wait, and run together exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
-| `not_implemented` | 501 | no | Operation not in this build (extract, chunk, normalize-scan), or OCR without PDFium |
+| `not_implemented` | 501 | no | Operation not in this build (chunk, normalize-scan), or OCR and extract without PDFium |
 | `storage_unavailable` | 503 | yes | Object storage unreachable or refusing the credentials |
 | `object_not_found` | 404 | no | The object does not exist |
 | `internal` | 500 | yes | Anything else, including a panic inside a job |
+| `pdf_encrypted` | 422 | no | `/v1/extract`: the PDF needs a password (backend `PDF_ENCRYPTED`) |
+| `pdf_malformed` | 422 | no | `/v1/extract`: PDFium cannot open the PDF (the backend retries it with Python) |
 
 ## OCR (`POST /v1/ocr`, R15-04)
 

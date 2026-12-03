@@ -446,6 +446,7 @@ dependencies = [
  "axum",
  "docproc-core",
  "docproc-ocr",
+ "docproc-pdf",
  "docproc-storage",
  "docproc-telemetry",
  "futures-core",

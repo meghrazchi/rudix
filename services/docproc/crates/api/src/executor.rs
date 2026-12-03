@@ -4,7 +4,8 @@
 //! [`Executor`] a [`JobContext`]. R15-02 ships [`NotImplementedExecutor`], which answers
 //! `501 not_implemented` for every operation, so the backend client (R15-03) can be built and
 //! its fallback tested before any operation exists. [`ServiceExecutor`] runs the operations
-//! this build has (OCR from R15-04) and answers `not_implemented` for the rest.
+//! this build has (OCR from R15-04, PDF extraction from R15-05) and answers
+//! `not_implemented` for the rest.
 
 use std::fmt;
 use std::future::Future;
@@ -16,6 +17,7 @@ use docproc_storage::ScopedStore;
 use serde_json::Value;
 
 use crate::error::ApiError;
+use crate::extract::ExtractOperation;
 use crate::limiter::JobSlot;
 use crate::ocr::OcrOperation;
 
@@ -58,30 +60,47 @@ impl Executor for NotImplementedExecutor {
 }
 
 /// The service's executor: OCR when the engine is available (PDFium bound, Tesseract with at
-/// least one language), `not_implemented` for every other operation (R15-05, R15-06).
+/// least one language), PDF extraction when PDFium is bound, `not_implemented` for every
+/// other operation (R15-06).
 #[derive(Clone, Debug, Default)]
 pub struct ServiceExecutor {
     ocr: Option<Arc<OcrOperation>>,
+    extract: Option<Arc<ExtractOperation>>,
 }
 
 impl ServiceExecutor {
     /// An executor with the given OCR operation (`None`: OCR is off).
     pub fn new(ocr: Option<Arc<OcrOperation>>) -> ServiceExecutor {
-        ServiceExecutor { ocr }
+        ServiceExecutor { ocr, extract: None }
+    }
+
+    /// The same executor with the given extraction operation (`None`: extraction is off).
+    pub fn with_extract(mut self, extract: Option<Arc<ExtractOperation>>) -> ServiceExecutor {
+        self.extract = extract;
+        self
     }
 
     /// Whether `/v1/ocr` runs.
     pub fn ocr_enabled(&self) -> bool {
         self.ocr.is_some()
     }
+
+    /// Whether `/v1/extract` runs.
+    pub fn extract_enabled(&self) -> bool {
+        self.extract.is_some()
+    }
 }
 
 impl Executor for ServiceExecutor {
     fn execute(&self, context: JobContext) -> JobFuture {
-        match (context.operation, &self.ocr) {
-            (Operation::Ocr, Some(ocr)) => {
+        match (context.operation, &self.ocr, &self.extract) {
+            (Operation::Ocr, Some(ocr), _) => {
                 let ocr = ocr.clone();
                 Box::pin(async move { ocr.run(context).await })
+            }
+            (Operation::Extract, _, Some(extract)) => {
+                let extract = extract.clone();
+                Box::pin(async move { extract.run(context).await })
             }
             _ => NotImplementedExecutor.execute(context),
         }
