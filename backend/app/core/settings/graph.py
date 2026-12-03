@@ -77,6 +77,20 @@ class GraphSettings(BaseModel):
             "DEPENDS_ON",
         ]
     )
+    # Document relationship graph (1.4.0, R14-03): metadata relations, no model calls.
+    # Event-driven syncs (collection, taxonomy, trust, version, connector move, citations)
+    # are collapsed to at most one per document per debounce interval (seconds).
+    graph_relations_debounce_seconds: int = Field(default=300, ge=10, le=86_400)
+    # Most documents one event may re-sync; the rest are left to the next sync or backfill.
+    graph_relations_event_max_documents: int = Field(default=200, ge=1, le=5000)
+    # Chunk-hash overlap (shared / larger document) from which two documents are near duplicates.
+    graph_near_duplicate_threshold: float = Field(default=0.8, ge=0.1, le=1.0)
+    # Documents with fewer text chunks than this are never compared for near duplicates.
+    graph_near_duplicate_min_chunks: int = Field(default=3, ge=1, le=1000)
+    # Answers that cite both documents before they count as co-cited.
+    graph_co_citation_min_count: int = Field(default=2, ge=1, le=1000)
+    # Cap on the relations one builder returns for one document (strongest first).
+    graph_relations_max_per_builder: int = Field(default=50, ge=1, le=500)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.
