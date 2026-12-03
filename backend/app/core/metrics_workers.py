@@ -178,6 +178,77 @@ def record_graph_write_batch(kind: str, outcome: str) -> None:
     _inc(GRAPH_WRITE_BATCHES_TOTAL, kind=kind, outcome=outcome)
 
 
+# R14-10: document relation graph. ``type`` is a DocumentRelationType value, ``query`` one of
+# the fixed read names of the relation queries, ``outcome`` a GraphRelationsStatus value.
+GRAPH_RELATION_SYNC_SECONDS = Histogram(
+    "rudix_graph_relation_sync_seconds",
+    "Seconds one document relation sync took (builders, graph diff and writes)",
+    ["outcome"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0),
+    registry=registry,
+)
+GRAPH_RELATIONS_TOTAL = Counter(
+    "rudix_graph_relations_total",
+    "Document relations written to the graph, by relation type and change (created, updated)",
+    ["type", "change"],
+    registry=registry,
+)
+GRAPH_RELATIONS_DELETED_TOTAL = Counter(
+    "rudix_graph_relations_deleted_total",
+    "Document relations deleted from the graph, by relation type",
+    ["type"],
+    registry=registry,
+)
+GRAPH_RELATION_SYNCS_TOTAL = Counter(
+    "rudix_graph_relation_syncs_total",
+    "Document relation syncs by outcome (completed, partial, failed)",
+    ["outcome"],
+    registry=registry,
+)
+GRAPH_QUERY_SECONDS = Histogram(
+    "rudix_graph_query_seconds",
+    "Seconds a document relation graph read took, by query name and outcome (ok, failed)",
+    ["query", "outcome"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1.0, 2.0, 5.0),
+    registry=registry,
+)
+
+
+def _observe(histogram: Histogram, seconds: float, **labels: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        histogram.labels(**labels).observe(max(seconds, 0.0))
+    except Exception as exc:
+        logger.debug("metrics.worker_histogram_failed: %s", exc)
+
+
+def record_graph_relation_sync(outcome: str, seconds: float) -> None:
+    _observe(GRAPH_RELATION_SYNC_SECONDS, seconds, outcome=outcome)
+    _inc(GRAPH_RELATION_SYNCS_TOTAL, outcome=outcome)
+
+
+def record_graph_relations_written(relation_type: str, *, created: int, updated: int) -> None:
+    for change, count in (("created", created), ("updated", updated)):
+        if count > 0 and is_metrics_enabled():
+            try:
+                GRAPH_RELATIONS_TOTAL.labels(type=relation_type, change=change).inc(count)
+            except Exception as exc:
+                logger.debug("metrics.graph_relations_failed: %s", exc)
+
+
+def record_graph_relations_deleted(relation_type: str, count: int) -> None:
+    if count > 0 and is_metrics_enabled():
+        try:
+            GRAPH_RELATIONS_DELETED_TOTAL.labels(type=relation_type).inc(count)
+        except Exception as exc:
+            logger.debug("metrics.graph_relations_failed: %s", exc)
+
+
+def record_graph_query(query: str, outcome: str, seconds: float) -> None:
+    _observe(GRAPH_QUERY_SECONDS, seconds, query=query, outcome=outcome)
+
+
 # anchor: C1
 # R06-03, R06-05 and queue metrics. ``queue`` is a configured queue name (or ``other``),
 # never a routing key with a delay prefix. Both queue metrics are recorded in the worker's

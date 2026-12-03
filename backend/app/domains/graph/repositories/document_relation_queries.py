@@ -22,6 +22,7 @@ the fixed vocabulary only. A failed read is logged with the exception class and 
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from functools import cache
@@ -32,6 +33,7 @@ from neo4j import Query  # type: ignore[import-untyped]
 
 from app.core.config import settings as app_settings
 from app.core.logging import get_logger
+from app.core.metrics_workers import record_graph_query
 from app.domains.graph.repositories._base import _get_driver_and_settings
 from app.domains.graph.schemas.document_relation_reads import (
     DOCUMENT_TO_DOCUMENT_TYPES,
@@ -370,10 +372,14 @@ async def _run(
             out.append([dict(record) for record in await result.data()])
         return out
 
+    started = time.monotonic()
     try:
         async with driver.session(database=settings.neo4j_database) as session:
-            return await asyncio.wait_for(_read(session), timeout=timeout)
+            records = await asyncio.wait_for(_read(session), timeout=timeout)
+        record_graph_query(name, "ok", time.monotonic() - started)
+        return records
     except Exception as exc:
+        record_graph_query(name, "failed", time.monotonic() - started)
         logger.warning(
             "graph.document_relation_queries.failed",
             query=name,

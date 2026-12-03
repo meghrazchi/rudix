@@ -10,6 +10,7 @@ never document text, and logs carry the exception class only.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_workers import record_graph_relation_sync
 from app.domains.graph.schemas.document_relations import RelationSyncStatus
 from app.domains.graph.services.graph_relation_service import GraphRelationService
 from app.domains.graph.services.relation_builders import metadata_relation_service
@@ -109,6 +111,7 @@ async def run_relation_sync(
     if not settings.enterprise_graph_enabled:
         outcome = RelationSyncOutcome(GraphRelationsStatus.skipped)
     else:
+        started = time.monotonic()
         try:
             outcome = await _sync(
                 session_factory,
@@ -126,6 +129,7 @@ async def run_relation_sync(
             outcome = RelationSyncOutcome(
                 GraphRelationsStatus.failed, error_type=type(exc).__name__
             )
+        record_graph_relation_sync(outcome.status.value, time.monotonic() - started)
     await record_relations_status(
         session_factory,
         organization_id=organization_id,

@@ -13,6 +13,7 @@ One owner per file. A task edits only its own file:
 | `slo-burn-rate.yml` | B2 | Multi-window burn-rate alerts on the recorded SLO series |
 | `beat.yml` | B2 | Celery beat heartbeat alert from `rudix_beat_heartbeat_timestamp_seconds` |
 | `database.yml` | C2 | Read replica lag alert from `rudix_db_replica_lag_seconds`, only with a lag sample younger than 300 s (`rudix_db_replica_lag_sample_timestamp_seconds`, D1 0.9.0) |
+| `graph.yml` | R14-10 | Document relation graph: p95 read latency (F291 ceiling), read failure ratio and sync failure ratio |
 
 Every file must pass `backend/tests/test_prometheus_rules.py`:
 

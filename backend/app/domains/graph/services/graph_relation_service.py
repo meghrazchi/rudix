@@ -45,6 +45,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.metrics_workers import record_graph_relations_deleted, record_graph_relations_written
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.graph.repositories.batch_writes import batch_size
 from app.domains.graph.repositories.document_graph_versions import (
@@ -261,6 +262,9 @@ class GraphRelationService:
                     created = sum(1 for _row, new in batch if new)
                     result.created += created
                     result.updated += len(batch) - created
+                    record_graph_relations_written(
+                        relation_type.value, created=created, updated=len(batch) - created
+                    )
         for relation_type, relation_ids in deletes.items():
             for start in range(0, len(relation_ids), size):
                 batch_ids = relation_ids[start : start + size]
@@ -269,6 +273,7 @@ class GraphRelationService:
                 )
                 if self._committed(result, written):
                     result.deleted += len(batch_ids)
+                    record_graph_relations_deleted(relation_type.value, len(batch_ids))
         return touched
 
     @staticmethod

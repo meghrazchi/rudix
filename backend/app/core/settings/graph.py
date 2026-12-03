@@ -160,6 +160,8 @@ class GraphSettings(BaseModel):
     # pause before the next batch, so one organization cannot flood the graph queue.
     graph_backfill_batch_size: int = Field(default=100, ge=1, le=1000)
     graph_backfill_delay_seconds: int = Field(default=10, ge=1, le=3600)
+    # R14-10: how long the progress of the latest backfill job is kept for the status page.
+    graph_backfill_progress_ttl_seconds: int = Field(default=604_800, ge=60, le=2_592_000)
     # Related-document expansion of the chat context (R14-09; on per RAG profile with
     # ``graph_document_expansion``): distinct top documents used as seeds, relations read
     # per seed, and chunks taken from one related document.

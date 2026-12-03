@@ -16,10 +16,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
+from app.application.graph.relation_backfill_progress import (
+    record_backfill_batch,
+    record_backfill_started,
+)
 from app.application.graph.relation_events import request_relation_sync
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -56,6 +60,15 @@ async def start_backfill(session: AsyncSession, organization_id: UUID) -> UUID:
         kwargs=_kwargs(organization_id, job_id, None),
         dedupe_key=f"graph_backfill:{job_id}:start",
     )
+    total = await session.scalar(
+        select(func.count())
+        .select_from(Document)
+        .where(
+            Document.organization_id == organization_id,
+            Document.status == DocumentStatus.indexed.value,
+        )
+    )
+    await record_backfill_started(organization_id, job_id, documents_total=int(total or 0))
     return job_id
 
 
@@ -90,6 +103,9 @@ async def run_backfill_batch(
             available_at=datetime.now(UTC)
             + timedelta(seconds=settings.graph_backfill_delay_seconds),
         )
+    await record_backfill_batch(
+        organization_id, job_id, documents=len(ids), finished=next_cursor is None
+    )
     logger.info(
         "graph.relation_backfill.batch",
         organization_id=str(organization_id),

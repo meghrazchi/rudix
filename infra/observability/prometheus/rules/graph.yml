@@ -1,0 +1,44 @@
+# Document relation graph alerts (1.4.0, R14-10). Series come from the relation sync and the
+# relation reads (backend/app/core/metrics_workers.py). The latency ceiling is the F291
+# default GRAPH_ALERT_QUERY_LATENCY_MS_MAX (2000 ms); change both together.
+# Runbook: docs/21_ENTERPRISE_GRAPH_EXTRACTION.md "Observability of the relation graph".
+groups:
+  - name: rudix-graph-relations
+    rules:
+      - alert: RudixGraphRelationQueryLatencyHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(rudix_graph_query_seconds_bucket{outcome="ok"}[10m]))) > 2
+        for: 10m
+        labels:
+          severity: warning
+          service: graph
+        annotations:
+          summary: "Document relation graph reads have a p95 above 2 s"
+          description: "p95 of relation reads is {{ $value | humanizeDuration }} (F291 ceiling GRAPH_ALERT_QUERY_LATENCY_MS_MAX). Check Neo4j load, hub documents with many relations, and the relation cache hit rate (rudix_cache_hits_total{namespace=\"graph_related_documents\"})."
+          runbook: "docs/21_ENTERPRISE_GRAPH_EXTRACTION.md#observability-of-the-relation-graph"
+
+      - alert: RudixGraphRelationQueriesFailing
+        expr: >-
+          sum(rate(rudix_graph_query_seconds_count{outcome="failed"}[10m]))
+          / sum(rate(rudix_graph_query_seconds_count[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: graph
+        annotations:
+          summary: "More than 10 percent of document relation graph reads fail"
+          description: "Relation reads fail or time out (NEO4J_QUERY_TIMEOUT_SECONDS). Callers fall back to no related documents."
+          runbook: "docs/21_ENTERPRISE_GRAPH_EXTRACTION.md#observability-of-the-relation-graph"
+
+      - alert: RudixGraphRelationSyncFailures
+        expr: >-
+          sum(rate(rudix_graph_relation_syncs_total{outcome=~"failed|partial"}[15m]))
+          / sum(rate(rudix_graph_relation_syncs_total[15m])) > 0.2
+        for: 15m
+        labels:
+          severity: warning
+          service: graph
+        annotations:
+          summary: "More than 20 percent of document relation syncs fail or stay partial"
+          description: "Syncs end failed or partial; the repair task re-queues them. Check Neo4j availability and the failed-job dashboard."
+          runbook: "docs/21_ENTERPRISE_GRAPH_EXTRACTION.md#observability-of-the-relation-graph"

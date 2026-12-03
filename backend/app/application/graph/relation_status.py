@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_backfill_progress import read_backfill_progress
 from app.domains.graph.repositories.document_relation_queries import (
     DocumentRelationQueries,
     GraphReadFailed,
@@ -60,4 +61,5 @@ async def relation_status(session: AsyncSession, organization_id: UUID) -> Relat
         last_relation_change_at=counts.last_changed_at,
         documents=documents,
         failures=documents.failed + documents.partial,
+        backfill=await read_backfill_progress(organization_id),
     )
