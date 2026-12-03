@@ -3000,8 +3000,12 @@ grounded generation and verification over the chunks the run retrieved: `answer`
 `citations` (validated against those chunks), and `confidence` are recomputed, and an answer
 without a valid chunk citation is returned as not-found (`not_found: true`, no citations).
 An AI response policy that blocks the answer returns its refusal message as a not-found
-answer. A run can also fail with `final_answer_failed` (empty `details`) when the final
-generation fails. Grounded tool outputs (also through MCP) add
+answer. When the final generation alone would break the run's token or cost cap, the run
+is a budget stop: it keeps its last grounded tool answer, or completes as not-found with
+`outcome.budget_reached` set (it does not fail with `budget_exceeded`). A run can also fail
+with `final_answer_failed` (empty `details`) when the final generation fails, or with
+`budget_exceeded` and `details.budget` `runtime` when the final answer outlives the runtime
+budget left (it always gets at least `AGENT_TOOL_TIMEOUT_MS`). Grounded tool outputs (also through MCP) add
 `debug.citation_fallback_used`.
 
 Tool set (1.3.0, R13-02): a `tool_loop` run offers 3 to 6 tools chosen before the run; its

@@ -543,6 +543,9 @@ the answer; the final answer is built as described below (R13-04). When a budget
 that has a grounded output, the run completes with its last grounded answer (verified, never
 generated again) and `outcome.budget_reached` names the budget (`steps`, `tool_calls`,
 `runtime`, `tokens`, `cost`); otherwise it fails with `budget_exceeded` and `details.budget`.
+The final generation's own token and cost check (below) is the one exception: the loop has
+already finished, so without a usable grounded answer the run completes as a not-found
+answer with reason `budget_reached` rather than failing.
 A provider error fails the run with `provider_error` and only the error type.
 
 Grounding and final answer (R13-04). The answer goes through the same grounded generation and
@@ -571,6 +574,11 @@ verification as chat, fed only with the chunks the run retrieved:
   (`outcome.budget_reached` is `tokens` or `cost`): the last grounded tool answer is verified,
   or the answer is not found with reason `budget_reached`. The verifier call on a kept tool
   answer is not estimated in advance.
+- The final answer (`tool_loop_finish.py`) runs under the runtime budget left, and at least
+  `AGENT_TOOL_TIMEOUT_MS` (so a run stopped by its runtime budget can still verify its last
+  grounded answer). A final answer that outlives that bound fails the run with
+  `budget_exceeded` and `details.budget` `runtime`; a provider's own timeout inside it is
+  `final_answer_failed`.
 - The shared path (`app/domains/chat/services/grounded_generation.py`, rules in
   `grounded_rules.py`, also used by the chat Generate and Verify stages): the answer prompt
   layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
@@ -596,6 +604,8 @@ verification as chat, fed only with the chunks the run retrieved:
 - The grounded tools themselves (also in `plan` runs and through MCP) now generate through
   the same path, so prompt layout, caching, and repair apply to them too; verification and
   the policy post-check run on the `tool_loop` final answer only.
+  With `rerank` off they pass `rerank_score: null` for prompt chunks and citations, matching
+  their confidence signals (before 1.3.0 they passed the retrieval candidate's score).
 
 Budgets. `tool_loop` runs get default caps `AGENT_RUN_MAX_TOTAL_TOKENS` (200000) and
 `AGENT_RUN_MAX_COST_USD` (1.00); a request may set lower ones. `plan` runs keep no token or

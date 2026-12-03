@@ -124,6 +124,8 @@ async def test_valid_citation_uses_the_layout_and_the_repair_profile(
     )
     assert result["not_found"] is False
     assert result["citations"][0]["chunk_id"] == str(CHUNK)
+    # Rerank off: no rerank score in citations, as in the confidence signals.
+    assert result["citations"][0]["rerank_score"] is None
     assert result["debug"]["citation_fallback_used"] is False
     call = llm.calls[0]
     assert call["resolved_profile"] is agentic_profile
