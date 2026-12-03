@@ -446,6 +446,11 @@ Connector operations must also enforce:
   graph queries must remain organization-scoped and permission-checked
 - GraphRAG answers must still be grounded in retrieved document/chunk evidence;
   graph-only facts without a supporting source reference must not be cited
+- Neo4j Community has no node-key constraints (D9): graph writes MERGE on
+  `(organization_id, key)`, and `scripts/check_graph_consistency.py` (or
+  `GET /admin/graph/health?include_consistency=true`, caller's organization
+  only) must report zero duplicate keys and zero `cross_organization_edges`;
+  the report holds counts only, never ids, names, or document text
 
 Collaboration bot operations must also enforce:
 

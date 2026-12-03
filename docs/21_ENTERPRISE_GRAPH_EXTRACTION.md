@@ -150,8 +150,11 @@ Graph extraction runs as a stage inside the Celery document processing task, aft
    c. collect an Entity row, an EntityAlias row (source mention) and, when the
       chunk is known, an Evidence row (Chunk → Entity) with provenance fields
    then write them with UNWIND batches (0.6.0, R06-10): all Entity rows, then the
-   aliases (they MATCH their entity), then the evidence links; one write
-   transaction per GRAPH_WRITE_BATCH_SIZE rows of each kind
+   evidence links (they MERGE the Chunk node), then the aliases (they MATCH their
+   entity and the chunk, and write MENTIONS); one write transaction per
+   GRAPH_WRITE_BATCH_SIZE rows of each kind. Before 1.4.0 (R14-01) aliases were
+   written before the evidence, so a document's first run dropped its MENTIONS
+   edges; re-extracting a document (graph reindex) writes them
 
 ── Relation extraction (if FEATURE_ENABLE_RELATION_EXTRACTION) ──
 8. batch chunks again with entity context → LLM
@@ -208,6 +211,18 @@ the run's writes land. Within one document, an entity can therefore no longer
 auto-merge into a fuzzy variant first seen in the same document (exact duplicates still
 merge through their deterministic ids; matches against earlier documents are
 unchanged). Resolution is off by default.
+
+### Provenance on graph rows (1.4.0, R14-01)
+
+Entity, alias, evidence and relation rows written by ingestion carry:
+
+| Property | Value |
+|---|---|
+| `workspace_id` | The organization id (a Rudix workspace is an organization). |
+| `source_connector` | The connector provider key (for example `jira`, `google_drive`) for documents ingested by a connector; unset for uploads. Read once per run from `external_items` → `connector_connections` → `connector_providers`, filtered by the document's organization; a failed read leaves it unset and logs `graph.provenance.connector_lookup_failed` (ids and error class only). |
+| `document_version_id` | The document's `current_version_id` (evidence links). |
+
+Alias ids do not include the connector, so ids written before 1.4.0 stay the same.
 
 ---
 
@@ -322,6 +337,9 @@ of the same document writes the same deterministic ids, so it creates no duplica
 | `Document` | `(organization_id, document_id)` |
 | `Chunk` | `(organization_id, chunk_id)` |
 | `EntityResolutionDecision` | `(organization_id, decision_id)` |
+| `Collection` | `(organization_id, collection_id)` (1.4.0) |
+| `Folder` | `(organization_id, folder_id)` (1.4.0) |
+| `Topic` | `(organization_id, topic_id)` (1.4.0) |
 | `ExtractionRun` | `run_id` |
 
 Additional semantic labels (`Person`, `Vendor`, `Customer`, `Product`, `Project`, `Policy`, `Contract`, `Control`, `Risk`, `Ticket`, `System`, `Process`, `Obligation`) co-exist on entity nodes but are not used for key constraints.
@@ -342,7 +360,52 @@ To re-run migrations manually:
 POST /admin/graph/migrate
 ```
 
-> **Community Edition note**: `NODE KEY` constraints (migration 0001) require Neo4j Enterprise Edition. On Community Edition the migration will fail and constraints won't be applied. Graph writes continue to work — entities are still created via MERGE — but uniqueness is not enforced at the DB level. Use `neo4j:5-enterprise` for production.
+| Version | Adds |
+|---|---|
+| `0001` | Node keys for `Document`, `Chunk`, `Entity`; property indexes |
+| `0002` | Chunk provenance indexes, `ExtractionRun.run_id` |
+| `0003` | `relation_id` and `status` indexes per entity relationship type |
+| `0004` | `EntityAlias` and `EntityResolutionDecision` keys, name indexes |
+| `0005` | Document relationship graph (1.4.0, R14-01): composite key indexes for `Collection`, `Folder`, `Topic`; `Chunk(organization_id, source_document_id)`; a `relation_id` index per document relationship type (`HAS_CHUNK`, `VERSION_OF`, `SUPERSEDES`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `IN_COLLECTION`, `IN_FOLDER`, `CHILD_OF`, `HAS_TOPIC`, `REFERENCES`, `SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`); full-text indexes `entity_name_ft` on `Entity`/`EntityAlias` (`canonical_name`, `normalized_name`) and `document_title_ft` on `Document(title)` |
+
+`0005` uses plain range and full-text indexes only, so it applies unchanged on Community
+Edition. The document relationship types are a separate vocabulary
+(`DOCUMENT_RELATIONSHIP_TYPES`): the admin relation API and GraphRAG traversal keep the
+entity-to-entity types. Migrations only add indexes; there is no down migration. To undo
+`0005`, drop its indexes by name (`SHOW INDEXES`) and delete the
+`__GraphMigration {version: "0005"}` node; no data is changed.
+
+> **Community Edition note**: `NODE KEY` constraints (migrations 0001 and 0004) require Neo4j Enterprise Edition. On Community Edition the runner creates the same composite index instead (`graph.migration.node_key_fallback`). Uniqueness is then enforced by `MERGE` on the key in every write, not by the database (decision D9 keeps Community). The consistency check below reports any duplicate key that slips through.
+
+### Consistency check (1.4.0, R14-01)
+
+`app/domains/graph/repositories/consistency_repository.py` counts, per organization or for
+all of them:
+
+- `duplicate_keys`: per keyed label (`Document`, `Chunk`, `Entity`, `EntityAlias`,
+  `EntityResolutionDecision`, `Collection`, `Folder`, `Topic`), the keys
+  `(organization_id, key)` held by more than one node;
+- `orphans`: `chunks_without_document` (a `Chunk` whose `source_document_id` has no
+  `Document` node), `aliases_without_entity` (no `HAS_ALIAS` from an `Entity`),
+  `chunks_without_edges` (no relationship at all);
+- `cross_organization_edges`: relationships whose endpoints, or the relationship's own
+  `organization_id`, disagree.
+
+The report holds counts only (no ids, names or text) and `consistent` is true when every
+count is zero. Each query runs under `NEO4J_QUERY_TIMEOUT_SECONDS`; a failure returns
+`checked: false` with `detail: consistency_query_failed`.
+
+```bash
+cd backend
+.venv/bin/python scripts/check_graph_consistency.py                     # every organization
+.venv/bin/python scripts/check_graph_consistency.py --organization-id <uuid>
+```
+
+The script prints the report as JSON and exits 0 when consistent (or when the enterprise
+graph is disabled), 1 when it finds a problem, 2 when the check could not run.
+`GET /admin/graph/health?include_consistency=true` runs it for the caller's organization
+only. The check scans whole labels and all relationships of the organization: run it off
+peak on large graphs.
 
 ---
 
@@ -395,7 +458,7 @@ All endpoints return `503 enterprise_graph_unavailable` when the graph layer is 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/admin/graph/health` | Neo4j connection status and version. |
+| `GET` | `/admin/graph/health` | Neo4j connection status and version. `include_consistency=true` (default false) adds the consistency report for the caller's organization (1.4.0). |
 | `GET` | `/admin/graph/migrate` | List applied schema migrations. |
 | `POST` | `/admin/graph/migrate` | Apply pending migrations. |
 
@@ -465,7 +528,7 @@ curl -X POST http://localhost:8000/api/v1/documents/<doc-id>/graph/reindex \
 
 ### Neo4j Edition
 
-The default image (`neo4j:5-community`) works for development but does not support `NODE KEY` constraints. Use `neo4j:5-enterprise` for production to get full constraint enforcement and clustering support. Set `NEO4J_ACCEPT_LICENSE_AGREEMENT=yes` and uncomment the relevant line in `docker-compose.yml`.
+The default image (`neo4j:5-community`) does not support `NODE KEY` constraints. Rudix stays on Community (decision D9, 1.4.0): every write MERGEs on the node key, and the consistency check (section 8) reports duplicate keys and orphans. `neo4j:5-enterprise` remains an option for database-level constraint enforcement and clustering: set `NEO4J_ACCEPT_LICENSE_AGREEMENT=yes` and uncomment the relevant line in `docker-compose.yml`.
 
 ### Worker initialisation
 

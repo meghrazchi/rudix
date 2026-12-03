@@ -97,6 +97,29 @@ R14-08 → R14-09 → R14-10 → R14-11.
   in the graph health endpoint.
 - Tests: migration is repeatable; consistency check on a seeded graph.
 
+Implementation notes (R14-01, done):
+
+- Document relationship types live in `DOCUMENT_RELATIONSHIP_TYPES`, not in
+  `RELATIONSHIP_TYPES`: the latter is the entity-to-entity vocabulary the admin relation API
+  validates and GraphRAG traverses, and widening it would let admins create `HAS_CHUNK`
+  between entities. `Collection`, `Folder`, `Topic` were added to `NODE_LABELS`; `NODE_KEYS`
+  maps each keyed label to its key property.
+- `Document(organization_id, document_id)` and `Chunk(organization_id, chunk_id)` are not
+  repeated in `0005`: `0001` already provides them (node key, or the composite index the
+  runner creates on Community). New labels get plain composite indexes, so `0005` needs no
+  fallback.
+- `workspace_id` is the organization id (a Rudix workspace is an organization; documents
+  have no separate workspace column). `source_connector` is the connector provider key for
+  connector documents (read org-scoped, best effort) and unset for uploads. Alias ids do not
+  include it, so ids written before 1.4.0 are unchanged.
+- The consistency check also counts `cross_organization_edges`. In the health endpoint it is
+  opt-in (`include_consistency=true`, default off, keeping the current response cost) and
+  always scoped to the caller's organization.
+- Data safety: `0005` only adds indexes; undo by dropping them by name and deleting the
+  `__GraphMigration {version: "0005"}` node. No Postgres change, so no Alembic migration.
+  Documents extracted before the order fix keep their missing `MENTIONS` edges until they
+  are re-extracted (graph reindex, or the R14-10 backfill).
+
 ### R14-02 — Relation model and service
 
 - `backend/app/domains/graph/schemas/document_relations.py`: `DocumentRelation`

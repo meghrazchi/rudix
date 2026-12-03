@@ -804,6 +804,17 @@ Neo4j is not reachable.
 Both endpoints require an authenticated principal, enforce organization scope,
 and only return graph records derived from evidence-backed sources.
 
+### Graph health and consistency
+
+- `GET /admin/graph/health` returns the enabled state, connection status, and
+  safe configuration metadata (never credentials or URIs with auth).
+- `include_consistency=true` (default `false`, 1.4.0) adds `consistency`: counts
+  of duplicate node keys per label, orphans (`chunks_without_document`,
+  `aliases_without_entity`, `chunks_without_edges`), and
+  `cross_organization_edges`, with `checked`, `consistent`, and a safe `detail`.
+  It always runs for the caller's organization only and is skipped (`null`) when
+  the graph is not connected. Counts only; no ids, names, or text.
+
 ### Relation provenance
 
 - `POST /admin/graph/evidence` creates evidence links for entity provenance.
