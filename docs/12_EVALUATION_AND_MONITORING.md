@@ -694,6 +694,42 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `auth.reauth.succeeded` / `.failed`. Repeated `verification_failed` with `network` points at
   the provider or the egress path; `invalid_key` means the owner must set a new key. No key,
   key fragment, or provider message is logged.
+- Model-call tracing and cost (1.1.0, R11-10): every chat and embedding call goes through
+  `trace_llm_call` once (chat in `ResilientChatProvider`, including every streaming path; a
+  stream closed before it finished is traced with error code `cancelled_error`; embeddings in the OpenAI, local, and Gemini
+  adapters). A call refused by an open breaker makes no model call and is not traced. Each
+  trace carries the organization, hashed user, provider, model, task type (the chat answer's
+  profile task, `query_rewrite`, `rerank`, `answer_verification`, `conflict_detection`,
+  `answer_refinement`, `query_embedding`, `document_embedding`, `graph_extraction`,
+  `evaluation_judge`, `diagnostics`, `agent_tool`, else the operation `chat` or `embedding`),
+  `credential_source` (`organization` or
+  `platform`), input, output, and cached input tokens, cost, latency, outcome, and an error code
+  (the exception class, never its message). Traces hold metadata only, never a prompt,
+  completion, or document text. New counter
+  `rudix_llm_calls_total{provider,task_type,credential_source,outcome}` (`outcome` is
+  `success` or `error`; no organization label);
+  the 0.5.0 `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
+  stops the per-call platform Langfuse generations (the counter and usage rows stay).
+- Cost (R11-10): `MODEL_PRICE_CATALOG` (JSON, USD per million tokens,
+  `{"anthropic": {"*": {"input": 3, "output": 15, "cached_input": 0.3}}}`) prices each call by
+  provider and model (`*` for any model of the provider); a profile's `cost_metadata`
+  (`input_cost_per_million_tokens_usd`, `output_...`, `cached_input_...`) wins, and a provider
+  or model missing from the catalogue falls back to the `OPENAI_*_COST_PER_MILLION_TOKENS_USD`
+  rates, so an empty catalogue keeps the pre-1.1.0 costs. Cached input tokens are billed at
+  `cached_input`, else at `input`. Usage rows record `credential_source` (`mixed` when one row
+  covers calls on both kinds of key; NULL before 1.1.0 or without a model call) and
+  `cached_input_tokens`; the usage dashboard and provider observability break usage down by
+  provider and credential source.
+- Organization Langfuse projects (R11-10): with `LANGFUSE_ORG_PROJECTS_ENABLED=true`, an owner
+  can send the organization's traces to its own Langfuse project as well
+  (`/model-credentials/observability`). Clients are pooled per organization
+  (`LANGFUSE_ORG_CLIENT_POOL_SIZE`, least recently used dropped and flushed) and the settings
+  are reloaded after `LANGFUSE_ORG_SETTINGS_CACHE_SECONDS`; a change takes effect at once in
+  the process that made it and within that time elsewhere. Logs: `model_observability.stored`
+  and `.removed` (organization, version), `langfuse_org.load_failed`,
+  `langfuse_org.decrypt_failed`, `langfuse_org.host_not_allowed` (a stored host that left
+  `LANGFUSE_ORG_ALLOWED_HOSTS`; no traces are sent to it), `langfuse_org.client_failed` (error
+  type only). No key is logged.
 - Logs: `llm.breaker.transition` (provider, model, states), `llm.org_semaphore.rejected`,
   `llm.org_semaphore.unavailable`, `chat.ws.resume` (outcome, replayed count),
   `chat.ws.dropped_run` (outcome), and `chat.resume.buffer_failed` (error type). No question,

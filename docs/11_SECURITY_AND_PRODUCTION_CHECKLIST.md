@@ -240,6 +240,19 @@ WebSocket chat (`/chat/ws`):
   step-up token issued more than ten minutes ago even when `AUTH_STEP_UP_TTL_SECONDS` is 900, and
   the re-authentication or step-up token is committed as used before the change runs, so a
   refused change cannot be retried with it.
+- Organization Langfuse projects (1.1.0, R11-10): off unless
+  `LANGFUSE_ORG_PROJECTS_ENABLED=true`; owner only, with the same re-authentication and rate
+  limit as the model keys. Both Langfuse keys are encrypted with
+  `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and never returned (`public_key_last4` only), logged, or
+  audited. The host must be `https`, on `LANGFUSE_ORG_ALLOWED_HOSTS` (exact host names), and
+  resolve to public addresses when stored; at load time the list is checked again, so removing
+  a host stops traces to it. The platform `LANGFUSE_REDACTION_MODE`, `LANGFUSE_SAMPLE_RATE`, and
+  `LANGFUSE_CAPTURE_INPUT_OUTPUT` are a floor: an organization can redact more, never less.
+  Per-call traces carry metadata only (hashed user, no prompt or document text) and error
+  class names, never provider messages.
+- [ ] Organization Langfuse hosts (R11-10): leave `LANGFUSE_ORG_ALLOWED_HOSTS` empty unless
+  organizations bring their own Langfuse; list only hosts trusted with trace metadata. Chat
+  traces sent there follow the effective redaction above.
 - Own keys only (R11-09): only the owner changes it (`PATCH /model-credentials/policy`); an
   admin's reset of the model provider settings (F152 `DELETE`) keeps it.
 - Model credential permissions (1.1.0, R11-03): `model_credentials:view` and

@@ -3549,6 +3549,42 @@ OpenAPI example contains it (`last4` is the display hint). Errors carry
   call), `.policy_changed`; metadata holds the provider, version, fingerprint prefix, and
   reason codes. Every owner gets a security email when a key is set, rotated, or removed.
 
+### /model-credentials/observability: organization Langfuse project
+
+An organization's own Langfuse project for its model-call traces (1.1.0, R11-10). Owner only
+(same permissions and `403` cases as `/model-credentials`). Every route returns `404`
+(`not_found`) unless `LANGFUSE_ORG_PROJECTS_ENABLED=true`. Both keys are write-only:
+responses carry `public_key_last4` only, and no response, error, audit row, or log line holds
+either key. Errors carry `{"code", "message"}` under `detail`.
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/model-credentials/observability` | `{"enabled": true, "configured": false}` when no project is set; otherwise also `host`, `public_key_last4`, `redaction_mode`, `sample_rate`, `capture_input_output`, `version`, `updated_at`, and `effective` (`redaction_mode`, `sample_rate`, `capture_input_output` after the platform floor) |
+| `PUT` | `/model-credentials/observability` | Set or replace. Body `{"host": "https://langfuse.example.com", "public_key": "...", "secret_key": "...", "redaction_mode": "inputs", "sample_rate": 1.0, "capture_input_output": true}`; returns the `GET` shape |
+| `DELETE` | `/model-credentials/observability` | Remove (`204`); `404` when none is set. The process's client for the organization is dropped |
+
+- `host`: `https`, a host on `LANGFUSE_ORG_ALLOWED_HOSTS`, no user info, and every resolved
+  address public (egress guard target `langfuse`); otherwise `422` `host_not_allowed`.
+  The keys are single tokens of 8-256 characters; `redaction_mode` is `none`, `inputs`, or
+  `all`; `sample_rate` 0-1; unknown fields `422`.
+- The platform settings are a floor: the effective redaction is the stricter of the
+  organization's and `LANGFUSE_REDACTION_MODE`, the sample rate the lower of the two, and
+  input/output capture only when both allow it. An organization can redact more, never less.
+- Other errors: `503` `encryption_unavailable` (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty).
+- `PUT` shares `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` with the key routes; `PUT` and `DELETE`
+  need the same re-authentication as `/model-credentials` (`X-Rudix-Step-Up` or
+  `X-Rudix-Reauth`).
+- Audit actions: `model_observability.set` and `model_observability.removed` (host, version,
+  redaction mode, and sample rate; never a key).
+
+Usage breakdowns (R11-10): `GET /admin/usage/dashboard` adds `provider_breakdown` and
+`credential_source_breakdown`, lists of `{"key", "event_count", "input_tokens",
+"output_tokens", "cached_input_tokens", "estimated_cost_usd"}` (`key` is the provider, or
+`organization`, `platform`, `mixed`; `unknown` when the row did not record it, for example rows
+written before 1.1.0). `GET /admin/provider-observability` adds `credential_source_breakdown`
+(`{"organization": 12, "platform": 3}`, event counts) to each provider card and to the snapshot.
+Both fields are additive.
+
 ### POST /auth/reauthenticate
 
 Password re-authentication (1.1.0, R11-09) for routes guarded by a fresh re-authentication

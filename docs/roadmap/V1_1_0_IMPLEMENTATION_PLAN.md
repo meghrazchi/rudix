@@ -279,6 +279,19 @@ route behind R11-03:
 - Tests: every call site emits one trace with `credential_source`; per-org client routing;
   redaction floor; cost from the catalogue.
 
+- As built: `trace_llm_call` and its trace record live in `backend/app/core/llm_call_tracing.py`
+  (re-exported from `langfuse_tracer.py`); chat calls are traced in `ResilientChatProvider`
+  and embeddings by `@traced_embedding` on the OpenAI, local, and Gemini adapters, with the task
+  type and user carried by a context variable (`llm_task`) set at each call site. A call refused
+  by an open breaker makes no model call and is not traced. The metric is the new
+  `rudix_llm_calls_total` because `rudix_llm_requests_total` already exists with other labels
+  (renaming them would break dashboards and alerts). The catalogue is `MODEL_PRICE_CATALOG`
+  and the OpenAI env rates stay as the fallback rather than being removed (backward
+  compatibility). The organization Langfuse API is gated by `LANGFUSE_ORG_PROJECTS_ENABLED`, not
+  by the organization-key flag, so it can be rolled out on its own. `credential_source` can also
+  be `mixed` (one usage row covering calls on both kinds of key). The breakdown fields are in
+  the API only; the frontend renders them in R11-11.
+
 ### R11-11 — Frontend
 
 - Page `frontend/src/app/(app)/admin/model-keys/page.tsx`, component
