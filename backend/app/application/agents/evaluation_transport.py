@@ -13,7 +13,10 @@ differences from a workspace run:
   events are the evaluation's evidence); the evaluation result stores its run ID.
 
 Authorization is not relaxed: the principal's roles, document access, organization tool
-policy, and organization scoping apply exactly as on ``POST /agent/runs``.
+policy, and organization scoping apply exactly as on ``POST /agent/runs``. The evaluation
+worker refuses agent-task runs while ``FEATURE_ENABLE_AGENTS`` is off. Unlike
+``POST /agent/runs``, these runs do not check or consume the organization's ``agent_runs``
+quota: the evaluation rate limit and quota bound them.
 """
 
 from __future__ import annotations
