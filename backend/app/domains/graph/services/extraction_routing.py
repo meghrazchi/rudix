@@ -115,14 +115,18 @@ async def _utility_profile(
 
 
 async def resolve_extraction_route(
-    organization_id: UUID, *, session_factory: Callable[[], Any]
+    organization_id: UUID, *, session_factory: Callable[[], Any], model_profile: str | None = None
 ) -> ExtractionRoute:
-    """The organization-bound provider (and model) the document's extraction runs on."""
+    """The organization-bound provider (and model) the document's extraction runs on.
+
+    ``model_profile`` overrides ``GRAPH_EXTRACTION_MODEL_PROFILE`` (the references pass asks
+    for ``utility``).
+    """
     from app.domains.ai.providers.context import ProviderContext
     from app.domains.ai.providers.factory import default_provider_factory
 
     profile = None
-    if settings.graph_extraction_model_profile == UTILITY_PROFILE:
+    if (model_profile or settings.graph_extraction_model_profile) == UTILITY_PROFILE:
         profile = await _utility_profile(session_factory, organization_id)
     aux = resolve_aux_route(profile)
     task_type = UTILITY_PROFILE if profile is not None else GRAPH_EXTRACTION_TASK

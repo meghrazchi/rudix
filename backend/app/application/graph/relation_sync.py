@@ -86,6 +86,8 @@ async def _sync(
     async with session_factory() as session:
         session_: AsyncSession = session
         result = await service.sync_document(session_, organization_id, document_id)
+        # Builders may store what they found (R14-05 references); the graph write is done.
+        await session_.commit()
     counts = {
         "created": result.created,
         "updated": result.updated,

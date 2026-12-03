@@ -1,4 +1,4 @@
-"""Relation builders that read Postgres only (R14-03, no model calls).
+"""Relation builders that read Postgres only (R14-03, R14-05; no model call by default).
 
 Each builder implements ``RelationBuilder`` (see ``graph_relation_service``): it owns the
 relation types it names and returns every relation of those types that touches the
@@ -13,6 +13,7 @@ from app.domains.graph.services.relation_builders.collections import Collections
 from app.domains.graph.services.relation_builders.duplicates import DuplicatesBuilder
 from app.domains.graph.services.relation_builders.folders import FoldersBuilder
 from app.domains.graph.services.relation_builders.near_duplicates import NearDuplicatesBuilder
+from app.domains.graph.services.relation_builders.references import ReferencesBuilder
 from app.domains.graph.services.relation_builders.topics import TopicsBuilder
 from app.domains.graph.services.relation_builders.versions import VersionsBuilder
 
@@ -27,6 +28,7 @@ def metadata_relation_builders() -> tuple[RelationBuilder, ...]:
         TopicsBuilder(),
         NearDuplicatesBuilder(),
         CoCitationsBuilder(),
+        ReferencesBuilder(),
     )
 
 
@@ -41,6 +43,7 @@ __all__ = [
     "DuplicatesBuilder",
     "FoldersBuilder",
     "NearDuplicatesBuilder",
+    "ReferencesBuilder",
     "TopicsBuilder",
     "VersionsBuilder",
     "metadata_relation_builders",

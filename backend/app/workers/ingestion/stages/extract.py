@@ -40,6 +40,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelineTransientError,
 )
 from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
+from app.workers.ingestion.reference_links import store_reference_links
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.ocr import run_ocr_step
 from app.workers.ingestion.storage import download_to_tempfile
@@ -226,6 +227,7 @@ async def run(ctx: StageContext) -> StageOutcome:
         if ocr_possible:
             ocr_result = await _detect_and_ocr(ctx, document, path, sink.stats)
         await sink.write_deferred(ocr_result)
+        await store_reference_links(ctx, document, path)
 
     metrics: dict[str, Any] = {
         "page_count": sink.page_count,

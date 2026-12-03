@@ -97,7 +97,7 @@ def _keys(rows: Any) -> set[tuple[str, str, str]]:
 def test_factory_wires_every_builder_with_distinct_types() -> None:
     builders = metadata_relation_builders()
     owned = [t for b in builders for t in b.relation_types]
-    assert len(owned) == len(set(owned)) == 9
+    assert len(owned) == len(set(owned)) == 10
     assert metadata_relation_service().relation_types == tuple(
         t for t in DocumentRelationType if t in owned
     )
