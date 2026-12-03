@@ -46,6 +46,7 @@ GRAPH_ENTITY_SPLIT = "admin.graph.entity.split"
 GRAPH_RELATION_CREATED = "admin.graph.relation.created"
 GRAPH_RELATION_DELETED = "admin.graph.relation.deleted"
 GRAPH_RELATION_STATUS_CHANGED = "admin.graph.relation.status_changed"
+GRAPH_REFERENCE_DECIDED = "admin.graph.reference.decided"
 
 # Graph retrieval and access (F290)
 GRAPH_RETRIEVAL_USED = "graph.retrieval.used"

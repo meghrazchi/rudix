@@ -378,6 +378,72 @@ Outcome: `documents.graph_relations_status` (`completed`, `partial`, `failed`, `
 it) and stage metrics with counts only. Logs carry ids, counts and the exception class,
 never text.
 
+### References from text (1.4.0, R14-05)
+
+The `references` builder (`REFERENCES`, Document to Document, source `text`) finds what a
+document says about other documents and writes it to `document_references` (migration
+`20261204_0002`). No model call by default; it runs inside the same syncs as the metadata
+builders (ingestion stage `graph_relations`, debounced `documents.graph_relations_sync`), and
+a version change re-derives it.
+
+What is read:
+
+- **Hyperlinks** of PDF (link annotations) and DOCX (external hyperlinks) files, taken at
+  extraction by `store_reference_links` into `documents.reference_links` (best effort, capped by
+  `GRAPH_REFERENCE_MAX_LINKS`). Links are normalized (lower-case host, no user info, no
+  fragment, no trailing slash) and only identifier-like query keys (`id`, `pageId`, `docId`,
+  `fileId`, `itemId`) are kept, so tokens are never stored.
+- **The document's text chunks** (text chunks of level 0 or flat, latest index version per
+  position, at most `GRAPH_REFERENCE_MAX_TEXT_CHARS`): URLs, file names (`x.pdf`, `.docx`,
+  `.txt`), titles after a cue ("see", "refer to", "per", "as described in", "in accordance
+  with", "pursuant to", "supersedes", "replaces", ...) either quoted or as capitalized words,
+  and identifiers matching `GRAPH_REFERENCE_IDENTIFIER_PATTERNS`. At most
+  `GRAPH_REFERENCE_MAX_MENTIONS` mentions per document.
+
+How a mention is matched (same organization only, active documents only, never itself):
+
+| Kind | Matches | Confidence |
+|---|---|---|
+| `url` | normalized URL of a connector item (`external_items.source_url`) or `documents.source` | 0.95 |
+| `filename` | the file name, case-insensitive | 0.90 |
+| `exact_title` | the file name without extension, exactly | 0.90 |
+| `identifier` | an identifier found in the file name (case and separators ignored) | 0.85 |
+| `normalized_title` | the title with case, punctuation and underscores ignored | 0.75 |
+
+For a capitalized title the longest phrase is tried first, then shorter prefixes. The first
+tier with a hit wins. One hit is `resolved` and becomes an edge. Several hits are `pending`
+candidates (confidence 0.4, at most 5 per mention): not an edge and not traversed. The edge
+properties are `match`, `anchor` (the matched string, at most 200 characters), `page_number`,
+`chunk_id`, and `reviewed` once approved. Titles and file names are read from at most
+`GRAPH_REFERENCE_MAX_INDEX_DOCUMENTS` (20000, most recent first) documents of the organization.
+
+Review (the F138 pattern): `GET /admin/graph/reference-candidates` lists references by status
+(default `pending`), `POST /admin/graph/reference-candidates/{id}/decision` approves
+(edge, confidence at least 0.9, the other pending targets of the mention are rejected) or
+rejects (kept out of later scans, even if the mention disappears and returns). Owner or admin,
+organization-scoped, audit action `admin.graph.reference.decided`, and the source document's
+sync is queued. There is no admin page yet; the endpoints are the view's contract.
+
+Optional utility pass: `GRAPH_REFERENCE_UTILITY_RESOLUTION=true` lets the organization's
+`utility` model (its own key when set, R11-07) pick among a mention's candidates, at most
+`GRAPH_REFERENCE_UTILITY_MAX_CALLS` (5) mentions per sync. The mention and file names are
+untrusted: they go between random context markers, and the answer is used only as a whole
+number inside the candidate range. A pick becomes `resolved` with match `utility`,
+confidence 0.7 and relation source `llm`; no pick leaves the candidates. A mention already
+seen is not asked again. Calls are traced under task type `utility`; no usage event per
+document is written for this pass yet.
+
+Sync details: a sync diffs every stored edge of its types that touches the document, so the
+builder returns outgoing edges from this scan and incoming edges from the stored rows of other
+documents. `run_relation_sync` now commits the session after the graph write so the rows a
+builder stored are kept. Turning `GRAPH_REFERENCES_ENABLED` off makes the next syncs remove the
+document's `REFERENCES` edges (stored rows stay for the later re-enable). Logs carry ids,
+counts and the exception class, never a link, anchor or text.
+
+Limits: documents extracted before this release have no stored links until re-extracted (text
+mentions work at once); title matching needs the cue words above (an uncued title is not found);
+Not run against a live Neo4j yet (see the R14-11 pass).
+
 Deletion and version changes: see section 7 (R14-04).
 
 Limits: syncs are not serialised per document yet (R14-02 note: Community has no uniqueness

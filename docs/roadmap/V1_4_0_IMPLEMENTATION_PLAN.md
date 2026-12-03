@@ -299,6 +299,28 @@ Implementation notes (R14-04, done):
 - No model call by default; an optional `utility` pass resolves candidates when enabled.
 - Tests: link and title matching, ambiguity handling, document text never logged.
 
+Implementation notes (R14-05, done):
+
+- Extractor: `domains/documents/extraction/reference_extractor.py` (pure: links of PDF and DOCX,
+  mentions, normalizers). Matching: `domains/graph/services/reference_resolution.py`. Builder:
+  `relation_builders/references.py`, added to `metadata_relation_builders()` so
+  `run_relation_sync` (and with it a version change) re-derives `REFERENCES`.
+- Persistence the plan did not name: table `document_references` (migration `20261204_0002`,
+  strict RLS, `RLS_STRICT_TABLES_1_4_0`) holds every found reference with its status
+  (`resolved`, `pending`, `approved`, `rejected`); it is what makes review decisions durable
+  and lets a sync of the target document return the incoming edges (a sync deletes stored edges
+  of its types that it does not return). `documents.reference_links` (JSON) holds the file's
+  hyperlinks, written by the extract stage when the graph and `GRAPH_REFERENCES_ENABLED` are on.
+- `run_relation_sync` now commits after `sync_document` (builders may store rows).
+- Admin view: backend endpoints only (`GET /admin/graph/reference-candidates`, `POST
+  .../{id}/decision`); no frontend page in this package.
+- Optional utility pass: `reference_utility.py`; traced under task type `utility`;
+  `resolve_extraction_route` gained `model_profile`. No per-document usage event for it yet.
+- "Exact" edges: url, file name, exact title, identifier; a unique normalized-title match is an
+  edge at 0.75 (property `match`), ambiguous ones are candidates at 0.4. R14-07 decides the
+  default traversal threshold from `confidence` and `match`.
+- Not covered: titles without a cue word; documents extracted before this release have no links.
+
 ### R14-06 — Similarity relations
 
 - Document vector: mean of chunk vectors, stored as a point in a per-organization Qdrant

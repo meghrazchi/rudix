@@ -19,6 +19,7 @@ from app.interfaces.http import (
     admin_graph_entities,
     admin_graph_observability,
     admin_graph_provenance,
+    admin_graph_references,
     admin_graph_relations,
     admin_graph_schema,
     admin_mcp,
@@ -171,6 +172,7 @@ protected_router.include_router(admin_graph_observability.router)
 protected_router.include_router(admin_graph_entities.router)
 protected_router.include_router(admin_graph_provenance.router)
 protected_router.include_router(admin_graph_relations.router)
+protected_router.include_router(admin_graph_references.router)
 protected_router.include_router(failed_jobs.router)
 protected_router.include_router(admin_status.router)
 protected_router.include_router(admin_sso.router)

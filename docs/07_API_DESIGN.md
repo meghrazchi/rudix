@@ -836,6 +836,22 @@ and only return graph records derived from evidence-backed sources.
 - `PATCH /admin/graph/relations/{relation_id}/status` updates review state.
 - `DELETE /admin/graph/relations/{relation_id}` deletes a relation by stable id.
 
+### Reference candidates (1.4.0)
+
+References found in document text (R14-05), for owners and admins; organization-scoped, a
+candidate of another organization is `404 reference_not_found`; `503 enterprise_graph_disabled`
+when the graph is off.
+
+- `GET /admin/graph/reference-candidates?status=pending|resolved|approved|rejected&limit=&offset=`
+  lists references (`limit` 1 to 100, default 50; `status` default `pending`). Each item has
+  `id`, `status`, `match_kind`, `confidence`, `candidate_count`, `anchor` (at most 200
+  characters), `page_number`, source and target document ids and file names. Response:
+  `{items, total, limit, offset}`. No document text.
+- `POST /admin/graph/reference-candidates/{id}/decision` with `{"decision": "approve" | "reject"}`
+  decides a pending candidate (`409 reference_already_decided` otherwise). Approving makes it a
+  `REFERENCES` edge and rejects the other pending targets of the same mention. Response:
+  `{candidate, closed_siblings}`.
+
 ### Entity canonicalization
 
 - `GET /admin/graph/entities/{entity_id}/aliases` lists alias/source-mention

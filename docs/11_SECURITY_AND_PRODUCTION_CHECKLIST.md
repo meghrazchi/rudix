@@ -1641,6 +1641,7 @@ never document text.
 - [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
 - [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
 - [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
+- [x] References from text stay inside the organization and out of logs (1.4.0, R14-05). Evidence: matching reads only the document's own organization and active documents, stored hyperlinks drop credentials and tokens, the optional utility pass wraps mentions as untrusted context and accepts only an in-range number, logs carry the exception class only; `tests/test_graph_references_builder_r14_05.py`, `tests/test_graph_reference_resolution_r14_05.py`, `tests/test_admin_graph_references_r14_05.py`, `tests/test_graph_references_pipeline_r14_05.py`.
 
 ### RAG
 
