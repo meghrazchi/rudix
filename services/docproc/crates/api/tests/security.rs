@@ -293,7 +293,10 @@ async fn another_tenants_object_key_is_403_on_every_operation() {
 }
 
 #[tokio::test]
-async fn a_text_job_over_the_request_timeout_is_504() {
+async fn a_text_request_past_its_deadline_is_a_safe_504() {
+    // The 1 ms deadline covers body read, queue wait, and run, so it may fire before the
+    // chunking starts: this checks the text path answers a safe, retryable 504. Cutting off
+    // a job already running is `api.rs` `slow_jobs_time_out_and_free_their_slot`.
     use common::text_fakes::{call as text_call, options, request, text_harness_with};
 
     let h = text_harness_with(&[

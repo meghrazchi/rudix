@@ -8,8 +8,9 @@
 //!
 //! Nonces are kept as SHA-256 digests (fixed size whatever the nonce length) and never logged.
 //! The cache is per process: with several replicas a captured token could be presented once
-//! more to each other replica within its lifetime (threat model in
-//! `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`).
+//! more to each other replica within its lifetime. Expiry uses the wall clock, so a clock
+//! stepped forward and back can forget a nonce early; both are accepted risks in the threat
+//! model (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`).
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
