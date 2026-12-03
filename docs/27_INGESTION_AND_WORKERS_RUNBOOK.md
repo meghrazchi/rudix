@@ -348,6 +348,23 @@ Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGIN
   (`rudix_docproc_text_jobs_total{outcome="reused"}`).
 - Parity and timing: [roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md).
 
+Security review (R15-07) signals on the service side:
+
+- `rudix_docproc_rejections_total{reason="token_replayed"}` above zero: a token was presented
+  twice. The backend signs a fresh nonce per attempt, so this is never a retry; look for
+  something other than the workers calling the service and rotate `DOCPROC_SHARED_SECRET`.
+- `reason="nonce_cache_full"`: more unexpired tokens than `DOCPROC_NONCE_CACHE_SIZE`; the
+  worker retries (`busy`). Raise the size or lower `DOCPROC_TOKEN_TTL_SECONDS`.
+- `rudix_docproc_fallback_total{stage="clean"}` or `{stage="chunk"}` with
+  `reason="rejected"` and `payload_too_large` on the service: a staged input over the job
+  memory budget (size times 8 above `DOCPROC_MAX_JOB_MEMORY_BYTES`); the stage ran in
+  Python. Expected only when the limit was lowered below the defaults.
+- `pdf_malformed` for files that are not PDFs at all: the header check refuses them before
+  PDFium; the Python path then fails them as before.
+- A failed `Docproc fuzz` run: download the `docproc-fuzz-<target>` artifact, reproduce with
+  `cargo +nightly fuzz run <target> <artifact>`, and handle it as a security report
+  (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model").
+
 ## Failure Modes and Recovery
 
 | Symptom | Cause | Recovery |

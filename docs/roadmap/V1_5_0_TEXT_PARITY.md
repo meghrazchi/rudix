@@ -134,9 +134,10 @@ machine (load average about 5).
     and the options digest match. The options digest starts with an output-version tag
     (`chunk-v1`, `normalize-scan-v1`) that a release changing the output bumps, so a retry
     after an upgrade never reuses an older result.
-  - The text operations do not apply the job's memory limits: the staged input is bounded
-    by the scoped store's file-size limit and the request timeout. This is a follow-up for
-    the R15-07 threat model and fuzzing.
+  - Since R15-07 the text operations apply the job memory budget: an input whose size times
+    8 exceeds `DOCPROC_MAX_JOB_MEMORY_BYTES` is refused with `payload_too_large` before it
+    is parsed (the backend runs the stage in Python); the defaults admit every input the
+    store accepts. The staged-input parser and every chunker have a fuzz target (`text`).
 
 ## Behaviour differences from the Python path
 

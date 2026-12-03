@@ -666,6 +666,12 @@ replica until the autoscaler applies its minimum (seconds); do it outside peak t
   pool pods to its `http` port (no ingress-controller policy, no Ingress object);
   `docproc-metrics-from-monitoring` opens only its separate `metrics` port when
   `metrics.enabled`; and it is added to `datastore-<name>` entries with `kind: objects` only.
+  With `networkPolicy.egress.enabled` (R15-07), `allow-egress` leaves docproc out and
+  `docproc-egress` allows it only DNS, the `dataStores` entries of `kind: objects`, and
+  `docproc.networkPolicy.egressRules` (raw rules for object storage outside the cluster or
+  in another namespace): never the other release pods or the model providers in
+  `egress.extraRules`. The render fails when egress is restricted and neither names object
+  storage.
 
 **docproc (1.5.0, `R15-02`).** The `docproc:` values block (owner `R15`) is off by default
 in every values file. When on, it needs `docproc.existingSecret` (keys

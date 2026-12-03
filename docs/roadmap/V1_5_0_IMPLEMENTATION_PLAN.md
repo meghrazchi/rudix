@@ -296,6 +296,52 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
 - Follow-up carried from R15-02: with `networkPolicy.egress` enabled, docproc gets the
   release-wide egress (DNS, all release pods, `extraRules` such as model providers); give it
   its own egress policy limited to object storage and DNS.
+- Status: implemented. Threat model, decisions, and accepted risk in
+  `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` ("docproc threat model").
+  - Replay: tokens are single use (`crates/api/src/replay.rs`). The first request with a
+    valid token spends its nonce; a second one before `exp` is `401` (`token_replayed`).
+    The per-process cache holds SHA-256 digests until expiry and is bounded
+    (`DOCPROC_NONCE_CACHE_SIZE`, 100,000); when full it answers `429` instead of forgetting
+    a live nonce.
+  - Hostile files: bytes without a `%PDF` header in the first 1024 bytes never reach PDFium
+    (`crates/core/src/sniff.rs`, PDFium's own rule, so parity is unchanged). Text jobs now
+    apply the job memory budget (staged input size times 8; `payload_too_large`, the
+    backend falls back), closing the R15-06 follow-up.
+  - Fuzzing: `crates/fuzzing` (target bodies, hostile seeds, a stable smoke run in
+    `cargo test`) and `fuzz/` (cargo-fuzz targets `token`, `request`, `text`,
+    `pdf_geometry`, `pdf`). `.github/workflows/docproc-fuzz.yml` runs each for 60 s on pull
+    requests and pushes and 30 min nightly, with PDFium from the image's pinned release; the
+    PDF seeds include forms nested past `MAX_FORM_DEPTH` and a page past `MAX_PAGE_IMAGES`,
+    and `crates/fuzzing/tests/pdfium_seeds.rs` checks they route `page_too_complex`.
+  - Tests: `crates/api/tests/security.rs` (oversized object on every operation, zip bomb,
+    timeout, cross-organization object key, expired and replayed token, nonce cache full,
+    memory budget and maximum-size input) and `security_logs.rs` (no text, token, nonce, or
+    key in the logs of refused requests).
+  - Egress: with `networkPolicy.egress.enabled` the release-wide policy leaves docproc out;
+    `docproc-egress` allows DNS, `networkPolicy.dataStores` of kind `objects`, and
+    `docproc.networkPolicy.egressRules`. The render fails when neither names object storage.
+  - Carried decisions recorded: the Tesseract instance reuse with adaptive learning,
+    matching, and the document dictionary off; the PDFium reader caps; `unsafe` stays
+    forbidden, so Tesseract is still not interrupted mid-page (accepted, bounded by the
+    pixel cap, the request timeout, and the job slot).
+- Deviations:
+  - DOCX has no Rust entry point (DOCX and TXT extraction stayed in Python in R15-06), so
+    there is no DOCX cargo-fuzz target. `backend/tests/test_docx_mutation_r15_07.py`
+    mutates the DOCX corpus against the Python extractor instead (byte flips, damaged and
+    missing parts, external entities that must not resolve, entity expansion that must be
+    refused); no new Python dependency.
+  - The zip-bomb test checks that no operation inflates an archive (a ZIP fails the header
+    check or is not a staged JSON input). The service has no archive reader, so
+    `DOCPROC_MAX_DECOMPRESSED_BYTES` stays validated but unused; compressed streams inside
+    a PDF are inflated by PDFium and bounded only by the page caps, the container memory
+    limit, and the job concurrency (accepted risk in the threat model).
+  - Nonces are remembered per process, not shared between replicas (a shared store would
+    be a new dependency): a captured token could be presented once more to each other
+    replica before it expires (accepted risk in the threat model).
+  - cargo-fuzz needs a nightly toolchain, which is not installed locally: the fuzz crate was
+    type-checked on stable (`cargo check` in `fuzz/`), and the bodies ran on stable through
+    the smoke tests (20,000 mutations per seed in release mode, no failure). No
+    coverage-guided run or PDFium run happened locally; the first ones are the CI runs.
 
 ### R15-08 — Rollout
 

@@ -4,8 +4,9 @@ The Rust document-processing service (v1.5.0). It takes the CPU-bound parts of i
 (OCR, PDF extraction, then chunking and cleaning) out of the Python workers. Plan and
 architecture: [`docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md`](../../docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
 
-Status: the service skeleton (R15-02), OCR (R15-04), PDF extraction (R15-05), and the text
-operations (R15-06). Every endpoint authenticates, validates, scopes, and limits a request:
+Status: the service skeleton (R15-02), OCR (R15-04), PDF extraction (R15-05), the text
+operations (R15-06), and the security review (R15-07: single-use tokens, fuzzing, threat
+model in `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model"). Every endpoint authenticates, validates, scopes, and limits a request:
 `/v1/ocr` runs OCR (see "OCR" below), `/v1/extract` extracts PDFs (see "PDF extraction"),
 and `/v1/normalize-scan` and `/v1/chunk` clean, scan, and chunk staged page text (see "Text
 operations"). The Python path stays the default and the fallback: workers call the service only when an `INGEST_*_ENGINE` setting is
@@ -23,6 +24,8 @@ operations"). The Python path stays the default and the fallback: workers call t
 | `docproc-text` | `crates/text` | Pure text stages: normalization, language detection, DLP (generated patterns), tiktoken tokenizer, six chunking strategies, results and manifests |
 | `docproc-storage` | `crates/storage` | Object storage port, S3/MinIO client, prefix-scoped store |
 | `docproc-telemetry` | `crates/telemetry` | JSON logs and Prometheus metrics |
+| `docproc-fuzzing` | `crates/fuzzing` | Fuzz target bodies and hostile seeds (R15-07); runs on stable in `cargo test` |
+| `docproc-fuzz` | `fuzz` | cargo-fuzz targets over those bodies; its own workspace (nightly, libFuzzer), never in the image |
 
 `rust-toolchain.toml` pins Rust 1.96.0; `Cargo.lock` is committed; `deny.toml` holds the
 licence, advisory, ban, and source policy (`cargo deny`). Build output (`target/`) is ignored.
@@ -45,6 +48,24 @@ tests skip without the `eng` traineddata unless `DOCPROC_REQUIRE_TESSERACT` is s
 it); the PDFium test (`crates/ocr/tests/pdfium_parity.rs`) runs only when
 `DOCPROC_PDFIUM_LIBRARY` names the library. CI (`ci.yml`, job `docproc`) also runs
 `cargo deny --locked check` and `cargo audit --deny warnings`.
+
+Fuzzing (R15-07; needs a nightly toolchain and `cargo install cargo-fuzz`):
+
+```bash
+cd services/docproc
+cargo run -p docproc-fuzzing --example write_seeds -- fuzz/corpus
+cargo +nightly fuzz run text fuzz/corpus/text -- -max_total_time=60
+```
+
+Targets: `token`, `request` (job request, every operation's options, stored results read
+back for reuse), `text` (staged input, normalize-scan, all six strategies), `pdf_geometry`
+(page analysis over arbitrary geometry), and `pdf` (PDFium through the reader and the
+rasterizer when `DOCPROC_PDFIUM_LIBRARY` is set; else only the header check). The PDF seeds
+include forms nested past `MAX_FORM_DEPTH` and a page with more than `MAX_PAGE_IMAGES` images.
+`.github/workflows/docproc-fuzz.yml` runs every target for 60 seconds on each pull request and
+push and for 30 minutes nightly, with PDFium installed from the image's pinned release, and
+uploads crashing inputs. `cargo test` runs the same bodies over the seeds and deterministic
+mutations (`DOCPROC_FUZZ_SMOKE_ROUNDS`, default 200 per seed).
 
 ## HTTP contract
 
@@ -76,18 +97,18 @@ that never echo request values:
 
 | Code | Status | Retryable | When |
 |---|---|---|---|
-| `unauthorized` | 401 | no | Missing, malformed, wrongly signed, expired, or not-yet-valid token |
+| `unauthorized` | 401 | no | Missing, malformed, wrongly signed, expired, not-yet-valid, or replayed token |
 | `forbidden` | 403 | no | Token for another operation, organization, document, or prefix |
 | `invalid_request` | 422 | no | Body does not parse or a field is invalid (`field` names it) |
-| `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, or object over `DOCPROC_MAX_FILE_BYTES` |
-| `busy` | 429 | yes | Job queue full; `Retry-After` header |
+| `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, object over `DOCPROC_MAX_FILE_BYTES`, or a staged text input over the job memory budget |
+| `busy` | 429 | yes | Job queue or nonce cache full; `Retry-After` header |
 | `timeout` | 504 | yes | Body read, queue wait, and run together exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
 | `not_implemented` | 501 | no | Operation not in this build: OCR and extract without PDFium |
 | `storage_unavailable` | 503 | yes | Object storage unreachable or refusing the credentials |
 | `object_not_found` | 404 | no | The object does not exist |
 | `internal` | 500 | yes | Anything else, including a panic inside a job |
 | `pdf_encrypted` | 422 | no | `/v1/extract`: the PDF needs a password (backend `PDF_ENCRYPTED`) |
-| `pdf_malformed` | 422 | no | `/v1/extract`: PDFium cannot open the PDF (the backend retries it with Python) |
+| `pdf_malformed` | 422 | no | `/v1/extract`: no `%PDF` header in the first 1024 bytes (checked before PDFium, R15-07) or PDFium cannot open the PDF (the backend retries it with Python) |
 
 ## OCR (`POST /v1/ocr`, R15-04)
 
@@ -253,8 +274,11 @@ back (`reused: true`). The options digests start with an output-version tag (`ch
 `normalize-scan-v1`, kept in `CHUNK_DIGEST_TAG` and `SCAN_DIGEST_TAG`); a release that changes
 chunking, normalization, or language output for the same options bumps the tag, so a retry
 after an upgrade recomputes instead of reusing the older result. The staged input size is
-bounded by the scoped store's file-size limit and the request timeout; the text operations
-do not apply the per-job memory limits (recorded for the R15-07 threat model and fuzzing).
+bounded by the scoped store's file-size limit, the request timeout, and (R15-07) the job
+memory budget: an input whose size times 8 (`TEXT_MEMORY_FACTOR`: parsed pages, normalized
+copy, chunks with overlap, token IDs, serialized result) exceeds
+`DOCPROC_MAX_JOB_MEMORY_BYTES` is refused with `payload_too_large` before it is parsed, and
+the backend runs the stage in Python. With the defaults every input the store accepts fits.
 Both run on a blocking thread holding the job slot and need no native library, so they are
 always on. Parity and timing:
 [`docs/roadmap/V1_5_0_TEXT_PARITY.md`](../../docs/roadmap/V1_5_0_TEXT_PARITY.md).
@@ -284,7 +308,13 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
   the operation writes its result to (R15-04 onward), so retries ask for the same result.
   The text operations' `object_key` is the staged input next to it,
   `<prefix>/docproc/<version>/<stage>-<engine>-input.json` (R15-06).
-- Single-use nonces (replay protection) are added in R15-07.
+- Single use (R15-07): the first request presenting a valid token spends its nonce, whatever
+  happens to that request; presenting it again before `exp` is `401` (rejection reason
+  `token_replayed`). Nonces are kept as SHA-256 digests until their token expires, in a
+  per-process cache bounded by `DOCPROC_NONCE_CACHE_SIZE`; a full cache answers `429`
+  (`nonce_cache_full`) rather than forget a live nonce. The backend signs a fresh nonce per
+  attempt, so its retries never trip this. With several replicas a captured token could be
+  presented once more to each other replica before it expires (threat model, docs/11).
 
 ## Settings
 
@@ -304,6 +334,7 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_LOG_LEVEL` | `info` | `EnvFilter` directive |
 | `DOCPROC_TOKEN_MAX_TTL_SECONDS` | `300` | 1 to 3600 |
 | `DOCPROC_TOKEN_CLOCK_SKEW_SECONDS` | `30` | At most 300 |
+| `DOCPROC_NONCE_CACHE_SIZE` | `100000` | Single-use nonces held (R15-07), 1 to 10,000,000 |
 | `DOCPROC_READY_TIMEOUT_MS` | `2000` | `/ready` storage check |
 | `DOCPROC_MAX_REQUEST_BYTES` | `65536` | JSON body |
 | `DOCPROC_MAX_FILE_BYTES` | `26214400` | Object read limit (25 MiB, the upload limit) |
@@ -314,8 +345,8 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_PAGE_TIMEOUT_MS` | `30000` | Per page; enforced by OCR (R15-04) |
 | `DOCPROC_MAX_PAGES` | `100` | Enforced by OCR and extraction (extraction routes longer documents to Python, `page_limit`) |
 | `DOCPROC_MAX_PAGE_PIXELS` | `40000000` | Enforced by OCR; at most 2147483647 |
-| `DOCPROC_MAX_DECOMPRESSED_BYTES` | `268435456` | Zip bombs; enforced by the operations |
-| `DOCPROC_MAX_JOB_MEMORY_BYTES` | `1073741824` | OCR: bounds the rendered pages in flight |
+| `DOCPROC_MAX_DECOMPRESSED_BYTES` | `268435456` | Validated (at least `DOCPROC_MAX_FILE_BYTES`) but unused: the service reads no archive format (DOCX stays in Python) and non-PDF bytes never reach PDFium |
+| `DOCPROC_MAX_JOB_MEMORY_BYTES` | `1073741824` | OCR: bounds the rendered pages in flight; text: staged input size times 8 (R15-07) |
 | `DOCPROC_PDFIUM_LIBRARY` | `/opt/pdfium/lib/libpdfium.so` (image); unset elsewhere | Bound once at start and shared by OCR and extraction; unset or not loadable: both off |
 | `DOCPROC_OCR_THREADS` | CPUs available to the process | OCR recognition pool, 1 to 256 |
 | `DOCPROC_EXTRACT_THREADS` | CPUs available to the process | PDF page-analysis pool (R15-05), 1 to 256 |
@@ -330,7 +361,12 @@ variable, never its value.
 
 Logs are JSON lines with operation, outcome, duration, error code, and (after validation)
 request, organization, and document IDs. They never contain tokens, secrets, object keys,
-options, or document bytes; `crates/api/tests/logs.rs` checks this.
+options, or document bytes; `crates/api/tests/logs.rs` checks this, and
+`security_logs.rs` checks it for refused hostile requests (replay, full nonce cache, memory
+budget, staged archive). Rejection reasons (`rudix_docproc_rejections_total{reason}`):
+`token_missing`, `token_malformed`, `token_bad_signature`, `token_expired`,
+`token_not_yet_valid`, `token_bad_lifetime`, `token_bad_nonce`, `token_replayed`,
+`nonce_cache_full`, `too_large`, `body_timeout`, `invalid`, `scope`, `busy`.
 
 Metrics: `rudix_docproc_requests_total{operation,outcome}`,
 `rudix_docproc_request_duration_seconds{operation}`, `rudix_docproc_jobs_in_flight`,
