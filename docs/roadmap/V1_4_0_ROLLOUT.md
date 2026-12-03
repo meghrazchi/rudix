@@ -28,6 +28,11 @@ Neo4j, a real model, or Qdrant populated with production data (see "Not yet veri
 | `GRAPH_BACKFILL_BATCH_SIZE`, `GRAPH_BACKFILL_DELAY_SECONDS` | R14-08 | `100`, `10` | Backfill rate. |
 | `graph_document_expansion` (RAG profile) | R14-09 | off | Adds chunks of related documents after rerank. Also needs `FEATURE_ENABLE_GRAPH_RAG`. |
 
+Tuning settings (utility-resolution call and timeout limits, backfill progress TTL, expansion
+seed, relation and chunk counts, the related-expansion stage budget, and the expansion chunk
+and token profile fields) are not switches. They are listed in docs/21 section 2 and
+`.env.example`.
+
 The expansion stays off: its default would change only if accuracy holds on a paired run, and
 no live model and populated graph were available (decision in docs/12).
 
