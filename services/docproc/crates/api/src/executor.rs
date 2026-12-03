@@ -16,6 +16,7 @@ use docproc_storage::ScopedStore;
 use serde_json::Value;
 
 use crate::error::ApiError;
+use crate::limiter::JobSlot;
 use crate::ocr::OcrOperation;
 
 /// A boxed, sendable, owned future (it is spawned on the runtime).
@@ -32,6 +33,9 @@ pub struct JobContext {
     pub store: ScopedStore,
     /// Limits the operation must enforce itself (pages, pixels, decompression, memory).
     pub limits: Limits,
+    /// The job's slot. The slot is freed when the last clone drops, so CPU work handed to a
+    /// blocking thread keeps a clone until it ends, even after the request stopped waiting.
+    pub slot: Option<Arc<JobSlot>>,
 }
 
 /// Runs operations. The returned JSON value is the result manifest.

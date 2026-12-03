@@ -6,7 +6,7 @@
 
 mod common;
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -94,6 +94,36 @@ async fn a_retry_reuses_the_stored_result_unless_source_or_options_changed() {
     let (_, value) = call(&h, &ocr_body(options())).await;
     assert_eq!(value["manifest"]["reused"], false);
     assert!(OcrDocument::from_bytes(&h.store.object(&result_key(ORG)).unwrap()).is_some());
+}
+
+#[tokio::test]
+async fn a_result_with_a_transient_page_failure_is_recomputed() {
+    let recognizer = Arc::new(CountingRecognizer {
+        fail_calls: AtomicUsize::new(1),
+        ..CountingRecognizer::default()
+    });
+    let h = ocr_harness(recognizer.clone(), &[]);
+    let (_, first) = call(&h, &ocr_body(options())).await;
+    let warnings: Vec<Value> = first["manifest"]["pages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["warning"].clone())
+        .collect();
+    assert!(
+        warnings.contains(&json!("recognize_failed")),
+        "{warnings:?}"
+    );
+    // The retry runs OCR again instead of reusing the failed page.
+    let (_, second) = call(&h, &ocr_body(options())).await;
+    assert_eq!(second["manifest"]["reused"], false);
+    assert_eq!(second["manifest"]["status"], "partial");
+    assert!(!second.to_string().contains("recognize_failed"));
+    assert_eq!(recognizer.calls.load(Ordering::SeqCst), 4);
+    // A result whose only failure is permanent (page out of range) is reused.
+    let (_, third) = call(&h, &ocr_body(options())).await;
+    assert_eq!(third["manifest"]["reused"], true);
+    assert_eq!(recognizer.calls.load(Ordering::SeqCst), 4);
 }
 
 #[tokio::test]
@@ -219,6 +249,39 @@ async fn request_timeout_cancels_the_remaining_pages() {
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert!(recognizer.calls.load(Ordering::SeqCst) < 9);
     assert!(h.store.object(&result_key(ORG)).is_none());
+}
+
+#[tokio::test]
+async fn an_abandoned_job_keeps_its_slot_until_its_page_finishes() {
+    // One slot, no queue. The request gives up at 100 ms; the page in flight runs to 300 ms
+    // and keeps the slot (its raster is still in memory), so a new job is refused until then.
+    let recognizer = Arc::new(CountingRecognizer {
+        delay_ms: 300,
+        ..CountingRecognizer::default()
+    });
+    let h = ocr_harness(
+        recognizer.clone(),
+        &[
+            ("DOCPROC_REQUEST_TIMEOUT_MS", "100"),
+            ("DOCPROC_PAGE_TIMEOUT_MS", "100"),
+            ("DOCPROC_MAX_CONCURRENT_JOBS", "1"),
+            ("DOCPROC_MAX_QUEUED_JOBS", "0"),
+        ],
+    );
+    let mut one = options();
+    one["pages"] = json!([1]);
+    let (status, _) = call(&h, &ocr_body(one.clone())).await;
+    assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
+    // Let the runtime tear the aborted task down; the page still runs.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let (status, value) = call(&h, &ocr_body(one.clone())).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{value}");
+    assert_eq!(error_code(&value), "busy");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let (status, _) = call(&h, &ocr_body(one)).await;
+    // The slot is free again: the job runs (and times out on its own page).
+    assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
+    assert_eq!(recognizer.calls.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]

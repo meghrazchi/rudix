@@ -269,6 +269,7 @@ async fn handle(
         ),
         request,
         limits: state.limits,
+        slot: None,
     };
     let job = async {
         let slot = state.limiter.acquire().await.map_err(|_| {
@@ -285,8 +286,11 @@ async fn handle(
         // runs in its own task: a panic is a JoinError, not a crashed connection. The slot
         // moves into the task, so it is freed only when the job's future is really dropped
         // (finished, panicked, or aborted), not merely when the request stops waiting.
-        // R15-04+: CPU work handed to rayon or spawn_blocking must hold this slot (or check
-        // a cancellation flag) until it has finished, because abort only stops async work.
+        // CPU work handed to rayon or spawn_blocking keeps a clone of the slot
+        // (`JobContext::slot`) until it has finished, because abort only stops async work.
+        let slot = Arc::new(slot);
+        let mut context = context;
+        context.slot = Some(slot.clone());
         let executor = state.executor.clone();
         let task = tokio::spawn(async move {
             let _slot = slot;
@@ -304,7 +308,8 @@ async fn handle(
         })
     };
     // The same deadline bounds queue wait and run; on expiry the job future is dropped,
-    // which aborts the task (AbortOnDrop); the slot is freed once the task is torn down.
+    // which aborts the task (AbortOnDrop); the slot is freed once the task is torn down and
+    // any blocking work holding a clone of it has ended.
     match tokio::time::timeout_at(deadline.into(), job).await {
         Ok(result) => result.map(|manifest| (request_id, manifest)),
         Err(_) => Err(ApiError::new(ErrorCode::Timeout).with_request_id(&request_id)),

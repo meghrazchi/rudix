@@ -3,8 +3,14 @@
 //! returns the manifest (no text).
 //!
 //! Idempotent: a stored result for the same source bytes and options is returned as is
-//! (`reused: true`), so a retried call or a redelivered task never runs OCR twice. The
-//! result key must sit below `<prefix>/docproc/`, so a result can never replace the upload.
+//! (`reused: true`), so a retried call or a redelivered task never runs OCR twice, unless a
+//! page of it failed for a transient reason (`page_timeout`, `recognize_failed`,
+//! `cancelled`): such a result is recomputed. The result key must sit below
+//! `<prefix>/docproc/`, so a result can never replace the upload.
+//!
+//! The job slot moves into the blocking thread with the work: when the request times out,
+//! the slot is freed only once the pages already in flight have finished, so the
+//! `max_concurrent_jobs` x `max_job_memory_bytes` cap holds for abandoned jobs too.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -72,6 +78,7 @@ impl OcrOperation {
             request,
             store,
             limits,
+            slot,
             ..
         } = context;
         let request_id = request.request_id.clone();
@@ -110,9 +117,12 @@ impl OcrOperation {
         let cancel = Arc::new(AtomicBool::new(false));
         let _cancel_on_drop = CancelOnDrop(cancel.clone());
         let engine = self.engine.clone();
-        let pages = tokio::task::spawn_blocking(move || engine.run(&source, &job, &cancel))
-            .await
-            .map_err(|_| fail(ErrorCode::Internal))?;
+        let pages = tokio::task::spawn_blocking(move || {
+            let _slot = slot;
+            engine.run(&source, &job, &cancel)
+        })
+        .await
+        .map_err(|_| fail(ErrorCode::Internal))?;
         for page in &pages {
             let outcome = page.warning.map_or("completed", |warning| warning.as_str());
             self.metrics.ocr_pages.with_label_values(&[outcome]).inc();
@@ -151,7 +161,7 @@ impl OcrOperation {
     }
 
     /// The manifest of a stored result of the same source and options, if any. Anything
-    /// unreadable is ignored and recomputed.
+    /// unreadable, or with a transiently failed page, is ignored and recomputed.
     async fn stored(
         &self,
         store: &docproc_storage::ScopedStore,
@@ -161,8 +171,10 @@ impl OcrOperation {
     ) -> Option<Value> {
         let bytes = store.get(key).await.ok()?;
         let document = OcrDocument::from_bytes(&bytes)?;
-        (document.source_sha256 == source_sha256 && document.options_digest == digest)
-            .then(|| document.manifest(key, &bytes, true))
+        (document.source_sha256 == source_sha256
+            && document.options_digest == digest
+            && document.reusable())
+        .then(|| document.manifest(key, &bytes, true))
     }
 }
 

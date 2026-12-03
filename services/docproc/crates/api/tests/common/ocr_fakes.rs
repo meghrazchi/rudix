@@ -59,6 +59,8 @@ impl Rasterizer for FakePdf {
 pub struct CountingRecognizer {
     pub calls: AtomicUsize,
     pub delay_ms: u64,
+    /// The first this many calls fail (`recognize_failed`).
+    pub fail_calls: AtomicUsize,
 }
 
 impl Recognizer for CountingRecognizer {
@@ -70,6 +72,14 @@ impl Recognizer for CountingRecognizer {
     ) -> Result<Recognition, RecognizeError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         std::thread::sleep(Duration::from_millis(self.delay_ms));
+        let failing = self
+            .fail_calls
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                left.checked_sub(1)
+            });
+        if failing.is_ok() {
+            return Err(RecognizeError);
+        }
         Ok(Recognition {
             text: format!("{PAGE_TEXT} page {} ({languages})\n", image.pixels[0]),
             mean_confidence: 87,
