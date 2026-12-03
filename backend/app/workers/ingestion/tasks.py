@@ -1,16 +1,17 @@
 """Celery tasks of the distributed ingestion chain (R06-01 part 2).
 
 ``documents.ingest.extract``, ``.clean_detect``, ``.dlp``, ``.chunk`` (processing queue),
-``.embed``, ``.index``, ``.finalize`` (embedding queue), and ``documents.graph_extract``
-(graph queue). Kwargs: ``document_id, organization_id, user_id, request_id, run_id,
-claim_token, chunking_profile_config, profile_source, mode, force``.
+``.embed``, ``.index``, ``.finalize`` (embedding queue), and ``documents.graph_extract`` and
+``documents.graph_relations`` (graph queue). Kwargs: ``document_id, organization_id, user_id,
+request_id, run_id, claim_token, chunking_profile_config, profile_source, mode, force``.
 
 A stage task that fails for good records ``FailedJob`` as ``documents.process`` (or
 ``documents.reindex``) with ``metadata = {stage, run_id}``, so the failed-job dashboard
 retry dispatches the process task with ``job_id`` and the run resumes at that stage. A
 ``documents.graph_extract`` that fails for good (infrastructure, not extraction: those are
 recorded on the graph status) records ``documents.graph_reindex`` and marks the graph
-status failed; the document stays ``indexed``.
+status failed; the document stays ``indexed``. A ``documents.graph_relations`` that fails for
+good marks ``graph_relations_status`` failed the same way.
 """
 
 from __future__ import annotations
@@ -18,8 +19,9 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from app.application.graph.relation_sync import record_relations_status
 from app.core.config import settings
-from app.models.enums import GraphExtractionStatus
+from app.models.enums import GraphExtractionStatus, GraphRelationsStatus
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.celery_app import celery_app
 from app.workers.ingestion.chain import REINDEX_MODE
@@ -88,6 +90,37 @@ class GraphExtractTask(IngestStageTask):
             return
 
 
+class GraphRelationsTask(IngestStageTask):
+    """``documents.graph_relations``: a failure marks the relation status, never the document."""
+
+    abstract = True
+    stage = StageName.graph_relations
+
+    def failed_job_identity(
+        self, kwargs: dict[str, Any], queue_name: str | None
+    ) -> tuple[str, str | None, dict[str, Any]]:
+        metadata = {"stage": str(self.stage), "run_id": kwargs.get("run_id")}
+        return "documents.graph_relations_sync", settings.celery_queue_documents_graph, metadata
+
+    def on_terminal_failure(
+        self, *, exc: Exception, args: tuple[Any, ...], kwargs: dict[str, Any]
+    ) -> None:
+        deps = current_deps()
+        try:
+            document_id = UUID(str(kwargs.get("document_id")))
+            organization_id = UUID(str(kwargs.get("organization_id")))
+        except ValueError:
+            return
+        deps.run(
+            record_relations_status(
+                deps.SessionLocal,
+                organization_id=organization_id,
+                document_id=document_id,
+                status=GraphRelationsStatus.failed,
+            )
+        )
+
+
 def run_stage_task(task: IngestStageTask, **kwargs: Any) -> dict[str, Any]:
     deps = current_deps()
     kw = stage_message_kwargs(**kwargs)
@@ -151,4 +184,9 @@ STAGE_TASKS[StageName.graph_extract] = _define(
 )
 
 extract_task = STAGE_TASKS[StageName.extract]
+STAGE_TASKS[StageName.graph_relations] = _define(
+    StageName.graph_relations, "documents.graph_relations", GraphRelationsTask
+)
+
 graph_extract_task = STAGE_TASKS[StageName.graph_extract]
+graph_relations_task = STAGE_TASKS[StageName.graph_relations]

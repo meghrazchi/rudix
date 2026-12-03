@@ -199,4 +199,4 @@ def test_rebinding_on_the_facade_reaches_the_stages(
             return int((await session.execute(stmt)).scalar_one())
 
     # The rebound SessionLocal (the test database) holds the stage rows.
-    assert env.run_async(_stage_rows()) == 8
+    assert env.run_async(_stage_rows()) == 9

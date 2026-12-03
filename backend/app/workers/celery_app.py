@@ -74,6 +74,8 @@ INCLUDE: list[str] = [
     "app.workers.status_probe_tasks",
     # 1.2.0 (R12-09): rolling chat session summaries.
     "app.workers.chat_history_tasks",
+    # 1.4.0 (R14-03): document relation sync after changes outside ingestion.
+    "app.workers.graph_relation_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -107,6 +109,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
         for stage in _INGEST_EMBEDDING_STAGES
     },
     "documents.graph_extract": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_sync": _route(settings.celery_queue_documents_graph),
     "outbox.relay": _route(settings.celery_task_default_queue),
     "documents.stage_artifacts.purge": _route(settings.celery_task_default_queue),
     # anchor: A2

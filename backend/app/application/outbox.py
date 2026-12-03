@@ -77,8 +77,14 @@ async def enqueue(
     queue: str | None = None,
     dedupe_key: str | None = None,
     task: Any = None,
+    available_at: datetime | None = None,
 ) -> UUID | None:
-    """Add a pending row in the caller's transaction; None when the dedupe key exists."""
+    """Add a pending row in the caller's transaction; None when the dedupe key exists.
+
+    With ``available_at`` the row is left to the ``outbox.relay`` beat task, which publishes
+    it once that time has passed (a delayed dispatch): ``publish_after_commit`` does not
+    take it.
+    """
     message_id = uuid4()
     values = {
         "id": message_id,
@@ -90,6 +96,8 @@ async def enqueue(
         "status": PENDING,
         "attempts": 0,
     }
+    if available_at is not None:
+        values["available_at"] = available_at
     dialect = session.get_bind().dialect.name
     insert_fn = pg_insert if dialect == "postgresql" else sqlite_insert
     stmt = insert_fn(OutboxMessage).values(**values)
@@ -99,9 +107,10 @@ async def enqueue(
     if inserted is None:
         record_outbox_message(task_name, "duplicate")
         return None
-    session.info.setdefault(_SESSION_KEY, []).append(
-        PendingDispatch(message_id, organization_id, task_name, dict(kwargs), queue, task)
-    )
+    if available_at is None:
+        session.info.setdefault(_SESSION_KEY, []).append(
+            PendingDispatch(message_id, organization_id, task_name, dict(kwargs), queue, task)
+        )
     return message_id
 
 

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_events import request_relation_sync_for_external_item
 from app.core.logging import log_connector_event
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import (
@@ -91,6 +92,7 @@ class SyncDiffer:
                     "provider_item_id": norm_item.provider_item_id,
                 },
             )
+            await request_relation_sync_for_external_item(session, existing.id, reason="moved")
         elif existing.title and norm_item.title and norm_item.title != existing.title:
             await self.record_conflict(
                 session,
@@ -103,6 +105,7 @@ class SyncDiffer:
                     "provider_item_id": norm_item.provider_item_id,
                 },
             )
+            await request_relation_sync_for_external_item(session, existing.id, reason="renamed")
 
     async def apply_full_chunk(
         self,

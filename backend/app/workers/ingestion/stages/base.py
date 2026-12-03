@@ -16,6 +16,7 @@ class StageName(StrEnum):
     dlp = "dlp"
     chunk = "chunk"
     graph_extract = "graph_extract"
+    graph_relations = "graph_relations"
     embed = "embed"
     index = "index"
     finalize = "finalize"
@@ -38,6 +39,11 @@ class Stage:
     # receives the stored metrics (graph_extract restores the document's graph status).
     on_skip: Callable[[StageContext, dict[str, Any]], Awaitable[None]] | None = None
 
+
+# Stages that run after ``finalize``: the document is already indexed, so they never fail it.
+POST_FINALIZE: frozenset[StageName] = frozenset(
+    {StageName.graph_extract, StageName.graph_relations}
+)
 
 # Producer stage -> stages that read its artifacts. A completed producer whose artifact parts
 # are missing while one of its consumers has not completed is run again.

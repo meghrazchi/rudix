@@ -1,10 +1,12 @@
 """Ingestion stages in run order (R06-01).
 
-``extract -> clean_detect -> dlp -> chunk -> embed -> index -> finalize -> [graph_extract]``.
+``extract -> clean_detect -> dlp -> chunk -> embed -> index -> finalize ->
+[graph_extract] -> [graph_relations]``.
 ``graph_extract`` runs after ``finalize`` (0.6.0 part 2; in chain mode as its own task on
 its own queue) and only when document state is persisted (not during evaluation
 re-ingest). Its failure sets ``graph_extraction_status=failed`` and never fails the
-document.
+document. ``graph_relations`` (1.4.0) follows it with the same rules; its outcome is
+``graph_relations_status``.
 """
 
 from __future__ import annotations
@@ -20,9 +22,10 @@ from app.workers.ingestion.stages import (
     extract,
     finalize,
     graph_extract,
+    graph_relations,
     index,
 )
-from app.workers.ingestion.stages.base import Stage, StageName, StageOutcome
+from app.workers.ingestion.stages.base import POST_FINALIZE, Stage, StageName, StageOutcome
 
 STAGE_ORDER: tuple[StageName, ...] = (
     StageName.extract,
@@ -33,6 +36,7 @@ STAGE_ORDER: tuple[StageName, ...] = (
     StageName.index,
     StageName.finalize,
     StageName.graph_extract,
+    StageName.graph_relations,
 )
 
 # Modules, not functions: ``run`` is looked up per build so a replaced ``run`` takes effect.
@@ -42,6 +46,7 @@ _MODULES = {
     StageName.dlp: dlp,
     StageName.chunk: chunk,
     StageName.graph_extract: graph_extract,
+    StageName.graph_relations: graph_relations,
     StageName.embed: embed,
     StageName.index: index,
     StageName.finalize: finalize,
@@ -59,9 +64,7 @@ def build_stage(name: StageName) -> Stage:
 
 def build_stages(options: IngestionOptions) -> list[Stage]:
     names = [
-        name
-        for name in STAGE_ORDER
-        if name != StageName.graph_extract or options.persist_document_state
+        name for name in STAGE_ORDER if name not in POST_FINALIZE or options.persist_document_state
     ]
     return [build_stage(name) for name in names]
 
