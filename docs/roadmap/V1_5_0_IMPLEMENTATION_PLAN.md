@@ -342,6 +342,9 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
     type-checked on stable (`cargo check` in `fuzz/`), and the bodies ran on stable through
     the smoke tests (20,000 mutations per seed in release mode, no failure). No
     coverage-guided run or PDFium run happened locally; the first ones are the CI runs.
+  - Open finding, not suppressed: `cargo audit --deny warnings` fails on RUSTSEC-2026-0543
+    (`chrono` unmaintained), pulled in by `pdfium-render` since R15-04. It needs an owner
+    decision (an ignore with a review date, or a `pdfium-render` release without `chrono`).
 
 ### R15-08 — Rollout
 

@@ -1690,6 +1690,12 @@ parts, external entities that must not resolve, entity expansion that must be re
   capabilities, seccomp, egress limited to object storage and DNS), the header check and caps
   that shrink the input surface, fuzzing, and image scanning; per-tenant credentials or a
   process sandbox per job are not in 1.5.0.
+- Open supply-chain finding (found in this review, not suppressed): `cargo audit --deny
+  warnings` reports RUSTSEC-2026-0543 (`chrono` 0.4.45 unmaintained, dated 2026-09-14), a
+  required dependency of `pdfium-render` 0.9.6 since R15-04; it is an unmaintained notice,
+  not a vulnerability, and `cargo deny` passes. The CI `audit` step fails until
+  `pdfium-render` drops or replaces `chrono` or the owner accepts an ignore with a review
+  date in `deny.toml` and `.cargo/audit.toml`.
 
 ## Production checklist
 
