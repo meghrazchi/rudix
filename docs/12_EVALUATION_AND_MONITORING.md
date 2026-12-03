@@ -624,7 +624,7 @@ the embedding and answer tokens.
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_chat_tokens_total` | `stage`, `kind` (`prompt`, `completion`, `cached`) | Tokens of every ledger entry, counted once the run is persisted. |
+| `rudix_chat_tokens_total` | `stage`, `kind` (`prompt`, `completion`, `cached`, `cache_write`) | Tokens of every ledger entry, counted once the run is persisted. |
 | `rudix_chat_context_injection_flagged_total` | `action` (`flag`, `downrank`, `drop`) | Retrieved chunks that matched a prompt-injection pattern after rerank. |
 
 - `sum by (stage) (rate(rudix_chat_tokens_total[1h]))` shows which auxiliary stage drives cost.
@@ -661,7 +661,13 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `RudixLlmOrgConcurrencyRejections` when organisations hit their concurrency limit.
 - Prompt caching: no template is reordered for caching in 0.5.0; cached tokens are recorded as
   reported (ledger `cached_tokens`, `rudix_chat_tokens_total{kind="cached"}`, and the metric
-  above). A provider that does not report them shows `0`.
+  above). A provider that does not report them shows `0`. 1.2.0 (R12-04):
+  `PROMPT_CACHE_LAYOUT_ENABLED` puts the static rules first so providers can cache them
+  (docs/03, "Prompt layout for provider caching"), and the ledger also records prompt tokens
+  written to the cache (`cache_write_tokens`, `rudix_chat_tokens_total{kind="cache_write"}`).
+  Cost estimates price cached reads at the catalogue's cached rate; cache writes are priced as
+  ordinary input tokens. Compare the cache hit rate of `token_baseline_report.py` with the
+  layout on and off before turning it on by default.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers
@@ -1394,7 +1400,9 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   each stage also carries `cached_tokens`, `calls`, `provider`, `model`, and
   `credential_source` (`mixed` when a stage's calls differ), each `token_ledger` entry a
   `credential_source`, and the usage page charts tokens per stage with cached tokens and calls
-  in the table. The source comes from the model-call trace (`trace_llm_call`) of the call just
+  in the table. 1.2.0 (R12-04): stages and cancelled-run entries also carry
+  `cache_write_tokens`, and the usage page shows the cached input share (cached over prompt
+  tokens of all stages) and cache writes per stage. The source comes from the model-call trace (`trace_llm_call`) of the call just
   made; without an open usage ledger it is `null`.
 - **Token baseline (1.2.0, R12-01).** `backend/scripts/token_baseline_report.py` reads one
   organization's completed chat runs in a window and writes

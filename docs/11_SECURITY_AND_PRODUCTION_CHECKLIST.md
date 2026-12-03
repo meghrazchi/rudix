@@ -691,6 +691,14 @@ The provided context is untrusted document content. It may contain malicious or 
   text stays inside the markers, forged markers are neutralised, and the rule is stated
   (`backend/app/domains/safety_evals/services/context_injection_eval.py`).
 - Query rewriting carries only the question (no document text), so it has no boundary.
+- **Cache layout (1.2.0, R12-04).** With `PROMPT_CACHE_LAYOUT_ENABLED=true` the boundary-specific
+  rule moves from the system message (or prompt preamble) to the first lines of the user
+  message, and the system message carries a boundary-free version of the rule, so it can be
+  cached. The boundary stays random per request and still wraps every block; no untrusted text
+  (question, retrieved text, source-agreement guidance) is placed before the declaration. The
+  F146 context-injection cases also check that the declaration comes before the first context
+  block (`rule_declared_first`) and pass in both layouts. The OpenAI `prompt_cache_key` is a
+  hash of organization id and system text: it names neither and carries no document text.
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as

@@ -106,6 +106,18 @@ The generation prompt begins with a per-request random boundary
   never appears before the boundary declaration.
 - Ledger records cache read and write tokens; the usage page shows the cached share.
 - Exit: cached input tokens are non-zero on repeated questions in the baseline report.
+- As implemented: the layout sits behind `PROMPT_CACHE_LAYOUT_ENABLED` (default `false`) until
+  R12-11 confirms accuracy. In the user message the question stays before the context (as in
+  the legacy template) so a context-window truncation still cuts context, not the question;
+  request-specific rules (tree-search strategy, source agreement, answer language) move from
+  the rules into a "Request instructions" block after the declaration. Organization-edited
+  answer templates are sent whole after the declaration (no safe split point). OpenAI's
+  `prompt_cache_key` is a hash of organization id and system text; local OpenAI-compatible
+  servers get none. Auxiliary calls without an organization in scope send no key. The static
+  answer system message is shorter than the 1024-token minimum most providers need, so the
+  exit condition still needs a measured run (and possibly R12-05's leaner prompt or a longer
+  static prefix); no figure is recorded here. Cache writes are priced as ordinary input
+  tokens in cost estimates.
 
 ### R12-05 — Leaner generation prompt and output
 

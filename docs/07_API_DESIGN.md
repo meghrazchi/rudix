@@ -3178,6 +3178,10 @@ Notes:
   `provider`, `model`, and `credential_source` (`mixed` when the stage's calls differ), and
   each `token_ledger` entry a `credential_source`. Older runs have no cached or call data:
   `cached_tokens` counts 0 and each entry counts one call.
+- 1.2.0 (R12-04): `cache_write_tokens` (prompt tokens written to the provider's cache;
+  Anthropic reports them, other providers 0) is an additive stage field, also stored per stage
+  in `stage_costs`, per entry in `token_ledger`, and per stage in cancelled runs (next to
+  `cached_tokens`). Older runs count 0.
 - Organisation-scoped: another organisation's events never count.
 
 ### GET `/admin/audit-logs`
