@@ -554,8 +554,12 @@ never do keep using the platform index above, unchanged.
   `vector_index.org_build` on the reindex queue through the outbox (same transaction). A
   running switch to another identity is marked `failed` (`superseded`); choosing the current
   identity again cancels it. A running job stops at its next page once its generation is no
-  longer `building`. A permanent error (for example a revoked key), or a transient one once
-  the task's retries are exhausted, marks the generation `failed` with `error_code`
+  longer `building`. Transient errors are retried by the task: an embedding call the
+  embedding service gave up on (`TransientEmbeddingError`), provider timeouts, quota and
+  unavailability, Qdrant 5xx and 429 answers, Qdrant response-handling and transport errors,
+  and a document whose point count does not match. A permanent error (for example a revoked
+  key, a `PermanentEmbeddingError`, a vector dimension mismatch, or a Qdrant 4xx), or a
+  transient one once the task's retries are exhausted, marks the generation `failed` with `error_code`
   `embedding_failed` or `build_incomplete`, so the status never shows a build that does not
   end; the owner chooses the model again to retry. The job re-embeds the organization's indexed documents from
   their PostgreSQL chunk rows (no re-extraction), reusing vectors already in the target, and

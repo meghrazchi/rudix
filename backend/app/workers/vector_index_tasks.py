@@ -33,6 +33,9 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+import httpx
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.ai.providers.errors import (
@@ -40,6 +43,7 @@ from app.domains.ai.providers.errors import (
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
+from app.domains.documents.services.embedding_service import TransientEmbeddingError
 from app.domains.vector_index.services import (
     lifecycle_service,
     org_reindex_service,
@@ -55,16 +59,31 @@ DROP_TASK_NAME = "vector_index.drop_retired"
 ORG_BUILD_TASK_NAME = "vector_index.org_build"
 ORG_PURGE_TASK_NAME = "vector_index.org_purge"
 
-# Errors an ``org_build`` retries; anything else stops the generation at once.
+# Errors an ``org_build`` retries; anything else stops the generation at once. The
+# embedding service wraps provider errors it gave up on in ``TransientEmbeddingError``
+# (``PermanentEmbeddingError`` and dimension errors stay permanent); Qdrant transport errors
+# and its 5xx and 429 answers (``_org_build_transient``) are retried too.
 _ORG_BUILD_TRANSIENT = (
     org_reindex_service.OrgIndexBuildError,
+    TransientEmbeddingError,
     ProviderUnavailableError,
     ProviderTimeoutError,
     ProviderQuotaExceededError,
+    ResponseHandlingException,
+    httpx.TransportError,
     ConnectionError,
     TimeoutError,
     OSError,
 )
+
+
+def _org_build_transient(exc: BaseException) -> bool:
+    """True for an error an ``org_build`` retries (``UnexpectedResponse`` by status code)."""
+    if isinstance(exc, UnexpectedResponse):
+        status = exc.status_code or 0
+        return status >= 500 or status == 429
+    return isinstance(exc, _ORG_BUILD_TRANSIENT)
+
 
 _logger = get_logger("vector_index")
 
@@ -146,7 +165,7 @@ def build_org_embedding_index(
             )
         )
     except Exception as exc:
-        transient = isinstance(exc, _ORG_BUILD_TRANSIENT)
+        transient = _org_build_transient(exc)
         if transient and self.request.retries < (self.max_retries or 0):
             raise TransientTaskError("organization embedding build failed, retrying") from exc
         code = (

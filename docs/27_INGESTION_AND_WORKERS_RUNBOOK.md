@@ -524,8 +524,10 @@ organization is missing, activates the generation and schedules `vector_index.or
 after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (it must be at least
 `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, or settings validation fails at startup: processes
 cache the organization's index state that long). A stuck switch: check the reindex workers and the
-failed-job rows of `vector_index.org_build` (a document whose point count never matches is
-retried as transient). When retries run out, or the error is permanent (for example the
+failed-job rows of `vector_index.org_build` (a document whose point count never matches,
+an embedding call that ran out of its own retries, and Qdrant 5xx, 429, and transport errors
+are retried as transient; a dimension mismatch, a permanent embedding error, and other Qdrant
+4xx answers are not). When retries run out, or the error is permanent (for example the
 organization's key was revoked), the task logs `vector_index.org_build.failed`, marks the
 generation `failed` (`error_code` `build_incomplete` or `embedding_failed`), and schedules
 the purge of the points it wrote; fix the cause and have the owner choose the model again.
