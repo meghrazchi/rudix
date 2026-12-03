@@ -41,4 +41,4 @@ tested against:
     python scripts/docproc_text_parity.py check      # both are current
 
 A change to these golden files, to the text stages, or to the DLP patterns must regenerate
-both outputs. `tests/test_docproc_text_r15_06.py` fails otherwise.
+both outputs. `tests/test_docproc_text_patterns_r15_06.py` fails otherwise.

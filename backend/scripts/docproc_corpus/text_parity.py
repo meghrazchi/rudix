@@ -7,7 +7,7 @@ space boundary, Markdown blocks, PII next to each lookahead, multi-byte characte
 window cuts) and the small files of the R15-01 corpus (their extracted pages from the golden
 outputs, OCR text merged as the pipeline merges it). The committed result
 (``services/docproc/crates/text/tests/fixtures/python_parity.json``) is what the Rust
-crate's ``python_parity`` test compares against; ``tests/test_docproc_text_r15_06.py``
+crate's ``python_parity`` test compares against; ``tests/test_docproc_text_patterns_r15_06.py``
 recomputes it, so a change of the Python implementation without the Rust one fails CI.
 
 Chunk text is stored as SHA-256 only. ``chunk_hash`` is the worker's own function of the

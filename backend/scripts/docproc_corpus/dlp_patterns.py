@@ -18,7 +18,7 @@ Anything else (another flag, positive lookahead, lookbehind, a lookahead after a
 width part, backreferences) raises ``UnsupportedPattern``: the generator fails instead of
 emitting a pattern that could count differently. The committed output
 (``services/docproc/crates/text/src/dlp_patterns.json``) is checked against this module by
-``tests/test_docproc_text_r15_06.py``, so the two implementations cannot drift.
+``tests/test_docproc_text_patterns_r15_06.py``, so the two implementations cannot drift.
 """
 
 from __future__ import annotations

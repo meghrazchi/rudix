@@ -2,7 +2,7 @@
 //!
 //! `fixtures/python_parity.json` holds inputs and the outputs the Python implementation
 //! produces for them (`backend/scripts/docproc_text_parity.py fixtures`; the backend test
-//! `test_docproc_text_r15_06.py` fails when the Python outputs change without this file).
+//! `test_docproc_text_patterns_r15_06.py` fails when the Python outputs change without this file).
 //! Every cleaned page, statistic, language result, DLP count, and chunk (index, page, token
 //! count, text hash, section path, block type) must be equal.
 

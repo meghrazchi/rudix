@@ -11,7 +11,7 @@ measured there is listed as a procedure under "Still to measure".
 set of inputs and writes its outputs to
 `services/docproc/crates/text/tests/fixtures/python_parity.json`. The Rust test
 `crates/text/tests/python_parity.rs` checks the crate against that file. The backend test
-`tests/test_docproc_text_r15_06.py` recomputes the file, so a change to the Python
+`tests/test_docproc_text_patterns_r15_06.py` recomputes the file, so a change to the Python
 implementation without a matching Rust change fails CI.
 
 ```bash
@@ -59,7 +59,7 @@ path), so equal text gives an equal `chunk_hash`. Embedding reuse is therefore u
 A deliberate change to one chunk boundary makes `python_parity` fail; this was checked
 once by changing the fixture.
 
-The whole worker path is covered too: `tests/test_docproc_text_r15_06.py` runs a document
+The whole worker path is covered too: `tests/test_docproc_text_stages_r15_06.py` runs a document
 through the real task with docproc emulated from the staged input. The result matches the
 Python path: the same chunk rows (text, token count, citation page and `chunk_hash`), the
 same language and confidence, and the same DLP result. Shadow mode records `match` for both
