@@ -130,7 +130,7 @@ def apply_table_boost(ctx: ChatContext) -> None:
     ret.retrieved_chunks, ret.table_boost_result = (
         ctx.deps.table_retrieval_service.apply_table_boost(
             chunks=ret.retrieved_chunks,
-            query=ctx.request.payload.question,
+            query=ctx.question,
             boost_multiplier=table_boost_multiplier,
             enabled=table_boost_enabled,
         )
@@ -139,7 +139,7 @@ def apply_table_boost(ctx: ChatContext) -> None:
         ret.table_boost_applied = ret.table_boost_result.boost_applied
         ret.table_boost_count = ret.table_boost_result.boosted_count
         ret.table_chunk_count = ret.table_boost_result.table_chunk_count
-        ret.table_query_detected = is_table_query(ctx.request.payload.question)
+        ret.table_query_detected = is_table_query(ctx.question)
         if ret.table_boost_applied:
             ret.retrieved_chunks = sorted(
                 ret.retrieved_chunks, key=lambda c: c.similarity_score, reverse=True

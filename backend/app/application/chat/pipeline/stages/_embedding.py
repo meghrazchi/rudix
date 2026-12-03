@@ -59,6 +59,9 @@ def start_embedding_prefetch(ctx: ChatContext) -> bool:
         return False
     if not _grounded_retrieval_expected(ctx) or _rewriting_possible(ctx):
         return False
+    # R12-09: a follow-up may be condensed into another question; embed that one instead.
+    if settings.chat_history_mode == "condense" and not ctx.ids.new_chat_session:
+        return False
     task = asyncio.create_task(
         embed_query_cached(
             ctx.deps.query_retrieval_service,

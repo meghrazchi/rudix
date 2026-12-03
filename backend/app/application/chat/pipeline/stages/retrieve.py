@@ -68,7 +68,7 @@ class RetrieveStage:
         elif rewrite is not None and rewrite.rewriting_applied:
             ret.retrieval_queries = [rewrite.primary_query]
         else:
-            ret.retrieval_queries = [req.payload.question]
+            ret.retrieval_queries = [ctx.question]
 
         document_ids = ctx.scope.document_ids
         source_count = len(document_ids) if document_ids is not None else 0
@@ -236,7 +236,7 @@ class RetrieveStage:
         retrieved, ret.graph_context_result = await _augment_retrieval_with_graph_context(
             db_session,
             organization_id=req.organization_id,
-            question=req.payload.question,
+            question=ctx.question,
             vector_chunks=retrieved,
             allowed_document_ids=document_ids,
             graph_enabled=ret.graph_enabled,

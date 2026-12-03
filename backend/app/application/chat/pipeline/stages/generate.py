@@ -78,7 +78,7 @@ class GenerateStage:
         prompt_started = perf_counter()
         gen.prompt_layout = (
             _build_prompt(
-                question=ctx.request.payload.question,
+                question=ctx.question,
                 chunks=ret.selected_chunks,
                 parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
                 conflict_context=_build_conflict_context(ret.conflict_detection_result),

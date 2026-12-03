@@ -36,6 +36,11 @@ class ChatSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
     )
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # R12-09: rolling summary of the turns older than the recent window (CHAT_HISTORY_MODE
+    # ``condense``), written by the ``chat.history.summarize`` task; the number of messages
+    # it covers, oldest first. Both NULL until the first summary.
+    history_summary: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    history_summary_message_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     organization = relationship("Organization", back_populates="chat_sessions")
     user = relationship("User", back_populates="chat_sessions")

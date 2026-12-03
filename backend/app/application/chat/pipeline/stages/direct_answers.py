@@ -167,7 +167,7 @@ class DirectAnswersStage:
         # R05-03: guidance streams too (the grounded verifier never checks it).
         await start_drafting(ctx, resolve_stream_mode(ctx, verification=False))
         gen.prompt = ctx.deps.prompt_service.build_guidance_prompt(
-            question=req.payload.question,
+            question=ctx.question,
             answer_language=ctx.config.answer_language_used,
         )
         try:

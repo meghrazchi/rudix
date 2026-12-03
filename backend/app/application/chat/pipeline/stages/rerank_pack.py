@@ -95,7 +95,7 @@ class RerankPackStage:
 
         def rerank(enabled: bool) -> Awaitable[tuple[list[RetrievedChunk], RerankResult]]:
             return _rerank_chunks(
-                query=ctx.request.payload.question,
+                query=ctx.question,
                 chunks=ret.retrieved_chunks,
                 enabled=enabled,
                 final_top_k=ret.final_top_k,

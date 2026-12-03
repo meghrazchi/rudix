@@ -32,6 +32,10 @@ def _message_sort_columns() -> tuple[KeysetColumn, KeysetColumn, KeysetColumn]:
     return (ChatMessage.created_at, role_rank, ChatMessage.id)
 
 
+# R12-09: the history summary reads messages in this conversation order too.
+message_sort_columns = _message_sort_columns
+
+
 def session_sort_key(chat_session: ChatSession) -> list[CursorValue]:
     return [chat_session.updated_at, chat_session.id]
 

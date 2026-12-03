@@ -164,6 +164,10 @@ _FOLLOW_UP_PHRASES: tuple[str, ...] = (
     "et qu'en est-il",
 )
 
+# R12-09: the follow-up detector of the condense step reuses these lists.
+FOLLOW_UP_LEADS = _FOLLOW_UP_LEADS
+FOLLOW_UP_PHRASES = _FOLLOW_UP_PHRASES
+
 
 @dataclass(frozen=True)
 class QuestionComplexityResult:

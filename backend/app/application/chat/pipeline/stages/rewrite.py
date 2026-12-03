@@ -68,7 +68,7 @@ class RewriteStage:
             lambda: rewrite_cached(
                 ctx.deps.query_rewriting_service,
                 organization_id=req.organization_id,
-                question=req.payload.question,
+                question=ctx.question,
                 profile_rewriting_enabled=profile_rewriting,
                 profile_decomposition_enabled=profile_decomposition,
                 max_sub_queries=profile_max_sub_queries,

@@ -119,7 +119,7 @@ async def run_tree_search(ctx: ChatContext) -> None:
         ctx,
         "tree_search",
         lambda: tree.generate_candidates(
-            question=req.payload.question,
+            question=ctx.question,
             context_chunks=tree_chunks,
             not_found_answer=NOT_FOUND_ANSWER,
             conflict_context=_build_conflict_context(ret.conflict_detection_result),

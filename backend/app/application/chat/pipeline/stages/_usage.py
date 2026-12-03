@@ -114,6 +114,12 @@ def usage_metadata(ctx: ChatContext) -> dict[str, Any]:
             if ctx.cache.answer_hit is not None
             else {}
         ),
+        # R12-09: only present with CHAT_HISTORY_MODE on (codes and counts, no text).
+        **(
+            {"conversation_history": history}
+            if (history := ctx.history.usage_metadata()) is not None
+            else {}
+        ),
         **transport_fields(ctx),
     }
 

@@ -97,7 +97,7 @@ def question_complexity(ctx: ChatContext) -> QuestionComplexityResult:
     depth = ctx.depth
     if depth.complexity is None:
         depth.complexity = classify_question(
-            ctx.request.payload.question,
+            ctx.question,
             simple_max_words=settings.chat_adaptive_simple_max_words,
         )
     return depth.complexity
@@ -228,7 +228,7 @@ async def conflict_detection_should_run(
         ctx.depth.add("conflict_detection", "ran", "comparison_question")
         return True
     signal = detect_source_disagreement(
-        ctx.request.payload.question,
+        ctx.question,
         [(chunk.document_id, chunk.text) for chunk in chunks],
     )
     if signal.document_count < settings.conflict_detection_min_source_docs:

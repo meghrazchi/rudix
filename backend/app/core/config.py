@@ -34,6 +34,7 @@ from app.core.settings.backup import BackupSettings
 from app.core.settings.billing import BillingSettings, validate_billing
 from app.core.settings.celery import CelerySettings
 from app.core.settings.chat_cache import ChatCacheSettings
+from app.core.settings.chat_history import ChatHistorySettings
 from app.core.settings.connectors import (
     ConnectorsSettings,
     validate_connector_rollout,
@@ -138,6 +139,8 @@ class Settings(
     RerankAdapterSettings,
     # 1.2.0 (R12-08): chat result caches.
     ChatCacheSettings,
+    # 1.2.0 (R12-09): follow-up questions.
+    ChatHistorySettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,

@@ -8,6 +8,7 @@ cut short; each has a fixed degraded action:
 step           budget setting               degraded action
 =============  ===========================  =======================================
 rewrite        chat_stage_budget_rewrite    ``original_question`` (no rewriting)
+condense       chat_stage_budget_condense   ``original_question`` (R12-09)
 graph          chat_stage_budget_graph      ``vector_only`` (graph branch dropped)
 rerank         chat_stage_budget_rerank     ``original_order`` (retrieval order)
 conflict       chat_stage_budget_conflict   ``skipped``
@@ -62,6 +63,8 @@ OPTIONAL_STAGE_POLICIES: Final[dict[str, StagePolicy]] = {
     policy.stage: policy
     for policy in (
         StagePolicy("rewrite", "chat_stage_budget_rewrite_ms", "original_question"),
+        # R12-09: an exhausted budget keeps the follow-up question as asked.
+        StagePolicy("condense", "chat_stage_budget_condense_ms", "original_question"),
         StagePolicy("graph", "chat_stage_budget_graph_ms", "vector_only"),
         StagePolicy("rerank", "chat_stage_budget_rerank_ms", "original_order"),
         StagePolicy("conflict", "chat_stage_budget_conflict_ms", "skipped"),

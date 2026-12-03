@@ -9,7 +9,7 @@ settings validator can use it.
 from __future__ import annotations
 
 AUX_STAGES: frozenset[str] = frozenset(
-    {"rewrite", "rerank", "conflict", "verifier", "refiner", "repair"}
+    {"rewrite", "rerank", "conflict", "verifier", "refiner", "repair", "condense", "summary"}
 )
 _ALLOWED_TASK_TYPES: frozenset[str] = frozenset({"chat", "utility"})
 DEFAULT_AUX_TASK_TYPE = "utility"

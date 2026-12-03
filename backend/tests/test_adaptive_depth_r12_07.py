@@ -165,6 +165,8 @@ def _ctx(
         steps=steps,
         emit_step=emit_step,
         depth=DepthState(),
+        # R12-09: the question retrieval uses (the standalone rewrite of a follow-up).
+        question=question,
         ids=SimpleNamespace(assistant_message_id=message_id or uuid4()),
         request=SimpleNamespace(
             payload=SimpleNamespace(question=question),

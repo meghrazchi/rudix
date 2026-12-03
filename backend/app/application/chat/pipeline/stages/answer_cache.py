@@ -91,7 +91,7 @@ class AnswerCacheStage:
             generation=await index_generation(ctx),
             digest=settings_digest(ctx),
         )
-        exact_key = answer_exact_key(space_key=space_key, question=ctx.request.payload.question)
+        exact_key = answer_exact_key(space_key=space_key, question=ctx.question)
         scope = OrgScope(ctx.request.organization_id)
         version, entry = await read_answer(scope, exact_key)
         if version is None:
@@ -123,7 +123,7 @@ class AnswerCacheStage:
             embedded = await embed_query_cached(
                 ctx.deps.query_retrieval_service,
                 organization_id=ctx.request.organization_id,
-                question=ctx.request.payload.question,
+                question=ctx.question,
             )
         except Exception as exc:
             log_query_event(

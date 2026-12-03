@@ -15,6 +15,7 @@ from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
 from app.application.chat.pipeline.depth_state import DepthState
 from app.application.chat.pipeline.events import ActivityStepEmitter, ChatEvent, Emitter
+from app.application.chat.pipeline.history_state import HistoryState
 from app.application.chat.pipeline.ledger import TokenLedger
 from app.application.chat.pipeline.sessions import ChatSessionScope
 from app.application.chat.pipeline.snapshots import PromptVersionSnapshot, RagProfileSnapshot
@@ -310,6 +311,15 @@ class ChatContext:
     depth: DepthState = field(default_factory=DepthState)
     # R12-08: result caches (permission fingerprint, hits, the answer lookup).
     cache: CacheState = field(default_factory=CacheState)
+    # R12-09: follow-up question condensing (CHAT_HISTORY_MODE).
+    history: HistoryState = field(default_factory=HistoryState)
+
+    @property
+    def question(self) -> str:
+        """The question retrieval and the answer use: the standalone rewrite of a follow-up
+        (R12-09), else the question as asked."""
+        standalone = self.history.standalone_question
+        return standalone if standalone is not None else self.request.payload.question
 
     async def emit(self, event: ChatEvent) -> None:
         await self.emitter.emit(event)
