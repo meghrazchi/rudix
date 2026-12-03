@@ -1098,14 +1098,19 @@ class GraphService(GraphBatchWritesMixin):
         depth: int = 2,
         limit: int = 20,
         relationship_types: list[str] | None = None,
+        allowed_document_ids: list[UUID] | None = None,
     ) -> list[dict]:
-        """Multi-hop entity traversal for GraphRAG context expansion."""
+        """Multi-hop entity traversal for GraphRAG context expansion.
+
+        ``allowed_document_ids`` (R14-07): only entities a readable document supports.
+        """
         return await self._graphrag.find_related_entities(
             organization_id=organization_id,
             entity_ids=entity_ids,
             depth=depth,
             limit=limit,
             relationship_types=relationship_types,
+            allowed_document_ids=allowed_document_ids,
         )
 
     async def find_entities_by_name(
@@ -1115,13 +1120,15 @@ class GraphService(GraphBatchWritesMixin):
         name_query: str,
         entity_type: str | None = None,
         limit: int = 10,
+        allowed_document_ids: list[UUID] | None = None,
     ) -> list[dict]:
-        """Case-insensitive entity lookup by canonical_name."""
+        """Entity lookup by name or alias (full-text index, R14-07)."""
         return await self._graphrag.find_entities_by_name(
             organization_id=organization_id,
             name_query=name_query,
             entity_type=entity_type,
             limit=limit,
+            allowed_document_ids=allowed_document_ids,
         )
 
     async def get_evidence_for_entities(

@@ -336,6 +336,7 @@ _DELEGATIONS: list[tuple[str, str, str, dict[str, Any], dict[str, Any] | None]] 
             "depth": 3,
             "limit": 4,
             "relationship_types": ["X"],
+            "allowed_document_ids": [DOC],
         },
         None,
     ),
@@ -343,7 +344,13 @@ _DELEGATIONS: list[tuple[str, str, str, dict[str, Any], dict[str, Any] | None]] 
         "find_entities_by_name",
         "_graphrag",
         "find_entities_by_name",
-        {"organization_id": ORG, "name_query": "ad", "entity_type": "Person", "limit": 3},
+        {
+            "organization_id": ORG,
+            "name_query": "ad",
+            "entity_type": "Person",
+            "limit": 3,
+            "allowed_document_ids": None,
+        },
         None,
     ),
     (
