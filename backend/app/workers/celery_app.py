@@ -112,6 +112,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.graph_relations": _route(settings.celery_queue_documents_graph),
     "documents.graph_relations_sync": _route(settings.celery_queue_documents_graph),
     "documents.graph_relations_repair": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_backfill": _route(settings.celery_queue_documents_graph),
     "outbox.relay": _route(settings.celery_task_default_queue),
     "documents.stage_artifacts.purge": _route(settings.celery_task_default_queue),
     # anchor: A2

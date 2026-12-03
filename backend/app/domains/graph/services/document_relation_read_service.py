@@ -55,6 +55,9 @@ class DocumentRelationReadService:
     def __init__(self, queries: DocumentRelationQueries | None = None) -> None:
         self._queries = queries or DocumentRelationQueries()
 
+    def is_available(self) -> bool:
+        return self._queries.is_available()
+
     async def related_documents(
         self,
         *,

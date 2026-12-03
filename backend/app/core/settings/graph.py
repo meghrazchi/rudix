@@ -153,6 +153,13 @@ class GraphSettings(BaseModel):
     # The graph retrieval branch opens its own Postgres session and runs concurrently with
     # vector and keyword search; false keeps it on the caller's session after them.
     graph_retrieval_concurrent: bool = True
+    # Document relation API (R14-08). Readable documents (policy engine) passed to the graph
+    # traversal for a non-admin caller; documents past the cap are left out (fail closed).
+    graph_relation_readable_max_documents: int = Field(default=5000, ge=1, le=50_000)
+    # Relation backfill (R14-08 start, R14-10 progress): documents queued per batch and the
+    # pause before the next batch, so one organization cannot flood the graph queue.
+    graph_backfill_batch_size: int = Field(default=100, ge=1, le=1000)
+    graph_backfill_delay_seconds: int = Field(default=10, ge=1, le=3600)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.

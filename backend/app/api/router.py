@@ -20,6 +20,7 @@ from app.interfaces.http import (
     admin_graph_observability,
     admin_graph_provenance,
     admin_graph_references,
+    admin_graph_relation_ops,
     admin_graph_relations,
     admin_graph_schema,
     admin_mcp,
@@ -56,6 +57,7 @@ from app.interfaces.http import (
     connector_platform,
     connector_sync,
     connectors,
+    document_relations,
     documents,
     evaluation_sets,
     evaluations,
@@ -109,6 +111,7 @@ api_router.include_router(chat.ws_router)
 
 protected_router = APIRouter(dependencies=[Depends(get_current_principal)])
 protected_router.include_router(documents.router)
+protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)
 api_router.include_router(connectors.public_router)
@@ -171,6 +174,7 @@ protected_router.include_router(admin_graph_schema.router)
 protected_router.include_router(admin_graph_observability.router)
 protected_router.include_router(admin_graph_entities.router)
 protected_router.include_router(admin_graph_provenance.router)
+protected_router.include_router(admin_graph_relation_ops.router)
 protected_router.include_router(admin_graph_relations.router)
 protected_router.include_router(admin_graph_references.router)
 protected_router.include_router(failed_jobs.router)

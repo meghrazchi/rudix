@@ -181,3 +181,39 @@ async def compute_permission_fingerprint(
         if str(row.id) in readable or str(row.id) in citable
     ]
     return _digest(f"{mode}|{','.join(parts)}")
+
+
+async def readable_document_ids(
+    db_session: AsyncSession,
+    *,
+    principal: AuthenticatedPrincipal,
+    organization_id: UUID,
+    user_id: UUID,
+    user_roles: Sequence[str],
+    max_documents: int,
+) -> list[str] | None:
+    """Ids of the documents of the organization the principal may view (R14-08).
+
+    ``None`` means every document of the organization (owners and admins bypass the policy
+    check, as in retrieval). Deleted documents are never included. At most ``max_documents``
+    ids are returned (lowest ids first); the rest are left out, which only hides documents.
+    """
+    if _BYPASS_ROLES.intersection(user_roles):
+        return None
+    rows = await _load_rows(
+        db_session,
+        organization_id=organization_id,
+        document_ids=None,
+        statuses=NOT_DELETED,
+        limit=max_documents,
+    )
+    readable, _ = await _allowed_ids(
+        db_session,
+        principal=principal,
+        organization_id=organization_id,
+        user_id=user_id,
+        user_roles=user_roles,
+        rows=rows,
+        actions=(Action.view, Action.list),
+    )
+    return sorted(readable)

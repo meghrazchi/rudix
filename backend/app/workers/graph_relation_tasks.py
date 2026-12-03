@@ -14,6 +14,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from app.application.graph.relation_backfill import BACKFILL_TASK_NAME, run_backfill_task
 from app.application.graph.relation_events import request_relation_sync
 from app.application.graph.relation_sync import run_relation_sync
 from app.core.config import settings
@@ -84,3 +85,23 @@ async def _queue_failed_syncs() -> int:
 def repair_document_relations_task(self: RudixTask) -> dict[str, int]:
     """Beat task: re-queue documents whose relation sync failed or was partial."""
     return {"queued": run_async(_queue_failed_syncs())}
+
+
+@celery_app.task(name=BACKFILL_TASK_NAME, bind=True, base=RudixTask, ignore_result=True)
+def backfill_document_relations_task(
+    self: RudixTask,
+    *,
+    organization_id: str,
+    job_id: str,
+    after_id: str | None = None,
+) -> dict[str, int | bool]:
+    """Queue relation syncs for one batch of an organization's documents (see docs/21)."""
+    batch = run_async(
+        run_backfill_task(
+            SessionLocal,
+            organization_id=UUID(organization_id),
+            job_id=UUID(job_id),
+            after_id=UUID(after_id) if after_id else None,
+        )
+    )
+    return {"queued": batch.queued, "finished": batch.next_cursor is None}
