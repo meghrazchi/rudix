@@ -377,7 +377,7 @@ def test_restore_context_stops_at_first_unfinished_step() -> None:
         PlannedToolSelection(step_name=f"step{i}", tool_name="tool", arguments={}, rationale="r")
         for i in range(2)
     ]
-    run = SimpleNamespace(observations_json={"mode": "answer"})
+    run = SimpleNamespace(observations_json={"mode": "answer"}, usage_ledger_json=None)
     planning = SimpleNamespace(observation_json={"selected_document_ids": [DOC_B]})
 
     context, nxt = rr.restore_context(

@@ -7,7 +7,7 @@ functions so the inline and worker paths enforce exactly the same limits.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -35,6 +35,10 @@ class _RuntimeContext:
     model_calls: int = 0
     invalid_tool_calls: int = 0
     budget_reached: str | None = None
+    # R13-07: per-step usage ledger (``usage_ledger``) and how many entries usage events
+    # already counted.
+    ledger: list[dict[str, Any]] = field(default_factory=list)
+    ledger_recorded: int = 0
 
 
 def _lowest(requested: Any, default: Any) -> Any:

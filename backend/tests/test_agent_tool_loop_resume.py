@@ -74,7 +74,9 @@ def _step(sequence: int, status: str, tool: str, **extra: Any) -> Any:
 
 
 def test_restore_tool_loop_state_counts_steps_and_keeps_the_grounded_output() -> None:
-    run = SimpleNamespace(observations_json={"mode": "bogus"}, costs_json=None)
+    run = SimpleNamespace(
+        observations_json={"mode": "bogus"}, costs_json=None, usage_ledger_json=None
+    )
     planning = SimpleNamespace(observation_json=None, outputs_json={"runtime_engine": "tool_loop"})
     request = AgentRuntimeRequest(objective="Answer it", document_ids=[DOC])
     steps = [
@@ -119,7 +121,9 @@ def test_restore_tool_loop_state_counts_steps_and_keeps_the_grounded_output() ->
 def test_restore_tool_loop_state_keeps_the_larger_of_run_and_step_usage(
     costs: dict[str, Any], tokens: int, cost: Decimal
 ) -> None:
-    run = SimpleNamespace(observations_json={"mode": "answer"}, costs_json=costs)
+    run = SimpleNamespace(
+        observations_json={"mode": "answer"}, costs_json=costs, usage_ledger_json=None
+    )
     planning = SimpleNamespace(observation_json=None, outputs_json={})
     step = _step(
         1,

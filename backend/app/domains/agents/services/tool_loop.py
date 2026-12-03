@@ -49,6 +49,7 @@ import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
 from app.core.config import settings
@@ -89,6 +90,8 @@ from app.domains.agents.services.tool_loop_setup import (
 )
 from app.domains.agents.services.tool_loop_step import PendingCall, run_tool_step
 from app.domains.agents.services.tool_result_guard import declare_tool_boundary, wire_messages
+from app.domains.agents.services.usage_ledger import payload as ledger_payload
+from app.domains.agents.services.usage_ledger import record_model_call
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.ai.providers.protocols import (
@@ -281,6 +284,7 @@ class AgentToolLoop:
             agent_run_id=loop.run_id,
             organization_id=loop.organization_id,
             costs=_costs(loop.context),
+            usage_ledger=ledger_payload(loop.context),
         )
 
     async def _call_model(
@@ -306,6 +310,7 @@ class AgentToolLoop:
             prompt_cache_key=prefix_cache_key(tools),
         )
         loop.context.model_calls += 1
+        call_started = perf_counter()
         remaining_ms = max(0, ctx.budget.max_runtime_ms - loop.elapsed_ms())
         with llm_task("agentic", user_id=str(loop.user_id)):
             deadline = asyncio.timeout(remaining_ms / 1000)
@@ -319,12 +324,25 @@ class AgentToolLoop:
         prompt_tokens = max(0, int(response.prompt_tokens or 0))
         completion_tokens = max(0, int(response.completion_tokens or 0))
         loop.context.total_tokens += prompt_tokens + completion_tokens
-        loop.context.total_cost_usd += estimate_llm_cost(
+        call_cost = estimate_llm_cost(
             prompt_tokens,
             completion_tokens,
             provider_key=setup.provider_key,
             model_name=response.model or setup.model,
             cached_tokens=response.cached_prompt_tokens,
+        )
+        loop.context.total_cost_usd += call_cost
+        record_model_call(
+            loop.context,
+            sequence=loop.context.model_calls,
+            model=response.model or setup.model,
+            input_tokens=prompt_tokens,
+            output_tokens=completion_tokens,
+            cached_tokens=max(0, int(response.cached_prompt_tokens or 0)),
+            cost_usd=call_cost,
+            stop_reason=response.stop_reason,
+            duration_ms=int((perf_counter() - call_started) * 1000),
+            tool_calls_requested=len(response.tool_calls),
         )
         log_agent_event(
             event="agent.tool_loop.model_call",

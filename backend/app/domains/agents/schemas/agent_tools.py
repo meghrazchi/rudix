@@ -176,6 +176,8 @@ class ToolResult(BaseModel):
     output: dict[str, Any] | None = None
     error: ToolError | None = None
     latency_ms: int | None = Field(default=None, ge=0, le=1_000_000)
+    # R13-07: the output came from the cross-run tool cache; never serialized (MCP unchanged).
+    cache_hit: bool = Field(default=False, exclude=True)
 
 
 def _payload_size_bytes(payload: dict[str, Any]) -> int:

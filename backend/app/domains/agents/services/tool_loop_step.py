@@ -42,6 +42,7 @@ from app.domains.agents.services.runtime_steps import (
     side_effect_idempotency_key,
 )
 from app.domains.agents.services.tool_loop_guards import admit_tool_output, call_key
+from app.domains.agents.services.usage_ledger import record_tool_result
 from app.models.enums import AgentRunStatus, AgentStepStatus
 
 if TYPE_CHECKING:
@@ -122,6 +123,7 @@ async def run_tool_step(
     await loop.save()
     error = tool_result.error
     if error is not None and error.code is ToolErrorCode.validation_failed:
+        record_tool_result(loop.context, sequence=sequence, tool_name=name, result=tool_result)
         await rt._repository.update_agent_step(
             loop.session,
             agent_step_id=step.id,

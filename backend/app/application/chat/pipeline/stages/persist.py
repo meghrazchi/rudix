@@ -19,6 +19,7 @@ from app.application.chat.pipeline.stages._history_summary import (
     schedule_history_summary,
 )
 from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
+from app.application.chat.pipeline.stages._tool_audit import audit_chat_tool_calls
 from app.application.chat.pipeline.stages._usage import (
     audit_metadata,
     build_trace_metadata,
@@ -267,6 +268,16 @@ class PersistStage:
             resource_id=chat_session_id,
             request_id=req.request_id,
             metadata=audit_metadata(ctx),
+        )
+        # R13-07: one audit row per tool call the answer used or was denied.
+        await audit_chat_tool_calls(
+            deps.audit_log_service,
+            db_session,
+            orchestration=cfg.orchestration_result,
+            organization_id=req.organization_id,
+            user_id=req.user_id,
+            chat_session_id=chat_session_id,
+            request_id=req.request_id,
         )
 
         # Persist the policy evaluation log for audit and observability (F268).

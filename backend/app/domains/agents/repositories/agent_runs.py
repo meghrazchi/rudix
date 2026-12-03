@@ -195,6 +195,7 @@ class AgentRunRepository:
         cancelled_at: datetime | None = None,
         error_message: str | None = None,
         error_details: dict[str, Any] | None = None,
+        usage_ledger: dict[str, Any] | None = None,
     ) -> AgentRun | None:
         run = await session.scalar(
             select(AgentRun).where(
@@ -232,6 +233,10 @@ class AgentRunRepository:
             run.error_message = error_message
         if error_details is not None:
             run.error_details_json = _sanitize_payload(error_details)
+        if usage_ledger is not None:
+            # Counts, names, and outcome codes only (``usage_ledger``): stored as is, since
+            # key-based redaction would hide the ``*_tokens`` counts.
+            run.usage_ledger_json = usage_ledger
         await session.flush()
         await session.refresh(run)
         return run

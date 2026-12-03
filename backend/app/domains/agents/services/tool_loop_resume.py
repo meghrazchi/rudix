@@ -52,6 +52,7 @@ from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.agents.services.tool_loop_setup import EngineSetup
 from app.domains.agents.services.tool_loop_step import PendingCall
 from app.domains.agents.services.tool_result_guard import scan_tool_output
+from app.domains.agents.services.usage_ledger import restore as restore_ledger
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
 
@@ -110,6 +111,7 @@ def restore_tool_loop_state(
         if isinstance(selected, list)
         else list(request.document_ids),
     )
+    restore_ledger(context, run.usage_ledger_json)
     stored = run.costs_json or {}
     context.total_tokens = _non_negative_int(stored.get("total_tokens"))
     context.total_cost_usd = _decimal(stored.get("total_cost_usd", "0"))

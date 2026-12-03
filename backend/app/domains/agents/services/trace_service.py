@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.agents.services import trace_redaction
+from app.domains.agents.services.trace_model_events import model_call_events
 from app.models.agent import AgentTraceRetentionPolicy, AgentTraceShareToken
 
 _DEFAULT_SHARE_TTL_HOURS = 48
@@ -271,6 +272,8 @@ def build_trace_timeline(run: Any, policy: RetentionPolicySnapshot) -> list[dict
             )
         )
 
+    # R13-07: the model calls of a tool_loop run, from the usage ledger.
+    events.extend(model_call_events(run, run_start))
     events.sort(key=lambda e: e[0])
     return [ev for _, ev in events]
 

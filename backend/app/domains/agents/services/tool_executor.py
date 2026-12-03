@@ -13,6 +13,7 @@ from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.core.logging import get_logger, log_agent_event
+from app.core.metrics import record_agent_tool_call
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.agents.repositories import AgentRunRepository, AgentRunWorkerRepository
@@ -179,6 +180,7 @@ class AgentToolExecutor:
                 output=safe_output,
                 latency_ms=int((perf_counter() - started_at_perf) * 1000),
             )
+            result.cache_hit = cache_slot.hit is not None
             await self._persist_finished_tool_call(
                 session=session,
                 call=call,
@@ -210,6 +212,9 @@ class AgentToolExecutor:
                 call_id=call.call_id,
                 surface=call.surface.value,
                 latency_ms=result.latency_ms,
+            )
+            record_agent_tool_call(
+                call.tool_name, call.surface.value, spec.effect_policy.value, "success"
             )
             await self._record_tool_usage_event(
                 session=session,
@@ -265,6 +270,12 @@ class AgentToolExecutor:
                 surface=call.surface.value,
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
+            )
+            record_agent_tool_call(
+                call.tool_name,
+                call.surface.value,
+                spec.effect_policy.value,
+                result.error.code.value if result.error else "failed",
             )
             await self._record_tool_usage_event(
                 session=session,
@@ -325,6 +336,12 @@ class AgentToolExecutor:
                 surface=call.surface.value,
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
+            )
+            record_agent_tool_call(
+                call.tool_name,
+                call.surface.value,
+                spec.effect_policy.value,
+                result.error.code.value if result.error else "failed",
             )
             await self._record_tool_usage_event(
                 session=session,
@@ -577,6 +594,8 @@ class AgentToolExecutor:
             metadata={
                 **metadata,
                 "run_id": call.run_id,
+                # R13-07: the approval a call ran with, for the audit trail of side effects.
+                "approval_id": call.approval_id,
                 "principal_user_id": principal.user_id,
                 "principal_org_id": principal.organization_id,
             },

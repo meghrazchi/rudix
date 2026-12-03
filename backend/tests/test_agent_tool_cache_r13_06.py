@@ -176,6 +176,9 @@ async def test_a_later_run_is_served_from_the_cache_redacted(
     assert first.success and second.success
     assert len(tool.calls) == 1
     assert second.output == first.output
+    # R13-07: the hit is known to the ledger, never serialized (the MCP result is unchanged).
+    assert not first.cache_hit and second.cache_hit
+    assert "cache_hit" not in second.model_dump()
     # Redaction ran before the value was stored.
     assert second.output["token"] == "***"
     assert [value["token"] for value in fake_cache.values.values()] == ["***"]

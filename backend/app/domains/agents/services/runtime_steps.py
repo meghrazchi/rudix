@@ -29,7 +29,6 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import log_agent_event
 from app.domains.agents.schemas import (
     AgentBudgetConfig,
-    AgentRuntimeError,
     AgentRuntimeRequest,
     AgentRuntimeResult,
     PlannedToolSelection,
@@ -44,7 +43,9 @@ from app.domains.agents.services.run_stream import (
     NullRunEvents,
     RunEventSink,
 )
+from app.domains.agents.services.runtime_approval_wait import _wait_for_approval
 from app.domains.agents.services.runtime_context import _RuntimeContext
+from app.domains.agents.services.usage_ledger import record_tool_result
 from app.models.agent import AgentStep
 from app.models.enums import AgentRunStatus, AgentStepStatus
 
@@ -149,84 +150,6 @@ async def _check_before_step(rt: AgentRuntime, loop: StepLoop) -> AgentRuntimeRe
     return None
 
 
-async def _wait_for_approval(
-    rt: AgentRuntime,
-    loop: StepLoop,
-    *,
-    step_id: UUID,
-    selection: PlannedToolSelection,
-    tool_result: ToolResult,
-    step_started_perf: float,
-) -> AgentRuntimeResult:
-    error = tool_result.error
-    assert error is not None
-    context = loop.context
-    pending_approval_id = error.details.get("approval_id")
-    await rt._repository.update_agent_step(
-        loop.session,
-        agent_step_id=step_id,
-        organization_id=loop.organization_id,
-        status=AgentStepStatus.waiting_approval.value,
-        outputs={},
-        metrics={"latency_ms": tool_result.latency_ms or 0},
-        error_message=error.safe_message,
-        error_details=error.model_dump(),
-        completed_at=datetime.now(tz=UTC),
-        duration_ms=int((perf_counter() - step_started_perf) * 1000),
-    )
-    await rt._repository.update_agent_run(
-        loop.session,
-        agent_run_id=loop.run_id,
-        organization_id=loop.organization_id,
-        status=AgentRunStatus.waiting_approval.value,
-        observations={
-            "pending_approval_id": pending_approval_id,
-            "pending_tool_name": selection.tool_name,
-            "steps_executed": context.steps_executed,
-            "tool_calls_executed": context.tool_calls_executed,
-        },
-    )
-    log_agent_event(
-        event="agent.runtime.waiting_approval",
-        organization_id=str(loop.organization_id),
-        user_id=str(loop.user_id),
-        run_id=str(loop.run_id),
-        pending_approval_id=pending_approval_id,
-        pending_tool_name=selection.tool_name,
-        steps_executed=context.steps_executed,
-        tool_calls_executed=context.tool_calls_executed,
-    )
-    await rt._record_runtime_usage_event(
-        session=loop.session,
-        organization_id=loop.organization_id,
-        user_id=loop.user_id,
-        run_id=loop.run_id,
-        request_id=loop.request_id,
-        context=context,
-        status=AgentRunStatus.waiting_approval.value,
-        confidence=None,
-        not_found=None,
-        error_code="approval_required",
-        runtime_ms=loop.elapsed_ms(),
-    )
-    return AgentRuntimeResult(
-        run_id=str(loop.run_id),
-        status=AgentRunStatus.waiting_approval.value,
-        steps_executed=context.steps_executed,
-        tool_calls_executed=context.tool_calls_executed,
-        total_tokens=context.total_tokens,
-        total_cost_usd=context.total_cost_usd,
-        outcome=None,
-        error=AgentRuntimeError(
-            code=error.code.value,
-            message=error.safe_message,
-            retryable=False,
-            request_id=loop.request_id,
-            details=error.details,
-        ),
-    )
-
-
 async def _fail_step(
     rt: AgentRuntime,
     loop: StepLoop,
@@ -238,6 +161,9 @@ async def _fail_step(
     step_started_perf: float,
 ) -> AgentRuntimeResult:
     error = tool_result.error
+    record_tool_result(
+        loop.context, sequence=sequence, tool_name=selection.tool_name, result=tool_result
+    )
     await rt._repository.update_agent_step(
         loop.session,
         agent_step_id=step_id,
@@ -290,6 +216,14 @@ async def _record_success(
     usage = rt._extract_usage(output)
     context.total_tokens += usage["total_tokens"]
     context.total_cost_usd += usage["total_cost_usd"]
+    record_tool_result(
+        context,
+        sequence=sequence,
+        tool_name=selection.tool_name,
+        result=tool_result,
+        total_tokens=usage["total_tokens"],
+        cost_usd=usage["total_cost_usd"],
+    )
     metrics = {
         "latency_ms": tool_result.latency_ms or 0,
         "total_tokens": context.total_tokens,
@@ -449,6 +383,7 @@ async def _finish_step(
                 rt,
                 loop,
                 step_id=step.id,
+                sequence=sequence,
                 selection=selection,
                 tool_result=tool_result,
                 step_started_perf=step_started_perf,

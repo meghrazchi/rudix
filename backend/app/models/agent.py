@@ -97,6 +97,8 @@ class AgentRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     resume_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # 1.3.0 (migration 20261203_0005, R13-07): per-step usage ledger, see ``usage_ledger``.
+    usage_ledger_json: Mapped[dict | None] = mapped_column("usage_ledger", JSON, nullable=True)
 
     organization = relationship("Organization", back_populates="agent_runs")
     user = relationship("User", back_populates="agent_runs")

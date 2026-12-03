@@ -37,6 +37,7 @@ from app.domains.agents.services.run_stream import RunEventSink
 from app.domains.agents.services.runtime_context import _RuntimeContext, select_mode
 from app.domains.agents.services.runtime_steps import StepLoop, execute_steps
 from app.domains.agents.services.tool_loop_resume import is_tool_loop_planning, resume_tool_loop
+from app.domains.agents.services.usage_ledger import restore as restore_ledger
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
 
@@ -78,6 +79,7 @@ def restore_context(
         if isinstance(selected, list)
         else list(request.document_ids),
     )
+    restore_ledger(context, run.usage_ledger_json)
     next_sequence = 1
     for step in steps:
         if step.sequence != next_sequence or next_sequence > len(plan):

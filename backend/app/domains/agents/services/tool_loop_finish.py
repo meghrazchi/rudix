@@ -17,6 +17,7 @@ Any other error fails the run with ``final_answer_failed`` and no details.
 from __future__ import annotations
 
 import asyncio
+from time import perf_counter
 from typing import TYPE_CHECKING
 
 from app.core.config import settings
@@ -25,6 +26,7 @@ from app.domains.agents.schemas import AgentRuntimeResult
 from app.domains.agents.services.runtime_steps import _fail
 from app.domains.agents.services.tool_loop_answer import FinalAnswer
 from app.domains.agents.services.tool_loop_budget import BUDGET_MESSAGES, final_generation_budget
+from app.domains.agents.services.usage_ledger import record_final_answer
 
 if TYPE_CHECKING:
     from app.domains.agents.services.runtime import AgentRuntime
@@ -74,6 +76,7 @@ async def complete_run(rt: AgentRuntime, ctx: ToolLoopContext) -> AgentRuntimeRe
     context.budget_reached = context.budget_reached or final_generation_budget(
         budget=ctx.budget, context=context, setup=ctx.setup, evidence=ctx.evidence
     )
+    final_started = perf_counter()
     try:
         final = await _build(rt, ctx)
     except _FinalAnswerTimeout:
@@ -109,6 +112,13 @@ async def complete_run(rt: AgentRuntime, ctx: ToolLoopContext) -> AgentRuntimeRe
     context.latest_output = final.output
     context.total_tokens += final.total_tokens
     context.total_cost_usd += final.cost_usd
+    record_final_answer(
+        context,
+        output=final.output,
+        total_tokens=final.total_tokens,
+        cost_usd=final.cost_usd,
+        duration_ms=int((perf_counter() - final_started) * 1000),
+    )
     grounding = final.output.get("grounding", {})
     log_agent_event(
         event="agent.tool_loop.final_answer",
