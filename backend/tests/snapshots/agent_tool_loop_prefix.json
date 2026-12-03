@@ -71,6 +71,33 @@
       }
     },
     {
+      "description": "Explain how two documents are connected: relation path with a reason per step.",
+      "name": "explain_relation",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "from_document_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "max_hops": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "to_document_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_document_id",
+          "to_document_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "description": "Get one document's title, type, status, page and chunk counts.",
       "name": "get_document_detail",
       "parameters": {
@@ -106,6 +133,51 @@
             "maximum": 100000,
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "List documents related to a document (references, versions, similar) with reasons.",
+      "name": "get_related_documents",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "VERSION_OF",
+                "SUPERSEDES",
+                "DUPLICATE_OF",
+                "NEAR_DUPLICATE_OF",
+                "REFERENCES",
+                "SIMILAR_TO",
+                "SHARES_ENTITY",
+                "CO_CITED_WITH"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array"
           }
         },
         "required": [

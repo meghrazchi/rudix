@@ -33,7 +33,7 @@ from app.domains.agents.services.tool_selector import (
 from app.mcp.server import _build_mcp_registry
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "agent_tool_loop_prefix.json"
-PREFIX_CACHE_KEY = "agent-e7794c806fa3c2a7e1139b59b7ec4f19"
+PREFIX_CACHE_KEY = "agent-76007f7d0c1d3a2064d7915529be85f1"
 MODEL_DESCRIPTION_MAX_CHARS = 90
 NEW_TOOLS = ("get_document_outline", "list_documents", "read_chunks")
 
@@ -86,10 +86,13 @@ def test_new_tools_are_api_only_and_the_mcp_tool_set_is_unchanged() -> None:
         names = set(_build_mcp_registry().list_tool_names())
     finally:
         _build_mcp_registry.cache_clear()
+    # R14-09: the graph relation tools are read-only and MCP-exposed by design.
     assert names == {
         "answer_from_context",
         "compare_documents",
+        "explain_relation",
         "get_document_detail",
+        "get_related_documents",
         "list_document_chunks",
         "search_documents",
         "summarize_document",

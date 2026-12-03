@@ -301,6 +301,37 @@ def build_default_tool_specs(
             redaction=default_redaction,
             truncatable_output=True,
         ),
+        # R14-09: document relationship graph reads, read-only and MCP-exposed. Capability
+        # ``documents.read`` (relations are document metadata); the handlers also require
+        # the ``graph:view`` permission, as the relation API does.
+        ToolSpec(
+            name="get_related_documents",
+            description=(
+                "List documents related to one accessible document in the relationship graph "
+                "(references, versions, duplicates, similar content), page by page, with the "
+                "relation type, a reason code, and scores; no chunk text."
+            ),
+            capability="documents.read",
+            effect_policy=ToolEffectPolicy.read_only,
+            required_roles=[role.value for role in OrganizationRole],
+            surfaces=[ToolSurface.api, ToolSurface.mcp],
+            budget=read_budget,
+            redaction=default_redaction,
+            truncatable_output=True,
+        ),
+        ToolSpec(
+            name="explain_relation",
+            description=(
+                "Explain how two accessible documents are related: the shortest relation path "
+                "(at most three hops) with the relation type and a reason code for each step."
+            ),
+            capability="documents.read",
+            effect_policy=ToolEffectPolicy.read_only,
+            required_roles=[role.value for role in OrganizationRole],
+            surfaces=[ToolSurface.api, ToolSurface.mcp],
+            budget=read_budget,
+            redaction=default_redaction,
+        ),
     )
     return tuple(_with_model_texts(spec) for spec in specs)
 

@@ -49,6 +49,9 @@ from app.domains.agents.services.document_intelligence_tools import (
 from app.domains.agents.services.document_navigation_tools import (
     register_document_navigation_handlers,
 )
+from app.domains.agents.services.document_relation_tools import (
+    register_document_relation_handlers,
+)
 from app.domains.agents.services.external_mcp import ExternalMCPToolManager
 from app.domains.agents.services.runtime import AgentRuntime
 from app.domains.agents.services.tool_loop import ProviderFactory
@@ -86,6 +89,7 @@ def default_registry() -> ToolRegistry:
     registry = ToolRegistry(specs=build_default_tool_specs())
     register_document_intelligence_handlers(registry=registry)
     register_document_navigation_handlers(registry=registry)
+    register_document_relation_handlers(registry=registry)
     return registry
 
 

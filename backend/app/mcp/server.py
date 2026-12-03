@@ -28,6 +28,9 @@ from app.domains.agents.services import (
     build_default_tool_specs,
     register_document_intelligence_handlers,
 )
+from app.domains.agents.services.document_relation_tools import (
+    register_document_relation_handlers,
+)
 from app.domains.agents.services.tool_policy_overrides import ToolPolicyResolver
 from app.mcp.auth import resolve_mcp_principal
 from app.mcp.dependencies import (
@@ -61,6 +64,9 @@ _SUPPORTED_INTERNAL_MCP_TOOL_NAMES = {
     "answer_from_context",
     "summarize_document",
     "compare_documents",
+    # R14-09: document relationship graph reads.
+    "get_related_documents",
+    "explain_relation",
 }
 
 
@@ -178,6 +184,7 @@ def _build_mcp_registry() -> ToolRegistry:
     )
     registry = ToolRegistry(specs=selected_specs)
     register_document_intelligence_handlers(registry=registry)
+    register_document_relation_handlers(registry=registry)
     return registry
 
 

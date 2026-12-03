@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
+from app.domains.graph.schemas.document_relation_reads import DOCUMENT_TO_DOCUMENT_TYPES
 from app.models.enums import DocumentStatus
 
 # Documents being deleted or deleted are never listed to the model (``list_documents``).
@@ -28,6 +29,9 @@ HIDDEN_STATUSES = (
 LISTABLE_STATUSES = tuple(
     status.value for status in DocumentStatus if status.value not in HIDDEN_STATUSES
 )
+
+# Relation types the document relation tools traverse (R14-09).
+RELATION_TYPE_NAMES: tuple[str, ...] = tuple(t.value for t in DOCUMENT_TO_DOCUMENT_TYPES)
 
 _UUID = {"type": "string", "format": "uuid"}
 _TOP_K = {"type": "integer", "minimum": 1, "maximum": 50}
@@ -107,6 +111,29 @@ TOOL_INPUT_SCHEMAS: dict[str, dict[str, Any]] = {
     "read_chunks": _object(
         {"chunk_ids": {"type": "array", "items": _UUID, "minItems": 1, "maxItems": 10}},
         required=["chunk_ids"],
+    ),
+    # R14-09: document relationship graph reads.
+    "get_related_documents": _object(
+        {
+            "document_id": _UUID,
+            "types": {
+                "type": "array",
+                "items": {"type": "string", "enum": list(RELATION_TYPE_NAMES)},
+                "minItems": 1,
+                "maxItems": len(RELATION_TYPE_NAMES),
+            },
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+            "offset": {"type": "integer", "minimum": 0, "maximum": 200},
+        },
+        required=["document_id"],
+    ),
+    "explain_relation": _object(
+        {
+            "from_document_id": _UUID,
+            "to_document_id": _UUID,
+            "max_hops": {"type": "integer", "minimum": 1, "maximum": 3},
+        },
+        required=["from_document_id", "to_document_id"],
     ),
 }
 

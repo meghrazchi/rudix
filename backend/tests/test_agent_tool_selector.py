@@ -141,6 +141,9 @@ def test_lookup_without_scope_selection_and_exclusion_reasons() -> None:
     )
     assert selection.excluded == {
         "compare_documents": "not_selected",
+        # R14-09: the graph tools need the enterprise graph (off by default).
+        "explain_relation": "unavailable",
+        "get_related_documents": "unavailable",
         "get_document_detail": "scope",
         "list_document_chunks": "not_selected",
         "list_documents": "not_selected",

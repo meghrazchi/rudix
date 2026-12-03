@@ -30,6 +30,7 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services.tool_argument_guard import ensure_call_context
 from app.domains.agents.services.tool_call_reuse import reusable_result
+from app.domains.agents.services.tool_errors import ToolUnavailableError
 from app.domains.agents.services.tool_policy_overrides import (
     ToolDisabledError,
     ToolPolicyResolver,
@@ -228,6 +229,7 @@ class AgentToolExecutor:
         except (
             ApprovalRequiredError,
             ToolDisabledError,
+            ToolUnavailableError,
             ValueError,
             AuthorizationError,
             TimeoutError,
@@ -721,6 +723,16 @@ class AgentToolExecutor:
                 safe_message="Tool is disabled by organization policy.",
                 request_id=request_id,
                 retryable=False,
+                details={"tool_name": call.tool_name},
+                latency_ms=latency_ms,
+            )
+        if isinstance(exc, ToolUnavailableError):
+            return build_safe_tool_error_result(
+                call,
+                code=ToolErrorCode.tool_unavailable,
+                safe_message="Tool is unavailable.",
+                request_id=request_id,
+                retryable=True,
                 details={"tool_name": call.tool_name},
                 latency_ms=latency_ms,
             )

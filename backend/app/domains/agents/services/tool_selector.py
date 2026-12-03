@@ -13,7 +13,8 @@ Selection, with no model call:
    ``compare``, a ``complex`` question is ``research``, anything else ``lookup``.
 2. Candidates in the class's priority order (``CLASS_PRIORITIES``).
 3. A candidate is dropped, with a reason code in ``ToolSelection.excluded``, when it is not
-   registered with a handler and an input schema (``unavailable``), is not read-only
+   registered with a handler and an input schema, or needs the enterprise graph while it is
+   off (``unavailable``, R14-09), is not read-only
    (``side_effect``), is not open on the surface (``surface``), none of the principal's roles
    may call it (``role``; an organization's ``required_roles`` override wins, R13-05), the
    organization disabled it (``org_disabled``, F173 overrides), it needs human approval
@@ -39,6 +40,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from app.core.config import settings
 from app.domains.agents.schemas import AgentRuntimeMode, ToolEffectPolicy, ToolSpec, ToolSurface
 from app.domains.agents.services.tool_input_schemas import input_schema_for
 from app.domains.agents.services.tool_registry import ToolRegistry
@@ -66,13 +68,19 @@ class ToolSelectionRule:
     discovery: bool = False
     # Reads given documents' metadata only; offered only when documents are scoped.
     scoped_only: bool = False
+    # R14-09: reads the document relationship graph; unavailable without the enterprise
+    # graph (``ENTERPRISE_GRAPH_ENABLED``).
+    requires_graph: bool = False
 
 
 LOOP_TOOL_RULES: dict[str, ToolSelectionRule] = {
     "answer_from_context": ToolSelectionRule(),
     "compare_documents": ToolSelectionRule(),
+    # R14-09: graph tools follow the organization-resolved graph flag (FEATURE_ENABLE_GRAPH_RAG).
+    "explain_relation": ToolSelectionRule(feature_flag="graph_rag", requires_graph=True),
     "get_document_detail": ToolSelectionRule(scoped_only=True),
     "get_document_outline": ToolSelectionRule(),
+    "get_related_documents": ToolSelectionRule(feature_flag="graph_rag", requires_graph=True),
     "list_document_chunks": ToolSelectionRule(),
     "list_documents": ToolSelectionRule(discovery=True),
     "read_chunks": ToolSelectionRule(),
@@ -91,11 +99,13 @@ CLASS_PRIORITIES: dict[QuestionClass, tuple[str, ...]] = {
         "read_chunks",
         "get_document_detail",
         "get_document_outline",
+        "get_related_documents",
     ),
     QuestionClass.research: (
         "answer_from_context",
         "search_documents",
         "read_chunks",
+        "get_related_documents",
         "get_document_outline",
         "list_documents",
         "get_document_detail",
@@ -112,6 +122,7 @@ CLASS_PRIORITIES: dict[QuestionClass, tuple[str, ...]] = {
     QuestionClass.compare: (
         "compare_documents",
         "answer_from_context",
+        "explain_relation",
         "get_document_outline",
         "read_chunks",
         "search_documents",
@@ -201,6 +212,8 @@ def _exclusion(
     schema = input_schema_for(name)
     if registered is None or schema is None:
         return EXCLUDED_UNAVAILABLE
+    if rule.requires_graph and not settings.enterprise_graph_enabled:
+        return EXCLUDED_UNAVAILABLE
     spec = registered.spec
     if spec.effect_policy is not ToolEffectPolicy.read_only:
         return EXCLUDED_SIDE_EFFECT
@@ -254,9 +267,20 @@ def select_tools(registry: ToolRegistry, selection: ToolSelectionInput) -> ToolS
 
 
 def flags_to_resolve() -> tuple[str, ...]:
-    """The feature flags any loop tool depends on (resolved per organization)."""
+    """The feature flags any loop tool depends on (resolved per organization).
+
+    Flags of graph tools are left out while the enterprise graph is off: those tools are
+    unavailable anyway, so no flag lookup is spent on them.
+    """
+    graph_on = settings.enterprise_graph_enabled
     return tuple(
-        sorted({rule.feature_flag for rule in LOOP_TOOL_RULES.values() if rule.feature_flag})
+        sorted(
+            {
+                rule.feature_flag
+                for rule in LOOP_TOOL_RULES.values()
+                if rule.feature_flag and (graph_on or not rule.requires_graph)
+            }
+        )
     )
 
 

@@ -52,6 +52,21 @@ class CompareArgs(_BaseArgsModel):
     rerank: bool = True
 
 
+class GetRelatedDocumentsArgs(_BaseArgsModel):
+    """R14-09: compact, paginated related documents (server-side caps)."""
+
+    document_id: str = Field(min_length=1, max_length=64)
+    types: list[str] | None = Field(default=None, min_length=1, max_length=8)
+    limit: int = Field(default=10, ge=1, le=20)
+    offset: int = Field(default=0, ge=0, le=200)
+
+
+class ExplainRelationArgs(_BaseArgsModel):
+    from_document_id: str = Field(min_length=1, max_length=64)
+    to_document_id: str = Field(min_length=1, max_length=64)
+    max_hops: int = Field(default=3, ge=1, le=3)
+
+
 @dataclass(frozen=True)
 class MCPToolBinding:
     public_name: str
@@ -220,4 +235,21 @@ def build_mcp_tool_bindings(*, internal_specs: tuple[ToolSpec, ...]) -> dict[str
             deprecated_alias=True,
         ),
     ]
+    # R14-09: graph relation tools, bound when their specs are present (optional so a
+    # registry without them keeps working).
+    for name, arguments_model in (
+        ("get_related_documents", GetRelatedDocumentsArgs),
+        ("explain_relation", ExplainRelationArgs),
+    ):
+        if name in internal_by_name:
+            definitions.append(
+                MCPToolBinding(
+                    public_name=name,
+                    internal_name=name,
+                    public_spec=_clone_public_spec(
+                        internal_spec=internal_by_name[name], public_name=name
+                    ),
+                    arguments_model=arguments_model,
+                )
+            )
     return {binding.public_name: binding for binding in definitions}

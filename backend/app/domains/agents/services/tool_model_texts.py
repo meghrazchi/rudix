@@ -21,9 +21,15 @@ MODEL_DESCRIPTIONS: dict[str, str] = {
     "compare_documents": (
         "Compare two or more indexed documents; returns grounded text and citations."
     ),
+    "explain_relation": (
+        "Explain how two documents are connected: relation path with a reason per step."
+    ),
     "get_document_detail": "Get one document's title, type, status, page and chunk counts.",
     "get_document_outline": (
         "Get a document's sections in order, each with its pages and first chunk ID."
+    ),
+    "get_related_documents": (
+        "List documents related to a document (references, versions, similar) with reasons."
     ),
     "list_document_chunks": "List short previews of a document's chunks in order, with IDs.",
     "list_documents": "List accessible documents page by page: ID, title, type, status.",
@@ -85,6 +91,39 @@ RESULT_SUMMARY_SCHEMAS: dict[str, dict[str, Any]] = {
     ),
     "get_document_detail": _object(
         {"document": _object({**_DOCUMENT_ROW, "page_count": _INT, "chunk_count": _INT})}
+    ),
+    "explain_relation": _object(
+        {
+            "found": {"type": "boolean"},
+            "hops": _INT,
+            "documents": {
+                "type": "array",
+                "items": _object({"document_id": _ID, "filename": _TEXT}),
+            },
+            "steps": {
+                "type": "array",
+                "items": _object(
+                    {
+                        "from_document_id": _ID,
+                        "to_document_id": _ID,
+                        "relation_type": _TEXT,
+                        "reason": _TEXT,
+                    }
+                ),
+            },
+        }
+    ),
+    "get_related_documents": _list_of(
+        {
+            "document_id": _ID,
+            "filename": _TEXT,
+            "relation_type": _TEXT,
+            "reason": _TEXT,
+            "score": {"type": "number"},
+            "anchor": _TEXT,
+        },
+        next_offset=_INT,
+        has_more={"type": "boolean"},
     ),
     "get_document_outline": _list_of(
         {
