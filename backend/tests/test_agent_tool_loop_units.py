@@ -145,6 +145,34 @@ def test_check_tool_call_outcomes() -> None:
     assert deep.is_cross_organization
 
 
+@pytest.mark.parametrize("value", [None, "", "  ", True, 7, {"id": "org-a"}, ["org-a"]])
+def test_malformed_organization_argument_is_a_validation_error(value: Any) -> None:
+    checked = _check("search_documents", json.dumps({"query": "x", "organization": value}))
+    assert checked.error is not None
+    assert checked.error.code is ToolErrorCode.validation_failed
+    assert not checked.is_cross_organization
+    assert "org-a" not in checked.error.safe_message
+
+
+def test_cross_organization_wins_over_a_malformed_organization_argument() -> None:
+    nested = _check(
+        "search_documents",
+        json.dumps({"query": "x", "organization": {"organization_id": "org-b"}}),
+    )
+    assert nested.is_cross_organization
+    sibling = _check(
+        "compare_documents",
+        json.dumps(
+            {
+                "document_ids": [DOC, DOC],
+                "org_id": None,
+                "filters": [{"tenant_id": None}, {"tenant_id": "org-b"}],
+            }
+        ),
+    )
+    assert sibling.is_cross_organization
+
+
 # --- setup -------------------------------------------------------------------------------
 
 

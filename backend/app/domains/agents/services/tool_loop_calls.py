@@ -8,6 +8,8 @@ Every call is checked before the executor sees it:
 2. the arguments must be a JSON object;
 3. an argument that names an organization other than the principal's is a cross-tenant
    attempt: the run fails with ``authorization_failed`` (no second chance). An organization
+   argument that is not a non-empty string (null, a number, an object) is a validation
+   error instead, answered to the model like other invalid arguments. An organization
    argument naming the principal's own organization is dropped, since the executor takes
    the organization from the principal;
 4. the arguments must match the tool's input schema.
@@ -53,19 +55,35 @@ def _error(code: ToolErrorCode, message: str) -> ToolError:
     return ToolError(code=code, safe_message=message, retryable=False)
 
 
-def _names_other_organization(value: Any, organization_id: str) -> bool:
-    """True when an organization key anywhere in ``value`` names another organization."""
+def _organization_problem(value: Any, organization_id: str) -> ToolErrorCode | None:
+    """The error an organization key anywhere in ``value`` causes, if any.
+
+    A non-empty string naming another organization is a cross-tenant attempt
+    (``authorization_failed``); a value that is not a non-empty string (null, a number, a
+    boolean, an object) is a malformed argument (``validation_failed``, retryable by the
+    model). A cross-tenant value wins over a malformed one.
+    """
+    found: ToolErrorCode | None = None
     if isinstance(value, dict):
+        items: list[Any] = []
         for key, item in value.items():
-            if str(key).strip().lower() in ORGANIZATION_ARGUMENT_KEYS and (
-                str(item).strip().lower() != organization_id.strip().lower()
-            ):
-                return True
-            if _names_other_organization(item, organization_id):
-                return True
-    if isinstance(value, list):
-        return any(_names_other_organization(item, organization_id) for item in value)
-    return False
+            if str(key).strip().lower() not in ORGANIZATION_ARGUMENT_KEYS:
+                items.append(item)
+            elif not isinstance(item, str) or not item.strip():
+                found = ToolErrorCode.validation_failed
+                items.append(item)
+            elif item.strip().lower() != organization_id.strip().lower():
+                return ToolErrorCode.authorization_failed
+    elif isinstance(value, list):
+        items = value
+    else:
+        return None
+    for item in items:
+        problem = _organization_problem(item, organization_id)
+        if problem is ToolErrorCode.authorization_failed:
+            return problem
+        found = found or problem
+    return found
 
 
 def _without_organization_keys(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -98,12 +116,21 @@ def check_tool_call(
             call=call,
             error=_error(ToolErrorCode.validation_failed, "Tool arguments must be a JSON object."),
         )
-    if _names_other_organization(parsed, organization_id):
+    organization_problem = _organization_problem(parsed, organization_id)
+    if organization_problem is ToolErrorCode.authorization_failed:
         return CheckedCall(
             call=call,
             error=_error(
                 ToolErrorCode.authorization_failed,
                 "Cross-organization tool access is not allowed.",
+            ),
+        )
+    if organization_problem is ToolErrorCode.validation_failed:
+        return CheckedCall(
+            call=call,
+            error=_error(
+                ToolErrorCode.validation_failed,
+                "Invalid tool arguments: an organization value must be a non-empty string.",
             ),
         )
     arguments = _without_organization_keys(parsed)
