@@ -29,6 +29,7 @@ MIGRATION_1_1_0_PATH = MIGRATION_PATH.with_name("20261201_0001_org_provider_cred
 MIGRATION_1_1_0_EMBEDDINGS_PATH = MIGRATION_PATH.with_name(
     "20261202_0001_org_embedding_generations.py"
 )
+MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")
 MIGRATION_1_1_0_OBSERVABILITY_PATH = MIGRATION_PATH.with_name(
     "20261203_0002_llm_call_observability.py"
 )
@@ -131,6 +132,7 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_0_6_0
         + rls.RLS_STRICT_TABLES_0_9_0
         + rls.RLS_STRICT_TABLES_1_1_0
+        + rls.RLS_STRICT_TABLES_1_4_0
     )
 
 
@@ -226,3 +228,10 @@ def test_1_1_0_migration_literal_matches_the_1_1_0_list() -> None:
         + tuple(observability.STRICT_TABLES)
     )
     assert created == rls.RLS_STRICT_TABLES_1_1_0
+
+
+def test_1_4_0_migration_literal_matches_the_1_4_0_list() -> None:
+    migration = _load_migration(MIGRATION_1_4_0_REFERENCES_PATH)
+    assert migration.revision == "20261204_0002"
+    assert migration.down_revision == "20261204_0001"
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_1_4_0

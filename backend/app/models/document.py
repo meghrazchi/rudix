@@ -173,6 +173,9 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # Last document relation sync (R14-03): a ``GraphRelationsStatus`` value, NULL until one
     # ran. A failure here never fails the document.
     graph_relations_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Hyperlinks of the file (PDF link annotations, DOCX hyperlinks), normalized and capped
+    # (R14-05): ``[{"url": str, "page_number": int | None}]``. NULL until extraction ran.
+    reference_links: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # OCR quality scoring (F299): derived from ocr_quality_snapshot after OCR completes.
     # ocr_quality_status: classified tier (high/medium/low/failed/not_required).
     # ocr_avg_confidence: average confidence across completed OCR pages (0.0–1.0).

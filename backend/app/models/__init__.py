@@ -59,6 +59,7 @@ from app.models.contact import ContactSubmission
 from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
+from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
 from app.models.document_version import DocumentVersion
 from app.models.email import EmailDeliveryLog, UserNotificationPreference
 from app.models.evaluation import (
@@ -165,6 +166,7 @@ __all__ = [
     "DocumentMetadata",
     "DocumentPage",
     "DocumentProcessingStage",
+    "DocumentReference",
     "DocumentStageArtifact",
     "DocumentVersion",
     "EmailDeliveryLog",
@@ -225,6 +227,8 @@ __all__ = [
     "RagProfile",
     "RagProfileCollectionOverride",
     "RagProfileVersion",
+    "ReferenceMatchKind",
+    "ReferenceStatus",
     "ReportEvent",
     "ResourceAccessDeny",
     "ResourceAccessGrant",

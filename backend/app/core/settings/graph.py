@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
@@ -96,6 +97,24 @@ class GraphSettings(BaseModel):
     graph_co_citation_min_count: int = Field(default=2, ge=1, le=1000)
     # Cap on the relations one builder returns for one document (strongest first).
     graph_relations_max_per_builder: int = Field(default=50, ge=1, le=500)
+    # References from text (R14-05). Identifier patterns (regular expressions) find document
+    # numbers such as "POL-1234" in the text and in file names; a JSON array in the
+    # environment. No model call unless ``graph_reference_utility_resolution`` is on.
+    graph_references_enabled: bool = True
+    graph_reference_identifier_patterns: list[str] = Field(
+        default_factory=lambda: [r"\b[A-Z]{2,6}-\d{2,6}\b"]
+    )
+    # Characters of a document's chunks scanned for references, and mentions kept per scan.
+    graph_reference_max_text_chars: int = Field(default=500_000, ge=1_000, le=5_000_000)
+    graph_reference_max_mentions: int = Field(default=200, ge=1, le=2000)
+    # Documents of the organization read to match titles and identifiers (most recent first).
+    graph_reference_max_index_documents: int = Field(default=20_000, ge=100, le=200_000)
+    # Hyperlinks kept per document at extraction.
+    graph_reference_max_links: int = Field(default=200, ge=1, le=2000)
+    # Optional: the organization's utility model picks among ambiguous matches.
+    graph_reference_utility_resolution: bool = False
+    graph_reference_utility_max_calls: int = Field(default=5, ge=1, le=50)
+    graph_reference_utility_timeout_seconds: float = Field(default=20.0, ge=1.0, le=120.0)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.
@@ -133,6 +152,22 @@ class GraphSettings(BaseModel):
         if not normalized:
             raise ValueError("graph_rag_relation_type_allowlist must contain at least one value")
         return normalized
+
+    @field_validator("graph_reference_identifier_patterns")
+    @classmethod
+    def validate_reference_identifier_patterns(cls, value: list[str]) -> list[str]:
+        if len(value) > 10:
+            raise ValueError("graph_reference_identifier_patterns holds at most 10 patterns")
+        for pattern in value:
+            if not pattern or len(pattern) > 200:
+                raise ValueError("an identifier pattern must be 1 to 200 characters")
+            try:
+                compiled = re.compile(pattern)
+            except re.error as exc:
+                raise ValueError("an identifier pattern is not a valid regular expression") from exc
+            if compiled.search("") is not None:
+                raise ValueError("an identifier pattern must not match the empty string")
+        return value
 
     @field_validator("neo4j_uri")
     @classmethod
