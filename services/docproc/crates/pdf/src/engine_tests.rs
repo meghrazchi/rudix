@@ -185,11 +185,20 @@ fn open_errors_are_returned() {
         });
         assert_eq!(
             engine(source, 1)
-                .run(b"x", &job(1), &AtomicBool::new(false))
+                .run(b"%PDF", &job(1), &AtomicBool::new(false))
                 .err(),
             Some(error)
         );
     }
+    // R15-07: a non-PDF (a ZIP header, as in a DOCX or a zip bomb) never reaches the source,
+    // which would otherwise open anything.
+    let source = Arc::new(FakeSource::default());
+    assert_eq!(
+        engine(source, 1)
+            .run(b"PK\x03\x04zip-bomb", &job(1), &AtomicBool::new(false))
+            .err(),
+        Some(OpenError::Malformed)
+    );
 }
 
 #[test]

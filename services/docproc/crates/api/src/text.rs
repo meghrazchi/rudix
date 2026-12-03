@@ -12,7 +12,7 @@ use std::time::Instant;
 
 use docproc_core::ocr::options::hex;
 use docproc_core::scope::key_within_prefix;
-use docproc_core::{ErrorCode, Operation};
+use docproc_core::{ErrorCode, Limits, Operation};
 use docproc_storage::ScopedStore;
 use docproc_telemetry::Metrics;
 use docproc_text::chunk::options::parse as parse_chunk_options;
@@ -32,6 +32,22 @@ use crate::ocr::{millis, storage_error};
 #[derive(Debug)]
 pub struct TextOperation {
     metrics: Metrics,
+}
+
+/// Bytes a text job may hold per byte of staged input: the parsed pages, the normalized
+/// copy, chunk texts with their overlap, token IDs (up to two machine words per four input
+/// bytes), and the serialized result (R15-07). An input whose estimate exceeds
+/// `DOCPROC_MAX_JOB_MEMORY_BYTES` is refused with `payload_too_large` before it is parsed;
+/// the backend then runs the stage in Python. With the defaults (25 MiB files, 1 GiB per
+/// job) every input the store accepts fits.
+pub const TEXT_MEMORY_FACTOR: u64 = 8;
+
+/// Whether a staged input of `bytes` fits the job memory budget.
+pub fn fits_memory_budget(bytes: usize, max_job_memory_bytes: u64) -> bool {
+    u64::try_from(bytes)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(TEXT_MEMORY_FACTOR)
+        <= max_job_memory_bytes
 }
 
 /// The staged input, its SHA-256, and the parsed pages.
@@ -66,12 +82,13 @@ impl TextOperation {
             request,
             store,
             slot,
+            limits,
             ..
         } = context;
         let fail = |code: ErrorCode| ApiError::new(code).with_request_id(&request.request_id);
         let (options, result_key) = parse_chunk_options(&request.options, store.prefix())
             .map_err(|error| fail(ErrorCode::InvalidRequest).with_field(error.field()))?;
-        let staged = read_input(&store, &request.object_key, &result_key)
+        let staged = read_input(&store, &request.object_key, &result_key, &limits)
             .await
             .map_err(|(code, field)| with_field(fail(code), field))?;
         let digest = options.digest();
@@ -128,6 +145,7 @@ impl TextOperation {
             request,
             store,
             slot,
+            limits,
             ..
         } = context;
         let fail = |code: ErrorCode| ApiError::new(code).with_request_id(&request.request_id);
@@ -136,7 +154,7 @@ impl TextOperation {
         if options.dlp && !dlp::available() {
             return Err(fail(ErrorCode::Internal));
         }
-        let staged = read_input(&store, &request.object_key, &result_key)
+        let staged = read_input(&store, &request.object_key, &result_key, &limits)
             .await
             .map_err(|(code, field)| with_field(fail(code), field))?;
         let digest = options.digest();
@@ -195,6 +213,7 @@ async fn read_input(
     store: &ScopedStore,
     object_key: &str,
     result_key: &str,
+    limits: &Limits,
 ) -> Result<Staged, (ErrorCode, Option<&'static str>)> {
     // Already below `<prefix>/docproc/`; this refuses a non-canonical key (`..`).
     key_within_prefix(result_key, store.prefix())
@@ -206,6 +225,9 @@ async fn read_input(
         .get(object_key)
         .await
         .map_err(|error| (storage_error(error), None))?;
+    if !fits_memory_budget(bytes.len(), limits.max_job_memory_bytes) {
+        return Err((ErrorCode::PayloadTooLarge, None));
+    }
     let sha256 = hex(&Sha256::digest(&bytes));
     let input =
         TextInput::from_bytes(&bytes).ok_or((ErrorCode::InvalidRequest, Some("object_key")))?;
@@ -215,4 +237,21 @@ async fn read_input(
 /// A stored result at `key`, if any (anything unreadable is recomputed).
 async fn stored(store: &ScopedStore, key: &str) -> Option<Vec<u8>> {
     store.get(key).await.ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_memory_budget_scales_with_the_input() {
+        assert!(fits_memory_budget(0, 1));
+        assert!(fits_memory_budget(128, 1024));
+        assert!(!fits_memory_budget(129, 1024));
+        assert!(!fits_memory_budget(usize::MAX, u64::MAX - 1));
+        // The defaults admit every input the store accepts.
+        let defaults = Limits::default();
+        let max_file = usize::try_from(defaults.max_file_bytes).unwrap_or(usize::MAX);
+        assert!(fits_memory_budget(max_file, defaults.max_job_memory_bytes));
+    }
 }

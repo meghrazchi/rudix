@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 
 use docproc_core::ocr::options::raster_size;
 use docproc_core::ocr::{OcrPage, PageWarning};
+use docproc_core::sniff::has_pdf_header;
 
 use crate::{PageImage, Rasterizer, Recognizer};
 
@@ -129,9 +130,11 @@ impl OcrEngine {
     /// An unreadable document fails every page with `pdf_open_failed`, as the Python path
     /// does.
     pub fn run(&self, pdf: &[u8], job: &OcrJob, cancel: &AtomicBool) -> Vec<OcrPage> {
-        let opened = catch_unwind(AssertUnwindSafe(|| self.rasterizer.open(pdf)));
+        // A non-PDF (a ZIP or a zip bomb, an image) never reaches PDFium (R15-07).
+        let opened = has_pdf_header(pdf)
+            .then(|| catch_unwind(AssertUnwindSafe(|| self.rasterizer.open(pdf))));
         let document = match opened {
-            Ok(Ok(document)) => document,
+            Some(Ok(Ok(document))) => document,
             _ => {
                 return job
                     .pages

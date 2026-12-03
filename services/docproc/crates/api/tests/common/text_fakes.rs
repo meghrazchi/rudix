@@ -18,11 +18,16 @@ pub const SECRET_TEXT: &str = "Confidential salary table for Jane";
 pub const SSN: &str = "123-45-6789";
 
 pub fn text_harness() -> Harness {
+    text_harness_with(&[])
+}
+
+/// A text harness with settings overrides (limits).
+pub fn text_harness_with(overrides: &[(&'static str, &str)]) -> Harness {
     let metrics = Metrics::new("test").unwrap();
     let executor =
         ServiceExecutor::new(None).with_text(Some(Arc::new(TextOperation::new(metrics.clone()))));
     assert!(executor.text_enabled());
-    let mut h = harness(Arc::new(executor), &[]);
+    let mut h = harness(Arc::new(executor), overrides);
     h.state.metrics = metrics;
     stage(&h, ORG, &input_pages());
     stage(&h, OTHER_ORG, &input_pages());

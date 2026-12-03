@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 use docproc_core::extract::result::{ANALYSIS_FAILED, CANCELLED, PAGE_READ_FAILED};
 use docproc_core::extract::{analyze_page, Page, PageGeometry, PageOptions};
+use docproc_core::sniff::has_pdf_header;
 use rayon::prelude::*;
 
 use crate::{OpenError, PageError, PdfSource};
@@ -100,6 +101,10 @@ impl ExtractEngine {
         job: &ExtractJob,
         cancel: &AtomicBool,
     ) -> Result<ExtractRun, OpenError> {
+        // A non-PDF (a ZIP or a zip bomb, an image) never reaches PDFium (R15-07).
+        if !has_pdf_header(pdf) {
+            return Err(OpenError::Malformed);
+        }
         let document = self.source.open(pdf)?;
         let page_count = document.page_count();
         if page_count > job.max_pages && job.max_pages < job.requested_max_pages {

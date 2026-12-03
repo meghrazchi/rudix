@@ -10,6 +10,7 @@ pub mod ocr;
 pub mod operation;
 pub mod request;
 pub mod scope;
+pub mod sniff;
 pub mod token;
 
 pub use error::ErrorCode;

@@ -191,7 +191,7 @@ fn unreadable_documents_fail_every_page() {
         },
     ] {
         let engine = engine(rasterizer, Arc::new(FakeRecognizer::default()), 1);
-        let pages = engine.run(b"junk", &job(&[1, 2]), &AtomicBool::new(false));
+        let pages = engine.run(b"%PDF-junk", &job(&[1, 2]), &AtomicBool::new(false));
         assert_eq!(warnings(&pages), vec![Some(PageWarning::PdfOpenFailed); 2]);
     }
     let engine = engine(
@@ -199,6 +199,14 @@ fn unreadable_documents_fail_every_page() {
         Arc::new(FakeRecognizer::default()),
         1,
     );
+    // R15-07: a non-PDF (here a ZIP header, as in a DOCX or a zip bomb) never reaches the
+    // rasterizer, which would otherwise open anything.
+    let pages = engine.run(
+        b"PK\x03\x04zip-bomb",
+        &job(&[1, 2]),
+        &AtomicBool::new(false),
+    );
+    assert_eq!(warnings(&pages), vec![Some(PageWarning::PdfOpenFailed); 2]);
     assert!(engine
         .run(b"%PDF", &job(&[]), &AtomicBool::new(false))
         .is_empty());
