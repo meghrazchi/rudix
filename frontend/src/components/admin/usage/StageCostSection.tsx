@@ -16,7 +16,12 @@ import { queryKeys } from "@/lib/api/query";
 import { formatInteger, formatPercentage, formatUsd } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 
-/** Ledger stages that only embed text; providers never cache their input. */
+/**
+ * Ledger stages that only embed text; providers never cache their input.
+ * Keep in sync with the backend token-ledger stage names (pipeline stages in
+ * backend/app/application/chat/pipeline/stages/): add any new embedding-only
+ * stage here, or the cached-input share will come out too low.
+ */
 const EMBEDDING_STAGES: ReadonlySet<string> = new Set(["retrieve"]);
 
 /** Per-stage chat cost and cost per question (0.9.0, R09-09). */
