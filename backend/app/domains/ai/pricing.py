@@ -7,7 +7,8 @@ Rates are USD per million tokens. For one call the rate comes from, in order:
    when it names both the input and output rates;
 2. ``MODEL_PRICE_CATALOG`` for the provider and model, else the provider's ``"*"`` entry;
 3. the deprecated environment rates (``OPENAI_LLM_*_COST_PER_MILLION_TOKENS_USD`` for chat,
-   ``OPENAI_EMBEDDING_COST_PER_MILLION_TOKENS_USD`` for embeddings), as before 1.1.0.
+   ``OPENAI_EMBEDDING_COST_PER_MILLION_TOKENS_USD`` for embeddings), as before 1.1.0, and
+   ``RERANK_*_COST_PER_MILLION_TOKENS_USD`` for dedicated rerankers (R12-03).
 
 Cached input tokens are part of the input tokens; they are billed at the cached rate when
 one is known, else at the input rate.
@@ -24,7 +25,7 @@ from typing import Any, Literal
 from app.core.config import settings
 from app.core.settings.llm_observability import parse_price_catalog
 
-CallKind = Literal["chat", "embedding"]
+CallKind = Literal["chat", "embedding", "rerank"]
 PriceSource = Literal["profile", "catalog", "legacy_env"]
 
 _PROFILE_KEYS = {
@@ -104,6 +105,14 @@ def _from_catalog(provider: str | None, model: str | None) -> ModelPrice | None:
 
 
 def _legacy(kind: CallKind) -> ModelPrice:
+    if kind == "rerank":
+        # R12-03: dedicated rerankers use the RERANK_*_COST_PER_MILLION_TOKENS_USD rates.
+        return ModelPrice(
+            input=Decimal(str(settings.rerank_input_cost_per_million_tokens_usd)),
+            output=Decimal(str(settings.rerank_output_cost_per_million_tokens_usd)),
+            cached_input=None,
+            source="legacy_env",
+        )
     if kind == "embedding":
         rate = Decimal(str(settings.openai_embedding_cost_per_million_tokens_usd))
         return ModelPrice(input=rate, output=Decimal(0), cached_input=None, source="legacy_env")

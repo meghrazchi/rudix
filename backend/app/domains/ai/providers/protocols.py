@@ -34,6 +34,9 @@ __all__ = [
     "InvalidChatRequestError",
     "ProviderToolCall",
     "ProviderToolSpec",
+    "RerankProvider",
+    "RerankRequest",
+    "RerankResponse",
     "ResponseSchema",
     "StopReason",
     "StreamingChatCompletionProvider",
@@ -196,4 +199,40 @@ class EmbeddingProvider(Protocol):
 
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         """Generate embeddings for the given texts, in input order."""
+        ...
+
+
+@dataclass
+class RerankRequest:
+    """One rerank call (R12-03): score ``documents`` for relevance to ``query``.
+
+    ``top_n`` asks the provider for the best ``top_n`` only (``None``: every document);
+    ``model`` empty uses the adapter's configured model.
+    """
+
+    query: str
+    documents: list[str]
+    top_n: int | None = None
+    model: str = ""
+
+
+@dataclass(frozen=True)
+class RerankResponse:
+    """Relevance scores in input order (``scores[i]`` belongs to ``documents[i]``).
+
+    Scores are in ``[0, 1]``, higher is more relevant; a document outside the provider's
+    ``top_n`` scores 0. ``prompt_tokens`` is what the provider reported (0 when it does not).
+    """
+
+    scores: list[float]
+    model: str
+    latency_ms: int
+    prompt_tokens: int = 0
+
+
+class RerankProvider(Protocol):
+    """Provider-neutral interface for a dedicated reranker (hosted API or cross-encoder)."""
+
+    async def rerank(self, request: RerankRequest) -> RerankResponse:
+        """Score the request's documents; raise a ``ProviderError`` on failure."""
         ...

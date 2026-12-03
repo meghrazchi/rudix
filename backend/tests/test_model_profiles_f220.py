@@ -265,7 +265,7 @@ async def test_effective_policy_all_env_default(mp_client, admin_ctx) -> None:
     assert r.status_code == 200
     body = r.json()
     assert all(p["source"] == "env_default" for p in body["profiles"])
-    assert len(body["profiles"]) == 7  # all TaskType values
+    assert len(body["profiles"]) == 8  # all TaskType values
 
 
 # ---------------------------------------------------------------------------

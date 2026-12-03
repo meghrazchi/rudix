@@ -72,6 +72,30 @@ async def _probe_gemini(api_key: str, base_url: str | None, timeout: float) -> N
         await client.aio.aclose()
 
 
+async def _probe_rerank(api_key: str, base_url: str | None, timeout: float) -> None:
+    """One rerank of a fixed word (R12-03): nothing from the organization is sent."""
+    from app.domains.ai.providers.errors import UnsupportedCapabilityError
+    from app.domains.ai.providers.protocols import RerankRequest
+    from app.domains.ai.providers.rerank.http_adapter import HttpRerankProvider
+
+    url = base_url or (str(settings.rerank_api_url) if settings.rerank_api_url else None)
+    if url is None:
+        raise UnsupportedCapabilityError("rerank endpoint is not configured")
+    provider = HttpRerankProvider(
+        url=url,
+        model_name=settings.rerank_api_model,
+        api_key=api_key,
+        timeout_seconds=timeout,
+        style="cohere",
+    )
+    await provider.rerank(RerankRequest(query="ping", documents=["ping"]))
+
+
+def _translate_rerank(exc: Exception) -> Exception:
+    # The adapter raises provider errors itself; anything else is a provider error.
+    return exc
+
+
 def _translate_openai(exc: Exception) -> Exception:
     from app.domains.ai.providers.openai.adapter import _translate_chat_error
 
@@ -94,6 +118,7 @@ PROBES: dict[str, tuple[ProbeCall, Translator]] = {
     "openai": (_probe_openai, _translate_openai),
     "anthropic": (_probe_anthropic, _translate_anthropic),
     "gemini": (_probe_gemini, _translate_gemini),
+    "rerank": (_probe_rerank, _translate_rerank),
 }
 
 

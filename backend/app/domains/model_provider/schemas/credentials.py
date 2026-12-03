@@ -15,7 +15,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-CredentialProvider = Literal["openai", "anthropic", "gemini"]
+CredentialProvider = Literal["openai", "anthropic", "gemini", "rerank"]
 SetOutcome = Literal["set", "rotated", "unchanged"]
 # Safe reasons a verification failed; never the provider's message.
 VerificationReason = Literal[

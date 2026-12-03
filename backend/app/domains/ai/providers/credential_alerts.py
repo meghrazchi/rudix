@@ -21,6 +21,7 @@ PROVIDER_DISPLAY_NAMES: dict[str, str] = {
     "openai": "OpenAI",
     "anthropic": "Anthropic",
     "gemini": "Google Gemini",
+    "rerank": "Rerank API",
 }
 
 

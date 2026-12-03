@@ -18,7 +18,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
-PROVIDER_CREDENTIAL_PROVIDERS: tuple[str, ...] = ("openai", "anthropic", "gemini")
+# R12-03: ``rerank`` is the hosted rerank endpoint of the dedicated reranker.
+PROVIDER_CREDENTIAL_PROVIDERS: tuple[str, ...] = ("openai", "anthropic", "gemini", "rerank")
 PROVIDER_CREDENTIAL_STATUSES: tuple[str, ...] = ("active", "invalid", "revoked")
 PROVIDER_CREDENTIAL_EVENT_TYPES: tuple[str, ...] = (
     "set",

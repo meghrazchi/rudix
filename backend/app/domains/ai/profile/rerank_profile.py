@@ -1,0 +1,97 @@
+"""The ``rerank`` model profile: which reranker an organization uses (1.2.0, R12-03).
+
+``provider_type`` names the adapter (``llm_listwise``, ``api``, ``local``) and ``base_model``
+the rerank model (empty: the adapter's configured model; ignored by ``llm_listwise``, whose
+LLM is the ``utility`` profile). Without an organization profile, ``RERANK_DEFAULT_ADAPTER``
+applies. A dedicated adapter the organization's provider policy blocks (local-only mode or
+an allow list without it) resolves to ``llm_listwise``, so document text never reaches a
+blocked endpoint.
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.settings.rerank import RERANK_ADAPTERS
+from app.domains.ai.profile.schemas import (
+    ProfileSource,
+    ProfileValidationIssue,
+    ResolvedTaskProfile,
+    TaskType,
+)
+from app.domains.ai.providers.errors import ProviderNotAllowedError
+from app.domains.ai.providers.rerank.factory import (
+    RERANK_API_PROVIDER_KEY,
+    RERANK_LOCAL_PROVIDER_KEY,
+)
+
+LLM_LISTWISE = "llm_listwise"
+_GOVERNANCE_KEYS = {"api": RERANK_API_PROVIDER_KEY, "local": RERANK_LOCAL_PROVIDER_KEY}
+
+
+def _default_model(adapter: str) -> str:
+    if adapter == "api":
+        return settings.rerank_api_model
+    if adapter == "local":
+        return settings.rerank_local_model
+    return (settings.rerank_default_model_name or "").strip()
+
+
+def _profile(adapter: str) -> ResolvedTaskProfile:
+    return ResolvedTaskProfile(
+        task_type=TaskType.rerank,
+        provider_type=adapter,
+        base_model=_default_model(adapter),
+        json_mode=False,
+        streaming=False,
+        source=ProfileSource.env_default,
+        version=0,
+    )
+
+
+def env_default_rerank_profile() -> ResolvedTaskProfile:
+    """``RERANK_DEFAULT_ADAPTER`` with its configured model."""
+    return _profile(settings.rerank_default_adapter)
+
+
+def rerank_profile_issues(provider_type: str) -> list[ProfileValidationIssue]:
+    """Validation issues of a ``rerank`` profile's adapter."""
+    if provider_type in RERANK_ADAPTERS:
+        return []
+    return [
+        ProfileValidationIssue(
+            field="provider_type",
+            code="rerank_adapter_invalid",
+            message="Rerank profiles take provider_type llm_listwise, api, or local.",
+        )
+    ]
+
+
+async def resolve_rerank_profile_cached(
+    db: AsyncSession, *, organization_id: UUID
+) -> ResolvedTaskProfile:
+    """The organization's reranker after its provider policy (see the module docstring)."""
+    from app.domains.ai.profile.service import (
+        _load_provider_policy,
+        check_provider_key_governance,
+        resolve_task_profile_cached,
+    )
+
+    profile = await resolve_task_profile_cached(
+        db, organization_id=organization_id, task_type=TaskType.rerank
+    )
+    adapter = profile.provider_type
+    if adapter not in RERANK_ADAPTERS:
+        return _profile(LLM_LISTWISE)
+    governance_key = _GOVERNANCE_KEYS.get(adapter)
+    if governance_key is None:
+        return profile
+    policy = await _load_provider_policy(db, organization_id)
+    try:
+        check_provider_key_governance(governance_key, policy)
+    except ProviderNotAllowedError:
+        return _profile(LLM_LISTWISE)
+    return profile

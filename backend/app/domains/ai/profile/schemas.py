@@ -18,6 +18,9 @@ class TaskType(StrEnum):
     agentic = "agentic"
     # R12-02: auxiliary pipeline stages (rewrite, rerank, conflict, verifier, refiner).
     utility = "utility"
+    # R12-03: which reranker the chat pipeline uses (provider_type is the adapter:
+    # llm_listwise, api, or local; base_model the rerank model).
+    rerank = "rerank"
 
 
 ALL_TASK_TYPES = list(TaskType)

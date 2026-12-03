@@ -44,7 +44,8 @@ from app.models.model_profile import OrgModelProfile, OrgModelProfileChangeLog
 _logger = get_logger("ai.profile")
 
 # R11-07: every hosted provider is a cloud provider for F225 governance.
-_CLOUD_PROVIDER_KEYS = frozenset({"openai", "anthropic", "gemini"})
+# R12-03: ``rerank`` is the hosted rerank API (its key and governance checks).
+_CLOUD_PROVIDER_KEYS = frozenset({"openai", "anthropic", "gemini", "rerank"})
 
 # ---------------------------------------------------------------------------
 # Env-level defaults per task type
@@ -79,6 +80,10 @@ def _utility_deployment_set() -> bool:
 
 
 def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
+    if task_type == TaskType.rerank:
+        from app.domains.ai.profile.rerank_profile import env_default_rerank_profile
+
+        return env_default_rerank_profile()
     if task_type in _CHAT_TASKS:
         provider = getattr(app_settings, "llm_default_provider", "openai")
         model = _default_model_for_provider(provider)
@@ -482,8 +487,13 @@ async def resolve_effective_policy(
 def validate_profile(request: ValidateProfileRequest) -> ValidateProfileResponse:
     issues: list[ProfileValidationIssue] = []
 
+    if request.task_type == TaskType.rerank:
+        # R12-03: a rerank profile names an adapter, not an LLM provider.
+        from app.domains.ai.profile.rerank_profile import rerank_profile_issues
+
+        issues.extend(rerank_profile_issues(request.provider_type))
     # Feature flag guard: local provider types
-    if request.provider_type == "local":
+    elif request.provider_type == "local":
         if request.task_type in EMBEDDING_TASKS:
             if not app_settings.feature_enable_local_embedding_profiles:
                 issues.append(

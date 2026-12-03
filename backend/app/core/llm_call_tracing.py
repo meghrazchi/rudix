@@ -43,7 +43,8 @@ from app.core.metrics import registry
 
 _logger = logging.getLogger("observability.llm_calls")
 
-CallOperation = Literal["chat", "embedding"]
+# R12-03: ``rerank`` is a call of a dedicated reranker (hosted API or cross-encoder).
+CallOperation = Literal["chat", "embedding", "rerank"]
 
 LLM_CALLS_TOTAL = Counter(
     "rudix_llm_calls_total",

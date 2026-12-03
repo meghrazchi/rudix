@@ -85,6 +85,7 @@ from app.core.settings.redis_rate_limit import (
     RedisRateLimitSettings,
     validate_timeouts,
 )
+from app.core.settings.rerank import RerankAdapterSettings, validate_rerank_adapters
 from app.core.settings.snapshot import sanitized_snapshot as _sanitized_snapshot
 from app.core.settings.storage import (
     StorageSettings,
@@ -133,6 +134,7 @@ class Settings(
     ModelCredentialsSettings,
     LlmObservabilitySettings,
     RagSettings,
+    RerankAdapterSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,
@@ -200,6 +202,7 @@ class Settings(
         validate_connector_rollout(self)
         validate_graph_rag(self)
         validate_rag_thresholds(self)
+        validate_rerank_adapters(self)
         validate_auth_cookies(self)
         validate_upload_security(self)
         validate_timeouts(self)
