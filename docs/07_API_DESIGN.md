@@ -2387,6 +2387,15 @@ account (or by an API key whose creator no longer exists) is recorded the same w
 and the actor fields, and the worker task gets `user_id = null`. Every lookup stays scoped to
 the token's own organisation, so another organisation's set or run answers `404`.
 
+With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as a
+synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
+that user, who must still be an `owner` or `admin` member when the worker starts.
+
+Quality gate thresholds (`POST`/`PATCH /quality-gates`, `thresholds`) accept, in 1.2.0,
+`tokens_per_question_max`, `llm_calls_per_question_max` (both `>= 0`), and
+`paired_accuracy_tolerance` (`0..1`, needs `baseline_evaluation_run_id`); failed checks are
+named `tokens_per_question_max`, `llm_calls_per_question_max`, and `paired:<metric>`.
+
 ### POST `/evaluation-sets`
 
 Create an evaluation set.
@@ -2548,7 +2557,10 @@ Request:
       "citation_accuracy_score_min": 0.8,
       "faithfulness_score_min": 0.8,
       "max_not_found_rate": 0.2
-    }
+    },
+    "pipeline": "chat",
+    "cache_mode": "cold",
+    "setting_overrides": { "chat_lean_prompt_enabled": true }
   }
 }
 ```
@@ -2576,6 +2588,16 @@ Notes:
 - Worker computes per-question metrics (`retrieval_hit_rate`, `retrieval_mrr`, `context_precision`, `context_recall`, `faithfulness_score`, `answer_relevance_score`, `citation_accuracy_score`, `refusal_accuracy`, latency, cost, chunk counts, and not-found rate) and stores them in `evaluation_results.details.metrics`.
 - Worker also writes a run summary to `evaluation_runs.config.metrics_summary` with aggregated means/rates, latency/cost/token totals, and optional chunking comparison results.
 - `config.metric_options.faithfulness` and `config.metric_options.answer_relevance` toggle judge-based scoring; when enabled, `config.metric_options.judge_model_name` can override the judge model.
+- 1.2.0 (R12-11), all optional and additive: `config.pipeline` (`legacy` or `chat`; omitted:
+  `EVALUATION_PIPELINE_DEFAULT`, stored on the run) answers each question through the
+  worker's own path or through `ChatPipeline` (no chat rows, no question quota, usage tagged
+  `evaluation`); `config.cache_mode` (`cold`, the default, bypasses the result caches; `warm`
+  uses them); `config.setting_overrides` (at most 32 allow-listed 1.2.0 rollout settings,
+  validated with each setting's type and bounds, 422 otherwise; values are not echoed).
+  The audit row `evaluation.run.requested` records the pipeline, the cache mode, and the
+  override keys only. Chat-pipeline runs add tokens, calls, repair rate, cache hit rates,
+  and cost per question to the summary; see
+  `docs/12_EVALUATION_AND_MONITORING.md`, "Evaluation through the chat pipeline".
 
 ### GET `/evaluations/runs/{evaluation_run_id}`
 

@@ -1051,6 +1051,15 @@ R06-06, connector source references), and `finalize` (the only writer of `indexe
   collection. `EVALUATION_MAX_CONCURRENT_QUESTIONS` (default 1) bounds concurrent
   questions per target; gauge `rudix_evaluation_questions_in_flight`. Runbook: docs/27
   "Evaluation isolation".
+- Evaluation through the chat pipeline (1.2.0, R12-11): `config.pipeline = "chat"` (default
+  `EVALUATION_PIPELINE_DEFAULT=legacy`) answers each question through `ChatPipeline` in the
+  evaluation transport (`app/application/chat/transports/evaluation.py`; worker side
+  `pipeline_question.py` and `principal.py`): no chat rows, no question quota, usage tagged
+  `evaluation`, result caches bypassed unless `cache_mode = "warm"`. Allow-listed
+  `setting_overrides` (`EVALUATION_SETTING_OVERRIDES_ENABLED`) apply to the worker process
+  for the run. Summaries add tokens, calls, repair rate, and cost per question; quality gates
+  add token budgets and the paired cost/accuracy rule. docs/12, "Evaluation through the chat
+  pipeline".
 
 ## Application cache
 

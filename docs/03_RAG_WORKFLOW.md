@@ -1420,6 +1420,14 @@ and the names tests rebind.
   order, each in its own short session. The question pipeline opens no session.
 - Retrieved text is untrusted in evaluation as in chat: prompts are built by the same
   `PromptService`, and citations are validated by the same `CitationService`.
+- **Chat pipeline (1.2.0, R12-11).** With `config.pipeline = "chat"` (default
+  `EVALUATION_PIPELINE_DEFAULT=legacy`) a baseline target's questions are answered by
+  `ChatPipeline` in the evaluation transport (`pipeline_question.py`,
+  `app/application/chat/transports/evaluation.py`): the same stages as a chat question, the
+  last one replaced by `EvaluationPersistStage` (one usage event tagged `evaluation`, no chat
+  rows, no quota). Tokens, calls, cost, and repairs come from the run's token ledger; the
+  result caches are bypassed unless `cache_mode = "warm"`. Re-ingested profile targets keep
+  the legacy path. See `docs/12_EVALUATION_AND_MONITORING.md`.
 
 ## Evaluation metrics
 

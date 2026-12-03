@@ -313,6 +313,18 @@ The evaluation worker reimplements retrieve, rerank, and generate
   drop more than the configured tolerance".
 - A/B (F304): each default change in this release ships as an experiment variant first.
 - CI: nightly accuracy run reports the token metrics; the release quality gate enforces them.
+- Implemented (as built): `config.pipeline` (`legacy` default via
+  `EVALUATION_PIPELINE_DEFAULT`, or `chat`), `config.cache_mode` (`cold`/`warm`), and
+  allow-listed `config.setting_overrides`, the A/B lever. Deviations from the text above:
+  the legacy path stays the default (the plan's "new behaviour behind a setting" rule);
+  re-ingested chunking comparison targets keep the legacy path (the chat pipeline reads the
+  live index only); on the chat path the organisation's chat profile and answer template
+  apply instead of the run's pinned evaluation profile and template (the judge keeps the
+  run's profile); A/B experiments do not start evaluation runs themselves (F304 never did),
+  so a variant's run carries its overrides and the comparison reports token deltas. The
+  questions are asked as the user who started the run or, for a service account, as a
+  synthetic organisation `admin` principal. Token budgets in
+  `ci/config/accuracy_eval_thresholds.yml` stay unset until the R12-01 baseline is measured.
 
 ### R12-12 — Defaults, documentation, rollout
 

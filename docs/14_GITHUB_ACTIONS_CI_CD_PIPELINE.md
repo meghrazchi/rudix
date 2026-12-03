@@ -667,6 +667,17 @@ owner/admin action. A token without the scope gets `403`, and a value that is no
 token, updating the secret, then revoking the old one. An admin's session token also works
 but expires after `APP_AUTH_ACCESS_TOKEN_TTL_SECONDS` (default 1 hour), so do not use it for CI.
 
+Token metrics (1.2.0, R12-11): `accuracy-eval.yml` starts its runs with
+`config.pipeline = "chat"` (input `pipeline`, env `EVAL_PIPELINE`: `chat`, `legacy`, or
+`default` for the deployment's `EVALUATION_PIPELINE_DEFAULT`; `EVAL_CACHE_MODE` `cold` or
+`warm`), so every question goes through the chat pipeline as the service account's
+organisation (a synthetic admin principal, no user). The report and JUnit output carry
+`token_metrics` (tokens, cached tokens, and calls per question, repair rate, cost per
+question, cache hit rates). The release quality gate enforces `tokens_per_question_max`,
+`llm_calls_per_question_max`, and `paired_accuracy_tolerance` when they are set on the gate
+(`ci/config/accuracy_eval_thresholds.yml` lists the paired tolerance; the budgets are set only
+from the measured baseline).
+
 ### Optional Sentry release tagging
 
 - `SENTRY_DSN`

@@ -1155,6 +1155,20 @@ question text is never part of a key).
   inline credentials, and bearer tokens are masked before it is stored, it is deleted with
   its session, it is not exported, and logs, metrics, task arguments, and usage metadata
   carry ids, codes, and counts only.
+- Evaluation through the chat pipeline (1.2.0, R12-11, `config.pipeline = "chat"`): the
+  evaluation transport keeps every authorisation step of `POST /chat` (document access,
+  source scope, AI policy, plan stage limits, organisation scoping); it only skips chat
+  rows, the question quota, and chat metrics. A user's run asks as that user, re-checked as
+  an active `owner`/`admin` member when the worker starts; a service-account run asks as a
+  synthetic `admin` principal of the token's organisation, never of another one (covered by
+  `pytest.mark.isolation` tests). Pipeline refusals reach the results as safe codes only;
+  usage metadata carries ids, counts, and costs, never question or answer text. Cold runs
+  bypass the result caches through a context variable, so no chat request is affected and no
+  evaluation answer is cached. `config.setting_overrides` accepts only the allow-listed 1.2.0
+  rollout switches (no secrets, URLs, models, or security settings), validated with each
+  setting's bounds; they apply to the evaluation worker process only, under a process lock.
+  Keep the `evaluations` queue on its own worker pool (R06-04) so an override never reaches
+  a chat-adjacent task; `EVALUATION_SETTING_OVERRIDES_ENABLED=false` turns them off.
 
 - Never across organisations. Organisation-scoped values live under
   `rudix:{env}:org:{org_id}:v{n}:...` and user-scoped values under

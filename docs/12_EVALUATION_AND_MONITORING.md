@@ -711,7 +711,9 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   organisations with many documents, lower `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`. A steady
   share of `stale_access` means access changes often within the TTLs; it is safe (a miss) but
   lowers the hit rate. A rewrite cache that is off or unreachable counts nothing (no miss).
-  Evaluation runs should bypass the answer cache (R12-11 measures a warm run separately); no hit rate is recorded until a measured run.
+  Evaluation runs with `pipeline: "chat"` bypass every result cache by default
+  (`cache_mode: "cold"`); a `warm` run measures hit rates (see "Evaluation through the chat
+  pipeline" below). No hit rate is recorded until a measured run.
 - Follow-up questions (1.2.0, R12-09): `rudix_chat_history_condense_total{method}` counts
   questions in a session with `CHAT_HISTORY_MODE=condense` by `no_history`, `unchanged`
   (deterministic pass, no call), `model`, `fallback`, and `not_grounded` (not condensed
@@ -1065,6 +1067,83 @@ after `finalize` on its own queue.
   collection; it is recreated on the next run).
 - "No measurable change in chat or ingestion latency during a full evaluation run" is a
   staging load-test check; no measurement has been recorded yet.
+
+### Evaluation through the chat pipeline (1.2.0, R12-11)
+
+An evaluation run's `config.pipeline` picks how each question is answered:
+
+- `legacy` (`EVALUATION_PIPELINE_DEFAULT`'s default, the earlier behaviour): the evaluation
+  worker's own retrieve, rerank, and generate path, with the run's pinned evaluation model
+  profile and answer template. Chunking comparison targets that re-ingest into an `eval-`
+  index version always use this path.
+- `chat`: every question goes through `ChatPipeline` in the evaluation transport
+  (`app/application/chat/transports/evaluation.py`), so rewrite, retrieval, rerank, context
+  packing, generation and repair, the verifier, the AI policy, and the caches run as they do
+  for a user, with the organisation's chat profile, RAG profile, and answer template. The
+  judge still uses the run's evaluation profile.
+
+The evaluation transport differs from `POST /chat` in three ways only: it writes no chat
+session, message, citation, or policy-evaluation rows; it neither checks nor increments the
+question or token quota (the run counts against the `evaluations` quota when it starts);
+and its usage event is `evaluation.chat_completion` with `metadata.usage_tag = "evaluation"`,
+`task_type = "evaluation"`, the run id, `stage_costs`, and the token ledger (no question or
+answer text). The usage dashboard groups it under the `evaluation` feature area; the chat
+stage-cost chart (R12-01), which reads `chat.completion` rows, never counts it. Document
+access, source scope, AI policy, plan stage limits, and organisation scoping apply
+unchanged.
+
+Principal: a run started by a user asks as that user, with the current membership role,
+which must still be `owner` or `admin`; a user who left, was deactivated, or lost the role
+fails the run. A run started by a service account or API key asks as a synthetic `admin`
+principal of the organisation (`auth_provider = "evaluation"`, user id = run id, no users
+row); its usage events name no user.
+
+Caches: `config.cache_mode` `cold` (default) bypasses the query-embedding, rewrite,
+retrieval, rerank-score, and exact and semantic answer caches for reads and writes
+(`app/core/result_cache_bypass.py`, a context variable: chat requests in the same process
+are unaffected); configuration caches are never bypassed. `warm` uses them, so a warm run
+right after another run (or real traffic) measures hit rates.
+
+Setting overrides (A/B, F304): every default change of 1.2.0 ships as an experiment
+variant first. A variant's run names the rollout settings it changes in
+`config.setting_overrides` (allow-list in
+`app/domains/evaluations/services/setting_overrides.py`: the R12-03 to R12-10 switches;
+never secrets, URLs, model names, or security switches). Values are validated with each
+setting's type and bounds (422 otherwise). The worker applies them to its own process for
+the run, under a process lock, and restores them afterwards; a second run in the same
+process waits for a retry. `EVALUATION_SETTING_OVERRIDES_ENABLED=false` rejects them.
+
+Per-question details (`evaluation_results.details`) on the chat path: `pipeline`,
+`cache_mode`, `token_input_count`, `token_output_count`, `token_cached_count`,
+`llm_call_count` (traced provider calls, retries included), `repair_applied` (a helper-model
+repair, a regeneration, or the fallback parser), `cache_hits` (`answer`, `retrieval`,
+`rewrite`), `cost_usd` (the ledger total: rerank, repair, verifier, and every other stage),
+`stage_costs`, and `stage_degradations`. A pipeline refusal fails the question with the safe
+error code only (`document_not_found`, `retrieval_failed`, `generation_failed`, ...).
+
+Run summary (`metrics_summary`), added in 1.2.0: `tokens_per_question`,
+`token_input_count_per_question`, `token_output_count_per_question`,
+`token_cached_count_per_question`, `token_cached_count_total`, `llm_calls_per_question`,
+`llm_call_count_total`, `repair_rate`, `cache_hit_rates`, `cost_usd_per_question`,
+`refusal_accuracy_score`, `latency_ms_p95`, and `evaluation_pipeline` (pipeline, cache mode,
+overrides). On the legacy path calls, repair rate, and cache hit rates are `null`. The last
+three keys are the names the quality gate and the A/B comparison already read (before 1.2.0
+the summary did not carry them, so those thresholds always failed as "not available").
+
+Quality gates (F149) add `tokens_per_question_max`, `llm_calls_per_question_max`, and
+`paired_accuracy_tolerance`: when the run's cost per question (or, without costs, tokens per
+question) dropped against the gate's baseline run, faithfulness, citation accuracy, and
+refusal accuracy may each drop by at most the tolerance (checks `paired:<metric>`). The A/B
+comparison reports `tokens_per_question`, `llm_calls_per_question`, and `repair_rate` deltas
+(lower is better).
+
+CI: the nightly accuracy run (`ci/scripts/accuracy_eval_runner.py`) starts runs with
+`pipeline: "chat"` (`EVAL_PIPELINE`, `EVAL_CACHE_MODE`) and writes `token_metrics` into its
+report and JUnit output; the release quality gate enforces the token budgets and the paired
+rule configured on the gate. `ci/config/accuracy_eval_thresholds.yml` sets the paired
+tolerance; the token budgets stay unset until the measured baseline
+(`docs/roadmap/V1_2_0_TOKEN_BASELINE.md`) exists. No token, call, or hit-rate figure has been
+measured through this path yet.
 
 ### Bundle budgets (R07-03)
 
