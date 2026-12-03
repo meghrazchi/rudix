@@ -1,0 +1,252 @@
+"""Keep a document's relations in Neo4j in step with Postgres (R14-02).
+
+``sync_document(session, organization_id, document_id)`` asks every registered builder for
+the relations Postgres implies for the document, reads the relations of the same types that
+touch the document in the graph, and writes only the difference: new or changed relations
+are upserted, relations Postgres no longer implies are deleted, equal ones are left alone.
+A retry after success therefore writes nothing, and a retry after a failed batch writes only
+what is still missing. Relation ids are deterministic (UUID5), so nothing is duplicated.
+
+Rules that keep a sync safe:
+
+- Everything is scoped to one organization: the document is looked up in that
+  organization, the graph read binds it, and a builder row naming another organization is
+  dropped (counted as ``rejected``) before anything is written.
+- A builder owns its ``relation_types`` and must return every relation of those types that
+  touches the document, in either direction. Only those types are diffed, so relations
+  built elsewhere (for example similarity) are never removed by another builder's sync.
+- A builder that fails keeps its types out of the diff for that run: its relations are
+  neither written nor deleted, and the result is ``partial``.
+- A failed graph read writes nothing (``failed``): an unreadable graph is not an empty one.
+- A document missing from the organization has no desired relations, so a sync removes the
+  relations still attached to it.
+
+Deletes are scoped to relations with the document as an endpoint. A relation between two
+other nodes (``CHILD_OF`` between folders) is looked up by id, so it is written only when
+missing or changed, and is never deleted by a document sync.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from typing import Any, Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.logging import get_logger
+from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.graph.repositories.batch_writes import batch_size
+from app.domains.graph.repositories.document_relation_repository import (
+    DocumentRelationRepository,
+    StoredRelation,
+)
+from app.domains.graph.schemas.document_relations import (
+    DocumentRelation,
+    DocumentRelationType,
+    RelationSyncResult,
+    RelationSyncStatus,
+)
+from app.models.document import Document
+
+logger = get_logger("graph.services.relation")
+
+
+class RelationBuilder(Protocol):
+    """Computes, from Postgres, the relations of ``relation_types`` touching a document."""
+
+    name: str
+    relation_types: tuple[DocumentRelationType, ...]
+
+    async def build(
+        self, session: AsyncSession, document: Document
+    ) -> Sequence[DocumentRelation]: ...
+
+
+def _same(stored: StoredRelation, wanted: DocumentRelation) -> bool:
+    if stored.source != wanted.source.value or stored.confidence is None:
+        return False
+    if not math.isclose(stored.confidence, wanted.confidence, abs_tol=1e-9):
+        return False
+    wanted_props = {k: v for k, v in wanted.properties.items() if v is not None}
+    return stored.properties == wanted_props
+
+
+def _touches(relation: DocumentRelation, document_id: str) -> bool:
+    from_label, to_label = relation.endpoint_labels
+    return (from_label == "Document" and relation.from_id == document_id) or (
+        to_label == "Document" and relation.to_id == document_id
+    )
+
+
+def _batches(rows: int) -> int:
+    return math.ceil(rows / batch_size()) if rows else 0
+
+
+class GraphRelationService:
+    def __init__(
+        self,
+        builders: Sequence[RelationBuilder] = (),
+        *,
+        repository: DocumentRelationRepository | None = None,
+        documents: DocumentRepository | None = None,
+    ) -> None:
+        self._builders = tuple(builders)
+        self._repository = repository or DocumentRelationRepository()
+        self._documents = documents or DocumentRepository()
+
+    @property
+    def relation_types(self) -> tuple[DocumentRelationType, ...]:
+        """Every type some builder owns (the types a sync diffs)."""
+        owned = {t for builder in self._builders for t in builder.relation_types}
+        return tuple(t for t in DocumentRelationType if t in owned)
+
+    async def sync_document(
+        self, session: AsyncSession, organization_id: UUID, document_id: UUID
+    ) -> RelationSyncResult:
+        org, doc = str(organization_id), str(document_id)
+        result = RelationSyncResult(
+            organization_id=org, document_id=doc, status=RelationSyncStatus.SYNCED
+        )
+        if not self._repository.is_available():
+            result.status = RelationSyncStatus.GRAPH_UNAVAILABLE
+            return result
+
+        document = await self._documents.get_document(
+            session, document_id=document_id, organization_id=organization_id
+        )
+        result.document_found = document is not None
+        desired, types, failed_builders = await self._desired(session, document, org, result)
+
+        stored = await self._stored(org, doc, desired, types)
+        if stored is None:
+            result.status = RelationSyncStatus.FAILED
+            self._log(result, failed_builders)
+            return result
+
+        await self._apply(org, desired, stored, result)
+        if failed_builders or result.failed_batches:
+            result.status = RelationSyncStatus.PARTIAL
+        self._log(result, failed_builders)
+        return result
+
+    async def _desired(
+        self,
+        session: AsyncSession,
+        document: Document | None,
+        org: str,
+        result: RelationSyncResult,
+    ) -> tuple[dict[str, DocumentRelation], list[DocumentRelationType], int]:
+        types = set(self.relation_types)
+        desired: dict[str, DocumentRelation] = {}
+        failed = 0
+        if document is None:
+            return desired, sorted(types), failed
+        for builder in self._builders:
+            try:
+                rows = await builder.build(session, document)
+            except Exception as exc:
+                failed += 1
+                # Keep this builder's relations as they are rather than delete them.
+                types.difference_update(builder.relation_types)
+                logger.warning(
+                    "graph.relation_sync.builder_failed",
+                    organization_id=org,
+                    document_id=str(document.id),
+                    builder=builder.name,
+                    error=exc.__class__.__name__,
+                )
+                continue
+            for row in rows:
+                if row.organization_id != org or row.relation_type not in builder.relation_types:
+                    result.rejected += 1
+                    continue
+                current = desired.get(row.relation_id)
+                if current is None or row.confidence > current.confidence:
+                    desired[row.relation_id] = row
+        # A failed builder's types may also be owned by another builder; drop them all.
+        desired = {rid: row for rid, row in desired.items() if row.relation_type in types}
+        return desired, sorted(types), failed
+
+    async def _stored(
+        self,
+        org: str,
+        doc: str,
+        desired: dict[str, DocumentRelation],
+        types: list[DocumentRelationType],
+    ) -> list[StoredRelation] | None:
+        """The graph's side of the diff, or ``None`` when it could not be read."""
+        stored = await self._repository.list_document_relations(
+            organization_id=org, document_id=doc, relation_types=types
+        )
+        detached: dict[DocumentRelationType, list[str]] = {}
+        for relation in desired.values():
+            if not _touches(relation, doc):
+                detached.setdefault(relation.relation_type, []).append(relation.relation_id)
+        if stored is None or not detached:
+            return stored
+        by_id = await self._repository.get_relations(organization_id=org, relation_ids=detached)
+        return None if by_id is None else stored + by_id
+
+    async def _apply(
+        self,
+        org: str,
+        desired: dict[str, DocumentRelation],
+        stored: list[StoredRelation],
+        result: RelationSyncResult,
+    ) -> None:
+        current = {relation.relation_id: relation for relation in stored}
+        upserts: dict[DocumentRelationType, list[dict[str, Any]]] = {}
+        for relation_id, wanted in desired.items():
+            existing = current.get(relation_id)
+            if existing is not None and _same(existing, wanted):
+                result.unchanged += 1
+                continue
+            removed = frozenset(existing.properties) - set(wanted.properties) if existing else None
+            upserts.setdefault(wanted.relation_type, []).append(
+                wanted.write_params(removed or frozenset())
+            )
+            if existing is None:
+                result.created += 1
+            else:
+                result.updated += 1
+        deletes: dict[DocumentRelationType, list[str]] = {}
+        for relation_id, existing in current.items():
+            if relation_id not in desired:
+                deletes.setdefault(existing.relation_type, []).append(relation_id)
+                result.deleted += 1
+
+        for relation_type, rows in upserts.items():
+            written = await self._repository.upsert_relations(
+                organization_id=org, relation_type=relation_type, rows=rows
+            )
+            self._count_batches(result, written, len(rows))
+        for relation_type, relation_ids in deletes.items():
+            written = await self._repository.delete_relations(
+                organization_id=org, relation_type=relation_type, relation_ids=relation_ids
+            )
+            self._count_batches(result, written, len(relation_ids))
+
+    @staticmethod
+    def _count_batches(result: RelationSyncResult, written: int, rows: int) -> None:
+        result.write_batches += written
+        result.failed_batches += _batches(rows) - written
+
+    @staticmethod
+    def _log(result: RelationSyncResult, failed_builders: int) -> None:
+        logger.info(
+            "graph.relation_sync.completed",
+            organization_id=result.organization_id,
+            document_id=result.document_id,
+            status=result.status.value,
+            document_found=result.document_found,
+            created=result.created,
+            updated=result.updated,
+            deleted=result.deleted,
+            unchanged=result.unchanged,
+            rejected=result.rejected,
+            failed_builders=failed_builders,
+            write_batches=result.write_batches,
+            failed_batches=result.failed_batches,
+        )
