@@ -211,8 +211,10 @@ without them.
   (`4xx`: check the secret and clocks), `circuit_open`, `not_configured`.
 - `shadow`: Python stays the source of truth. The docproc call runs at the same time (no
   retries). Once Python is done the stage waits at most `DOCPROC_SHADOW_WAIT_SECONDS` (30)
-  more for it; a slower call is cancelled and recorded as `timeout`, so a slow service adds
-  at most that much to the stage. Only fingerprints are compared: counts and short SHA-256 hashes of page
+  more for it; a slower call is cancelled, recorded as `timeout`, and counted as a failure
+  by the circuit breaker, so a slow service adds at most that much to the stage and a
+  hanging one opens the circuit. A task time limit or a cancellation of the stage is never
+  recorded as a shadow outcome: it ends the stage as it would on the `python` engine. Only fingerprints are compared: counts and short SHA-256 hashes of page
   numbers, texts, and token counts, never text. `rudix_docproc_shadow_total{stage,outcome}`
   (`match`, `mismatch`, or a failure reason) and
   `rudix_docproc_shadow_diff_fields_total{stage,field}` record the outcome.
