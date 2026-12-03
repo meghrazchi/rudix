@@ -556,14 +556,21 @@ verification as chat, fed only with the chunks the run retrieved:
   active index versions of indexed documents the principal may `cite`; a chunk that is
   missing, in another organization, or no longer citable is dropped (fails closed), so no
   other organization's text can reach the prompt.
-- One grounded tool answer and nothing else: that answer is not generated again; its
-  citations are validated against the reloaded chunks, then it is scored, verified, and
-  post-checked. A budget stop takes the last grounded answer the same way. A tool answer
-  whose model citations were all invalid (the tool then cites every chunk,
-  `debug.citation_fallback_used`) is never kept as a final answer.
-- More evidence (several grounded answers, or `read_chunks` passages): one new generation on
-  the `agentic` profile answers the run's question from at most
-  `AGENT_FINAL_ANSWER_MAX_CHUNKS` (default 12) evidence chunks.
+- One grounded tool answer and nothing else (every evidence chunk is one it cites): that
+  answer is not generated again; its citations are validated against the reloaded chunks,
+  then it is scored, verified, and post-checked. A budget stop takes the last grounded
+  answer the same way. A tool answer whose model citations were all invalid (the tool then
+  cites every chunk, `debug.citation_fallback_used`) is never kept as a final answer.
+- More evidence (several grounded answers, `read_chunks` passages, or chunks cited by a
+  not-found or fallback-citation tool answer): one new generation on the `agentic` profile
+  answers the run's question from at most `AGENT_FINAL_ANSWER_MAX_CHUNKS` (default 12)
+  evidence chunks.
+- The new generation is checked against the run's token and cost caps before it starts
+  (prompt estimated as the question plus `CHUNK_SIZE_TOKENS` per chunk, completion as the
+  profile's `max_tokens` or 1024). When it would break a cap, the run becomes a budget stop
+  (`outcome.budget_reached` is `tokens` or `cost`): the last grounded tool answer is verified,
+  or the answer is not found with reason `budget_reached`. The verifier call on a kept tool
+  answer is not estimated in advance.
 - The shared path (`app/domains/chat/services/grounded_generation.py`, rules in
   `grounded_rules.py`, also used by the chat Generate and Verify stages): the answer prompt
   layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
@@ -582,8 +589,10 @@ verification as chat, fed only with the chunks the run retrieved:
   `verification_failed`, `policy_blocked`). The final generation's and verifier's tokens and
   cost are added to the run totals. A failed final generation fails the run with
   `final_answer_failed` and no details (the error class goes to the
-  `agent.tool_loop.final_answer_failed` log only); `agent.tool_loop.final_answer` logs the
-  source, counts, and reason, never text.
+  `agent.tool_loop.final_answer_failed` log only); a database error while the final answer
+  reads chunks, policy, or profiles is rolled back to a savepoint first, so the failure is
+  still recorded. `agent.tool_loop.final_answer` logs the source, counts, reason, and
+  `budget_reached`, never text.
 - The grounded tools themselves (also in `plan` runs and through MCP) now generate through
   the same path, so prompt layout, caching, and repair apply to them too; verification and
   the policy post-check run on the `tool_loop` final answer only.
