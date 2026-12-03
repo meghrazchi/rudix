@@ -154,9 +154,19 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: "0"
+      DOCPROC_REQUIRE_TESSERACT: "1"
+      OMP_THREAD_LIMIT: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      # leptess links the system Tesseract and Leptonica (bindgen needs libclang). The OCR
+      # tests need the eng traineddata and fail instead of skipping without it (R15-04).
+      - name: Install Tesseract and Leptonica
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang libclang-dev pkg-config libtesseract-dev libleptonica-dev tesseract-ocr-eng
 
       - name: Install the pinned toolchain
         run: |

@@ -66,7 +66,9 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
-# Worker: adds Tesseract (eng, ara, fas) and Poppler for OCR. Keep this stage last.
+# Worker: adds Tesseract (eng, ara, fas, plus deu, spa, fra for the F232 language mapping in
+# ocr_language_config.py; the docproc image installs the same set, R15-04) and Poppler for
+# OCR. Keep this stage last.
 FROM base-runtime AS worker
 
 RUN apt-get update \
@@ -75,6 +77,9 @@ RUN apt-get update \
         tesseract-ocr-eng \
         tesseract-ocr-ara \
         tesseract-ocr-fas \
+        tesseract-ocr-deu \
+        tesseract-ocr-spa \
+        tesseract-ocr-fra \
         poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 

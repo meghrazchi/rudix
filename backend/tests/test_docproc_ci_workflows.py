@@ -78,3 +78,21 @@ def test_service_layout_toolchain_and_build_output_ignored() -> None:
     assert "USER 10001" in dockerfile
     assert 'CMD ["/usr/local/bin/rudix-docproc", "healthcheck"]' in dockerfile
     assert "services/docproc/target/" in (_REPO / ".gitignore").read_text().splitlines()
+
+
+def test_ocr_build_dependencies_and_traineddata_r15_04() -> None:
+    job = _workflow("ci.yml")["jobs"]["docproc"]
+    assert job["env"]["DOCPROC_REQUIRE_TESSERACT"] == "1"
+    assert job["env"]["OMP_THREAD_LIMIT"] == "1"
+    runs = _runs(job)
+    for package in ("libclang-dev", "libtesseract-dev", "libleptonica-dev", "tesseract-ocr-eng"):
+        assert package in runs, package
+    assert (_SERVICE / "crates" / "ocr" / "Cargo.toml").is_file()
+    dockerfile = (_SERVICE / "Dockerfile").read_text()
+    worker = (_REPO / "backend" / "Dockerfile").read_text()
+    for language in ("eng", "ara", "fas", "deu", "spa", "fra"):
+        assert f"tesseract-ocr-{language}" in dockerfile, language
+        assert f"tesseract-ocr-{language}" in worker, language
+    for package in ("libtesseract-dev", "libleptonica-dev", "libclang-dev"):
+        assert package in dockerfile, package
+    assert "OMP_THREAD_LIMIT=1" in dockerfile

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# rudix-docproc image (v1.5.0, R15-02). Stages: builder -> pdfium -> runtime.
+# rudix-docproc image (v1.5.0, R15-02; OCR R15-04). Stages: builder -> pdfium -> runtime.
 # Base images are pinned by digest; the tag is kept for readability. Refresh with
 # `docker buildx imagetools inspect <image>`. The Rust version matches rust-toolchain.toml.
 
@@ -8,6 +8,17 @@ FROM rust:1.96.0-slim-trixie@sha256:c37af730be4fd8104cbf9aedbd6ab259e51ca2d54378
 # The toolchain file asks for clippy and rustfmt; the image build needs neither.
 ENV RUSTUP_TOOLCHAIN=1.96.0 \
     CARGO_TERM_COLOR=never
+
+# Tesseract and Leptonica headers for leptess (bindgen needs libclang; pkg-config finds the
+# libraries). The runtime stage installs the matching shared libraries (R15-04).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        clang \
+        libclang-dev \
+        pkg-config \
+        libtesseract-dev \
+        libleptonica-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
@@ -47,8 +58,9 @@ RUN set -eu; \
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
 
-# Tesseract with the same traineddata as the worker image (eng, ara, fas), so OCR output can
-# match the Python path (R15-04 parity). No shell tools beyond the base image.
+# Tesseract with the same traineddata as the worker image, so OCR output matches the Python
+# path (R15-04 parity): eng, ara, fas, plus deu, spa, fra for the F232 language mapping
+# (ocr_language_config.py). No shell tools beyond the base image.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
@@ -57,6 +69,9 @@ RUN apt-get update \
         tesseract-ocr-eng \
         tesseract-ocr-ara \
         tesseract-ocr-fas \
+        tesseract-ocr-deu \
+        tesseract-ocr-spa \
+        tesseract-ocr-fra \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 rudix \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
@@ -66,10 +81,13 @@ RUN apt-get update \
 COPY --from=pdfium /opt/pdfium /opt/pdfium
 COPY --from=builder /out/rudix-docproc /usr/local/bin/rudix-docproc
 
+# OMP_THREAD_LIMIT=1: the service parallelizes across pages (DOCPROC_OCR_THREADS); Debian's
+# Tesseract would otherwise start its own OpenMP threads per page and oversubscribe the CPUs.
 ENV DOCPROC_BIND_ADDR=0.0.0.0:8091 \
     DOCPROC_METRICS_BIND_ADDR=0.0.0.0:9091 \
     DOCPROC_PDFIUM_LIBRARY=/opt/pdfium/lib/libpdfium.so \
-    DOCPROC_LOG_FORMAT=json
+    DOCPROC_LOG_FORMAT=json \
+    OMP_THREAD_LIMIT=1
 
 # Runs as non-root with a read-only root filesystem (compose and Helm set it); the binary
 # writes nothing to disk.
