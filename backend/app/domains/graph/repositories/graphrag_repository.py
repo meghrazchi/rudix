@@ -196,8 +196,10 @@ class GraphRAGRepository:
 
         ``GRAPH_ENTITY_LOOKUP_MODE=fulltext`` (default, R14-07) queries the
         ``entity_name_ft`` index (graph migration 0005) and adds the organization predicate
-        after the index lookup; when that query fails (for example the index is missing)
-        the case-insensitive ``CONTAINS`` scan runs instead, in the same session. With
+        after the index lookup. When that query fails (for example the index is missing) or
+        finds nothing (the index matches whole-term prefixes, so a mid-word substring such
+        as ``corp`` in ``AcmeCorp`` needs the scan), the case-insensitive ``CONTAINS`` scan
+        runs instead, in the same session. With
         ``allowed_document_ids`` an entity, and each alias, is returned only when a readable
         document supports it.
         """
@@ -228,7 +230,9 @@ class GraphRAGRepository:
                         candidate_limit=FULLTEXT_CANDIDATE_LIMIT,
                         **params,
                     )
-                    return list(await result.data())
+                    rows = list(await result.data())
+                    if rows:
+                        return rows
                 except Exception as exc:
                     logger.warning(
                         "graph.graphrag.fulltext_fallback",
@@ -258,15 +262,17 @@ class GraphRAGRepository:
         organization_id: UUID | str,
         entity_ids: list[UUID | str],
         limit: int = 50,
-        document_ids: list[UUID | str] | None = None,
+        document_ids: AllowedDocumentIds = None,
         confidence_threshold: float | None = None,
     ) -> list[dict]:
         """Return EVIDENCE_FOR links for a set of entities.
 
         Used by the RAG pipeline to augment answers with source citations from
-        the graph without re-running semantic search.
+        the graph without re-running semantic search. ``document_ids=None`` means every
+        document of the organization; an empty sequence means no readable document, so
+        nothing is returned (R14-07, the same rule as the entity lookups).
         """
-        if not entity_ids:
+        if not entity_ids or (document_ids is not None and not document_ids):
             return []
 
         driver, settings = _get_driver_and_settings()
@@ -274,7 +280,9 @@ class GraphRAGRepository:
             return []
 
         seed_ids = [str(eid) for eid in entity_ids]
-        normalized_document_ids = [str(doc_id) for doc_id in document_ids] if document_ids else []
+        normalized_document_ids = (
+            [str(doc_id) for doc_id in document_ids] if document_ids is not None else None
+        )
 
         try:
             async with driver.session(database=settings.neo4j_database) as session:
@@ -286,7 +294,7 @@ class GraphRAGRepository:
                               (e:Entity {organization_id: $organization_id})
                         WHERE e.entity_id IN $entity_ids
                         AND ($confidence_threshold IS NULL OR coalesce(ev.confidence, 0.0) >= $confidence_threshold)
-                        AND ($document_ids = [] OR c.source_document_id IN $document_ids)
+                        AND ($document_ids IS NULL OR c.source_document_id IN $document_ids)
                         RETURN
                             e.entity_id              AS entity_id,
                             e.canonical_name         AS canonical_name,
