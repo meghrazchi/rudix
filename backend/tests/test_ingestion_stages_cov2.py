@@ -290,8 +290,13 @@ async def test_clean_detect_rejects_empty_text(monkeypatch: pytest.MonkeyPatch) 
     async def pages(*a: Any, **k: Any) -> list[Any]:
         return []
 
+    async def document(*a: Any, **k: Any) -> Any:
+        return SimpleNamespace(language_override=None, storage_bucket="b")
+
     monkeypatch.setattr(clean_detect, "read_pages", pages)
     monkeypatch.setattr(clean_detect, "to_sections", lambda p: p)
+    # The stage loads the document before cleaning since R15-06 (the docproc job needs it).
+    monkeypatch.setattr(clean_detect, "load_document", document)
     monkeypatch.setattr(
         clean_detect, "clean_extracted_sections", lambda s: ([SimpleNamespace(text="")], None)
     )
