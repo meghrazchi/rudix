@@ -128,6 +128,7 @@
         },
         "not_found": true,
         "organization_id": "<org>",
+        "pipeline_depth": null,
         "planner_critic": {
           "critic_severity": "high",
           "critic_warnings": [

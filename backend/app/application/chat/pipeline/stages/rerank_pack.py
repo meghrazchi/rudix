@@ -4,6 +4,7 @@ conflict detection (R05-01)."""
 from collections.abc import Awaitable
 from time import perf_counter
 
+from app.application.chat.pipeline.adaptive_depth import conflict_detection_should_run
 from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import (
@@ -167,18 +168,22 @@ class RerankPackStage:
         ret.conflict_detection_enabled = enabled
         if not enabled:
             return
+        detection_chunks = _build_conflict_detection_chunks(
+            chunks=ret.selected_chunks,
+            parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
+            trust_map=ret.freshness_trust_map,
+            org_stale_threshold_days=ret.freshness_stale_threshold_days,
+        )
+        # R12-07: adaptive depth skips the detector when the sources show no disagreement.
+        if not await conflict_detection_should_run(ctx, detection_chunks):
+            return
         started = perf_counter()
         # R05-04: an exhausted conflict budget skips detection (defaults: no conflict).
         outcome = await run_with_budget(
             ctx,
             "conflict",
             lambda: ctx.deps.conflict_detection_service.detect(
-                chunks=_build_conflict_detection_chunks(
-                    chunks=ret.selected_chunks,
-                    parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
-                    trust_map=ret.freshness_trust_map,
-                    org_stale_threshold_days=ret.freshness_stale_threshold_days,
-                ),
+                chunks=detection_chunks,
                 min_source_docs=min_docs,
                 resolved_profile=aux_profile(ctx, "conflict"),
                 context_boundary=ctx.context_boundary,

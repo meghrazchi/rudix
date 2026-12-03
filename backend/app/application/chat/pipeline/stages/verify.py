@@ -7,6 +7,7 @@ from typing import Literal, cast
 
 from fastapi import status
 
+from app.application.chat.pipeline.adaptive_depth import verifier_should_run
 from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.events import ChatEvent, plural
@@ -84,6 +85,9 @@ class VerifyStage:
         ver.grounded_verification_mode = gv_mode
         ver.grounded_verification_threshold = gv_threshold
         if not gv_enabled:
+            return
+        # R12-07: adaptive depth may skip the verifier for a confident, low-risk answer.
+        if not await verifier_should_run(ctx, gv_mode):
             return
         started = perf_counter()
         strict = gv_mode == "strict"

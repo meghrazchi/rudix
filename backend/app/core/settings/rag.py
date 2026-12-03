@@ -155,6 +155,21 @@ class RagSettings(BaseModel):
     # R12-06: ask providers that support it for schema-constrained JSON (``response_schema``);
     # others keep JSON mode. Off keeps the requests of 1.1.x.
     chat_answer_structured_output_enabled: bool = False
+    # R12-07: adaptive pipeline depth. Each switch defaults to off (every enabled stage runs on
+    # every question, as before); the R12-11 gate decides the new defaults.
+    # Rewrite: simple questions (deterministic classifier) skip rewriting and decomposition;
+    # moderate questions get at most ``chat_adaptive_moderate_max_sub_queries`` sub-queries.
+    chat_adaptive_rewrite_enabled: bool = False
+    chat_adaptive_simple_max_words: int = Field(default=12, ge=1, le=200)
+    chat_adaptive_moderate_max_sub_queries: int = Field(default=2, ge=0, le=8)
+    # Verifier: runs when confidence is below the threshold, in strict mode, when the AI
+    # policy forces it, for high-risk questions, or on a sample; skipped otherwise.
+    chat_adaptive_verifier_enabled: bool = False
+    chat_adaptive_verifier_confidence_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
+    chat_adaptive_verifier_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)
+    # Conflict detection: runs when the sources disagree on a cheap signal (numbers, dates,
+    # negation), when the AI policy requires strict verification, or for comparisons.
+    chat_adaptive_conflict_enabled: bool = False
     grounded_verification_timeout_seconds: float = Field(default=12.0, ge=0.5, le=60.0)
     # Planner-critic-refiner pipeline (F339): classifies questions into answer strategies,
     # evaluates quality signals after generation, and rewrites high-risk answers using only

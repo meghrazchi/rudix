@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
+from app.application.chat.pipeline.depth_state import DepthState
 from app.application.chat.pipeline.events import ActivityStepEmitter, ChatEvent, Emitter
 from app.application.chat.pipeline.ledger import TokenLedger
 from app.application.chat.pipeline.sessions import ChatSessionScope
@@ -304,6 +305,8 @@ class ChatContext:
     prefetched_embedding: asyncio.Task[CachedEmbedding] | None = None
     # R05-05: verified-answer shortcut evaluation (stage 4); ``None`` when it did not run.
     verified_answer_match: VerifiedAnswerMatch | None = None
+    # R12-07: adaptive pipeline depth (question complexity and the skip/run decisions).
+    depth: DepthState = field(default_factory=DepthState)
 
     async def emit(self, event: ChatEvent) -> None:
         await self.emitter.emit(event)

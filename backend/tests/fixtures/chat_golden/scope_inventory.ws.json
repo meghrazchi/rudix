@@ -225,6 +225,7 @@
         },
         "not_found": false,
         "organization_id": "<org>",
+        "pipeline_depth": null,
         "planner_critic": {
           "critic_severity": "none",
           "critic_warnings": [],

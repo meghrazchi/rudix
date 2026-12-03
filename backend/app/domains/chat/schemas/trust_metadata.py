@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
+
 
 class CitationTrustRecord(BaseModel):
     """Trust-enriched citation record.
@@ -468,6 +470,8 @@ class AnswerTrustMetadataResponse(BaseModel):
     stage_degradations: list[StageDegradationRecord] = Field(default_factory=list)
     # Optional stages the stage gate skipped, with the reason (R09-09); additive.
     stage_skips: list[StageSkipRecord] = Field(default_factory=list)
+    # R12-07: adaptive depth decisions; ``None`` when every adaptive setting is off.
+    pipeline_depth: PipelineDepthRecord | None = None
     generated_at: datetime
 
 

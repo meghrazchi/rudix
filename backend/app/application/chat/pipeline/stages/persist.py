@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import status
 
 from app.application.chat.message_citations import persist_answer_citations
+from app.application.chat.pipeline.adaptive_depth import pipeline_depth_record
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stage_gates import gate_for
@@ -198,6 +199,7 @@ class PersistStage:
             hybrid_retrieval_enabled=gate_for(ctx).flag("hybrid_retrieval"),
             prompt_format=layout.prompt_format if layout is not None else None,
             prompt_format_version=layout.prompt_format_version if layout is not None else None,
+            pipeline_depth=pipeline_depth_record(ctx),
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")

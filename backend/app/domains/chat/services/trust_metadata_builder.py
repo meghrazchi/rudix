@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.domains.chat.schemas.chat import (
     ChatCitationResponse,
 )
+from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
 from app.domains.chat.schemas.trust_metadata import (
     AnswerTrustMetadataResponse,
     CitationTrustRecord,
@@ -120,6 +121,7 @@ def _build_trust_metadata(
     hybrid_retrieval_enabled: bool | None = None,
     prompt_format: Literal["lean", "legacy"] | None = None,
     prompt_format_version: int | None = None,
+    pipeline_depth: PipelineDepthRecord | None = None,
 ) -> AnswerTrustMetadataResponse:
     """Build the versioned trust metadata contract from pipeline state.
 
@@ -378,6 +380,7 @@ def _build_trust_metadata(
         context_injection=_build_context_injection_record(context_injection),
         stage_degradations=[record.model_copy() for record in stage_degradations],
         stage_skips=[record.model_copy() for record in stage_skips],
+        pipeline_depth=pipeline_depth,
         generated_at=generated_at,
     )
 

@@ -5,6 +5,7 @@ ids, organisation) are applied in retrieval and never altered here, so rewriting
 access. The log carries the strategy and counts only, never the rewritten text.
 """
 
+from app.application.chat.pipeline.adaptive_depth import plan_rewrite
 from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import _resolve_query_rewrite_preview_enabled
@@ -40,6 +41,13 @@ class RewriteStage:
             profile_rewriting = profile_cfg.query_rewriting_enabled
             profile_decomposition = profile_cfg.query_decomposition_enabled
             profile_max_sub_queries = profile_cfg.query_rewriting_max_sub_queries
+        # R12-07: simple questions skip rewriting; decomposition is capped by complexity.
+        plan = await plan_rewrite(ctx, profile_max_sub_queries)
+        if plan.skip:
+            return
+        if plan.max_sub_queries is not None:
+            profile_decomposition = profile_decomposition and plan.max_sub_queries > 0
+            profile_max_sub_queries = plan.max_sub_queries or profile_max_sub_queries
         async with ctx.sessions.short() as db_session:
             cfg.query_rewrite_preview_enabled = await _resolve_query_rewrite_preview_enabled(
                 db_session,
