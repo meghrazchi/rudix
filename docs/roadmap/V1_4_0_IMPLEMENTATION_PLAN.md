@@ -451,6 +451,31 @@ document access (PolicyEngine):
 Responses use Pydantic schemas, compact fields, and never include chunk text beyond a
 truncated snippet.
 
+Implementation notes (R14-08, done):
+
+- Routers: `interfaces/http/document_relations.py` (the three reads) and
+  `interfaces/http/admin_graph_relation_ops.py` (status, backfill; included before
+  `admin_graph_relations` so `/relations/status` is not read as a `{relation_id}`). Orchestration:
+  `application/graph/document_relation_api.py`; contracts: `schemas/document_relation_api.py`
+  and `schemas/relation_admin.py`. Endpoint details: docs/07 and docs/21.
+- Permission: `graph:view` (`require_permission`) plus `require_document_policy_access(view)` on
+  the anchor (404 when unreadable). The traversal gets the caller's readable set
+  (`readable_document_ids` in `permission_fingerprint.py`, `None` for owners and admins), so the
+  R14-07 follow-up (resolve the readable set in the route layer) is done for the document
+  relation reads. The explorer entity routes (`search_entities`, neighbours, evidence) still do
+  not pass a readable set; that follow-up remains open for R14-09.
+- Deviation, backfill: the plan puts the backfill task in R14-10; the endpoint needs something
+  to start, so a minimal resumable task `documents.graph_relations_backfill` was built here (batch
+  of indexed documents by id cursor, debounced syncs through the outbox, next batch chained with a
+  delay). R14-10 owns per-job progress (the status endpoint has no per-job state; `job_id` only
+  correlates audit and logs), metrics, and the evaluation. No concurrent-job guard: two starts
+  queue two jobs, harmless because syncs are deduplicated per window and idempotent.
+- Pagination reaches at most `GRAPH_RELATION_QUERY_MAX_LIMIT` rows (offset plus limit).
+- "Last sync" in the status is the latest relation `updated_at` in the graph (no per-document
+  sync timestamp exists); failures are documents with `graph_relations_status` failed or partial.
+- No Postgres migration. Cypher of the count query is untested against a live Neo4j (add to the
+  R14-11 `make up-graph` pass).
+
 ### R14-09 — Use in retrieval, agents, and the UI
 
 - Retrieval: after rerank, expand with chunks from documents related to the top results

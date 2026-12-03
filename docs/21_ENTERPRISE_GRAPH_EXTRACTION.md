@@ -883,6 +883,29 @@ All endpoints return `503 enterprise_graph_unavailable` when the graph layer is 
 
 ---
 
+### Document relation API (R14-08)
+
+`GET /documents/{id}/relations`, `.../relations/graph` and `GET /documents/relations/path`
+wrap the R14-07 reads (`application/graph/document_relation_api.py`). The readable set passed
+to the traversal is every non-deleted document of the organization the caller may view under the
+policy engine (`readable_document_ids`; owners and admins pass `None`, which means the whole
+organization), capped at `GRAPH_RELATION_READABLE_MAX_DOCUMENTS` (5000, lowest ids first; the
+anchor document is always included). Documents past the cap are left out, which can only hide
+results, never reveal them. Related-document pages are cut from one read of `offset + limit + 1`
+rows, so the reachable depth is `GRAPH_RELATION_QUERY_MAX_LIMIT`. File names are joined from
+Postgres in the caller's organization; graph documents without a live Postgres row are dropped.
+
+`GET /admin/graph/relations/status` counts relations per type with one organization-bound read
+(`document_relation_stats.py`; each relation is stored once, from its start node, and
+`max(updated_at)` is the last change) and indexed documents per
+`documents.graph_relations_status` from Postgres. `POST /admin/graph/relations/backfill` writes
+an outbox row for task `documents.graph_relations_backfill`
+(`application/graph/relation_backfill.py`): each batch queues debounced syncs for the next
+`GRAPH_BACKFILL_BATCH_SIZE` indexed documents (keyset on the document id) and chains the next
+batch through the outbox after `GRAPH_BACKFILL_DELAY_SECONDS`. Retried rows and batches add no
+duplicates. Not run against a live Neo4j (the count query is checked with a stub). R14-10 adds
+per-job progress, metrics and the evaluation.
+
 ## 11. Deployment
 
 ### Quick start

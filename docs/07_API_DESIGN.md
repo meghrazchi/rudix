@@ -855,6 +855,51 @@ when the graph is off.
   `REFERENCES` edge and rejects the other pending targets of the same mention. Response:
   `{candidate, closed_siblings}`.
 
+### Document relations (1.4.0)
+
+Related documents from the document relationship graph (R14-08). Requires the `graph:view`
+permission and view access to the document (policy engine; a document the caller cannot view
+is `404 Document not found`). Every document in a response is one the caller may view: the
+readable set is a predicate of the graph traversal, and a graph document unknown to Postgres
+in the caller's organization is dropped. `503 enterprise_graph_disabled` when the graph is off,
+`503 enterprise_graph_unavailable` when it cannot be read; an unsupported `types` value or the
+same document twice is `422 invalid_relation_request`. `types` repeats
+(`?types=REFERENCES&types=SIMILAR_TO`) and defaults to all document-to-document types
+(`SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
+`SHARES_ENTITY`, `CO_CITED_WITH`). Responses hold ids, file names, scores and a short anchor
+(at most 200 characters), never chunk text.
+
+- `GET /documents/{id}/relations?types=&limit=&offset=` returns `{document_id, groups, count,
+  limit, offset, has_more}`. `groups` are per relation type (strongest type first) with
+  `items`: `document {document_id, filename, file_type}`, `relation_type`, `relation_id`,
+  `direction` (`out` when this document is the relation's start), `reason` (a stable code such
+  as `supersedes`, `superseded_by`, `references`, `referenced_by`, `similar_content`,
+  `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
+  `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
+  `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
+  results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable.
+- `GET /documents/{id}/relations/graph?types=&depth=&limit=` returns `{document_id, depth,
+  nodes, edges}` for one or two hops (`depth` 1 to 2, `limit` 1 to 50 nodes). Nodes carry
+  `document`, `hops`, `score`, `is_seed`; edges `relation_type`, `relation_id`,
+  `from_document_id`, `to_document_id`, `reason`, `source`, `confidence`, only between returned
+  nodes.
+- `GET /documents/relations/path?from_document_id=&to_document_id=&max_hops=&types=` returns
+  `{from_document_id, to_document_id, found, hops, documents, edges}`: the shortest path of at
+  most `max_hops` (1 to 3, default 3) over readable documents; `found=false` when there is none.
+  Both ends must exist and be viewable, else `404 Document not found` (it does not say which).
+  A caller without the permission gets `403`.
+- `GET /admin/graph/relations/status` (owner or admin) returns `{graph_status: ok|unavailable,
+  relations_by_type, relations_total, last_relation_change_at, documents {completed, partial,
+  failed, skipped, not_synced}, failures}`; `documents` counts indexed documents by their last
+  relation sync outcome, and `failures` is failed plus partial. An unreadable graph gives
+  `graph_status=unavailable` and empty counts, not an error.
+- `POST /admin/graph/relations/backfill` (owner or admin) queues the backfill and returns
+  `202 {job_id, status: "queued"}`; the action is audit-logged
+  (`admin.graph.relations.backfill_started`). The job queues a debounced relation sync for the
+  organization's indexed documents in batches of `GRAPH_BACKFILL_BATCH_SIZE`, resumable from a
+  cursor, with `GRAPH_BACKFILL_DELAY_SECONDS` between batches. Progress is read from the status
+  endpoint; per-job progress is planned (R14-10).
+
 ### Entity canonicalization
 
 - `GET /admin/graph/entities/{entity_id}/aliases` lists alias/source-mention
