@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.pipeline.cache_keys import (
     ensure_fingerprint,
     index_generation,
+    record_cache_failure,
     retrieval_key,
     settings_digest,
 )
@@ -69,6 +70,19 @@ async def lookup_retrieval(
     ret = ctx.retrieval
     if not settings.chat_retrieval_cache_enabled or ret.graph_enabled or not cache_available():
         return None
+    try:
+        return await _lookup(ctx, db_session, hybrid=hybrid)
+    except Exception as exc:
+        # A cache failure is a miss: retrieval runs as usual and nothing is stored.
+        ctx.cache.retrieval_hit = False
+        record_cache_failure(ctx, "retrieval", exc)
+        return None
+
+
+async def _lookup(
+    ctx: ChatContext, db_session: AsyncSession, *, hybrid: bool
+) -> RetrievalCacheSlot | None:
+    ret = ctx.retrieval
     fingerprint = await ensure_fingerprint(ctx, db_session)
     if fingerprint is None:
         record_chat_result_cache("retrieval", "skipped")
@@ -115,7 +129,14 @@ def _complete(ctx: ChatContext) -> bool:
 
 
 async def store_retrieval(ctx: ChatContext, slot: RetrievalCacheSlot) -> None:
-    """Store the retrieval of this run when every branch completed."""
+    """Store the retrieval of this run when every branch completed; never raises."""
+    try:
+        await _store(ctx, slot)
+    except Exception as exc:
+        record_cache_failure(ctx, "retrieval", exc)
+
+
+async def _store(ctx: ChatContext, slot: RetrievalCacheSlot) -> None:
     if not _complete(ctx):
         record_chat_result_cache("retrieval", "not_cacheable")
         return

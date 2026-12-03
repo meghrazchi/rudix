@@ -51,8 +51,6 @@ from app.domains.chat.services.query_rewrite_cache import (
 from app.domains.chat.services.query_rewriting_service import QueryRewritingResult
 from app.workers.evaluation import question as eval_question
 
-pytestmark = [pytest.mark.asyncio]
-
 
 @pytest.fixture(autouse=True)
 def _answer_cache_off(monkeypatch: pytest.MonkeyPatch) -> None:

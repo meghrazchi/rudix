@@ -27,6 +27,7 @@ from app.application.chat.pipeline.cache_keys import (
     answer_space_key,
     ensure_fingerprint,
     index_generation,
+    record_cache_failure,
     settings_digest,
 )
 from app.application.chat.pipeline.cache_state import (
@@ -68,6 +69,14 @@ class AnswerCacheStage:
     async def run(self, ctx: ChatContext) -> None:
         if not settings.chat_answer_cache_enabled or not _grounded(ctx) or not cache_available():
             return
+        try:
+            await self._lookup(ctx)
+        except Exception as exc:
+            # A cache failure (fingerprint, index target, Redis) is a miss, never a failed run.
+            ctx.cache.answer_lookup = None
+            record_cache_failure(ctx, "answer", exc)
+
+    async def _lookup(self, ctx: ChatContext) -> None:
         # After the read phase: no connection is held during the semantic embedding call.
         async with ctx.sessions.short() as db_session:
             fingerprint = await ensure_fingerprint(ctx, db_session)
@@ -185,7 +194,16 @@ def _cacheable(ctx: ChatContext) -> bool:
 
 
 async def store_answer_in_cache(ctx: ChatContext) -> None:
-    """Store the run's final answer after the persistence commit, when it qualifies."""
+    """Store the run's final answer after the persistence commit, when it qualifies.
+
+    Runs after the commit, so a failure is logged and counted, never raised."""
+    try:
+        await _store_answer(ctx)
+    except Exception as exc:
+        record_cache_failure(ctx, "answer", exc)
+
+
+async def _store_answer(ctx: ChatContext) -> None:
     lookup = ctx.cache.answer_lookup
     message = ctx.persist.assistant_message
     if lookup is None or ctx.cache.answer_hit is not None or message is None:

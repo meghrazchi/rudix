@@ -27,6 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.chat.permission_fingerprint import compute_permission_fingerprint
 from app.application.chat.pipeline.context import ChatContext
 from app.core.config import settings
+from app.core.logging import log_query_event
+from app.core.metrics import record_chat_result_cache
 from app.core.question_normalization import normalise_question
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 
@@ -61,7 +63,38 @@ _ANSWER_SETTINGS: Final = (
     "confidence_not_found_threshold",
     "llm_default_provider",
     "openai_llm_model",
+    "feature_enable_language_aware_rag",
+    "answer_language_workspace_default",
+    "feature_enable_parent_context_expansion",
+    "parent_context_max_tokens_per_chunk",
+    "feature_enable_table_aware_retrieval",
+    "table_retrieval_boost_multiplier",
+    "feature_enable_ocr_quality_downranking",
 )
+
+# Whole setting groups that change the answer: every confidence weight, threshold, and
+# multiplier (freshness, OCR, conflict, graph), and every rerank knob.
+_ANSWER_SETTING_PREFIXES: Final = ("confidence_", "rerank_")
+
+
+def _answer_settings() -> dict[str, Any]:
+    names = set(_ANSWER_SETTINGS)
+    names.update(
+        name for name in type(settings).model_fields if name.startswith(_ANSWER_SETTING_PREFIXES)
+    )
+    return {name: getattr(settings, name, None) for name in sorted(names)}
+
+
+def record_cache_failure(ctx: ChatContext, cache: str, exc: Exception) -> None:
+    """A cache step raised: count it, log the error class only, and treat it as a miss."""
+    record_chat_result_cache(cache, "error")
+    log_query_event(
+        event="query.result_cache.failed",
+        organization_id=str(ctx.request.organization_id),
+        user_id=str(ctx.request.user_id),
+        cache=cache,
+        error=exc.__class__.__name__,
+    )
 
 
 def sha256(material: str) -> str:
@@ -81,6 +114,9 @@ async def ensure_fingerprint(ctx: ChatContext, db_session: AsyncSession) -> str 
     state = ctx.cache
     if not state.fingerprint_resolved:
         req = ctx.request
+        # Resolved first: a failed computation is not retried later in the run (no fingerprint,
+        # no cache), and the caller treats the error as a miss.
+        state.fingerprint_resolved = True
         state.fingerprint = await compute_permission_fingerprint(
             db_session,
             principal=req.principal,
@@ -90,7 +126,6 @@ async def ensure_fingerprint(ctx: ChatContext, db_session: AsyncSession) -> str 
             document_ids=ctx.scope.document_ids,
             max_documents=settings.chat_answer_cache_max_scope_documents,
         )
-        state.fingerprint_resolved = True
     return state.fingerprint
 
 
@@ -153,7 +188,7 @@ def settings_digest(ctx: ChatContext) -> str:
         "policy": [policy.policy_id, policy.source] if policy is not None else None,
         "gate": _gate_material(ctx),
         "detected_language": cfg.detected_language,
-        "settings": {name: getattr(settings, name, None) for name in _ANSWER_SETTINGS},
+        "settings": _answer_settings(),
     }
     return sha256(_canonical(material))
 
