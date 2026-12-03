@@ -5,7 +5,9 @@ stage artifacts (F143 deletion lifecycle). Collaborators come from ``current_dep
 R06-12: with ``QDRANT_EVALUATION_COLLECTION`` set, the document's points are also deleted
 from the evaluation collection (organisation and document filter).
 R14-04: the graph step removes the document's node, chunks and relations
-(``deletion_graph``) and the documents it was linked to are re-synced after the commit.
+(``deletion_graph``) and the documents it was linked to are re-synced right away, in a
+committed transaction of its own, so a failed metadata commit and its retry (which finds no
+edges left) cannot lose the re-sync.
 """
 
 from __future__ import annotations
@@ -208,6 +210,12 @@ async def _delete_document_assets_async(
                 organization_id=resolved_organization_id,
                 user_id=resolved_user_id,
             )
+            # Queued now, before the metadata transaction: a retry after a failed commit finds
+            # no edges, so the ids exist only here. The document is already `deleting`, and the
+            # debounced syncs run later, so they never see it as a live document.
+            await resync_related_documents(
+                deps, related_documents, organization_id=resolved_organization_id
+            )
 
             current_stage = "delete_metadata"
             deps.log_document_event(
@@ -263,10 +271,6 @@ async def _delete_document_assets_async(
                 stage_status="completed",
                 deleted_chunk_count=deleted_chunks,
                 deleted_page_count=deleted_pages,
-            )
-            # After the commit, so the related documents' syncs see this one as deleted.
-            await resync_related_documents(
-                deps, related_documents, organization_id=resolved_organization_id
             )
             await pipeline_recorder.emit_stage(
                 stage="delete_metadata",

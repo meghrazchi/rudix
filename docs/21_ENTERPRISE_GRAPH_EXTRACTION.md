@@ -459,9 +459,10 @@ write transaction bound to the organization: every document relation touching th
 `Document` node (both directions), the document's `Chunk` nodes, its `ExtractionRun` nodes,
 the `Document` node itself, and the `Collection`, `Folder` and `Topic` nodes nothing points
 to any more (then the parent folders that became empty, up to 16 levels). Run again, it
-changes nothing. After the document is marked `deleted`, the documents it was linked to get
-a debounced relation sync (reason `document_deleted`), so for example a `VERSION_OF` chain
-closes over the gap. A relation sync of a document that is `delete_requested`, `deleting`
+changes nothing. Right after the graph step (the document is `deleting` by then), the
+documents it was linked to get a debounced relation sync (reason `document_deleted`), queued
+in its own committed transaction so a failed metadata commit and its retry cannot lose it;
+for example a `VERSION_OF` chain closes over the gap. A relation sync of a document that is `delete_requested`, `deleting`
 or `deleted` has no desired relations: it removes what is left and never recreates the
 node. A graph failure never blocks the delete: it is logged as stage `delete_graph` with
 the exception class only, and the consistency check (section 8) reports what is left.

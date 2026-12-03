@@ -201,7 +201,7 @@ async def test_graph_cleanup_failure_does_not_block_the_delete(
 
 
 @pytest.mark.asyncio
-async def test_related_documents_are_resynced_after_the_commit(
+async def test_related_documents_are_resynced_before_the_metadata_commit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     env = Env(monkeypatch)
@@ -215,7 +215,30 @@ async def test_related_documents_are_resynced_after_the_commit(
 
     monkeypatch.setattr(deletion, "resync_related_documents", resync)
     assert await env.run() == (3, 2)
-    assert seen == [([related], 1)]
+    # Queued before the metadata transaction, so a failed commit cannot lose the ids.
+    assert seen == [([related], 0)]
+    assert env.session.commits == 1
+
+
+@pytest.mark.asyncio
+async def test_related_documents_are_resynced_even_when_the_metadata_commit_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    env = Env(monkeypatch)
+    related = uuid4()
+    env.graph_result = {"related_document_ids": [str(related)]}
+    env.update_result = None
+    seen: list[list[UUID]] = []
+
+    async def resync(deps: Any, ids: list[UUID], *, organization_id: str) -> int:
+        seen.append(ids)
+        return len(ids)
+
+    monkeypatch.setattr(deletion, "resync_related_documents", resync)
+    with pytest.raises(DocumentPipelineTransientError):
+        await env.run()
+    assert seen == [[related]]
+    assert env.session.rollbacks == 1 and env.session.commits == 0
 
 
 @pytest.mark.asyncio

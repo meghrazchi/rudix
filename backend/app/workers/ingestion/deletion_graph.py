@@ -6,9 +6,11 @@ blocks the deletion: the graph is derived data, a failure is logged as the ``del
 stage with the exception class only, and the R14-01 consistency check reports what is left.
 
 ``resync_related_documents`` queues a debounced relation sync (``documents.graph_relations
-_sync``, through the outbox) for the documents the deleted one was linked to, after the
-document is marked ``deleted``. Their builders then skip it, so for example a ``VERSION_OF``
-chain closes over the gap. Best effort as well: the next event, ingestion, or the backfill
+_sync``, through the outbox) for the documents the deleted one was linked to. It commits
+right after the graph step, before the metadata transaction: a retry after a failed metadata
+commit finds no edges, so the ids would otherwise be lost. The document is ``deleting`` by
+then and the syncs are debounced, so their builders skip it and, for example, a
+``VERSION_OF`` chain closes over the gap. Best effort as well: the next event, ingestion, or the backfill
 catches up when queuing fails.
 """
 
