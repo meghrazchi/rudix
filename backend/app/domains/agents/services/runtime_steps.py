@@ -45,6 +45,7 @@ from app.domains.agents.services.run_stream import (
 )
 from app.domains.agents.services.runtime_approval_wait import _wait_for_approval
 from app.domains.agents.services.runtime_context import _RuntimeContext
+from app.domains.agents.services.usage_ledger import payload as ledger_payload
 from app.domains.agents.services.usage_ledger import record_tool_result
 from app.models.agent import AgentStep
 from app.models.enums import AgentRunStatus, AgentStepStatus
@@ -176,6 +177,7 @@ async def _fail_step(
         completed_at=datetime.now(tz=UTC),
         duration_ms=int((perf_counter() - step_started_perf) * 1000),
     )
+    await _save_ledger(rt, loop)
     error_code = error.code.value if error is not None else "internal_error"
     log_agent_event(
         event="agent.step.failed",
@@ -194,6 +196,16 @@ async def _fail_step(
         code=error_code,
         message=error.safe_message if error is not None else "Tool execution failed",
         details=error.details if error is not None else {},
+    )
+
+
+async def _save_ledger(rt: AgentRuntime, loop: StepLoop) -> None:
+    """Persist the usage ledger with the step, so a crash-resume still counts it."""
+    await rt._repository.update_agent_run(
+        loop.session,
+        agent_run_id=loop.run_id,
+        organization_id=loop.organization_id,
+        usage_ledger=ledger_payload(loop.context),
     )
 
 
@@ -270,6 +282,7 @@ async def _record_success(
         completed_at=datetime.now(tz=UTC),
         duration_ms=duration_ms,
     )
+    await _save_ledger(rt, loop)
     confidence_score = (
         output.get("confidence", {}).get("score")
         if isinstance(output.get("confidence"), dict)

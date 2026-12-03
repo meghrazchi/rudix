@@ -427,3 +427,24 @@ def test_replay_lists_model_calls_in_order_without_content() -> None:
         "tool_calls_requested",
         "outcome",
     }
+
+
+@pytest.mark.asyncio
+async def test_plan_step_saves_ledger_so_a_crash_resume_counts_it() -> None:
+    from app.domains.agents.services.runtime_steps import _save_ledger
+
+    saved: dict[str, Any] = {}
+
+    class _Repo:
+        async def update_agent_run(self, session: Any, **kwargs: Any) -> None:
+            saved.update(kwargs)
+
+    context = _RuntimeContext(mode=AgentRuntimeMode.answer, question="q", selected_document_ids=[])
+    usage_ledger.record_tool_step(
+        context, sequence=1, tool_name="t", outcome="success", duration_ms=1, total_tokens=7
+    )
+    run_id, org = uuid4(), uuid4()
+    loop = SimpleNamespace(session=None, run_id=run_id, organization_id=org, context=context)
+    await _save_ledger(SimpleNamespace(_repository=_Repo()), loop)  # type: ignore[arg-type]
+    assert saved["agent_run_id"] == run_id and saved["organization_id"] == org
+    assert saved["usage_ledger"]["entries"][0]["total_tokens"] == 7

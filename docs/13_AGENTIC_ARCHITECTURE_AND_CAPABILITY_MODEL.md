@@ -777,6 +777,11 @@ counts (input, output, cached, and total tokens, cost), the model name, the tool
 duration, outcome code, stop reason, result size, and whether a tool result came from the
 cross-run cache; never arguments, results, prompts, or document text. A resumed worker
 restores the ledger, so a run resumed after an approval keeps the steps of earlier tasks.
+Both modes write the ledger with each step, so a worker that dies and is reclaimed does not
+lose the usage of completed steps. A repeated call answered from the run-local memo does not
+run a tool, so it is not a tool call for the ledger, audit log, or metrics; the original call
+is. In chat, every capability that fits the question but is not authorized (for example
+`graph_search` with the graph feature off) writes one `agent.tool_call.denied` audit row.
 
 - Usage event. `agent.runtime` no longer reads the last tool output only: its tokens, cost,
   cached input tokens, and model name are the sum of the ledger entries no earlier event of
