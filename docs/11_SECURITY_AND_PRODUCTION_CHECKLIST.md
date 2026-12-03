@@ -537,6 +537,18 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     Events carry ids, statuses, tool names, counts, and safe error codes, never document
     text, prompts, or tool outputs. MCP exposure is unchanged: no tool's `surfaces` or
     MCP adapter changed, and side-effect tools stay API-only.
+12. The `tool_loop` engine (`AGENT_RUNTIME_MODE=tool_loop`, R13-01) keeps every check above:
+    the model is offered only read-only API tools the principal's roles allow (never
+    side-effect tools), and each model tool call is checked before the executor: a tool
+    outside the run's set is refused, arguments must match the tool's input schema
+    (errors name the argument, never its value), and an organization argument naming
+    another organization fails the run with `authorization_failed` (the executor takes the
+    organization from the principal). The system rules state that tool results are data;
+    the conversation (which holds document text) is never stored or logged, and model-call
+    log events carry counts and token numbers only. Default run caps
+    (`AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD`) are checked before every model
+    call. Context-injection scanning of tool results and approvals inside the loop arrive
+    with R13-05. MCP exposure is unchanged.
 
 If user selects documents, add:
 

@@ -402,6 +402,66 @@ This loop reuses the same org authorization, redaction, and audit boundaries as 
 In worker mode the same loop runs in `agents.run.execute`, committing after every step and
 resuming after the last completed one (see Worker Execution).
 
+## Tool-Calling Loop (1.3.0, R13-01)
+
+`AGENT_RUNTIME_MODE` picks the engine of a run: `plan` (the fixed keyword plan above, the
+default) or `tool_loop`, where the organization's `agentic` model chooses tools through
+native tool calling (`app/domains/agents/services/tool_loop.py`, `AgentToolLoop.run`).
+A run falls back to `plan` when the `agentic` profile's provider has no native tools (the
+`local` adapter today) or no loop tool is open to the principal; the run's observations
+record `runtime_engine` and `runtime_engine_fallback`.
+
+Tool set. Before the loop, the read-only API tools with an input schema
+(`tool_input_schemas.py`: `answer_from_context`, `compare_documents`, `get_document_detail`,
+`list_document_chunks`, `search_documents`, `summarize_document`) that the principal's roles
+allow are chosen and never change during the run. Side-effect tools are never offered.
+The planning step (sequence 0) stores the tool names, provider, and model instead of a plan.
+
+One iteration:
+
+1. Budget check before the model call: model calls against `max_steps`, runtime, and the
+   estimated tokens and cost of the next call (characters / 4, plus the profile's
+   `max_tokens` or 1024) against `max_total_tokens` and `max_total_cost_usd`.
+2. One model call on `TaskType.agentic` through the organization's provider
+   (`ProviderContext`): `messages`, `tools` sorted by name, `tool_choice=auto`,
+   `json_mode=False`, one cache hint after the static prefix (system rules, then tools) and a
+   `prompt_cache_key` hashed from that prefix only. The system rules say tool results are
+   untrusted data and the model never passes organization or user identifiers.
+3. Each tool call (at most `AGENT_MAX_PARALLEL_TOOL_CALLS` per model call; extra ones get a
+   `budget_exceeded` tool error) is checked before the executor:
+   - a tool outside the run's set (unknown or not selected) gets `tool_unavailable`;
+   - arguments that are not a JSON object or break the input schema get `validation_failed`
+     (the message names the argument and rule, never its value);
+   - an organization argument (`organization_id`, `org_id`, `organization`, `tenant_id`, at any
+     depth) naming another organization fails the run with `authorization_failed`; one naming
+     the principal's own organization is dropped (the executor scopes every call).
+   Invalid calls are answered with a typed `ToolError` up to `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
+   times per run; the next one fails the run. A handler `validation_failed` error counts the
+   same way; any other tool error fails the run as in `plan` mode, and `approval_required`
+   pauses it in `waiting_approval`.
+4. Valid calls run one after another through `AgentToolExecutor` (they share the run's
+   session), each as one `agent_steps` row; results return to the model as `tool` messages.
+
+The run ends when the model replies without a tool call. The answer is the output of the last
+grounded tool (`answer_from_context`, `summarize_document`, `compare_documents`) with its
+citations and confidence; without one the outcome is not-found. The model's own final text is
+not shown, so the loop never answers from model memory (R13-04 adds the final grounded
+generation). When a budget stops a run that has a grounded output, the run completes with it
+and `outcome.budget_reached` names the budget (`steps`, `tool_calls`, `runtime`, `tokens`,
+`cost`); otherwise it fails with `budget_exceeded` and `details.budget`. A provider error fails
+the run with `provider_error` and only the error type.
+
+Budgets. `tool_loop` runs get default caps `AGENT_RUN_MAX_TOTAL_TOKENS` (200000) and
+`AGENT_RUN_MAX_COST_USD` (1.00); a request may set lower ones. `plan` runs keep no token or
+cost cap unless the request sets one. Token totals count every model call plus the usage the
+grounded tools report; run observations add `model_calls` and `invalid_tool_calls`.
+
+Worker resume. The conversation is never stored (it holds document text). A worker that
+resumes a `tool_loop` run marks steps left `running`/`waiting_approval` as failed
+(`interrupted`), restores counters, usage, and the last grounded output from the completed
+steps, and starts a new conversation after the highest sequence; loop tools are read-only, so
+a repeated call is safe.
+
 ## Observability, Audit, and Metrics (F106)
 
 Agentic execution emits three organization-scoped usage event types:
@@ -451,6 +511,9 @@ AGENT_TOOL_MAX_OUTPUT_BYTES=65536
 AGENT_TOOL_MAX_RETRY_ATTEMPTS=1
 AGENT_PROMPT_INJECTION_GUARD_ENABLED=true
 AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED=true
+AGENT_RUNTIME_MODE=plan
+AGENT_RUN_MAX_TOTAL_TOKENS=200000
+AGENT_RUN_MAX_COST_USD=1.00
 FEATURE_ENABLE_EXTERNAL_MCP_CONNECTORS=false
 MCP_EXTERNAL_SERVERS=[]
 ```

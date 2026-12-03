@@ -322,6 +322,9 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
+  - `AGENT_RUNTIME_MODE` (`plan` default; `tool_loop` lets the `agentic` model choose tools by
+    native tool calling, with `plan` as the fallback for providers without native tools)
+  - `AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD` (default caps of `tool_loop` runs)
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:
