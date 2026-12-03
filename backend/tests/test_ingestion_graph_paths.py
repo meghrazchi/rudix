@@ -53,8 +53,15 @@ def _entities(**_: Any) -> Any:
     )
 
 
+_LOGS: list[dict[str, Any]] = []
+_STAGES: list[dict[str, Any]] = []
+
+
 async def _run(monkeypatch: pytest.MonkeyPatch, *, strict: bool) -> tuple[Any, list[str]]:
     statuses: list[str] = []
+    _LOGS.clear()
+    _STAGES.clear()
+    monkeypatch.setattr(document_tasks, "log_document_event", lambda **kw: _LOGS.append(kw))
     graph = _Graph()
 
     async def _status(document_id: UUID, *, status: str, run_id: UUID | None = None) -> None:
@@ -86,8 +93,9 @@ async def _run(monkeypatch: pytest.MonkeyPatch, *, strict: bool) -> tuple[Any, l
         def __init__(self) -> None:
             self.events: list[tuple[str, str]] = []
 
-        async def emit_stage(self, *, stage: str, stage_status: str, **_: Any) -> None:
+        async def emit_stage(self, *, stage: str, stage_status: str, **kw: Any) -> None:
             self.events.append((stage, stage_status))
+            _STAGES.append(kw)
 
     recorder = _Recorder()
     document = SimpleNamespace(
@@ -122,6 +130,11 @@ async def test_relation_failure_is_recorded_in_lenient_mode(
     # R06-10: entity writes go through the batch method (one call per kind per document).
     assert "resolve" in calls and "upsert_entities_batch" in calls
     assert statuses[-1] == "completed"
+    # R14-04: the failure carries the exception class, never its (provider) text.
+    failed = [e for e in _LOGS if e.get("stage_status") == "failed"]
+    assert [e["error_type"] for e in failed] == ["RuntimeError"]
+    assert {"error_message": "RuntimeError"} in _STAGES
+    assert "provider down" not in repr(_LOGS) + repr(_STAGES)
 
 
 async def test_relation_failure_fails_the_run_in_strict_mode(
@@ -130,6 +143,7 @@ async def test_relation_failure_fails_the_run_in_strict_mode(
     with pytest.raises(DocumentPipelineTransientError) as raised:
         await _run(monkeypatch, strict=True)
     assert raised.value.error_details["code"] == "RELATION_EXTRACTION_FAILED"
+    assert "provider down" not in repr(raised.value.error_details) + str(raised.value)
 
 
 async def test_graph_disabled_marks_skipped(monkeypatch: pytest.MonkeyPatch) -> None:

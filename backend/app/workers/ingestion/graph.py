@@ -241,14 +241,14 @@ async def _extract_document_graph(
             user_id=resolved_user_id,
             stage="extract_entities",
             stage_status="failed",
-            error=str(_entity_exc),
+            error_type=type(_entity_exc).__name__,
         )
         try:
             await deps.graph_service.finish_extraction_run(
                 organization_id=document.organization_id,
                 run_id=_extraction_run_id,
                 status="failed",
-                error=str(_entity_exc),
+                error=type(_entity_exc).__name__,
             )
         except Exception:
             pass
@@ -262,13 +262,13 @@ async def _extract_document_graph(
                 stage="extract_entities",
                 code="ENTITY_EXTRACTION_FAILED",
                 category="processing",
-                message=f"Entity extraction failed: {_entity_exc}",
+                message=f"Entity extraction failed: {type(_entity_exc).__name__}",
             ) from _entity_exc
         if pipeline_recorder is not None:
             await pipeline_recorder.emit_stage(
                 stage="extract_entities",
                 stage_status="failed",
-                error_message=str(_entity_exc),
+                error_message=type(_entity_exc).__name__,
             )
 
     if (
@@ -353,7 +353,7 @@ async def _extract_document_graph(
                 user_id=resolved_user_id,
                 stage="extract_relations",
                 stage_status="failed",
-                error=str(_rel_exc),
+                error_type=type(_rel_exc).__name__,
             )
             if settings.relation_extraction_strict_mode:
                 await deps.update_document_graph_status_async(
@@ -365,13 +365,13 @@ async def _extract_document_graph(
                     stage="extract_relations",
                     code="RELATION_EXTRACTION_FAILED",
                     category="processing",
-                    message=f"Relation extraction failed: {_rel_exc}",
+                    message=f"Relation extraction failed: {type(_rel_exc).__name__}",
                 ) from _rel_exc
             if pipeline_recorder is not None:
                 await pipeline_recorder.emit_stage(
                     stage="extract_relations",
                     stage_status="failed",
-                    error_message=str(_rel_exc),
+                    error_message=type(_rel_exc).__name__,
                 )
 
     await deps.update_document_graph_status_async(

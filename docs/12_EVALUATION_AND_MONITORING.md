@@ -789,7 +789,9 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   provider, model, `credential_source`, `task_type` `graph_extraction` or `utility`,
   `metadata.document_id`, `metadata.llm_calls`); none when no call completed. Sum it per
   `metadata.document_id` with `document.embedding` for a document's indexing cost. A stage
-  that runs the extraction again makes, and records, new calls.
+  that runs the extraction again makes, and records, new calls. A failed
+  `extract_entities` / `extract_relations` stage logs, records, and reports only the
+  exception class (`error_type`), never its message (it can carry driver or provider text).
 - Cost (R11-10): `MODEL_PRICE_CATALOG` (JSON, USD per million tokens,
   `{"anthropic": {"*": {"input": 3, "output": 15, "cached_input": 0.3}}}`) prices each call by
   provider and model (`*` for any model of the provider); for the answer task a profile's
