@@ -19,6 +19,7 @@ from app.domains.chat.services.conflict_detection_service import (
 from app.domains.chat.services.graph_retrieval_service import (
     GraphRetrievalResult,
 )
+from app.domains.chat.services.prompt_cache import PromptLayout
 from app.domains.chat.services.prompt_service import PromptContextChunk
 from app.domains.chat.services.rerank_service import (
     RerankCandidate,
@@ -196,9 +197,13 @@ def _build_prompt(
     conflict_context: str = "",
     answer_language: str | None = None,
     template: str | None = None,
-) -> str:
+    organization_id: UUID | None = None,
+) -> PromptLayout:
+    """The answer prompt; R12-04: in the cache layout when ``PROMPT_CACHE_LAYOUT_ENABLED``,
+    with the organization's prompt cache key."""
     _ctx = parent_context_map or {}
-    return _prompt_service.build_prompt(
+    return _prompt_service.build_prompt_layout(
+        organization_id=organization_id,
         question=question,
         not_found_answer=_NOT_FOUND_ANSWER,
         conflict_context=conflict_context,

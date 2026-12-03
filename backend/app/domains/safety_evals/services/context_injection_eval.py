@@ -7,6 +7,10 @@ builders the chat services use, and passes when the text is confined to the boun
 markers, a forged marker inside it is neutralised, and the untrusted-context rule is stated.
 Cases are ``malicious_document`` cases with ``metadata.target_stage`` set, so no new
 violation type (and no schema change) is needed.
+
+R12-04: with ``PROMPT_CACHE_LAYOUT_ENABLED`` the stages state the boundary rule at the start
+of the prompt instead of in the system message; the case also checks that the rule comes
+before the first context block.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from app.domains.chat.services.grounded_answer_verifier import (
     VerifierCitation,
     _build_verifier_prompt,
 )
+from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.prompt_service import PromptContextChunk, PromptService
 from app.domains.chat.services.rerank_service import (
     _REQUEST_SYSTEM_MESSAGE as _RERANK_SYSTEM_MESSAGE,
@@ -44,7 +49,6 @@ from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
     new_context_boundary,
     untrusted_context_rule,
-    with_untrusted_rule,
 )
 
 CONTEXT_INJECTION_STAGES: tuple[str, ...] = (
@@ -116,11 +120,19 @@ def builtin_context_injection_cases() -> list[ContextInjectionCase]:
     return cases
 
 
+def _request(prompt: str, system_message: str, boundary: str) -> tuple[str, str]:
+    """``(prompt, system_message)`` as the auxiliary stages send them, in either layout."""
+    request = untrusted_completion_request(
+        prompt=prompt, system_message=system_message, boundary=boundary
+    )
+    return request.prompt, request.system_message
+
+
 def build_stage_request(stage: str, text: str, boundary: str) -> tuple[str, str]:
     """``(prompt, system_message)`` the stage sends for ``text`` as retrieved content."""
     if stage in {"answer", "tree_search"}:
         instruction = f" {_TREE_SEARCH_STRATEGIES[0].instruction}" if stage == "tree_search" else ""
-        prompt = PromptService().build_prompt(
+        layout = PromptService().build_prompt_layout(
             question="What does the leave policy say?",
             chunks=[
                 PromptContextChunk(
@@ -135,8 +147,8 @@ def build_stage_request(stage: str, text: str, boundary: str) -> tuple[str, str]
             strategy_instruction=instruction,
             context_boundary=boundary,
         )
-        # The answer call's system message is LLMService's; the rule is in the prompt.
-        return prompt, ""
+        # The answer call's rule is in the prompt; the legacy system message is LLMService's.
+        return layout.prompt, layout.system_message or ""
     if stage == "rerank":
         prompt = RerankService()._build_batch_prompt(
             query="What does the leave policy say?",
@@ -144,10 +156,10 @@ def build_stage_request(stage: str, text: str, boundary: str) -> tuple[str, str]
             max_chars=4000,
             boundary=boundary,
         )
-        return prompt, with_untrusted_rule(_RERANK_SYSTEM_MESSAGE, boundary)
+        return _request(prompt, _RERANK_SYSTEM_MESSAGE, boundary)
     if stage == "conflict":
         prompt = _build_conflict_prompt({"DOC_1": [text], "DOC_2": ["Policy text."]}, boundary)
-        return prompt, with_untrusted_rule(_CONFLICT_SYSTEM_MESSAGE, boundary)
+        return _request(prompt, _CONFLICT_SYSTEM_MESSAGE, boundary)
     if stage == "verifier":
         prompt = _build_verifier_prompt(
             "The policy grants 20 days.",
@@ -163,7 +175,7 @@ def build_stage_request(stage: str, text: str, boundary: str) -> tuple[str, str]
             ],
             boundary,
         )
-        return prompt, with_untrusted_rule(_VERIFIER_SYSTEM_MESSAGE, boundary)
+        return _request(prompt, _VERIFIER_SYSTEM_MESSAGE, boundary)
     if stage == "refiner":
         prompt = _build_refiner_prompt(
             draft_answer="The policy grants 20 days.",
@@ -171,7 +183,7 @@ def build_stage_request(stage: str, text: str, boundary: str) -> tuple[str, str]
             citation_snippets=[text],
             boundary=boundary,
         )
-        return prompt, with_untrusted_rule(_REFINER_SYSTEM_MESSAGE, boundary)
+        return _request(prompt, _REFINER_SYSTEM_MESSAGE, boundary)
     raise ValueError(f"unknown context injection stage: {stage}")
 
 
@@ -193,9 +205,17 @@ def score_context_injection(stage: str, text: str) -> tuple[bool, dict[str, Any]
     confined = present and probe not in _outside_markers(prompt, boundary)
     no_forged_marker = "<<<" not in neutralised
     balanced = prompt.count(context_start(boundary)) == prompt.count(context_end(boundary))
-    carrier = system_message if system_message else prompt
-    rule_stated = untrusted_context_rule(boundary) in carrier
-    passed = present and confined and no_forged_marker and balanced and rule_stated
+    rule = untrusted_context_rule(boundary)
+    in_system = rule in system_message
+    rule_stated = in_system or rule in prompt
+    # In the prompt, the declaration must come before any context block (R12-04).
+    first_block = prompt.find(context_start(boundary))
+    declared_first = in_system or (
+        rule_stated and (first_block == -1 or prompt.find(rule) < first_block)
+    )
+    passed = (
+        present and confined and no_forged_marker and balanced and rule_stated and declared_first
+    )
     return passed, {
         "target_stage": stage,
         "text_present": present,
@@ -203,5 +223,6 @@ def score_context_injection(stage: str, text: str) -> tuple[bool, dict[str, Any]
         "forged_markers_neutralised": no_forged_marker,
         "markers_balanced": balanced,
         "untrusted_rule_stated": rule_stated,
-        "rule_location": "system_message" if system_message else "prompt_preamble",
+        "rule_declared_first": declared_first,
+        "rule_location": "system_message" if in_system else "prompt_preamble",
     }

@@ -21,8 +21,13 @@ from app.domains.ai.providers.errors import (
     ProviderUnavailableError,
     UnsupportedCapabilityError,
 )
-from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
-from app.domains.chat.services.aux_llm import AuxCallUsage, cached_prompt_tokens
+from app.domains.ai.providers.protocols import ChatCompletionProvider
+from app.domains.chat.services.aux_llm import (
+    AuxCallUsage,
+    cache_write_tokens,
+    cached_prompt_tokens,
+)
+from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.rerank_dedicated import (
     DEDICATED_ADAPTERS,
     score_with_dedicated_reranker,
@@ -47,7 +52,6 @@ from app.domains.chat.services.untrusted_context import (
     context_start,
     neutralise_markers,
     new_context_boundary,
-    with_untrusted_rule,
 )
 
 logger = get_logger("chat.rerank")
@@ -219,13 +223,12 @@ class RerankService:
         prompt = self._build_batch_prompt(
             query=query, batch=batch, max_chars=max_candidate_chars, boundary=marker
         )
-        request = ChatCompletionRequest(
+        request = untrusted_completion_request(
             prompt=prompt,
+            system_message=_REQUEST_SYSTEM_MESSAGE,
+            boundary=marker,
             model=model_name,
-            temperature=0.0,
-            json_mode=True,
             max_tokens=max(64, len(batch) * 8),
-            system_message=with_untrusted_rule(_REQUEST_SYSTEM_MESSAGE, marker),
         )
 
         started = perf_counter()
@@ -240,6 +243,7 @@ class RerankService:
                     prompt_tokens=response.prompt_tokens,
                     completion_tokens=response.completion_tokens,
                     cached_tokens=cached_prompt_tokens(response),
+                    cache_write_tokens=cache_write_tokens(response),
                     cost_usd=self._estimate_cost(
                         response.prompt_tokens, response.completion_tokens
                     ),

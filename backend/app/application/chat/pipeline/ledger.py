@@ -38,6 +38,8 @@ class LedgerEntry:
     # R12-01: traced provider calls since the previous entry (retries and failed calls
     # count); 0 for an entry without a call, such as an embedding cache hit.
     call_count: int = 1
+    # R12-04: prompt tokens written to the provider cache (Anthropic; 0 elsewhere).
+    cache_write_tokens: int = 0
 
     @property
     def provider_call(self) -> bool:
@@ -51,6 +53,7 @@ class LedgerTotals:
     cached_tokens: int
     cost_usd: Decimal | None
     estimated: bool
+    cache_write_tokens: int = 0
 
     @property
     def total_tokens(self) -> int:
@@ -75,6 +78,7 @@ class TokenLedger:
         cost_usd: Decimal | None = None,
         estimated: bool = False,
         credential_source: str | None = None,
+        cache_write_tokens: int = 0,
     ) -> LedgerEntry:
         if stage in self.forbidden_stages:
             raise StageNotAllowedError(stage)
@@ -97,6 +101,7 @@ class TokenLedger:
             estimated=estimated,
             credential_source=credential_source,
             call_count=call_count,
+            cache_write_tokens=max(0, int(cache_write_tokens)),
         )
         self.entries.append(entry)
         return entry
@@ -110,6 +115,7 @@ class TokenLedger:
             cached_tokens=sum(entry.cached_tokens for entry in self.entries),
             cost_usd=sum(costs, Decimal("0")) if costs else None,
             estimated=any(entry.estimated for entry in self.entries),
+            cache_write_tokens=sum(entry.cache_write_tokens for entry in self.entries),
         )
 
     def by_stage(self) -> dict[str, LedgerTotals]:

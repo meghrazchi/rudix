@@ -29,6 +29,7 @@ from app.domains.chat.services.answer_stream import (
     StreamProgress,
     TextCallback,
 )
+from app.domains.chat.services.prompt_cache import cacheable_request
 from app.rate_limit.concurrency import ProviderBusyError
 
 if TYPE_CHECKING:
@@ -88,6 +89,8 @@ class LLMAnswerResult:
     # True when the provider stream reported no usage and the tokens are estimates (R05-03).
     usage_estimated: bool = False
     cached_prompt_tokens: int = 0
+    # R12-04: prompt tokens written to the provider cache (Anthropic; 0 elsewhere).
+    cache_write_tokens: int = 0
 
 
 _TRANSIENT_PROVIDER_ERRORS = (
@@ -198,14 +201,41 @@ class LLMService:
         return input_cost + output_cost
 
     @staticmethod
-    def _apply_context_window(prompt: str, context_window: int | None) -> str:
-        """Truncate prompt to fit within the model's context-window budget."""
+    def _apply_context_window(
+        prompt: str, context_window: int | None, *, reserved_chars: int = 0
+    ) -> str:
+        """Truncate prompt to fit within the model's context-window budget; a cacheable
+        system message (R12-04) takes ``reserved_chars`` of that budget."""
         if context_window is None:
             return prompt
         max_chars = int(context_window * _CONTEXT_WINDOW_PROMPT_BUDGET * _CHARS_PER_TOKEN)
+        max_chars = max(0, max_chars - reserved_chars)
         if len(prompt) <= max_chars:
             return prompt
         return prompt[:max_chars]
+
+    @staticmethod
+    def _request(
+        *,
+        prompt: str,
+        model_name: str,
+        json_mode: bool,
+        system_message: str | None,
+        prompt_cache_key: str | None,
+    ) -> ChatCompletionRequest:
+        """Legacy request without ``system_message``; else the cache layout (R12-04): the
+        static system message is a cache breakpoint and carries the routing key."""
+        if system_message is None:
+            return ChatCompletionRequest(
+                prompt=prompt, model=model_name, temperature=0.0, json_mode=json_mode
+            )
+        return cacheable_request(
+            prompt=prompt,
+            system_message=system_message,
+            model=model_name,
+            json_mode=json_mode,
+            cache_key=prompt_cache_key,
+        )
 
     async def _run_with_retry(
         self,
@@ -215,6 +245,8 @@ class LLMService:
         model_name: str,
         max_attempts: int,
         stream: AnswerStream | None = None,
+        system_message: str | None = None,
+        prompt_cache_key: str | None = None,
     ) -> tuple[ChatCompletionResponse, ParsedLLMOutput, bool, int]:
         """Run a completion with retry loop.
 
@@ -231,11 +263,12 @@ class LLMService:
             if stream is not None and not first_call:
                 await stream.reset("retry")
             first_call = False
-            request = ChatCompletionRequest(
+            request = self._request(
                 prompt=prompt,
-                model=model_name,
-                temperature=0.0,
+                model_name=model_name,
                 json_mode=supports_json_mode,
+                system_message=system_message,
+                prompt_cache_key=prompt_cache_key,
             )
             try:
                 if stream is not None:
@@ -352,6 +385,7 @@ class LLMService:
             fallback_reason=fallback_reason,
             usage_estimated=response.usage_estimated,
             cached_prompt_tokens=response.cached_prompt_tokens,
+            cache_write_tokens=response.cache_write_tokens,
         )
 
     async def generate_answer(
@@ -359,8 +393,17 @@ class LLMService:
         *,
         prompt: str,
         resolved_profile: ResolvedTaskProfile | None = None,
+        system_message: str | None = None,
+        prompt_cache_key: str | None = None,
     ) -> LLMAnswerResult:
-        return await self._answer(prompt=prompt, resolved_profile=resolved_profile)
+        """``system_message`` set sends the cache layout (R12-04): that static message is a
+        cache breakpoint and ``prompt`` holds the per-request part."""
+        return await self._answer(
+            prompt=prompt,
+            resolved_profile=resolved_profile,
+            system_message=system_message,
+            prompt_cache_key=prompt_cache_key,
+        )
 
     async def stream_answer(
         self,
@@ -370,6 +413,8 @@ class LLMService:
         on_text: TextCallback,
         on_reset: ResetCallback | None = None,
         progress: StreamProgress | None = None,
+        system_message: str | None = None,
+        prompt_cache_key: str | None = None,
     ) -> LLMAnswerResult:
         """``generate_answer`` with the answer text streamed to ``on_text`` (R05-03).
 
@@ -387,6 +432,8 @@ class LLMService:
                 progress=progress if progress is not None else StreamProgress(),
                 provider_key="",
             ),
+            system_message=system_message,
+            prompt_cache_key=prompt_cache_key,
         )
 
     async def _answer(
@@ -395,13 +442,19 @@ class LLMService:
         prompt: str,
         resolved_profile: ResolvedTaskProfile | None,
         stream: AnswerStream | None = None,
+        system_message: str | None = None,
+        prompt_cache_key: str | None = None,
     ) -> LLMAnswerResult:
         # R11-10: the calls are traced as this profile's task, costed at its rates.
         task_type = resolved_profile.task_type.value if resolved_profile is not None else None
         cost_metadata = resolved_profile.cost_metadata if resolved_profile is not None else None
         with llm_task(task_type, cost_metadata=cost_metadata):
             return await self._answer_in_task(
-                prompt=prompt, resolved_profile=resolved_profile, stream=stream
+                prompt=prompt,
+                resolved_profile=resolved_profile,
+                stream=stream,
+                system_message=system_message,
+                prompt_cache_key=prompt_cache_key,
             )
 
     async def _answer_in_task(
@@ -410,6 +463,8 @@ class LLMService:
         prompt: str,
         resolved_profile: ResolvedTaskProfile | None,
         stream: AnswerStream | None = None,
+        system_message: str | None = None,
+        prompt_cache_key: str | None = None,
     ) -> LLMAnswerResult:
         if not settings.feature_enable_llm:
             raise PermanentLLMServiceError("LLM feature is disabled")
@@ -425,7 +480,11 @@ class LLMService:
                 if settings.feature_enable_provider_fallback
                 else None
             )
-            effective_prompt = self._apply_context_window(prompt, resolved_profile.context_window)
+            effective_prompt = self._apply_context_window(
+                prompt,
+                resolved_profile.context_window,
+                reserved_chars=len(system_message or ""),
+            )
             primary_provider = as_resilient(
                 self._resolve_provider(primary_provider_key), primary_provider_key
             )
@@ -449,6 +508,8 @@ class LLMService:
                 model_name=primary_model,
                 max_attempts=self.retry_max_attempts,
                 stream=stream,
+                system_message=system_message,
+                prompt_cache_key=prompt_cache_key,
             )
         except TransientLLMServiceError as primary_exc:
             if not fallback_key:
@@ -475,6 +536,8 @@ class LLMService:
                     model_name=fb_model,
                     max_attempts=self.retry_max_attempts,
                     stream=stream,
+                    system_message=system_message,
+                    prompt_cache_key=prompt_cache_key,
                 )
             except ProviderBusyLLMServiceError:
                 raise

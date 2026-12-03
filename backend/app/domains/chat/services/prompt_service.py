@@ -2,10 +2,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.domains.chat.services.answer_prompt_layout import (
+    ANSWER_SYSTEM_TEMPLATE,
+    CUSTOM_TEMPLATE_SYSTEM_MESSAGE,
+    answer_user_message,
+    request_instructions,
+)
+from app.domains.chat.services.prompt_cache import (
+    PromptLayout,
+    prompt_cache_key,
+    prompt_cache_layout_enabled,
+)
 from app.domains.chat.services.untrusted_context import (
+    declare_boundary,
     neutralise_markers,
     new_context_boundary,
     untrusted_context_rule,
+    with_untrusted_system_rule,
     wrap_context,
 )
 from app.domains.prompt_templates.services.defaults import ANSWER_GENERATION_TEMPLATE
@@ -33,15 +46,45 @@ class PromptContextChunk:
     final_rank: int | None = None
 
 
-def _language_instruction(answer_language: str | None) -> str:
+def _allowed_chunk_ids(chunks: list[PromptContextChunk]) -> str:
+    return ", ".join(chunk.chunk_id for chunk in chunks) if chunks else "<none>"
+
+
+def _context_blocks(chunks: list[PromptContextChunk], boundary: str) -> str:
+    """Every chunk wrapped between the boundary markers, its ``<<<`` sequences neutralised."""
+    context_lines = [
+        wrap_context(
+            f"[{index}]\n"
+            f"document_id={chunk.document_id}\n"
+            f"chunk_id={chunk.chunk_id}\n"
+            f"filename={neutralise_markers(chunk.filename)}\n"
+            f"page_number={chunk.page_number}\n"
+            f"similarity_score={chunk.similarity_score}\n"
+            f"original_rank={chunk.original_rank}\n"
+            f"rerank_score={chunk.rerank_score}\n"
+            f"rerank_rank={chunk.rerank_rank}\n"
+            f"final_rank={chunk.final_rank}\n"
+            f"text:\n{neutralise_markers(chunk.text)}",
+            boundary,
+        )
+        for index, chunk in enumerate(chunks, start=1)
+    ]
+    return "\n\n".join(context_lines) if context_lines else "<none>"
+
+
+def _language_instruction(answer_language: str | None, *, numbered: bool = True) -> str:
     """Return a language instruction line or empty string."""
     if not answer_language:
         return ""
     language_name = _LANGUAGE_NAMES.get(answer_language, answer_language.upper())
     return (
-        f"11. Write the answer in {language_name}. "
+        f"{'11. ' if numbered else ''}Write the answer in {language_name}. "
         "Citations must reference original source text exactly as written, regardless of language.\n"
     )
+
+
+def _is_default_template(template: str | None) -> bool:
+    return template is None or template.strip() == ANSWER_GENERATION_TEMPLATE.strip()
 
 
 class PromptService:
@@ -67,28 +110,8 @@ class PromptService:
         an organisation-edited template cannot drop it (R05-09).
         """
         boundary = context_boundary or new_context_boundary()
-        allowed_chunk_ids = [chunk.chunk_id for chunk in chunks]
-        allowed_chunk_ids_text = ", ".join(allowed_chunk_ids) if allowed_chunk_ids else "<none>"
-        context_lines: list[str] = []
-        for index, chunk in enumerate(chunks, start=1):
-            context_lines.append(
-                wrap_context(
-                    f"[{index}]\n"
-                    f"document_id={chunk.document_id}\n"
-                    f"chunk_id={chunk.chunk_id}\n"
-                    f"filename={neutralise_markers(chunk.filename)}\n"
-                    f"page_number={chunk.page_number}\n"
-                    f"similarity_score={chunk.similarity_score}\n"
-                    f"original_rank={chunk.original_rank}\n"
-                    f"rerank_score={chunk.rerank_score}\n"
-                    f"rerank_rank={chunk.rerank_rank}\n"
-                    f"final_rank={chunk.final_rank}\n"
-                    f"text:\n{neutralise_markers(chunk.text)}",
-                    boundary,
-                )
-            )
-
-        context_block = "\n\n".join(context_lines) if context_lines else "<none>"
+        allowed_chunk_ids_text = _allowed_chunk_ids(chunks)
+        context_block = _context_blocks(chunks, boundary)
         lang_rule = _language_instruction(answer_language)
         rendered = render_prompt_template(
             template or ANSWER_GENERATION_TEMPLATE,
@@ -103,6 +126,77 @@ class PromptService:
             },
         )
         return f"{untrusted_context_rule(boundary)}\n\n{rendered}"
+
+    def build_prompt_layout(
+        self,
+        *,
+        question: str,
+        chunks: list[PromptContextChunk],
+        not_found_answer: str,
+        conflict_context: str = "",
+        strategy_instruction: str = "",
+        answer_language: str | None = None,
+        template: str | None = None,
+        context_boundary: str | None = None,
+        organization_id: object | None = None,
+    ) -> PromptLayout:
+        """The answer prompt as a system and a user message (R12-04).
+
+        With ``PROMPT_CACHE_LAYOUT_ENABLED`` off this is ``build_prompt`` unchanged (legacy
+        layout). On, the system message holds the static rules and schema plus the
+        boundary-free untrusted-context rule, and the user message opens with the boundary
+        declaration, so no untrusted text (question, context, conflict guidance) comes
+        before it. An organization-edited template is sent whole in the user message.
+        """
+        if not prompt_cache_layout_enabled():
+            return PromptLayout(
+                prompt=self.build_prompt(
+                    question=question,
+                    chunks=chunks,
+                    not_found_answer=not_found_answer,
+                    conflict_context=conflict_context,
+                    strategy_instruction=strategy_instruction,
+                    answer_language=answer_language,
+                    template=template,
+                    context_boundary=context_boundary,
+                )
+            )
+        boundary = context_boundary or new_context_boundary()
+        if _is_default_template(template):
+            system = render_prompt_template(
+                ANSWER_SYSTEM_TEMPLATE, {"not_found_answer": not_found_answer}
+            )
+            body = answer_user_message(
+                instructions=request_instructions(
+                    strategy_instruction=strategy_instruction,
+                    conflict_context=conflict_context,
+                    language_instruction=_language_instruction(answer_language, numbered=False),
+                ),
+                allowed_chunk_ids=_allowed_chunk_ids(chunks),
+                question=question,
+                context_blocks=_context_blocks(chunks, boundary),
+            )
+        else:
+            assert template is not None
+            system = CUSTOM_TEMPLATE_SYSTEM_MESSAGE
+            body = render_prompt_template(
+                template,
+                {
+                    "question": question,
+                    "context_blocks": _context_blocks(chunks, boundary),
+                    "allowed_chunk_ids": _allowed_chunk_ids(chunks),
+                    "not_found_answer": not_found_answer,
+                    "conflict_context": conflict_context,
+                    "strategy_instruction": strategy_instruction,
+                    "answer_language_instruction": _language_instruction(answer_language),
+                },
+            )
+        system_message = with_untrusted_system_rule(system)
+        return PromptLayout(
+            prompt=declare_boundary(body, boundary),
+            system_message=system_message,
+            cache_key=prompt_cache_key(organization_id, system_message),
+        )
 
     def build_guidance_prompt(
         self,

@@ -26,16 +26,16 @@ from pydantic import BaseModel, Field, field_validator
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
-from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
+from app.domains.ai.providers.protocols import ChatCompletionProvider
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
     resolve_aux_route,
     usage_from_response,
 )
+from app.domains.chat.services.prompt_cache import untrusted_completion_request
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
     new_context_boundary,
-    with_untrusted_rule,
     wrap_context,
 )
 
@@ -240,12 +240,11 @@ class AnswerRefinerService:
                 citation_snippets=citation_snippets[:10],
                 boundary=boundary,
             )
-            request = ChatCompletionRequest(
+            request = untrusted_completion_request(
                 prompt=prompt,
+                system_message=_REFINER_SYSTEM_MESSAGE,
+                boundary=boundary,
                 model=route.model_name,
-                temperature=0.0,
-                json_mode=True,
-                system_message=with_untrusted_rule(_REFINER_SYSTEM_MESSAGE, boundary),
             )
             with llm_task("answer_refinement"):
                 response = await provider.complete(request)

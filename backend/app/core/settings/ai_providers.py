@@ -97,6 +97,10 @@ class AiProvidersSettings(BaseModel):
     utility_llm_provider: str = Field(default="", max_length=64)
     utility_llm_model: str = Field(default="", max_length=128)
     aux_stage_task_types: str = Field(default="", max_length=500)
+    # R12-04: put the static rules and output schema of every prompt that carries document
+    # text in the system message, ahead of the per-request context boundary, and mark it as
+    # a prompt-cache breakpoint. Off keeps the legacy layout (boundary rule first).
+    prompt_cache_layout_enabled: bool = False
 
     @field_validator("aux_stage_task_types")
     @classmethod

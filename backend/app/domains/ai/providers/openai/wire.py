@@ -33,11 +33,15 @@ class WireFeatures:
     native_tools: bool = True
     json_schema_output: bool = True
     content_parts: bool = True
+    # R12-04: ``prompt_cache_key`` routes repeated prefixes to the same OpenAI cache.
+    prompt_cache_key: bool = True
 
 
 OPENAI_FEATURES = WireFeatures()
 # Local OpenAI-compatible servers differ widely: send plain text, JSON object mode only.
-LOCAL_FEATURES = WireFeatures(native_tools=False, json_schema_output=False, content_parts=False)
+LOCAL_FEATURES = WireFeatures(
+    native_tools=False, json_schema_output=False, content_parts=False, prompt_cache_key=False
+)
 
 
 def _content(message: ChatMessage, features: WireFeatures) -> object:

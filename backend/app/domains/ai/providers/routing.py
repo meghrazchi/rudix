@@ -190,6 +190,7 @@ class RoutedChatProvider(_RoutedBase):
                     prompt_tokens=response.prompt_tokens,
                     completion_tokens=response.completion_tokens,
                     cached_prompt_tokens=response.cached_prompt_tokens,
+                    cache_write_tokens=response.cache_write_tokens,
                     model=response.model,
                     finish_reason="stop",
                 )

@@ -31,7 +31,6 @@ from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
     new_context_boundary,
-    with_untrusted_rule,
     wrap_context,
 )
 from app.domains.graph.services.bounded_batches import gather_in_order
@@ -290,7 +289,7 @@ class RelationExtractionService:
         Returns a RelationExtractionBatchResult. Errors in individual batches
         are counted but do not raise.
         """
-        from app.domains.ai.providers.protocols import ChatCompletionRequest
+        from app.domains.chat.services.prompt_cache import untrusted_completion_request
 
         provider = default_provider_factory.get_chat_provider()
         result = RelationExtractionBatchResult(total_chunks=len(chunks))
@@ -316,11 +315,10 @@ class RelationExtractionService:
                     with llm_task("graph_extraction"):
                         response = await asyncio.wait_for(
                             provider.complete(
-                                ChatCompletionRequest(
-                                    system_message=with_untrusted_rule(_SYSTEM_PROMPT, boundary),
+                                untrusted_completion_request(
                                     prompt=prompt,
-                                    temperature=0.0,
-                                    json_mode=True,
+                                    system_message=_SYSTEM_PROMPT,
+                                    boundary=boundary,
                                 )
                             ),
                             timeout=self._timeout_seconds,

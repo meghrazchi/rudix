@@ -29,7 +29,8 @@ def build_chat_payload(
     streaming: bool = False,
 ) -> dict[str, object]:
     """The ``chat.completions.create`` arguments. ``features`` decides which R11-04 parts
-    are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically).
+    are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically),
+    and ``prompt_cache_key`` only where ``features`` allow it (R12-04).
 
     A streamed request sends no native tools: ``parse_stream_chunk`` does not surface
     tool-call deltas yet, so tools are dropped (tool turns flattened) as for local endpoints."""
@@ -47,6 +48,8 @@ def build_chat_payload(
         payload["response_format"] = fmt
     if request.max_tokens is not None:
         payload["max_tokens"] = request.max_tokens
+    if request.prompt_cache_key is not None and features.prompt_cache_key:
+        payload["prompt_cache_key"] = request.prompt_cache_key
     return payload
 
 

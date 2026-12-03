@@ -76,7 +76,7 @@ class GenerateStage:
         ret = ctx.retrieval
         gen = ctx.generation
         prompt_started = perf_counter()
-        gen.prompt = (
+        gen.prompt_layout = (
             _build_prompt(
                 question=ctx.request.payload.question,
                 chunks=ret.selected_chunks,
@@ -84,10 +84,12 @@ class GenerateStage:
                 conflict_context=_build_conflict_context(ret.conflict_detection_result),
                 answer_language=ctx.config.answer_language_used,
                 template=ctx.config.answer_prompt_template,
+                organization_id=ctx.request.organization_id,
             )
             if not gen.not_found
-            else ""
+            else None
         )
+        gen.prompt = gen.prompt_layout.prompt if gen.prompt_layout is not None else ""
         ctx.latencies_ms["prompt"] = int((perf_counter() - prompt_started) * 1000)
 
         gen.citation_result = None
@@ -111,7 +113,7 @@ class GenerateStage:
         gen = ctx.generation
         await start_drafting(ctx, resolve_stream_mode(ctx))
         try:
-            llm_result = await stream_llm_answer(ctx, gen.prompt)
+            llm_result = await stream_llm_answer(ctx, gen.prompt, layout=gen.prompt_layout)
         except (TransientLLMServiceError, PermanentLLMServiceError) as exc:
             failure = generation_error(exc)
             log_query_event(

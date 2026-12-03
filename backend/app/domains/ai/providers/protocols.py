@@ -19,7 +19,11 @@ from app.domains.ai.providers.request_parts import (
     validate_request_parts,
 )
 
+# R12-04: OpenAI accepts prompt cache keys of up to 64 characters.
+MAX_PROMPT_CACHE_KEY_CHARS = 64
+
 __all__ = [
+    "MAX_PROMPT_CACHE_KEY_CHARS",
     "TOOL_CHOICE_MODES",
     "CacheHint",
     "ChatCompletionChunk",
@@ -59,6 +63,8 @@ class ChatCompletionRequest:
       also requires the word "json" in the messages).
     - ``cache_hints``: prompt-cache breakpoints; providers with automatic caching ignore them.
     - ``response_schema``: structured JSON output; implies JSON output.
+    - ``prompt_cache_key`` (R12-04): routing key for OpenAI prompt caching (a hash, never an
+      identifier or prompt text); other providers ignore it.
 
     Adapters ignore what their provider does not support (see ``ProviderCapabilities``), so
     callers never branch on the provider. Inconsistent combinations raise
@@ -77,6 +83,7 @@ class ChatCompletionRequest:
     tool_choice: str | None = None
     cache_hints: list[CacheHint] = field(default_factory=list)
     response_schema: ResponseSchema | None = None
+    prompt_cache_key: str | None = None
 
     def __post_init__(self) -> None:
         self.validate()
@@ -85,6 +92,10 @@ class ChatCompletionRequest:
         """Raise ``InvalidChatRequestError`` when the optional parts are inconsistent."""
         if self.messages and self.prompt:
             raise InvalidChatRequestError("prompt must be empty when messages are set")
+        if self.prompt_cache_key is not None and not (
+            0 < len(self.prompt_cache_key) <= MAX_PROMPT_CACHE_KEY_CHARS
+        ):
+            raise InvalidChatRequestError("prompt_cache_key must be 1-64 characters")
         validate_request_parts(
             messages=self.messages,
             tools=self.tools,
@@ -96,7 +107,11 @@ class ChatCompletionRequest:
     def uses_extended_fields(self) -> bool:
         """True when any R11-04 field is set (the legacy two-message shape does not apply)."""
         return bool(
-            self.messages or self.tools or self.cache_hints or self.response_schema is not None
+            self.messages
+            or self.tools
+            or self.cache_hints
+            or self.response_schema is not None
+            or self.prompt_cache_key is not None
         )
 
     @property

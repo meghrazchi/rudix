@@ -47,6 +47,7 @@ from app.domains.chat.services.grounded_answer_verifier import GroundedVerifierR
 from app.domains.chat.services.llm_service import LLMAnswerResult
 from app.domains.chat.services.parallel_retrieval_optimizer import ParallelRetrievalResult
 from app.domains.chat.services.parent_context_expansion_service import ParentExpansionResult
+from app.domains.chat.services.prompt_cache import PromptLayout
 from app.domains.chat.services.query_embedding_cache import CachedEmbedding
 from app.domains.chat.services.query_rewriting_service import QueryRewritingResult
 from app.domains.chat.services.rerank_service import RerankDiagnostics, RerankResult, RerankSettings
@@ -201,6 +202,9 @@ class RetrievalState:
 @dataclass
 class GenerationState:
     prompt: str = ""
+    # R12-04: the answer prompt as sent (``prompt`` is its user part); ``None`` before the
+    # generate stage and for guidance answers.
+    prompt_layout: PromptLayout | None = None
     answer: str = NOT_FOUND_ANSWER
     not_found: bool = False
     citations: list[ChatCitationResponse] = field(default_factory=list)

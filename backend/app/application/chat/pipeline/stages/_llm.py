@@ -18,6 +18,7 @@ from app.domains.chat.services.llm_service import (
     LLMServiceError,
     ProviderBusyLLMServiceError,
 )
+from app.domains.chat.services.prompt_cache import PromptLayout
 
 
 async def start_drafting(ctx: ChatContext, mode: StreamMode) -> None:
@@ -59,11 +60,15 @@ async def emit_replace(ctx: ChatContext, text: str, reason: str) -> None:
     await ctx.emit(generation_replace_event(text, reason, str(ctx.ids.assistant_message_id)))
 
 
-async def stream_llm_answer(ctx: ChatContext, prompt: str) -> LLMAnswerResult:
+async def stream_llm_answer(
+    ctx: ChatContext, prompt: str, *, layout: PromptLayout | None = None
+) -> LLMAnswerResult:
     """Generate the answer through ``LLMService.stream_answer``. In live mode the decoded
     ``answer`` text goes out as ``generation.delta`` while the model writes it, and a retry
     or provider fallback after streamed text sends ``generation.replace`` with ``""``. In
-    buffered mode nothing is sent here (the final stage sends the verified text)."""
+    buffered mode nothing is sent here (the final stage sends the verified text).
+
+    R12-04: a cacheable ``layout`` sends its static system message and cache key too."""
     live = ctx.stream.mode == "live"
 
     async def on_text(text: str) -> None:
@@ -80,6 +85,7 @@ async def stream_llm_answer(ctx: ChatContext, prompt: str) -> LLMAnswerResult:
         on_text=on_text,
         on_reset=on_reset,
         progress=ctx.stream.progress,
+        **(layout.llm_kwargs() if layout is not None else {}),
     )
 
 
@@ -108,6 +114,7 @@ def apply_llm_result(ctx: ChatContext, llm_result: LLMAnswerResult, *, stage: st
         llm_result.prompt_tokens,
         llm_result.completion_tokens,
         cached_tokens=llm_result.cached_prompt_tokens,
+        cache_write_tokens=llm_result.cache_write_tokens,
         cost_usd=llm_result.approximate_cost_usd,
         estimated=llm_result.usage_estimated,
     )

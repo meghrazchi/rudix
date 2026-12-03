@@ -130,6 +130,7 @@ async def run_tree_search(ctx: ChatContext) -> None:
             max_total_tokens=settings.tree_search_max_total_tokens,
             max_total_cost_usd=Decimal(str(settings.tree_search_max_total_cost_usd)),
             context_boundary=ctx.context_boundary,
+            organization_id=req.organization_id,
         ),
     )
     if not outcome.completed or outcome.value is None:
