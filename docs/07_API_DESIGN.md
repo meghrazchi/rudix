@@ -901,6 +901,22 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   cursor, with `GRAPH_BACKFILL_DELAY_SECONDS` between batches. Progress is read from the status
   endpoint; per-job progress is planned (R14-10).
 
+Use in chat, agents and the UI (1.4.0, R14-09):
+
+- Chat trust metadata (`GET /chat/messages/{id}/trust-metadata`, and the `trust_metadata` of a
+  chat response) gains `related_sources` (additive, `null` when the related-document expansion
+  did not run): `{applied, unavailable, added_chunk_count, superseded_document_ids,
+  injection_dropped_count, sources}`; each source is `{document_id, filename,
+  related_to_document_id, relation_type, reason, chunk_ids, successor}` with the same reason
+  codes as above. `unavailable=true` means the graph could not be read or the stage failed or
+  ran out of budget; the answer is still produced from the normal context. Answers stored
+  before 1.4.0 have `related_sources: null`.
+- Agent tools `get_related_documents` and `explain_relation` (read-only, surfaces `api` and
+  `mcp`, capability `documents.read`; see docs/13). They apply the same rules as the endpoints
+  above (`graph:view`, view access to the given documents, readable-set traversal). A disabled
+  or unreadable graph is `tool_unavailable` ("Tool is unavailable.", retryable); a document the
+  caller may not view is `authorization_failed`, as if missing.
+
 ### Entity canonicalization
 
 - `GET /admin/graph/entities/{entity_id}/aliases` lists alias/source-mention

@@ -382,6 +382,26 @@ runs concurrently with vector and keyword search on its own database session
 index, and returns an entity only when a document the caller can read supports it
 (docs/21, section 9).
 
+Related-document expansion (1.4.0, R14-09) runs after rerank, packing and the not-found
+decision, so it never changes whether an answer is given or its confidence inputs. It needs
+`FEATURE_ENABLE_GRAPH_RAG` (graph retrieval on for the run) and the RAG profile field
+`graph_document_expansion` (default `false`). For the first
+`GRAPH_DOCUMENT_EXPANSION_SEED_DOCUMENTS` documents of the selected context it reads up to
+`GRAPH_DOCUMENT_EXPANSION_RELATIONS_PER_SEED` related documents each (only documents the run's
+scope may read), ranked successors first, then `SUPERSEDES`, `VERSION_OF`, `REFERENCES`, then
+the other types. It adds at most `GRAPH_DOCUMENT_EXPANSION_CHUNKS_PER_DOCUMENT` chunks per
+related document, taken from the run's own retrieved candidates first and otherwise from an
+organization- and document-filtered keyword search, within the profile caps
+`graph_document_expansion_max_chunks` (4) and `graph_document_expansion_max_tokens` (1500).
+Added chunks pass the same active-index, cite-access, freshness and prompt-injection checks as
+the rest of the context (a flagged chunk is dropped). When a context document is superseded by
+a related document that made it into the context, the superseded document's chunks move to the
+end and the successor's come first. The stage has its own budget
+(`CHAT_STAGE_BUDGET_RELATED_EXPANSION_MS`, 0 = unbounded) and degrades to the unexpanded context
+on a graph failure, timeout or error. The trust metadata records the result as
+`related_sources` (docs/07). Known limit: question filters narrowed by the R12-10 classifier are
+not applied to the expansion; it uses the run's scope.
+
 ## Query pipeline
 
 The query pipeline runs when a user asks a question.
@@ -415,7 +435,8 @@ staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only 
    enabled, then the cite-access filter, freshness, table, and OCR signals. Each database
    lookup uses its own short session, closed before the stage returns.
 7. **Rerank** (stage 7) with the configured provider, then context packing, the not-found
-   decision, parent context, and source conflict detection.
+   decision, related-document expansion (1.4.0, off by default), parent context, and source
+   conflict detection.
 8. **Prompt.** The active `answer_generation` prompt version wraps the retrieved text as
    untrusted context.
 9. **LLM** (stage 8). Tree search for high-risk questions when enabled, otherwise one

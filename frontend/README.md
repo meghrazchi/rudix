@@ -179,6 +179,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - overview panel shows safe chunk diagnostics including applied strategy, OCR flag, language, token distribution, reason codes, and profile-aware re-index controls
   - chunk preview search matches preview text plus safe metadata (`section_path`, page, language, offsets) and keeps full chunk text permission-gated
   - document language and OCR panels expose admin overrides plus multilingual help links for troubleshooting
+  - "Related documents" tab (1.4.0, R14-09): related documents from `GET /documents/{id}/relations` grouped by reason (supersedes, newer version, references, similar content, ...) with evidence and paging, and a graph view from `.../relations/graph` (depth 1 or 2) with a text list of the same relations; loading, empty, forbidden (`403`, needs `graph:view`), unavailable (`503`, graph off) and error states
+  - the chat trust panel shows "Related sources" (1.4.0, R14-09) when the related-document expansion ran: added documents with the relation reason, passages added, superseded sources
 - Admin page behavior:
   - usage summary cards for events, tokens, cost, confidence, and latency
   - usage trend table sourced from `/admin/usage` with date-range filters

@@ -72,6 +72,7 @@ Initial capability map for existing Rudix internals:
 | Document read                     | `documents.list`, `documents.get`, `documents.chunks.list`        | read_only | api, mcp |
 | Document intelligence (read-only) | `search_documents`, `get_document_detail`, `list_document_chunks` | read_only | api, mcp |
 | Grounded read-only reasoning      | `answer_from_context`, `summarize_document`, `compare_documents`  | read_only | api, mcp |
+| Document relations (1.4.0)        | `get_related_documents`, `explain_relation`                       | read_only | api, mcp |
 
 MCP public naming may expose aliases for client ergonomics while keeping the
 same internal ToolSpec boundaries. Current MCP aliases:
@@ -480,6 +481,29 @@ Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
   the principal may `cite`; any other ID (missing, another organization, not indexed,
   denied) is listed in `unavailable_chunk_ids` without saying why. Passages are stored with
   the run; trace redaction (shared traces, `redact_raw_content`) removes them at any depth.
+
+Document relation tools (1.4.0, R14-09; read-only, surfaces `api` and `mcp`, capability
+`documents.read`):
+
+- `get_related_documents`: documents related to one document in the relationship graph, one
+  compact row each (`document_id`, `filename`, `file_type`, `relation_type`, `reason`,
+  `direction`, `confidence`, `score`, and `anchor` cut to 120 characters when present), paged
+  with `limit` (1 to 20, default 10), `offset` (0 to 200), `has_more` and `next_offset`;
+  optional `types` filter (document relation types only).
+- `explain_relation`: the shortest relation path between two documents (`max_hops` 1 to 3)
+  with one step per hop (`from_document_id`, `to_document_id`, `relation_type`, `reason`,
+  `confidence`) and the file names of the documents on it; `found=false` when there is none.
+- Both need the `graph:view` permission (resolved as `require_permission` resolves it, also
+  for API keys) and view access to the given documents under the policy engine; the traversal
+  only reaches documents the caller may view (docs/21). They return identifiers, file names,
+  codes and scores, never chunk text. A disabled or unreadable graph is `tool_unavailable`
+  (new safe error code, retryable; the cause is never returned).
+- Selection: offered only when the graph is enabled and the `graph_rag` feature flag is on for
+  the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
+  rank `get_related_documents`, `compare` ranks `explain_relation`. Adding them changed the
+  `tool_loop` static prefix once (snapshot updated).
+- MCP: both are public MCP tools when the graph is enabled (`tool_catalog.py`); they run the
+  same executor, policy, budget and redaction as the API surface.
 
 Compact results, truncation, and compaction (R13-03):
 

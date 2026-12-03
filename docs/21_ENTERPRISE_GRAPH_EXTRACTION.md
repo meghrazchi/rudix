@@ -906,6 +906,31 @@ batch through the outbox after `GRAPH_BACKFILL_DELAY_SECONDS`. Retried rows and 
 duplicates. Not run against a live Neo4j (the count query is checked with a stub). R14-10 adds
 per-job progress, metrics and the evaluation.
 
+### Use in retrieval, agents and the UI (R14-09)
+
+- **Chat expansion** (`application/chat/pipeline/stages/_related_expansion.py`, planner
+  `domains/chat/services/related_document_expansion.py`): runs in the rerank stage after the
+  not-found decision when graph retrieval is on for the run and the RAG profile sets
+  `graph_document_expansion`. It calls `DocumentRelationReadService.related_documents` for the
+  top seed documents with the run's readable scope (`None` for an organization-wide scope), so
+  it goes through the same permission predicate and cache as the API. Relations are ranked:
+  the successor of a seed (an incoming `SUPERSEDES` or `VERSION_OF`), then `SUPERSEDES`,
+  `VERSION_OF`, `REFERENCES`, then the other types, then by score. Chunks come from the run's
+  retrieved candidates or a keyword search filtered to the related document, then pass the
+  active-index, cite-access, freshness and injection checks. A seed with a successor in the
+  context is moved behind it. See docs/03 for settings and limits; the trust metadata records
+  `related_sources` (docs/07). Graph unavailable or a failure gives `unavailable=true` and the
+  unexpanded context (log event `query.related_expansion.failed`, exception class only).
+- **Agent and MCP tools** `get_related_documents` and `explain_relation`
+  (`domains/agents/services/document_relation_tools.py`) wrap `DocumentRelationApiService`
+  (`related`, `path`); docs/13.
+- **Document page**: the "Related documents" tab reads `GET /documents/{id}/relations` and
+  `.../relations/graph` (`frontend/src/components/documents/detail/DocumentRelationsTab.tsx`).
+  It does not reuse the entity explorer components: they render entities, not documents, so a
+  small document graph (`RelationGraphView.tsx`) was added instead.
+- Open: the explorer entity routes (`search_entities`, neighbours, evidence) still do not
+  receive the caller's readable set (follow-up from R14-07/R14-08).
+
 ## 11. Deployment
 
 ### Quick start

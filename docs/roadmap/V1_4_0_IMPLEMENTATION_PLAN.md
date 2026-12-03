@@ -489,6 +489,34 @@ Implementation notes (R14-08, done):
   graph view), using the existing graph explorer components; loading, empty, error,
   forbidden states; i18n.
 
+Implementation notes (R14-09, done):
+
+- Retrieval: `apply_related_document_expansion` runs in `RerankPackStage` after the not-found
+  decision (so not-found and confidence are unchanged) and before parent expansion, in its own
+  stage budget `related_expansion` (`CHAT_STAGE_BUDGET_RELATED_EXPANSION_MS`, optional, skips
+  on timeout). Profile fields `graph_document_expansion` (false),
+  `graph_document_expansion_max_chunks` (4), `graph_document_expansion_max_tokens` (1500);
+  settings `GRAPH_DOCUMENT_EXPANSION_SEED_DOCUMENTS` (3), `..._RELATIONS_PER_SEED` (5),
+  `..._CHUNKS_PER_DOCUMENT` (2). "Downranked" means the superseded document's chunks move to
+  the end of the context, and only when its successor is readable and made it in; nothing is
+  removed. Keyword-sourced chunks carry `similarity_score=0.0` and retrieval source
+  `graph_relation`. Added chunks get their own injection scan with action "drop", whatever the
+  profile's injection action.
+- Trust metadata: `related_sources` (additive); the chat golden fixtures gained
+  `"related_sources": null`.
+- Agent tools: capability `documents.read`, surfaces `api` and `mcp`, gated by the existing
+  `graph_rag` feature flag and `ENTERPRISE_GRAPH_ENABLED` (no new flag). New safe error
+  `tool_unavailable` (`ToolUnavailableError`) for a disabled or unreadable graph. The
+  `tool_loop` prefix snapshot changed once.
+- Deviation, frontend: the plan says "using the existing graph explorer components"; those
+  render entities and their evidence, not documents, so the tab has its own list and a small
+  SVG graph (`RelationGraphView.tsx`) with a text list of the same edges for screen readers.
+- Deviation, scope: question filters narrowed by the R12-10 classifier are not applied to the
+  expansion; it uses the run's scope (never wider than the caller may read).
+- Follow-ups: the R14-08 open item (readable set for the explorer entity routes) is still open;
+  the R14-10 evaluation decides the expansion default; the R14-11 live Neo4j pass covers the
+  reads the expansion and tools use.
+
 ### R14-10 — Backfill, evaluation, observability
 
 - Backfill task: iterates documents per organization in batches, resumable by cursor,
