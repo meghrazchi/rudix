@@ -66,6 +66,14 @@ def ocr_manifest_fingerprint(manifest: Mapping[str, Any]) -> Fingerprint:
     )
 
 
+def _warning(number: object, code: str) -> str:
+    """The Python path's warning wording around the service's fixed code (the Python text
+    after the colon is the exception message, which the service never sends)."""
+    if code == "pdf_open_failed":
+        return f"PDF open failed: {code}"
+    return f"OCR failed on page {number}: {code}"
+
+
 def _page(raw: object, languages: list[str]) -> OcrPageResult:
     _check(isinstance(raw, dict))
     page = cast(dict[str, Any], raw)
@@ -81,7 +89,7 @@ def _page(raw: object, languages: list[str]) -> OcrPageResult:
         text=cast(str, text),
         languages=list(languages),
         status=cast(Literal["completed", "failed"], status),
-        warning=None if warning is None else f"OCR failed on page {number}: {warning}",
+        warning=None if warning is None else _warning(number, warning),
         confidence=float(cast(float, confidence)),
         tesseract_confidence=None if tesseract is None else float(tesseract),
     )

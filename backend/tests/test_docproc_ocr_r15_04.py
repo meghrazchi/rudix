@@ -67,6 +67,18 @@ def test_rust_fixture_converts_to_the_python_result() -> None:
     assert empty.text == "" and empty.tesseract_confidence is None
 
 
+def test_pdf_open_failures_keep_the_python_wording() -> None:
+    document = json.loads(_raw())
+    for page in document["pages"]:
+        page.update(status="failed", text="", warning="pdf_open_failed", confidence=0.0)
+    document["status"] = "failed"
+    raw, manifest = _with_result(document)
+    for page in manifest["pages"]:
+        page["status"] = "failed"
+    result = parse_ocr_result(raw, manifest)
+    assert {p.warning for p in result.pages} == {"PDF open failed: pdf_open_failed"}
+
+
 def test_rust_fingerprint_matches_the_python_fingerprint() -> None:
     """The service hashes exactly like ``ocr_fingerprint`` (cross-language contract)."""
     rust = ocr_manifest_fingerprint(_manifest())

@@ -104,8 +104,21 @@ included.
 - Unreadable PDF: both paths fail every page and report `avg_confidence` 0.0 (the service
   matches the Python open-failure branch; other all-failed documents report `null` on both).
 - Retries: a stored result is reused only when no page failed for a transient reason
-  (`page_timeout`, `recognize_failed`, `cancelled`); otherwise OCR runs again, as the
-  Python path recomputes every attempt.
+  (`page_timeout`, `recognize_failed`, `cancelled`) or hit the pixel limit
+  (`page_too_large`, since `DOCPROC_MAX_PAGE_PIXELS` is not part of the options digest);
+  otherwise OCR runs again, as the Python path recomputes every attempt.
+- Warning text in the OCR quality snapshot: the worker keeps the Python wording around the
+  service's fixed code (`OCR failed on page N: <code>`, `PDF open failed: pdf_open_failed`).
+  Where the Python path appends the exception message, the service sends only the code, so
+  the text after the colon differs; the fingerprint does not include warnings.
+- Tesseract instance reuse: each pool thread keeps one instance per language set across
+  pages, documents, and organizations (the Python path starts a fresh one per page). So
+  that no state carries over, the adaptive classifier (`classify_enable_learning`,
+  `classify_enable_adaptive_matcher`) and the document dictionary
+  (`tessedit_enable_doc_dict`) are off. With the LSTM engine the traineddata selects by
+  default this changes no output: a fresh Python instance has nothing adapted or in its
+  document dictionary while it recognizes a page. `tesseract_tests.rs` checks that a page
+  recognized after other pages on the same thread reads exactly as on a fresh instance.
 
 ## Still to measure (procedures)
 
