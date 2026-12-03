@@ -24,6 +24,7 @@ from app.application.chat.pipeline.stages.policies import ACTION_ANSWER_WITHHELD
 from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import _build_evidence_quality_inputs
 from app.domains.chat.services.grounded_answer_verifier import VerifierChunk
+from app.domains.chat.services.grounded_rules import apply_verifier_result, post_check_answer
 from app.domains.chat.services.trust_records import _build_verifier_citations
 
 
@@ -130,18 +131,14 @@ class VerifyStage:
         ctx.latencies_ms["grounded_verification"] = int((perf_counter() - started) * 1000)
         if not result.applied:
             return
-        gen.answer = result.final_answer
-        if not gen.answer.strip():
+        # R13-04: the same rule as the agent final answer.
+        verdict = apply_verifier_result(
+            result, mode=gv_mode, threshold=gv_threshold, not_found_answer=NOT_FOUND_ANSWER
+        )
+        gen.answer = verdict.answer
+        if verdict.not_found:
             gen.not_found = True
-            ver.verification_failed = True
-        elif gv_mode == "strict" and result.verification_score < gv_threshold:
-            gen.not_found = True
-            ver.verification_failed = True
-        elif gv_mode == "strict" and result.conflicting_claim_count > 0:
-            # Conflicting sources in strict mode: refuse rather than show contradicted content.
-            gen.not_found = True
-            ver.verification_failed = True
-        elif result.unsupported_claim_count > 0 or result.conflicting_claim_count > 0:
+        if verdict.verification_failed:
             ver.verification_failed = True
         if gen.not_found:
             gen.answer = NOT_FOUND_ANSWER
@@ -310,30 +307,30 @@ class VerifyStage:
         gen = ctx.generation
         ver = ctx.verification
         assert cfg.ai_pre_result is not None and cfg.ai_effective_policy is not None
-        engine = ctx.deps.ai_policy_engine
-        if not cfg.ai_pre_result.blocked and not cfg.injection_blocked:
-            post = engine.evaluate_post_generation(
-                confidence_score=ver.confidence_score,
-                citation_count=len(gen.citations),
-                stale_source_count=ctx.retrieval.freshness_stale_count,
-                not_found=gen.not_found,
-                effective_policy=cfg.ai_effective_policy,
+        # R13-04: the same check as the agent final answer; the disclaimer is added when a
+        # policy is active and the answer is not blocked.
+        check = post_check_answer(
+            ctx.deps.ai_policy_engine,
+            cfg.ai_effective_policy,
+            answer=gen.answer,
+            not_found=gen.not_found,
+            confidence_score=ver.confidence_score,
+            citation_count=len(gen.citations),
+            stale_source_count=ctx.retrieval.freshness_stale_count,
+            not_found_answer=NOT_FOUND_ANSWER,
+            current=ver.ai_policy_result,
+            evaluate=not cfg.ai_pre_result.blocked and not cfg.injection_blocked,
+        )
+        gen.answer = check.answer
+        gen.not_found = check.not_found
+        ver.ai_policy_result = check.result
+        if check.blocked:
+            gen.citations = []
+            log_query_event(
+                event="query.rejected.policy_post_generation",
+                organization_id=ctx.request.principal.organization_id,
+                user_id=ctx.request.principal.user_id,
+                job_id=ctx.job_id,
+                status_code=status.HTTP_200_OK,
+                violated_rules=check.result.violated_rules,
             )
-            if post.blocked:
-                ver.ai_policy_result = post
-                gen.answer = post.refusal_message or NOT_FOUND_ANSWER
-                gen.not_found = True
-                gen.citations = []
-                log_query_event(
-                    event="query.rejected.policy_post_generation",
-                    organization_id=ctx.request.principal.organization_id,
-                    user_id=ctx.request.principal.user_id,
-                    job_id=ctx.job_id,
-                    status_code=status.HTTP_200_OK,
-                    violated_rules=post.violated_rules,
-                )
-            elif post.warned:
-                ver.ai_policy_result = post
-        # Apply the disclaimer when a policy is active and the answer is not blocked.
-        if not gen.not_found and cfg.ai_effective_policy.source != "none":
-            gen.answer = engine.apply_disclaimer(gen.answer, ver.ai_policy_result)

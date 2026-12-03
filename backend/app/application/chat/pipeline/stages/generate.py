@@ -28,6 +28,7 @@ from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.ai_response_policy.services.policy_engine import EffectivePolicy
 from app.domains.chat.services.citation_enrichment import _build_conflict_context
+from app.domains.chat.services.grounded_rules import normalize_generated_answer
 from app.domains.chat.services.llm_service import (
     PermanentLLMServiceError,
     TransientLLMServiceError,
@@ -129,12 +130,13 @@ class GenerateStage:
 
         gen.llm_result = llm_result
         apply_llm_result(ctx, llm_result, stage="generate")
-        gen.answer = llm_result.answer
-        if llm_result.not_found:
-            gen.answer = NOT_FOUND_ANSWER
-            gen.not_found = True
-        elif not gen.answer.strip() or gen.answer.strip() == NOT_FOUND_ANSWER:
-            gen.answer = NOT_FOUND_ANSWER
+        # R13-04: the same rule as the agent final answer.
+        gen.answer, not_found = normalize_generated_answer(
+            llm_result.answer,
+            model_not_found=llm_result.not_found,
+            not_found_answer=NOT_FOUND_ANSWER,
+        )
+        if not_found:
             gen.not_found = True
         ctx.stream.answer_after_generation = gen.answer
         await GenerateStage._drafting_done(ctx)
