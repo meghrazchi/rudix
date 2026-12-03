@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -24,19 +25,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.recent_auth import REAUTH_HEADER, require_recent_auth, step_up_applies
-from app.auth.step_up import STEP_UP_HEADER
+from app.auth.recent_auth import (
+    REAUTH_HEADER,
+    RECENT_AUTH_MAX_AGE_SECONDS,
+    require_recent_auth,
+    step_up_applies,
+)
+from app.auth.step_up import STEP_UP_HEADER, _too_old
 from app.auth.token_codec import create_app_access_token
 from app.core.config import settings
 from app.core.step_up_context import current_step_up_action
 from app.domains.auth.schemas.reauth import ReauthRequest
+from app.domains.auth.services import one_time_tokens
 from app.interfaces.http import auth_reauth
 from app.models.auth_one_time_token import AuthOneTimeToken
 from app.models.enums import OrganizationRole
 from app.models.usage import AuditLog
 from app.models.user import User
 
-pytestmark = [pytest.mark.asyncio]
+# asyncio_mode = "auto": no module-level asyncio mark (it warns on the sync tests).
 
 URL = f"{API}/auth/reauthenticate"
 ACTION = "model_credential.set"
@@ -241,6 +248,42 @@ async def test_enrolled_users_step_up_with_their_second_factor(
     token = await step_up_token(mfa_client, db_session, enrolled)
     marked = await _run(dependency, _request({STEP_UP_HEADER: token}), principal, db_session)
     assert marked == ACTION
+
+
+async def test_recent_auth_refuses_a_step_up_older_than_ten_minutes(
+    monkeypatch: pytest.MonkeyPatch,
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    monkeypatch.setattr(settings, "auth_step_up_ttl_seconds", 900)
+    org = await seed_org(db_session)
+    user = await seed_member(db_session, organization=org, role=OrganizationRole.owner)
+    enrolled = await signed_in_enrolled(mfa_client, db_session, user)
+    principal = _principal(user, _session_id(enrolled.access_token))
+    token = await step_up_token(mfa_client, db_session, enrolled)
+    later = datetime.now(UTC) + timedelta(seconds=RECENT_AUTH_MAX_AGE_SECONDS + 60)
+    monkeypatch.setattr(one_time_tokens, "clock", lambda: later)
+    with pytest.raises(HTTPException) as stale:
+        await _run(
+            require_recent_auth(ACTION), _request({STEP_UP_HEADER: token}), principal, db_session
+        )
+    assert stale.value.detail["code"] == "step_up_required"
+    # Consumed all the same: it cannot be replayed once the clock is back.
+    monkeypatch.setattr(one_time_tokens, "clock", lambda: datetime.now(UTC))
+    with pytest.raises(HTTPException):
+        await _run(
+            require_recent_auth(ACTION), _request({STEP_UP_HEADER: token}), principal, db_session
+        )
+
+
+def test_step_up_age_reads_naive_and_aware_issue_times(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(one_time_tokens, "clock", lambda: now)
+    fresh = AuthOneTimeToken(created_at=now - timedelta(seconds=599))
+    old_naive = AuthOneTimeToken(created_at=(now - timedelta(seconds=601)).replace(tzinfo=None))
+    assert _too_old(fresh, None) is False
+    assert _too_old(fresh, 600) is False
+    assert _too_old(old_naive, 600) is True
 
 
 async def test_modes_decide_the_path(

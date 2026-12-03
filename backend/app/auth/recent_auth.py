@@ -37,6 +37,8 @@ from app.domains.auth.services.mfa_service import MfaService
 from app.interfaces.http.auth_common import _record_auth_audit
 
 REAUTH_HEADER = "X-Rudix-Reauth"
+# "Within the last ten minutes": also caps step-up tokens (AUTH_STEP_UP_TTL_SECONDS <= 900).
+RECENT_AUTH_MAX_AGE_SECONDS = 600
 
 _logger = get_logger("events.auth.reauth")
 _mfa_service = MfaService()
@@ -130,9 +132,18 @@ def require_recent_auth(action: str) -> Callable[..., Any]:
             yield
             return
         if await step_up_applies(db_session, UUID(principal.user_id)):
-            await check_step_up(db_session, request=request, principal=principal, action=action)
+            await check_step_up(
+                db_session,
+                request=request,
+                principal=principal,
+                action=action,
+                max_age_seconds=RECENT_AUTH_MAX_AGE_SECONDS,
+            )
         else:
             await _consume_reauth(db_session, request=request, principal=principal, action=action)
+        # Commit the consumption now: a refused action rolls its own changes back, and the
+        # token must stay used either way (single use).
+        await db_session.commit()
         marker = mark_step_up(action)
         try:
             yield

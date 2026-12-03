@@ -50,7 +50,7 @@ from app.models.organization import Organization
 from app.rate_limit import org_action, sliding_window
 from app.shared.crypto.credential_cipher import CredentialCipher
 
-pytestmark = [pytest.mark.asyncio]
+# asyncio_mode = "auto": no module-level asyncio mark (it warns on the sync tests).
 
 KEY = "sk-proj-" + "Service1" * 5
 HOST = "gateway.example.com"

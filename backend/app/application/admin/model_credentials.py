@@ -102,8 +102,18 @@ def _drop_clients(organization_id: UUID, provider: str) -> None:
 async def _notify_owners(
     session: AsyncSession, organization_id: UUID, provider: str, change: str
 ) -> None:
-    recipients = await owner_recipients(session, organization_id)
-    send_key_changed_alerts(organization_id, provider, change, recipients)
+    """Runs after the commit: a failure here must not turn a stored change into a 500."""
+    try:
+        recipients = await owner_recipients(session, organization_id)
+        send_key_changed_alerts(organization_id, provider, change, recipients)
+    except Exception as exc:
+        logger.warning(
+            "model_credential.owner_alert_failed",
+            organization_id=str(organization_id),
+            provider=provider,
+            change=change,
+            error_type=type(exc).__name__,
+        )
 
 
 async def list_keys(session: AsyncSession, *, organization_id: UUID) -> ModelCredentialListResponse:
