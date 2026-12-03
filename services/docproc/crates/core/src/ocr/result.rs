@@ -248,12 +248,14 @@ impl OcrDocument {
         }
     }
 
-    /// Whether a stored copy may answer a retry: no page failed for a transient reason.
+    /// Whether a stored copy may answer a retry: no page failed for a transient reason, and
+    /// none was refused as too large (`DOCPROC_MAX_PAGE_PIXELS` is an operator limit outside
+    /// the options digest, so a raised limit must take effect on the next attempt).
     pub fn reusable(&self) -> bool {
-        !self
-            .pages
-            .iter()
-            .any(|p| p.warning.is_some_and(PageWarning::is_transient))
+        !self.pages.iter().any(|p| {
+            p.warning
+                .is_some_and(|w| w.is_transient() || w == PageWarning::PageTooLarge)
+        })
     }
 
     /// Serialized result bytes (compact JSON).

@@ -1832,7 +1832,7 @@ Service side (`rudix-docproc` `/metrics`, port 9091), OCR (R15-04):
 |---|---|---|
 | `rudix_docproc_ocr_pages_total` | `outcome` | Pages by outcome: `completed` or the page warning (`page_out_of_range`, `page_too_large`, `render_failed`, `recognize_failed`, `page_timeout`, `pdf_open_failed`, `cancelled`) |
 | `rudix_docproc_ocr_page_duration_seconds` | none | Rendering plus recognition time of one page (the wait for a pool thread is not counted) |
-| `rudix_docproc_ocr_reused_total` | none | OCR requests answered from a stored result (retries); a result with a `page_timeout`, `recognize_failed`, or `cancelled` page is recomputed instead |
+| `rudix_docproc_ocr_reused_total` | none | OCR requests answered from a stored result (retries); a result with a `page_timeout`, `recognize_failed`, `cancelled`, or `page_too_large` page is recomputed instead |
 
 A rising `page_timeout` or `page_too_large` share points at hostile or oversized scans;
 `DOCPROC_PAGE_TIMEOUT_MS` and `DOCPROC_MAX_PAGE_PIXELS` bound them. OCR parity is measured

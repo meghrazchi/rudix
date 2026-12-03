@@ -270,8 +270,9 @@ OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
 - Results stay under `<document prefix>/docproc/`, so deleting the document removes them
   with its other objects. A retry with the same source and options gets the stored result
   back (`rudix_docproc_ocr_reused_total`) instead of running OCR again, unless a page of it
-  failed for a transient reason (`page_timeout`, `recognize_failed`, `cancelled`): then
-  OCR runs again.
+  failed for a transient reason (`page_timeout`, `recognize_failed`, `cancelled`) or hit
+  the pixel limit (`page_too_large`, so a raised `DOCPROC_MAX_PAGE_PIXELS` takes effect):
+  then OCR runs again.
 - Unlike the Python path, which ignores `OCR_PAGE_TIMEOUT_SECONDS`, the service fails a
   page over its budget (`page_timeout`, no text). The budget counts rendering and
   recognition only, not the wait for a pool thread, so load alone does not drop text; a

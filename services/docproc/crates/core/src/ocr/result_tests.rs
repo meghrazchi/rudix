@@ -98,7 +98,7 @@ fn an_unopenable_pdf_averages_zero_like_python() {
 }
 
 #[test]
-fn only_results_without_transient_failures_are_reusable() {
+fn only_results_without_transient_or_limit_failures_are_reusable() {
     let ok = OcrPage::completed(1, "text", 50, 3);
     assert!(doc(vec![ok.clone()]).reusable());
     assert!(doc(vec![]).reusable());
@@ -113,7 +113,8 @@ fn only_results_without_transient_failures_are_reusable() {
     ] {
         assert_eq!(warning.is_transient(), transient, "{warning:?}");
         let document = doc(vec![ok.clone(), OcrPage::failed(2, warning, 1)]);
-        assert_eq!(document.reusable(), !transient, "{warning:?}");
+        let reusable = !transient && warning != PageWarning::PageTooLarge;
+        assert_eq!(document.reusable(), reusable, "{warning:?}");
     }
 }
 

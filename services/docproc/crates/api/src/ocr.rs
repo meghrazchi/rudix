@@ -5,7 +5,8 @@
 //! Idempotent: a stored result for the same source bytes and options is returned as is
 //! (`reused: true`), so a retried call or a redelivered task never runs OCR twice, unless a
 //! page of it failed for a transient reason (`page_timeout`, `recognize_failed`,
-//! `cancelled`): such a result is recomputed. The result key must sit below
+//! `cancelled`) or hit the pixel limit (`page_too_large`; the limit is not part of the
+//! options digest): such a result is recomputed. The result key must sit below
 //! `<prefix>/docproc/`, so a result can never replace the upload.
 //!
 //! The job slot moves into the blocking thread with the work: when the request times out,
@@ -161,7 +162,7 @@ impl OcrOperation {
     }
 
     /// The manifest of a stored result of the same source and options, if any. Anything
-    /// unreadable, or with a transiently failed page, is ignored and recomputed.
+    /// unreadable, or with a transiently failed or too large page, is ignored and recomputed.
     async fn stored(
         &self,
         store: &docproc_storage::ScopedStore,
