@@ -23,8 +23,8 @@
 #   - docproc (1.5.0, R15-02): when COMPOSE_PROFILES includes `docproc`,
 #     DOCPROC_SHARED_SECRET (32+ characters), DOCPROC_S3_ACCESS_KEY, and
 #     DOCPROC_S3_SECRET_KEY are set, and the access key is not MINIO_ROOT_USER. R15-08: the
-#     docproc image (RUDIX_DOCPROC_IMAGE, from the process environment, where the release
-#     workflow puts the signed digest and which wins over the env file, or the env file) is set and pinned like the other images.
+#     docproc image (RUDIX_DOCPROC_IMAGE; process environment wins over the env file, see
+#     the loop below) is set and pinned like the other images.
 # Production: failures exit 1; image checks become warnings when
 # DEPLOY_ALLOW_UNPINNED_IMAGES=true. Staging: every finding is a warning.
 set -eu

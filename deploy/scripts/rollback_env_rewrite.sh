@@ -18,7 +18,9 @@ grep -v '^RUDIX_.*_IMAGE=' "$env_file" > "$tmp_file" || true
 if ! grep -q '^RUDIX_DOCPROC_IMAGE=' "$images_file"; then
   # Handles COMPOSE_PROFILES=a,docproc,b, optional quotes, and spaces around commas.
   awk '
-    /^COMPOSE_PROFILES=/ {
+    /^[ \t]*(export[ \t]+)?COMPOSE_PROFILES=/ {
+      prefix = $0
+      sub(/COMPOSE_PROFILES=.*/, "", prefix)
       value = substr($0, index($0, "=") + 1)
       gsub(/["\047]/, "", value)
       n = split(value, parts, /[ ,]+/)
@@ -27,7 +29,7 @@ if ! grep -q '^RUDIX_DOCPROC_IMAGE=' "$images_file"; then
         if (parts[i] == "" || parts[i] == "docproc") continue
         kept = kept == "" ? parts[i] : kept "," parts[i]
       }
-      print "COMPOSE_PROFILES=" kept
+      print prefix "COMPOSE_PROFILES=" kept
       next
     }
     { print }

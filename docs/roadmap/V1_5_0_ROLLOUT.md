@@ -127,9 +127,10 @@ KEDA (Helm, `autoscaling.mode: keda`, `docproc.enabled`): the `rudix-docproc` Sc
 (`autoscaling.docproc`) scales between 2 and 6 replicas on two triggers: jobs waiting for a
 slot per replica (`sum(rudix_docproc_jobs_queued{<matchers>})`, target 2) and CPU
 utilization (target 70%). The Deployment omits `replicas` while KEDA owns the count. The
-series comes from the service's `/metrics` port, so Prometheus must scrape it (the chart
-opens the port to the monitoring namespace with `networkPolicy.monitoringNamespaceSelector`; the
-scrape job itself is the operator's). In `hpa` mode docproc keeps `docproc.replicas`.
+series comes from the service's `/metrics` port. The chart renders the docproc
+ServiceMonitor when `metrics.serviceMonitor.enabled` is on and opens the port to the
+monitoring namespace with `networkPolicy.monitoringNamespaceSelector`; only non-Helm installs
+(Compose) need an operator-defined scrape job. In `hpa` mode docproc keeps `docproc.replicas`.
 
 ## 5. Deploying the image
 

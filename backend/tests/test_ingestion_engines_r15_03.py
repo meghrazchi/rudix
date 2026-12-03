@@ -282,6 +282,7 @@ async def test_rust_engine_falls_back_to_python(
     )
     assert result == "python" and python_runs == [1]
     assert docproc.fallbacks == [("ocr", reason)]
+    assert docproc.rusts == []  # a fallback never counts as a rust success
     assert ctx.recorder.events[0]["outputs"] == {
         "stage": "ocr",
         "engine": "rust",
@@ -488,6 +489,7 @@ async def test_rust_engine_falls_back_on_unexpected_errors(
     )
     assert result == "python"
     assert docproc.fallbacks == [("ocr", "internal")]
+    assert docproc.rusts == []
     assert ctx.recorder.events[0]["outputs"]["reason"] == "internal"
 
 

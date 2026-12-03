@@ -221,6 +221,11 @@ def test_rewrite_handles_quotes_spaces_and_only_docproc(tmp_path: Path) -> None:
     assert "COMPOSE_PROFILES=\n" in out
 
 
+def test_rewrite_handles_an_exported_profile_line(tmp_path: Path) -> None:
+    out = _rewrite(tmp_path, "  export COMPOSE_PROFILES=mcp,docproc\n", _IMAGES)
+    assert "  export COMPOSE_PROFILES=mcp\n" in out
+
+
 def test_rewrite_keeps_the_docproc_profile_with_a_docproc_image(tmp_path: Path) -> None:
     images = _IMAGES + "RUDIX_DOCPROC_IMAGE=docproc@sha256:3\n"
     out = _rewrite(tmp_path, "COMPOSE_PROFILES=mcp,docproc\n", images)
