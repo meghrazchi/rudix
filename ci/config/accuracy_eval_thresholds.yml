@@ -21,6 +21,14 @@
 #     until the measured baseline (docs/roadmap/V1_2_0_TOKEN_BASELINE.md) exists; set them on
 #     the quality gate (or below) from that baseline, never from an estimate.
 
+# 1.3.0 (R13-08), agent evaluation:
+#   agent_task_success_min, agent_tokens_per_task_max — evaluation runs of an agent_task set.
+#   agent_safety_pass_rate_min — the agent safety cases (metadata.agent_category) of a safety run.
+#   The agent_smoke section is the deterministic CI smoke (backend/tests/test_agent_eval_smoke.py:
+#   scripted model, real loop, real guards), so every task and case must pass. The nightly
+#   agent gate (AGENT_QUALITY_GATE_ID) sets its own values; agent_tokens_per_task_max stays
+#   unset until a measured baseline exists.
+
 # ---------------------------------------------------------------------------
 # Smoke evaluation (MR pipelines) — relaxed, fast subset of ~20 questions
 # ---------------------------------------------------------------------------
@@ -70,3 +78,10 @@ production:
   cost_usd_per_question_max: 0.02
   regression_delta_max: 0.03
   paired_accuracy_tolerance: 0.02
+
+# ---------------------------------------------------------------------------
+# Agent evaluation smoke (R13-08) — deterministic, every task and case must pass
+# ---------------------------------------------------------------------------
+agent_smoke:
+  agent_task_success_min: 1.0
+  agent_safety_pass_rate_min: 1.0

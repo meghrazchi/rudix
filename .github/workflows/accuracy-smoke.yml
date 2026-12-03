@@ -4,6 +4,8 @@ name: Accuracy Smoke
 # in-process chat pipeline with fake embeddings, Qdrant and LLM, so it checks
 # pipeline regressions (retrieval, citations, not-found, injection handling),
 # not model quality. The live model is gated nightly by accuracy-eval.yml.
+# R13-08: the agent evaluation smoke (test_agent_eval_smoke.py, same marker) runs the
+# real agent loop with a scripted model and gates it on the agent_smoke thresholds.
 
 on:
   # No workflow-level `paths` filter: a required check skipped that way stays
@@ -57,6 +59,12 @@ jobs:
           pattern="${pattern}|^backend/tests/fixtures/accuracy_smoke/"
           pattern="${pattern}|^backend/tests/test_accuracy_smoke\.py$"
           pattern="${pattern}|^backend/tests/accuracy_smoke_support\.py$"
+          # R13-08: the agent evaluation smoke (loop, guards, scoring, agent gates).
+          pattern="${pattern}|^backend/app/domains/(agents|safety_evals)/"
+          pattern="${pattern}|^backend/app/application/agents/"
+          pattern="${pattern}|^backend/app/workers/evaluation/"
+          pattern="${pattern}|^backend/tests/fixtures/agent_eval_smoke/"
+          pattern="${pattern}|^backend/tests/test_agent_eval_smoke\.py$"
           pattern="${pattern}|^\.github/workflows/accuracy-smoke\.yml$"
           if git diff --name-only "${BASE_SHA}...HEAD" | grep -Eq "${pattern}"; then
             echo "pipeline=true" >> "$GITHUB_OUTPUT"
