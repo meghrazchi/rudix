@@ -465,10 +465,15 @@
         "selected_count": 0,
         "stage_costs": {
           "generate": {
+            "cached_tokens": 0,
+            "calls": 1,
             "completion_tokens": 12,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
-            "prompt_tokens": 21
+            "model": "gpt-5.4-mini",
+            "prompt_tokens": 21,
+            "provider": "openai"
           }
         },
         "token_ledger": [
@@ -476,6 +481,7 @@
             "cached_tokens": 0,
             "completion_tokens": 12,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
             "model": "gpt-5.4-mini",
             "prompt_tokens": 21,

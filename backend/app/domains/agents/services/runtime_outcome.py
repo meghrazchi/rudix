@@ -323,8 +323,11 @@ async def record_runtime_usage_event(
     embedding_prompt_tokens = safe_int(debug_usage.get("embedding_prompt_tokens"))
     llm_prompt_tokens = safe_int(debug_usage.get("llm_prompt_tokens"))
     llm_completion_tokens = safe_int(debug_usage.get("llm_completion_tokens"))
-    input_tokens = embedding_prompt_tokens + llm_prompt_tokens
-    output_tokens = llm_completion_tokens
+    # R12-01: the reranker's LLM calls count toward the run's tokens.
+    rerank_prompt_tokens = safe_int(debug_usage.get("rerank_prompt_tokens"))
+    rerank_completion_tokens = safe_int(debug_usage.get("rerank_completion_tokens"))
+    input_tokens = embedding_prompt_tokens + llm_prompt_tokens + rerank_prompt_tokens
+    output_tokens = llm_completion_tokens + rerank_completion_tokens
     if input_tokens == 0 and output_tokens == 0 and context.total_tokens > 0:
         input_tokens = context.total_tokens
 

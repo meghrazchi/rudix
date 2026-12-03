@@ -13,6 +13,9 @@ class StageCostRow(BaseModel):
     stage: str
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    # R12-01: prompt tokens served from the provider's cache, and the number of calls.
+    cached_tokens: int = 0
+    call_count: int = 0
     # ``None`` when no entry of the stage carried a cost (for example a local model).
     cost_usd: float | None = None
     # True when any entry was estimated (a provider stream that reported no usage).

@@ -620,22 +620,37 @@
         "selected_count": 2,
         "stage_costs": {
           "generate": {
+            "cached_tokens": 0,
+            "calls": 1,
             "completion_tokens": 17,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
-            "prompt_tokens": 31
+            "model": "gpt-5.4-mini",
+            "prompt_tokens": 31,
+            "provider": "openai"
           },
           "retrieve": {
+            "cached_tokens": 0,
+            "calls": 1,
             "completion_tokens": 0,
             "cost_usd": null,
+            "credential_source": null,
             "estimated": false,
-            "prompt_tokens": 7
+            "model": "text-embedding-3-small",
+            "prompt_tokens": 7,
+            "provider": null
           },
           "verifier": {
+            "cached_tokens": 0,
+            "calls": 1,
             "completion_tokens": 9,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
-            "prompt_tokens": 13
+            "model": "gpt-5.4-mini",
+            "prompt_tokens": 13,
+            "provider": "openai"
           }
         },
         "token_ledger": [
@@ -643,6 +658,7 @@
             "cached_tokens": 0,
             "completion_tokens": 0,
             "cost_usd": null,
+            "credential_source": null,
             "estimated": false,
             "model": "text-embedding-3-small",
             "prompt_tokens": 7,
@@ -653,6 +669,7 @@
             "cached_tokens": 0,
             "completion_tokens": 17,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
             "model": "gpt-5.4-mini",
             "prompt_tokens": 31,
@@ -663,6 +680,7 @@
             "cached_tokens": 0,
             "completion_tokens": 9,
             "cost_usd": 0.0,
+            "credential_source": "platform",
             "estimated": false,
             "model": "gpt-5.4-mini",
             "prompt_tokens": 13,

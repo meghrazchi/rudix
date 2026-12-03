@@ -25,9 +25,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from test_chat_query_api import chat_query_client  # noqa: F401  (pytest fixture re-export)
 
 from app.application.chat.pipeline.ledger import TokenLedger
-from app.application.chat.pipeline.stages._ledger import ledger_metadata
+from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
 from app.core import metrics
 from app.core.config import settings
+from app.core.llm_call_context import current_usage_ledger, llm_usage_ledger
 from app.models.quotas import OrgQuotaUsage
 from app.models.usage import UsageEvent
 
@@ -100,6 +101,7 @@ async def test_usage_event_equals_sum_of_stubbed_calls_with_all_stages_on(
                 "prompt_tokens",
                 "completion_tokens",
                 "cached_tokens",
+                "credential_source",
                 "cost_usd",
                 "estimated",
             }
@@ -134,6 +136,7 @@ def test_ledger_metadata_lists_each_entry_without_text() -> None:
             "prompt_tokens": 3,
             "completion_tokens": 2,
             "cached_tokens": 1,
+            "credential_source": None,
             "cost_usd": 0.5,
             "estimated": False,
         },
@@ -144,10 +147,44 @@ def test_ledger_metadata_lists_each_entry_without_text() -> None:
             "prompt_tokens": 4,
             "completion_tokens": 0,
             "cached_tokens": 0,
+            "credential_source": None,
             "cost_usd": None,
             "estimated": False,
         },
     ]
+
+
+def test_stage_costs_carry_cached_tokens_calls_and_sources() -> None:
+    """R12-01: per-stage cached tokens, call count, provider, model, credential source."""
+    ledger = TokenLedger()
+    with llm_usage_ledger():
+        record_traced_call("organization")
+        ledger.record("rerank", "openai", "m", 10, 2, cached_tokens=4, cost_usd=Decimal("0.5"))
+        record_traced_call("platform")
+        ledger.record("rerank", "openai", "m", 5, 1, cached_tokens=0)
+        record_traced_call("platform")
+        ledger.record("generate", "anthropic", "a", 7, 3, credential_source="organization")
+    ledger.record("retrieve", None, None, 4, 0)  # no open ledger: source unknown
+    ledger.record("conflict", "openai", "x", 1, 1)
+    ledger.record("conflict", "gemini", "y", 1, 1)
+    costs = stage_costs(ledger)
+    assert costs["rerank"] == {
+        "prompt_tokens": 15,
+        "completion_tokens": 3,
+        "cached_tokens": 4,
+        "cost_usd": 0.5,
+        "estimated": False,
+        "calls": 2,
+        "provider": "openai",
+        "model": "m",
+        "credential_source": "mixed",
+    }
+    assert costs["generate"]["credential_source"] == "organization"
+    assert costs["retrieve"]["provider"] is None
+    assert costs["retrieve"]["model"] is None
+    assert costs["retrieve"]["credential_source"] is None
+    assert costs["conflict"]["provider"] == "mixed"
+    assert costs["conflict"]["model"] == "mixed"
 
 
 def test_chat_token_metric_ignores_zero_and_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -160,3 +197,9 @@ def test_chat_token_metric_ignores_zero_and_disabled(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(metrics, "is_metrics_enabled", lambda: False)
     metrics.record_chat_tokens("unit", "prompt", 5)
     assert metrics.CHAT_TOKENS_TOTAL.labels(stage="unit", kind="prompt")._value.get() == after
+
+
+def record_traced_call(source: str) -> None:
+    open_ledger = current_usage_ledger()
+    assert open_ledger is not None
+    open_ledger.record(source)

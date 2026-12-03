@@ -302,7 +302,10 @@ class _RecordingRerankService:
                     rerank_rank=index + 1,
                 )
                 for index, candidate in enumerate(candidates[: kwargs["final_top_k"]])
-            ]
+            ],
+            diagnostics=SimpleNamespace(
+                prompt_tokens=0, completion_tokens=0, approximate_cost_usd=0
+            ),
         )
 
 

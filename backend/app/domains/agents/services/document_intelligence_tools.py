@@ -21,6 +21,7 @@ from app.domains.agents.services.document_access import (
     filter_chunks_by_document_access,
     is_document_authorized,
 )
+from app.domains.agents.services.rerank_usage import rerank_usage
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.ai.profile.schemas import TaskType
 from app.domains.ai.profile.service import resolve_task_profile
@@ -39,7 +40,11 @@ from app.domains.chat.services.query_retrieval_service import (
     QueryRetrievalService,
     RetrievedCandidate,
 )
-from app.domains.chat.services.rerank_service import RerankCandidate, RerankService
+from app.domains.chat.services.rerank_service import (
+    RerankCandidate,
+    RerankDiagnostics,
+    RerankService,
+)
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.document import Document
 from app.models.enums import DocumentStatus
@@ -617,6 +622,7 @@ class DocumentIntelligenceToolService:
         chunks: list[_RetrievedChunk],
         enabled: bool,
         final_top_k: int,
+        diagnostics_out: list[RerankDiagnostics] | None = None,
     ) -> list[_RetrievedChunk]:
         if final_top_k < 1 or not chunks:
             return []
@@ -636,6 +642,8 @@ class DocumentIntelligenceToolService:
             enabled=enabled,
             final_top_k=final_top_k,
         )
+        if diagnostics_out is not None:
+            diagnostics_out.append(rerank_result.diagnostics)
 
         selected: list[_RetrievedChunk] = []
         for reranked in rerank_result.candidates:
@@ -702,12 +710,15 @@ class DocumentIntelligenceToolService:
                     organization_id=organization_id,
                     chunks=retrieved_chunks,
                 )
+        rerank_diagnostics: list[RerankDiagnostics] = []
         selected_chunks = await self._rerank_chunks(
             query=question,
             chunks=retrieved_chunks,
             enabled=rerank,
             final_top_k=top_k,
+            diagnostics_out=rerank_diagnostics,
         )
+        rerank_totals = rerank_usage(rerank_diagnostics)
         embedding_tokens = retrieval_result.embedding_prompt_tokens
         embedding_cost_usd = (
             embedding_tokens / 1_000_000
@@ -762,10 +773,11 @@ class DocumentIntelligenceToolService:
                         "embedding_prompt_tokens": embedding_tokens,
                         "llm_prompt_tokens": 0,
                         "llm_completion_tokens": 0,
-                        "total_tokens": embedding_tokens,
+                        **rerank_totals.as_debug(),
+                        "total_tokens": embedding_tokens + rerank_totals.total_tokens,
                         "embedding_cost_usd": embedding_cost_usd,
                         "llm_cost_usd": 0.0,
-                        "total_cost_usd": embedding_cost_usd,
+                        "total_cost_usd": embedding_cost_usd + rerank_totals.cost_usd,
                     },
                     "latency_ms_total": int((perf_counter() - started_total) * 1000),
                 },
@@ -831,11 +843,15 @@ class DocumentIntelligenceToolService:
                         "embedding_prompt_tokens": embedding_tokens,
                         "llm_prompt_tokens": llm_result.prompt_tokens,
                         "llm_completion_tokens": llm_result.completion_tokens,
-                        "total_tokens": embedding_tokens + llm_result.total_tokens,
+                        **rerank_totals.as_debug(),
+                        "total_tokens": embedding_tokens
+                        + llm_result.total_tokens
+                        + rerank_totals.total_tokens,
                         "embedding_cost_usd": embedding_cost_usd,
                         "llm_cost_usd": float(llm_result.approximate_cost_usd),
                         "total_cost_usd": embedding_cost_usd
-                        + float(llm_result.approximate_cost_usd),
+                        + float(llm_result.approximate_cost_usd)
+                        + rerank_totals.cost_usd,
                     },
                     "latency_ms_total": int((perf_counter() - started_total) * 1000),
                 },
@@ -903,10 +919,15 @@ class DocumentIntelligenceToolService:
                     "embedding_prompt_tokens": embedding_tokens,
                     "llm_prompt_tokens": llm_result.prompt_tokens,
                     "llm_completion_tokens": llm_result.completion_tokens,
-                    "total_tokens": embedding_tokens + llm_result.total_tokens,
+                    **rerank_totals.as_debug(),
+                    "total_tokens": embedding_tokens
+                    + llm_result.total_tokens
+                    + rerank_totals.total_tokens,
                     "embedding_cost_usd": embedding_cost_usd,
                     "llm_cost_usd": float(llm_result.approximate_cost_usd),
-                    "total_cost_usd": embedding_cost_usd + float(llm_result.approximate_cost_usd),
+                    "total_cost_usd": embedding_cost_usd
+                    + float(llm_result.approximate_cost_usd)
+                    + rerank_totals.cost_usd,
                 },
                 "latency_ms_total": int((perf_counter() - started_total) * 1000),
             },

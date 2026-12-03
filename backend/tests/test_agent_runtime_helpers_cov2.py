@@ -324,6 +324,21 @@ async def test_record_runtime_usage_event_metadata_and_failure() -> None:
     await _record(_UsageRepo(fail=True), _context())  # failure is swallowed
 
 
+async def test_record_runtime_usage_event_counts_rerank_tokens() -> None:
+    """R12-01: the reranker's tokens are part of the agent run's usage event."""
+    repo = _UsageRepo()
+    usage = {
+        "embedding_prompt_tokens": 10,
+        "llm_prompt_tokens": 30,
+        "llm_completion_tokens": 5,
+        "rerank_prompt_tokens": 100,
+        "rerank_completion_tokens": 20,
+    }
+    await _record(repo, _context(latest_output={"debug": {"usage": usage}}))
+    assert repo.events[0]["input_tokens"] == 140
+    assert repo.events[0]["output_tokens"] == 25
+
+
 # ---- runtime_resume -------------------------------------------------------------------------
 
 

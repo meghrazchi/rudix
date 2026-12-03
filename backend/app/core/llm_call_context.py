@@ -44,6 +44,8 @@ class LLMUsageLedger:
     calls: int = 0
     cached_input_tokens: int = 0
     sources: set[str] = field(default_factory=set)
+    # R12-01: the source of the most recent call, for the per-stage token ledger.
+    last_source: str | None = None
 
     def record(self, credential_source: str, cached_input_tokens: int = 0) -> None:
         ledger: LLMUsageLedger | None = self
@@ -51,6 +53,7 @@ class LLMUsageLedger:
             ledger.calls += 1
             ledger.cached_input_tokens += max(0, cached_input_tokens)
             ledger.sources.add(credential_source)
+            ledger.last_source = credential_source
             ledger = ledger.parent
 
     @property
