@@ -35,6 +35,7 @@ from app.core.logging import log_query_event
 from app.core.metrics import record_chat_tokens
 from app.core.metrics_billing import record_chat_stage_costs
 from app.domains.chat.schemas.trust_metadata import StageSkipRecord
+from app.domains.chat.services.tool_orchestrator import ChatExecutionFacts, record_executions
 from app.domains.chat.services.trust_metadata_builder import _build_trust_metadata
 from app.domains.chat.services.trust_records import _build_retrieval_diagnostics_payload
 from app.models.enums import ChatRole
@@ -203,7 +204,16 @@ class PersistStage:
             critic_result=ver.critic_result,
             refiner_result=ver.refiner_result,
             route_result=cfg.route_result,
-            orchestration_result=cfg.orchestration_result,
+            orchestration_result=record_executions(
+                cfg.orchestration_result,
+                ChatExecutionFacts(
+                    retrieval_ran=bool(ret.retrieval_queries),
+                    collection_scoped=req.payload.scope_mode == "collection",
+                    graph_attempted=ret.graph_context_result.graph_context_enabled,
+                    graph_failed=ret.graph_context_result.graph_context_unavailable,
+                    citation_count=len(gen.citations),
+                ),
+            ),
             context_injection=ctx.context_injection,
             stage_degradations=ctx.stage_degradations,
             stage_skips=[

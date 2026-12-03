@@ -9,17 +9,31 @@ ChatToolOrchestrator selects and authorizes tool capabilities based on:
 The orchestrator is pure (no async, no DB) — callers resolve disabled_tool_names
 from AgentToolPolicyRepository before calling orchestrate(). Authorization decisions
 are recorded per-tool and returned as ToolOrchestrationResult for trust metadata.
+
+R13-05: the organization's tool overrides (F173, ``PUT /admin/agent-policy/tools/{name}``
+accepts the capability names below) apply as in the agent executor: ``enabled = false``
+denies (``org_policy_disabled``), ``required_roles`` replaces the capability's roles, and
+``approval_required = true`` denies with ``approval_required`` (a chat answer cannot pause
+for an approval). Records no longer claim execution: ``orchestrate`` marks authorized tools
+as not yet executed, and ``record_executions`` sets ``executed`` and ``succeeded`` from what
+the chat pipeline actually ran (``ChatExecutionFacts``) before the trust metadata is built.
+Capabilities the pipeline never runs stay ``executed = false``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from time import perf_counter
+from typing import TYPE_CHECKING
 
 from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import get_logger
 from app.models.enums import OrganizationRole
 from app.models.permissions import ROLE_PERMISSIONS
+
+if TYPE_CHECKING:
+    from app.domains.agents.schemas.agent_policy import OrgToolPolicyOverride
 
 _logger = get_logger("services.chat.tool_orchestrator")
 
@@ -245,6 +259,7 @@ class ChatToolOrchestrator:
         feature_availability: dict[str, bool],
         disabled_tool_names: frozenset[str],
         source_scope_mode: str | None = None,
+        overrides: Mapping[str, OrgToolPolicyOverride] | None = None,
     ) -> ToolOrchestrationResult:
         """Return per-tool authorization decisions for the given query context.
 
@@ -261,8 +276,9 @@ class ChatToolOrchestrator:
                 continue
 
             cap_started = perf_counter()
-            denial_reason = _check_authorization(
-                cap=cap,
+            override = (overrides or {}).get(cap.name)
+            denial_reason = _override_denial(override) or _check_authorization(
+                cap=_with_override(cap, override),
                 principal_roles=principal_roles,
                 effective_permissions=effective_permissions,
                 feature_availability=feature_availability,
@@ -277,8 +293,9 @@ class ChatToolOrchestrator:
                     tool_name=cap.name,
                     tool_purpose=cap.purpose,
                     authorized=authorized,
-                    executed=authorized,
-                    succeeded=authorized,
+                    # R13-05: set from what actually ran (``record_executions``).
+                    executed=False,
+                    succeeded=False,
                     fallback_used=not authorized,
                     latency_ms=latency_ms,
                     denial_reason=denial_reason,
@@ -310,8 +327,69 @@ class ChatToolOrchestrator:
 
 
 # ---------------------------------------------------------------------------
+# Execution records (R13-05)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ChatExecutionFacts:
+    """What the chat pipeline ran for one answer; names and counts only."""
+
+    retrieval_ran: bool = False
+    collection_scoped: bool = False
+    graph_attempted: bool = False
+    graph_failed: bool = False
+    citation_count: int = 0
+
+
+def _execution(tool_name: str, facts: ChatExecutionFacts) -> tuple[bool, bool]:
+    """(executed, succeeded) of one capability; ``False`` for those chat never runs."""
+    if tool_name == "document_search":
+        return facts.retrieval_ran, facts.retrieval_ran
+    if tool_name == "collection_search":
+        ran = facts.retrieval_ran and facts.collection_scoped
+        return ran, ran
+    if tool_name == "graph_search":
+        return facts.graph_attempted, facts.graph_attempted and not facts.graph_failed
+    if tool_name == "citation_preview":
+        ran = facts.citation_count > 0
+        return ran, ran
+    return False, False
+
+
+def record_executions(
+    result: ToolOrchestrationResult | None, facts: ChatExecutionFacts
+) -> ToolOrchestrationResult | None:
+    """``result`` with ``executed`` and ``succeeded`` set from what actually ran."""
+    if result is None:
+        return None
+    for record in result.tool_calls:
+        if record.authorized:
+            record.executed, record.succeeded = _execution(record.tool_name, facts)
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _override_denial(override: OrgToolPolicyOverride | None) -> str | None:
+    if override is None:
+        return None
+    if not override.enabled:
+        return "org_policy_disabled"
+    if override.approval_required:
+        return "approval_required"
+    return None
+
+
+def _with_override(
+    cap: ChatToolCapability, override: OrgToolPolicyOverride | None
+) -> ChatToolCapability:
+    if override is None or not override.required_roles:
+        return cap
+    return replace(cap, required_roles=frozenset(override.required_roles))
 
 
 def _resolve_effective_permissions(principal: AuthenticatedPrincipal) -> frozenset[str]:

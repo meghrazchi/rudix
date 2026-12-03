@@ -306,9 +306,9 @@
           "authorized_count": 4,
           "denied_count": 0,
           "enabled": true,
-          "executed_count": 4,
+          "executed_count": 2,
           "fallback_count": 0,
-          "succeeded_count": 4,
+          "succeeded_count": 2,
           "tool_calls": [
             {
               "authorized": true,
@@ -324,9 +324,9 @@
               "authorized": true,
               "denial_reason": null,
               "error_code": null,
-              "executed": true,
+              "executed": false,
               "fallback_used": false,
-              "succeeded": true,
+              "succeeded": false,
               "tool_name": "collection_search",
               "tool_purpose": "Search within scoped knowledge base collections."
             },
@@ -344,9 +344,9 @@
               "authorized": true,
               "denial_reason": null,
               "error_code": null,
-              "executed": true,
+              "executed": false,
               "fallback_used": false,
-              "succeeded": true,
+              "succeeded": false,
               "tool_name": "feedback_creation",
               "tool_purpose": "Record answer quality feedback for the active chat session."
             }

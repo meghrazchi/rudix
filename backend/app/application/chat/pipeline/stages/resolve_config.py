@@ -213,9 +213,13 @@ class ResolveConfigStage:
                 "feature_enable_connectors": settings.feature_enable_connectors,
                 "feature_enable_graph_rag": graph_allowed,
             }
-            cfg.tool_policy_disabled = await deps.chat_tool_policy_repo.disabled_tool_names_cached(
+            # R13-05: every override field applies (F173), not only ``enabled``.
+            overrides = await deps.chat_tool_policy_repo.overrides_cached(
                 db_session,
                 organization_id=req.organization_id,
+            )
+            cfg.tool_policy_disabled = frozenset(
+                name for name, override in overrides.items() if not override.enabled
             )
             cfg.orchestration_result = deps.chat_tool_orchestrator.orchestrate(
                 planner_strategy=planner_strategy,
@@ -223,6 +227,7 @@ class ResolveConfigStage:
                 feature_availability=feature_availability,
                 disabled_tool_names=cfg.tool_policy_disabled,
                 source_scope_mode=payload.scope_mode,
+                overrides=overrides,
             )
 
     @staticmethod

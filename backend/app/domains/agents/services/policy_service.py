@@ -23,8 +23,11 @@ from app.domains.agents.schemas.agent_policy import (
 )
 from app.domains.agents.schemas.agent_tools import ToolSpec
 from app.domains.agents.services.tool_registry import build_default_tool_specs
+from app.domains.chat.services.tool_orchestrator import CHAT_TOOL_CAPABILITIES
 from app.models.agent import AgentRun
 from app.models.agent_policy import AgentToolPolicyOverride
+
+CHAT_CAPABILITY_NAMES: frozenset[str] = frozenset(cap.name for cap in CHAT_TOOL_CAPABILITIES)
 
 
 class AgentPolicyService:
@@ -135,7 +138,8 @@ class AgentPolicyService:
         updated_by_user_id: UUID,
         request: ToolPolicyUpsertRequest,
     ) -> ToolPolicyUpsertResponse:
-        if tool_name not in self._spec_by_name:
+        # R13-05: chat capabilities (F342) take overrides too; the chat pipeline applies them.
+        if tool_name not in self._spec_by_name and tool_name not in CHAT_CAPABILITY_NAMES:
             raise ValueError(f"Unknown tool: {tool_name!r}")
 
         override = await self._tool_policy_repo.upsert(
