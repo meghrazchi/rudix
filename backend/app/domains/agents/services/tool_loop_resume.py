@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
+from app.core.config import settings
 from app.domains.agents.schemas import (
     AgentRuntimeEngine,
     AgentRuntimeMode,
@@ -45,6 +46,7 @@ from app.domains.agents.services.tool_loop import (
 from app.domains.agents.services.tool_loop_budget import loop_step_budget
 from app.domains.agents.services.tool_loop_evidence import RunEvidence
 from app.domains.agents.services.tool_loop_setup import EngineSetup
+from app.domains.agents.services.tool_result_guard import scan_tool_output
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
 
@@ -131,12 +133,16 @@ def restore_tool_loop_state(
 
 
 def restore_evidence(steps: list[AgentStep]) -> RunEvidence:
-    """The chunks the completed steps retrieved, in step order (R13-04)."""
+    """The chunks the completed steps retrieved, in step order (R13-04). Stored outputs are
+    the tools' own results, so the context-injection scan runs again (R13-05)."""
     evidence = RunEvidence()
     for step in sorted(steps, key=lambda item: item.sequence):
         if step.status == AgentStepStatus.completed.value:
             tool_name = (step.inputs_json or {}).get("tool_name")
-            evidence.record(str(tool_name), dict(step.outputs_json or {}))
+            output = dict(step.outputs_json or {})
+            if settings.agent_document_instruction_guard_enabled:
+                output = scan_tool_output(output).output
+            evidence.record(str(tool_name), output)
     return evidence
 
 

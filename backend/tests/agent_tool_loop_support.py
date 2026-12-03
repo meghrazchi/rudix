@@ -63,6 +63,13 @@ class ScriptedProvider:
         return item
 
 
+def tool_payload(message: Any) -> Any:
+    """The JSON a ``tool`` message carries, without the untrusted boundary lines (R13-05)."""
+    lines = message.text.split("\n")
+    assert lines[0].startswith("<<<CONTEXT ") and lines[-1].startswith("<<<END CONTEXT ")
+    return json.loads("\n".join(lines[1:-1]))
+
+
 def tool_calls(*calls: tuple[str, dict[str, Any] | str]) -> ChatCompletionResponse:
     return ChatCompletionResponse(
         content="",

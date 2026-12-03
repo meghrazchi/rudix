@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -20,6 +19,7 @@ from agent_tool_loop_support import (
     run_steps,
     tool_calls,
     tool_loop_mode,  # noqa: F401  (fixture)
+    tool_payload,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -187,7 +187,7 @@ async def test_tool_validation_error_from_the_handler_is_returned_to_the_model(
     assert result.status == AgentRunStatus.completed.value
     assert result.outcome is not None
     assert result.outcome.not_found is True
-    error = json.loads(provider.requests[1].messages[-1].text)["error"]
+    error = tool_payload(provider.requests[1].messages[-1])["error"]
     assert error["code"] == "validation_failed"
     steps = await run_steps(db_session, result.run_id, org)
     assert steps[1].status == AgentStepStatus.failed.value
@@ -314,9 +314,9 @@ async def test_older_tool_results_are_compacted_before_later_model_calls(
     assert result.status == AgentRunStatus.completed.value
     tool_messages = [m for m in provider.requests[-1].messages if m.role == "tool"]
     assert len(tool_messages) == 3
-    older = [json.loads(str(m.content)) for m in tool_messages[:-1]]
+    older = [tool_payload(m) for m in tool_messages[:-1]]
     assert all(entry["compacted"] is True and entry["items_count"] == 1 for entry in older)
     assert all(len(entry["ids"]) == 1 for entry in older)
-    newest = json.loads(str(tool_messages[-1].content))
+    newest = tool_payload(tool_messages[-1])
     assert "compacted" not in newest
     assert newest["items"][0]["status"] == "indexed"

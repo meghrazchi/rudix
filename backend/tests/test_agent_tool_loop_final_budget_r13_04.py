@@ -58,7 +58,7 @@ async def test_a_final_generation_over_the_token_cap_verifies_the_last_answer(
     await _seed_second_chunk(db_session, org, user)
     llm = _Llm(_llm_result("unused", CHUNK, CHUNK_2))
     # Enough for the three loop calls, not for a generation over two chunks.
-    budget = AgentBudgetConfig(max_total_tokens=2000)
+    budget = AgentBudgetConfig(max_total_tokens=2400)
     provider = ScriptedProvider(list(ANSWER_AND_READ))
     result = await _runtime(provider, _registry(read_ids=[CHUNK_2]), llm).execute(
         session=db_session,
@@ -73,7 +73,7 @@ async def test_a_final_generation_over_the_token_cap_verifies_the_last_answer(
     assert result.outcome.budget_reached == "tokens"
     assert result.outcome.answer == "Two days a week."
     assert llm.prompts == []
-    assert result.total_tokens <= 2000
+    assert result.total_tokens <= 2400
 
 
 @pytest.mark.asyncio

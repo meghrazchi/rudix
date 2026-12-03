@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -22,6 +21,7 @@ from agent_tool_loop_support import (
     run_steps,
     tool_calls,
     tool_loop_mode,  # noqa: F401  (fixture)
+    tool_payload,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -177,7 +177,7 @@ async def test_parallel_calls_run_in_one_step_and_extra_calls_get_an_error(
     assert result.tool_calls_executed == 2
     tool_messages = [m for m in provider.requests[1].messages if m.role == "tool"]
     assert len(tool_messages) == 3
-    assert json.loads(tool_messages[2].text)["error"]["code"] == "budget_exceeded"
+    assert tool_payload(tool_messages[2])["error"]["code"] == "budget_exceeded"
 
 
 @pytest.mark.asyncio
@@ -199,7 +199,7 @@ async def test_invalid_arguments_get_one_typed_error_then_the_run_fails(
     assert result.error is not None
     assert result.error.code == "validation_failed"
     assert result.error.message == "Tool arguments must be a JSON object."
-    first_error = json.loads(provider.requests[1].messages[-1].text)["error"]
+    first_error = tool_payload(provider.requests[1].messages[-1])["error"]
     assert first_error == {
         "code": "validation_failed",
         "message": "Invalid tool arguments: arguments.top_k must be an integer.",

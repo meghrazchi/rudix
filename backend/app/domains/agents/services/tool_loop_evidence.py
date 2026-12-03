@@ -9,6 +9,10 @@ The final answer of a run is generated only from chunks the run's own tools retu
 Only chunk IDs and scores are kept, never text: the final answer reloads the text by ID
 under the run's organization and the principal's ``cite`` permission. A resumed run
 rebuilds the evidence from its completed steps' outputs, whose IDs survive redaction.
+
+R13-05: evidence is recorded from the result the model saw (``tool_result_guard``): a
+citation or passage whose text was withheld as a possible prompt injection is not
+evidence, and a grounded answer whose own text was withheld is never kept as a draft.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from typing import Any
 from uuid import UUID
 
 from app.domains.agents.schemas import AgentRuntimeMode
+from app.domains.agents.services.tool_result_guard import is_withheld
 
 # Tools whose output is a grounded answer, the mode it answers, and the answer key.
 GROUNDED_TOOLS: dict[str, tuple[AgentRuntimeMode, str]] = {
@@ -77,6 +82,8 @@ class RunEvidence:
         elif tool_name == READ_CHUNKS_TOOL:
             items = output.get("items")
             for item in items if isinstance(items, list) else []:
+                if is_withheld(item):
+                    continue
                 chunk_id = _chunk_id(item.get("chunk_id")) if isinstance(item, dict) else None
                 if chunk_id is not None:
                     self._add(EvidenceChunk(chunk_id=chunk_id))
@@ -86,7 +93,7 @@ class RunEvidence:
         citations = output.get("citations")
         cited: list[str] = []
         for citation in citations if isinstance(citations, list) else []:
-            if not isinstance(citation, dict):
+            if not isinstance(citation, dict) or is_withheld(citation):
                 continue
             chunk_id = _chunk_id(citation.get("chunk_id"))
             if chunk_id is None:
@@ -102,7 +109,8 @@ class RunEvidence:
         debug = output.get("debug")
         fallback = isinstance(debug, dict) and debug.get("citation_fallback_used") is True
         # An answer whose model citations were all invalid is never kept as a draft.
-        if cited and output.get("not_found") is not True and not fallback:
+        usable = output.get("not_found") is not True and not fallback and not is_withheld(output)
+        if cited and usable:
             self.answered.append(GroundedDraft(tool_name, output, cited))
 
     def _add(self, chunk: EvidenceChunk) -> None:

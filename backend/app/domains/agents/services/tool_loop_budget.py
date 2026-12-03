@@ -34,6 +34,8 @@ BUDGET_MESSAGES: dict[str, str] = {
     "runtime": "Runtime budget exceeded",
     "tokens": "Token budget exceeded",
     "cost": "Cost budget exceeded",
+    # R13-05: identical tool calls repeated too often (``tool_loop_guards``).
+    "repeated_calls": "Repeated tool call limit reached",
 }
 
 

@@ -14,7 +14,10 @@ call or a limit is reached:
 3. every tool call the model asked for (at most ``AGENT_MAX_PARALLEL_TOOL_CALLS``) is
    validated (``tool_loop_calls``) and run through ``AgentToolExecutor``, which keeps
    authorization, budgets, redaction, audit, and safe errors;
-4. the results go back to the model as ``tool`` messages.
+4. the results go back to the model as ``tool`` messages, after the R13-05 guards
+   (``tool_loop_guards``): flagged text is withheld by the context-injection scan, every
+   tool message is wrapped in the conversation's untrusted boundary, and an identical
+   repeated call is answered from the run's own results (too many end the run).
 
 An invalid call (unknown tool, tool outside the run's set, arguments that break the input
 schema) is answered with a typed ``ToolError`` up to ``AGENT_TOOL_MAX_RETRY_ATTEMPTS``
@@ -81,12 +84,19 @@ from app.domains.agents.services.tool_loop_calls import (
 from app.domains.agents.services.tool_loop_compaction import compact_history
 from app.domains.agents.services.tool_loop_evidence import GROUNDED_TOOLS, RunEvidence, answer_key
 from app.domains.agents.services.tool_loop_finish import complete_run
+from app.domains.agents.services.tool_loop_guards import (
+    REPEATED_CALLS,
+    RepeatedCalls,
+    admit_tool_output,
+    call_key,
+)
 from app.domains.agents.services.tool_loop_setup import (
     SYSTEM_RULES,
     EngineSetup,
     prefix_cache_key,
     provider_tools,
 )
+from app.domains.agents.services.tool_result_guard import declare_tool_boundary, wire_messages
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.ai.providers.protocols import (
@@ -99,6 +109,7 @@ from app.domains.ai.providers.protocols import (
     ProviderToolSpec,
 )
 from app.domains.chat.services.aux_llm import estimate_llm_cost
+from app.domains.chat.services.untrusted_context import new_context_boundary
 from app.models.enums import AgentRunStatus, AgentStepStatus
 
 if TYPE_CHECKING:
@@ -132,6 +143,8 @@ class ToolLoopContext:
     grounded_output: dict[str, Any] | None = None
     # R13-04: the chunks the run's tools retrieved; the final answer is built from them.
     evidence: RunEvidence = field(default_factory=RunEvidence)
+    # R13-05: results of the run's calls, for identical calls (``tool_loop_guards``).
+    repeated: RepeatedCalls = field(default_factory=RepeatedCalls)
 
     def record_grounded(self, tool_name: str, output: dict[str, Any]) -> None:
         self.evidence.record(tool_name, output)
@@ -172,14 +185,17 @@ class AgentToolLoop:
         )
         tools = provider_tools(self._rt._registry, ctx.setup.tool_names)
         schemas = {tool.name: tool.parameters for tool in tools}
-        messages: list[ChatMessage] = [initial_user_message(ctx)]
+        # R13-05: tool results reach the model inside this conversation's random boundary.
+        boundary = new_context_boundary()
+        messages: list[ChatMessage] = [declare_tool_boundary(initial_user_message(ctx), boundary)]
         while True:
             compact_history(messages, keep_recent=settings.agent_history_keep_recent_results)
-            stopped = await self._before_model_call(ctx, messages, tools)
+            wired = wire_messages(messages, boundary)
+            stopped = await self._before_model_call(ctx, wired, tools)
             if stopped is not None:
                 return stopped
             try:
-                response = await self._call_model(ctx, provider, messages, tools)
+                response = await self._call_model(ctx, provider, wired, tools)
             except _RuntimeBudgetTimeout:
                 return await self._budget_reached(ctx, "runtime")
             except Exception as exc:
@@ -368,9 +384,30 @@ class AgentToolLoop:
         if not checked.is_valid:
             assert checked.error is not None
             return await self._invalid_call(ctx, checked.error)
+        cached = ctx.repeated.lookup(call_key(call.name, checked.arguments or {}))
+        if cached is not None:
+            return await self._repeated_call(ctx, call.name, cached)
         if ctx.loop.context.tool_calls_executed >= ctx.budget.max_tool_calls:
             return await self._budget_reached(ctx, "tool_calls")
         return await self._execute(ctx, checked)
+
+    async def _repeated_call(
+        self, ctx: ToolLoopContext, tool_name: str, cached: str
+    ) -> str | AgentRuntimeResult:
+        """An identical call: the earlier result again, counted; too many end the run."""
+        loop = ctx.loop
+        must_stop = ctx.repeated.record_repeat()
+        log_agent_event(
+            event="agent.tool_loop.repeated_call",
+            organization_id=str(loop.organization_id),
+            user_id=str(loop.user_id),
+            run_id=str(loop.run_id),
+            tool_name=tool_name,
+            repeated_calls=ctx.repeated.count,
+        )
+        if must_stop:
+            return await self._budget_reached(ctx, REPEATED_CALLS)
+        return cached
 
     async def _invalid_call(
         self, ctx: ToolLoopContext, error: ToolError
@@ -452,9 +489,13 @@ class AgentToolLoop:
         await loop.save()
         if result is not None:
             return result
-        output = tool_result.output or {}
+        output = await admit_tool_output(
+            rt, loop, tool_name=name, sequence=sequence, output=tool_result.output or {}
+        )
         ctx.record_grounded(name, output)
-        return json.dumps(output, ensure_ascii=False, default=str)
+        content = json.dumps(output, ensure_ascii=False, default=str)
+        ctx.repeated.remember(call_key(name, arguments), content)
+        return content
 
     async def _complete(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
         return await complete_run(self._rt, ctx)

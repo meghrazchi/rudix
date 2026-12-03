@@ -33,7 +33,7 @@ from app.domains.agents.services.tool_selector import (
 from app.mcp.server import _build_mcp_registry
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "agent_tool_loop_prefix.json"
-PREFIX_CACHE_KEY = "agent-5aae352d4019923fc24af86fd35252c8"
+PREFIX_CACHE_KEY = "agent-e7794c806fa3c2a7e1139b59b7ec4f19"
 MODEL_DESCRIPTION_MAX_CHARS = 90
 NEW_TOOLS = ("get_document_outline", "list_documents", "read_chunks")
 

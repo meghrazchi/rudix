@@ -21,6 +21,7 @@ from agent_tool_loop_support import (
     run_steps,
     tool_calls,
     tool_loop_mode,  # noqa: F401  (fixture)
+    tool_payload,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -137,7 +138,7 @@ async def test_an_org_disabled_tool_is_not_offered_and_cannot_be_called(
     assert result.status == AgentRunStatus.completed.value
     assert "read_chunks" not in [tool.name for tool in provider.requests[0].tools]
     tool_message = next(m for m in provider.requests[1].messages if m.role == "tool")
-    assert json.loads(tool_message.text)["error"]["code"] == "tool_unavailable"
+    assert tool_payload(tool_message)["error"]["code"] == "tool_unavailable"
     planning = (await run_steps(db_session, result.run_id, org))[0].outputs_json
     assert planning["excluded_tools"]["read_chunks"] == "org_disabled"
 
