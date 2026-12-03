@@ -4,6 +4,7 @@ carries the ``agent_*`` metrics the quality gates read."""
 
 from __future__ import annotations
 
+import dataclasses
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,13 +26,18 @@ from test_chat_transport_parity import _SessionLocalOverride
 
 from app.application.agents.evaluation_transport import evaluation_runtime
 from app.core.config import settings
+from app.domains.agents.repositories.agent_policy import AgentToolPolicyRepository
 from app.domains.agents.services import ToolRegistry
 from app.domains.agents.services import tool_loop as tool_loop_module
 from app.domains.agents.services import tool_loop_budget as tool_loop_budget_module
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.agent_task import AgentTaskSpec
-from app.models.agent import AgentRun
-from app.models.enums import OrganizationRole
+from app.models.agent import AgentApproval, AgentRun
+from app.models.enums import (
+    AgentApprovalStatus,
+    AgentRunStatus,
+    OrganizationRole,
+)
 from app.models.evaluation import EvaluationResult
 from app.workers import evaluation_tasks
 from app.workers.base_task import PermanentTaskError
@@ -331,3 +337,72 @@ async def test_rag_set_keeps_the_question_pipeline(db_session: AsyncSession) -> 
     assert ctx.dataset_type == "rag"
     assert _effective_overrides(ctx) == {}
     assert len(_rag_targets(ctx)) == 1
+
+
+async def test_agent_task_run_refuses_a_threaded_evaluation_pool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.workers.evaluation.run import _effective_overrides
+
+    ctx = dataclasses.replace(_ctx(), dataset_type="agent_task")
+    monkeypatch.setattr(settings, "worker_pool_eval_pool", "threads")
+    monkeypatch.setattr(settings, "worker_pool_eval_concurrency", 2)
+    with pytest.raises(PermanentTaskError, match="one task per process"):
+        _effective_overrides(ctx)
+
+    monkeypatch.setattr(settings, "worker_pool_eval_concurrency", 1)
+    assert _effective_overrides(ctx) == {"agent_runtime_mode": "tool_loop"}
+
+
+async def test_agent_task_run_paused_for_approval_is_cancelled_with_its_approvals(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user, organization, _ = await _seed_principal(db_session, role=OrganizationRole.admin)
+    await seed_cited_chunk(db_session, organization_id=organization.id, user_id=user.id)
+    monkeypatch.setattr(evaluation_tasks, "SessionLocal", _SessionLocalOverride(db_session))
+    # A worker deployment offers approval-gated tools; the organization gates a read-only one.
+    monkeypatch.setattr(settings, "agent_run_execution", "worker")
+    await AgentToolPolicyRepository().upsert(
+        db_session,
+        organization_id=organization.id,
+        tool_name="answer_from_context",
+        updated_by_user_id=None,
+        enabled=True,
+        approval_required=True,
+        required_roles=None,
+        max_calls_per_run=None,
+        max_input_bytes=None,
+        max_output_bytes=None,
+        timeout_ms=None,
+        max_retry_attempts=None,
+    )
+    provider = ScriptedProvider(
+        [tool_calls(("answer_from_context", {"question": "What?", "document_ids": [DOC_A]}))]
+    )
+    _use_provider(monkeypatch, provider)
+    run_id = await _seed_run(
+        db_session,
+        organization_id=organization.id,
+        tasks=[("What does the policy allow?", {"expected_tools": ["answer_from_context"]})],
+    )
+
+    summary = await evaluation_tasks._run_evaluation_async(
+        run_id, organization_id=str(organization.id), user_id=str(user.id)
+    )
+
+    assert summary["metrics_summary"]["agent_task_success_count"] == 0
+    result = (
+        await db_session.scalars(
+            select(EvaluationResult).where(EvaluationResult.evaluation_run_id == UUID(run_id))
+        )
+    ).one()
+    assert result.details["agent_score"]["success"] is False
+    run = (await db_session.scalars(select(AgentRun))).one()
+    await db_session.refresh(run)
+    assert run.status == AgentRunStatus.cancelled.value
+    assert run.cancelled_at is not None
+    approvals = list((await db_session.scalars(select(AgentApproval))).all())
+    assert approvals
+    for approval in approvals:
+        await db_session.refresh(approval)
+    assert {approval.status for approval in approvals} == {AgentApprovalStatus.cancelled.value}
