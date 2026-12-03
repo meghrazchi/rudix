@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { EmbeddingSettingsSection } from "@/components/admin/model-keys/EmbeddingSettingsSection";
 import { ModelKeyDialog } from "@/components/admin/model-keys/ModelKeyDialog";
 import {
   ProviderKeyCard,
@@ -232,6 +233,7 @@ export function AdminModelKeysPage() {
             </p>
           ) : null}
         </article>
+        <EmbeddingSettingsSection canManage={canManage} />
       </>
     );
   }

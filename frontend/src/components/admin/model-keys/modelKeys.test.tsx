@@ -98,14 +98,36 @@ describe("ModelKeySourceHint", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the platform key when there is no active own key", async () => {
+  it("blocks with a replace message when the own key is invalid", async () => {
     api.listModelCredentials.mockResolvedValue({
       items: [item("openai", "invalid")],
       own_keys_only: false,
       platform_key_fallback_enabled: true,
     });
     wrap(<ModelKeySourceHint provider="openai" className="x" />);
-    expect(await screen.findByText("Key: platform key")).toHaveClass("x");
+    expect(await screen.findByText(/invalid, calls are blocked/)).toHaveClass(
+      "x",
+    );
+  });
+
+  it("shows the platform key when no own key and fallback is on", async () => {
+    api.listModelCredentials.mockResolvedValue({
+      items: [],
+      own_keys_only: false,
+      platform_key_fallback_enabled: true,
+    });
+    wrap(<ModelKeySourceHint provider="openai" />);
+    expect(await screen.findByText("Key: platform key")).toBeInTheDocument();
+  });
+
+  it("warns when the platform fallback is disabled", async () => {
+    api.listModelCredentials.mockResolvedValue({
+      items: [],
+      own_keys_only: false,
+      platform_key_fallback_enabled: false,
+    });
+    wrap(<ModelKeySourceHint provider="openai" />);
+    expect(await screen.findByText(/calls will fail/)).toBeInTheDocument();
   });
 
   it("warns when only own keys are allowed and none is set", async () => {

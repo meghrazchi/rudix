@@ -19,6 +19,10 @@ const api = vi.hoisted(() => ({
   updateModelCredentialPolicy: vi.fn(),
   reauthenticate: vi.fn(),
 }));
+vi.mock("@/lib/api/org-embedding", () => ({
+  getOrgEmbedding: vi.fn(() => new Promise(() => {})),
+  changeOrgEmbedding: vi.fn(),
+}));
 const auth = vi.hoisted(() => ({
   state: { status: "authenticated", session: null } as SessionState,
 }));

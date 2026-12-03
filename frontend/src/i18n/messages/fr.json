@@ -9539,7 +9539,39 @@
     "keySource": {
       "organization": "Clé : clé de votre organisation ••••{last4}",
       "platform": "Clé : clé de la plateforme",
-      "missing": "Clé : aucune (clés propres uniquement), les appels échoueront"
+      "missing": "Clé : aucune (clés propres uniquement), les appels échoueront",
+      "invalid": "Clé : invalide, les appels sont bloqués. Remplacez la clé"
+    },
+    "embedding": {
+      "title": "Fournisseur et modèle d'embedding",
+      "description": "Les documents sont vectorisés pour la recherche avec ce fournisseur et ce modèle. Le changement construit un nouvel index en arrière-plan pendant que l'actuel continue de répondre.",
+      "current": "Actuel : {provider} / {model}",
+      "building": "Construction d'un nouvel index avec {provider} / {model} : {done} documents sur {total}.",
+      "noticeAddKey": "Anthropic ne propose pas d'embeddings. Ajoutez une clé OpenAI ou Gemini pour vectoriser vos documents avec votre propre compte.",
+      "noticePlatformKey": "Votre clé Anthropic sert aux réponses. Les documents sont vectorisés avec la clé d'embedding de la plateforme, sauf si vous ajoutez une clé OpenAI ou Gemini.",
+      "selectLabel": "Modèle d'embedding",
+      "selectPlaceholder": "Choisir un modèle",
+      "switch": "Changer",
+      "confirm": "Tous les documents seront re-vectorisés en arrière-plan. Les réponses utilisent l'index actuel jusqu'à ce que le nouveau soit prêt.",
+      "confirmAction": "Confirmer le changement",
+      "cancel": "Annuler",
+      "loadError": "Impossible de charger les paramètres d'embedding."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Utilisation par fournisseur et clé",
+    "description": "Quels fournisseurs ont traité les requêtes et si la clé de l'organisation ou celle de la plateforme a été utilisée. Mixte signifie que les deux ont servi pour une même requête.",
+    "byProvider": "Par fournisseur",
+    "bySource": "Par source de clé",
+    "name": "Nom",
+    "events": "Événements",
+    "tokens": "Jetons",
+    "cost": "Coût estimé",
+    "source": {
+      "organization": "Clé de l'organisation",
+      "platform": "Clé de la plateforme",
+      "mixed": "Mixte",
+      "unknown": "Inconnu"
     }
   }
 }

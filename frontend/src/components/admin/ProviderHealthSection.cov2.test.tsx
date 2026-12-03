@@ -38,6 +38,7 @@ function makeCard(
     p95_latency_ms: 2100,
     slo_suggestions: [],
     telemetry_missing: false,
+    credential_source_breakdown: {},
     ...overrides,
   };
 }
@@ -52,6 +53,7 @@ function makeSnapshot(
     generated_at: "2026-06-13T12:00:00Z",
     providers,
     telemetry_missing: providers.length === 0,
+    credential_source_breakdown: { organization: 2, platform: 1 },
     ...overrides,
   };
 }

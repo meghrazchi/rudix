@@ -9539,7 +9539,39 @@
     "keySource": {
       "organization": "Clave: la clave de su organización ••••{last4}",
       "platform": "Clave: clave de la plataforma",
-      "missing": "Clave: ninguna (solo claves propias), las llamadas fallarán"
+      "missing": "Clave: ninguna (solo claves propias), las llamadas fallarán",
+      "invalid": "Clave: no válida, las llamadas están bloqueadas. Sustituya la clave"
+    },
+    "embedding": {
+      "title": "Proveedor y modelo de embeddings",
+      "description": "Los documentos se vectorizan para la búsqueda con este proveedor y modelo. El cambio crea un índice nuevo en segundo plano mientras el actual sigue respondiendo.",
+      "current": "Actual: {provider} / {model}",
+      "building": "Creando un índice nuevo con {provider} / {model}: {done} de {total} documentos.",
+      "noticeAddKey": "Anthropic no ofrece embeddings. Añada una clave de OpenAI o Gemini para vectorizar sus documentos con su propia cuenta.",
+      "noticePlatformKey": "Su clave de Anthropic se usa para las respuestas. Los documentos se vectorizan con la clave de embeddings de la plataforma, salvo que añada una clave de OpenAI o Gemini.",
+      "selectLabel": "Modelo de embeddings",
+      "selectPlaceholder": "Elija un modelo",
+      "switch": "Cambiar",
+      "confirm": "Todos los documentos se vectorizarán de nuevo en segundo plano. Las respuestas usan el índice actual hasta que el nuevo esté listo.",
+      "confirmAction": "Confirmar cambio",
+      "cancel": "Cancelar",
+      "loadError": "No se pudo cargar la configuración de embeddings."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Uso por proveedor y clave",
+    "description": "Qué proveedores atendieron las solicitudes y si se usó la clave de la organización o la de la plataforma. Mixto significa que se usaron ambas en una misma solicitud.",
+    "byProvider": "Por proveedor",
+    "bySource": "Por origen de la clave",
+    "name": "Nombre",
+    "events": "Eventos",
+    "tokens": "Tokens",
+    "cost": "Coste estimado",
+    "source": {
+      "organization": "Clave de la organización",
+      "platform": "Clave de la plataforma",
+      "mixed": "Mixto",
+      "unknown": "Desconocido"
     }
   }
 }

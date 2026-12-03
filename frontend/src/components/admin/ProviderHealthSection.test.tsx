@@ -38,6 +38,7 @@ function makeCard(
     p95_latency_ms: 2100,
     slo_suggestions: [],
     telemetry_missing: false,
+    credential_source_breakdown: {},
     ...overrides,
   };
 }
@@ -52,6 +53,7 @@ function makeSnapshot(
     generated_at: "2026-06-13T12:00:00Z",
     providers,
     telemetry_missing: providers.length === 0,
+    credential_source_breakdown: { organization: 2, platform: 1 },
     ...overrides,
   };
 }
@@ -93,6 +95,18 @@ describe("ProviderHealthSection", () => {
       expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it("shows the key source breakdown", async () => {
+    mockApi.getProviderObservabilitySnapshot.mockResolvedValue(
+      makeSnapshot([makeCard()]),
+    );
+    render(
+      <Wrapper>
+        <ProviderHealthSection timeRange={TIME_RANGE} />
+      </Wrapper>,
+    );
+    expect(await screen.findByText("Organization key: 2")).toBeVisible();
   });
 
   it("shows telemetry_missing notice when no providers", async () => {

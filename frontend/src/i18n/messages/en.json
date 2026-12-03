@@ -9412,7 +9412,39 @@
     "keySource": {
       "organization": "Key: your organization key ••••{last4}",
       "platform": "Key: platform key",
-      "missing": "Key: none (own keys only), calls will fail"
+      "missing": "Key: none (own keys only), calls will fail",
+      "invalid": "Key: invalid, calls are blocked. Replace the key"
+    },
+    "embedding": {
+      "title": "Embedding provider and model",
+      "description": "Documents are embedded for search with this provider and model. Switching builds a new index in the background while the current one keeps answering questions.",
+      "current": "Current: {provider} / {model}",
+      "building": "Building a new index with {provider} / {model}: {done} of {total} documents.",
+      "noticeAddKey": "Anthropic does not offer embeddings. Add an OpenAI or Gemini key to embed your documents with your own account.",
+      "noticePlatformKey": "Your Anthropic key is used for answers. Documents are embedded with the platform embedding key unless you add an OpenAI or Gemini key.",
+      "selectLabel": "Embedding model",
+      "selectPlaceholder": "Choose a model",
+      "switch": "Switch",
+      "confirm": "This re-embeds all documents in the background. Answers keep using the current index until the new one is ready.",
+      "confirmAction": "Confirm switch",
+      "cancel": "Cancel",
+      "loadError": "Could not load embedding settings."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Usage by provider and key",
+    "description": "Which providers handled requests and whether the organization key or the platform key was used. Mixed means both were used in one request.",
+    "byProvider": "By provider",
+    "bySource": "By key source",
+    "name": "Name",
+    "events": "Events",
+    "tokens": "Tokens",
+    "cost": "Estimated cost",
+    "source": {
+      "organization": "Organization key",
+      "platform": "Platform key",
+      "mixed": "Mixed",
+      "unknown": "Unknown"
     }
   }
 }

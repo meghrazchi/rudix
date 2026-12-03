@@ -9539,7 +9539,39 @@
     "keySource": {
       "organization": "Schlüssel: Schlüssel Ihrer Organisation ••••{last4}",
       "platform": "Schlüssel: Plattformschlüssel",
-      "missing": "Schlüssel: keiner (nur eigene Schlüssel), Aufrufe schlagen fehl"
+      "missing": "Schlüssel: keiner (nur eigene Schlüssel), Aufrufe schlagen fehl",
+      "invalid": "Schlüssel: ungültig, Aufrufe sind blockiert. Bitte den Schlüssel ersetzen"
+    },
+    "embedding": {
+      "title": "Embedding-Anbieter und -Modell",
+      "description": "Dokumente werden mit diesem Anbieter und Modell für die Suche eingebettet. Beim Wechsel wird im Hintergrund ein neuer Index aufgebaut, während der aktuelle weiter Fragen beantwortet.",
+      "current": "Aktuell: {provider} / {model}",
+      "building": "Neuer Index mit {provider} / {model} wird aufgebaut: {done} von {total} Dokumenten.",
+      "noticeAddKey": "Anthropic bietet keine Embeddings an. Fügen Sie einen OpenAI- oder Gemini-Schlüssel hinzu, um Dokumente mit Ihrem eigenen Konto einzubetten.",
+      "noticePlatformKey": "Ihr Anthropic-Schlüssel wird für Antworten verwendet. Dokumente werden mit dem Plattform-Embedding-Schlüssel eingebettet, sofern Sie keinen OpenAI- oder Gemini-Schlüssel hinzufügen.",
+      "selectLabel": "Embedding-Modell",
+      "selectPlaceholder": "Modell wählen",
+      "switch": "Wechseln",
+      "confirm": "Alle Dokumente werden im Hintergrund neu eingebettet. Antworten nutzen weiter den aktuellen Index, bis der neue bereit ist.",
+      "confirmAction": "Wechsel bestätigen",
+      "cancel": "Abbrechen",
+      "loadError": "Embedding-Einstellungen konnten nicht geladen werden."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Nutzung nach Anbieter und Schlüssel",
+    "description": "Welche Anbieter Anfragen bearbeitet haben und ob der Schlüssel der Organisation oder der Plattformschlüssel verwendet wurde. Gemischt bedeutet, dass bei einer Anfrage beide genutzt wurden.",
+    "byProvider": "Nach Anbieter",
+    "bySource": "Nach Schlüsselquelle",
+    "name": "Name",
+    "events": "Ereignisse",
+    "tokens": "Tokens",
+    "cost": "Geschätzte Kosten",
+    "source": {
+      "organization": "Organisationsschlüssel",
+      "platform": "Plattformschlüssel",
+      "mixed": "Gemischt",
+      "unknown": "Unbekannt"
     }
   }
 }

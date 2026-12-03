@@ -33,13 +33,17 @@ export function ModelKeySourceHint({
   });
 
   if (!known || !query.data) return null;
-  const own = query.data.items.find(
-    (item) => item.provider === provider && item.status === "active",
-  );
+  const row = query.data.items.find((item) => item.provider === provider);
   let text: string;
-  if (own) {
-    text = t("organization", { last4: own.last4 });
-  } else if (query.data.own_keys_only) {
+  if (row?.status === "active") {
+    text = t("organization", { last4: row.last4 });
+  } else if (row) {
+    // Mirrors the resolver: an invalid own key blocks the provider, no fallback.
+    text = t("invalid");
+  } else if (
+    query.data.own_keys_only ||
+    !query.data.platform_key_fallback_enabled
+  ) {
     text = t("missing");
   } else {
     text = t("platform");

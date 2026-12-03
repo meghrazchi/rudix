@@ -7632,6 +7632,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/vector-index/embedding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Org Embedding */
+        get: operations["get_org_embedding_api_v1_admin_vector_index_embedding_get"];
+        /** Put Org Embedding */
+        put: operations["put_org_embedding_api_v1_admin_vector_index_embedding_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/troubleshooting-bundle/export": {
         parameters: {
             query?: never;
@@ -8208,6 +8226,128 @@ export interface paths {
         put?: never;
         /** Disconnect Bot Installation */
         post: operations["disconnect_bot_installation_api_v1_admin_bots_installations__installation_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reauthenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reauthenticate */
+        post: operations["reauthenticate_api_v1_auth_reauthenticate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-credentials/observability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Observability Settings */
+        get: operations["get_observability_settings_api_v1_model_credentials_observability_get"];
+        /** Set Observability Settings */
+        put: operations["set_observability_settings_api_v1_model_credentials_observability_put"];
+        post?: never;
+        /** Remove Observability Settings */
+        delete: operations["remove_observability_settings_api_v1_model_credentials_observability_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Model Credentials */
+        get: operations["list_model_credentials_api_v1_model_credentials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-credentials/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Model Credential Events */
+        get: operations["list_model_credential_events_api_v1_model_credentials_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-credentials/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Model Credential Policy */
+        patch: operations["update_model_credential_policy_api_v1_model_credentials_policy_patch"];
+        trace?: never;
+    };
+    "/api/v1/model-credentials/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Model Credential */
+        put: operations["set_model_credential_api_v1_model_credentials__provider__put"];
+        post?: never;
+        /** Revoke Model Credential */
+        delete: operations["revoke_model_credential_api_v1_model_credentials__provider__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-credentials/{provider}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Model Credential */
+        post: operations["verify_model_credential_api_v1_model_credentials__provider__verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17754,6 +17894,150 @@ export interface components {
             migrations: components["schemas"]["MigrationRecord"][];
         };
         /**
+         * ModelCredentialErrorResponse
+         * @description Error body (under ``detail``) of the key API.
+         */
+        ModelCredentialErrorResponse: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Reason */
+            reason?: ("invalid_key" | "insufficient_quota" | "network" | "provider_error" | "credential_unavailable" | "base_url_not_allowed") | null;
+        };
+        /** ModelCredentialEventItem */
+        ModelCredentialEventItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "gemini";
+            /** Event Type */
+            event_type: string;
+            /** Version */
+            version: number;
+            /** Fingerprint Prefix */
+            fingerprint_prefix: string | null;
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ModelCredentialEventsResponse */
+        ModelCredentialEventsResponse: {
+            /** Items */
+            items: components["schemas"]["ModelCredentialEventItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+        };
+        /** ModelCredentialListResponse */
+        ModelCredentialListResponse: {
+            /** Items */
+            items: components["schemas"]["ModelCredentialSummary"][];
+            /** Own Keys Only */
+            own_keys_only: boolean;
+            /** Platform Key Fallback Enabled */
+            platform_key_fallback_enabled: boolean;
+        };
+        /** ModelCredentialPolicyRequest */
+        ModelCredentialPolicyRequest: {
+            /** Own Keys Only */
+            own_keys_only: boolean;
+        };
+        /** ModelCredentialPolicyResponse */
+        ModelCredentialPolicyResponse: {
+            /** Own Keys Only */
+            own_keys_only: boolean;
+            /** Platform Key Fallback Enabled */
+            platform_key_fallback_enabled: boolean;
+        };
+        /**
+         * ModelCredentialSetRequest
+         * @example {
+         *       "api_key": "<the provider API key>",
+         *       "label": "Production"
+         *     }
+         */
+        ModelCredentialSetRequest: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+            /** Label */
+            label: string;
+            /** Base Url */
+            base_url?: string | null;
+        };
+        /** ModelCredentialSetResponse */
+        ModelCredentialSetResponse: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "set" | "rotated" | "unchanged";
+            credential: components["schemas"]["ModelCredentialSummary"];
+        };
+        /** ModelCredentialSummary */
+        ModelCredentialSummary: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "gemini";
+            /** Label */
+            label: string;
+            /** Last4 */
+            last4: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "invalid";
+            /** Base Url */
+            base_url: string | null;
+            /** Last Verified At */
+            last_verified_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ModelCredentialVerifyResponse */
+        ModelCredentialVerifyResponse: {
+            /** Verified */
+            verified: boolean;
+            /** Reason */
+            reason?: ("invalid_key" | "insufficient_quota" | "network" | "provider_error" | "credential_unavailable" | "base_url_not_allowed") | null;
+            credential: components["schemas"]["ModelCredentialSummary"];
+        };
+        /**
          * ModelMetadataRecord
          * @description LLM and prompt template metadata.
          *
@@ -18025,6 +18309,18 @@ export interface components {
             /** Scopes */
             scopes: string[];
         };
+        /** ObservabilityEffectiveSettings */
+        ObservabilityEffectiveSettings: {
+            /**
+             * Redaction Mode
+             * @enum {string}
+             */
+            redaction_mode: "none" | "inputs" | "all";
+            /** Sample Rate */
+            sample_rate: number;
+            /** Capture Input Output */
+            capture_input_output: boolean;
+        };
         /** ObservabilityRange */
         ObservabilityRange: {
             /**
@@ -18037,6 +18333,72 @@ export interface components {
              * Format: date
              */
             to: string;
+        };
+        /**
+         * ObservabilitySettingsRequest
+         * @example {
+         *       "capture_input_output": true,
+         *       "host": "https://langfuse.example.com",
+         *       "public_key": "<the Langfuse public key>",
+         *       "redaction_mode": "inputs",
+         *       "sample_rate": 1,
+         *       "secret_key": "<the Langfuse secret key>"
+         *     }
+         */
+        ObservabilitySettingsRequest: {
+            /** Host */
+            host: string;
+            /**
+             * Public Key
+             * Format: password
+             */
+            public_key: string;
+            /**
+             * Secret Key
+             * Format: password
+             */
+            secret_key: string;
+            /**
+             * Redaction Mode
+             * @default none
+             * @enum {string}
+             */
+            redaction_mode: "none" | "inputs" | "all";
+            /**
+             * Sample Rate
+             * @default 1
+             */
+            sample_rate: number;
+            /**
+             * Capture Input Output
+             * @default true
+             */
+            capture_input_output: boolean;
+        };
+        /**
+         * ObservabilitySettingsResponse
+         * @description ``configured`` is False (and the other fields empty) when no project is set.
+         */
+        ObservabilitySettingsResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Configured */
+            configured: boolean;
+            /** Host */
+            host?: string | null;
+            /** Public Key Last4 */
+            public_key_last4?: string | null;
+            /** Redaction Mode */
+            redaction_mode?: ("none" | "inputs" | "all") | null;
+            /** Sample Rate */
+            sample_rate?: number | null;
+            /** Capture Input Output */
+            capture_input_output?: boolean | null;
+            /** Version */
+            version?: number | null;
+            /** Updated At */
+            updated_at?: string | null;
+            effective?: components["schemas"]["ObservabilityEffectiveSettings"] | null;
         };
         /** ObservabilitySnapshot */
         ObservabilitySnapshot: {
@@ -18093,6 +18455,113 @@ export interface components {
             max_total_tokens?: number | null;
             /** Max Total Cost Usd */
             max_total_cost_usd?: number | null;
+        };
+        /** OrgEmbeddingBuilding */
+        OrgEmbeddingBuilding: {
+            /** Generation */
+            generation: number;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Vector Size */
+            vector_size: number;
+            /** Documents Total */
+            documents_total: number;
+            /** Documents Done */
+            documents_done: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /** OrgEmbeddingChangeRequest */
+        OrgEmbeddingChangeRequest: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+        };
+        /** OrgEmbeddingChangeResponse */
+        OrgEmbeddingChangeResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "building" | "unchanged";
+            /** Generation */
+            generation?: number | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Vector Size */
+            vector_size: number;
+        };
+        /** OrgEmbeddingCurrent */
+        OrgEmbeddingCurrent: {
+            /**
+             * Index
+             * @enum {string}
+             */
+            index: "platform" | "organization";
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Vector Size */
+            vector_size: number;
+            /** Generation */
+            generation?: number | null;
+            /** Activated At */
+            activated_at?: string | null;
+            /** Key Source */
+            key_source?: ("organization" | "platform") | null;
+            /** Available */
+            available: boolean;
+        };
+        /** OrgEmbeddingModelOption */
+        OrgEmbeddingModelOption: {
+            /** Model */
+            model: string;
+            /** Vector Size */
+            vector_size: number;
+        };
+        /** OrgEmbeddingProviderOption */
+        OrgEmbeddingProviderOption: {
+            /** Provider */
+            provider: string;
+            /** Supports Embeddings */
+            supports_embeddings: boolean;
+            /**
+             * Available
+             * @description A key (organization or platform) can be used now.
+             */
+            available: boolean;
+            /** Key Source */
+            key_source?: ("organization" | "platform") | null;
+            /**
+             * Reason
+             * @description Safe reason code when unavailable.
+             */
+            reason?: string | null;
+            /** Models */
+            models?: components["schemas"]["OrgEmbeddingModelOption"][];
+        };
+        /** OrgEmbeddingStatusResponse */
+        OrgEmbeddingStatusResponse: {
+            current: components["schemas"]["OrgEmbeddingCurrent"];
+            building?: components["schemas"]["OrgEmbeddingBuilding"] | null;
+            /** Providers */
+            providers: components["schemas"]["OrgEmbeddingProviderOption"][];
+            /**
+             * Notice
+             * @description add_embedding_key: no key can embed for the organization (Anthropic has no embeddings); platform_embedding_key: the organization's Anthropic key is used for chat while documents are embedded with the platform key.
+             */
+            notice?: string | null;
+            /** Message */
+            message?: string | null;
         };
         /** OrgMCPPolicyResponse */
         OrgMCPPolicyResponse: {
@@ -19339,6 +19808,10 @@ export interface components {
             slo_suggestions?: components["schemas"]["SloSuggestion"][];
             /** Telemetry Missing */
             telemetry_missing: boolean;
+            /** Credential Source Breakdown */
+            credential_source_breakdown?: {
+                [key: string]: number;
+            };
         };
         /** ProviderObservabilityRange */
         ProviderObservabilityRange: {
@@ -19367,6 +19840,10 @@ export interface components {
             providers: components["schemas"]["ProviderHealthCard"][];
             /** Telemetry Missing */
             telemetry_missing: boolean;
+            /** Credential Source Breakdown */
+            credential_source_breakdown?: {
+                [key: string]: number;
+            };
         };
         /**
          * ProviderProfileSummary
@@ -20294,6 +20771,34 @@ export interface components {
             /** Detail */
             detail: string | null;
         };
+        /**
+         * ReauthErrorResponse
+         * @description Error body (under ``detail``) of re-authentication refusals.
+         */
+        ReauthErrorResponse: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "invalid_password" | "account_locked" | "reauth_unavailable" | "reauth_required";
+            /** Message */
+            message: string;
+        };
+        /** ReauthRequest */
+        ReauthRequest: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /** ReauthResponse */
+        ReauthResponse: {
+            /** Reauth Token */
+            reauth_token: string;
+            /** Expires In */
+            expires_in: number;
+        };
         /** RefreshRulesResponse */
         RefreshRulesResponse: {
             /** Collection Id */
@@ -20652,6 +21157,10 @@ export interface components {
             source: components["schemas"]["ProfileSource"];
             /** Version */
             version: number;
+            /** Cost Metadata */
+            cost_metadata?: {
+                [key: string]: unknown;
+            };
         };
         /** ResourceAccessEntryResponse */
         ResourceAccessEntryResponse: {
@@ -23748,6 +24257,24 @@ export interface components {
              */
             onboarding_status: string;
         };
+        /**
+         * UsageBreakdownItemResponse
+         * @description Usage of one provider or credential source (R11-10); ``unknown`` when not recorded.
+         */
+        UsageBreakdownItemResponse: {
+            /** Key */
+            key: string;
+            /** Event Count */
+            event_count: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cached Input Tokens */
+            cached_input_tokens: number;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number;
+        };
         /** UsageDashboardPointResponse */
         UsageDashboardPointResponse: {
             /**
@@ -23802,6 +24329,10 @@ export interface components {
             feature_area_breakdown?: {
                 [key: string]: number;
             };
+            /** Provider Breakdown */
+            provider_breakdown?: components["schemas"]["UsageBreakdownItemResponse"][];
+            /** Credential Source Breakdown */
+            credential_source_breakdown?: components["schemas"]["UsageBreakdownItemResponse"][];
         };
         /** UsageDashboardTotalsResponse */
         UsageDashboardTotalsResponse: {
@@ -40877,6 +41408,59 @@ export interface operations {
             };
         };
     };
+    get_org_embedding_api_v1_admin_vector_index_embedding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgEmbeddingStatusResponse"];
+                };
+            };
+        };
+    };
+    put_org_embedding_api_v1_admin_vector_index_embedding_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgEmbeddingChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgEmbeddingChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_troubleshooting_bundle_api_v1_admin_troubleshooting_bundle_export_post: {
         parameters: {
             query?: never;
@@ -42297,6 +42881,750 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reauthenticate_api_v1_auth_reauthenticate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReauthRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReauthResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReauthErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReauthErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReauthErrorResponse"];
+                };
+            };
+        };
+    };
+    get_observability_settings_api_v1_model_credentials_observability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilitySettingsResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description A concurrent change for the organization; retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    set_observability_settings_api_v1_model_credentials_observability_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservabilitySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilitySettingsResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description A concurrent change for the organization; retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_observability_settings_api_v1_model_credentials_observability_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an owner, or re-authentication or step-up needed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description A concurrent change for the organization; retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    list_model_credentials_api_v1_model_credentials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialListResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    list_model_credential_events_api_v1_model_credentials_events_get: {
+        parameters: {
+            query?: {
+                provider?: ("openai" | "anthropic" | "gemini") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialEventsResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    update_model_credential_policy_api_v1_model_credentials_policy_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCredentialPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialPolicyResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    set_model_credential_api_v1_model_credentials__provider__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "openai" | "anthropic" | "gemini";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCredentialSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialSetResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_model_credential_api_v1_model_credentials__provider__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "openai" | "anthropic" | "gemini";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_model_credential_api_v1_model_credentials__provider__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "openai" | "anthropic" | "gemini";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialVerifyResponse"];
+                };
+            };
+            /** @description Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description `rate_limit_exceeded`: too many key changes or verifications. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
         };

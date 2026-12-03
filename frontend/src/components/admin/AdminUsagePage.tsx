@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { UsageCredentialBreakdown } from "@/components/admin/usage/CredentialBreakdown";
 import { StageCostSection } from "@/components/admin/usage/StageCostSection";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -722,6 +723,11 @@ export function AdminUsagePage() {
           <FeatureAreaBreakdown breakdown={dash.feature_area_breakdown} />
         </section>
       ) : null}
+
+      <UsageCredentialBreakdown
+        providers={dash?.provider_breakdown ?? []}
+        sources={dash?.credential_source_breakdown ?? []}
+      />
 
       {/* Top users */}
       <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">

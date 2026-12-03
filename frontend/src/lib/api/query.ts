@@ -311,6 +311,10 @@ export const queryKeys = {
     all: ["model-credentials"] as const,
     list: ["model-credentials", "list"] as const,
   },
+  orgEmbedding: {
+    all: ["org-embedding"] as const,
+    status: ["org-embedding", "status"] as const,
+  },
   modelProfiles: {
     all: ["model-profiles"] as const,
     list: ["model-profiles", "list"] as const,

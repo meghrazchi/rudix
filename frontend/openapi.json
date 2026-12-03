@@ -25477,6 +25477,62 @@
         }
       }
     },
+    "/api/v1/admin/vector-index/embedding": {
+      "get": {
+        "tags": ["admin-vector-index"],
+        "summary": "Get Org Embedding",
+        "operationId": "get_org_embedding_api_v1_admin_vector_index_embedding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgEmbeddingStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["admin-vector-index"],
+        "summary": "Put Org Embedding",
+        "operationId": "put_org_embedding_api_v1_admin_vector_index_embedding_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgEmbeddingChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgEmbeddingChangeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/troubleshooting-bundle/export": {
       "post": {
         "tags": ["admin-troubleshooting-bundle"],
@@ -27194,6 +27250,875 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reauthenticate": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Reauthenticate",
+        "operationId": "reauthenticate_api_v1_auth_reauthenticate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/observability": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "Get Observability Settings",
+        "operationId": "get_observability_settings_api_v1_model_credentials_observability_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilitySettingsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["model-credentials"],
+        "summary": "Set Observability Settings",
+        "operationId": "set_observability_settings_api_v1_model_credentials_observability_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservabilitySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilitySettingsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["model-credentials"],
+        "summary": "Remove Observability Settings",
+        "operationId": "remove_observability_settings_api_v1_model_credentials_observability_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "List Model Credentials",
+        "operationId": "list_model_credentials_api_v1_model_credentials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/events": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "List Model Credential Events",
+        "operationId": "list_model_credential_events_api_v1_model_credentials_events_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["openai", "anthropic", "gemini"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialEventsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/policy": {
+      "patch": {
+        "tags": ["model-credentials"],
+        "summary": "Update Model Credential Policy",
+        "operationId": "update_model_credential_policy_api_v1_model_credentials_policy_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCredentialPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialPolicyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/{provider}": {
+      "put": {
+        "tags": ["model-credentials"],
+        "summary": "Set Model Credential",
+        "operationId": "set_model_credential_api_v1_model_credentials__provider__put",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCredentialSetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialSetResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["model-credentials"],
+        "summary": "Revoke Model Credential",
+        "operationId": "revoke_model_credential_api_v1_model_credentials__provider__delete",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/{provider}/verify": {
+      "post": {
+        "tags": ["model-credentials"],
+        "summary": "Verify Model Credential",
+        "operationId": "verify_model_credential_api_v1_model_credentials__provider__verify_post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialVerifyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -55285,6 +56210,374 @@
         "required": ["enabled", "migrations"],
         "title": "MigrationsListResponse"
       },
+      "ModelCredentialErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_key",
+                  "insufficient_quota",
+                  "network",
+                  "provider_error",
+                  "credential_unavailable",
+                  "base_url_not_allowed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "ModelCredentialErrorResponse",
+        "description": "Error body (under ``detail``) of the key API."
+      },
+      "ModelCredentialEventItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": ["openai", "anthropic", "gemini"],
+            "title": "Provider"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "fingerprint_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint Prefix"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "event_type",
+          "version",
+          "fingerprint_prefix",
+          "actor_user_id",
+          "error_code",
+          "created_at"
+        ],
+        "title": "ModelCredentialEventItem"
+      },
+      "ModelCredentialEventsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCredentialEventItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": ["items", "limit", "offset", "has_more"],
+        "title": "ModelCredentialEventsResponse"
+      },
+      "ModelCredentialListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCredentialSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          },
+          "platform_key_fallback_enabled": {
+            "type": "boolean",
+            "title": "Platform Key Fallback Enabled"
+          }
+        },
+        "type": "object",
+        "required": ["items", "own_keys_only", "platform_key_fallback_enabled"],
+        "title": "ModelCredentialListResponse"
+      },
+      "ModelCredentialPolicyRequest": {
+        "properties": {
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["own_keys_only"],
+        "title": "ModelCredentialPolicyRequest"
+      },
+      "ModelCredentialPolicyResponse": {
+        "properties": {
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          },
+          "platform_key_fallback_enabled": {
+            "type": "boolean",
+            "title": "Platform Key Fallback Enabled"
+          }
+        },
+        "type": "object",
+        "required": ["own_keys_only", "platform_key_fallback_enabled"],
+        "title": "ModelCredentialPolicyResponse"
+      },
+      "ModelCredentialSetRequest": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 8,
+            "format": "password",
+            "title": "Api Key",
+            "writeOnly": true
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["api_key", "label"],
+        "title": "ModelCredentialSetRequest",
+        "examples": [
+          {
+            "api_key": "<the provider API key>",
+            "label": "Production"
+          }
+        ]
+      },
+      "ModelCredentialSetResponse": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["set", "rotated", "unchanged"],
+            "title": "Outcome"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/ModelCredentialSummary"
+          }
+        },
+        "type": "object",
+        "required": ["outcome", "credential"],
+        "title": "ModelCredentialSetResponse"
+      },
+      "ModelCredentialSummary": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["openai", "anthropic", "gemini"],
+            "title": "Provider"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "last4": {
+            "type": "string",
+            "title": "Last4"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "invalid"],
+            "title": "Status"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "label",
+          "last4",
+          "status",
+          "base_url",
+          "last_verified_at",
+          "last_used_at",
+          "last_error_code",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ModelCredentialSummary"
+      },
+      "ModelCredentialVerifyResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_key",
+                  "insufficient_quota",
+                  "network",
+                  "provider_error",
+                  "credential_unavailable",
+                  "base_url_not_allowed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/ModelCredentialSummary"
+          }
+        },
+        "type": "object",
+        "required": ["verified", "credential"],
+        "title": "ModelCredentialVerifyResponse"
+      },
       "ModelMetadataRecord": {
         "properties": {
           "llm_model": {
@@ -56121,6 +57414,26 @@
         "required": ["state", "authorization_url", "expires_at", "scopes"],
         "title": "OAuthConnectResponse"
       },
+      "ObservabilityEffectiveSettings": {
+        "properties": {
+          "redaction_mode": {
+            "type": "string",
+            "enum": ["none", "inputs", "all"],
+            "title": "Redaction Mode"
+          },
+          "sample_rate": {
+            "type": "number",
+            "title": "Sample Rate"
+          },
+          "capture_input_output": {
+            "type": "boolean",
+            "title": "Capture Input Output"
+          }
+        },
+        "type": "object",
+        "required": ["redaction_mode", "sample_rate", "capture_input_output"],
+        "title": "ObservabilityEffectiveSettings"
+      },
       "ObservabilityRange": {
         "properties": {
           "from": {
@@ -56137,6 +57450,169 @@
         "type": "object",
         "required": ["from", "to"],
         "title": "ObservabilityRange"
+      },
+      "ObservabilitySettingsRequest": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 8,
+            "title": "Host"
+          },
+          "public_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "format": "password",
+            "title": "Public Key",
+            "writeOnly": true
+          },
+          "secret_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "format": "password",
+            "title": "Secret Key",
+            "writeOnly": true
+          },
+          "redaction_mode": {
+            "type": "string",
+            "enum": ["none", "inputs", "all"],
+            "title": "Redaction Mode",
+            "default": "none"
+          },
+          "sample_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sample Rate",
+            "default": 1.0
+          },
+          "capture_input_output": {
+            "type": "boolean",
+            "title": "Capture Input Output",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["host", "public_key", "secret_key"],
+        "title": "ObservabilitySettingsRequest",
+        "examples": [
+          {
+            "capture_input_output": true,
+            "host": "https://langfuse.example.com",
+            "public_key": "<the Langfuse public key>",
+            "redaction_mode": "inputs",
+            "sample_rate": 1.0,
+            "secret_key": "<the Langfuse secret key>"
+          }
+        ]
+      },
+      "ObservabilitySettingsResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "public_key_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key Last4"
+          },
+          "redaction_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["none", "inputs", "all"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redaction Mode"
+          },
+          "sample_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Rate"
+          },
+          "capture_input_output": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Input Output"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservabilityEffectiveSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["enabled", "configured"],
+        "title": "ObservabilitySettingsResponse",
+        "description": "``configured`` is False (and the other fields empty) when no project is set."
       },
       "ObservabilitySnapshot": {
         "properties": {
@@ -56320,6 +57796,290 @@
         "type": "object",
         "title": "OrgBudgetPolicySummary",
         "description": "Budget limits enforced at org level (subset of GovernanceBudgetConfig)."
+      },
+      "OrgEmbeddingBuilding": {
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_done": {
+            "type": "integer",
+            "title": "Documents Done"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generation",
+          "provider",
+          "model",
+          "vector_size",
+          "documents_total",
+          "documents_done",
+          "started_at"
+        ],
+        "title": "OrgEmbeddingBuilding"
+      },
+      "OrgEmbeddingChangeRequest": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "model"],
+        "title": "OrgEmbeddingChangeRequest"
+      },
+      "OrgEmbeddingChangeResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["building", "unchanged"],
+            "title": "Status"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["status", "provider", "model", "vector_size"],
+        "title": "OrgEmbeddingChangeResponse"
+      },
+      "OrgEmbeddingCurrent": {
+        "properties": {
+          "index": {
+            "type": "string",
+            "enum": ["platform", "organization"],
+            "title": "Index"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["organization", "platform"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["index", "provider", "model", "vector_size", "available"],
+        "title": "OrgEmbeddingCurrent"
+      },
+      "OrgEmbeddingModelOption": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["model", "vector_size"],
+        "title": "OrgEmbeddingModelOption"
+      },
+      "OrgEmbeddingProviderOption": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "supports_embeddings": {
+            "type": "boolean",
+            "title": "Supports Embeddings"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "A key (organization or platform) can be used now."
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["organization", "platform"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Safe reason code when unavailable."
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/OrgEmbeddingModelOption"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "supports_embeddings", "available"],
+        "title": "OrgEmbeddingProviderOption"
+      },
+      "OrgEmbeddingStatusResponse": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/OrgEmbeddingCurrent"
+          },
+          "building": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrgEmbeddingBuilding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/OrgEmbeddingProviderOption"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice",
+            "description": "add_embedding_key: no key can embed for the organization (Anthropic has no embeddings); platform_embedding_key: the organization's Anthropic key is used for chat while documents are embedded with the platform key."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["current", "providers"],
+        "title": "OrgEmbeddingStatusResponse"
       },
       "OrgMCPPolicyResponse": {
         "properties": {
@@ -60044,6 +61804,13 @@
           "telemetry_missing": {
             "type": "boolean",
             "title": "Telemetry Missing"
+          },
+          "credential_source_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",
@@ -60106,6 +61873,13 @@
           "telemetry_missing": {
             "type": "boolean",
             "title": "Telemetry Missing"
+          },
+          "credential_source_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",
@@ -62483,6 +64257,59 @@
         "required": ["layer", "outcome", "detail"],
         "title": "ReasonChainEntry"
       },
+      "ReauthErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_password",
+              "account_locked",
+              "reauth_unavailable",
+              "reauth_required"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "ReauthErrorResponse",
+        "description": "Error body (under ``detail``) of re-authentication refusals."
+      },
+      "ReauthRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["password"],
+        "title": "ReauthRequest"
+      },
+      "ReauthResponse": {
+        "properties": {
+          "reauth_token": {
+            "type": "string",
+            "title": "Reauth Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": ["reauth_token", "expires_in"],
+        "title": "ReauthResponse"
+      },
       "RefreshRulesResponse": {
         "properties": {
           "collection_id": {
@@ -63415,6 +65242,11 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "cost_metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Cost Metadata"
           }
         },
         "type": "object",
@@ -72126,6 +73958,45 @@
         "required": ["user_id", "name", "email", "role"],
         "title": "UsageAdoptionUserRow"
       },
+      "UsageBreakdownItemResponse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cached_input_tokens": {
+            "type": "integer",
+            "title": "Cached Input Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "event_count",
+          "input_tokens",
+          "output_tokens",
+          "cached_input_tokens",
+          "estimated_cost_usd"
+        ],
+        "title": "UsageBreakdownItemResponse",
+        "description": "Usage of one provider or credential source (R11-10); ``unknown`` when not recorded."
+      },
       "UsageDashboardPointResponse": {
         "properties": {
           "period_start": {
@@ -72251,6 +74122,20 @@
             },
             "type": "object",
             "title": "Feature Area Breakdown"
+          },
+          "provider_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItemResponse"
+            },
+            "type": "array",
+            "title": "Provider Breakdown"
+          },
+          "credential_source_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItemResponse"
+            },
+            "type": "array",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",

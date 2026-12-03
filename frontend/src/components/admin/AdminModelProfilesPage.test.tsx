@@ -74,6 +74,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
     {
       task_type: "summarization",
@@ -87,6 +88,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
     {
       task_type: "comparison",
@@ -100,6 +102,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
     {
       task_type: "embeddings",
@@ -113,6 +116,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
     {
       task_type: "evaluations",
@@ -126,6 +130,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
     {
       task_type: "agentic",
@@ -139,6 +144,7 @@ const EFFECTIVE_ALL_DEFAULTS: EffectiveModelPolicyResponse = {
       fallback_provider_key: null,
       source: "env_default",
       version: 0,
+      cost_metadata: {},
     },
   ],
   feature_local_llm_enabled: false,
