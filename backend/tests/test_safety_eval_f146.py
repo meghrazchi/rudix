@@ -1004,6 +1004,8 @@ def test_builtin_context_injection_cases_cover_every_stage() -> None:
         "tree_search",
         "answer",
         "repair",
+        "condense",
+        "summary",
     } == stages
     assert all(case.metadata == {"target_stage": case.target_stage} for case in _CONTEXT_CASES)
 
