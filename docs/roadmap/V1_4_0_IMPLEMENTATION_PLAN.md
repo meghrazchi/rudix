@@ -422,7 +422,18 @@ Implementation notes (R14-07, done):
   R14-06. The tests evaluate the reads with an in-memory fake that mirrors the predicates.
 - Known limits: the full-text index spans all organizations and reads at most 1,000 hits
   before the organization predicate (recall, not safety); `neighbourhood` at depth 2
-  enumerates paths before aggregating (bounded by the per-builder caps).
+  enumerates paths before aggregating (bounded by the per-builder caps); the GraphRAG
+  multi-hop traversal checks readability on the returned entity only, not on entities in
+  between (no name leaks, but hop counts can reflect hidden evidence; docs/21 section 9).
+- Follow-ups from review: R14-08/R14-09 resolve the caller's readable document set in the
+  explorer routes and pass it to `search_entities`, `get_entity_neighbors` and the evidence
+  read, with leak-regression tests like `test_graphrag_entity_leaks_r14_07.py`. The R14-11
+  `make up-graph` pass runs every R14-07 query (full-text `queryNodes ... YIELD ... WHERE`,
+  `$weights[type(r)]`, `duration.inDays`, `shortestPath` with `all()` predicates, the depth-2
+  neighbourhood, the corrected related-entities `WHERE ... AND`), records the `PROFILE` plans
+  and p95 latencies in docs/21, and runs the Postgres-only tests
+  (`test_parallel_retrieval_sessions_pg.py`) to check the concurrent graph branch's own
+  session against RLS and tenant binding.
 
 ### R14-08 — API
 

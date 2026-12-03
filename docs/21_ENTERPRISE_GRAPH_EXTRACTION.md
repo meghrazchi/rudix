@@ -799,6 +799,12 @@ Since 1.4.0 (R14-07):
   repository level: `document_ids=None` reads the organization, an empty list reads nothing.
   The explorer surfaces (entity search, neighbours) do not pass a readable set yet
   (follow-up for R14-08/R14-09).
+- **Known limit, intermediate entities**: the multi-hop traversal checks readability on the
+  seed and on the returned (`related`) entity only. Entities between them on a path are not
+  checked, so an entity supported only by unreadable documents can still connect two
+  readable entities. Its name is never returned, but the hop count (and so the ranking) can
+  reflect a connection that runs through hidden evidence. Checking every node of the path
+  is left for a later package, once the R14-11 live pass has measured its query cost.
 - The multi-hop traversal's relation-type filter is joined to its `WHERE` with `AND`; before
   1.4.0 a second `WHERE` made the query invalid whenever the allowlist was set, so related
   entities were silently empty.
