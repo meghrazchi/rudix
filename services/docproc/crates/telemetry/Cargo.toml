@@ -1,0 +1,17 @@
+[package]
+name = "docproc-telemetry"
+description = "Logging and Prometheus metrics for rudix-docproc."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+prometheus.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

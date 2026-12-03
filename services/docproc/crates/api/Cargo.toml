@@ -1,0 +1,32 @@
+[package]
+name = "docproc-api"
+description = "HTTP API of rudix-docproc: routing, authentication, limits."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "rudix-docproc"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+docproc-core.workspace = true
+docproc-storage.workspace = true
+docproc-telemetry.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+tracing.workspace = true
+
+[dev-dependencies]
+futures-core.workspace = true
+http-body-util.workspace = true
+tower.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

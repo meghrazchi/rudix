@@ -1,0 +1,21 @@
+[package]
+name = "docproc-storage"
+description = "Prefix-scoped object storage (S3 / MinIO) for rudix-docproc."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+docproc-core.workspace = true
+rust-s3.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util"] }
+
+[lints]
+workspace = true

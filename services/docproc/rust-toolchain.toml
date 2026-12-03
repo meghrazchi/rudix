@@ -1,0 +1,5 @@
+# Pinned toolchain for rudix-docproc (R15-02). CI and the Dockerfile use the same version.
+[toolchain]
+channel = "1.96.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
