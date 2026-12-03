@@ -684,6 +684,7 @@ environment:
 | `mcp` | `mcp` | off |
 | `pooler` | `pgbouncer` | off |
 | `redis-split` | `redis-cache` | off |
+| `docproc` | `docproc` (1.5.0) | off |
 
 Terraform writes `COMPOSE_PROFILES=<compose_profiles>` when the variable is not empty (an
 empty value leaves a `COMPOSE_PROFILES` line in the env file in charge).
@@ -706,6 +707,18 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   rate limits, tickets, pub/sub, and cache version keys stay on `REDIS_URL`. The main `redis`
   now runs with an explicit `--maxmemory-policy noeviction`, the Redis default, so state keys
   are never evicted.
+- `docproc` (1.5.0, `R15-02`): the Rust document-processing service
+  (`${RUDIX_DOCPROC_IMAGE}`, built from `services/docproc/Dockerfile`). No published port;
+  workers reach `http://docproc:8091`. It gets no application env file, only
+  `DOCPROC_SHARED_SECRET` (32+ characters), the documents bucket, and its own MinIO
+  credentials `DOCPROC_S3_ACCESS_KEY` / `DOCPROC_S3_SECRET_KEY` limited to that bucket
+  (create the MinIO user and policy before enabling the profile; never the root user).
+  The container runs read-only, with no capabilities and `no-new-privileges`.
+  `check_deploy_env.sh` fails production (warns on staging) when the profile is on and those
+  values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. Nothing
+  calls the service until the R15-03 engine switches are set; the local file binds it to
+  `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
+  [`services/docproc/README.md`](../services/docproc/README.md).
 - MinIO versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `minio-init` run
   `mc version enable` on the bucket. Old versions of overwritten and deleted objects are kept
   until a lifecycle rule expires them, so storage grows.

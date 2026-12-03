@@ -114,6 +114,18 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
 - CI: job `docproc` (build, test, lint, deny, audit), image built, scanned, and signed in the
   release workflow like the other images.
 - Makefile targets: `make docproc-build`, `make docproc-test`, `make docproc-run`.
+- Status: implemented (`services/docproc/`, `services/docproc/README.md`). Every `/v1/*`
+  endpoint authenticates (HMAC token, contract in the README), validates, scopes to the
+  organization prefix, and limits (bounded queue, `429` with `Retry-After`, request timeout,
+  panic isolation), then answers `501 not_implemented` until R15-04 to R15-06 add the
+  operations. Deviations from the text above: `/metrics` is served on a separate port (9091)
+  so the NetworkPolicy can open it to monitoring without exposing `/v1/*`; Compose uses the
+  `RUDIX_DOCPROC_IMAGE` variable, and the release workflow builds, signs, and scans the image
+  but the staging and production deploy steps do not pass it yet (R15-08 rollout); the
+  service's bucket-limited MinIO user is created by the operator (documented in
+  `docs/10_DEPLOYMENT_DOCKER.md`), not by `minio-init`; per-job memory, page, pixel, and
+  decompression limits are carried to the operations, which enforce them from R15-04;
+  single-use nonces stay with R15-07.
 
 ### R15-03 — Python client and stage switch
 

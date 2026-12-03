@@ -1,0 +1,152 @@
+# rudix-docproc
+
+The Rust document-processing service (v1.5.0). It takes the CPU-bound parts of ingestion
+(OCR, PDF extraction, then chunking and cleaning) out of the Python workers. Plan and
+architecture: [`docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md`](../../docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
+
+Status (R15-02): the service skeleton. Every endpoint authenticates, validates, scopes, and
+limits a request, then answers `501 not_implemented`; the operations arrive in R15-04 (OCR),
+R15-05 (PDF extraction), and R15-06 (chunking, normalization, DLP). The Python path stays the
+default and the fallback: nothing calls the service until the R15-03 engine switches are set.
+
+## Layout
+
+| Crate | Path | Role |
+|---|---|---|
+| `docproc-api` | `crates/api` | axum routing, token check, limits, health, readiness, the `rudix-docproc` binary |
+| `docproc-core` | `crates/core` | Pure functions, no I/O: request contract, tokens, tenant scoping, limits, error codes |
+| `docproc-storage` | `crates/storage` | Object storage port, S3/MinIO client, prefix-scoped store |
+| `docproc-telemetry` | `crates/telemetry` | JSON logs and Prometheus metrics |
+
+`rust-toolchain.toml` pins Rust 1.96.0; `Cargo.lock` is committed; `deny.toml` holds the
+licence, advisory, ban, and source policy (`cargo deny`). Build output (`target/`) is ignored.
+
+## Commands
+
+From the repository root:
+
+```bash
+make docproc-test    # rustfmt --check, clippy -D warnings, cargo test
+make docproc-build   # release build of rudix-docproc
+DOCPROC_SHARED_SECRET=$(openssl rand -hex 32) make docproc-run   # against the local MinIO
+make up-docproc      # the Compose service (profile docproc)
+```
+
+`DOCPROC_JOBS` (default 4) caps parallel compile jobs. CI (`ci.yml`, job `docproc`) also runs
+`cargo deny --locked check` and `cargo audit --deny warnings`.
+
+## HTTP contract
+
+Internal only: no published port in staging or production; in Kubernetes a ClusterIP Service
+and a NetworkPolicy admit only worker pods.
+
+| Method and path | Port | Purpose |
+|---|---|---|
+| `GET /health` | 8091 | Liveness: `{"status": "ok", "version": ...}` |
+| `GET /ready` | 8091 | `200` when object storage answers (HEAD of a probe key); else `503` |
+| `POST /v1/extract`, `/v1/ocr`, `/v1/chunk`, `/v1/normalize-scan` | 8091 | Operations |
+| `GET /metrics` | 9091 | Prometheus text, on its own listener so scrapers never reach `/v1/*` |
+
+Operation request (`Authorization: Bearer <token>`, JSON body, unknown fields refused):
+
+```json
+{
+  "request_id": "task-123",
+  "organization_id": "<uuid>",
+  "document_id": "<uuid>",
+  "object_key": "uploads/<organization_id>/<user_id>/<document_id>.pdf",
+  "options": {}
+}
+```
+
+Success is `200 {"request_id", "operation", "manifest"}`. Errors are
+`{"error": {"code", "message", "retryable", "field"?, "request_id"?}}` with fixed messages
+that never echo request values:
+
+| Code | Status | Retryable | When |
+|---|---|---|---|
+| `unauthorized` | 401 | no | Missing, malformed, wrongly signed, expired, or not-yet-valid token |
+| `forbidden` | 403 | no | Token for another operation, organization, document, or prefix |
+| `invalid_request` | 422 | no | Body does not parse or a field is invalid (`field` names it) |
+| `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, or object over `DOCPROC_MAX_FILE_BYTES` |
+| `busy` | 429 | yes | Job queue full; `Retry-After` header |
+| `timeout` | 504 | yes | Queue wait plus run exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
+| `not_implemented` | 501 | no | Operation not in this build (R15-02 skeleton) |
+| `storage_unavailable` | 503 | yes | Object storage unreachable or refusing the credentials |
+| `object_not_found` | 404 | no | The object does not exist |
+| `internal` | 500 | yes | Anything else, including a panic inside a job |
+
+## Tokens
+
+The backend signs one token per request with `DOCPROC_SHARED_SECRET` (R15-03):
+
+- Format `v1.<payload>.<signature>`: `payload` is the unpadded base64url of the JSON claims,
+  `signature` the unpadded base64url of `HMAC-SHA256(secret, "v1." + payload)`.
+- Claims: `op` (`extract`, `ocr`, `chunk`, `normalize-scan`), `org`, `doc`, `prefix`, `iat`,
+  `exp` (Unix seconds), `nonce` (16 to 128 characters). Unknown claims are refused.
+- Checks: signature (constant time) against the current or the previous secret
+  (`DOCPROC_SHARED_SECRET_PREVIOUS`, for rotation); `exp - iat` at most
+  `DOCPROC_TOKEN_MAX_TTL_SECONDS` (300); `iat` not beyond `DOCPROC_TOKEN_CLOCK_SKEW_SECONDS`
+  (30) in the future; not expired.
+- Scope: `op` equals the endpoint; `org` and `doc` equal the body; the prefix's second path
+  segment is the organization (`uploads/<org>/...`); `object_key` sits under the prefix on a
+  `/` or `.` boundary. Jobs get a store that refuses every key outside the prefix, so one
+  organization's token can never read another organization's objects.
+- `crates/core/tests/fixtures/token_v1.txt` is a known-answer vector computed with Python's
+  `hmac`; the Python signer must reproduce it.
+- Single-use nonces (replay protection) are added in R15-07.
+
+## Settings
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DOCPROC_SHARED_SECRET` | required | At least 32 bytes |
+| `DOCPROC_SHARED_SECRET_PREVIOUS` | empty | Accepted during rotation |
+| `DOCPROC_S3_ENDPOINT` | required | `http://` or `https://` |
+| `DOCPROC_S3_BUCKET` | required | The documents bucket |
+| `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY` | required | The service's own credentials, limited to the bucket |
+| `DOCPROC_S3_REGION` | `us-east-1` | |
+| `DOCPROC_S3_PATH_STYLE` | `true` | MinIO needs path style |
+| `DOCPROC_S3_TIMEOUT_MS` | `10000` | One storage request |
+| `DOCPROC_BIND_ADDR` | `0.0.0.0:8091` | API listener |
+| `DOCPROC_METRICS_BIND_ADDR` | `0.0.0.0:9091` | Metrics listener |
+| `DOCPROC_LOG_FORMAT` | `json` | `json` or `text` |
+| `DOCPROC_LOG_LEVEL` | `info` | `EnvFilter` directive |
+| `DOCPROC_TOKEN_MAX_TTL_SECONDS` | `300` | 1 to 3600 |
+| `DOCPROC_TOKEN_CLOCK_SKEW_SECONDS` | `30` | At most 300 |
+| `DOCPROC_READY_TIMEOUT_MS` | `2000` | `/ready` storage check |
+| `DOCPROC_MAX_REQUEST_BYTES` | `65536` | JSON body |
+| `DOCPROC_MAX_FILE_BYTES` | `26214400` | Object read limit (25 MiB, the upload limit) |
+| `DOCPROC_MAX_CONCURRENT_JOBS` | `2` | Jobs running at once |
+| `DOCPROC_MAX_QUEUED_JOBS` | `8` | Waiting jobs; beyond that `429` |
+| `DOCPROC_RETRY_AFTER_SECONDS` | `5` | `Retry-After` on `429` |
+| `DOCPROC_REQUEST_TIMEOUT_MS` | `300000` | Queue wait plus run |
+| `DOCPROC_PAGE_TIMEOUT_MS` | `30000` | Per page; enforced by the operations (R15-04) |
+| `DOCPROC_MAX_PAGES` | `100` | Enforced by the operations |
+| `DOCPROC_MAX_PAGE_PIXELS` | `40000000` | Enforced by the operations |
+| `DOCPROC_MAX_DECOMPRESSED_BYTES` | `268435456` | Zip bombs; enforced by the operations |
+| `DOCPROC_MAX_JOB_MEMORY_BYTES` | `1073741824` | Enforced by the operations |
+| `DOCPROC_PDFIUM_LIBRARY` | `/opt/pdfium/lib/libpdfium.so` (image) | Bound at run time by R15-05 |
+
+A missing or invalid setting stops the service at start with a message that names the
+variable, never its value.
+
+## Logs and metrics
+
+Logs are JSON lines with operation, outcome, duration, error code, and (after validation)
+request, organization, and document IDs. They never contain tokens, secrets, object keys,
+options, or document bytes; `crates/api/tests/logs.rs` checks this.
+
+Metrics: `rudix_docproc_requests_total{operation,outcome}`,
+`rudix_docproc_request_duration_seconds{operation}`, `rudix_docproc_jobs_in_flight`,
+`rudix_docproc_jobs_queued`, `rudix_docproc_rejections_total{reason}`,
+`rudix_docproc_build_info{version}`.
+
+## Image
+
+`Dockerfile`: a Rust builder (pinned digest), a stage that downloads a pinned PDFium release
+from `bblanchon/pdfium-binaries` and checks its SHA-256 per architecture, and a Debian
+runtime with Tesseract and the same traineddata as the worker image (`eng`, `ara`, `fas`).
+The runtime runs as UID 10001, needs no writable root filesystem, and its health check is
+`rudix-docproc healthcheck` (no curl in the image). PDFium is not installed on developer
+machines; tests that need it skip when the library is absent.
