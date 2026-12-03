@@ -35,6 +35,14 @@ from app.domains.documents.services.text_extraction import (
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.documents import load_document
+from app.workers.ingestion.engines import (
+    EngineStage,
+    Fingerprint,
+    RustCall,
+    SequenceHasher,
+    build_job,
+    run_with_engine,
+)
 from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     DocumentPipelineTransientError,
@@ -98,9 +106,27 @@ class _PageSink:
         # Page number and char count only (no text), for OCR detection.
         self.stats: list[ExtractedSection] = []
         self.deferred: list[tuple[int, ExtractedSection, dict[str, Any]]] = []
+        # R15-03: counts and hashes of the extracted pages (before OCR), never text.
+        self.chars = 0
+        self.tables = 0
+        self.page_numbers = SequenceHasher()
+        self.texts = SequenceHasher()
+
+    def fingerprint(self) -> Fingerprint:
+        return Fingerprint(
+            counts={"pages": self.page_count, "chars": self.chars, "tables": self.tables},
+            hashes={
+                "page_numbers": self.page_numbers.hexdigest(),
+                "text": self.texts.hexdigest(),
+            },
+        )
 
     async def add(self, section: ExtractedSection, extras: dict[str, Any]) -> None:
         self.page_count += 1
+        self.chars += section.char_count
+        self.tables += len(extras.get("tables", ()))
+        self.page_numbers.update(section.page_number)
+        self.texts.update(section.text)
         if not self.defer:
             await self.writer.add(page_record(section, **extras))
             return
@@ -217,17 +243,20 @@ async def run(ctx: StageContext) -> StageOutcome:
     ocr_result: Any | None = None
     with ExitStack() as stack:
         path = _source_file(stack, document)
-        if settings.feature_enable_advanced_pdf_extraction:
-            extraction = await _advanced(ctx, document, path, sink)
-            await _log_advanced(ctx, extraction, sink.page_count)
-        else:
-            await _legacy(document, path, sink)
-            ctx.log_stage("extract", "completed", page_count=sink.page_count)
-            await ctx.recorder.emit_stage(
-                stage="extract",
-                stage_status="completed",
-                outputs={"page_count": sink.page_count},
+
+        async def python() -> ExtractionResult | None:
+            return await _extract(ctx, document, path, sink)
+
+        if document.file_type == "pdf":
+            extraction = await run_with_engine(
+                ctx,
+                EngineStage.pdf,
+                python=python,
+                rust=lambda: _pdf_rust_call(ctx, document),
+                fingerprint=lambda _result: sink.fingerprint(),
             )
+        else:
+            extraction = await python()
         if ocr_possible:
             ocr_result = await _detect_and_ocr(ctx, document, path, sink.stats)
         await sink.write_deferred(ocr_result)
@@ -247,6 +276,39 @@ async def run(ctx: StageContext) -> StageOutcome:
             total_image_blocks=extraction.total_image_blocks,
         )
     return StageOutcome(metrics=metrics)
+
+
+async def _extract(
+    ctx: StageContext, document: Any, path: Path, sink: _PageSink
+) -> ExtractionResult | None:
+    """The Python extraction path; returns the advanced result, None for legacy."""
+    if settings.feature_enable_advanced_pdf_extraction:
+        extraction = await _advanced(ctx, document, path, sink)
+        await _log_advanced(ctx, extraction, sink.page_count)
+        return extraction
+    await _legacy(document, path, sink)
+    ctx.log_stage("extract", "completed", page_count=sink.page_count)
+    await ctx.recorder.emit_stage(
+        stage="extract",
+        stage_status="completed",
+        outputs={"page_count": sink.page_count},
+    )
+    return None
+
+
+def _pdf_rust_call(ctx: StageContext, document: Any) -> RustCall[ExtractionResult | None] | None:
+    """The ``/v1/extract`` job; manifest conversion (writing pages) arrives with R15-05."""
+    job = build_job(
+        ctx,
+        document,
+        EngineStage.pdf,
+        options={
+            "max_pages": settings.pdf_extraction_max_pages,
+            "tables": settings.pdf_extraction_enable_tables,
+            "images": settings.pdf_extraction_enable_images,
+        },
+    )
+    return None if job is None else RustCall(job=job)
 
 
 async def _detect_and_ocr(

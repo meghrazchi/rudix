@@ -7,8 +7,50 @@ from typing import Any
 
 from app.core.config import settings
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.engines import (
+    EngineStage,
+    Fingerprint,
+    RustCall,
+    build_job,
+    run_with_engine,
+    sequence_hash,
+)
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
 from app.workers.ingestion.offload import run_cpu
+
+
+def ocr_fingerprint(result: Any) -> Fingerprint:
+    """Page counts and hashes of page numbers, statuses, and page texts (R15-03)."""
+    pages = list(result.pages)
+    return Fingerprint(
+        counts={
+            "pages": len(pages),
+            "pages_completed": sum(1 for p in pages if p.status == "completed"),
+            "pages_failed": sum(1 for p in pages if p.status == "failed"),
+        },
+        hashes={
+            "page_numbers": sequence_hash(p.page_number for p in pages),
+            "statuses": sequence_hash(p.status for p in pages),
+            "text": sequence_hash(p.text for p in pages),
+        },
+    )
+
+
+def _rust_call(ctx: StageContext, document: Any, detection: Any, languages: str) -> Any:
+    """The ``/v1/ocr`` job; manifest conversion arrives with R15-04."""
+    job = build_job(
+        ctx,
+        document,
+        EngineStage.ocr,
+        options={
+            "pages": list(detection.ocr_candidate_pages),
+            "languages": languages,
+            "dpi": settings.ocr_image_dpi,
+            "max_pages": settings.ocr_max_pages,
+            "page_timeout_ms": settings.ocr_page_timeout_seconds * 1000,
+        },
+    )
+    return None if job is None else RustCall[Any](job=job)
 
 
 async def run_ocr_step(
@@ -35,8 +77,9 @@ async def run_ocr_step(
             ),
         },
     )
-    try:
-        result = await run_cpu(
+
+    async def python() -> Any:
+        return await run_cpu(
             ocr_fn,
             content,
             detection.ocr_candidate_pages,
@@ -44,6 +87,15 @@ async def run_ocr_step(
             dpi=settings.ocr_image_dpi,
             page_timeout_seconds=settings.ocr_page_timeout_seconds,
             max_pages=settings.ocr_max_pages,
+        )
+
+    try:
+        result = await run_with_engine(
+            ctx,
+            EngineStage.ocr,
+            python=python,
+            rust=lambda: _rust_call(ctx, document, detection, languages),
+            fingerprint=ocr_fingerprint,
         )
     except RuntimeError as exc:
         raise DocumentPipelinePermanentError(

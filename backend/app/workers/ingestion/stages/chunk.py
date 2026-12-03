@@ -18,6 +18,7 @@ from app.domains.documents.services.fts_config import chunk_search_fields
 from app.domains.documents.services.table_chunking_service import build_table_chunk
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.documents import load_document
+from app.workers.ingestion.engines import EngineStage, Fingerprint, run_with_engine, sequence_hash
 from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     safe_duration_ms,
@@ -26,6 +27,20 @@ from app.workers.ingestion.offload import run_cpu_coroutine
 from app.workers.ingestion.pages import read_pages, table_from_dict, to_sections
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.chunk_metrics import chunk_metrics, log_chunk_completed
+
+
+def chunk_fingerprint(chunks: list[Any]) -> Fingerprint:
+    """Chunk and token counts and hashes of texts, token counts, and pages (R15-03)."""
+    return Fingerprint(
+        counts={"chunks": len(chunks), "tokens": sum(c.token_count for c in chunks)},
+        hashes={
+            "text": sequence_hash(c.text for c in chunks),
+            "token_counts": sequence_hash(c.token_count for c in chunks),
+            "page_numbers": sequence_hash(
+                "" if c.page_number is None else c.page_number for c in chunks
+            ),
+        },
+    )
 
 
 def _chunk_row_values(
@@ -153,15 +168,23 @@ async def run(ctx: StageContext) -> StageOutcome:
         index_version=index_version,
     )
     started_at = datetime.now(UTC)
-    chunks = await run_cpu_coroutine(
-        svc.chunk(
-            document_id=ctx.document_id,
-            pages=sections,
-            document_context={
-                "file_type": document.file_type,
-                "ocr_applied": bool(ctx.metrics.get(StageName.extract, {}).get("ocr_applied")),
-            },
+
+    async def python() -> list[Any]:
+        return await run_cpu_coroutine(
+            svc.chunk(
+                document_id=ctx.document_id,
+                pages=sections,
+                document_context={
+                    "file_type": document.file_type,
+                    "ocr_applied": bool(ctx.metrics.get(StageName.extract, {}).get("ocr_applied")),
+                },
+            )
         )
+
+    # Chunking reads cleaned pages from stage artifacts (PostgreSQL), which docproc cannot
+    # read yet: R15-06 stages the input and adds the job.
+    chunks = await run_with_engine(
+        ctx, EngineStage.chunk, python=python, rust=lambda: None, fingerprint=chunk_fingerprint
     )
     if not chunks:
         raise DocumentPipelinePermanentError(
