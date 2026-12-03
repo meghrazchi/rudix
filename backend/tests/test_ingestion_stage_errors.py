@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 from ingestion_golden_support import (
+    EXTRACT_PATCH_TARGET,
     OCR_PATCH_TARGET,
     IngestionEnv,
     Seeded,
@@ -17,6 +19,7 @@ from sqlalchemy import select, update
 from test_ingestion_golden import _table_extraction, _two_page_pdf
 
 from app.core.config import settings
+from app.domains.documents.extraction.extraction_service import ResultExtractionStream
 from app.domains.documents.extraction.models import DocumentProfile
 from app.domains.documents.services.embedding_service import (
     PermanentEmbeddingError,
@@ -111,6 +114,20 @@ def test_extraction_value_error(ingestion_env: IngestionEnv) -> None:  # noqa: F
 
     patch_extraction(ingestion_env.monkeypatch, _extract)
     assert _code(ingestion_env, ingestion_env.seed()) == "TEXT_EXTRACTION_FAILED"
+
+
+def test_extraction_value_error_while_iterating_pages(
+    ingestion_env: IngestionEnv,  # noqa: F811
+) -> None:
+    class _Broken(ResultExtractionStream):
+        def pages(self) -> Iterator[Any]:
+            raise ValueError("page failed")
+            yield
+
+    ingestion_env.monkeypatch.setattr(
+        *EXTRACT_PATCH_TARGET, lambda source, **_: _Broken(_table_extraction(source))
+    )
+    assert _code(ingestion_env, ingestion_env.seed(file_type="pdf")) == "TEXT_EXTRACTION_FAILED"
 
 
 @pytest.mark.parametrize("file_type", ["txt", "pdf", "docx"])

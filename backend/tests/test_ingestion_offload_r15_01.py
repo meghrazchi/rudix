@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import threading
 import time
+from contextlib import aclosing
 
 import pytest
 
-from app.workers.ingestion.offload import iterate_cpu, run_cpu, run_cpu_coroutine
+from app.workers.ingestion.offload import _advance, iterate_cpu, run_cpu, run_cpu_coroutine
 
 
 async def test_run_cpu_runs_off_the_loop_thread() -> None:
@@ -67,3 +69,54 @@ async def test_iterate_cpu_yields_all_items_and_propagates_errors() -> None:
         async for item in iterate_cpu(gen()):
             seen.append(item)
     assert seen == [1]
+
+
+async def test_iterate_cpu_closes_iterator_on_early_exit() -> None:
+    closed: list[str] = []
+
+    def gen():
+        try:
+            yield 1
+            yield 2
+        finally:
+            closed.append(threading.current_thread().name)
+
+    async with aclosing(iterate_cpu(gen())) as items:
+        async for _ in items:
+            break
+    assert closed
+    assert closed[0] != threading.current_thread().name
+
+
+async def test_iterate_cpu_cancel_waits_for_in_flight_step_before_close() -> None:
+    events: list[str] = []
+    started = threading.Event()
+
+    def gen():
+        try:
+            started.set()
+            time.sleep(0.2)
+            events.append("step-done")
+            yield 1
+        finally:
+            events.append("closed")
+
+    async def consume() -> None:
+        async for _ in iterate_cpu(gen()):
+            pass
+
+    task = asyncio.ensure_future(consume())
+    while not started.is_set():
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert events == ["step-done", "closed"]
+
+
+def test_advance_skips_a_step_cancelled_before_it_started() -> None:
+    step: concurrent.futures.Future[int] = concurrent.futures.Future()
+    step.cancel()
+    consumed = iter([1])
+    _advance(consumed, step)
+    assert next(consumed) == 1

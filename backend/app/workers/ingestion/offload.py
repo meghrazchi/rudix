@@ -9,6 +9,7 @@ extra concurrency is introduced.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from typing import Any
 
@@ -32,10 +33,37 @@ async def run_cpu_coroutine[T](awaitable: Awaitable[T]) -> T:
     return await asyncio.to_thread(asyncio.run, _wrap())
 
 
+def _advance(iterator: Iterator[Any], step: concurrent.futures.Future[Any]) -> None:
+    if not step.set_running_or_notify_cancel():
+        return
+    try:
+        step.set_result(next(iterator, _DONE))
+    except BaseException as exc:
+        step.set_exception(exc)
+
+
 async def iterate_cpu[T](iterator: Iterator[T]) -> AsyncIterator[T]:
-    """Async-iterate a blocking iterator, advancing it in a worker thread each step."""
-    while True:
-        item = await asyncio.to_thread(next, iterator, _DONE)
-        if item is _DONE:
-            return
-        yield item
+    """Async-iterate a blocking iterator, advancing it in a worker thread each step.
+
+    On cancellation the in-flight ``next`` call is awaited to completion before cleanup
+    (a thread cannot be interrupted), and the iterator is then closed in a worker thread.
+    So generator ``finally`` blocks never overlap an in-flight step and run in order.
+    """
+    loop = asyncio.get_running_loop()
+    try:
+        while True:
+            step: concurrent.futures.Future[Any] = concurrent.futures.Future()
+            loop.run_in_executor(None, _advance, iterator, step)
+            try:
+                item = await asyncio.wrap_future(step)
+            except asyncio.CancelledError:
+                # Cancelling the wrapper cannot stop a running thread; wait for it.
+                await asyncio.to_thread(concurrent.futures.wait, [step])
+                raise
+            if item is _DONE:
+                return
+            yield item
+    finally:
+        close = getattr(iterator, "close", None)
+        if close is not None:
+            await asyncio.to_thread(close)

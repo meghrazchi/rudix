@@ -7,6 +7,7 @@ import signal
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import aclosing
 from typing import Any
 from uuid import uuid4
 
@@ -119,3 +120,46 @@ def test_run_async_returns_value_and_reraises_without_pending_tasks() -> None:
     with pytest.raises(KeyboardInterrupt):
         run_async(_bad())
     assert _pending(async_runtime.get_worker_loop()) == []
+
+
+@pytest.mark.skipif(
+    threading.current_thread() is not threading.main_thread(), reason="signals need main thread"
+)
+def test_time_limit_during_pymupdf_page_waits_before_close(alarm: None) -> None:
+    import fitz
+
+    document = fitz.open()
+    for index in range(3):
+        document.new_page().insert_text((72, 72), f"page {index}")
+    errors: list[BaseException] = []
+    order: list[str] = []
+
+    def _pages() -> Iterator[str]:
+        for page in document:
+            time.sleep(0.4)
+            try:
+                yield page.get_text()
+            except Exception as exc:  # would be "document closed" on overlap
+                errors.append(exc)
+                raise
+            order.append("page-done")
+
+    async def _run(_: StageContext) -> StageOutcome:
+        try:
+            async with aclosing(iterate_cpu(_pages())) as pages:
+                async for _page in pages:
+                    pass
+        finally:
+            await run_cpu(document.close)
+            order.append("closed")
+        return StageOutcome(metrics={})
+
+    store = MemoryStageStore()
+    stage = Stage(name=StageName.extract, run=_run)
+    signal.setitimer(signal.ITIMER_REAL, 0.1)
+    with pytest.raises(_SoftLimit):
+        run_async(run_inline(_ctx(store), [stage]))
+
+    assert errors == []
+    assert document.is_closed
+    assert order[-1] == "closed"

@@ -12,7 +12,7 @@ are short and never open during the object read, extraction, or OCR.
 
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, aclosing
 from pathlib import Path
 from typing import Any
 
@@ -140,8 +140,9 @@ async def _advanced(
     try:
         _check_profile(stream.early_profile)
         try:
-            async for page in iterate_cpu(iter(stream.pages())):
-                await sink.add(page_to_section(page), _page_extras(page))
+            async with aclosing(iterate_cpu(iter(stream.pages()))) as pages:
+                async for page in pages:
+                    await sink.add(page_to_section(page), _page_extras(page))
         except ValueError as exc:
             raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
         result = stream.result()
@@ -194,8 +195,9 @@ async def _legacy(document: Any, path: Path, sink: _PageSink) -> None:
             sections = iter_pdf_sections(path)
         else:
             sections = iter_text_sections(file_type=document.file_type, content=path)
-        async for section in iterate_cpu(iter(sections)):
-            await sink.add(section, {})
+        async with aclosing(iterate_cpu(iter(sections))) as items:
+            async for section in items:
+                await sink.add(section, {})
     except ValueError as exc:
         raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
 
