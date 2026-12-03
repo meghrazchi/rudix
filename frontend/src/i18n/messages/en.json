@@ -3406,6 +3406,17 @@
           "comparison_question": "comparison question",
           "no_source_disagreement": "sources agree"
         }
+      },
+      "cache": {
+        "title": "Reused results",
+        "answer": "Answer",
+        "servedExact": "Reused from an earlier identical question",
+        "servedSemantic": "Reused from a very similar question",
+        "generated": "Generated for this question",
+        "originalTime": "Originally generated",
+        "search": "Document search",
+        "refinement": "Question refinement",
+        "reused": "Reused recent result"
       }
     },
     "activity": {

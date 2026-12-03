@@ -3533,6 +3533,17 @@
           "comparison_question": "question de comparaison",
           "no_source_disagreement": "les sources concordent"
         }
+      },
+      "cache": {
+        "title": "Résultats réutilisés",
+        "answer": "Réponse",
+        "servedExact": "Réutilisée d'une question identique précédente",
+        "servedSemantic": "Réutilisée d'une question très similaire",
+        "generated": "Générée pour cette question",
+        "originalTime": "Générée à l'origine",
+        "search": "Recherche de documents",
+        "refinement": "Affinage de la question",
+        "reused": "Résultat récent réutilisé"
       }
     },
     "activity": {

@@ -896,6 +896,25 @@ describe("AnswerTrustPanel", () => {
     expect(screen.getByText("Skipped — simple question")).toBeInTheDocument();
   });
 
+  it("shows that the answer was served from the cache (R12-08)", () => {
+    renderPanel({
+      trustMetadata: {
+        ...baseTrustMetadata,
+        result_cache: {
+          answer_served_from_cache: true,
+          answer_cache_kind: "exact",
+          original_generated_at: "2026-12-01T09:30:00Z",
+          rewrite_cache_hit: false,
+          retrieval_cache_hit: false,
+        },
+      },
+    });
+    expect(screen.getByTestId("trust-result-cache")).toBeInTheDocument();
+    expect(
+      screen.getByText("Reused from an earlier identical question"),
+    ).toBeInTheDocument();
+  });
+
   it("renders without debug gracefully", () => {
     renderPanel({ debug: null });
     expect(screen.queryByText("Retrieval")).not.toBeInTheDocument();

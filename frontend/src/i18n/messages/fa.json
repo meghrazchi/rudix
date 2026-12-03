@@ -3531,6 +3531,17 @@
           "comparison_question": "پرسش مقایسه‌ای",
           "no_source_disagreement": "منابع هم‌نظرند"
         }
+      },
+      "cache": {
+        "title": "نتایج استفاده‌شده مجدد",
+        "answer": "پاسخ",
+        "servedExact": "از یک پرسش یکسان قبلی استفاده مجدد شد",
+        "servedSemantic": "از یک پرسش بسیار مشابه استفاده مجدد شد",
+        "generated": "برای این پرسش تولید شد",
+        "originalTime": "زمان تولید اصلی",
+        "search": "جستجوی اسناد",
+        "refinement": "بهبود پرسش",
+        "reused": "استفاده مجدد از نتیجه اخیر"
       }
     },
     "activity": {

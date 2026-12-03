@@ -3533,6 +3533,17 @@
           "comparison_question": "Vergleichsfrage",
           "no_source_disagreement": "Quellen stimmen überein"
         }
+      },
+      "cache": {
+        "title": "Wiederverwendete Ergebnisse",
+        "answer": "Antwort",
+        "servedExact": "Von einer früheren identischen Frage übernommen",
+        "servedSemantic": "Von einer sehr ähnlichen Frage übernommen",
+        "generated": "Für diese Frage erstellt",
+        "originalTime": "Ursprünglich erstellt",
+        "search": "Dokumentsuche",
+        "refinement": "Fragenverfeinerung",
+        "reused": "Aktuelles Ergebnis wiederverwendet"
       }
     },
     "activity": {

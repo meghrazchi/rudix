@@ -32948,6 +32948,16 @@
               }
             ]
           },
+          "result_cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultCacheRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -65553,6 +65563,51 @@
         "type": "object",
         "required": ["resource_type", "count"],
         "title": "ResourceTypeCountRow"
+      },
+      "ResultCacheRecord": {
+        "properties": {
+          "answer_served_from_cache": {
+            "type": "boolean",
+            "title": "Answer Served From Cache",
+            "default": false
+          },
+          "answer_cache_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["exact", "semantic"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Cache Kind"
+          },
+          "original_generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Generated At"
+          },
+          "rewrite_cache_hit": {
+            "type": "boolean",
+            "title": "Rewrite Cache Hit",
+            "default": false
+          },
+          "retrieval_cache_hit": {
+            "type": "boolean",
+            "title": "Retrieval Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ResultCacheRecord"
       },
       "RetrievalBranchRecord": {
         "properties": {

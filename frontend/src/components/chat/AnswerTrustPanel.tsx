@@ -21,6 +21,7 @@ import { PlannerCriticSection } from "@/components/chat/trust-panel/PlannerCriti
 import { PolicySection } from "@/components/chat/trust-panel/PolicySection";
 import { QueryInterpretationSection } from "@/components/chat/trust-panel/QueryInterpretationSection";
 import { RetrievalDiagnosticsSection } from "@/components/chat/trust-panel/RetrievalDiagnosticsSection";
+import { ResultCacheSection } from "@/components/chat/trust-panel/ResultCacheSection";
 import { RetrievalMethodSection } from "@/components/chat/trust-panel/RetrievalMethodSection";
 import { SourceSelectionSection } from "@/components/chat/trust-panel/SourceSelectionSection";
 import { ToolOrchestrationSection } from "@/components/chat/trust-panel/ToolOrchestrationSection";
@@ -280,6 +281,9 @@ export function AnswerTrustPanel({
       <PlannerCriticSection
         plannerCritic={trustMetadata?.planner_critic ?? null}
       />
+
+      {/* Result caches (R12-08) */}
+      <ResultCacheSection resultCache={trustMetadata?.result_cache ?? null} />
 
       {/* Adaptive pipeline depth (R12-07) */}
       <PipelineDepthSection

@@ -3527,6 +3527,17 @@
           "comparison_question": "سؤال مقارنة",
           "no_source_disagreement": "المصادر متفقة"
         }
+      },
+      "cache": {
+        "title": "نتائج معاد استخدامها",
+        "answer": "الإجابة",
+        "servedExact": "أعيد استخدامها من سؤال مطابق سابق",
+        "servedSemantic": "أعيد استخدامها من سؤال مشابه جدًا",
+        "generated": "أُنشئت لهذا السؤال",
+        "originalTime": "وقت الإنشاء الأصلي",
+        "search": "البحث في المستندات",
+        "refinement": "تحسين السؤال",
+        "reused": "أعيد استخدام نتيجة حديثة"
       }
     },
     "activity": {

@@ -10080,6 +10080,7 @@ export interface components {
             /** Stage Skips */
             stage_skips?: components["schemas"]["StageSkipRecord"][];
             pipeline_depth?: components["schemas"]["PipelineDepthRecord"] | null;
+            result_cache?: components["schemas"]["ResultCacheRecord"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -21268,6 +21269,28 @@ export interface components {
             resource_type: string;
             /** Count */
             count: number;
+        };
+        /** ResultCacheRecord */
+        ResultCacheRecord: {
+            /**
+             * Answer Served From Cache
+             * @default false
+             */
+            answer_served_from_cache: boolean;
+            /** Answer Cache Kind */
+            answer_cache_kind?: ("exact" | "semantic") | null;
+            /** Original Generated At */
+            original_generated_at?: string | null;
+            /**
+             * Rewrite Cache Hit
+             * @default false
+             */
+            rewrite_cache_hit: boolean;
+            /**
+             * Retrieval Cache Hit
+             * @default false
+             */
+            retrieval_cache_hit: boolean;
         };
         /**
          * RetrievalBranchRecord

@@ -134,6 +134,12 @@ export type PipelineDepthRecord = WithRequired<
   "decisions"
 >;
 
+/**
+ * Result caches that served this answer (R12-08). Absent (null) when no cache was used;
+ * `original_generated_at` is when a reused answer was first generated.
+ */
+export type ResultCacheRecord = Schemas["ResultCacheRecord"];
+
 /** Versioned, organization-scoped answer trust metadata. schema_version "1" is current. */
 export type AnswerTrustMetadataResponse = Overlay<
   Schemas["AnswerTrustMetadataResponse"],
@@ -148,6 +154,7 @@ export type AnswerTrustMetadataResponse = Overlay<
     planner_critic?: PlannerCriticRecord;
     tool_orchestration?: ToolOrchestrationRecord;
     pipeline_depth?: PipelineDepthRecord | null;
+    result_cache?: ResultCacheRecord | null;
   }
 >;
 
