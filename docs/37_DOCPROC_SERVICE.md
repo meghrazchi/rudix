@@ -59,13 +59,13 @@ messages that never echo request values. The code table is in the service README
 ## Security model
 
 - Tokens are HMAC-SHA256, scoped to one operation, organization, document, and object
-  prefix, valid for at most 300 seconds, and single use (replay is `401`).
+  prefix, valid for at most `DOCPROC_TOKEN_MAX_TTL_SECONDS` (default 300 s, range 1 to 3600), and single use (replay is `401`).
 - The prefix's second segment must be the organization, and every object key a job touches
   is checked against it, so one tenant's token never reads another tenant's objects.
 - Limits: request body, file size, pages, page pixels, job memory, concurrent and queued
   jobs (`429` with `Retry-After`), per-page and per-request timeouts, panic isolation.
 - No document text, object keys, tokens, or secrets in logs or error bodies.
-- Container: non-root, no published port, egress only to DNS and object storage in Helm.
+- Container: non-root, no published port, with `networkPolicy.egress.enabled` in Helm, egress only to DNS and object storage.
 - Details and test references: "docproc threat model" in
   [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](./11_SECURITY_AND_PRODUCTION_CHECKLIST.md).
 
