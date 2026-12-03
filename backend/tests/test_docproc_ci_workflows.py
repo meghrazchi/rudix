@@ -112,6 +112,9 @@ def test_fuzz_workflow_runs_every_target_bounded_and_nightly_r15_07() -> None:
     runs = _runs(job)
     assert "rustup toolchain install nightly --profile minimal" in runs
     assert 'cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET"' in runs
+    # The fuzz lockfile is checked before the fuzz build can rewrite it.
+    assert "cargo +nightly fetch --locked --manifest-path fuzz/Cargo.toml" in runs
+    assert runs.index("fetch --locked") < runs.index("fuzz run")
     assert "schedule) seconds=1800" in runs
     assert "*) seconds=60" in runs
     assert "-rss_limit_mb=2048" in runs

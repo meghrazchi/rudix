@@ -95,6 +95,11 @@ jobs:
       - name: Write the seed corpus
         run: cargo run --locked -q -p docproc-fuzzing --example write_seeds -- fuzz/corpus
 
+      # cargo-fuzz has no --locked flag; fetching with --locked first fails the job when
+      # fuzz/Cargo.lock is out of date, so the fuzz build never rewrites it.
+      - name: Check the fuzz lockfile
+        run: cargo +nightly fetch --locked --manifest-path fuzz/Cargo.toml
+
       - name: Fuzz
         env:
           EVENT: ${{ github.event_name }}
