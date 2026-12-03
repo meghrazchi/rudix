@@ -2,8 +2,8 @@ name: Release
 
 # Versioned, signed, promoted releases (R03-07).
 #
-#   push to main      build-images (api, worker, frontend-staging, frontend-production;
-#                     SBOM + provenance; cosign keyless signatures) -> integration-smoke,
+#   push to main      build-images (api, worker, frontend-staging, frontend-production,
+#                     docproc; SBOM + provenance; cosign keyless signatures) -> integration-smoke,
 #                     scan-images, e2e-integration, quality gates -> deploy-staging, which
 #                     tags the deployed digests staging-passed-<sha>.
 #   push tag vX.Y.Z   nothing is built. verify-staged resolves the staging-passed digests
@@ -24,6 +24,7 @@ on:
     paths:
       - "backend/**"
       - "frontend/**"
+      - "services/**"
       - "ci/**"
       - "deploy/**"
       - "infra/**"
@@ -122,6 +123,7 @@ jobs:
       worker_image: ${{ steps.image-refs.outputs.worker_image }}
       frontend_staging_image: ${{ steps.image-refs.outputs.frontend_staging_image }}
       frontend_production_image: ${{ steps.image-refs.outputs.frontend_production_image }}
+      docproc_image: ${{ steps.image-refs.outputs.docproc_image }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -164,6 +166,24 @@ jobs:
               -f backend/Dockerfile \
               backend
           done
+
+      - name: Build and push docproc image
+        # 1.5.0 (R15-02): the Rust document-processing service. Built, signed, and scanned
+        # like the other images; deploys pick it up when the rollout (R15-08) wires it in.
+        run: |
+          tags=(--tag "${IMAGE_BASE}/docproc:${GITHUB_SHA}")
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            tags+=(--tag "${IMAGE_BASE}/docproc:staging" --tag "${IMAGE_BASE}/docproc:latest")
+          fi
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --push \
+            --sbom=true \
+            --provenance=mode=max \
+            --metadata-file artifacts/build-metadata/docproc.json \
+            "${tags[@]}" \
+            -f services/docproc/Dockerfile \
+            services/docproc
 
       - name: Build and push frontend staging image
         # Default: one frontend image per environment. RUDIX_FRONTEND_IMAGE_MODE=single
@@ -273,7 +293,7 @@ jobs:
         # From the buildx metadata file: no pull, and the digest is the pushed index.
         id: image-refs
         run: |
-          for name in api worker frontend-staging frontend-production; do
+          for name in api worker frontend-staging frontend-production docproc; do
             digest="$(jq -r '."containerimage.digest" // empty' "artifacts/build-metadata/${name}.json")"
             case "${digest}" in
               sha256:*) ;;
@@ -294,8 +314,9 @@ jobs:
           WORKER_IMAGE: ${{ steps.image-refs.outputs.worker_image }}
           FRONTEND_STAGING_IMAGE: ${{ steps.image-refs.outputs.frontend_staging_image }}
           FRONTEND_PRODUCTION_IMAGE: ${{ steps.image-refs.outputs.frontend_production_image }}
+          DOCPROC_IMAGE: ${{ steps.image-refs.outputs.docproc_image }}
         run: |
-          for ref in "${API_IMAGE}" "${WORKER_IMAGE}" "${FRONTEND_STAGING_IMAGE}" "${FRONTEND_PRODUCTION_IMAGE}"; do
+          for ref in "${API_IMAGE}" "${WORKER_IMAGE}" "${FRONTEND_STAGING_IMAGE}" "${FRONTEND_PRODUCTION_IMAGE}" "${DOCPROC_IMAGE}"; do
             cosign sign --yes "${ref}"
           done
 
@@ -307,6 +328,7 @@ jobs:
           printf '%s\n' "${{ steps.image-refs.outputs.worker_image }}" > artifacts/image-digests/worker.txt
           printf '%s\n' "${{ steps.image-refs.outputs.frontend_staging_image }}" > artifacts/image-digests/frontend-staging.txt
           printf '%s\n' "${{ steps.image-refs.outputs.frontend_production_image }}" > artifacts/image-digests/frontend-production.txt
+          printf '%s\n' "${{ steps.image-refs.outputs.docproc_image }}" > artifacts/image-digests/docproc.txt
 
       - name: Upload image digest artifacts
         if: always()
@@ -545,6 +567,18 @@ jobs:
           exit-code: "0"
           skip-setup-trivy: true
 
+      - name: Trivy scan docproc digest
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ needs.build-images.outputs.docproc_image }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: artifacts/trivy-docproc.json
+          exit-code: "0"
+          skip-setup-trivy: true
+
       - name: Upload Trivy reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -559,7 +593,8 @@ jobs:
             --trivy artifacts/trivy-api.json \
             --trivy artifacts/trivy-worker.json \
             --trivy artifacts/trivy-frontend-staging.json \
-            --trivy artifacts/trivy-frontend-production.json
+            --trivy artifacts/trivy-frontend-production.json \
+            --trivy artifacts/trivy-docproc.json
 
   # Critical-path Playwright against the built backend images (contract 2, D2).
   e2e-integration:

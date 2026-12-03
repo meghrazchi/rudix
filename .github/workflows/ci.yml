@@ -140,6 +140,60 @@ jobs:
             done
           done
 
+  # Rust document-processing service (1.5.0, R15-02): format, lint, test, licences and
+  # advisories (cargo deny), RustSec audit, and a release build. The toolchain comes from
+  # services/docproc/rust-toolchain.toml. PDFium is not installed here: tests that need it
+  # skip; the image (release.yml, image-scan.yml) bundles it.
+  docproc:
+    name: Docproc (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: services/docproc
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install the pinned toolchain
+        run: |
+          # rustup >= 1.28 installs the toolchain named in rust-toolchain.toml.
+          rustup toolchain install
+          cargo --version
+          cargo clippy --version
+          cargo fmt --version
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/docproc
+
+      - name: Install cargo-deny and cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-audit
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Licences, bans, sources, advisories
+        run: cargo deny --locked check
+
+      - name: RustSec audit
+        run: cargo audit --deny warnings
+
+      - name: Release build
+        run: cargo build --release --locked -p docproc-api
+
   backend:
     name: Backend lint and tests
     runs-on: ubuntu-latest

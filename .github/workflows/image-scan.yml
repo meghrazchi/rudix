@@ -1,7 +1,7 @@
 name: Image scan
 
-# Trivy scan of locally built images (R03-08): backend `api` and `worker` targets
-# and the frontend image. Nothing is pushed. Findings go through
+# Trivy scan of locally built images (R03-08): backend `api` and `worker` targets,
+# the frontend image, and the docproc image (1.5.0, R15-02). Nothing is pushed. Findings go through
 # ci/scripts/security_severity_gate.py with ci/security/security_gate_allowlist.json.
 # release.yml job `scan-images` scans the pushed digests the same way.
 #
@@ -67,6 +67,7 @@ jobs:
           pattern='^(backend/Dockerfile|frontend/Dockerfile|backend/uv\.lock|backend/pyproject\.toml'
           pattern="${pattern}|frontend/package-lock\.json|docker-compose[^/]*\.ya?ml|deploy/compose/[^/]+\.ya?ml"
           pattern="${pattern}|ci/security/security_gate_allowlist\.json|ci/scripts/security_severity_gate\.py"
+          pattern="${pattern}|services/docproc/(Dockerfile|Cargo\.lock|Cargo\.toml|rust-toolchain\.toml|crates/.*)"
           pattern="${pattern}|\.github/workflows/image-scan\.yml)$"
           if printf '%s\n' "${changed}" | grep -Eq "${pattern}"; then
             echo "images=true" >> "$GITHUB_OUTPUT"
@@ -101,6 +102,9 @@ jobs:
             printf 'NEXT_PUBLIC_APP_URL=http://localhost:3000\n'
           } > frontend/.env.production
           docker build -t rudix-local-frontend:scan -f frontend/Dockerfile frontend
+
+      - name: Build docproc image
+        run: docker build -t rudix-local-docproc:scan -f services/docproc/Dockerfile services/docproc
 
       - name: Trivy scan api image
         uses: aquasecurity/trivy-action@v0.36.0
@@ -137,6 +141,18 @@ jobs:
           exit-code: "0"
           skip-setup-trivy: true
 
+      - name: Trivy scan docproc image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: rudix-local-docproc:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: artifacts/trivy-docproc.json
+          exit-code: "0"
+          skip-setup-trivy: true
+
       - name: Upload Trivy reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -150,4 +166,5 @@ jobs:
           python3 ci/scripts/security_severity_gate.py \
             --trivy artifacts/trivy-api.json \
             --trivy artifacts/trivy-worker.json \
-            --trivy artifacts/trivy-frontend.json
+            --trivy artifacts/trivy-frontend.json \
+            --trivy artifacts/trivy-docproc.json
