@@ -45,6 +45,28 @@ impl Executor for PanickingExecutor {
     }
 }
 
+/// Panics while building the job future, before any future is returned.
+#[derive(Debug)]
+struct SetupPanickingExecutor;
+
+impl Executor for SetupPanickingExecutor {
+    fn execute(&self, _context: JobContext) -> JobFuture {
+        panic!("executor setup exploded on hostile input")
+    }
+}
+
+/// Waits until the job slot is really freed: it moves into the job task and is released
+/// when the aborted task is torn down.
+async fn wait_for_idle_slots(state: &docproc_api::app::AppState) {
+    for _ in 0..200 {
+        if state.metrics.jobs_in_flight.get() == 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    panic!("job slot was never freed");
+}
+
 #[tokio::test]
 async fn valid_request_reaches_the_skeleton_executor() {
     let h = harness(Arc::new(NotImplementedExecutor), &[]);
@@ -320,7 +342,7 @@ async fn slow_jobs_time_out_and_free_their_slot() {
     assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
     assert_eq!(error_code(&value), "timeout");
     assert_eq!(value["error"]["request_id"], "req-42");
-    assert_eq!(h.state.metrics.jobs_in_flight.get(), 0);
+    wait_for_idle_slots(&h.state).await;
     assert_eq!(h.state.limiter.queued(), 0);
 }
 
@@ -342,6 +364,56 @@ async fn panics_are_isolated_as_internal_errors() {
         .0,
         StatusCode::OK
     );
+}
+
+#[tokio::test]
+async fn synchronous_executor_panics_are_isolated_and_free_the_slot() {
+    let h = harness(
+        Arc::new(SetupPanickingExecutor),
+        &[("DOCPROC_MAX_CONCURRENT_JOBS", "1")],
+    );
+    let auth = token(&claims(Operation::Ocr));
+    for _ in 0..2 {
+        // The second request only succeeds in reaching the executor if the slot came back.
+        let (status, value, _) =
+            send(&h.state, post(Operation::Ocr, Some(&auth), &body(ORG))).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(error_code(&value), "internal");
+        assert_eq!(value["error"]["request_id"], "req-42");
+        assert!(!value.to_string().contains("hostile"));
+        wait_for_idle_slots(&h.state).await;
+    }
+}
+
+#[tokio::test]
+async fn slow_bodies_time_out() {
+    let h = harness(
+        Arc::new(ReadingExecutor),
+        &[
+            ("DOCPROC_REQUEST_TIMEOUT_MS", "50"),
+            ("DOCPROC_PAGE_TIMEOUT_MS", "10"),
+        ],
+    );
+    let auth = token(&claims(Operation::Ocr));
+    // The sender stays open and never sends the rest of the body.
+    let (tx, rx) = tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(1);
+    tx.try_send(Ok(axum::body::Bytes::from_static(b"{")))
+        .unwrap();
+    let slow = Request::post("/v1/ocr")
+        .header(header::AUTHORIZATION, format!("Bearer {auth}"))
+        .body(Body::from_stream(ReceiverStream(rx)))
+        .unwrap();
+    let (status, value, _) = send(&h.state, slow).await;
+    drop(tx);
+    assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
+    assert_eq!(error_code(&value), "timeout");
+    assert_eq!(h.state.metrics.jobs_in_flight.get(), 0);
+    assert!(h
+        .state
+        .metrics
+        .render()
+        .unwrap()
+        .contains("rudix_docproc_rejections_total{reason=\"body_timeout\"} 1"));
 }
 
 #[tokio::test]

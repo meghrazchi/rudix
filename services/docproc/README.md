@@ -70,7 +70,7 @@ that never echo request values:
 | `invalid_request` | 422 | no | Body does not parse or a field is invalid (`field` names it) |
 | `payload_too_large` | 413 | no | Body over `DOCPROC_MAX_REQUEST_BYTES`, or object over `DOCPROC_MAX_FILE_BYTES` |
 | `busy` | 429 | yes | Job queue full; `Retry-After` header |
-| `timeout` | 504 | yes | Queue wait plus run exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
+| `timeout` | 504 | yes | Body read, queue wait, and run together exceeded `DOCPROC_REQUEST_TIMEOUT_MS` |
 | `not_implemented` | 501 | no | Operation not in this build (R15-02 skeleton) |
 | `storage_unavailable` | 503 | yes | Object storage unreachable or refusing the credentials |
 | `object_not_found` | 404 | no | The object does not exist |
@@ -120,7 +120,7 @@ The backend signs one token per request with `DOCPROC_SHARED_SECRET` (R15-03):
 | `DOCPROC_MAX_CONCURRENT_JOBS` | `2` | Jobs running at once |
 | `DOCPROC_MAX_QUEUED_JOBS` | `8` | Waiting jobs; beyond that `429` |
 | `DOCPROC_RETRY_AFTER_SECONDS` | `5` | `Retry-After` on `429` |
-| `DOCPROC_REQUEST_TIMEOUT_MS` | `300000` | Queue wait plus run |
+| `DOCPROC_REQUEST_TIMEOUT_MS` | `300000` | Body read, queue wait, and run |
 | `DOCPROC_PAGE_TIMEOUT_MS` | `30000` | Per page; enforced by the operations (R15-04) |
 | `DOCPROC_MAX_PAGES` | `100` | Enforced by the operations |
 | `DOCPROC_MAX_PAGE_PIXELS` | `40000000` | Enforced by the operations |
