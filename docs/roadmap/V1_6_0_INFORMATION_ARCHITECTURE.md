@@ -3,7 +3,7 @@
 Work package R16-02. **Status: PROPOSAL. Nothing here is implemented and no route,
 component or style has changed.** The owner accepts or changes this document before any
 design is applied (R16-03 onward). Every page named below exists today; the findings
-(F1 to F19) and role task lists are in [V1_6_0_UI_FINDINGS.md](V1_6_0_UI_FINDINGS.md) and
+(F1 to F20) and role task lists are in [V1_6_0_UI_FINDINGS.md](V1_6_0_UI_FINDINGS.md) and
 the route data is in [V1_6_0_UI_INVENTORY.md](V1_6_0_UI_INVENTORY.md).
 
 ## 1. Principles
@@ -35,29 +35,90 @@ The Profile tab of `/settings` goes away (F6). Owners and admins also see "Admin
 One landing page with six groups, replacing the five sections and the flat list of 32
 cards. Names describe the task (F8). Page names in parentheses are today's names.
 
-| Group             | Contains (route)                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| People and access | Team (`/admin/team`), Roles (`/admin/roles`), Who can access what (`/admin/permissions`, Access Management), Access debugger (`/admin/access-debugger`), Access report (`/admin/permissions-access`), Single sign-on (`/admin/sso`), User provisioning (`/admin/scim`), Service accounts (`/admin/service-accounts`), API keys (`/admin/api-keys`), Webhooks (`/admin/webhooks`)                                                     |
-| Knowledge         | Connectors (`/connectors`), Metadata fields (`/admin/taxonomy`), Freshness thresholds (`/admin/freshness-thresholds`), Verified answers (`/admin/verified-answers`), Document deletion (`/admin/documents/deletion`), Failed jobs (`/admin/failed-jobs`), Source health (`/admin/source-health`), Vector index (`/admin/vector-index`), Data portability (`/admin/portability`)                                                      |
-| AI and models     | Model keys (`/admin/model-keys`), Model provider (`/admin/model-provider`), Model diagnostics (`/admin/model-diagnostics`), Retrieval and answer profiles (Settings RAG and prompt sections), Response policy, Agent tools and approvals (`/admin/agent-policy`, `/admin/chat-tools`, `/admin/governance`), External tools (MCP, `/admin/mcp`), Organization memory (`/admin/memory`), Chat and Slack and Teams bots (`/admin/bots`) |
-| Quality           | Evaluations and quality gates (`/evaluations`), A/B tests, Safety evaluations (`/admin/safety-evals`), Feedback review (`/admin/feedback-review`), Answer trust (`/admin/trust-analytics`), Question analytics (`/admin/query-analytics`), Graph health (`/admin/graph-observability`)                                                                                                                                               |
-| Usage and cost    | Usage (`/admin/usage`), Adoption (`/admin/usage-adoption`), Quotas and limits (`/admin/quotas`), Billing (Settings Billing tab, moves here)                                                                                                                                                                                                                                                                                          |
-| Operations        | Health overview (`/admin/observability`, `/admin/monitoring`, `/admin/system-health` merged into one page with tabs), Status and incidents (`/admin/status`), Feature flags (`/admin/feature-flags`), Audit log (`/admin/audit-logs`), Security centre (`/admin/security-center`), Email (`/admin/email`), Troubleshooting bundle (`/admin/troubleshooting-bundle`), Onboarding checklist (`/admin/onboarding`)                      |
+Where a screen is not a route today, the list says where it lives now. "(new route)" means
+a proposed route over an existing component; it adds no backend endpoint.
+
+**People and access**
+
+- Team (`/admin/team`), Roles (`/admin/roles`)
+- Who can access what (`/admin/permissions`, today "Access Management")
+- Access debugger (`/admin/access-debugger`), Access report (`/admin/permissions-access`)
+- Single sign-on (`/admin/sso`), User provisioning (`/admin/scim`)
+- Service accounts (`/admin/service-accounts`), API keys (`/admin/api-keys`), Webhooks
+  (`/admin/webhooks`)
+- Organization profile (today the Settings Organization tab profile section; new route
+  `/admin/organization`)
+
+**Knowledge**
+
+- Connectors (`/connectors`), Metadata fields (`/admin/taxonomy`)
+- Chunking profiles and ingestion defaults (today sections of the Settings Organization
+  tab; new route `/admin/ingestion`)
+- Document trust: Source health (`/admin/source-health`, where trust status is reviewed) and
+  Freshness thresholds (`/admin/freshness-thresholds`); the per-document trust control stays
+  on the document detail page
+- Verified answers (`/admin/verified-answers`)
+- Document deletion (`/admin/documents/deletion`), Failed jobs (`/admin/failed-jobs`)
+- Vector index (`/admin/vector-index`), Data portability (`/admin/portability`)
+
+**AI and models**
+
+- Model keys (`/admin/model-keys`), Model provider (`/admin/model-provider`)
+- Model diagnostics (`/admin/model-diagnostics`); provider health stays a section of the
+  Health overview (Operations) and is linked from here
+- Model profiles (`AdminModelProfilesPage`, not mounted today, F20; new route
+  `/admin/model-profiles`)
+- Retrieval profiles (`RagProfilesSection`, not mounted today, F20) and Prompt templates
+  (today a Settings Organization section); new route `/admin/retrieval`
+- Response policy (`AdminAIResponsePolicyPage`, not mounted today, F20; new route
+  `/admin/response-policy`)
+- Agent tools and approvals (`/admin/agent-policy`, `/admin/chat-tools`,
+  `/admin/governance`)
+- External tools (MCP, `/admin/mcp`), Organization memory (`/admin/memory`)
+- Chat bots for Slack and Teams (`/admin/bots`)
+
+**Quality**
+
+- Evaluations and quality gates (`/evaluations`), A/B tests (`/evaluations/ab-tests`)
+- Safety evaluations (`/admin/safety-evals`), Feedback review (`/admin/feedback-review`)
+- Answer trust (`/admin/trust-analytics`), Question analytics (`/admin/query-analytics`)
+- Graph health (`/admin/graph-observability`)
+
+**Usage and cost**
+
+- Usage (`/admin/usage`), Adoption (`/admin/usage-adoption`)
+- Quotas and limits (`/admin/quotas`)
+- Billing (today the Settings Billing tab; new route `/admin/billing`)
+
+**Operations**
+
+- Health overview: `/admin/observability` (includes provider health), `/admin/monitoring`
+  and `/admin/system-health` merged into one page with tabs
+- Status and incidents (`/admin/status`), Feature flags (`/admin/feature-flags`)
+- Audit log (`/admin/audit-logs`), Security centre (`/admin/security-center`), Security
+  policy (today the Settings Security tab; new route `/admin/security-policy`)
+- Email (`/admin/email`), Troubleshooting bundle (`/admin/troubleshooting-bundle`)
+- Onboarding checklist (`/admin/onboarding`)
+
+The plan lists "provider health" and "billing" as pages; in the code they are a section of
+Observability and a Settings tab, so they are placed as described above.
 
 Not listed on purpose: `/admin/error-probe` (a test probe; move behind developer mode or
 remove) and `/admin/audit` (alias, see section 7).
 
 Organization settings (`/settings` Organization and Security tabs) become pages in People
-and access (organization profile) and Operations (security policy). `/settings` itself stays
-as a redirect to the admin landing page for one release.
+and access (organization profile, workspace defaults, danger zone), Knowledge (ingestion
+defaults, chunking profiles), AI and models (prompt templates) and Operations (security
+policy). `/settings` itself stays as a redirect for one release.
 
 ### Narrow roles
 
-| Role           | Sees                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Developer      | User area, plus a "Developer" group in the admin area limited to API keys, Webhooks, Service accounts (fixes F2) |
-| Security admin | Admin area limited to Security centre, Audit log, Team (read) (fixes F3)                                         |
-| Billing admin  | Admin area limited to Billing, Usage, Quotas and limits (fixes F3)                                               |
+| Role           | Sees                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Developer      | User area, plus a "Developer" group in the admin area limited to API keys, Webhooks, Service accounts (fixes F2)  |
+| Security admin | Admin area limited to Security centre, Audit log, Team (read) (fixes F3)                                          |
+| Billing admin  | Admin area limited to Billing, Usage, Quotas and limits (fixes F3)                                                |
+| Reviewer       | Feedback review, shown in Quality (`canViewFeedbackReview` already admits reviewers; the `/admin` guard does not) |
 
 This needs the route guard to accept a permission in place of the owner/admin role list. It
 is a navigation and guard change only; backend permissions already exist.
@@ -119,6 +180,23 @@ All redirects are permanent for one release, then removed. Routes not listed kee
 
 New route names above are proposals and may change with the design.
 
+New routes with no old route to redirect from (screens that exist but are not mounted, F20):
+`/admin/model-profiles`, `/admin/retrieval`, `/admin/response-policy`. The ingestion page
+`/admin/ingestion` takes the chunking profile and ingestion default sections; the old
+location is covered by the `/settings?tab=organization` redirect.
+
+Scope of the map:
+
+- Detail routes follow their parent: `/documents/[documentId]`, `/graph/entities/[entityId]`,
+  `/evaluations/runs/[runId]`, `/reports/[section]`, `/workspace/agent/[runId]/trace`,
+  `/connectors/[connectionId]` and `/connectors/new/[providerKey]` keep their paths and sit
+  in the group of their parent page. The `/settings/connectors/*` children redirect as
+  listed above.
+- Shared links (`/chat/shared/[token]`, `/chat/answer-shared/[token]`) keep their paths so
+  links already sent stay valid; they appear in Activity.
+- Public, sign-in and legal routes (inventory section 5) are not part of this proposal and
+  keep their paths.
+
 ## 8. Search and command palette
 
 - The palette indexes every page and every setting (label, group, synonyms from the
@@ -138,6 +216,8 @@ New route names above are proposals and may change with the design.
 4. Move Billing under Usage and cost (and out of Settings).
 5. Treat `/admin/error-probe` as developer-only or remove it.
 6. Approve the redirect map and the one-release redirect window.
+7. Mount the three unmounted screens (model profiles, retrieval profiles, response policy;
+   F20) under AI and models, or retire them.
 
 ## 10. Acceptance
 

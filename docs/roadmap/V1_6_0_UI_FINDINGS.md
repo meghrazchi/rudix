@@ -98,8 +98,13 @@ Severity: **high** blocks a task, **medium** costs time or causes confusion, **l
   both as a Settings tab and as an admin page, and Security Center links back into the
   Settings tabs.
 - F19 (medium) Model configuration is split across Model Provider Settings, Organization
-  model keys, Model Diagnostics, model profiles (settings sections), and RAG profiles and
-  prompt templates (settings sections).
+  model keys, Model Diagnostics, provider health (a section inside Observability), and
+  prompt templates and chunking profiles (sections of the Settings Organization tab).
+- F20 (high) Three built and tested screens are not mounted anywhere, so no role can reach
+  them: `AdminModelProfilesPage` (model profiles, backend `/model-profiles`),
+  `AdminAIResponsePolicyPage` (AI response policy, backend `/admin/ai-response-policy`) and
+  `RagProfilesSection` (RAG profiles, backend `/rag-profiles`). No route file and no other
+  component imports them; only their own tests do.
 
 ## 3. Task lists per role (acceptance test for the new navigation)
 
