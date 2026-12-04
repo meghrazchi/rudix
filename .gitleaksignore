@@ -30,3 +30,11 @@ cb85d4517bd72c8a1b365bdbc98f7343715b5a1e:.env.example:stripe-access-token:843
 9503505232461db9cb72b8049b0542d7c696f71c:docs/CHANGELOG.md:stripe-access-token:18
 9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:generic-api-key:13
 9503505232461db9cb72b8049b0542d7c696f71c:.gitleaksignore:stripe-access-token:11
+
+# 2026-12-04: fake provider keys in 1.1.0 tests, reported on PR #28 (develop -> main). They are
+# format-shaped test strings (the model-key form schema test, and the Gemini tests that assert
+# a key is redacted), never real keys.
+073717a7fa4ef2f8d823233b8269c274604f706e:frontend/src/lib/schemas/model-credentials.test.ts:generic-api-key:8
+073717a7fa4ef2f8d823233b8269c274604f706e:frontend/src/lib/schemas/model-credentials.test.ts:generic-api-key:14
+5de93c5dcb6c7ad39f9708cf13ee92b55174c3ab:backend/tests/test_gemini_embeddings.py:gcp-api-key:23
+5de93c5dcb6c7ad39f9708cf13ee92b55174c3ab:backend/tests/test_gemini_errors_and_wiring.py:generic-api-key:40
