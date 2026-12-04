@@ -392,6 +392,10 @@ jobs:
           npm run lint
           npm run typecheck
 
+      - name: Verify generated route inventory
+        working-directory: frontend
+        run: npm run inventory:routes:check
+
       - name: Run frontend tests
         working-directory: frontend
         run: npm run test:coverage

@@ -14,9 +14,9 @@ billing admin where they matter).
 | ----------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | viewer                        | Dashboard, Documents, Collections, Graph Explorer, Chat, Agent Workspace, Evaluations, Reports | Profile                            | Holds view and chat permissions only; no upload                                                             |
 | member                        | same as viewer                                                                                 | Profile                            | Adds document upload and chat sessions                                                                      |
-| developer                     | same, minus Reports                                                                            | Profile                            | Holds API key, webhook and service account permissions, but no route to those pages (finding F2)            |
+| developer                     | same, Reports shown disabled                                                                   | Profile                            | Holds API key, webhook and service account permissions, but no route to those pages (finding F2)            |
 | admin, owner                  | same plus Connectors                                                                           | Profile, Settings, "Admin Console" | Admin console is one landing page with 32 cards in 5 sections                                               |
-| security admin, billing admin | none (no workspace permission)                                                                 | Profile only                       | Hold security centre or billing permissions, but `/admin` and `/settings` are owner/admin only (finding F3) |
+| security admin, billing admin | every workspace item shown disabled (no workspace permission)                                  | Profile only                       | Hold security centre or billing permissions, but `/admin` and `/settings` are owner/admin only (finding F3) |
 
 ## 2. Findings
 
@@ -59,7 +59,10 @@ Severity: **high** blocks a task, **medium** costs time or causes confusion, **l
   admin only. The permission exists, the page cannot be reached.
 - F3 (high) Security admin and billing admin land on the profile page only. Security Center
   (`/admin/security-center`) and billing (Settings, Billing tab) are guarded by role at
-  route level even though the matching permissions are granted to those roles.
+  route level even though the matching permissions are granted to those roles. Their
+  sidebar still lists every workspace item, but all of them are greyed out with a disabled
+  reason (`buildNavigationItems` only hides `hideInNav` items; `AppShell.tsx` renders
+  disabled entries), which is a dead end.
 - F10 (high) 15 admin routes are not linked from the admin landing page: agent policy, chat
   tools, freshness thresholds, graph observability, MCP, onboarding, query analytics,
   service accounts, taxonomy, troubleshooting bundle, trust analytics, verified answers,
@@ -84,8 +87,8 @@ Severity: **high** blocks a task, **medium** costs time or causes confusion, **l
   (personal, review, admin).
 - F16 (low) Forbidden handling differs: some pages render `ForbiddenState`, route guards
   redirect to `/forbidden`, some pages redirect elsewhere.
-- F17 (medium) Search covers only sidebar items (at most 10 are visible) plus documents and
-  chat sessions. No admin, settings or report page can be found from the command palette.
+- F17 (medium) Search covers only the role's enabled sidebar items (9 at most today; the
+  palette caps at 12 in code) plus documents and chat sessions. No admin, settings or report page can be found from the command palette.
 
 ### Settings split across pages
 

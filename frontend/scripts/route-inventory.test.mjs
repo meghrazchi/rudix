@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -211,5 +212,18 @@ describe("runCli", () => {
     expect(err).toHaveBeenCalledTimes(2);
     log.mockRestore();
     err.mockRestore();
+  });
+});
+
+describe("CLI entry", () => {
+  it("exits 0 when run directly with --check on a fresh inventory", () => {
+    const script = fileURLToPath(
+      new URL("./route-inventory.mjs", import.meta.url),
+    );
+    const result = spawnSync(process.execPath, [script, "--check"], {
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("inventory:routes ok");
   });
 });
