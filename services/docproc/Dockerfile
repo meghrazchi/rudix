@@ -6,8 +6,12 @@
 FROM rust:1.96.0-slim-trixie@sha256:c37af730be4fd8104cbf9aedbd6ab259e51ca2d5437817a0f8680edf66ac6c28 AS builder
 
 # The toolchain file asks for clippy and rustfmt; the image build needs neither.
+# BINDGEN_EXTRA_CLANG_ARGS makes Leptonica's l_atomic a plain int (same size and alignment
+# as atomic_int) so bindgen does not depend on which clang stdatomic.h it finds first; the
+# CI docproc and fuzz jobs set the same value.
 ENV RUSTUP_TOOLCHAIN=1.96.0 \
-    CARGO_TERM_COLOR=never
+    CARGO_TERM_COLOR=never \
+    BINDGEN_EXTRA_CLANG_ARGS=-D__STDC_NO_ATOMICS__
 
 # Tesseract and Leptonica headers for leptess (bindgen needs libclang; pkg-config finds the
 # libraries). The runtime stage installs the matching shared libraries (R15-04).

@@ -47,6 +47,8 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       OMP_THREAD_LIMIT: "1"
+      # Leptonica's l_atomic as a plain int for bindgen; see the docproc job in ci.yml.
+      BINDGEN_EXTRA_CLANG_ARGS: "-D__STDC_NO_ATOMICS__"
       # Same release and checksum as services/docproc/Dockerfile (tested in
       # backend/tests/test_docproc_ci_workflows.py).
       PDFIUM_RELEASE: chromium/8193

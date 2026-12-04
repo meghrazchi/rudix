@@ -43,7 +43,10 @@ make up-docproc      # the Compose service (profile docproc)
 
 `DOCPROC_JOBS` (default 4) caps parallel compile jobs. Building needs the Tesseract and
 Leptonica development files and libclang (`brew install tesseract`, or `apt-get install
-libtesseract-dev libleptonica-dev libclang-dev pkg-config tesseract-ocr-eng`). The Tesseract
+libtesseract-dev libleptonica-dev libclang-dev pkg-config tesseract-ocr-eng`). If the build
+of `leptonica-sys` fails with `unknown type name 'atomic_int'` (Leptonica >= 1.85 with more than
+one clang on the machine), set `BINDGEN_EXTRA_CLANG_ARGS=-D__STDC_NO_ATOMICS__`, as CI and the
+image builder do; it makes Leptonica's `l_atomic` a plain `int` for bindgen. The Tesseract
 tests skip without the `eng` traineddata unless `DOCPROC_REQUIRE_TESSERACT` is set (CI sets
 it); the PDFium test (`crates/ocr/tests/pdfium_parity.rs`) runs only when
 `DOCPROC_PDFIUM_LIBRARY` names the library. CI (`ci.yml`, job `docproc`) also runs

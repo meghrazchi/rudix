@@ -108,6 +108,18 @@ def test_ocr_build_dependencies_and_traineddata_r15_04() -> None:
     assert "OMP_THREAD_LIMIT=1" in dockerfile
 
 
+def test_leptonica_bindgen_does_not_need_c11_atomics() -> None:
+    # bindgen fails on "unknown type name 'atomic_int'" in leptonica/environ.h when two clang
+    # resource dirs are on its include path; every leptonica build declares no C11 atomics.
+    flag = "-D__STDC_NO_ATOMICS__"
+    assert _workflow("ci.yml")["jobs"]["docproc"]["env"]["BINDGEN_EXTRA_CLANG_ARGS"] == flag
+    fuzz_env = _workflow("docproc-fuzz.yml")["jobs"]["fuzz"]["env"]
+    assert fuzz_env["BINDGEN_EXTRA_CLANG_ARGS"] == flag
+    dockerfile = (_SERVICE / "Dockerfile").read_text()
+    builder = dockerfile.split(" AS pdfium", 1)[0]
+    assert f"BINDGEN_EXTRA_CLANG_ARGS={flag}" in builder
+
+
 def test_fuzz_workflow_runs_every_target_bounded_and_nightly_r15_07() -> None:
     workflow = _workflow("docproc-fuzz.yml")
     triggers = workflow[True]

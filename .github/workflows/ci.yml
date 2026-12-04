@@ -156,6 +156,11 @@ jobs:
       CARGO_INCREMENTAL: "0"
       DOCPROC_REQUIRE_TESSERACT: "1"
       OMP_THREAD_LIMIT: "1"
+      # Leptonica >= 1.85 types l_atomic as C11 atomic_int. When the runner has two clang
+      # resource dirs on the bindgen include path, the second stdatomic.h is skipped by the
+      # shared __CLANG_STDATOMIC_H guard and atomic_int is never defined. Declaring no C11
+      # atomics makes l_atomic a plain int, which has the same size and alignment.
+      BINDGEN_EXTRA_CLANG_ARGS: "-D__STDC_NO_ATOMICS__"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
