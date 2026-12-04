@@ -85,6 +85,8 @@ Number 33 is not used.
 - [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md) — Rollout of the docproc stage engines (R15-08): order, shadow and rust soaks, Prometheus gates, worker pool sizing, KEDA autoscaling, image deployment and rollback
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) — Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) — Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
+- [roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) — Generated inventory of every route with navigation entry, roles, permissions and flags (R16-01); regenerate with `npm run inventory:routes`
+- [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) — Per-role walkthrough findings (from code) and task lists per role (R16-01)
 
 ## Setup and Operations
 
