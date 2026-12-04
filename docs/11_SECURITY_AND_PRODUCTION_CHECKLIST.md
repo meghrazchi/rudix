@@ -195,6 +195,11 @@ WebSocket chat (`/chat/ws`):
   `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. Staging and production refuse to
   start when `org_provider_credentials` holds any row but the ring is empty (checked with the
   maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization). Only the API enforces this (workers do not); the check is skipped with a warning when the table is not migrated or the database is down, and a warning is logged when `DATABASE_MAINTENANCE_URL` is unset. Credentials are only revoked, never hard-deleted.
+  Secret fingerprints (model keys, connector and bot credentials) are PBKDF2-HMAC-SHA256
+  (600,000 iterations) peppered with an HKDF-derived per-key value, not a fast hash, because
+  connector secrets can be passwords. Encryption (Fernet) is unchanged, so stored ciphertexts
+  still decrypt; fingerprints written before this change stay until the secret is next written,
+  and a model key set again over such a row is stored again instead of reported `unchanged`.
 - [ ] Organization model keys access (1.1.0, R11-12): the F159 flag `org_model_credentials` is
   operator-only. The organization admin feature-flag API refuses to set or clear it (`403`, also
   for owners), so an organization cannot grant itself access. Before

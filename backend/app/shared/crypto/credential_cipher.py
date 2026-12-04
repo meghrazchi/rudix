@@ -4,22 +4,37 @@
 one key. In key-ring mode (``MODEL_CREDENTIAL_ENCRYPTION_KEYS``) the first entry encrypts and
 every entry can decrypt, selected by the ``key_id`` stored beside the ciphertext, so the master
 key can be rotated without downtime.
+
+Encryption is unchanged since the connector cipher: Fernet, with the key derived by
+``_derive_fernet_key``, so every stored ciphertext still decrypts. The fingerprint stored beside
+a ciphertext (to recognise the same secret without decrypting it) is PBKDF2-HMAC-SHA256 over the
+secret, peppered with a per-key value derived from the master key by HKDF. Secrets can be
+passwords (connector basic auth), so a fast hash is not used. Fingerprints written before this
+change (HMAC-SHA256) remain on their rows until the secret is next written; nothing compares a
+new fingerprint with an old one except the model-key "unchanged" check, which then stores the
+key again.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
-import hmac
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import NamedTuple
 
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from pydantic import SecretStr
 
 from app.core.config import Environment, settings
 from app.shared.crypto.key_ring import parse_key_ring
+
+# OWASP's PBKDF2-HMAC-SHA256 work factor. Changing it changes every new fingerprint.
+FINGERPRINT_ITERATIONS = 600_000
+_FINGERPRINT_INFO = b"rudix-credential-fingerprint-v2"
 
 
 class CredentialEncryptionError(RuntimeError):
@@ -52,9 +67,7 @@ def _build_key(key_id: str, secret: str) -> _RingKey:
     return _RingKey(
         key_id=key_id,
         fernet=Fernet(_derive_fernet_key(secret)),
-        fingerprint_key=hashlib.sha256(
-            f"connector-credential-fingerprint:{secret}".encode()
-        ).digest(),
+        fingerprint_key=_derive_fingerprint_key(secret),
     )
 
 
@@ -119,15 +132,18 @@ class CredentialCipher:
             raise CredentialEncryptionError("connector credential could not be decrypted") from exc
 
     def fingerprint(self, cleartext: str, *, key_id: str | None = None) -> str:
-        """HMAC fingerprint; pass a row's ``key_id`` to compare against rows not yet rotated."""
+        """Peppered PBKDF2 fingerprint (64 hex characters); pass a row's ``key_id`` to compare
+        against rows not yet rotated."""
         key = self._keys.get(key_id if key_id is not None else self.key_id)
         if key is None:
             raise CredentialKeyUnavailableError(key_id)
-        return hmac.new(
-            key.fingerprint_key,
-            cleartext.encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=key.fingerprint_key,
+            iterations=FINGERPRINT_ITERATIONS,
+        )
+        return kdf.derive(cleartext.encode("utf-8")).hex()
 
     @staticmethod
     def _resolve_secret(secret: SecretStr | str | None) -> str:
@@ -150,7 +166,14 @@ class CredentialCipher:
         return cleaned
 
 
+def _derive_fingerprint_key(secret: str) -> bytes:
+    """Per-key fingerprint pepper, independent of the Fernet key derived from the same secret."""
+    hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_FINGERPRINT_INFO)
+    return hkdf.derive(secret.encode("utf-8"))
+
+
 def _derive_fernet_key(secret: str) -> bytes:
+    """Unchanged since the connector cipher: stored ciphertexts depend on it."""
     raw_secret = secret.encode("utf-8")
     try:
         Fernet(raw_secret)  # type: ignore[misc]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import importlib.util
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -9,12 +11,15 @@ from typing import Any
 
 import pytest
 from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pydantic import SecretStr, ValidationError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from test_config import valid_settings_kwargs
 
 from app.core.config import Environment, Settings, settings
 from app.domains.connectors.services import credential_crypto
+from app.shared.crypto import credential_cipher
 from app.shared.crypto.credential_cipher import (
     CredentialCipher,
     CredentialEncryptionError,
@@ -364,3 +369,39 @@ def test_staging_rejects_non_fernet_ring_entry() -> None:
         _env_file=None, **{**kwargs, **_STAGING, "model_credential_encryption_keys": f"a:{K1}"}
     )  # type: ignore[arg-type]
     assert ok.model_credential_encryption_keys is not None
+
+
+# Written by the connector cipher on main (before 1.1.0); encryption must keep decrypting them.
+_LEGACY_CIPHERTEXTS = {
+    "legacy-connector-secret": (
+        "gAAAAABrEhUflgxhSV2kbF82RpPKi4d5hPvlOOanljX9IdeQn5b7EuBRoPB_GbLY7KdVqSIkg0P9RxDP6x"
+        "odRH9f8Uw_VIqazEmWTf6i4VECWJ86rBktcBY="
+    ),
+    "VGhpcyBpcyBhIDMyLWJ5dGUgRmVybmV0IGtleSEhISE=": (
+        "gAAAAABrEhUffURFCYfhZZ37w1o5-X7a6N6qD5J8nYfSi7w6Y9qQjh75cE4SIphwf6dqiNuPsErlJNTlyw"
+        "8jlhymE24cTjqEVvWhYFKpcxqu5p7-FfSbWCU="
+    ),
+}
+
+
+@pytest.mark.parametrize("secret", sorted(_LEGACY_CIPHERTEXTS))
+def test_ciphertexts_written_before_1_1_0_still_decrypt(secret: str) -> None:
+    cipher = CredentialCipher(secret=secret, key_id="legacy")
+    assert cipher.decrypt(_LEGACY_CIPHERTEXTS[secret]) == '{"password": "hunter2"}'
+
+
+def test_fingerprint_is_peppered_pbkdf2_not_a_fast_hash() -> None:
+    cipher = CredentialCipher.from_key_ring([("k1", K1)])
+    pepper = HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=None, info=b"rudix-credential-fingerprint-v2"
+    ).derive(K1.encode())
+    expected = hashlib.pbkdf2_hmac(
+        "sha256", b"hunter2", pepper, credential_cipher.FINGERPRINT_ITERATIONS
+    ).hex()
+    assert credential_cipher.FINGERPRINT_ITERATIONS >= 600_000
+    assert cipher.fingerprint("hunter2") == expected
+    assert len(expected) == 64 and cipher.encrypt("hunter2").fingerprint == expected
+    # Not the pre-1.1.0 HMAC-SHA256 construction, and not reusable across master keys.
+    legacy_key = hashlib.sha256(f"connector-credential-fingerprint:{K1}".encode()).digest()
+    assert expected != hmac.new(legacy_key, b"hunter2", hashlib.sha256).hexdigest()
+    assert CredentialCipher.from_key_ring([("k2", K2)]).fingerprint("hunter2") != expected
