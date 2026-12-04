@@ -131,6 +131,12 @@ frontend `canViewFeedbackReview` is a role check too. Proposal: give the
 typed navigation definition (R16-04), overriding the owner/admin list of the `/admin` prefix,
 rather than adding a new permission.
 
+Reviewers get list, view and triage only. In the same backend file, `/feedback-review/export`,
+`/feedback-review/metrics` and `/feedback/{id}/redact` accept `_ADMIN_ROLES` (owner, admin)
+only, while the page's `FeedbackSummary` shows the CSV export button to every user today.
+R16-04 must hide the export, metrics and redact actions for reviewers, so a reviewer never
+sees an action that returns 403.
+
 ## 4. Navigation tree per role
 
 Items in brackets appear only when the matching permission is held.
@@ -143,7 +149,8 @@ Items in brackets appear only when the matching permission is held.
 - **Reviewer**: Viewer tree plus Quality (Evaluations), Reports with answer quality, source
   health and knowledge gaps, and Feedback review.
 - **Admin, Owner**: everything above plus the admin area with all six groups; Connectors in
-  Knowledge. Owner additionally sees Billing and organization security policy actions.
+  Knowledge. Owner additionally sees Billing, organization security policy actions and the
+  danger zone on `/admin/organization`.
 - **Security admin**: Profile menu; Admin > Security centre, Audit log, Team (read).
 - **Billing admin**: Profile menu; Admin > Billing, Usage, Quotas and limits.
 
@@ -198,7 +205,7 @@ not enough. Each section gets its own target, using an anchor on the new page:
 | ----------------------------------- | ------------------------------------- |
 | Organization profile                | `/admin/organization#profile`         |
 | Workspace defaults                  | `/admin/organization#workspace`       |
-| Danger zone                         | `/admin/organization#danger-zone`     |
+| Danger zone (owner only)            | `/admin/organization#danger-zone`     |
 | Ingestion defaults                  | `/admin/ingestion#ingestion-defaults` |
 | Chunking profiles                   | `/admin/ingestion#chunking-profiles`  |
 | Prompt templates                    | `/admin/retrieval#prompt-templates`   |
@@ -207,6 +214,11 @@ The tab has no per-section URL today, so the redirect itself still lands on
 `/admin/organization`. That page shows a short "Moved" block linking to the ingestion and
 retrieval anchors above for one release, so bookmarks to chunking profiles or prompt
 templates are one click from their new home. Anchor names are proposals.
+
+The danger zone stays owner-only on `/admin/organization`: `OrganizationSettingsTab` renders
+`DangerZoneSection` only when `isOwner`, and the new page keeps that check, so admins see the
+page without it. The tab's "Admin controls" section (a link to `/admin`) is dropped, because
+the admin landing page replaces it.
 
 Scope of the map:
 
