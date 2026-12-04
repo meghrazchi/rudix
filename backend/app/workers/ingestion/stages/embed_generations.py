@@ -3,6 +3,12 @@
 Legacy mode, and evaluation runs with their own ``vector_collection``, never get here:
 ``resolve_targets`` returns None and the stages behave as before.
 
+R11-08: an organization with its own active embedding generation writes only there, with
+that generation's provider and model, in legacy and alias mode alike. While its owner's
+switch builds, the document is not dual-written: the index stage drops the document's row
+in the building generation (``forget_in_org_building``) and the re-embed job writes it again
+from the new chunk rows.
+
 Alias mode: the embed stage resolves the write targets once per stage run and keeps them
 in its metrics, so the index stage works on the same collections:
 
@@ -27,13 +33,15 @@ from uuid import UUID
 from sqlalchemy import delete
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_usage_ledger
 from app.core.logging import get_logger
 from app.domains.documents.services.embedding_service import (
     PermanentEmbeddingError,
     TransientEmbeddingError,
 )
 from app.domains.vector_index.repositories import generations as repo
-from app.domains.vector_index.services import generation_service
+from app.domains.vector_index.repositories import org_generations as org_repo
+from app.domains.vector_index.services import generation_service, org_index_service
 from app.domains.vector_index.services.generation_service import GenerationTarget
 from app.domains.vector_index.services.target_writer import TargetDimensionError, write_rows
 from app.models.vector_index import VectorIndexGenerationDocument
@@ -45,6 +53,7 @@ from app.workers.ingestion.errors import (
 )
 from app.workers.ingestion.stages.base import StageName
 from app.workers.ingestion.stages.embed_reuse import ReusedOnlyResult, embedding_model_of
+from app.workers.ingestion.stages.embed_summary import ledger_fields, merge_ledger_fields
 
 logger = get_logger("worker.ingestion")
 
@@ -53,7 +62,12 @@ WRITES_KEY = "generation_writes"
 
 
 async def resolve_targets(ctx: StageContext) -> list[GenerationTarget] | None:
-    if ctx.options.vector_collection is not None or generation_service.configured_alias() is None:
+    if ctx.options.vector_collection is not None:
+        return None
+    own = await org_index_service.write_targets(UUID(ctx.organization_id))
+    if own is not None:
+        return own
+    if generation_service.configured_alias() is None:
         return None
     targets = await generation_service.resolve_write_targets()
     if all(target.is_legacy for target in targets):
@@ -72,6 +86,8 @@ def to_metrics(targets: list[GenerationTarget] | None) -> list[dict[str, Any]] |
             "generation": t.generation,
             "generation_id": str(t.generation_id) if t.generation_id else None,
             "state": t.state,
+            "embedding_provider": t.embedding_provider,
+            "organization_id": str(t.organization_id) if t.organization_id else None,
         }
         for t in targets
     ]
@@ -89,16 +105,36 @@ def from_metrics(ctx: StageContext) -> list[GenerationTarget] | None:
             generation=item.get("generation"),
             generation_id=UUID(item["generation_id"]) if item.get("generation_id") else None,
             state=str(item.get("state") or "active"),
+            embedding_provider=item.get("embedding_provider"),
+            organization_id=UUID(item["organization_id"]) if item.get("organization_id") else None,
         )
         for item in data
     ]
 
 
 def primary_uses_configured_service(ctx: StageContext, target: GenerationTarget) -> bool:
+    configured_provider = getattr(ctx.deps.embedding_service, "provider_type", None)
     return (
         embedding_model_of(ctx) == target.embedding_model
         and target.vector_size == settings.qdrant_vector_size
+        and (target.embedding_provider is None or target.embedding_provider == configured_provider)
     )
+
+
+async def forget_in_org_building(ctx: StageContext, document: Any) -> int:
+    """Drop the document's row in the organization's building generation (R11-08)."""
+    if ctx.options.vector_collection is not None:
+        return 0
+    state = await org_index_service.org_state(document.organization_id)
+    if state is None or state.building is None or state.building.generation_id is None:
+        return 0
+    async with ctx.deps.SessionLocal() as session, session.begin():
+        return await org_repo.forget_document(
+            session,
+            organization_id=document.organization_id,
+            generation_id=state.building.generation_id,
+            document_id=document.id,
+        )
 
 
 def _document_view(ctx: StageContext, document: Any) -> Any:
@@ -176,16 +212,17 @@ async def dual_write(
             primary.vector_size,
         )
         try:
-            write = await write_rows(
-                qdrant_service=ctx.deps.qdrant_service,
-                embedding_service=ctx.deps.embedding_service,
-                target=target,
-                document=_document_view(ctx, document),
-                rows=rows,
-                parent_text=parents,
-                ingest_run_id=ctx.run_id,
-                known_vectors=vectors if same_model else None,
-            )
+            with llm_usage_ledger() as ledger:
+                write = await write_rows(
+                    qdrant_service=ctx.deps.qdrant_service,
+                    embedding_service=ctx.deps.embedding_service,
+                    target=target,
+                    document=_document_view(ctx, document),
+                    rows=rows,
+                    parent_text=parents,
+                    ingest_run_id=ctx.run_id,
+                    known_vectors=vectors if same_model else None,
+                )
         except Exception as exc:
             logger.warning(
                 "vector_index.dual_write_failed",
@@ -199,12 +236,14 @@ async def dual_write(
             "input_tokens": write.input_tokens,
             "total_tokens": write.total_tokens,
             "cost": str(write.cost),
+            **ledger_fields(ledger),
         }
     return spent
 
 
 def sum_generation_writes(parts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     totals: dict[str, dict[str, Any]] = {}
+    writes: dict[str, list[dict[str, Any]]] = {}
     for part in parts:
         for generation_id, spent in (part.get(WRITES_KEY) or {}).items():
             entry = totals.setdefault(
@@ -213,6 +252,9 @@ def sum_generation_writes(parts: list[dict[str, Any]]) -> dict[str, dict[str, An
             entry["input_tokens"] += int(spent.get("input_tokens") or 0)
             entry["total_tokens"] += int(spent.get("total_tokens") or 0)
             entry["cost"] = str(Decimal(entry["cost"]) + Decimal(str(spent.get("cost") or 0)))
+            writes.setdefault(generation_id, []).append(spent)
+    for generation_id, entry in totals.items():
+        entry.update(merge_ledger_fields(writes[generation_id]))
     return totals
 
 
@@ -305,6 +347,8 @@ async def record_generation_documents(
                     input_tokens=int(tokens.get("input_tokens") or 0),
                     output_tokens=None,
                     cost_usd=Decimal(str(tokens.get("cost") or 0)),
+                    credential_source=tokens.get("credential_source"),
+                    cached_input_tokens=tokens.get("cached_input_tokens"),
                     metadata={
                         "reason": "vector_reindex_dual_write",
                         "generation": target.generation,

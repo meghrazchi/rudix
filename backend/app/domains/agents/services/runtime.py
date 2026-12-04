@@ -8,7 +8,9 @@ rest of the code base and the tests use:
 - ``runtime_outcome``: complete, fail, cancel, the usage event, audits;
 - ``runtime_steps``: the step loop (``execute_steps``);
 - ``runtime_start``: preparation and the planning step, shared by both modes;
-- ``runtime_resume``: worker resume after the last completed step.
+- ``runtime_resume``: worker resume after the last completed step;
+- ``tool_loop`` (R13-01): the ``tool_loop`` engine, where the model chooses tools by native
+  tool calling (``AGENT_RUNTIME_MODE``; ``plan`` stays the default and the fallback).
 
 ``execute`` runs a request inline; ``execute_queued`` runs or resumes a stored run in a
 worker that holds its lease (R06-13).
@@ -27,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.agents.repositories import AgentRunRepository, AgentRunWorkerRepository
@@ -38,6 +41,12 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services.document_intelligence_tools import (
     register_document_intelligence_handlers,
+)
+from app.domains.agents.services.document_navigation_tools import (
+    register_document_navigation_handlers,
+)
+from app.domains.agents.services.document_relation_tools import (
+    register_document_relation_handlers,
 )
 from app.domains.agents.services.external_mcp import ExternalMCPToolManager
 from app.domains.agents.services.run_stream import (
@@ -76,6 +85,8 @@ from app.domains.agents.services.runtime_resume import resume_steps
 from app.domains.agents.services.runtime_start import StartArgs, prepare, start_run
 from app.domains.agents.services.safety_guardrails import PromptInjectionGuard
 from app.domains.agents.services.tool_executor import AgentToolExecutor
+from app.domains.agents.services.tool_loop import ProviderFactory
+from app.domains.agents.services.tool_loop_answer import ToolLoopFinalAnswer
 from app.domains.agents.services.tool_registry import ToolRegistry, build_default_tool_specs
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
@@ -102,10 +113,14 @@ class AgentRuntime:
         usage_repository: UsageRepository | None = None,
         external_mcp_tool_manager: ExternalMCPToolManager | None = None,
         source_scope_service: SourceScopeService | None = None,
+        tool_loop_provider_factory: ProviderFactory | None = None,
+        tool_loop_final_answer: ToolLoopFinalAnswer | None = None,
     ) -> None:
         resolved_registry = registry or ToolRegistry(specs=build_default_tool_specs())
         if registry is None:
             register_document_intelligence_handlers(registry=resolved_registry)
+            register_document_navigation_handlers(registry=resolved_registry)
+            register_document_relation_handlers(registry=resolved_registry)
 
         self._registry = resolved_registry
         self._repository = repository or AgentRunRepository()
@@ -116,6 +131,10 @@ class AgentRuntime:
         self._external_mcp_tool_manager = external_mcp_tool_manager or ExternalMCPToolManager()
         self._source_scope_service = source_scope_service or SourceScopeService()
         self._prompt_template_service = PromptTemplateService()
+        # R13-01: the chat provider of ``tool_loop`` runs (None: the organization's provider).
+        self._tool_loop_provider_factory = tool_loop_provider_factory
+        # R13-04: grounded generation and verification of ``tool_loop`` final answers.
+        self._tool_loop_final_answer = tool_loop_final_answer or ToolLoopFinalAnswer()
         self._executor = executor or AgentToolExecutor(
             registry=self._registry,
             repository=self._repository,
@@ -155,22 +174,24 @@ class AgentRuntime:
             trace_request_id=request_id,
         )
         events = events_factory(run.id) if events_factory is not None else NullRunEvents()
-        result = await start_run(
-            self,
-            StartArgs(
-                session=session,
-                principal=principal,
-                run_id=run.id,
-                request=request,
-                prepared=prepared,
-                context=context,
-                started_at=started_at,
-                started_perf=started_perf,
-                request_id=request_id,
-                cancel_signal=cancel_signal,
-                events=events,
-            ),
-        )
+        # R11-10: the run's usage row says which key paid for the model calls of its tools.
+        with llm_task(user_id=user_id), llm_usage_ledger():
+            result = await start_run(
+                self,
+                StartArgs(
+                    session=session,
+                    principal=principal,
+                    run_id=run.id,
+                    request=request,
+                    prepared=prepared,
+                    context=context,
+                    started_at=started_at,
+                    started_perf=started_perf,
+                    request_id=request_id,
+                    cancel_signal=cancel_signal,
+                    events=events,
+                ),
+            )
         await emit_result(events, result)
         return result
 
@@ -191,6 +212,29 @@ class AgentRuntime:
         emits the result event after its final commit, so a stream never reports an outcome
         that was not committed (a concurrent cancel wins).
         """
+        # R11-10: the usage row of this part of the run says which key paid for its calls.
+        with llm_task(user_id=run.user_id), llm_usage_ledger():
+            return await self._execute_queued(
+                session=session,
+                principal=principal,
+                run=run,
+                request=request,
+                request_id=request_id,
+                checkpoint=checkpoint,
+                events=events,
+            )
+
+    async def _execute_queued(
+        self,
+        *,
+        session: AsyncSession,
+        principal: AuthenticatedPrincipal,
+        run: AgentRun,
+        request: AgentRuntimeRequest,
+        request_id: str | None,
+        checkpoint: Callable[[], Awaitable[None]],
+        events: RunEventSink,
+    ) -> AgentRuntimeResult:
         steps = await self._repository.list_agent_steps(
             session, agent_run_id=run.id, organization_id=run.organization_id
         )

@@ -31,6 +31,9 @@ ${var.env_file_content}
 RUDIX_API_IMAGE=${var.api_image}
 RUDIX_WORKER_IMAGE=${var.worker_image}
 RUDIX_FRONTEND_IMAGE=${var.frontend_image}
+%{if var.docproc_image != ""~}
+RUDIX_DOCPROC_IMAGE=${var.docproc_image}
+%{endif~}
 NEO4J_USERNAME=${var.neo4j_username}
 NEO4J_PASSWORD=${var.neo4j_password}
 %{if var.compose_profiles != ""~}
@@ -64,6 +67,7 @@ resource "null_resource" "compose_rollout" {
     api_image        = var.api_image
     worker_image     = var.worker_image
     frontend_image   = var.frontend_image
+    docproc_image    = var.docproc_image
     migration_cmd    = var.migration_command
     # Kept (now informational only) so existing state does not churn.
     backup_check = tostring(var.backup_check_enabled)

@@ -18,6 +18,8 @@ import { queryKeys } from "@/lib/api/query";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { ModelKeySourceHint } from "@/components/admin/model-keys/ModelKeySourceHint";
+import { CHAT_MODEL_PROVIDERS } from "@/lib/schemas/model-credentials";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -319,6 +321,7 @@ export function AdminModelProviderPage() {
               }
             />
           </dl>
+          <ModelKeySourceHint provider={effectivePolicy.provider} />
           {!effectivePolicy.llm_key_configured ? (
             <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {t("missingKeyWarning")}
@@ -362,10 +365,16 @@ export function AdminModelProviderPage() {
             </div>
           ) : null}
 
+          <datalist id="model-provider-options">
+            {CHAT_MODEL_PROVIDERS.map((provider) => (
+              <option key={provider} value={provider} />
+            ))}
+          </datalist>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <SettingsInput
               label={t("fields.provider")}
               placeholder="openai"
+              list="model-provider-options"
               value={draft.provider}
               onChange={(v) => setDraft({ ...draft, provider: v })}
             />
@@ -556,17 +565,20 @@ function SettingsInput({
   placeholder,
   value,
   onChange,
+  list,
 }: {
   label: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  list?: string;
 }) {
   return (
     <label className="grid gap-1 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
       {label}
       <input
         value={value}
+        list={list}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className="h-9 rounded-lg border border-[#d2cee6] px-3 text-sm font-medium text-[#2a2640] placeholder:font-normal placeholder:text-[#b0aec6]"

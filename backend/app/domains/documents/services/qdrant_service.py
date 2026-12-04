@@ -280,18 +280,27 @@ class QdrantService:
             document_ids=[str(document_id)],
             index_version=index_version,
         )
+        from app.domains.vector_index.services import org_index_service
         from app.domains.vector_index.services.generation_service import (
             configured_alias,
             resolve_delete_collections,
         )
 
+        org_collections: list[str] = []
         if collection_name is not None:
             targets = [collection_name]
         else:
-            targets = await resolve_delete_collections()
+            # R11-08: the organization's own generations hold its points too.
+            org_collections = await org_index_service.delete_collections(organization_id)
+            targets = list(dict.fromkeys([*await resolve_delete_collections(), *org_collections]))
         # Alias mode only; legacy mode keeps raising on a missing collection, as before.
         tolerate_missing = collection_name is None and configured_alias() is not None
         for target in targets:
+            if target in org_collections:
+                await self.delete_organization_points(
+                    collection_name=target, points_selector=filter_selector
+                )
+                continue
             try:
                 await self._request(
                     "delete",
@@ -307,6 +316,33 @@ class QdrantService:
                     raise
                 logger.warning("qdrant.collection.missing_on_delete", collection=target)
         return QdrantDeleteResult(deleted=True)
+
+    async def delete_organization_points(
+        self,
+        *,
+        collection_name: str,
+        organization_id: UUID | None = None,
+        points_selector: Any = None,
+    ) -> bool:
+        """Delete the organization's points (or ``points_selector``) in one collection of an
+        organization generation (R11-08); False when the collection does not exist."""
+        if points_selector is None:
+            if organization_id is None:
+                raise ValueError("organization_id is required")
+            points_selector = build_organization_filter(organization_id=str(organization_id))
+        try:
+            await self._request(
+                "delete",
+                collection_name=collection_name,
+                points_selector=points_selector,
+                wait=True,
+            )
+        except UnexpectedResponse as exc:
+            if exc.status_code != 404:
+                raise
+            logger.warning("qdrant.collection.missing_on_delete", collection=collection_name)
+            return False
+        return True
 
     async def find_reusable_vectors(
         self,

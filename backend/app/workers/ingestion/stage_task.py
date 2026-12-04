@@ -39,7 +39,7 @@ from app.workers.ingestion.pipeline import (
 )
 from app.workers.ingestion.runner import run_leased
 from app.workers.ingestion.stages import build_stage
-from app.workers.ingestion.stages.base import ARTIFACT_CONSUMERS, StageName
+from app.workers.ingestion.stages.base import ARTIFACT_CONSUMERS, POST_FINALIZE, StageName
 from app.workers.ingestion.stages.finalize import refinalize
 from app.workers.ingestion.store import COMPLETED, StageRecord
 from app.workers.ingestion.tenant import check_document_tenant
@@ -81,7 +81,7 @@ def _options(deps: IngestionDeps, kw: dict[str, Any]) -> IngestionOptions:
 
 def _claim_ok(stage: StageName, holder: str | None, token: str, finalized: bool) -> bool:
     if holder == token:
-        return stage != StageName.graph_extract or finalized
+        return stage not in POST_FINALIZE or finalized
     return holder is None and finalized
 
 

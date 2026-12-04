@@ -74,6 +74,9 @@ async def _record_usage(ctx: StageContext, session: Any, document: Any, embed: d
         input_tokens=embed["input_tokens"],
         output_tokens=None,
         cost_usd=Decimal(str(embed["cost"])),
+        # R11-10: from the embed batch parts (the calls may have run in an earlier task).
+        credential_source=embed.get("credential_source"),
+        cached_input_tokens=embed.get("cached_input_tokens"),
         metadata={
             "document_id": str(document.id),
             "chunk_count": embed["chunk_count"],

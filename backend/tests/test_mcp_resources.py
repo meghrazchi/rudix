@@ -292,5 +292,6 @@ async def test_mcp_resource_runtime_enforces_executor_output_budget(monkeypatch)
 
     payload = await runtime.read_citations(query="policy", top_k=4, rerank=True)
 
+    # R13-03: only navigation tools are truncated; grounded citations stay rejected.
     assert payload["ok"] is False
     assert payload["error"]["code"] == "budget_exceeded"

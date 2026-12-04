@@ -119,7 +119,7 @@ async def run_tree_search(ctx: ChatContext) -> None:
         ctx,
         "tree_search",
         lambda: tree.generate_candidates(
-            question=req.payload.question,
+            question=ctx.question,
             context_chunks=tree_chunks,
             not_found_answer=NOT_FOUND_ANSWER,
             conflict_context=_build_conflict_context(ret.conflict_detection_result),
@@ -130,6 +130,7 @@ async def run_tree_search(ctx: ChatContext) -> None:
             max_total_tokens=settings.tree_search_max_total_tokens,
             max_total_cost_usd=Decimal(str(settings.tree_search_max_total_cost_usd)),
             context_boundary=ctx.context_boundary,
+            organization_id=req.organization_id,
         ),
     )
     if not outcome.completed or outcome.value is None:

@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.secret_patterns import redact_provider_keys
 from app.core.step_up_context import current_step_up_action
 from app.domains.admin.repositories.usage import UsageRepository
 
@@ -108,7 +109,7 @@ def _redact_string(value: str) -> str:
     redacted = _INLINE_SECRET_PATTERN.sub(r"\1=***", value)
     redacted = _BEARER_TOKEN_PATTERN.sub("Bearer ***", redacted)
     redacted = _AUTHORIZATION_HEADER_PATTERN.sub(r"\1=***", redacted)
-    return redacted
+    return redact_provider_keys(redacted)
 
 
 def _sanitize_value(*, key: str, value: Any) -> Any:

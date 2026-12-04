@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_events import request_relation_sync
 from app.models.chat import ChatMessage, ChatSession
 from app.models.citation import Citation
 from app.models.document import Document
@@ -30,6 +31,10 @@ def _message_sort_columns() -> tuple[KeysetColumn, KeysetColumn, KeysetColumn]:
         else_=2,
     )
     return (ChatMessage.created_at, role_rank, ChatMessage.id)
+
+
+# R12-09: the history summary reads messages in this conversation order too.
+message_sort_columns = _message_sort_columns
 
 
 def session_sort_key(chat_session: ChatSession) -> list[CursorValue]:
@@ -422,6 +427,10 @@ class ChatRepository:
         ]
         session.add_all(citations)
         await session.flush()
+        # Only an answer that cites two or more documents can add a co-citation.
+        cited = {row.document_id for row in rows}
+        if len(cited) > 1:
+            await request_relation_sync(session, cited, reason="citations")
         return citations
 
 

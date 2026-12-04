@@ -5,6 +5,7 @@ import { DocumentVersionHistoryPanel } from "@/components/documents/DocumentVers
 import { DocumentChunksTab } from "@/components/documents/detail/DocumentChunksTab";
 import { DocumentErrorsTab } from "@/components/documents/detail/DocumentErrorsTab";
 import { DocumentOverviewTab } from "@/components/documents/detail/DocumentOverviewTab";
+import { DocumentRelationsTab } from "@/components/documents/detail/DocumentRelationsTab";
 import type { DetailSectionProps } from "@/components/documents/detail/useDocumentDetail";
 
 /** Tab strip and active tab body of the document detail page. */
@@ -19,7 +20,14 @@ export function DocumentDetailTabs({
     <section className="rounded-xl border border-[#e4e1f2] bg-white shadow-sm">
       <div className="flex flex-wrap items-center border-b border-[#e9e6f5] px-4">
         {(
-          ["overview", "chunks", "errors", "versions", "metadata"] as const
+          [
+            "overview",
+            "chunks",
+            "errors",
+            "versions",
+            "metadata",
+            "relations",
+          ] as const
         ).map((tabKey) => (
           <button
             key={tabKey}
@@ -41,7 +49,9 @@ export function DocumentDetailTabs({
                   ? td("tabVersions")
                   : tabKey === "metadata"
                     ? td("tabMetadata")
-                    : td("tabErrors")}
+                    : tabKey === "relations"
+                      ? td("tabRelations")
+                      : td("tabErrors")}
             {tabKey === "errors" ? (
               <span className="ms-2 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
                 {errorRows.length}
@@ -79,6 +89,10 @@ export function DocumentDetailTabs({
               <DocumentVersionHistoryPanel documentId={documentId} />
             </div>
           </section>
+        ) : null}
+
+        {activeTab === "relations" ? (
+          <DocumentRelationsTab documentId={documentId} />
         ) : null}
 
         {activeTab === "metadata" ? (

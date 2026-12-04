@@ -1,0 +1,21 @@
+[package]
+name = "docproc-ocr"
+description = "OCR for rudix-docproc: PDFium rasterization and Tesseract recognition (R15-04)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+docproc-core.workspace = true
+leptess.workspace = true
+pdfium-render.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AgentApprovalQueuePanel } from "@/components/workspace/AgentApprovalQueuePanel";
+import { AgentRunProgress } from "@/components/workspace/AgentRunProgress";
 import { EffectivePolicyPanel } from "@/components/admin/agent-policy/EffectivePolicyPanel";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -742,6 +743,7 @@ function RunDetailPane({ runId }: { runId: string }) {
 
       {activeTab === "reasoning" ? (
         <section className="space-y-4">
+          <AgentRunProgress run={run} />
           <div className="rounded-xl border border-[#e4e1f2] bg-white p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-[11px] font-bold tracking-wide text-[#9993b0] uppercase">

@@ -7,6 +7,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_events import request_relation_sync
 from app.domains.documents.services.fts_config import fts_vector_expression
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.enums import DocumentStatus
@@ -122,6 +123,7 @@ class DocumentRepository:
         file_type: str | None = None,
         filename_query: str | None = None,
         language: str | None = None,
+        exclude_statuses: Sequence[str] | None = None,
         limit: int = 20,
         offset: int = 0,
         sort_by: str = "created_at",
@@ -136,6 +138,8 @@ class DocumentRepository:
         statement = select(Document).where(Document.organization_id == organization_id)
         if status is not None:
             statement = statement.where(Document.status == status)
+        if exclude_statuses:
+            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
         if review_status is not None:
             statement = statement.where(Document.review_status == review_status)
         if quality_state is not None:
@@ -182,12 +186,15 @@ class DocumentRepository:
         file_type: str | None = None,
         filename_query: str | None = None,
         language: str | None = None,
+        exclude_statuses: Sequence[str] | None = None,
     ) -> int:
         statement = select(func.count(Document.id)).where(
             Document.organization_id == organization_id
         )
         if status is not None:
             statement = statement.where(Document.status == status)
+        if exclude_statuses:
+            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
         if review_status is not None:
             statement = statement.where(Document.review_status == review_status)
         if quality_state is not None:
@@ -779,6 +786,10 @@ class DocumentRepository:
             document.trusted_by_id = trusted_by_id
         await session.flush()
         await session.refresh(document)
+        affected = [document.id]
+        if document.superseded_by_document_id is not None:
+            affected.append(document.superseded_by_document_id)
+        await request_relation_sync(session, affected, reason="trust_status")
         return document
 
     async def get_documents_by_ids(

@@ -1,0 +1,30 @@
+{
+  "id": "chatcmpl-contract-tools",
+  "object": "chat.completion",
+  "created": 1764633601,
+  "model": "gpt-contract-1",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "refusal": null,
+        "tool_calls": [
+          {
+            "id": "call_contract_1",
+            "type": "function",
+            "function": {"name": "search_documents", "arguments": "{\"query\": \"retention\"}"}
+          },
+          {
+            "id": "call_contract_2",
+            "type": "function",
+            "function": {"name": "get_document", "arguments": ""}
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {"prompt_tokens": 210, "completion_tokens": 31, "total_tokens": 241}
+}

@@ -59,6 +59,7 @@ from app.models.contact import ContactSubmission
 from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
+from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
 from app.models.document_version import DocumentVersion
 from app.models.email import EmailDeliveryLog, UserNotificationPreference
 from app.models.evaluation import (
@@ -83,7 +84,12 @@ from app.models.model_provider_settings import (
     OrgModelProviderSettings,
 )
 from app.models.notification import Notification
+from app.models.observability_settings import OrgObservabilitySettings
 from app.models.org_domain_verification import OrgDomainVerification
+from app.models.org_embedding_generation import (
+    OrgEmbeddingGeneration,
+    OrgEmbeddingGenerationDocument,
+)
 from app.models.org_freshness_policy import OrgFreshnessPolicy
 from app.models.org_login_policy import OrgLoginPolicy
 from app.models.org_memory import OrgWorkflow, UserMemoryPreference
@@ -96,6 +102,7 @@ from app.models.outbox import OutboxMessage
 from app.models.pipeline import PipelineEvent, PipelineRun
 from app.models.portability import WorkspacePortabilityJob
 from app.models.prompt_template import PromptTemplate, PromptTemplateVersion
+from app.models.provider_credential import OrgProviderCredential, OrgProviderCredentialEvent
 from app.models.quality_gate import QualityGate, QualityGateRun
 from app.models.query_analytics import KnowledgeGap
 from app.models.quotas import OrgQuotaChangeLog, OrgQuotaOverride, OrgQuotaPolicy, OrgQuotaUsage
@@ -159,6 +166,7 @@ __all__ = [
     "DocumentMetadata",
     "DocumentPage",
     "DocumentProcessingStage",
+    "DocumentReference",
     "DocumentStageArtifact",
     "DocumentVersion",
     "EmailDeliveryLog",
@@ -183,6 +191,8 @@ __all__ = [
     "Notification",
     "OrgAiResponsePolicy",
     "OrgDomainVerification",
+    "OrgEmbeddingGeneration",
+    "OrgEmbeddingGenerationDocument",
     "OrgFeatureFlagOverride",
     "OrgFreshnessPolicy",
     "OrgLoginPolicy",
@@ -191,6 +201,9 @@ __all__ = [
     "OrgModelProfileChangeLog",
     "OrgModelProviderChangeLog",
     "OrgModelProviderSettings",
+    "OrgObservabilitySettings",
+    "OrgProviderCredential",
+    "OrgProviderCredentialEvent",
     "OrgQuotaChangeLog",
     "OrgQuotaOverride",
     "OrgQuotaPolicy",
@@ -214,6 +227,8 @@ __all__ = [
     "RagProfile",
     "RagProfileCollectionOverride",
     "RagProfileVersion",
+    "ReferenceMatchKind",
+    "ReferenceStatus",
     "ReportEvent",
     "ResourceAccessDeny",
     "ResourceAccessGrant",

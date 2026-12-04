@@ -15,7 +15,7 @@ Covers:
 
   L.  DocumentGraphRepository.upsert_document_node — graph disabled → no-op
   M.  DocumentGraphRepository.get_document_node — found → dict
-  N.  DocumentGraphRepository.delete_document_node — removed → True
+  N.  DocumentGraphRepository.delete_document_node — full graph deletion (R14-04)
 
   O.  RelationRepository.create_relation — unknown rel_type → ValueError
   P.  RelationRepository.create_relation — valid rel_type → execute_write called
@@ -107,6 +107,8 @@ import app.clients.neo4j_client as neo4j_module
 from app.auth.dependencies import get_current_principal
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
+from app.domains.graph.repositories import document_repository as document_repository_module
+from app.domains.graph.repositories.document_graph_deletion import DocumentGraphDeletion
 from app.domains.graph.repositories.document_repository import DocumentGraphRepository
 from app.domains.graph.repositories.entity_repository import EntityRepository
 from app.domains.graph.repositories.evidence_repository import EvidenceRepository
@@ -556,30 +558,30 @@ async def test_m_document_get_found():
 
 
 @pytest.mark.asyncio
-async def test_n_document_delete():
-    async def _write_fn(tx_fn):
-        tx = AsyncMock()
-        result = AsyncMock()
-        result.data = AsyncMock(return_value=[{"cnt": 1}])
-        tx.run = AsyncMock(return_value=result)
-        return await tx_fn(tx)
+@pytest.mark.parametrize(
+    ("deletion", "expected"),
+    [
+        (DocumentGraphDeletion(document_node=True, chunks=2), True),
+        (DocumentGraphDeletion(), False),
+        (None, False),
+    ],
+)
+async def test_n_document_delete_runs_the_full_graph_deletion(
+    deletion: DocumentGraphDeletion | None, expected: bool
+) -> None:
+    # R14-04: deleting the node removes its chunks, runs and relations too (no orphans).
+    calls: list[dict[str, str]] = []
 
-    driver = MagicMock()
-    session_mock = AsyncMock()
-    session_mock.execute_write = AsyncMock(side_effect=_write_fn)
-    session_mock.__aenter__ = AsyncMock(return_value=session_mock)
-    session_mock.__aexit__ = AsyncMock(return_value=False)
-    driver.session = MagicMock(return_value=session_mock)
+    async def full_delete(**kwargs: str) -> DocumentGraphDeletion | None:
+        calls.append(kwargs)
+        return deletion
 
-    with (
-        patch.object(settings, "enterprise_graph_enabled", True),
-        patch.object(settings, "neo4j_database", _DB),
-        patch.object(neo4j_module, "_neo4j_driver", driver),
-    ):
+    with patch.object(document_repository_module, "delete_document_graph", full_delete):
         deleted = await DocumentGraphRepository().delete_document_node(
             organization_id=_ORG, document_id="doc-001"
         )
-        assert deleted is True
+    assert deleted is expected
+    assert calls == [{"organization_id": _ORG, "document_id": "doc-001"}]
 
 
 # ---------------------------------------------------------------------------

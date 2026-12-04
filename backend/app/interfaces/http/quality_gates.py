@@ -34,6 +34,7 @@ from app.domains.quality_gates.schemas.quality_gates import (
     TriggerQualityGateRunRequest,
     UpdateQualityGateRequest,
 )
+from app.domains.quality_gates.services.paired_cost_rule import evaluate_paired_cost_rule
 from app.domains.quality_gates.services.quality_gate_service import (
     build_gate_report,
     evaluate_gate,
@@ -455,6 +456,12 @@ async def trigger_quality_gate_run(
     regression_failed, baseline_deltas = evaluate_regression(
         thresholds, eval_summary, baseline_summary
     )
+    # R12-11: a cost drop must not cost accuracy beyond the paired tolerance.
+    paired_passed, paired_failed = evaluate_paired_cost_rule(
+        thresholds, eval_summary, baseline_summary
+    )
+    passed_checks.extend(paired_passed)
+    regression_failed = [*regression_failed, *paired_failed]
     if regression_failed:
         failed_checks.extend(regression_failed)
         if verdict == QualityGateVerdict.passed.value:

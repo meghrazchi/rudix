@@ -27,7 +27,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-_CHARS_PER_TOKEN = 4  # matches parent_context_expansion_service approximation
+from app.domains.chat.services.token_count import count_tokens
 
 RejectionReason = Literal[
     "low_relevance",
@@ -352,8 +352,8 @@ class ContextPackerService:
 # ---------------------------------------------------------------------------
 
 
-def _estimate_tokens(text: str) -> int:
-    return max(1, len(text) // _CHARS_PER_TOKEN)
+# R12-05: counted by CHAT_CONTEXT_TOKEN_COUNTER (estimate by default, or the tokenizer).
+_estimate_tokens = count_tokens
 
 
 def _total_tokens(chunks: list) -> int:

@@ -1,0 +1,135 @@
+{{- /*
+rudix-docproc (1.5.0, R15-02): the Rust document-processing service. Its own image, its own
+Secret (docproc.existingSecret) and settings only: never the application ConfigMap or Secret.
+*/ -}}
+{{- if .Values.docproc.enabled -}}
+{{- $ctx := dict "root" . "component" "docproc" -}}
+{{- $docproc := .Values.docproc -}}
+{{- $secret := required "rudix: docproc.enabled needs docproc.existingSecret (DOCPROC_SHARED_SECRET, DOCPROC_S3_ACCESS_KEY, DOCPROC_S3_SECRET_KEY)" $docproc.existingSecret -}}
+{{- $endpoint := required "rudix: docproc.enabled needs docproc.s3.endpoint" $docproc.s3.endpoint -}}
+{{- $bucket := required "rudix: docproc.enabled needs docproc.s3.bucket" $docproc.s3.bucket -}}
+{{- $reserved := list "DOCPROC_BIND_ADDR" "DOCPROC_METRICS_BIND_ADDR" "DOCPROC_LOG_FORMAT" "DOCPROC_S3_ENDPOINT" "DOCPROC_S3_BUCKET" "DOCPROC_S3_REGION" "DOCPROC_S3_PATH_STYLE" -}}
+{{- range $name, $_ := $docproc.env }}
+{{- if not (hasPrefix "DOCPROC_" $name) }}
+{{- fail (printf "rudix: docproc.env.%s must start with DOCPROC_" $name) }}
+{{- end }}
+{{- if or (contains "SECRET" $name) (contains "ACCESS_KEY" $name) }}
+{{- fail (printf "rudix: docproc.env.%s is a secret; put it in docproc.existingSecret" $name) }}
+{{- end }}
+{{- if has $name $reserved }}
+{{- fail (printf "rudix: docproc.env.%s is set by the chart" $name) }}
+{{- end }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rudix.componentName" $ctx }}
+  labels:
+    {{- include "rudix.labels" $ctx | nindent 4 }}
+spec:
+  {{- /* KEDA owns the replica count when docproc is autoscaled (R15-08). */}}
+  {{- if not (include "rudix.c1.kedaEnabled" .) }}
+  replicas: {{ int $docproc.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "rudix.selectorLabels" $ctx | nindent 6 }}
+  {{- include "rudix.c1.rollingStrategy" (dict "root" . "kind" "web") | nindent 2 }}
+  template:
+    metadata:
+      labels:
+        {{- include "rudix.labels" $ctx | nindent 8 }}
+      {{- with $docproc.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "rudix.c1.podCommon" $ctx | nindent 6 }}
+      terminationGracePeriodSeconds: {{ int $docproc.terminationGracePeriodSeconds }}
+      {{- with include "rudix.c1.spread" $ctx | trim }}{{ . | nindent 6 }}{{ end }}
+      {{- with include "rudix.c1.scheduling" (dict "values" $docproc) | trim }}{{ . | nindent 6 }}{{ end }}
+      containers:
+        - name: docproc
+          image: {{ include "rudix.image" $ctx }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ int $docproc.port }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ int $docproc.metricsPort }}
+              protocol: TCP
+          env:
+            - name: DOCPROC_BIND_ADDR
+              value: {{ printf "0.0.0.0:%d" (int $docproc.port) | quote }}
+            - name: DOCPROC_METRICS_BIND_ADDR
+              value: {{ printf "0.0.0.0:%d" (int $docproc.metricsPort) | quote }}
+            - name: DOCPROC_LOG_FORMAT
+              value: json
+            - name: DOCPROC_S3_ENDPOINT
+              value: {{ $endpoint | quote }}
+            - name: DOCPROC_S3_BUCKET
+              value: {{ $bucket | quote }}
+            - name: DOCPROC_S3_REGION
+              value: {{ $docproc.s3.region | quote }}
+            - name: DOCPROC_S3_PATH_STYLE
+              value: {{ $docproc.s3.pathStyle | toString | quote }}
+            {{- range $name, $value := $docproc.env }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+            - name: DOCPROC_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: DOCPROC_SHARED_SECRET
+            - name: DOCPROC_SHARED_SECRET_PREVIOUS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: DOCPROC_SHARED_SECRET_PREVIOUS
+                  optional: true
+            - name: DOCPROC_S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: DOCPROC_S3_ACCESS_KEY
+            - name: DOCPROC_S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: DOCPROC_S3_SECRET_KEY
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", {{ int $docproc.preStopSleepSeconds | quote }}]
+          resources:
+            {{- toYaml $docproc.resources | nindent 12 }}
+          securityContext:
+            {{- include "rudix.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "rudix.tmpVolumeMount" . | nindent 12 }}
+      volumes:
+        {{- include "rudix.tmpVolume" . | nindent 8 }}
+{{- end }}

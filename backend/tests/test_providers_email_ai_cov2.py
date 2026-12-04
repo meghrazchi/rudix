@@ -90,11 +90,15 @@ def test_extract_content_and_redact(module: Any) -> None:
 @pytest.mark.parametrize("module", [oa, local_adapter])
 def test_translate_chat_error_all_branches(module: Any) -> None:
     kinds = [type(module._translate_chat_error(e)) for e in _errors()]
+    # OpenAI maps a 401 to the credential-invalidating error (R11-07); local servers do not.
+    auth_kind = (
+        perr.ProviderAuthenticationError if module is oa else perr.ProviderPolicyBlockedError
+    )
     assert kinds == [
         perr.ProviderQuotaExceededError,
         perr.ProviderTimeoutError,
         perr.ProviderUnavailableError,
-        perr.ProviderPolicyBlockedError,
+        auth_kind,
         perr.ProviderPolicyBlockedError,
         perr.UnsupportedCapabilityError,
         perr.InvalidProviderResponseError,

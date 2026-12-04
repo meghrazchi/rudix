@@ -1,0 +1,335 @@
+{
+ "advanced": {
+  "document_profile": "text_based",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 2,
+  "pages": [
+   {
+    "char_count": 522,
+    "height": 792.0,
+    "image_blocks": 0,
+    "page_number": 1,
+    "requires_ocr": false,
+    "tables": [],
+    "text_blocks": [
+     {
+      "bbox": [
+       72.0,
+       54.9,
+       204.5,
+       76.9
+      ],
+      "block_type": "text",
+      "chars": 18,
+      "text_sha256": "42a373f537324a8c67b7ea1f24ec3bcba48276f00cadb4b33ff04f340c4c7789"
+     },
+     {
+      "bbox": [
+       72.0,
+       90.0,
+       523.7,
+       121.4
+      ],
+      "block_type": "text",
+      "chars": 171,
+      "text_sha256": "33cbe306406f905d1f6c0a4cfda18990d30377e0acb0f6ac65099f4cf20b396a"
+     },
+     {
+      "bbox": [
+       72.0,
+       138.7,
+       487.2,
+       170.1
+      ],
+      "block_type": "text",
+      "chars": 165,
+      "text_sha256": "6f2ba46207b8707c7e65c81be4d08f974733ff4060fbc7466f4f4321f4a10ede"
+     },
+     {
+      "bbox": [
+       72.0,
+       187.5,
+       523.5,
+       218.8
+      ],
+      "block_type": "text",
+      "chars": 168,
+      "text_sha256": "65e3357fa98ce08ccdd042d1055c878e8de546a42ec458252187bab4d7647345"
+     }
+    ],
+    "width": 612.0
+   },
+   {
+    "char_count": 515,
+    "height": 792.0,
+    "image_blocks": 0,
+    "page_number": 2,
+    "requires_ocr": false,
+    "tables": [],
+    "text_blocks": [
+     {
+      "bbox": [
+       72.0,
+       54.9,
+       204.5,
+       76.9
+      ],
+      "block_type": "text",
+      "chars": 18,
+      "text_sha256": "abd85cf4bf6fdaab993ebbdddb2eb090063fb002ecefe7933443eebf3f20acce"
+     },
+     {
+      "bbox": [
+       72.0,
+       90.0,
+       487.2,
+       121.4
+      ],
+      "block_type": "text",
+      "chars": 165,
+      "text_sha256": "6f2ba46207b8707c7e65c81be4d08f974733ff4060fbc7466f4f4321f4a10ede"
+     },
+     {
+      "bbox": [
+       72.0,
+       138.7,
+       523.5,
+       170.1
+      ],
+      "block_type": "text",
+      "chars": 168,
+      "text_sha256": "65e3357fa98ce08ccdd042d1055c878e8de546a42ec458252187bab4d7647345"
+     },
+     {
+      "bbox": [
+       72.0,
+       187.5,
+       532.7,
+       218.8
+      ],
+      "block_type": "text",
+      "chars": 164,
+      "text_sha256": "16ff5acfca98d610c53abbc109e60730dca8986df2bc8c909bd5e82b623d96b4"
+     }
+    ],
+    "width": 612.0
+   }
+  ],
+  "total_image_blocks": 0,
+  "total_table_blocks": 0,
+  "total_text_blocks": 8
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1043,
+      "chunk_hash": "d48570c46fa5308fb07b856e28c1a28ca8c82f48d5e36db14144317d0befbd1e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 275
+     }
+    ],
+    "total_tokens": 275
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1045,
+      "chunk_hash": "7f8310a511b5d2b87ac6e259c57c93d327767a6c55921f44983161cf72d5a44b",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 275
+     }
+    ],
+    "total_tokens": 275
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 1045,
+      "chunk_hash": "7f8310a511b5d2b87ac6e259c57c93d327767a6c55921f44983161cf72d5a44b",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 276
+     },
+     {
+      "chars": 1045,
+      "chunk_hash": "7f8310a511b5d2b87ac6e259c57c93d327767a6c55921f44983161cf72d5a44b",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 2,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 275
+     }
+    ],
+    "total_tokens": 551
+   },
+   "page_aware": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 525,
+      "chunk_hash": "e8b2d06f0ba57c7bc958627e5148861986a841bfe2c2489ea71b26e4a9d2ee79",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 136
+     },
+     {
+      "chars": 518,
+      "chunk_hash": "32ed5f081bb785be08be0711d7baf8b27c9e68b2ece6e41813cb8af6442f062c",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": "page:2",
+      "token_count": 139
+     }
+    ],
+    "total_tokens": 275
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1043,
+      "chunk_hash": "d48570c46fa5308fb07b856e28c1a28ca8c82f48d5e36db14144317d0befbd1e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 275
+     }
+    ],
+    "total_tokens": 275
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1044,
+      "chunk_hash": "57b0892aaa56df2a8001e59896d4ede7edd52a1288289cd8cbfc5c0b693129ec",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 277
+     }
+    ],
+    "total_tokens": 277
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1043,
+      "chunk_hash": "d48570c46fa5308fb07b856e28c1a28ca8c82f48d5e36db14144317d0befbd1e",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 275
+     }
+    ],
+    "total_tokens": 275
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1045,
+      "chunk_hash": "7f8310a511b5d2b87ac6e259c57c93d327767a6c55921f44983161cf72d5a44b",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 276
+     }
+    ],
+    "total_tokens": 276
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 1043,
+   "chars_before": 1043,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 2,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "4f8ae2feb19302b4fe1101409a099e1b710811ec441cbd7a8a5731cc4f7a0e36",
+  "language": {
+   "code": "fr",
+   "confidence": 0.153
+  },
+  "pages": [
+   {
+    "char_count": 525,
+    "page_number": 1,
+    "text": "Report fr - page 1\nLe rapport trimestriel décrit comment l'équipe de l'entrepôt a réduit les erreurs de préparation\ngrâce à une nouvelle disposition des étagères et à une formation continue.\nLes clients peuvent retourner tout produit non ouvert dans un délai de trente jours. Le\nremboursement est effectué sur le moyen de paiement d'origine, en cinq jours.\nLes fenêtres de maintenance sont annoncées une semaine à l'avance. Pendant la fenêtre, le\ntableau de bord reste disponible, mais les exportations sont mises en attente.",
+    "text_sha256": "e8b2d06f0ba57c7bc958627e5148861986a841bfe2c2489ea71b26e4a9d2ee79"
+   },
+   {
+    "char_count": 518,
+    "page_number": 2,
+    "text": "Report fr - page 2\nLes clients peuvent retourner tout produit non ouvert dans un délai de trente jours. Le\nremboursement est effectué sur le moyen de paiement d'origine, en cinq jours.\nLes fenêtres de maintenance sont annoncées une semaine à l'avance. Pendant la fenêtre, le\ntableau de bord reste disponible, mais les exportations sont mises en attente.\nL'intégration comprend la création du compte, la vérification des accès et une brève séance de\nsécurité. Chaque responsable valide les étapes dans le suivi partagé.",
+    "text_sha256": "32ed5f081bb785be08be0711d7baf8b27c9e68b2ece6e41813cb8af6442f062c"
+   }
+  ],
+  "token_counts": [
+   136,
+   139
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 525,
+    "page_number": 1,
+    "text": "Report fr - page 1\nLe rapport trimestriel décrit comment l'équipe de l'entrepôt a réduit les erreurs de préparation\ngrâce à une nouvelle disposition des étagères et à une formation continue.\nLes clients peuvent retourner tout produit non ouvert dans un délai de trente jours. Le\nremboursement est effectué sur le moyen de paiement d'origine, en cinq jours.\nLes fenêtres de maintenance sont annoncées une semaine à l'avance. Pendant la fenêtre, le\ntableau de bord reste disponible, mais les exportations sont mises en attente.",
+    "text_sha256": "e8b2d06f0ba57c7bc958627e5148861986a841bfe2c2489ea71b26e4a9d2ee79"
+   },
+   {
+    "char_count": 518,
+    "page_number": 2,
+    "text": "Report fr - page 2\nLes clients peuvent retourner tout produit non ouvert dans un délai de trente jours. Le\nremboursement est effectué sur le moyen de paiement d'origine, en cinq jours.\nLes fenêtres de maintenance sont annoncées une semaine à l'avance. Pendant la fenêtre, le\ntableau de bord reste disponible, mais les exportations sont mises en attente.\nL'intégration comprend la création du compte, la vérification des accès et une brève séance de\nsécurité. Chaque responsable valide les étapes dans le suivi partagé.",
+    "text_sha256": "32ed5f081bb785be08be0711d7baf8b27c9e68b2ece6e41813cb8af6442f062c"
+   }
+  ]
+ },
+ "file_sha256": "b8b17e0cfdde7cd5bfe3d58a090bfc33175bdd9ba0c0e0e095735c2e4085bed6",
+ "file_type": "pdf",
+ "name": "text_fr_2p.pdf",
+ "size_bytes": 2497
+}

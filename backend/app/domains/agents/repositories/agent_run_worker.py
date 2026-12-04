@@ -23,8 +23,13 @@ from uuid import UUID
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.agent import AgentRun, AgentStep, AgentToolCall
-from app.models.enums import AgentRunStatus, AgentStepStatus, AgentToolCallStatus
+from app.models.agent import AgentApproval, AgentRun, AgentStep, AgentToolCall
+from app.models.enums import (
+    AgentApprovalStatus,
+    AgentRunStatus,
+    AgentStepStatus,
+    AgentToolCallStatus,
+)
 
 
 class LeaseLostError(Exception):
@@ -180,6 +185,27 @@ class AgentRunWorkerRepository:
             .execution_options(synchronize_session=False)
         )
         return result.scalar_one_or_none() is not None
+
+    async def cancel_pending_approvals(
+        self, session: AsyncSession, *, run_id: UUID, organization_id: UUID, now: datetime
+    ) -> int:
+        """Mark the run's undecided approvals ``cancelled`` (R13-08); the count changed."""
+        result = await session.execute(
+            update(AgentApproval)
+            .where(
+                AgentApproval.agent_run_id == run_id,
+                AgentApproval.organization_id == organization_id,
+                AgentApproval.status.in_(
+                    (
+                        AgentApprovalStatus.pending.value,
+                        AgentApprovalStatus.changes_requested.value,
+                    )
+                ),
+            )
+            .values(status=AgentApprovalStatus.cancelled.value, decided_at=now, updated_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def set_request_snapshot(
         self,

@@ -145,6 +145,11 @@ export const queryKeys = {
       ["documents", "chunks", documentId, params ?? {}] as const,
     versions: (documentId: string) =>
       ["documents", "versions", documentId] as const,
+    // R14-09: related documents and their small relation graph.
+    relations: (documentId: string, params?: Record<string, unknown>) =>
+      ["documents", "relations", documentId, params ?? {}] as const,
+    relationGraph: (documentId: string, depth: number) =>
+      ["documents", "relation-graph", documentId, depth] as const,
   },
   chat: {
     sessions: ["chat", "sessions"] as const,
@@ -306,6 +311,14 @@ export const queryKeys = {
     effectivePolicy: ["model-provider-settings", "effective-policy"] as const,
     changeLog: (params?: Record<string, unknown>) =>
       ["model-provider-settings", "change-log", params ?? {}] as const,
+  },
+  modelCredentials: {
+    all: ["model-credentials"] as const,
+    list: ["model-credentials", "list"] as const,
+  },
+  orgEmbedding: {
+    all: ["org-embedding"] as const,
+    status: ["org-embedding", "status"] as const,
   },
   modelProfiles: {
     all: ["model-profiles"] as const,

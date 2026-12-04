@@ -8,6 +8,9 @@
 #   api       <base>/api:vX.Y.Z
 #   worker    <base>/worker:vX.Y.Z
 #   frontend  <base>/frontend-<environment>:<commit sha of vX.Y.Z>
+#   docproc   <base>/docproc:vX.Y.Z (1.5.0, optional: releases before 1.5.0 have none; then
+#             RUDIX_DOCPROC_IMAGE is left unset, the `docproc` compose profile is dropped
+#             from the host .env, and the engine switches must be `python`)
 # The frontend is resolved by commit because its public URLs are baked in at build
 # time: each environment has its own frontend image per commit.
 #
@@ -66,11 +69,27 @@ resolve_digest() {
 api_image="$(resolve_digest "${image_base}/api:${tag}")"
 worker_image="$(resolve_digest "${image_base}/worker:${tag}")"
 frontend_image="$(resolve_digest "${image_base}/frontend-${environment_name}:${commit_sha}")"
+# Only "this tag has no docproc image" means none. Registry, auth and network errors fail
+# the rollback before the host is touched, like the other lookups.
+docproc_image=""
+docproc_ref="${image_base}/docproc:${tag}"
+if ! docproc_error="$(docker buildx imagetools inspect --format '{{ .Manifest.Digest }}' \
+  "$docproc_ref" 2>&1 >/dev/null)"; then
+  if printf '%s' "$docproc_error" | grep -Eiq 'not found|manifest unknown|name unknown|404'; then
+    docproc_image=""
+  else
+    echo "Could not look up ${docproc_ref}: ${docproc_error}" >&2
+    exit 1
+  fi
+else
+  docproc_image="$(resolve_digest "$docproc_ref")"
+fi
 
 echo "Rollback ${environment_name} to ${tag} (commit ${commit_sha}):"
 echo "  api:      ${api_image}"
 echo "  worker:   ${worker_image}"
 echo "  frontend: ${frontend_image}"
+echo "  docproc:  ${docproc_image:-<none: ${tag} has no docproc image; engines must be python, docproc profile is dropped>}"
 
 cat <<EOF
 Database: this rollback does not run migrations. Before continuing, compare the
@@ -91,4 +110,5 @@ DEPLOY_ENVIRONMENT="$environment_name" \
   ROLLBACK_API_IMAGE="$api_image" \
   ROLLBACK_WORKER_IMAGE="$worker_image" \
   ROLLBACK_FRONTEND_IMAGE="$frontend_image" \
+  ROLLBACK_DOCPROC_IMAGE="$docproc_image" \
   "$(dirname "$0")/rollback_compose_remote.sh"

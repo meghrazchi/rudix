@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
@@ -11,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.secret_patterns import redact_inline_secrets
 from app.domains.admin.schemas.portability import (
     PortabilityValidationIssue,
     PortabilityWarning,
@@ -52,12 +52,6 @@ METADATA_FIELD_TYPES = {"text", "select", "multi_select", "date", "boolean", "nu
 FILE_TYPES = {"pdf", "txt", "docx"}
 RETENTION_CLASSES = {"standard", "legal_hold", "confidential", "archive", "gdpr_restricted"}
 
-_INLINE_SECRET_PATTERN = re.compile(
-    r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|secret|token|password)\b\s*[:=]\s*([^\s,;]+)"
-)
-_BEARER_PATTERN = re.compile(r"(?i)\bbearer\s+[a-z0-9._~+/=-]+")
-
 
 def _jsonable(value: Any) -> Any:
     if isinstance(value, datetime | date):
@@ -74,8 +68,7 @@ def _jsonable(value: Any) -> Any:
 
 
 def _redact_inline_secrets(value: str) -> str:
-    redacted = _INLINE_SECRET_PATTERN.sub(r"\1=***", value)
-    return _BEARER_PATTERN.sub("Bearer ***", redacted)
+    return redact_inline_secrets(value)
 
 
 def _clean_string(value: Any, max_length: int) -> str | None:

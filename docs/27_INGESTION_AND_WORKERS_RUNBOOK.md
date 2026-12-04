@@ -43,6 +43,7 @@ platform"). Out of scope: vector index generations (A2), agent runs (C2), connec
 | `documents.ingest.extract`, `.clean_detect`, `.dlp`, `.chunk` | `CELERY_QUEUE_DOCUMENTS_PROCESSING` (`documents.processing`) |
 | `documents.ingest.embed`, `.index`, `.finalize` | `CELERY_QUEUE_DOCUMENTS_EMBEDDING` (`documents.processing`) |
 | `documents.graph_extract` | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
+| `documents.graph_relations`, `documents.graph_relations_sync`, `documents.graph_relations_repair` (beat, 1.4.0) | `CELERY_QUEUE_DOCUMENTS_GRAPH` (`documents.graph`) |
 
 `documents.process` (and `documents.reindex`) claim the document exactly as before, choose the
 run, and dispatch the first stage that is not completed. Each stage task:
@@ -168,6 +169,213 @@ new values, and compare recall and latency there:
 Applying a new value to an existing deployment means building a new collection (reindex)
 with it; 0.6.0 package A2 adds index generations for that.
 
+### CPU work runs off the event loop (1.5.0, R15-01)
+
+OCR, page extraction (PDF, DOCX, TXT), text cleaning and language detection, the DLP scan,
+and chunking are synchronous CPU work. The stage code runs each of them in a worker thread
+(`app/workers/ingestion/offload.py`: `run_cpu`, `run_cpu_coroutine`, `iterate_cpu`) so the
+worker's event loop is no longer blocked while a document is processed. A Celery soft
+time limit that fires during offloaded work is delivered by cancelling the running task
+(`run_async`), so the stage is marked failed (`TASK_INTERRUPTED`), its cleanup runs, and no
+task carries over to the next one. A thread cannot be interrupted, so the call in flight
+(one Tesseract or PyMuPDF page, or a whole chunking run) keeps using CPU until it returns,
+and may overlap with the next task on that worker; per-page granularity bounds this. The
+stage cleanup waits for that call before closing the document or the page iterator.
+Results, artifacts, and metrics are unchanged. No setting controls it
+and there is no extra concurrency: a task still processes one document, and the threads
+run one call at a time. OCR through PyMuPDF holds the GIL for one page at a time, so a
+short stall per page remains until OCR moves out of process (R15-04). The per-stage cost
+baseline and the parity corpus for that move are in
+[roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) and
+`backend/tests/fixtures/docproc_corpus/README.md`.
+
+### Stage engines: Python, docproc, or shadow (1.5.0, R15-03)
+
+Four settings pick the engine of the CPU-bound stages: `INGEST_OCR_ENGINE`,
+`INGEST_PDF_ENGINE` (PDF documents only), `INGEST_CHUNK_ENGINE`, and `INGEST_CLEAN_ENGINE`
+(text normalization, with language detection and DLP counting on docproc). Each is `python` (default, the 1.0.0 behaviour; docproc is never
+called), `rust`, or `shadow`. `rust` or `shadow` on any stage needs `DOCPROC_URL` and
+`DOCPROC_SHARED_SECRET` (the service's secret, 32+ bytes); the worker refuses to start
+without them.
+
+- `rust`: the worker calls the Rust service (`app/clients/docproc_client.py`, one fresh
+  HMAC token per attempt, retries on `429`, retryable `5xx`, timeouts, and connection
+  errors) and uses its result. Any failure, including an unexpected error in the client
+  path (reason `internal`), runs the Python path for that stage, so a stopped or slow
+  service never fails a document: `DOCPROC_CALL_BUDGET_SECONDS` (180) bounds a whole call,
+  every attempt and backoff included, and then falls back with `timeout`. Celery time-limit
+  exceptions are never turned into a fallback. `rudix_docproc_fallback_total{stage,reason}`
+  counts it. Reasons: `not_implemented` (the service build lacks the operation),
+  `unsupported` (this backend cannot use the result, the object is outside the
+  organization's folder, the chunking strategy stays in Python, or page text cannot be
+  encoded as UTF-8), `stage_input_failed` (the text stages could not write their staged
+  input to object storage), `unavailable`, `timeout`, `busy`, `internal`, `bad_response`, `bad_manifest`, `rejected`
+  (`4xx`: check the secret and clocks), `circuit_open`, `not_configured`.
+- `shadow`: Python stays the source of truth. The docproc call runs at the same time (no
+  retries). Once Python is done the stage waits at most `DOCPROC_SHADOW_WAIT_SECONDS` (30)
+  more for it; a slower call is cancelled, recorded as `timeout`, and counted as a failure
+  by the circuit breaker, so a slow service adds at most that much to the stage and a
+  hanging one opens the circuit. A task time limit or a cancellation of the stage is never
+  recorded as a shadow outcome: it ends the stage as it would on the `python` engine. Only fingerprints are compared: counts and short SHA-256 hashes of page
+  numbers, texts, and token counts, never text. `rudix_docproc_shadow_total{stage,outcome}`
+  (`match`, `mismatch`, or a failure reason) and
+  `rudix_docproc_shadow_diff_fields_total{stage,field}` record the outcome.
+- Every non-`python` outcome is also a pipeline-explorer event (node `docproc`, outputs
+  `stage`, `engine`, `outcome`, `reason` or the two fingerprints and the differing fields)
+  and a `document.pipeline.stage` log line.
+- Circuit breaker (per worker process): after `DOCPROC_BREAKER_FAILURE_THRESHOLD` (5)
+  consecutive failed calls every stage falls back at once (`circuit_open`) until
+  `DOCPROC_BREAKER_RESET_SECONDS` (30) let one probe through. Only retryable failures
+  (`busy`, `timeout`, `unavailable`, `internal`, `bad_response`) count; a non-retryable
+  answer (`rejected`, `not_implemented`) shows the service is reachable, so it resets the
+  count and closes a half-open circuit.
+- Time budget: the worker refuses to start when an engine is not `python` and, for any
+  ingestion task, the docproc calls it can make (2 for `documents.ingest.extract`, 1 for
+  `clean_detect` and `chunk`, 4 for the inline `documents.process` and `documents.reindex`)
+  times the larger of `DOCPROC_CALL_BUDGET_SECONDS` and `DOCPROC_SHADOW_WAIT_SECONDS`
+  exceed half of that task's soft time limit; the other half is left for the Python path.
+- Other settings: `DOCPROC_TOKEN_TTL_SECONDS` (120, at most the service's 300),
+  `DOCPROC_CONNECT_TIMEOUT_SECONDS` (2), `DOCPROC_REQUEST_TIMEOUT_SECONDS` (300, one attempt),
+  `DOCPROC_MAX_RETRIES` (2), `DOCPROC_RETRY_BACKOFF_SECONDS` (0.5, doubling) up to
+  `DOCPROC_RETRY_BACKOFF_MAX_SECONDS` (10; a `Retry-After` is honoured up to this cap).
+  The call budget caps the per-attempt timeout too.
+- Idempotency: a job's `request_id` is `<document>.<version>.<stage>.<engine>` (version is
+  the document's current F253 version id, or `base`) and its `result_key` option is
+  `<document prefix>/docproc/<version>/<stage>-<engine>.json`, so retries and redelivered
+  tasks ask for the same result object. Only objects under `uploads/<organization>/` of the
+  document's own organization are ever sent; anything else falls back (`unsupported`).
+
+State in this build: OCR (R15-04), PDF extraction (R15-05), and cleaning and chunking
+(R15-06) run on the service.
+
+OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
+
+- The worker sends the candidate pages, the resolved Tesseract languages (F232), and the
+  Python settings (`OCR_IMAGE_DPI`, `OCR_MAX_PAGES`, `OCR_PAGE_TIMEOUT_SECONDS`). The service
+  renders the pages with PDFium, recognizes them in parallel, writes the result (with page
+  text) to the job's `result_key`, and answers with a manifest without text.
+- `rust` reads that object from the document's bucket, checks its size and SHA-256 against
+  the manifest, and uses it as the stage result; a manifest naming any other key, or a
+  result that does not match, falls back with reason `bad_manifest`. `shadow` compares the
+  manifest's fingerprint (page counts and hashes of page numbers, statuses, and text) with
+  the Python result's.
+- The page confidence that F299 classifies is the Python character-density value, computed
+  identically by the service; the service also reports Tesseract's own mean word confidence,
+  stored as `tesseract_confidence` per page and `avg_tesseract_confidence` in the document's
+  OCR quality snapshot (only when the service produced the result).
+- A request naming a language the service does not have (`DOCPROC_OCR_LANGUAGES`, checked
+  against the installed traineddata at start) is refused with `invalid_request` and falls
+  back (`rejected`). Without PDFium the service answers `501` for OCR (`not_implemented`).
+- Results stay under `<document prefix>/docproc/`, so deleting the document removes them
+  with its other objects. A retry with the same source and options gets the stored result
+  back (`rudix_docproc_ocr_reused_total`) instead of running OCR again, unless a page of it
+  failed for a transient reason (`page_timeout`, `recognize_failed`, `cancelled`) or hit
+  the pixel limit (`page_too_large`, so a raised `DOCPROC_MAX_PAGE_PIXELS` takes effect):
+  then OCR runs again.
+- Unlike the Python path, which ignores `OCR_PAGE_TIMEOUT_SECONDS`, the service fails a
+  page over its budget (`page_timeout`, no text). The budget counts rendering and
+  recognition only, not the wait for a pool thread, so load alone does not drop text; a
+  rising `rudix_docproc_ocr_pages_total{outcome="page_timeout"}` share means slow pages, not
+  contention.
+- A request that times out stops further pages, but its pages already in flight run to the
+  end and keep the job slot (`DOCPROC_MAX_CONCURRENT_JOBS`) until they finish, so abandoned
+  jobs stay within the memory budget.
+- Parity and throughput: [roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md).
+
+PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
+
+- Only the advanced extraction path (`FEATURE_ENABLE_ADVANCED_PDF_EXTRACTION`, default on)
+  goes to the service; with the legacy path the stage falls back (`unsupported`). The worker
+  sends `PDF_EXTRACTION_MAX_PAGES`, `PDF_EXTRACTION_ENABLE_TABLES`,
+  `PDF_EXTRACTION_ENABLE_IMAGES`, and `OCR_MIN_TEXT_CHARS_PER_PAGE`. The service reads the
+  pages with PDFium (one thread per job), analyses them on a pool
+  (`DOCPROC_EXTRACT_THREADS`), writes the result (blocks, tables, image boxes, page
+  statistics) to the job's `result_key`, and answers with a manifest without text.
+- When the service is not sure about a document it says so in the manifest's `route`, and
+  the stage runs the Python path with that reason (`table_low_confidence`,
+  `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
+  an unknown reason counts as `routed`). Nothing is read or written before that decision.
+  A rising `rudix_docproc_fallback_total{stage="pdf",reason="table_low_confidence"}` means
+  documents with merged-cell or irregular tables, which stay on Python by design.
+- Otherwise `rust` reads the result object (size and SHA-256 checked against the manifest,
+  only the key it asked for), rebuilds the Python page objects, classifies the document
+  profile with the Python rules, then writes the pages (OCR candidates held back as on the
+  Python path), the extraction snapshot (`extraction_engine` `docproc`), and the stage log.
+  Table blocks, and so table chunk metadata, also carry `extraction_engine` `docproc`
+  (`pymupdf` on the Python path); this is intended and marks the producing engine.
+  A malformed result falls back (`bad_manifest`) before anything is written; a write error
+  after that fails the stage like a Python write error (no fallback, so pages are never
+  written twice). `shadow` compares the manifest fingerprint (pages, characters, tables,
+  hashes of page numbers and section text) with the Python page sink's.
+- Encrypted PDF: the service answers `pdf_encrypted` and the stage fails with
+  `PDF_ENCRYPTED` (as on the Python path) without running Python; the pipeline event has
+  outcome `failed`. A PDF PDFium cannot open (`pdf_malformed`) runs the Python path, which
+  repairs more files. Without PDFium `/v1/extract` answers `501` (`not_implemented`).
+- A retry with the same source and options gets the stored result back
+  (`rudix_docproc_extract_reused_total`) unless pages were cut short by cancellation.
+- Parity and throughput: [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md).
+
+Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGINE`, R15-06):
+
+- Both stages read their pages from stage artifacts in PostgreSQL, which the service cannot
+  read. Before the call the worker writes the pages (text only) to
+  `<document prefix>/docproc/<version>/<stage>-<engine>-input.json` and sends that key as
+  the job's `object_key`; the service accepts no other input for these operations and
+  never writes outside `<document prefix>/docproc/`. The object is written again on a
+  retry and removed with the document's other objects. A failed write falls back
+  (`stage_input_failed`); page text with a lone surrogate cannot be written as UTF-8 and
+  falls back (`unsupported`).
+- Clean (`/v1/normalize-scan`): one pass cleans the pages, detects the language, and counts
+  DLP findings over the cleaned text. `rust` uses that language instead of detecting again
+  (an admin language override still wins) and keeps the finding counts, never matched
+  text, in the clean stage metrics (`docproc_dlp`). The dlp stage then applies
+  `DLP_ACTION` and `DLP_MIN_FINDINGS` to those counts without reading the text again, so
+  `warn`, `quarantine`, and `reject` behave as on the Python path. The service's patterns
+  are generated from the Python ones (`backend/scripts/docproc_text_parity.py patterns`);
+  a change to `dlp_service._DLP_PATTERNS` must regenerate them, or CI fails.
+- Chunk (`/v1/chunk`): the worker sends the strategy, sizes, `min_tokens`, and the encoding
+  it resolves from the embedding model. `token_recursive`, `token_fixed`,
+  `paragraph_recursive`, `sentence_window`, `page_aware`, and `heading_aware` run on the
+  service; `hierarchical` and `adaptive_hybrid` fall back (`unsupported`) without a call.
+  The worker computes `chunk_hash` from the returned text, so embedding reuse is unchanged.
+- `rust` reads the result object (only the key it asked for, size and SHA-256 checked) and
+  checks pages, statistics, language, DLP counts, strategy, encoding, and chunk indexes;
+  anything unexpected falls back (`bad_manifest`). `shadow` compares fingerprints: for
+  clean, page and character counts, the DLP finding total, and hashes of page numbers,
+  text, statistics, language, and DLP counts; for chunk, chunk and token counts and hashes
+  of text, token counts, and page numbers.
+- A retry with the same staged input and options gets the stored result back
+  (`rudix_docproc_text_jobs_total{outcome="reused"}`).
+- Parity and timing: [roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md).
+
+Security review (R15-07) signals on the service side:
+
+- `rudix_docproc_rejections_total{reason="token_replayed"}` above zero: a token was presented
+  twice. The backend signs a fresh nonce per attempt, so this is never a retry; look for
+  something other than the workers calling the service and rotate `DOCPROC_SHARED_SECRET`.
+- `reason="nonce_cache_full"`: more unexpired tokens than `DOCPROC_NONCE_CACHE_SIZE`; the
+  worker retries (`busy`). Raise the size or lower `DOCPROC_TOKEN_TTL_SECONDS`.
+- `rudix_docproc_fallback_total{stage="clean"}` or `{stage="chunk"}` with
+  `reason="rejected"` and `payload_too_large` on the service: a staged input over the job
+  memory budget (size times 8 above `DOCPROC_MAX_JOB_MEMORY_BYTES`); the stage ran in
+  Python. Expected only when the limit was lowered below the defaults.
+- `pdf_malformed` for files that are not PDFs at all: the header check refuses them before
+  PDFium; the Python path then fails them as before.
+- A failed `Docproc fuzz` run: download the `docproc-fuzz-<target>` artifact, reproduce with
+  `cargo +nightly fuzz run <target> <artifact>`, and handle it as a security report
+  (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model").
+
+### Rolling the engines out (1.5.0, R15-08)
+
+Order OCR, PDF, chunking, cleaning; each stage `python` -> `shadow` soak -> `rust` soak on
+staging, then on each production environment, and a stage takes `rust` only after the earlier
+ones. Gates (parity, fallback rate, no rise in failed stage runs) come from
+`python scripts/docproc_rollout_gate.py` (from `backend/`), which reports and never switches.
+Setting a stage back to `python` and restarting the `ingest` pool is the rollback.
+`WORKER_POOL_INGEST_CONCURRENCY` keeps its default; raise it in steps only while
+`rudix_docproc_jobs_queued` stays near zero and the database connection budget holds.
+Procedure, thresholds, and the open decisions: [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
+
 ## Failure Modes and Recovery
 
 | Symptom | Cause | Recovery |
@@ -178,6 +386,8 @@ with it; 0.6.0 package A2 adds index generations for that.
 | `ingestion.stage.dispatch_failed` | Broker unavailable during a hand-off | The current stage message is retried; its stage is completed, so the retry only publishes the next stage. |
 | Rows `pending` in `outbox_messages` | Broker outage at request time | `outbox.relay` publishes them; check `rudix_outbox_messages_total{outcome="relayed"}`. |
 | Rows `failed` in `outbox_messages` (not `cancelled`) | Broker down for `OUTBOX_MAX_ATTEMPTS` relay attempts | Fix the broker, then `UPDATE outbox_messages SET status='pending', attempts=0, available_at=now() WHERE status='failed' AND last_error <> 'cancelled';` |
+| `graph_relations_status = failed` or `partial`, document `indexed` (1.4.0) | Neo4j unavailable or a write batch failed | The next change to the document, or the next ingestion, syncs again (idempotent); no manual step. |
+| `delete_graph` stage `failed` event on a document delete (1.4.0) | Neo4j unavailable during the delete | The document is still deleted, but its graph node and edges remain (no Postgres check in the consistency script, and a second `documents.delete` is skipped for a `deleted` document). Relation syncs ignore the document and never add edges to it; removing the leftover node is left to the R14-10 backfill repair (follow-up). |
 | `graph_extraction_status = failed`, document `indexed` | Graph extraction failed (strict modes included) | `POST /api/v1/documents/{id}/graph/reindex`. |
 | `task.tenant_mismatch` warning | A message named another organisation than the document's | Investigate the publisher; nothing was written. |
 | `FailedJob` for `documents.process` with `metadata.stage` | Stage failed after retries | Dashboard retry resumes the run at that stage. |
@@ -515,6 +725,30 @@ Rollback:
 - A retired generation receives no writes. Documents indexed or reindexed after the swap
   are missing or stale in it (deletes do reach it): reindex them after a rollback
   (those indexed after the swap time).
+
+Organization embedding switches (1.1.0, R11-08). An owner's
+`PUT /admin/vector-index/embedding` queues `vector_index.org_build` (organization and
+generation ids) on `CELERY_QUEUE_DOCUMENTS_REINDEX`; it re-enqueues itself every
+`VECTOR_INDEX_BUILD_MAX_PAGES_PER_TASK` pages and, once no indexed document of the
+organization is missing, activates the generation and schedules `vector_index.org_purge`
+after `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`; the purge task first re-embeds documents a
+stale ingestion worker wrote only to the old index (`vector_index.org.reconciled`), and it
+keeps the old points while any indexed document is still missing from the new generation
+(`vector_index.org.purge_held`; check `vector_index.org_reconcile.failed` for the cause).
+The old points go after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (it must be at least
+`VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, or settings validation fails at startup: processes
+cache the organization's index state that long). A stuck switch: check the reindex workers and the
+failed-job rows of `vector_index.org_build` (a document whose point count never matches,
+an embedding call that ran out of its own retries, and Qdrant 5xx, 429, and transport errors
+are retried as transient; a dimension mismatch, a permanent embedding error, and other Qdrant
+4xx answers are not). When retries run out, or the error is permanent (for example the
+organization's key was revoked), the task logs `vector_index.org_build.failed`, marks the
+generation `failed` (`error_code` `build_incomplete` or `embedding_failed`), and schedules
+the purge of the points it wrote; fix the cause and have the owner choose the model again.
+Rerunning the task is safe (documents already recorded are skipped).
+`vector_index.org_purge` reschedules itself until nothing waits for a grace period.
+The organization switch is independent of the platform alias above; organizations with
+their own active generation are not walked or counted by `vector_index.build`.
 
 Grace period and drop:
 

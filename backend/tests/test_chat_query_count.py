@@ -34,7 +34,10 @@ pytestmark = [pytest.mark.asyncio]
 # policy and usage reads, the upsert, and the returned row. Measured: 50.
 # R09-02 (0.9.0, A2): +1 without Redis for the organisation login policy read by the MFA
 # principal check (cached per organisation; the warm budget below is unchanged). Measured: 51.
-GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 51
+# R12-02 (1.2.0): +1 without Redis for the organisation's ``utility`` model profile read.
+# R12-03 (1.2.0): +1 without Redis for the organisation's ``rerank`` model profile read (both
+# are cached per organisation; the warm budget below is unchanged). Measured: 53.
+GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 53
 # R05-05 (B2), exit criterion "12 or fewer statements per chat request": with warm caches
 # (Redis up, a second identical question, a login-shaped token whose subject is the user
 # id) the configuration reads, the auth principal snapshot, and the quota policy reads are

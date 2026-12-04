@@ -23,7 +23,7 @@ from app.domains.roles.schemas.roles import (
     builtin_roles_response,
 )
 from app.domains.roles.services.roles_service import RolesService
-from app.models.permissions import PERMISSION_CATALOG, PermissionType
+from app.models.permissions import OWNER_ONLY_PERMISSIONS, PERMISSION_CATALOG, PermissionType
 
 router = APIRouter(prefix="/admin/roles", tags=["roles"])
 roles_repository = RolesRepository()
@@ -78,6 +78,7 @@ async def list_permissions(
             description=entry["description"],
         )
         for entry in PERMISSION_CATALOG
+        if entry["permission"] not in OWNER_ONLY_PERMISSIONS
     ]
     return PermissionCatalogResponse(items=items, total=len(items))
 

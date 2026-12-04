@@ -101,25 +101,39 @@ def context_blocks(prompt: str) -> list[dict[str, str]]:
     return [block for block in blocks if "chunk_id" in block]
 
 
+_LEAN_HEADER_RE = re.compile(r"^\[(c\d+)\] ")
+
+
+def lean_blocks(prompt: str) -> list[tuple[str, str]]:
+    """``(reference, first text line)`` of each lean context block (R12-05: one header line
+    such as ``[c1] policy.pdf p.4``, then the chunk text)."""
+    lines = prompt.splitlines()
+    blocks: list[tuple[str, str]] = []
+    for index, line in enumerate(lines[:-1]):
+        match = _LEAN_HEADER_RE.match(line)
+        if match:
+            blocks.append((match.group(1), lines[index + 1].strip()))
+    return blocks
+
+
 def cite_first_chunk(prompt: str) -> str:
+    """Cite the first context block: by chunk ID in the legacy prompt, by short reference
+    in the lean prompt (``CHAT_LEAN_PROMPT_ENABLED``)."""
     blocks = context_blocks(prompt)
-    if not blocks:
-        return json.dumps({"answer": "", "not_found": True, "citations": []})
-    first = blocks[0]
-    text = first.get("text", "")
-    return json.dumps(
-        {
-            "answer": text,
-            "not_found": False,
-            "citations": [
-                {
-                    "document_id": first["document_id"],
-                    "chunk_id": first["chunk_id"],
-                    "text_snippet": text[:80],
-                }
-            ],
+    if blocks:
+        first = blocks[0]
+        text = first.get("text", "")
+        citation = {
+            "document_id": first["document_id"],
+            "chunk_id": first["chunk_id"],
+            "text_snippet": text[:80],
         }
-    )
+    elif refs := lean_blocks(prompt):
+        ref, text = refs[0]
+        citation = {"chunk_id": ref}
+    else:
+        return json.dumps({"answer": "", "not_found": True, "citations": []})
+    return json.dumps({"answer": text, "not_found": False, "citations": [citation]})
 
 
 def _rerank_scores(prompt: str) -> str:

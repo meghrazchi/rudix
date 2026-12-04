@@ -19,6 +19,8 @@ from app.interfaces.http import (
     admin_graph_entities,
     admin_graph_observability,
     admin_graph_provenance,
+    admin_graph_references,
+    admin_graph_relation_ops,
     admin_graph_relations,
     admin_graph_schema,
     admin_mcp,
@@ -55,6 +57,7 @@ from app.interfaces.http import (
     connector_platform,
     connector_sync,
     connectors,
+    document_relations,
     documents,
     evaluation_sets,
     evaluations,
@@ -108,6 +111,7 @@ api_router.include_router(chat.ws_router)
 
 protected_router = APIRouter(dependencies=[Depends(get_current_principal)])
 protected_router.include_router(documents.router)
+protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)
 api_router.include_router(connectors.public_router)
@@ -170,7 +174,9 @@ protected_router.include_router(admin_graph_schema.router)
 protected_router.include_router(admin_graph_observability.router)
 protected_router.include_router(admin_graph_entities.router)
 protected_router.include_router(admin_graph_provenance.router)
+protected_router.include_router(admin_graph_relation_ops.router)
 protected_router.include_router(admin_graph_relations.router)
+protected_router.include_router(admin_graph_references.router)
 protected_router.include_router(failed_jobs.router)
 protected_router.include_router(admin_status.router)
 protected_router.include_router(admin_sso.router)
@@ -233,5 +239,14 @@ from app.interfaces.http import bots_admin_scopes  # noqa: E402
 protected_router.include_router(bots_admin_scopes.router)
 # anchor: v090-C2
 # anchor: v090-D1
+# 1.1.0 (R11-09): password re-authentication and organization model keys (owner only).
+from app.interfaces.http import auth_reauth, model_credentials  # noqa: E402
+
+protected_router.include_router(auth_reauth.router)
+# 1.1.0 (R11-10): an organization's own Langfuse project; before ``/model-credentials/{provider}``.
+from app.interfaces.http import model_credentials_observability  # noqa: E402
+
+protected_router.include_router(model_credentials_observability.router)
+protected_router.include_router(model_credentials.router)
 
 api_router.include_router(protected_router)

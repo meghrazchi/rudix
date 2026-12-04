@@ -2,12 +2,14 @@
 
 For each stage: skip it when its row is completed (and the artifacts later stages still need
 are present), otherwise lease the row, run the stage, and mark it completed or failed.
-Only ``Exception`` is handled; a ``BaseException`` (worker shutdown, a killed process in
+``Exception`` and the cancellation that ``run_async`` issues after a time-limit signal
+are handled; any other ``BaseException`` (worker shutdown, a killed process in
 tests) leaves the row ``running`` so the next delivery with the same run id resumes it.
 """
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Sequence
 
@@ -55,8 +57,12 @@ async def run_leased(ctx: StageContext, stage: Stage, leased: StageRecord) -> St
     started = time.monotonic()
     try:
         outcome = await stage.run(ctx)
-    except Exception as exc:
-        code = str(details_from_exception(exc).get("code", type(exc).__name__))[:64]
+    except (Exception, asyncio.CancelledError) as exc:
+        if isinstance(exc, Exception):
+            code = str(details_from_exception(exc).get("code", type(exc).__name__))[:64]
+        else:
+            # Cancelled by run_async after a signal-delivered time limit (R15-01).
+            code = "TASK_INTERRUPTED"
         try:
             await ctx.store.mark_failed(stage.name, error_code=code)
         except Exception:

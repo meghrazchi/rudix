@@ -3,7 +3,8 @@ Shared helpers for the Rudix chart (S1 only; other tasks add templates/_<task>.t
 Contract: docs/roadmap/V0_8_0_IMPLEMENTATION_PLAN.md section 5.2.2.
 
 Helpers that need a component take a dict: (dict "root" $ "component" "api").
-Components: frontend, api, mcp, worker-<pool>, beat, migrate, pgbouncer, backup-<kind>.
+Components: frontend, api, mcp, worker-<pool>, beat, migrate, pgbouncer, backup-<kind>,
+docproc (1.5.0, R15-02).
 */}}
 
 {{- define "rudix.name" -}}
@@ -30,7 +31,7 @@ Components: frontend, api, mcp, worker-<pool>, beat, migrate, pgbouncer, backup-
 {{/* Fails unless the component is one of the names in the contract. */}}
 {{- define "rudix.checkComponent" -}}
 {{- $component := . | toString -}}
-{{- if not (regexMatch "^(frontend|api|mcp|beat|migrate|pgbouncer|config|serviceaccount|worker-[a-z0-9]+|backup-[a-z0-9]+)$" $component) -}}
+{{- if not (regexMatch "^(frontend|api|mcp|beat|migrate|pgbouncer|docproc|config|serviceaccount|worker-[a-z0-9]+|backup-[a-z0-9]+)$" $component) -}}
 {{- fail (printf "rudix: unknown component %q" $component) -}}
 {{- end -}}
 {{- end -}}
@@ -60,6 +61,7 @@ app.kubernetes.io/part-of: rudix
 {{- define "rudix.imageKey" -}}
 {{- include "rudix.checkComponent" . -}}
 {{- if eq . "frontend" -}}frontend
+{{- else if eq . "docproc" -}}docproc
 {{- else if has . (list "api" "mcp" "migrate") -}}api
 {{- else if or (eq . "beat") (hasPrefix "worker-" .) (hasPrefix "backup-" .) -}}worker
 {{- else -}}

@@ -122,6 +122,7 @@ All application metrics MUST use the `rudix_` namespace and base units (`_second
 | `rudix_retrieval_branch_failures_total` | Counter | `branch`, `error` | Retrieval branch attempts that failed or timed out and were degraded to partial results |
 | `rudix_eval_index_cleanup_failures_total` | Counter | `store` | Per-document evaluation index cleanup steps that failed (`qdrant` or `postgres`); the run still completes |
 | `rudix_llm_requests_total` | Counter | `provider`, `model`, `operation`, `status` | LLM and embedding provider calls (`chat`, `embed`, `rerank`) |
+| `rudix_llm_calls_total` | Counter | `provider`, `task_type`, `credential_source`, `outcome` | One per model call (chat and embedding) traced by `trace_llm_call` (1.1.0, R11-10); `credential_source` is `organization` or `platform`, no organization label |
 | `rudix_llm_tokens_total` | Counter | `provider`, `model`, `direction` | Token consumption (`input`, `output`, `embedding`) |
 | `rudix_llm_estimated_cost_usd_total` | Counter | `provider`, `model` | Cumulative estimated USD spend |
 | `rudix_llm_retries_total` | Counter | `provider`, `model`, `reason` | Provider retry events (`timeout`, `rate_limit`, `5xx`) |

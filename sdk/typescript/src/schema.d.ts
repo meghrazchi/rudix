@@ -269,6 +269,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AdaptiveStageRecord
+         * @description One adaptive decision. On ``query_rewriting`` (``ran``) and ``query_decomposition``
+         *     (``capped``: fewer sub-queries than configured) ``max_sub_queries`` is the sub-query cap
+         *     passed to the rewriter (``0``: no decomposition). ``signals`` lists the disagreement
+         *     kinds (``numbers``, ``dates``, ``negation``) behind a conflict decision.
+         */
+        AdaptiveStageRecord: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "query_rewriting" | "query_decomposition" | "grounded_verification" | "conflict_detection";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "ran" | "skipped" | "capped";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "simple_question" | "moderate_question" | "complex_question" | "strict_mode" | "policy_required" | "high_risk_question" | "low_confidence" | "sampled" | "confident_answer" | "source_disagreement" | "comparison_question" | "no_source_disagreement";
+            /** Max Sub Queries */
+            max_sub_queries?: number | null;
+            /** Signals */
+            signals?: string[];
+        };
         /** AddDocumentToCollectionRequest */
         AddDocumentToCollectionRequest: {
             /** Document Id */
@@ -325,6 +353,9 @@ export interface components {
             stage_degradations?: components["schemas"]["StageDegradationRecord"][];
             /** Stage Skips */
             stage_skips?: components["schemas"]["StageSkipRecord"][];
+            pipeline_depth?: components["schemas"]["PipelineDepthRecord"] | null;
+            result_cache?: components["schemas"]["ResultCacheRecord"] | null;
+            related_sources?: components["schemas"]["RelatedSourcesRecord"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -2312,6 +2343,25 @@ export interface components {
             prompt_template_key?: string | null;
             /** Prompt Template Version */
             prompt_template_version?: number | null;
+            /** Prompt Format */
+            prompt_format?: ("lean" | "legacy") | null;
+            /** Prompt Format Version */
+            prompt_format_version?: number | null;
+        };
+        /**
+         * PipelineDepthRecord
+         * @description The question's complexity level and signals, and the adaptive decisions taken.
+         */
+        PipelineDepthRecord: {
+            /**
+             * Question Complexity
+             * @enum {string}
+             */
+            question_complexity: "simple" | "moderate" | "complex";
+            /** Complexity Signals */
+            complexity_signals?: string[];
+            /** Decisions */
+            decisions?: components["schemas"]["AdaptiveStageRecord"][];
         };
         /**
          * PlannerCriticRecord
@@ -2501,6 +2551,86 @@ export interface components {
             sub_queries?: string[];
             /** Guidance Topic */
             guidance_topic?: ("onboarding" | "ui_help" | "empty_state" | "source_scope" | "how_to_use") | null;
+        };
+        /**
+         * RelatedSourceRecord
+         * @description One related document added to the context.
+         */
+        RelatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Related To Document Id */
+            related_to_document_id: string;
+            /** Relation Type */
+            relation_type: string;
+            /** Reason */
+            reason: string;
+            /** Chunk Ids */
+            chunk_ids?: string[];
+            /**
+             * Successor
+             * @default false
+             */
+            successor: boolean;
+        };
+        /**
+         * RelatedSourcesRecord
+         * @description Outcome of the related-document expansion; ``None`` on the answer when it did not run.
+         *
+         *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
+         *     context as it was). ``superseded_document_ids`` are top sources moved after their
+         *     successor. ``injection_dropped_count`` counts related chunks left out because their text
+         *     matched a prompt-injection pattern.
+         */
+        RelatedSourcesRecord: {
+            /**
+             * Applied
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Unavailable
+             * @default false
+             */
+            unavailable: boolean;
+            /**
+             * Added Chunk Count
+             * @default 0
+             */
+            added_chunk_count: number;
+            /** Superseded Document Ids */
+            superseded_document_ids?: string[];
+            /**
+             * Injection Dropped Count
+             * @default 0
+             */
+            injection_dropped_count: number;
+            /** Sources */
+            sources?: components["schemas"]["RelatedSourceRecord"][];
+        };
+        /** ResultCacheRecord */
+        ResultCacheRecord: {
+            /**
+             * Answer Served From Cache
+             * @default false
+             */
+            answer_served_from_cache: boolean;
+            /** Answer Cache Kind */
+            answer_cache_kind?: ("exact" | "semantic") | null;
+            /** Original Generated At */
+            original_generated_at?: string | null;
+            /**
+             * Rewrite Cache Hit
+             * @default false
+             */
+            rewrite_cache_hit: boolean;
+            /**
+             * Retrieval Cache Hit
+             * @default false
+             */
+            retrieval_cache_hit: boolean;
         };
         /**
          * RetrievalBranchRecord

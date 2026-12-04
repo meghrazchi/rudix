@@ -12,10 +12,12 @@ are short and never open during the object read, extraction, or OCR.
 
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, aclosing
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from app.clients.docproc_client import DocprocError
 from app.core.config import settings
 from app.domains.documents.extraction.extraction_service import stream_document
 from app.domains.documents.extraction.models import (
@@ -34,12 +36,26 @@ from app.domains.documents.services.text_extraction import (
 )
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.docproc_extract import (
+    convert_extract_manifest,
+    extract_manifest_fingerprint,
+)
 from app.workers.ingestion.documents import load_document
+from app.workers.ingestion.engines import (
+    EngineStage,
+    Fingerprint,
+    RustCall,
+    SequenceHasher,
+    build_job,
+    run_with_engine,
+)
 from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
     DocumentPipelineTransientError,
 )
+from app.workers.ingestion.offload import iterate_cpu, run_cpu
 from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
+from app.workers.ingestion.reference_links import store_reference_links
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 from app.workers.ingestion.stages.ocr import run_ocr_step
 from app.workers.ingestion.storage import download_to_tempfile
@@ -67,9 +83,12 @@ def _source_file(stack: ExitStack, document: Any) -> Path:
         ) from exc
 
 
+_ENCRYPTED = "Document is password-protected and cannot be extracted"
+
+
 def _check_profile(profile: DocumentProfile | None) -> None:
     if profile == DocumentProfile.encrypted:
-        raise _permanent("PDF_ENCRYPTED", "Document is password-protected and cannot be extracted")
+        raise _permanent("PDF_ENCRYPTED", _ENCRYPTED)
     if profile == DocumentProfile.corrupted:
         raise _permanent("PDF_CORRUPTED", "Document appears to be corrupted or unreadable")
 
@@ -96,9 +115,27 @@ class _PageSink:
         # Page number and char count only (no text), for OCR detection.
         self.stats: list[ExtractedSection] = []
         self.deferred: list[tuple[int, ExtractedSection, dict[str, Any]]] = []
+        # R15-03: counts and hashes of the extracted pages (before OCR), never text.
+        self.chars = 0
+        self.tables = 0
+        self.page_numbers = SequenceHasher()
+        self.texts = SequenceHasher()
+
+    def fingerprint(self) -> Fingerprint:
+        return Fingerprint(
+            counts={"pages": self.page_count, "chars": self.chars, "tables": self.tables},
+            hashes={
+                "page_numbers": self.page_numbers.hexdigest(),
+                "text": self.texts.hexdigest(),
+            },
+        )
 
     async def add(self, section: ExtractedSection, extras: dict[str, Any]) -> None:
         self.page_count += 1
+        self.chars += section.char_count
+        self.tables += len(extras.get("tables", ()))
+        self.page_numbers.update(section.page_number)
+        self.texts.update(section.text)
         if not self.defer:
             await self.writer.add(page_record(section, **extras))
             return
@@ -124,7 +161,8 @@ async def _advanced(
     ctx: StageContext, document: Any, path: Path, sink: _PageSink
 ) -> ExtractionResult:
     try:
-        stream = _stream_function()(
+        stream = await run_cpu(
+            _stream_function(),
             path,
             file_type=document.file_type,
             min_chars_per_page=settings.ocr_min_text_chars_per_page,
@@ -137,22 +175,26 @@ async def _advanced(
     try:
         _check_profile(stream.early_profile)
         try:
-            for page in stream.pages():
-                await sink.add(page_to_section(page), _page_extras(page))
+            async with aclosing(iterate_cpu(iter(stream.pages()))) as pages:
+                async for page in pages:
+                    await sink.add(page_to_section(page), _page_extras(page))
         except ValueError as exc:
             raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
         result = stream.result()
     finally:
-        stream.close()
+        await run_cpu(stream.close)
     _check_profile(result.document_profile)
+    await _store_snapshot(ctx, result)
+    return result
 
+
+async def _store_snapshot(ctx: StageContext, result: ExtractionResult) -> None:
     deps = ctx.deps
     async with deps.SessionLocal() as session:
         await deps.document_repository.update_document_extraction_snapshot(
             session, document_id=ctx.document_id, extraction_snapshot=result.to_snapshot()
         )
         await session.commit()
-    return result
 
 
 async def _log_advanced(ctx: StageContext, result: ExtractionResult, page_count: int) -> None:
@@ -191,8 +233,9 @@ async def _legacy(document: Any, path: Path, sink: _PageSink) -> None:
             sections = iter_pdf_sections(path)
         else:
             sections = iter_text_sections(file_type=document.file_type, content=path)
-        for section in sections:
-            await sink.add(section, {})
+        async with aclosing(iterate_cpu(iter(sections))) as items:
+            async for section in items:
+                await sink.add(section, {})
     except ValueError as exc:
         raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
 
@@ -212,20 +255,24 @@ async def run(ctx: StageContext) -> StageOutcome:
     ocr_result: Any | None = None
     with ExitStack() as stack:
         path = _source_file(stack, document)
-        if settings.feature_enable_advanced_pdf_extraction:
-            extraction = await _advanced(ctx, document, path, sink)
-            await _log_advanced(ctx, extraction, sink.page_count)
-        else:
-            await _legacy(document, path, sink)
-            ctx.log_stage("extract", "completed", page_count=sink.page_count)
-            await ctx.recorder.emit_stage(
-                stage="extract",
-                stage_status="completed",
-                outputs={"page_count": sink.page_count},
+
+        async def python() -> ExtractionResult | None:
+            return await _extract(ctx, document, path, sink)
+
+        if document.file_type == "pdf":
+            extraction = await run_with_engine(
+                ctx,
+                EngineStage.pdf,
+                python=python,
+                rust=lambda: _pdf_rust_call(ctx, document, sink),
+                fingerprint=lambda _result: sink.fingerprint(),
             )
+        else:
+            extraction = await python()
         if ocr_possible:
             ocr_result = await _detect_and_ocr(ctx, document, path, sink.stats)
         await sink.write_deferred(ocr_result)
+        await store_reference_links(ctx, document, path)
 
     metrics: dict[str, Any] = {
         "page_count": sink.page_count,
@@ -241,6 +288,88 @@ async def run(ctx: StageContext) -> StageOutcome:
             total_image_blocks=extraction.total_image_blocks,
         )
     return StageOutcome(metrics=metrics)
+
+
+async def _extract(
+    ctx: StageContext, document: Any, path: Path, sink: _PageSink
+) -> ExtractionResult | None:
+    """The Python extraction path; returns the advanced result, None for legacy."""
+    if settings.feature_enable_advanced_pdf_extraction:
+        extraction = await _advanced(ctx, document, path, sink)
+        await _log_advanced(ctx, extraction, sink.page_count)
+        return extraction
+    await _legacy(document, path, sink)
+    ctx.log_stage("extract", "completed", page_count=sink.page_count)
+    await ctx.recorder.emit_stage(
+        stage="extract",
+        stage_status="completed",
+        outputs={"page_count": sink.page_count},
+    )
+    return None
+
+
+def _pdf_rust_call(
+    ctx: StageContext, document: Any, sink: _PageSink
+) -> RustCall[ExtractionResult | None] | None:
+    """The ``/v1/extract`` job (R15-05); None (fall back) for the legacy extraction path,
+    which docproc does not reproduce."""
+    if not settings.feature_enable_advanced_pdf_extraction:
+        return None
+    min_chars = settings.ocr_min_text_chars_per_page
+    job = build_job(
+        ctx,
+        document,
+        EngineStage.pdf,
+        options={
+            "max_pages": settings.pdf_extraction_max_pages,
+            "tables": settings.pdf_extraction_enable_tables,
+            "images": settings.pdf_extraction_enable_images,
+            "min_chars_per_page": min_chars,
+        },
+    )
+    if job is None:
+        return None
+    result_key = str(job.options["result_key"])
+
+    async def convert(manifest: dict[str, Any]) -> ExtractionResult | None:
+        return await convert_extract_manifest(
+            manifest,
+            bucket=document.storage_bucket,
+            result_key=result_key,
+            min_chars_per_page=min_chars,
+        )
+
+    async def commit(result: ExtractionResult | None) -> ExtractionResult | None:
+        assert result is not None
+        return await _commit_rust(ctx, sink, result)
+
+    return RustCall(
+        job=job,
+        convert=convert,
+        fingerprint=extract_manifest_fingerprint,
+        commit=commit,
+        permanent=_docproc_permanent,
+    )
+
+
+def _docproc_permanent(error: DocprocError) -> Exception | None:
+    """An encrypted PDF fails the stage as on the Python path; other errors fall back."""
+    if error.reason == "pdf_encrypted":
+        return _permanent("PDF_ENCRYPTED", _ENCRYPTED)
+    return None
+
+
+async def _commit_rust(
+    ctx: StageContext, sink: _PageSink, result: ExtractionResult
+) -> ExtractionResult:
+    """Writes docproc's pages through the sink (OCR candidates held back as on the Python
+    path), then the snapshot and the stage log; the pages are not kept."""
+    for page in result.pages:
+        await sink.add(page_to_section(page), _page_extras(page))
+    result = replace(result, pages=[])
+    await _store_snapshot(ctx, result)
+    await _log_advanced(ctx, result, sink.page_count)
+    return result
 
 
 async def _detect_and_ocr(

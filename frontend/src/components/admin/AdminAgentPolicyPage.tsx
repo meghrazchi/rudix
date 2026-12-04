@@ -10,6 +10,7 @@ import {
   type ToolPolicyUpsertRequest,
   upsertToolPolicy,
 } from "@/lib/api/admin-agent-policy";
+import { DefaultRunBudgetSection } from "@/components/admin/agent-policy/DefaultRunBudgetSection";
 import { ToolPolicyTable } from "@/components/admin/agent-policy/ToolPolicyTable";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
@@ -110,6 +111,10 @@ export function AdminAgentPolicyPage() {
         maxTotalCost={data.org_budget.max_total_cost_usd}
         maxTotalTokens={data.org_budget.max_total_tokens}
       />
+
+      {data.default_run_budget && (
+        <DefaultRunBudgetSection budget={data.default_run_budget} />
+      )}
 
       <ToolPolicyTable
         resolvedTools={data.resolved_tools}

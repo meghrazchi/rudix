@@ -7,7 +7,7 @@ functions so the inline and worker paths enforce exactly the same limits.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -30,15 +30,40 @@ class _RuntimeContext:
     total_tokens: int = 0
     total_cost_usd: Decimal = Decimal("0")
     blocked_document_instruction_signals: int = 0
+    # R13-01 (``tool_loop``): model calls made, invalid tool calls answered with an error,
+    # and the budget that ended the run with a partial answer.
+    model_calls: int = 0
+    invalid_tool_calls: int = 0
+    budget_reached: str | None = None
+    # R13-07: per-step usage ledger (``usage_ledger``) and how many entries usage events
+    # already counted.
+    ledger: list[dict[str, Any]] = field(default_factory=list)
+    ledger_recorded: int = 0
 
 
-def resolve_budget(requested_budget: AgentBudgetConfig | None) -> AgentBudgetConfig:
+def _lowest(requested: Any, default: Any) -> Any:
+    if requested is None:
+        return default
+    if default is None:
+        return requested
+    return min(requested, default)
+
+
+def resolve_budget(
+    requested_budget: AgentBudgetConfig | None, *, tool_loop: bool = False
+) -> AgentBudgetConfig:
+    """The run's budget: the request's limits, never above the settings.
+
+    ``tool_loop`` runs (R13-01) also get default token and cost caps
+    (``AGENT_RUN_MAX_TOTAL_TOKENS``, ``AGENT_RUN_MAX_COST_USD``); ``plan`` runs keep none
+    unless the request sets them, as before.
+    """
     defaults = AgentBudgetConfig(
         max_steps=settings.agent_max_steps,
         max_runtime_ms=max(settings.agent_max_steps * settings.agent_tool_timeout_ms, 5_000),
         max_tool_calls=settings.agent_tool_max_calls_per_run,
-        max_total_tokens=None,
-        max_total_cost_usd=None,
+        max_total_tokens=settings.agent_run_max_total_tokens if tool_loop else None,
+        max_total_cost_usd=settings.agent_run_max_cost_usd if tool_loop else None,
     )
     if requested_budget is None:
         return defaults
@@ -46,8 +71,10 @@ def resolve_budget(requested_budget: AgentBudgetConfig | None) -> AgentBudgetCon
         max_steps=min(requested_budget.max_steps, defaults.max_steps),
         max_runtime_ms=min(requested_budget.max_runtime_ms, defaults.max_runtime_ms),
         max_tool_calls=min(requested_budget.max_tool_calls, defaults.max_tool_calls),
-        max_total_tokens=requested_budget.max_total_tokens,
-        max_total_cost_usd=requested_budget.max_total_cost_usd,
+        max_total_tokens=_lowest(requested_budget.max_total_tokens, defaults.max_total_tokens),
+        max_total_cost_usd=_lowest(
+            requested_budget.max_total_cost_usd, defaults.max_total_cost_usd
+        ),
     )
 
 

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
     BaseModel,
@@ -43,6 +44,11 @@ class GraphSettings(BaseModel):
     entity_extraction_strict_mode: bool = False
     entity_extraction_timeout_seconds: float = Field(default=60.0, ge=5.0, le=300.0)
     entity_extraction_max_retries: int = Field(default=2, ge=0, le=5)
+    # R14-04: model of entity and relation extraction. ``default`` keeps the deployment's
+    # default chat provider and model; ``utility`` uses the organization's utility profile
+    # (R12-02, which falls back to its chat profile). Both run on the organization's own key
+    # when it has one (R11-07).
+    graph_extraction_model_profile: Literal["default", "utility"] = "default"
     # Entity resolution and canonicalization (F285): merges aliases and source
     # mentions into canonical records when the confidence threshold is met.
     # Requires enterprise_graph_enabled=true. Remains off by default.
@@ -77,6 +83,91 @@ class GraphSettings(BaseModel):
             "DEPENDS_ON",
         ]
     )
+    # Document relationship graph (1.4.0, R14-03): metadata relations, no model calls.
+    # Event-driven syncs (collection, taxonomy, trust, version, connector move, citations)
+    # are collapsed to at most one per document per debounce interval (seconds).
+    graph_relations_debounce_seconds: int = Field(default=300, ge=10, le=86_400)
+    # Most documents one event may re-sync; the rest are left to the next sync or backfill.
+    graph_relations_event_max_documents: int = Field(default=200, ge=1, le=5000)
+    # Chunk-hash overlap (shared / larger document) from which two documents are near duplicates.
+    graph_near_duplicate_threshold: float = Field(default=0.8, ge=0.1, le=1.0)
+    # Documents with fewer text chunks than this are never compared for near duplicates.
+    graph_near_duplicate_min_chunks: int = Field(default=3, ge=1, le=1000)
+    # Answers that cite both documents before they count as co-cited.
+    graph_co_citation_min_count: int = Field(default=2, ge=1, le=1000)
+    # Cap on the relations one builder returns for one document (strongest first).
+    graph_relations_max_per_builder: int = Field(default=50, ge=1, le=500)
+    # References from text (R14-05). Identifier patterns (regular expressions) find document
+    # numbers such as "POL-1234" in the text and in file names; a JSON array in the
+    # environment. No model call unless ``graph_reference_utility_resolution`` is on.
+    graph_references_enabled: bool = True
+    graph_reference_identifier_patterns: list[str] = Field(
+        default_factory=lambda: [r"\b[A-Z]{2,6}-\d{2,6}\b"]
+    )
+    # Characters of a document's chunks scanned for references, and mentions kept per scan.
+    graph_reference_max_text_chars: int = Field(default=500_000, ge=1_000, le=5_000_000)
+    graph_reference_max_mentions: int = Field(default=200, ge=1, le=2000)
+    # Documents of the organization read to match titles and identifiers (most recent first).
+    graph_reference_max_index_documents: int = Field(default=20_000, ge=100, le=200_000)
+    # Hyperlinks kept per document at extraction.
+    graph_reference_max_links: int = Field(default=200, ge=1, le=2000)
+    # Optional: the organization's utility model picks among ambiguous matches.
+    graph_reference_utility_resolution: bool = False
+    graph_reference_utility_max_calls: int = Field(default=5, ge=1, le=50)
+    graph_reference_utility_timeout_seconds: float = Field(default=20.0, ge=1.0, le=120.0)
+    # Similarity relations (R14-06). One mean vector per document is stored in the Qdrant
+    # collection ``GRAPH_DOCUMENT_VECTORS_COLLECTION`` (suffixed with the vector size when it
+    # differs from QDRANT_VECTOR_SIZE); every search carries the organization filter.
+    graph_similarity_enabled: bool = True
+    graph_document_vectors_collection: str = Field(
+        default="document_vectors", min_length=2, max_length=100, pattern=r"^[A-Za-z0-9_\-]+$"
+    )
+    graph_similar_top_k: int = Field(default=5, ge=1, le=50)
+    graph_similar_min_score: float = Field(default=0.8, ge=0.0, le=1.0)
+    # Neighbours searched = top_k x factor; those past top_k are kept only when the document
+    # is in their own top_k, so the symmetric edge set does not flip between two syncs.
+    graph_similar_candidate_factor: int = Field(default=3, ge=1, le=10)
+    # Chunk vectors averaged per document (a longer document uses its first chunks).
+    graph_similar_max_chunks: int = Field(default=500, ge=1, le=5000)
+    # SHARES_ENTITY: distinct entities two documents must share, and the cap per document.
+    graph_shares_entity_min_entities: int = Field(default=3, ge=1, le=1000)
+    graph_shares_entity_max_per_document: int = Field(default=25, ge=1, le=500)
+    # Entities listed on the relation (``top_entity_ids``).
+    graph_shares_entity_top_entities: int = Field(default=5, ge=1, le=25)
+    # Repair task: documents whose last relation sync failed are re-queued.
+    graph_similarity_repair_interval_seconds: int = Field(default=3600, ge=300, le=604_800)
+    graph_similarity_repair_batch_size: int = Field(default=50, ge=1, le=1000)
+    # Reads (R14-07). Relations below this confidence are not traversed (REFERENCES
+    # candidates are stored at 0.4, so only resolved matches are followed by default).
+    graph_relation_min_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Server-side cap on the related documents and neighbourhood nodes one read returns.
+    graph_relation_query_max_limit: int = Field(default=50, ge=1, le=200)
+    # Age (days since the relation last changed) at which its recency factor is one half.
+    graph_relation_recency_days: int = Field(default=180, ge=1, le=3650)
+    # Redis cache of related-document reads; keyed by document, types, permission
+    # fingerprint and the document's graph version. 0 turns the cache off.
+    graph_relation_cache_ttl_seconds: int = Field(default=300, ge=0, le=86_400)
+    # GraphRAG seed lookup: ``fulltext`` uses the entity_name_ft index (graph migration
+    # 0005) and falls back to ``contains`` when the index query fails.
+    graph_entity_lookup_mode: Literal["fulltext", "contains"] = "fulltext"
+    # The graph retrieval branch opens its own Postgres session and runs concurrently with
+    # vector and keyword search; false keeps it on the caller's session after them.
+    graph_retrieval_concurrent: bool = True
+    # Document relation API (R14-08). Readable documents (policy engine) passed to the graph
+    # traversal for a non-admin caller; documents past the cap are left out (fail closed).
+    graph_relation_readable_max_documents: int = Field(default=5000, ge=1, le=50_000)
+    # Relation backfill (R14-08 start, R14-10 progress): documents queued per batch and the
+    # pause before the next batch, so one organization cannot flood the graph queue.
+    graph_backfill_batch_size: int = Field(default=100, ge=1, le=1000)
+    graph_backfill_delay_seconds: int = Field(default=10, ge=1, le=3600)
+    # R14-10: how long the progress of the latest backfill job is kept for the status page.
+    graph_backfill_progress_ttl_seconds: int = Field(default=604_800, ge=60, le=2_592_000)
+    # Related-document expansion of the chat context (R14-09; on per RAG profile with
+    # ``graph_document_expansion``): distinct top documents used as seeds, relations read
+    # per seed, and chunks taken from one related document.
+    graph_document_expansion_seed_documents: int = Field(default=3, ge=1, le=10)
+    graph_document_expansion_relations_per_seed: int = Field(default=5, ge=1, le=20)
+    graph_document_expansion_chunks_per_document: int = Field(default=2, ge=1, le=5)
     # Graph observability alert thresholds (F291).
     # Admins can override these via environment variables to tune alerting sensitivity.
     # extraction_failure_rate_max: fraction of extraction runs that must fail to trigger an alert.
@@ -114,6 +205,22 @@ class GraphSettings(BaseModel):
         if not normalized:
             raise ValueError("graph_rag_relation_type_allowlist must contain at least one value")
         return normalized
+
+    @field_validator("graph_reference_identifier_patterns")
+    @classmethod
+    def validate_reference_identifier_patterns(cls, value: list[str]) -> list[str]:
+        if len(value) > 10:
+            raise ValueError("graph_reference_identifier_patterns holds at most 10 patterns")
+        for pattern in value:
+            if not pattern or len(pattern) > 200:
+                raise ValueError("an identifier pattern must be 1 to 200 characters")
+            try:
+                compiled = re.compile(pattern)
+            except re.error as exc:
+                raise ValueError("an identifier pattern is not a valid regular expression") from exc
+            if compiled.search("") is not None:
+                raise ValueError("an identifier pattern must not match the empty string")
+        return value
 
     @field_validator("neo4j_uri")
     @classmethod

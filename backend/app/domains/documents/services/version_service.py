@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_events import request_relation_sync
 from app.models.document_version import DocumentVersion
 from app.models.enums import DocumentVersionChangeReason
 
@@ -92,6 +93,7 @@ async def create_document_version(
     # Point document at new current version.
     document.current_version_id = version.id
     await db_session.flush()
+    await request_relation_sync(db_session, [document.id], reason="version")
 
     return version
 

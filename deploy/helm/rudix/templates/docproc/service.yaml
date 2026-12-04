@@ -1,0 +1,23 @@
+{{- /* ClusterIP only; the NetworkPolicy admits worker pods to `http` (R15-02). */ -}}
+{{- if .Values.docproc.enabled -}}
+{{- $ctx := dict "root" . "component" "docproc" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rudix.componentName" $ctx }}
+  labels:
+    {{- include "rudix.labels" $ctx | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "rudix.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ int .Values.docproc.port }}
+      targetPort: http
+      protocol: TCP
+    - name: metrics
+      port: {{ int .Values.docproc.metricsPort }}
+      targetPort: metrics
+      protocol: TCP
+{{- end }}

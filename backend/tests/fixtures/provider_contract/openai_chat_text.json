@@ -1,0 +1,18 @@
+{
+  "id": "chatcmpl-contract-text",
+  "object": "chat.completion",
+  "created": 1764633600,
+  "model": "gpt-contract-1",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"answer\": \"The retention period is 30 days.\", \"citations\": [\"c1\"]}",
+        "refusal": null
+      }
+    }
+  ],
+  "usage": {"prompt_tokens": 120, "completion_tokens": 18, "total_tokens": 138}
+}

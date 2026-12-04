@@ -13,8 +13,16 @@ import {
   type UsageStageCostsResponse,
 } from "@/lib/api/admin-usage";
 import { queryKeys } from "@/lib/api/query";
-import { formatInteger, formatUsd } from "@/lib/dashboard";
+import { formatInteger, formatPercentage, formatUsd } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
+
+/**
+ * Ledger stages that only embed text; providers never cache their input.
+ * Keep in sync with the backend token-ledger stage names (pipeline stages in
+ * backend/app/application/chat/pipeline/stages/): add any new embedding-only
+ * stage here, or the cached-input share will come out too low.
+ */
+const EMBEDDING_STAGES: ReadonlySet<string> = new Set(["retrieve"]);
 
 /** Per-stage chat cost and cost per question (0.9.0, R09-09). */
 export function StageCostSection({
@@ -104,11 +112,31 @@ function StageCostBody({
   const chartData = data.stages
     .map((row) => ({ label: stageLabel(row.stage), value: row.cost_usd ?? 0 }))
     .filter((point) => point.value > 0);
+  const tokenData = data.stages
+    .map((row) => ({
+      label: stageLabel(row.stage),
+      value: (row.prompt_tokens ?? 0) + (row.completion_tokens ?? 0),
+    }))
+    .filter((point) => point.value > 0);
   const unrecordedCount = data.unrecorded_breakdown_count ?? 0;
+  // R12-04: share of LLM prompt tokens served from the provider's prompt cache.
+  // Embedding stages are never cached, so they stay out of the denominator.
+  const llmStages = data.stages.filter(
+    (row) => !EMBEDDING_STAGES.has(row.stage),
+  );
+  const promptTotal = llmStages.reduce(
+    (sum, row) => sum + (row.prompt_tokens ?? 0),
+    0,
+  );
+  const cachedTotal = llmStages.reduce(
+    (sum, row) => sum + (row.cached_tokens ?? 0),
+    0,
+  );
+  const cachedShare = promptTotal > 0 ? cachedTotal / promptTotal : null;
 
   return (
     <div className="space-y-5">
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Metric label={t("totalCost")} value={formatUsd(data.total_cost_usd)} />
         <Metric
           label={t("costPerQuestion")}
@@ -122,6 +150,10 @@ function StageCostBody({
           label={t("cancelled")}
           value={formatInteger(data.cancelled_count)}
         />
+        <Metric
+          label={t("cachedShare")}
+          value={formatPercentage(cachedShare)}
+        />
       </dl>
 
       {chartData.length > 0 ? (
@@ -134,6 +166,19 @@ function StageCostBody({
         <p className="text-sm text-[#68647b]">{t("noCostReported")}</p>
       )}
 
+      {tokenData.length > 0 ? (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-[#2a2640]">
+            {t("tokenChartTitle")}
+          </h3>
+          <HorizontalBarChart
+            data={tokenData}
+            labelWidth={150}
+            formatValue={formatInteger}
+          />
+        </div>
+      ) : null}
+
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <caption className="sr-only">{t("stageTableCaption")}</caption>
@@ -144,6 +189,9 @@ function StageCostBody({
               <th className="px-3 py-2 text-end">{t("completionTokens")}</th>
               <th className="px-3 py-2 text-end">{t("cost")}</th>
               <th className="px-3 py-2 text-end">{t("runs")}</th>
+              <th className="px-3 py-2 text-end">{t("cachedTokens")}</th>
+              <th className="px-3 py-2 text-end">{t("cacheWriteTokens")}</th>
+              <th className="px-3 py-2 text-end">{t("calls")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ece9f8]">
@@ -168,6 +216,15 @@ function StageCostBody({
                 </td>
                 <td className="px-3 py-2 text-end">
                   {formatInteger(row.run_count ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.cached_tokens ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.cache_write_tokens ?? 0)}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  {formatInteger(row.call_count ?? 0)}
                 </td>
               </tr>
             ))}

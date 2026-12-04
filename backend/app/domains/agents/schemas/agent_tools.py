@@ -5,11 +5,12 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.domains.admin.services.audit_service import sanitize_metadata
+from app.domains.agents.schemas.tool_truncation import truncate_tool_output
 from app.models.enums import OrganizationRole
 
 _ALLOWED_ORG_ROLES = {role.value for role in OrganizationRole}
@@ -76,6 +77,27 @@ class ToolSpec(BaseModel):
     surfaces: list[ToolSurface] = Field(default_factory=lambda: [ToolSurface.api], max_length=2)
     budget: ToolBudget = Field(default_factory=ToolBudget)
     redaction: ToolRedactionPolicy = Field(default_factory=ToolRedactionPolicy)
+    # R13-02: the one-sentence text sent to the model in a ``tool_loop`` run (part of the
+    # cached static prefix); ``description`` stays the long text for documentation and MCP.
+    model_description: str | None = Field(default=None, min_length=8, max_length=240)
+    # R13-02: JSON Schema of the compact result (IDs, titles, summaries, scores first); the
+    # contract later result shaping and history compaction keep to.
+    result_summary_schema: dict[str, Any] | None = None
+    # R13-03: only listing and navigation tools may have an over-budget output shortened.
+    # Grounded-answer tools (answer, summary, comparison) keep ``budget_exceeded`` so an
+    # answer is never cut away from the citations it relies on.
+    truncatable_output: bool = False
+    # R13-05: a side-effect tool runs through the MCP surface only when this is set (an
+    # explicit approval); the executor refuses it otherwise, whatever ``surfaces`` lists.
+    mcp_side_effect_approved: bool = False
+    # R13-06: a read-only tool whose redacted output may be served again to later runs of the
+    # same access (``tool_result_cache``). Never set on a side-effect tool.
+    cacheable_output: bool = False
+
+    @property
+    def text_for_model(self) -> str:
+        """The description a model sees: ``model_description``, else ``description``."""
+        return self.model_description or self.description
 
     @field_validator("required_roles")
     @classmethod
@@ -90,6 +112,12 @@ class ToolSpec(BaseModel):
         if not normalized_roles:
             raise ValueError("required_roles must contain at least one role")
         return normalized_roles
+
+    @model_validator(mode="after")
+    def validate_cacheable_output(self) -> ToolSpec:
+        if self.cacheable_output and self.effect_policy is not ToolEffectPolicy.read_only:
+            raise ValueError("cacheable_output requires a read_only tool")
+        return self
 
     @field_validator("surfaces")
     @classmethod
@@ -148,6 +176,8 @@ class ToolResult(BaseModel):
     output: dict[str, Any] | None = None
     error: ToolError | None = None
     latency_ms: int | None = Field(default=None, ge=0, le=1_000_000)
+    # R13-07: the output came from the cross-run tool cache; never serialized (MCP unchanged).
+    cache_hit: bool = Field(default=False, exclude=True)
 
 
 def _payload_size_bytes(payload: dict[str, Any]) -> int:
@@ -235,6 +265,13 @@ def build_tool_success_result(
 ) -> ToolResult:
     safe_output = redact_tool_payload(spec, output, is_output=True)
     output_size = _payload_size_bytes(safe_output)
+    if output_size > spec.budget.max_output_bytes and spec.truncatable_output:
+        # R13-03: redaction ran above; only redacted data is cut. An output that cannot be
+        # shortened under the budget is still rejected.
+        truncated = truncate_tool_output(safe_output, spec.budget.max_output_bytes)
+        if truncated is not None:
+            safe_output = truncated
+            output_size = _payload_size_bytes(safe_output)
     if output_size > spec.budget.max_output_bytes:
         raise ValueError(
             f"Tool output exceeded max_output_bytes budget ({output_size} > {spec.budget.max_output_bytes})"

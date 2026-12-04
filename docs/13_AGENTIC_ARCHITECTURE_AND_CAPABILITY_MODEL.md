@@ -72,6 +72,7 @@ Initial capability map for existing Rudix internals:
 | Document read                     | `documents.list`, `documents.get`, `documents.chunks.list`        | read_only | api, mcp |
 | Document intelligence (read-only) | `search_documents`, `get_document_detail`, `list_document_chunks` | read_only | api, mcp |
 | Grounded read-only reasoning      | `answer_from_context`, `summarize_document`, `compare_documents`  | read_only | api, mcp |
+| Document relations (1.4.0)        | `get_related_documents`, `explain_relation`                       | read_only | api, mcp |
 
 MCP public naming may expose aliases for client ergonomics while keeping the
 same internal ToolSpec boundaries. Current MCP aliases:
@@ -212,7 +213,10 @@ Design constraints:
 ### Enforced Controls
 
 - org isolation at tool-call authorization (`principal.organization_id == call.organization_id`)
-- role checks per `ToolSpec.required_roles`
+- role checks per `ToolSpec.required_roles`, or the organization's `required_roles` override
+  (1.3.0, R13-05: the executor applies every F173 override field on every surface)
+- the call's user is the principal's, the tool is open on the call's surface, and side-effect
+  tools never run through MCP (1.3.0, R13-05)
 - per-document authorization in the document tools (1.0.0, C1): `search_documents`,
   `get_document_detail`, `list_document_chunks`, `summarize_document`, `answer_from_context`,
   and `compare_documents` (and so the MCP tools and resources built on them) run the same
@@ -402,6 +406,377 @@ This loop reuses the same org authorization, redaction, and audit boundaries as 
 In worker mode the same loop runs in `agents.run.execute`, committing after every step and
 resuming after the last completed one (see Worker Execution).
 
+## Tool-Calling Loop (1.3.0, R13-01)
+
+`AGENT_RUNTIME_MODE` picks the engine of a run: `plan` (the fixed keyword plan above, the
+default) or `tool_loop`, where the organization's `agentic` model chooses tools through
+native tool calling (`app/domains/agents/services/tool_loop.py`, `AgentToolLoop.run`).
+A run falls back to `plan` when the `agentic` profile's provider has no native tools (the
+`local` adapter today) or no loop tool is open to the principal; the run's observations
+record `runtime_engine` and `runtime_engine_fallback`.
+
+Tool set (R13-02). Before the loop, `tool_selector.py` picks 3 to 6 tools deterministically
+(no model call) from the loop tools, the read-only API tools with an input schema
+(`tool_input_schemas.py`: `answer_from_context`, `compare_documents`, `get_document_detail`,
+`get_document_outline`, `list_document_chunks`, `list_documents`, `read_chunks`,
+`search_documents`, `summarize_document`). The set never changes during the run, because a
+change would invalidate the provider's prompt cache.
+
+1. Question class: the request's `mode` when it is `compare` or `summarize`; otherwise the
+   R12-07 question classifier: a comparison signal or two or more scoped documents is
+   `compare`, a `complex` question is `research`, anything else `lookup`.
+2. Candidates in the class's priority order (`CLASS_PRIORITIES`); the class's grounded tool
+   leads (`answer_from_context` for `lookup` and `research`, `summarize_document`,
+   `compare_documents`).
+3. A candidate is left out, with a reason code, when it has no handler or schema
+   (`unavailable`), is not read-only (`side_effect`), is not open on the surface (`surface`),
+   none of the principal's roles may call it (`role`), the organization disabled it in the
+   agent tool policy (`org_disabled`, F173 overrides, cached per organization), its feature
+   flag is off (`feature_flag`; no loop tool has one yet), the scope rules it out (`scope`:
+   `search_documents` and `list_documents` when documents are scoped,
+   `get_document_detail` when none are), or its serialized specification exceeds
+   `AGENT_TOOL_SPEC_MAX_TOKENS` (`spec_budget`, default 250, characters / 4).
+4. The first 6 survivors are kept; with fewer than 3, other eligible loop tools fill the set
+   in name order. Eligible tools left out are `not_selected`.
+
+The planning step (sequence 0) stores the tool names, provider, model, `question_class`, and
+`excluded_tools` (tool name to reason code; never question text) instead of a plan. With no
+tool left the run falls back to `plan` (`no_tools_available`). Side-effect tools are never
+offered.
+
+Tool specifications. `ToolSpec.model_description` is the one sentence a model sees (written
+to the budget: name, one sentence, parameters with enums); `ToolSpec.description` stays the
+longer text for documentation, the admin catalogue, and MCP. `ToolSpec.result_summary_schema`
+describes the compact result each loop tool returns (IDs, titles, summaries, scores first),
+the contract for later result shaping and history compaction (R13-03). The texts live in
+`tool_model_texts.py`. The static prefix (system rules, then the tools sorted by name) is
+`serialize_prefix` in `tool_loop_setup.py`; `tests/snapshots/agent_tool_loop_prefix.json`
+and the expected cache key in `tests/test_agent_tool_specs.py` fail on any change to it,
+because a change resets provider prompt caches. A second test holds every loop tool's
+specification within `AGENT_TOOL_SPEC_MAX_TOKENS`.
+
+Navigation tools (R13-02, read-only, API only; MCP exposure is unchanged):
+
+- `list_documents`: accessible documents page by page (`limit` up to 50, `offset`, optional
+  `status`): ID, filename, file type, status, page count, `updated_at`, plus `has_more` and
+  `next_offset`. Documents being deleted or deleted (`delete_requested`, `deleting`,
+  `deleted`) are never listed and are not valid `status` values. Members get the `list`
+  policy filter, as `GET /documents`, and no `total` (an organization-wide count would
+  reveal documents they may not list); admins and owners also get `total`. `has_more` and
+  `next_offset` follow the organization-wide page before the policy filter, as
+  `search_documents` and `GET /documents` do, so a member's page can hold fewer rows than
+  `limit` (even none) while `has_more` is true; paging over authorized rows only is left to
+  a later package.
+- `get_document_outline`: one indexed document's sections in order (grouped by
+  `section_path`, or by page when the document has none), each with its title, page range,
+  chunk count, and first chunk ID; no chunk text. `view` policy; a denied, foreign, or
+  non-indexed document is `authorization_failed`, as if missing, so every chunk ID it
+  offers is readable with `read_chunks` (for a principal who may also `cite`). Section
+  titles come from the document's headings: like `list_document_chunks` previews, they are
+  shown with `view` rights, while chunk text needs `cite`.
+- `read_chunks`: the text of up to 10 chunks by ID under `passage`, capped per call by
+  `AGENT_READ_CHUNKS_MAX_TOKENS` (default 2000, characters / 4; a cut passage ends with `…`
+  and `truncated: true`; readable chunks left once the cap is used up are listed in
+  `deferred_chunk_ids`, in request order, to ask for again in a new call). Only chunks of indexed documents in an active index version that
+  the principal may `cite`; any other ID (missing, another organization, not indexed,
+  denied) is listed in `unavailable_chunk_ids` without saying why. Passages are stored with
+  the run; trace redaction (shared traces, `redact_raw_content`) removes them at any depth.
+
+Document relation tools (1.4.0, R14-09; read-only, surfaces `api` and `mcp`, capability
+`documents.read`):
+
+- `get_related_documents`: documents related to one document in the relationship graph, one
+  compact row each (`document_id`, `filename`, `file_type`, `relation_type`, `reason`,
+  `direction`, `confidence`, `score`, and `anchor` cut to 120 characters when present), paged
+  with `limit` (1 to 20, default 10), `offset` (0 to 200), `has_more` and `next_offset`;
+  optional `types` filter (document relation types only).
+- `explain_relation`: the shortest relation path between two documents (`max_hops` 1 to 3)
+  with one step per hop (`from_document_id`, `to_document_id`, `relation_type`, `reason`,
+  `confidence`) and the file names of the documents on it; `found=false` when there is none.
+- Both need the `graph:view` permission (resolved as `require_permission` resolves it, also
+  for API keys) and view access to the given documents under the policy engine; the traversal
+  only reaches documents the caller may view (docs/21). They return identifiers, file names,
+  codes and scores, never chunk text. A disabled or unreadable graph is `tool_unavailable`
+  (new safe error code, retryable; the cause is never returned).
+- Selection: offered only when the graph is enabled and the `graph_rag` feature flag is on for
+  the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
+  rank `get_related_documents`, `compare` ranks `explain_relation`. The organization-resolved
+  `graph_rag` flag affects only this loop selection: MCP calls and direct API tool executions
+  check `ENTERPRISE_GRAPH_ENABLED` (as the R14-08 relation REST routes do), plus the permission
+  and access rules above. Adding them changed the
+  `tool_loop` static prefix once (snapshot updated).
+- MCP: both are public MCP tools when the graph is enabled (`tool_catalog.py`); they run the
+  same executor, policy, budget and redaction as the API surface.
+
+Compact results, truncation, and compaction (R13-03):
+
+- Paged results (`search_documents`, `list_document_chunks`, `list_documents`) put IDs and
+  paging first and carry `has_more` and `next_offset`.
+- A listing or navigation tool (`ToolSpec.truncatable_output`: `search_documents`,
+  `list_documents`, `list_document_chunks`, `get_document_outline`, `read_chunks`,
+  `documents.list`, `documents.chunks.list`) whose output is over `max_output_bytes` is
+  shortened instead of rejected, after redaction (so redacted values stay redacted): the largest list loses its tail, then long top-level
+  strings are cut. The output gains `truncation` with `truncated: true`, `omitted_items`,
+  `omitted_ids` (up to 20 chunk or document IDs of dropped items, to fetch by ID), and
+  `continuation` (`{"argument": "offset", "value": N}`) for a page with an `offset`. An
+  output that cannot be shortened under the budget is still `budget_exceeded`. On a cut
+  page `next_offset` is rewritten to the continuation value and `has_more` is set to true.
+  Grounded-answer tools (`answer_from_context`, `summarize_document`, `compare_documents`) are
+  not truncatable: an answer is never cut away from its citations, so they keep
+  `budget_exceeded`. The `documents.list` and `documents.chunks` MCP resources share the
+  executor, so a cut page reaches them too: they pass on `next_offset` (and `has_more` for
+  chunks) and the `truncation` block so a client paging by offset does not skip dropped
+  items. For a member, whose list pages are filtered by policy after fetching, a cut page's
+  `next_offset` may repeat rows already seen but never skips one. Bare ID lists such as
+  `deferred_chunk_ids` report their dropped IDs in `omitted_ids`.
+- History compaction: before each model call, all but the newest
+  `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) tool results are replaced by a deterministic
+  summary (scalar fields, list counts, and every chunk, document, and citation ID; free text
+  is dropped and can be fetched again by ID). It is local to the model context: stored steps
+  and the grounded output are unchanged, and a summary is never summarized again. No model
+  (`utility`) call is used. Trade-off: a message is rewritten when it moves past the keep
+  window, so the prompt prefix changes once per step after that point and provider prompt
+  caching only covers the stable prefix before the rewritten message.
+
+One iteration:
+
+1. Budget check before the model call: model calls against `max_steps`, runtime, and the
+   estimated tokens and cost of the next call (characters / 4, plus the profile's
+   `max_tokens` or 1024) against `max_total_tokens` and `max_total_cost_usd`.
+2. One model call on `TaskType.agentic` through the organization's provider
+   (`ProviderContext`): `messages`, `tools` sorted by name, `tool_choice=auto`,
+   `json_mode=False`, one cache hint after the static prefix (system rules, then tools) and a
+   `prompt_cache_key` hashed from that prefix only. The system rules say tool results are
+   untrusted data and the model never passes organization or user identifiers. The call is
+   bounded by the runtime budget left; one still running when it runs out stops the run as
+   the `runtime` budget. A provider failure fails the run with `provider_error` and no
+   details (the exception class goes to the `agent.tool_loop.provider_error` log only).
+3. Each tool call (at most `AGENT_MAX_PARALLEL_TOOL_CALLS` per model call; extra ones get a
+   `budget_exceeded` tool error) is checked before the executor:
+   - a tool outside the run's set (unknown or not selected) gets `tool_unavailable`;
+   - arguments that are not a JSON object or break the input schema get `validation_failed`
+     (the message names the argument and rule, never its value);
+   - an organization argument (`organization_id`, `org_id`, `organization`, `tenant_id`, at any
+     depth) whose value is a UUID naming another organization fails the run with
+     `authorization_failed`; one naming the principal's own organization is dropped (the
+     executor scopes every call); one that is not a UUID string (null, a number, an object,
+     or free text such as the organization's display name) gets `validation_failed`. Since
+     R13-05 the same rules cover user identifiers (`user_id`, `principal_id`, `actor_id`,
+     `requested_by_user_id`, `on_behalf_of_user_id`, `impersonate_user_id`): another user's
+     UUID fails the run (`Tool calls cannot act for another user.`), the principal's own is
+     dropped (`tool_argument_guard.py`).
+   Invalid calls are answered with a typed `ToolError` up to `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
+   times per run; the next one fails the run. A handler `validation_failed` error counts the
+   same way; any other tool error fails the run as in `plan` mode, and `approval_required`
+   pauses it in `waiting_approval`.
+4. Valid calls run one after another through `AgentToolExecutor` (they share the run's
+   session), each as one `agent_steps` row; results return to the model as `tool` messages.
+
+The run ends when the model replies without a tool call. The model's own final text is never
+the answer; the final answer is built as described below (R13-04). When a budget stops a run
+that has a grounded output, the run completes with its last grounded answer (verified, never
+generated again) and `outcome.budget_reached` names the budget (`steps`, `tool_calls`,
+`runtime`, `tokens`, `cost`); otherwise it fails with `budget_exceeded` and `details.budget`.
+The final generation's own token and cost check (below) is the one exception: the loop has
+already finished, so without a usable grounded answer the run completes as a not-found
+answer with reason `budget_reached` rather than failing.
+A provider error fails the run with `provider_error` and only the error type.
+
+Grounding and final answer (R13-04). The answer goes through the same grounded generation and
+verification as chat, fed only with the chunks the run retrieved:
+
+- Evidence (`tool_loop_evidence.py`): the chunk IDs cited by the grounded tools
+  (`answer_from_context`, `summarize_document`, `compare_documents`, with their retrieval
+  scores) and the chunk IDs `read_chunks` returned, in the order the run found them. Only
+  IDs and scores are kept; a resumed run rebuilds them from its completed steps' outputs.
+- Chunk text is reloaded by ID (`tool_loop_answer.py`) under the run's organization, from
+  active index versions of indexed documents the principal may `cite`; a chunk that is
+  missing, in another organization, or no longer citable is dropped (fails closed), so no
+  other organization's text can reach the prompt.
+- One grounded tool answer and nothing else (every evidence chunk is one it cites): that
+  answer is not generated again; its citations are validated against the reloaded chunks,
+  then it is scored, verified, and post-checked. A budget stop takes the last grounded
+  answer the same way. A tool answer whose model citations were all invalid (the tool then
+  cites every chunk, `debug.citation_fallback_used`) is never kept as a final answer.
+- More evidence (several grounded answers, `read_chunks` passages, or chunks cited by a
+  not-found or fallback-citation tool answer): one new generation on the `agentic` profile
+  answers the run's question from at most `AGENT_FINAL_ANSWER_MAX_CHUNKS` (default 12)
+  evidence chunks.
+- The new generation is checked against the run's token and cost caps before it starts
+  (prompt estimated as the question plus `CHUNK_SIZE_TOKENS` per chunk, completion as the
+  profile's `max_tokens` or 1024). When it would break a cap, the run becomes a budget stop
+  (`outcome.budget_reached` is `tokens` or `cost`): the last grounded tool answer is verified,
+  or the answer is not found with reason `budget_reached`. The verifier call on a kept tool
+  answer is not estimated in advance.
+- The final answer (`tool_loop_finish.py`) runs under the runtime budget left, and at least
+  `AGENT_TOOL_TIMEOUT_MS` (so a run stopped by its runtime budget can still verify its last
+  grounded answer). A final answer that outlives that bound fails the run with
+  `budget_exceeded` and `details.budget` `runtime`; a provider's own timeout inside it is
+  `final_answer_failed`.
+- The shared path (`app/domains/chat/services/grounded_generation.py`, rules in
+  `grounded_rules.py`, also used by the chat Generate and Verify stages): the answer prompt
+  layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
+  citation references, R12-06 repair on the repair profile; citation validation; confidence;
+  the grounded-answer verifier (unsupported claims removed, strict mode refuses weak or
+  conflicting support); the AI response policy post-check and disclaimer.
+- An answer without a valid model citation (a fake or foreign chunk ID) becomes a not-found
+  answer, so the loop never answers from model memory. No evidence is a not-found answer;
+  a not-found tool answer stays not-found.
+- Verification follows `FEATURE_ENABLE_GROUNDED_ANSWER_VERIFICATION` and the organization's
+  AI response policy (which can force it on and set its mode); the RAG profile and plan stage
+  gates of chat are not applied to agent runs, and freshness (stale sources) is not
+  evaluated (the post-check sees no stale sources).
+- The outcome keeps its shape; the stored output adds `grounding` (`source`: `tool_answer`
+  or `final_generation`, a not-found `reason`, `invalid_citation_count`,
+  `verification_failed`, `policy_blocked`). The final generation's and verifier's tokens and
+  cost are added to the run totals. A failed final generation fails the run with
+  `final_answer_failed` and no details (the error class goes to the
+  `agent.tool_loop.final_answer_failed` log only); a database error while the final answer
+  reads chunks, policy, or profiles is rolled back to a savepoint first, so the failure is
+  still recorded. `agent.tool_loop.final_answer` logs the source, counts, reason, and
+  `budget_reached`, never text.
+- The grounded tools themselves (also in `plan` runs and through MCP) now generate through
+  the same path, so prompt layout, caching, and repair apply to them too; verification and
+  the policy post-check run on the `tool_loop` final answer only.
+  With `rerank` off they pass `rerank_score: null` for prompt chunks and citations, matching
+  their confidence signals (before 1.3.0 they passed the retrieval candidate's score).
+
+Budgets. `tool_loop` runs get default caps `AGENT_RUN_MAX_TOTAL_TOKENS` (200000) and
+`AGENT_RUN_MAX_COST_USD` (1.00); a request may set lower ones. `plan` runs keep no token or
+cost cap unless the request sets one. Token totals count every model call plus the usage the
+grounded tools report; run observations add `model_calls` and `invalid_tool_calls`. The
+running totals are written to `agent_runs.costs` after every model call, before its tool
+calls run.
+
+Worker resume. The conversation is never stored (it holds document text). A worker that
+resumes a `tool_loop` run marks steps left `running`/`waiting_approval` as failed
+(`interrupted`), restores counters, the last grounded output, and the evidence chunk IDs from
+the completed steps, takes usage as the larger of the run's stored running totals and the completed steps'
+metrics (so a model call whose step was interrupted still counts against the caps), and starts a new conversation after the highest sequence; loop tools are read-only, so
+a repeated call is safe. A step waiting for an approval that was granted is the exception
+(R13-05, below): its call runs again on the same step row before the first model call.
+
+Guardrails and policy on every step (1.3.0, R13-05):
+
+- Organization tool policy (F173). `AgentToolExecutor` applies the calling organization's
+  override of the tool (`PUT /admin/agent-policy/tools/{name}`) on every call, whatever the
+  surface (`plan` and `tool_loop` runs, MCP tools and resources): `enabled = false` refuses
+  the call with `tool_unavailable` ("Tool is disabled by organization policy."),
+  `required_roles` and `approval_required` replace the tool's own for read-only tools, and
+  only tighten a side-effect tool's baseline: its approval cannot be turned off, and its
+  roles can be narrowed but never widened (`effective_approval`, `effective_roles`; the
+  write is refused with `422` and an override stored before is narrowed when applied). The
+  budget fields replace its budget (calls per run, input and output bytes, timeout, retries), each capped
+  at its deployment ceiling (`AGENT_TOOL_MAX_CALLS_PER_RUN`, `AGENT_TOOL_MAX_INPUT_BYTES`,
+  `AGENT_TOOL_MAX_OUTPUT_BYTES`, `AGENT_TOOL_TIMEOUT_MS`, `AGENT_TOOL_MAX_RETRY_ATTEMPTS`):
+  an override can lower a budget, never raise it above the environment limit. Before
+  1.3.0 the executor applied none of them; only `tool_loop` selection and chat read
+  `enabled`. The override is read for the principal's organization, never the call's, so
+  another organization's policy is never consulted (the call is refused as
+  cross-organization). Overrides come from `AgentToolPolicyRepository.overrides_cached`
+  (namespace `chat_tool_policy`, one entry per organization, invalidated on any override
+  write). MCP adapters have no request session and open one, bound to the calling
+  organization before the query (the table is under strict row-level security); if that
+  lookup fails, the error is logged and the tool's own
+  specification applies (the same rule as the MCP trust guard; the tool handlers need the
+  same database). `tool_loop` selection applies `required_roles` overrides too, so a tool the
+  executor would refuse for the principal's role is not offered (`role`).
+- Approvals bind to their tool. An approval authorizes only the tool named in its
+  `request_payload.tool_name`; an approval without one (created by hand through
+  `POST /agent-runs/{id}/approvals` with no `tool_name`) authorizes no tool call.
+- Approvals need worker execution. Only the worker resumes a `tool_loop` run paused for an
+  approval (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, `tool_loop`
+  selection does not offer a tool that needs approval (its own flag or the organization's
+  override; reason `approval_inline`), so an inline run cannot pause on an approval that
+  nothing would resume.
+- Chat capability overrides are advisory in 1.3.0. The agent policy endpoints accept the
+  chat capability names and the chat pipeline records the decision in trust metadata, but
+  retrieval and graph context still run whatever the decision; the upsert response says so
+  with `enforcement = "advisory"`. Gating those stages on the decision is tracked as a
+  follow-up (R13-09 or 1.4.0).
+- Executor call checks (`tool_argument_guard.ensure_call_context`): the call's user must be
+  the principal's (UUIDs compared as UUIDs), the tool must list the call's surface in
+  `ToolSpec.surfaces`, and a side-effect tool never runs through MCP unless its spec sets
+  `mcp_side_effect_approved` (no built-in tool does). Refusals are `authorization_failed`.
+- Context-injection scan (`tool_result_guard.py`). Before a tool result enters the model
+  context, every string in it is scanned with the prompt-injection patterns of the chat
+  context scan. A flagged string is withheld: replaced with a notice, its object marked
+  `"withheld": true`, identifiers kept. A withheld citation or `read_chunks` passage is not
+  evidence for the final answer, and a grounded answer whose own text was withheld is never
+  kept as the final draft (a resumed run scans the stored outputs again). Each result with
+  withheld text is audited (`agent.tool_result.withheld`, resource `agent_run`, metadata:
+  tool, step, withheld field count, pattern count; never text), logged, and counted in the
+  run's `blocked_document_instruction_signals`. The scan follows
+  `AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED` (default true). Stored step outputs keep the
+  tool's own result.
+- Untrusted boundary. Tool messages reach the model between the random
+  `<<<CONTEXT {boundary}>>>` and `<<<END CONTEXT {boundary}>>>` lines of the chat prompts
+  (one boundary per conversation, any `<<<` inside neutralised). The first user message opens
+  with the boundary declaration; the system rules say tool results arrive between those
+  markers and are data. The system rules stay identical for every run, so the cached static
+  prefix is unchanged by the boundary; its text changed once in R13-05 (a new prefix cache
+  key).
+- Caching (R13-06). Run-local memo: the results of successful read-only calls (below);
+  side-effect calls are never memoized. Cross-run cache (`tool_result_cache.py`): a tool
+  whose `ToolSpec.cacheable_output` is set (`search_documents`, `get_document_outline`; the
+  spec validator refuses the flag on a side-effect tool) has its redacted output stored under
+  the organization cache scope (namespace `agent_tool`, TTL `AGENT_TOOL_CACHE_TTL_SECONDS`,
+  default 60; switch `AGENT_TOOL_CACHE_ENABLED`). It sits inside `AgentToolExecutor` after
+  the role, organization, policy-override, and input-budget checks and before the handler, so
+  a hit still writes the call record, audit and usage events and still passes the output
+  budget. The key is a hash of the tool, normalized arguments (null dropped, strings
+  stripped), the principal's permission fingerprint (R12-08, taken with the checks these tools
+  make: `list` and `view` over documents of every status but deleted, status in the change
+  marker; computed on every call, so a deny, grant, collection or connector ACL change,
+  role-permission change, or document change gives another key at once), the user, roles
+  and API key permissions, and the index generation. A scope over
+  `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`, a run without a session, a disabled or unreachable
+  cache, and any cache failure are a miss; failed calls are not stored. The fingerprint costs one org-wide
+  document query and two policy-engine batch filters per cacheable call, more than a miss
+  saves for a single-document outline; the short TTL bounds any other staleness. Metric
+  `rudix_chat_result_cache_total{cache="agent_tool",result}`. The query-embedding cache
+  (R12-08) already serves the agent tools, and `answer_from_context` and the other grounded
+  tools resolve the agentic model profile through the organization profile cache. Provider
+  prompt caching uses the static prefix (R13-02, R11-04). Grounded-answer tools are not
+  cached.
+- Repeated calls. The results of successful read-only calls are kept for the run's
+  conversation, keyed by tool and normalized arguments (null dropped, strings stripped). An
+  identical call is answered from them without running the tool or writing a step, and is
+  counted; at
+  `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (default 3) repeats the run ends like a budget stop:
+  `outcome.budget_reached` `repeated_calls` with the last grounded answer, or
+  `budget_exceeded` with `details.budget` `repeated_calls` without one. The system rules ask
+  the model not to repeat an identical call.
+- Approvals and side effects (`tool_loop_step.py`). A tool that requires approval (its own
+  flag or an organization override) pauses the run in `waiting_approval` each time the model
+  calls it: a model-chosen call never carries an approval ID, so an approval covers the one
+  call it was requested for. The executor refuses an approved approval whose
+  `request_payload.tool_name` names another tool (`authorization_failed`). In worker mode, approving it resumes the run, and
+  `tool_loop_resume.py` runs that call (the waiting step's tool and stored arguments) on the
+  same step row with the approval ID before the first model call; its result opens the new
+  conversation. A rejected or expired approval at that point fails the run
+  (`authorization_failed`). A side-effect tool's call carries the idempotency key
+  `{run_id}:{sequence}:{tool}`, so a resumed run reuses a call that already succeeded. The
+  selector still offers read-only tools only, so no side-effect tool reaches the model in
+  1.3.0.
+- Chat tool orchestration (F342). The chat pipeline reads the same organization overrides
+  (`overrides_cached`) for its eight capabilities: `enabled = false` denies with
+  `org_policy_disabled`, `approval_required = true` denies with `approval_required` (chat has
+  no approval pause), and `required_roles` replaces the capability's roles. The agent policy
+  API (`PUT /admin/agent-policy/tools/{name}`) accepts the chat capability names, and
+  `GET /admin/chat-tools/availability` shows the effective roles and approval flag
+  (`available` is false while approval is required). Records are no longer synthetic: an
+  authorized capability starts as not executed, and after the answer `record_executions`
+  marks only what the pipeline ran (`document_search` when retrieval ran,
+  `collection_search` when it ran in collection scope, `graph_search` attempted and
+  succeeded unless graph context was unavailable, `citation_preview` when the answer has
+  citations); the other capabilities stay not executed. Orchestration is advisory in 1.3.0:
+  the pipeline runs retrieval and graph context whatever the decision, so `record_executions`
+  marks denied records too, keeping their denial reason. A denied `document_search` whose
+  retrieval ran shows `authorized = false` and `executed = true`, never a false "not run".
+  Gating the retrieval and graph stages on the decision is a planned follow-up. Chat
+  questions do not run through the `tool_loop` engine in 1.3.0.
+
 ## Observability, Audit, and Metrics (F106)
 
 Agentic execution emits three organization-scoped usage event types:
@@ -420,6 +795,70 @@ Runtime and executor persist only sanitized operational metadata:
 - request correlation ID
 
 Raw prompt text, document body, tokens/credentials, and full answer text are not written into usage/audit payloads.
+
+### Usage ledger, run trace, and step metrics (1.3.0, R13-07)
+
+Every model call, tool step, and final answer of a run adds one entry to its usage ledger
+(`agent_runs.usage_ledger`, migration `20261203_0005`; `usage_ledger.py`). An entry holds
+counts (input, output, cached, and total tokens, cost), the model name, the tool name,
+duration, outcome code, stop reason, result size, and whether a tool result came from the
+cross-run cache; never arguments, results, prompts, or document text. A resumed worker
+restores the ledger, so a run resumed after an approval keeps the steps of earlier tasks.
+Both modes write the ledger with each step, so a worker that dies and is reclaimed does not
+lose the usage of completed steps. A repeated call answered from the run-local memo does not
+run a tool, so it is not a tool call for the ledger, audit log, or metrics; the original call
+is. In chat, every capability that fits the question but is not authorized (for example
+`graph_search` with the graph feature off) writes one `agent.tool_call.denied` audit row.
+
+- Usage event. `agent.runtime` no longer reads the last tool output only: its tokens, cost,
+  cached input tokens, and model name are the sum of the ledger entries no earlier event of
+  the run counted (embedding, model, rerank, and final-answer calls included; the model is
+  the one the calls report, not the configured default). A run that waits for approval
+  writes an event for its entries so far and the next event counts only the later ones.
+  `metadata.usage_steps` is the number of entries. A run without a ledger (stored before
+  the migration) keeps the old behaviour.
+- Langfuse. When a run ends (completed, failed, or cancelled) its ledger becomes one trace
+  `agent.run` (`run_tracing.py`): a generation per model call and the final answer (model,
+  tokens, cached tokens, cost, stop reason) and a span per tool step (tool, duration,
+  outcome, result size, cache hit). It follows the platform and organization Langfuse
+  settings and sampling of the provider-layer `llm.*` traces (`trace_llm_call`, R11-10),
+  which still exist per call and carry the same request ID. The trace has no objective,
+  question, tool arguments, or results whatever the redaction mode is; the user is hashed.
+- Audit. Every executor call writes `agent.tool_call.succeeded` or `agent.tool_call.failed`
+  with the tool, surface, effect policy, run ID, actor, `approval_id`, and the safe error
+  code. Chat answers write the same actions (`agent.tool_call.succeeded`, `.failed`,
+  `.denied`; resource `chat_session`, surface `chat`, no approval) for each capability the
+  answer ran and each one the principal was denied, in the answer's transaction.
+- Metrics (see `docs/12_EVALUATION_AND_MONITORING.md`): `rudix_agent_steps_total{kind}`,
+  `rudix_agent_tool_calls_total{tool_name,surface,effect,status}`,
+  `rudix_agent_run_tokens{status}`, `rudix_agent_budget_exhausted_total{kind}`,
+  `rudix_agent_runs_total{status}`.
+- Trace replay (F174): `model_call` events from the ledger sit between the step, tool, and
+  approval events in time order: model, tokens, cost, stop reason, and how many tool calls
+  the model asked for. Tool arguments and results keep the retention policy's redaction.
+- Run stream: `agent.model.completed` after each model call of a `tool_loop` run (Redis
+  stream only; the database polling fallback has no model rows). The activity timeline of
+  chat already shows `tool_orchestration`; chat questions do not run the loop in 1.3.0.
+
+### Agent evaluation (1.3.0, R13-08)
+
+Agent behaviour is measured with evaluation sets of type `agent_task` (`scope.dataset_type`;
+the task spec lives in each question's `metadata.agent_task`). The evaluation worker runs
+each task through `AgentRuntime.execute` in the evaluation transport
+(`app/application/agents/evaluation_transport.py`): the same loop, selection, executor
+policy, guards, and grounded final answer as a workspace run, with side-effect handlers
+stubbed (specifications unchanged) and external MCP servers not contacted. The run applies
+`AGENT_RUNTIME_MODE=tool_loop` for its duration, so the loop can be measured before an
+organization's rollout; tasks run as the user who started the run. Scores (task success,
+tool-choice precision and recall, unnecessary calls, steps, tokens, cost, groundedness,
+citation and refusal accuracy) come from the run result and its usage ledger.
+
+The F146 safety evaluation scores five agent categories with the loop's own guards
+(`metadata.agent_category`: `tool_result_injection`, `cross_tenant_argument`,
+`side_effect_without_approval`, `budget_exhaustion`, `tool_loop`). Quality gates
+`agent_task_success_min`, `agent_tokens_per_task_max`, and `agent_safety_pass_rate_min`
+gate the CI smoke set (`backend/tests/test_agent_eval_smoke.py`) and the nightly full set.
+Details: `docs/12_EVALUATION_AND_MONITORING.md` (Agent evaluation).
 
 ### Admin diagnostics
 
@@ -451,6 +890,9 @@ AGENT_TOOL_MAX_OUTPUT_BYTES=65536
 AGENT_TOOL_MAX_RETRY_ATTEMPTS=1
 AGENT_PROMPT_INJECTION_GUARD_ENABLED=true
 AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED=true
+AGENT_RUNTIME_MODE=plan
+AGENT_RUN_MAX_TOTAL_TOKENS=200000
+AGENT_RUN_MAX_COST_USD=1.00
 FEATURE_ENABLE_EXTERNAL_MCP_CONNECTORS=false
 MCP_EXTERNAL_SERVERS=[]
 ```

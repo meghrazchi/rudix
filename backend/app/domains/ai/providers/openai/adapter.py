@@ -14,8 +14,10 @@ from openai import (
     RateLimitError,
 )
 
+from app.domains.ai.providers.call_tracing import traced_embedding
 from app.domains.ai.providers.errors import (
     InvalidProviderResponseError,
+    ProviderAuthenticationError,
     ProviderInternalError,
     ProviderPolicyBlockedError,
     ProviderQuotaExceededError,
@@ -29,6 +31,12 @@ from app.domains.ai.providers.openai.streaming import (
     cached_prompt_tokens,
     close_stream,
     parse_stream_chunk,
+)
+from app.domains.ai.providers.openai.wire import (
+    OPENAI_FEATURES,
+    WireFeatures,
+    normalize_stop_reason,
+    parse_tool_calls,
 )
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
@@ -70,7 +78,11 @@ def _translate_chat_error(exc: Exception) -> Exception:
         return ProviderTimeoutError(f"OpenAI request timed out: {_redact(str(exc))}")
     if isinstance(exc, APIConnectionError):
         return ProviderUnavailableError(f"OpenAI is unreachable: {_redact(str(exc))}")
-    if isinstance(exc, AuthenticationError | PermissionDeniedError):
+    if isinstance(exc, AuthenticationError):
+        # 401: the key itself was rejected, so an organization key gets marked invalid (R11-07).
+        return ProviderAuthenticationError(f"OpenAI rejected the API key: {_redact(str(exc))}")
+    if isinstance(exc, PermissionDeniedError):
+        # 403: the key is valid but not allowed this model/region; the key stays usable.
         return ProviderPolicyBlockedError(f"OpenAI rejected the request: {_redact(str(exc))}")
     if isinstance(exc, BadRequestError):
         msg = str(exc).lower()
@@ -99,13 +111,22 @@ class OpenAIChatClientLike(Protocol):
 class OpenAIChatProvider:
     """ChatCompletionProvider backed by the OpenAI chat completions API."""
 
-    def __init__(self, *, client: OpenAIChatClientLike, model_name: str) -> None:
+    def __init__(
+        self,
+        *,
+        client: OpenAIChatClientLike,
+        model_name: str,
+        features: WireFeatures = OPENAI_FEATURES,
+    ) -> None:
         self._client = client
         self._model_name = model_name
+        self._features = features
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         model = request.model or self._model_name
-        payload = build_chat_payload(request, model=model, json_mode=request.json_mode)
+        payload = build_chat_payload(
+            request, model=model, json_mode=request.json_mode, features=self._features
+        )
 
         started = perf_counter()
         try:
@@ -118,7 +139,8 @@ class OpenAIChatProvider:
         if not choices:
             raise InvalidProviderResponseError("OpenAI response contained no choices")
 
-        content = _extract_content(choices[0].message.content)
+        message = choices[0].message
+        content = _extract_content(message.content)
         resolved_model = str(getattr(response, "model", model))
         usage = getattr(response, "usage", None)
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0)) if usage is not None else 0
@@ -136,13 +158,21 @@ class OpenAIChatProvider:
             total_tokens=total_tokens,
             latency_ms=latency_ms,
             cached_prompt_tokens=cached_prompt_tokens(usage),
+            tool_calls=parse_tool_calls(message),
+            stop_reason=normalize_stop_reason(getattr(choices[0], "finish_reason", None)),
         )
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatCompletionChunk]:
         """Stream the completion (R05-03); usage arrives on the last chunk
         (``stream_options.include_usage``). Closing this iterator closes the HTTP stream."""
         model = request.model or self._model_name
-        payload = build_chat_payload(request, model=model, json_mode=request.json_mode)
+        payload = build_chat_payload(
+            request,
+            model=model,
+            json_mode=request.json_mode,
+            features=self._features,
+            streaming=True,
+        )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
         try:
@@ -173,6 +203,7 @@ class OpenAIEmbeddingProvider:
         self._client = client
         self._model_name = model_name
 
+    @traced_embedding("openai")
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
         model = request.model or self._model_name
         started = perf_counter()
@@ -191,7 +222,11 @@ class OpenAIEmbeddingProvider:
             raise ProviderUnavailableError(
                 f"OpenAI embeddings unreachable: {_redact(str(exc))}"
             ) from exc
-        except (AuthenticationError, PermissionDeniedError) as exc:
+        except AuthenticationError as exc:
+            raise ProviderAuthenticationError(
+                f"OpenAI rejected the embedding API key: {_redact(str(exc))}"
+            ) from exc
+        except PermissionDeniedError as exc:
             raise ProviderPolicyBlockedError(
                 f"OpenAI rejected the embedding request: {_redact(str(exc))}"
             ) from exc

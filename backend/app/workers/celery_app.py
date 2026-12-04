@@ -72,6 +72,10 @@ INCLUDE: list[str] = [
     "app.workers.billing_retention_tasks",
     # anchor: v100-D2
     "app.workers.status_probe_tasks",
+    # 1.2.0 (R12-09): rolling chat session summaries.
+    "app.workers.chat_history_tasks",
+    # 1.4.0 (R14-03): document relation sync after changes outside ingestion.
+    "app.workers.graph_relation_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -105,11 +109,17 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
         for stage in _INGEST_EMBEDDING_STAGES
     },
     "documents.graph_extract": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_sync": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_repair": _route(settings.celery_queue_documents_graph),
+    "documents.graph_relations_backfill": _route(settings.celery_queue_documents_graph),
     "outbox.relay": _route(settings.celery_task_default_queue),
     "documents.stage_artifacts.purge": _route(settings.celery_task_default_queue),
     # anchor: A2
     "vector_index.build": _route(settings.celery_queue_documents_reindex),
     "vector_index.drop_retired": _route(settings.celery_task_default_queue),
+    "vector_index.org_build": _route(settings.celery_queue_documents_reindex),
+    "vector_index.org_purge": _route(settings.celery_task_default_queue),
     # anchor: A3
     # anchor: B1
     "documents.chunks.backfill_tenant": _route(settings.celery_queue_documents_reindex),
@@ -126,6 +136,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "ops.beat.heartbeat": _route(settings.celery_task_default_queue),
     # anchor: v090-S1
     "auth.tokens.purge_expired": _route(settings.celery_task_default_queue),
+    # 1.2.0 (R12-09)
+    "chat.history.summarize": _route(settings.celery_task_default_queue),
     # anchor: v090-A1
     "auth.account.send_password_reset": _route(settings.celery_queue_email),
     "auth.account.send_verification": _route(settings.celery_queue_email),
@@ -223,6 +235,11 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "billing-purge-webhook-events": {
         "task": "billing.purge_webhook_events",
         "schedule": crontab(hour=3, minute=40),
+    },
+    # R14-06: re-queues documents whose relation sync failed; a no-op while the graph is off.
+    "documents-graph-relations-repair": {
+        "task": "documents.graph_relations_repair",
+        "schedule": settings.graph_similarity_repair_interval_seconds,
     },
     # anchor: v100-D2
     # R10-05: the task is a no-op unless STATUS_PAGE_PROBES_ENABLED.

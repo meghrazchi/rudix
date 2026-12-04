@@ -31,6 +31,7 @@ from app.clients import redis_client as redis_module
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics import registry
+from app.core.result_cache_bypass import namespace_bypassed
 
 logger = get_logger("core.cache")
 
@@ -126,6 +127,16 @@ def value_redis_client() -> Any:
     return redis_module.redis_client
 
 
+def cache_available() -> bool:
+    """Whether a cache read can succeed at all: the kill switch is off and both the version
+    and value clients exist (R12-08). Callers use it to skip work that only builds a key."""
+    return (
+        settings.cache_enabled
+        and redis_module.redis_client is not None
+        and value_redis_client() is not None
+    )
+
+
 def _timeout_seconds() -> float:
     return settings.cache_operation_timeout_ms / 1000
 
@@ -210,6 +221,9 @@ async def get_or_load[T](
     """
     if not settings.cache_enabled:
         record_error(namespace, "disabled")
+        return await loader()
+    if namespace_bypassed(namespace):
+        # R12-11: a cold evaluation run neither reads nor writes the result caches.
         return await loader()
     # R08-05: versions live with the state (REDIS_URL) so a cache eviction can never reset
     # one; values go to REDIS_CACHE_URL when it is configured.

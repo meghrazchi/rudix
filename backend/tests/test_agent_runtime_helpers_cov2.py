@@ -324,6 +324,36 @@ async def test_record_runtime_usage_event_metadata_and_failure() -> None:
     await _record(_UsageRepo(fail=True), _context())  # failure is swallowed
 
 
+async def test_record_runtime_usage_event_counts_rerank_tokens() -> None:
+    """R12-01: the reranker's tokens are part of the agent run's usage event."""
+    repo = _UsageRepo()
+    usage = {
+        "embedding_prompt_tokens": 10,
+        "llm_prompt_tokens": 30,
+        "llm_completion_tokens": 5,
+        "rerank_prompt_tokens": 100,
+        "rerank_completion_tokens": 20,
+    }
+    await _record(repo, _context(latest_output={"debug": {"usage": usage}}))
+    assert repo.events[0]["input_tokens"] == 140
+    assert repo.events[0]["output_tokens"] == 25
+
+
+async def test_record_runtime_usage_event_fully_counted_ledger_charges_nothing() -> None:
+    """R13-07: a resumed run stopped before a new step must not recount the earlier total."""
+    repo = _UsageRepo()
+    context = _context(latest_output={"debug": {"usage": {"llm_prompt_tokens": 50}}})
+    context.total_tokens = 90
+    context.total_cost_usd = Decimal("1.5")
+    context.ledger = [{"kind": "model", "input_tokens": 50, "total_tokens": 90}]
+    context.ledger_recorded = 1
+    await _record(repo, context, status="cancelled")
+    event = repo.events[0]
+    assert (event["input_tokens"], event["output_tokens"]) == (0, 0)
+    assert event["cost_usd"] == Decimal("0")
+    assert event["metadata"]["usage_steps"] == 0
+
+
 # ---- runtime_resume -------------------------------------------------------------------------
 
 
@@ -362,7 +392,7 @@ def test_restore_context_stops_at_first_unfinished_step() -> None:
         PlannedToolSelection(step_name=f"step{i}", tool_name="tool", arguments={}, rationale="r")
         for i in range(2)
     ]
-    run = SimpleNamespace(observations_json={"mode": "answer"})
+    run = SimpleNamespace(observations_json={"mode": "answer"}, usage_ledger_json=None)
     planning = SimpleNamespace(observation_json={"selected_document_ids": [DOC_B]})
 
     context, nxt = rr.restore_context(

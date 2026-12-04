@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from app.core.llm_call_context import llm_task
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
     new_context_boundary,
-    with_untrusted_rule,
     wrap_context,
 )
 from app.domains.evaluations.services.evaluation_metrics_service import EvaluationJudgeScores
@@ -64,7 +64,7 @@ async def _evaluate_with_llm_judge_async(
     retrieved_chunks: list[RetrievedChunk],
     resolved_profile: ResolvedTaskProfile | None = None,
 ) -> EvaluationJudgeScores:
-    from app.domains.ai.providers.protocols import ChatCompletionRequest
+    from app.domains.chat.services.prompt_cache import untrusted_completion_request
 
     boundary = new_context_boundary()
     prompt = _judge_prompt(
@@ -82,19 +82,18 @@ async def _evaluate_with_llm_judge_async(
     else:
         provider = provider_factory.get_chat_provider()
         judge_model = model_name
-    response = await provider.complete(
-        ChatCompletionRequest(
-            prompt=prompt,
-            model=judge_model,
-            temperature=0.0,
-            json_mode=True,
-            system_message=with_untrusted_rule(
-                "You are an evaluation judge. Score only groundedness and relevance. "
-                "Do not return any keys except faithfulness_score and answer_relevance_score.",
-                boundary,
-            ),
+    with llm_task("evaluation_judge"):
+        response = await provider.complete(
+            untrusted_completion_request(
+                prompt=prompt,
+                system_message=(
+                    "You are an evaluation judge. Score only groundedness and relevance. "
+                    "Do not return any keys except faithfulness_score and answer_relevance_score."
+                ),
+                boundary=boundary,
+                model=judge_model,
+            )
         )
-    )
     payload = json.loads(response.content)
     faithfulness_score = _coerce_score(payload.get("faithfulness_score"))
     answer_relevance_score = _coerce_score(payload.get("answer_relevance_score"))

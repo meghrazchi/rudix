@@ -267,12 +267,13 @@ async def test_credential_vault_roundtrip_metadata_and_tamper_detection() -> Non
     await vault.store_bot_token(
         session,  # type: ignore[arg-type]
         installation=inst,
-        bot_token="  tok  ",
+        # Long enough that a random Fernet ciphertext cannot contain it by chance.
+        bot_token="  plaintext-bot-token-value  ",
         scopes=["b", "a", "b", " "],
     )
     loaded = vault.load_bot_token(inst)
-    assert loaded is not None and loaded.bot_token == "tok"
-    assert "tok" not in (inst.encrypted_bot_token or "")
+    assert loaded is not None and loaded.bot_token == "plaintext-bot-token-value"
+    assert "plaintext-bot-token-value" not in (inst.encrypted_bot_token or "")
     meta = vault.metadata(inst)
     assert meta.configured is True and meta.fingerprint and meta.encryption_key_id == "k1"
     assert len(set(meta.scopes)) == len(meta.scopes) and " " not in meta.scopes

@@ -144,7 +144,8 @@ def test_stage_routes_use_the_processing_embedding_and_graph_queues() -> None:
     for stage in ("embed", "index", "finalize"):
         route = TASK_ROUTES[f"documents.ingest.{stage}"]
         assert route["queue"] == settings.celery_queue_documents_embedding
-    assert TASK_ROUTES["documents.graph_extract"]["queue"] == settings.celery_queue_documents_graph
+    for name in ("graph_extract", "graph_relations", "graph_relations_sync"):
+        assert TASK_ROUTES[f"documents.{name}"]["queue"] == settings.celery_queue_documents_graph
 
 
 PROFILE_CONFIG = {"strategy": "token_recursive", "chunk_size_tokens": 25, "chunk_overlap_tokens": 5}
@@ -267,7 +268,11 @@ def test_graph_failure_leaves_the_document_indexed(chain: ChainHarness) -> None:
     assert graph["graph_status"] == "failed"
     assert graph["error_code"] == "ENTITY_EXTRACTION_FAILED"
     assert final["failed_jobs"] == []
-    assert chain.stages()[-1] == "graph_extract"
+    # The relation stage runs after the graph stage; with no Neo4j driver it records a
+    # failed sync and still leaves the document indexed (R14-03).
+    assert chain.stages()[-2:] == ["graph_extract", "graph_relations"]
+    relations = final["stage_metrics"][StageName.graph_relations]
+    assert relations["graph_relations_status"] == "failed"
 
 
 def test_failed_stage_records_a_resumable_failed_job(chain: ChainHarness) -> None:  # noqa: F811

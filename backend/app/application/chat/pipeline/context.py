@@ -10,9 +10,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.application.chat.pipeline.cache_state import CacheState
 from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
+from app.application.chat.pipeline.depth_state import DepthState
 from app.application.chat.pipeline.events import ActivityStepEmitter, ChatEvent, Emitter
+from app.application.chat.pipeline.history_state import HistoryState
 from app.application.chat.pipeline.ledger import TokenLedger
 from app.application.chat.pipeline.sessions import ChatSessionScope
 from app.application.chat.pipeline.snapshots import PromptVersionSnapshot, RagProfileSnapshot
@@ -26,6 +29,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
     PolicyEvaluationResult as AiPolicyEvaluationResult,
 )
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryRequest
+from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.trust_metadata import (
     AnswerTrustMetadataResponse,
     StageDegradationRecord,
@@ -47,6 +51,7 @@ from app.domains.chat.services.grounded_answer_verifier import GroundedVerifierR
 from app.domains.chat.services.llm_service import LLMAnswerResult
 from app.domains.chat.services.parallel_retrieval_optimizer import ParallelRetrievalResult
 from app.domains.chat.services.parent_context_expansion_service import ParentExpansionResult
+from app.domains.chat.services.prompt_cache import PromptLayout
 from app.domains.chat.services.query_embedding_cache import CachedEmbedding
 from app.domains.chat.services.query_rewriting_service import QueryRewritingResult
 from app.domains.chat.services.rerank_service import RerankDiagnostics, RerankResult, RerankSettings
@@ -106,6 +111,10 @@ class ConfigState:
     rag_profile_source: str = "system_default"
     rerank_settings: RerankSettings | None = None
     chat_profile: ResolvedTaskProfile | None = None
+    # R12-02: helper-model profile for auxiliary stages (the chat profile when none is set).
+    utility_profile: ResolvedTaskProfile | None = None
+    # R12-03: the reranker adapter profile (``None``: the listwise LLM reranker).
+    rerank_profile: ResolvedTaskProfile | None = None
     pcr_enabled: bool = False
     pcr_mode: str = "high_risk_only"
     pcr_high_risk: frozenset[str] = frozenset()
@@ -183,6 +192,8 @@ class RetrievalState:
     parent_context_tokens_used: int = 0
     context_pack_result: ContextPackResult | None = None
     context_packing_rejected_count: int = 0
+    # R14-09: related-document expansion after rerank; ``None`` when it did not run.
+    related_sources: RelatedSourcesRecord | None = None
     conflict_detection_enabled: bool = False
     conflict_detection_applied: bool = False
     conflict_detection_latency_ms: int = 0
@@ -197,6 +208,9 @@ class RetrievalState:
 @dataclass
 class GenerationState:
     prompt: str = ""
+    # R12-04: the answer prompt as sent (``prompt`` is its user part); ``None`` before the
+    # generate stage and for guidance answers.
+    prompt_layout: PromptLayout | None = None
     answer: str = NOT_FOUND_ANSWER
     not_found: bool = False
     citations: list[ChatCitationResponse] = field(default_factory=list)
@@ -296,6 +310,19 @@ class ChatContext:
     prefetched_embedding: asyncio.Task[CachedEmbedding] | None = None
     # R05-05: verified-answer shortcut evaluation (stage 4); ``None`` when it did not run.
     verified_answer_match: VerifiedAnswerMatch | None = None
+    # R12-07: adaptive pipeline depth (question complexity and the skip/run decisions).
+    depth: DepthState = field(default_factory=DepthState)
+    # R12-08: result caches (permission fingerprint, hits, the answer lookup).
+    cache: CacheState = field(default_factory=CacheState)
+    # R12-09: follow-up question condensing (CHAT_HISTORY_MODE).
+    history: HistoryState = field(default_factory=HistoryState)
+
+    @property
+    def question(self) -> str:
+        """The question retrieval and the answer use: the standalone rewrite of a follow-up
+        (R12-09), else the question as asked."""
+        standalone = self.history.standalone_question
+        return standalone if standalone is not None else self.request.payload.question
 
     async def emit(self, event: ChatEvent) -> None:
         await self.emitter.emit(event)

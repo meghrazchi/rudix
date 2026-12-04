@@ -7,6 +7,8 @@ from uuid import UUID
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.graph.relation_events import request_relation_sync
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.models.collection import Collection, CollectionDocument
 from app.models.document import Document
@@ -172,6 +174,20 @@ class DynamicRuleService:
             rule_schema=rule_schema,
         )
 
+        previous_ids: list[UUID] = []
+        if settings.enterprise_graph_enabled:
+            previous_ids = list(
+                (
+                    await session.execute(
+                        select(CollectionDocument.document_id).where(
+                            CollectionDocument.collection_id == collection.id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+
         # Replace membership: delete all current, insert matching
         await session.execute(
             delete(CollectionDocument).where(CollectionDocument.collection_id == collection.id)
@@ -181,6 +197,9 @@ class DynamicRuleService:
 
         collection.last_rule_evaluated_at = datetime.now(UTC)
         await session.flush()
+        # Only documents that joined or left the collection change their relations.
+        changed = set(previous_ids).symmetric_difference(matching_ids)
+        await request_relation_sync(session, changed, reason="dynamic_collection")
 
         _logger.info(
             "dynamic_collection.refreshed",

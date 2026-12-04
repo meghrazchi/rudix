@@ -21,6 +21,11 @@ import { queryKeys } from "@/lib/api/query";
 import { canViewAdminUsage } from "@/lib/dashboard";
 import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
+import { ModelKeySourceHint } from "@/components/admin/model-keys/ModelKeySourceHint";
+import {
+  CHAT_MODEL_PROVIDERS,
+  RERANK_ADAPTERS,
+} from "@/lib/schemas/model-credentials";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -32,6 +37,8 @@ const ALL_TASK_TYPES: TaskType[] = [
   "embeddings",
   "evaluations",
   "agentic",
+  "utility",
+  "rerank",
 ];
 
 const TASK_LABELS: Record<TaskType, string> = {
@@ -41,6 +48,20 @@ const TASK_LABELS: Record<TaskType, string> = {
   embeddings: "Embeddings",
   evaluations: "Evaluations",
   agentic: "Agentic Workflows",
+  utility: "Helper tasks",
+  rerank: "Source ranking",
+};
+
+const TASK_DESCRIPTIONS: Partial<Record<TaskType, string>> = {
+  utility:
+    "Small supporting steps that run around an answer: rewriting the question, re-ordering sources, checking for conflicts, and verifying the answer. A smaller, cheaper model is usually enough here. Leave it unset to use your Chat model.",
+  rerank:
+    "Puts the most relevant sources first before an answer is written. Choose llm_listwise to rank with your Helper tasks model (the default), api for a hosted ranking service, or local for a ranking model your team runs. Base model names the ranking model.",
+};
+
+const BASE_MODEL_PLACEHOLDERS: Partial<Record<TaskType, string>> = {
+  embeddings: "text-embedding-3-small",
+  rerank: "rerank-v3.5",
 };
 
 type DraftProfile = {
@@ -204,8 +225,13 @@ function ProfileEditor({
           </label>
           <input
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+            list={
+              taskType === "rerank"
+                ? "rerank-adapter-options"
+                : "model-provider-options"
+            }
             value={activeDraft.provider_type}
-            placeholder="openai"
+            placeholder={taskType === "rerank" ? "llm_listwise" : "openai"}
             onChange={(e) => update("provider_type", e.target.value)}
           />
         </div>
@@ -216,9 +242,7 @@ function ProfileEditor({
           <input
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
             value={activeDraft.base_model}
-            placeholder={
-              taskType === "embeddings" ? "text-embedding-3-small" : "gpt-4o"
-            }
+            placeholder={BASE_MODEL_PLACEHOLDERS[taskType] ?? "gpt-4o"}
             onChange={(e) => update("base_model", e.target.value)}
           />
         </div>
@@ -228,6 +252,7 @@ function ProfileEditor({
           </label>
           <input
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+            list="model-provider-options"
             value={activeDraft.fallback_provider_key}
             placeholder="openai (optional)"
             onChange={(e) => update("fallback_provider_key", e.target.value)}
@@ -549,6 +574,16 @@ export function AdminModelProfilesPage() {
         </div>
       )}
 
+      <datalist id="model-provider-options">
+        {CHAT_MODEL_PROVIDERS.map((provider) => (
+          <option key={provider} value={provider} />
+        ))}
+      </datalist>
+      <datalist id="rerank-adapter-options">
+        {RERANK_ADAPTERS.map((adapter) => (
+          <option key={adapter} value={adapter} />
+        ))}
+      </datalist>
       <div className="space-y-6">
         {ALL_TASK_TYPES.map((taskType) => {
           const resolved = effectiveMap[taskType];
@@ -566,6 +601,16 @@ export function AdminModelProfilesPage() {
                   </span>
                 )}
               </div>
+              {TASK_DESCRIPTIONS[taskType] && (
+                <p className="mb-2 text-sm text-gray-600">
+                  {TASK_DESCRIPTIONS[taskType]}
+                </p>
+              )}
+              {resolved && (
+                <div className="mb-2">
+                  <ModelKeySourceHint provider={resolved.provider_type} />
+                </div>
+              )}
               <ProfileEditor
                 taskType={taskType}
                 existing={existing}

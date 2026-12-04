@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { ForbiddenState } from "@/components/states/ForbiddenState";
 import { canViewAdminUsage } from "@/lib/dashboard";
+import { usePermissions } from "@/lib/use-permissions";
 import { useAuthSession } from "@/lib/use-auth-session";
 import { publicEnv } from "@/lib/public-env";
 
@@ -35,6 +36,7 @@ type CardKey =
   | "failedJobs"
   | "sourceHealth"
   | "vectorIndex"
+  | "modelKeys"
   | "statusIncidents"
   | "quotasRateLimits"
   | "dataPortability"
@@ -241,6 +243,7 @@ export function AdminLandingPage() {
   const t = useTranslations("adminLanding");
   const { state } = useAuthSession();
   const role = state.session?.role;
+  const { hasPermission } = usePermissions();
 
   const monitoringUrl = trimToNull(
     publicEnv(
@@ -582,6 +585,13 @@ export function AdminLandingPage() {
                   </svg>
                 }
               />
+              {hasPermission("model_credentials:view") ? (
+                <SmallCard
+                  cardKey="modelKeys"
+                  href="/admin/model-keys"
+                  status="configurable"
+                />
+              ) : null}
             </div>
           </div>
 

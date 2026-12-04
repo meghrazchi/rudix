@@ -1,0 +1,311 @@
+{
+ "advanced": {
+  "document_profile": "scanned",
+  "engine": "pymupdf",
+  "is_encrypted": false,
+  "page_count": 3,
+  "pages": [
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 1,
+    "page_number": 1,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   },
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 1,
+    "page_number": 2,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   },
+   {
+    "char_count": 0,
+    "height": 792.0,
+    "image_blocks": 1,
+    "page_number": 3,
+    "requires_ocr": true,
+    "tables": [],
+    "text_blocks": [],
+    "width": 612.0
+   }
+  ],
+  "total_image_blocks": 3,
+  "total_table_blocks": 0,
+  "total_text_blocks": 0
+ },
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1514,
+      "chunk_hash": "e9337b7dfcafff2c1a97b3ffa3b658ec2b91e632bcc29253f6551f2819a5f563",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 281
+   },
+   "heading_aware": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1518,
+      "chunk_hash": "ddce8bbb3267a1b9f76d708b93dd11f0285afb8519ecb6bc216203aed820c5d5",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 281
+   },
+   "hierarchical": {
+    "chunk_count": 2,
+    "chunks": [
+     {
+      "chars": 1518,
+      "chunk_hash": "ddce8bbb3267a1b9f76d708b93dd11f0285afb8519ecb6bc216203aed820c5d5",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 283
+     },
+     {
+      "chars": 1518,
+      "chunk_hash": "ddce8bbb3267a1b9f76d708b93dd11f0285afb8519ecb6bc216203aed820c5d5",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 2,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 564
+   },
+   "page_aware": {
+    "chunk_count": 3,
+    "chunks": [
+     {
+      "chars": 498,
+      "chunk_hash": "2e4ba1fa42e277224e206eb3c7e0f7eba1cee990292edeae11785f8b2ec776dd",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 91
+     },
+     {
+      "chars": 506,
+      "chunk_hash": "7db73d2e67e1fede4a4499533505408d23cc854031109991ad3732c9a16d4a50",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": "page:2",
+      "token_count": 96
+     },
+     {
+      "chars": 510,
+      "chunk_hash": "724acd5d2018533797a7c49780ebed0397c78eaecf767447b080608648581df5",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": "page:3",
+      "token_count": 94
+     }
+    ],
+    "total_tokens": 281
+   },
+   "paragraph_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1514,
+      "chunk_hash": "e9337b7dfcafff2c1a97b3ffa3b658ec2b91e632bcc29253f6551f2819a5f563",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 281
+   },
+   "sentence_window": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1516,
+      "chunk_hash": "2a817928a2d4aea05b1ee47dfb845b174bd15719cac5221e517a869524c88390",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 281
+   },
+   "token_fixed": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1514,
+      "chunk_hash": "e9337b7dfcafff2c1a97b3ffa3b658ec2b91e632bcc29253f6551f2819a5f563",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 281
+     }
+    ],
+    "total_tokens": 281
+   },
+   "token_recursive": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 1518,
+      "chunk_hash": "ddce8bbb3267a1b9f76d708b93dd11f0285afb8519ecb6bc216203aed820c5d5",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 2,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 283
+     }
+    ],
+    "total_tokens": 283
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 1514,
+   "chars_before": 1514,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 3,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "03fb139fb435b1525cc4f60c538819bfa070af27e2cbef9f0fd0a2b9f2783112",
+  "language": {
+   "code": "en",
+   "confidence": 0.9
+  },
+  "pages": [
+   {
+    "char_count": 498,
+    "page_number": 1,
+    "text": "Report en - page 1\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner.\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.",
+    "text_sha256": "2e4ba1fa42e277224e206eb3c7e0f7eba1cee990292edeae11785f8b2ec776dd"
+   },
+   {
+    "char_count": 506,
+    "page_number": 2,
+    "text": "Report en - page 2\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.\nThe onboarding checklist covers account setup, access reviews, and a short security briefing.\nManagers confirm each step in the shared tracker before the first day ends.",
+    "text_sha256": "7db73d2e67e1fede4a4499533505408d23cc854031109991ad3732c9a16d4a50"
+   },
+   {
+    "char_count": 510,
+    "page_number": 3,
+    "text": "Report en - page 3\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.\nThe onboarding checklist covers account setup, access reviews, and a short security briefing.\nManagers confirm each step in the shared tracker before the first day ends.\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "724acd5d2018533797a7c49780ebed0397c78eaecf767447b080608648581df5"
+   }
+  ],
+  "token_counts": [
+   91,
+   96,
+   94
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 0,
+    "page_number": 1,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "char_count": 0,
+    "page_number": 2,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "char_count": 0,
+    "page_number": 3,
+    "text": "",
+    "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "file_sha256": "ba77bbe7de0f6229af4606fa8c85ae6190337570f79bdbcb563f0a55b8afd57e",
+ "file_type": "pdf",
+ "name": "scan_en_3p.pdf",
+ "ocr": {
+  "avg_confidence": 1.0,
+  "candidate_pages": [
+   1,
+   2,
+   3
+  ],
+  "languages": "eng",
+  "pages": [
+   {
+    "char_count": 498,
+    "confidence": 1.0,
+    "page_number": 1,
+    "status": "completed",
+    "text": "Report en - page 1\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner.\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes."
+   },
+   {
+    "char_count": 506,
+    "confidence": 1.0,
+    "page_number": 2,
+    "status": "completed",
+    "text": "Report en - page 2\nCustomers can return any unopened product within thirty days. Refunds are issued to the\noriginal payment method and usually arrive within five business days.\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.\nThe onboarding checklist covers account setup, access reviews, and a short security briefing.\nManagers confirm each step in the shared tracker before the first day ends."
+   },
+   {
+    "char_count": 510,
+    "confidence": 1.0,
+    "page_number": 3,
+    "status": "completed",
+    "text": "Report en - page 3\nMaintenance windows are announced one week in advance. During a window the reporting\ndashboard stays available, but exports are queued until the window closes.\nThe onboarding checklist covers account setup, access reviews, and a short security briefing.\nManagers confirm each step in the shared tracker before the first day ends.\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring\nthe shelf layout and by training every new employee on the scanner."
+   }
+  ],
+  "status": "completed"
+ },
+ "size_bytes": 134885
+}

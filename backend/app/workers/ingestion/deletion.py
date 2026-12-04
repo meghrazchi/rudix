@@ -4,6 +4,10 @@ R06-01: the metadata transaction also deletes the document's ingestion stage row
 stage artifacts (F143 deletion lifecycle). Collaborators come from ``current_deps()``.
 R06-12: with ``QDRANT_EVALUATION_COLLECTION`` set, the document's points are also deleted
 from the evaluation collection (organisation and document filter).
+R14-04: the graph step removes the document's node, chunks and relations
+(``deletion_graph``) and the documents it was linked to are re-synced right away, in a
+committed transaction of its own, so a failed metadata commit and its retry (which finds no
+edges left) cannot lose the re-sync.
 """
 
 from __future__ import annotations
@@ -19,6 +23,10 @@ from app.models.document_processing import DocumentProcessingStage, DocumentStag
 from app.models.enums import DocumentStatus
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation.collection import delete_document_evaluation_points
+from app.workers.ingestion.deletion_graph import (
+    remove_document_graph,
+    resync_related_documents,
+)
 from app.workers.ingestion.deps import current_deps
 from app.workers.ingestion.errors import (
     DocumentPipelinePermanentError,
@@ -194,23 +202,20 @@ async def _delete_document_assets_async(
                 outputs={"deleted_object_count": deleted_object_count},
             )
 
-            try:
-                await deps.graph_service.clear_document_graph_facts(
-                    organization_id=document.organization_id,
-                    document_id=document.id,
-                    delete_document_node=True,
-                )
-            except Exception as exc:
-                deps.log_document_event(
-                    event="document.pipeline.stage",
-                    document_id=str(document.id),
-                    request_id=request_id,
-                    organization_id=resolved_organization_id,
-                    user_id=resolved_user_id,
-                    stage="delete_graph",
-                    stage_status="failed",
-                    error=str(exc),
-                )
+            # R14-04: node, chunks, runs and document relations; never blocks the delete.
+            related_documents = await remove_document_graph(
+                deps,
+                document,
+                request_id=request_id,
+                organization_id=resolved_organization_id,
+                user_id=resolved_user_id,
+            )
+            # Queued now, before the metadata transaction: a retry after a failed commit finds
+            # no edges, so the ids exist only here. The document is already `deleting`, and the
+            # debounced syncs run later, so they never see it as a live document.
+            await resync_related_documents(
+                deps, related_documents, organization_id=resolved_organization_id
+            )
 
             current_stage = "delete_metadata"
             deps.log_document_event(

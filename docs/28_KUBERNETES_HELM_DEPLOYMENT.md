@@ -85,10 +85,10 @@ dict, for example `include "rudix.image" (dict "root" $ "component" "api")`.
 | Helper | Argument | Renders |
 |---|---|---|
 | `rudix.fullname` | root | `<release>-rudix` (or `fullnameOverride`), at most 63 characters |
-| `rudix.componentName` | dict | `<fullname>-<component>`; components `frontend`, `api`, `mcp`, `worker-<pool>`, `beat`, `migrate`, `pgbouncer`, `backup-<kind>`; any other name fails |
+| `rudix.componentName` | dict | `<fullname>-<component>`; components `frontend`, `api`, `mcp`, `worker-<pool>`, `beat`, `migrate`, `pgbouncer`, `backup-<kind>`, `docproc` (1.5.0); any other name fails |
 | `rudix.labels` | dict | `helm.sh/chart`, `app.kubernetes.io/{name,instance,component,version,managed-by,part-of}` |
 | `rudix.selectorLabels` | dict | `app.kubernetes.io/{name,instance,component}` |
-| `rudix.image` | dict | `<registry>/<repository>@sha256:<digest>` when the component digest is set, else `<registry>/<repository>:<tag>` (component tag, then `image.tag`, then the chart appVersion). `frontend` uses the frontend image; `api`, `mcp`, `migrate` the API image; `beat`, `worker-*`, `backup-*` the worker image |
+| `rudix.image` | dict | `<registry>/<repository>@sha256:<digest>` when the component digest is set, else `<registry>/<repository>:<tag>` (component tag, then `image.tag`, then the chart appVersion). `frontend` uses the frontend image; `api`, `mcp`, `migrate` the API image; `beat`, `worker-*`, `backup-*` the worker image; `docproc` its own image (`image.docproc`) |
 | `rudix.envFrom` | root | `configMapRef` to `<fullname>-config`, plus `secretRef` to `secrets.existingSecret` when set |
 | `rudix.podSecurityContext` | dict | `runAsNonRoot`, `runAsUser`/`runAsGroup`/`fsGroup` 10001 for backend images and 1000 (`node`) for the frontend, `seccompProfile: RuntimeDefault` |
 | `rudix.containerSecurityContext` | root | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `runAsNonRoot: true`, `capabilities.drop: [ALL]` |
@@ -467,6 +467,7 @@ the `<fullname>-frontend`, `<fullname>-api`, and `<fullname>-mcp` Services by po
 | worker-`<pool>` | Deployment (+ Service `metrics` when `metrics.enabled`) | `python -m app.workers.pools <pool>` | `metrics` 9808 | 1 per pool | 120 s (acks_late) |
 | beat | Deployment, `Recreate` | `celery ... beat --schedule /tmp/celerybeat-schedule` | none | exactly 1 | 10 s |
 | migrate | Job (Helm hook) | see "Migrations before traffic" | none | one run | `activeDeadlineSeconds` 3600 |
+| docproc (`docproc.enabled`, off; 1.5.0) | Deployment, Service, PDB | image entrypoint `rudix-docproc` | `http` 8091, `metrics` 9091 | 2 | 30 s, preStop `sleep 5` |
 
 The frontend gets `envFrom` only the frontend ConfigMap (`runtimeConfig.env`) and, when set,
 `frontend.existingSecret` (empty by default) — since `0.9.0` (D1) never the backend config
@@ -628,8 +629,15 @@ replica until the autoscaler applies its minimum (seconds); do it outside peak t
   age; plan section 3); `minReplicaCount` 1 (a pool is never scaled to zero unless set). The
   frontend scales on CPU and memory. HPA behavior: scale up at most 100% per minute, scale down
   one pod per minute after a 300 s stabilization window.
+- docproc (1.5.0, R15-08), with `docproc.enabled`: a ScaledObject `rudix-docproc`
+  (`autoscaling.docproc`) between 2 and 6 replicas on jobs waiting for a slot per replica
+  (`sum(rudix_docproc_jobs_queued{...})`, target 2) and CPU utilization (70%); the Deployment
+  omits `replicas` while it is on. The series needs the docproc ServiceMonitor
+  (`<release>-docproc-metrics`, port `metrics`, job `rudix-docproc`, no bearer token), rendered with
+  `metrics.serviceMonitor.enabled`; without a scrape the queue trigger reads 0 and only CPU scales.
+  Sizing and gates: [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md).
 - `mode: hpa`: `autoscaling/v2` HorizontalPodAutoscalers on CPU and memory for the api and the
-  frontend; worker pools keep fixed replicas.
+  frontend; worker pools and docproc keep fixed replicas.
 - Queries add `namespace="<release namespace>"`; set `autoscaling.prometheus.labelMatchers`
   when your scrape config labels the series differently. The queue metrics come from the
   default pool's sampler (`WORKER_SAMPLE_QUEUE_DEPTH`), so scrape the worker metrics port.
@@ -661,6 +669,27 @@ replica until the autoscaler applies its minimum (seconds); do it outside peak t
   on only after listing every external endpoint; a missing rule breaks that integration.
 - A new component that needs ingress (C2's pooler, A2's backups if they serve anything) adds its
   own allow policy; the default deny covers it automatically.
+- docproc (`docproc.enabled`, 1.5.0, `R15-02`): `docproc-from-workers` admits only the worker
+  pool pods to its `http` port (no ingress-controller policy, no Ingress object);
+  `docproc-metrics-from-monitoring` opens only its separate `metrics` port when
+  `metrics.enabled`; and it is added to `datastore-<name>` entries with `kind: objects` only.
+  With `networkPolicy.egress.enabled` (R15-07), `allow-egress` leaves docproc out and
+  `docproc-egress` allows it only DNS, the `dataStores` entries of `kind: objects`, and
+  `docproc.networkPolicy.egressRules` (raw rules for object storage outside the cluster or
+  in another namespace): never the other release pods or the model providers in
+  `egress.extraRules`. The render fails when egress is restricted and neither names object
+  storage.
+
+**docproc (1.5.0, `R15-02`).** The `docproc:` values block (owner `R15`) is off by default
+in every values file. When on, it needs `docproc.existingSecret` (keys
+`DOCPROC_SHARED_SECRET`, `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY`, optional
+`DOCPROC_SHARED_SECRET_PREVIOUS`), `docproc.s3.endpoint`, and `docproc.s3.bucket`; the
+render fails with a clear message otherwise. The pod receives only those values plus
+`docproc.env` (non-secret `DOCPROC_*` limits; secret-looking or chart-owned names fail the
+render), never the application ConfigMap or Secret. Probes: startup and liveness `GET
+/health`, readiness `GET /ready` (object storage reachable). The image is
+`image.docproc` (`repository: docproc`). `backend/tests/test_helm_chart_docproc.py` covers it;
+see [`services/docproc/README.md`](../services/docproc/README.md).
 
 **Checked here and staging-only.** `deploy/scripts/check_helm_chart.sh` renders every values
 file (`ci/all-features-values.yaml` turns on mcp, keda, migration URL, data-store and egress

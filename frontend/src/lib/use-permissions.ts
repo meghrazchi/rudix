@@ -180,6 +180,8 @@ export const ROLE_PERMISSIONS: RolePermissionMap = {
     "graph:relations:manage",
     "graph:governance:configure",
     "graph:audit_logs:view",
+    "model_credentials:view",
+    "model_credentials:manage",
   ]),
 };
 

@@ -254,6 +254,15 @@ selection in production.
 - Store deterministic `chunk_hash` (SHA-256 of normalized text) for deduplication.
 - Chunking config snapshot (strategy, version, sizes, adaptive reason codes) stored on document row.
 
+## Rust toolchain (docproc, 1.5.0)
+
+The optional `services/docproc` service is the only Rust code in the repository. The pinned
+toolchain is in `services/docproc/rust-toolchain.toml`; use the root targets
+`make docproc-test` (rustfmt check, clippy with `-D warnings`, tests), `make docproc-build`,
+and `make docproc-run`. Keep pure logic in the `core` and `text` crates, keep Python the
+reference for behaviour (parity tests against the golden corpus), and add no crate outside
+`cargo deny` policy. Details: [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md).
+
 ## Embedding service
 
 ```python

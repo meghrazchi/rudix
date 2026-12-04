@@ -9,6 +9,7 @@ from sqlalchemy import and_, case, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.application.graph.relation_events import request_relation_sync
 from app.models.collection import Collection, CollectionAccessGrant, CollectionDocument
 from app.models.document import Document
 from app.models.enums import DocumentStatus, OrganizationRole
@@ -352,6 +353,7 @@ class CollectionRepository:
         )
         session.add(membership)
         await session.flush()
+        await request_relation_sync(session, [document_id], reason="collection")
 
     async def remove_document(
         self,
@@ -366,7 +368,10 @@ class CollectionRepository:
                 CollectionDocument.document_id == document_id,
             )
         )
-        return int(getattr(result, "rowcount", 0) or 0) > 0
+        removed = int(getattr(result, "rowcount", 0) or 0) > 0
+        if removed:
+            await request_relation_sync(session, [document_id], reason="collection")
+        return removed
 
     async def set_document_collections(
         self,
@@ -387,6 +392,7 @@ class CollectionRepository:
         for cid in collection_ids:
             session.add(CollectionDocument(collection_id=cid, document_id=document_id))
         await session.flush()
+        await request_relation_sync(session, [document_id], reason="collection")
 
         if not collection_ids:
             return []

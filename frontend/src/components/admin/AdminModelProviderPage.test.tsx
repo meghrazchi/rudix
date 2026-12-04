@@ -37,6 +37,12 @@ vi.mock("@/lib/api/model-provider-settings", () => ({
     mockApi.listModelProviderChangeLog(params),
 }));
 
+const credentialApi = vi.hoisted(() => ({ listModelCredentials: vi.fn() }));
+vi.mock("@/lib/api/model-credentials", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/model-credentials")>()),
+  listModelCredentials: () => credentialApi.listModelCredentials(),
+}));
+
 const SYSTEM_DEFAULT_POLICY = {
   organization_id: "org-1",
   provider: "openai",
@@ -87,6 +93,7 @@ function renderPage() {
 describe("AdminModelProviderPage", () => {
   beforeEach(() => {
     Object.values(mockApi).forEach((fn) => fn.mockReset());
+    credentialApi.listModelCredentials.mockReset();
     mockApi.getEffectiveModelProviderPolicy.mockResolvedValue(
       SYSTEM_DEFAULT_POLICY,
     );
@@ -256,5 +263,44 @@ describe("AdminModelProviderPage", () => {
     const domText = document.body.innerHTML;
     expect(domText).not.toContain("sk-");
     expect(domText).not.toContain("openai_api_key");
+  });
+
+  it("shows which key the provider uses, for owners only", async () => {
+    credentialApi.listModelCredentials.mockResolvedValue({
+      items: [
+        {
+          provider: "openai",
+          label: "Prod",
+          last4: "7890",
+          status: "active",
+          base_url: null,
+          last_verified_at: null,
+          last_used_at: null,
+          last_error_code: null,
+          version: 1,
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+      own_keys_only: false,
+      platform_key_fallback_enabled: true,
+    });
+    mockState.authState = {
+      status: "authenticated",
+      session: { role: "owner", userId: "u1", organizationId: "org-1" },
+    } as unknown as SessionState;
+    renderPage();
+    expect(
+      await screen.findByText("Key: your organization key ••••7890"),
+    ).toBeTruthy();
+  });
+
+  it("does not look up keys for an admin", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByText("Create org overrides"));
+    expect(credentialApi.listModelCredentials).not.toHaveBeenCalled();
+    expect(
+      document.querySelectorAll("#model-provider-options option"),
+    ).toHaveLength(3);
   });
 });

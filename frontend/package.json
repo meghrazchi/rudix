@@ -10,6 +10,8 @@
     "format": "prettier . --check",
     "format:write": "prettier . --write",
     "icons:check": "node scripts/material-symbols-subset.mjs --check",
+    "inventory:routes": "node scripts/route-inventory.mjs",
+    "inventory:routes:check": "node scripts/route-inventory.mjs --check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest --passWithNoTests",

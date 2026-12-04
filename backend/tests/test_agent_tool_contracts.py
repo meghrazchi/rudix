@@ -254,3 +254,35 @@ def test_default_registry_separates_mcp_from_side_effect_tools() -> None:
 
     assert read_only_with_mcp, "Expected read-only tools to be exposed to MCP"
     assert not side_effect_with_mcp, "Side-effect tools must stay API-only"
+
+
+def test_tool_contract_rejects_output_over_the_output_budget() -> None:
+    spec = ToolSpec(
+        name="documents.get",
+        description="Read a document metadata payload for the caller.",
+        capability="documents.read",
+        effect_policy=ToolEffectPolicy.read_only,
+        required_roles=["viewer"],
+        budget=ToolBudget(max_output_bytes=512),
+        truncatable_output=True,
+    )
+    call = ToolCall(
+        run_id="run-1",
+        tool_name="documents.get",
+        organization_id="org-1",
+        user_id="user-1",
+        arguments={},
+    )
+
+    # R13-03: a long string is shortened rather than rejected.
+    result = build_tool_success_result(spec, call, output={"status": "x" * 600})
+    assert result.output is not None
+    assert result.output["truncation"]["truncated"] is True
+    # An output with nothing to cut under the budget is still rejected.
+    with pytest.raises(ValueError, match="max_output_bytes budget"):
+        build_tool_success_result(spec, call, output={f"k{i}": i for i in range(300)})
+
+    # A tool that is not truncatable keeps the rejection for a long string too.
+    strict = spec.model_copy(update={"truncatable_output": False})
+    with pytest.raises(ValueError, match="max_output_bytes budget"):
+        build_tool_success_result(strict, call, output={"status": "x" * 600})

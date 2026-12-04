@@ -20,6 +20,7 @@ from qdrant_client.http.exceptions import UnexpectedResponse
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.ai_providers import default_embedding_model_name
 
 logger = get_logger("evaluation.collection")
 
@@ -89,13 +90,15 @@ def reingest_embedding_model() -> str:
     """The model eval re-ingest embeds with (the ingestion embedding service's).
 
     ``IngestionOptions.vector_collection`` bypasses the generation targets, so the embed
-    stage uses ``document_tasks._embedding_service`` (``OPENAI_EMBEDDING_MODEL`` by
-    default); eval retrieval must embed questions with the same model. Read at call time.
+    stage uses ``document_tasks._embedding_service`` (the provider's default embedding
+    model by default); eval retrieval must embed questions with the same model. Read at call time.
     """
     from app.workers import document_tasks
 
     service = getattr(document_tasks, "_embedding_service", None)
-    return str(getattr(service, "model_name", None) or settings.openai_embedding_model).strip()
+    return str(
+        getattr(service, "model_name", None) or default_embedding_model_name(settings)
+    ).strip()
 
 
 def reset_ensured_cache() -> None:

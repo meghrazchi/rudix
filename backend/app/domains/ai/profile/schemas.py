@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -15,6 +16,11 @@ class TaskType(StrEnum):
     embeddings = "embeddings"
     evaluations = "evaluations"
     agentic = "agentic"
+    # R12-02: auxiliary pipeline stages (rewrite, rerank, conflict, verifier, refiner).
+    utility = "utility"
+    # R12-03: which reranker the chat pipeline uses (provider_type is the adapter:
+    # llm_listwise, api, or local; base_model the rerank model).
+    rerank = "rerank"
 
 
 ALL_TASK_TYPES = list(TaskType)
@@ -148,6 +154,8 @@ class ResolvedTaskProfile(BaseModel):
     fallback_provider_key: str | None = None
     source: ProfileSource
     version: int
+    # R11-10: the profile's own token rates win over MODEL_PRICE_CATALOG (``pricing``).
+    cost_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class EffectiveModelPolicyResponse(BaseModel):

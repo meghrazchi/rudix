@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import http.client
 import importlib.util
 import json
 import os
@@ -11,6 +12,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from unittest import mock
 
 import pytest
 
@@ -185,3 +187,19 @@ def test_script_exports_real_app_without_test_aliases(exporter: ModuleType, tmp_
     assert schema["paths"], "export produced no paths"
     assert all(path.startswith("/api/v1/") for path in schema["paths"])
     assert exporter.check(dest, schema) == 0
+
+
+def test_schema_does_not_use_python_version_dependent_status_phrases() -> None:
+    """Python 3.13 renamed the 413, 416 and 422 phrases ("Unprocessable Entity" became
+    "Unprocessable Content"). FastAPI uses them as the description of a ``responses`` entry
+    that has none, so the exported schema would depend on the Python that builds it."""
+    from fastapi.openapi.utils import get_openapi
+
+    from app.main import app
+
+    sentinels = {code: f"stdlib-phrase-{code}" for code in (413, 416, 422)}
+    with mock.patch.dict(http.client.responses, sentinels):
+        schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+    text = json.dumps(schema)
+    leaked = [phrase for phrase in sentinels.values() if phrase in text]
+    assert leaked == []

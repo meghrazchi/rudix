@@ -36,6 +36,8 @@ FeatureFlagName = Literal[
     "conflict_detection",
     "planner_critic_refiner",
     "chat_tool_orchestration",
+    # 1.1.0 (R11-07): organization-owned model keys in provider resolution.
+    "org_model_credentials",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -67,6 +69,7 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "conflict_detection",
     "planner_critic_refiner",
     "chat_tool_orchestration",
+    "org_model_credentials",
 )
 
 

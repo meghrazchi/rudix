@@ -11,8 +11,10 @@ A run that already has its planning step (sequence 0) is resumed, never planned 
   left running or waiting for approval is reused for that sequence;
 - earlier tasks' step durations count towards the runtime budget.
 
-Completed steps are never executed again. A side-effect tool whose call finished before the
-task died is answered from its stored result by the executor (idempotency key).
+Completed steps are never executed again. A ``tool_loop`` run (R13-01) resumes through
+``tool_loop_resume`` instead (no stored plan; a new conversation after the steps taken).
+A side-effect tool whose call finished before the task died is answered from its stored
+result by the executor (idempotency key).
 """
 
 from __future__ import annotations
@@ -34,6 +36,8 @@ from app.domains.agents.schemas import (
 from app.domains.agents.services.run_stream import RunEventSink
 from app.domains.agents.services.runtime_context import _RuntimeContext, select_mode
 from app.domains.agents.services.runtime_steps import StepLoop, execute_steps
+from app.domains.agents.services.tool_loop_resume import is_tool_loop_planning, resume_tool_loop
+from app.domains.agents.services.usage_ledger import restore as restore_ledger
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentStepStatus
 
@@ -75,6 +79,7 @@ def restore_context(
         if isinstance(selected, list)
         else list(request.document_ids),
     )
+    restore_ledger(context, run.usage_ledger_json)
     next_sequence = 1
     for step in steps:
         if step.sequence != next_sequence or next_sequence > len(plan):
@@ -106,6 +111,19 @@ async def resume_steps(
     events: RunEventSink,
     checkpoint: Callable[[], Awaitable[None]],
 ) -> AgentRuntimeResult:
+    if is_tool_loop_planning(planning):
+        return await resume_tool_loop(
+            rt,
+            session=session,
+            principal=principal,
+            run=run,
+            request=request,
+            planning=planning,
+            steps=steps,
+            request_id=request_id,
+            events=events,
+            checkpoint=checkpoint,
+        )
     plan = [
         PlannedToolSelection.model_validate(item)
         for item in (planning.outputs_json or {}).get("selections", [])

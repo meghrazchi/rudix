@@ -21,6 +21,12 @@ from app.mcp.resource_utils import (
 )
 
 
+def _truncation_block(data: dict[str, Any]) -> dict[str, Any]:
+    """Pass the tool's truncation block on, so a client paging by offset sees the cut."""
+    block = data.get("truncation")
+    return {"truncation": block} if isinstance(block, dict) else {}
+
+
 async def read_documents(
     *,
     execute_resource_tool: ResourceToolExecutor,
@@ -109,7 +115,9 @@ async def read_documents(
             "offset": bounded_offset,
             "total": total,
             "has_more": has_more,
+            "next_offset": data.get("next_offset"),
             "items": items,
+            **_truncation_block(data),
         },
     }
 
@@ -272,6 +280,9 @@ async def read_document_chunks(
             "limit": bounded_limit,
             "offset": bounded_offset,
             "total": chunks_data.get("total"),
+            "has_more": chunks_data.get("has_more"),
+            "next_offset": chunks_data.get("next_offset"),
+            **_truncation_block(chunks_data),
             "items": citation_items,
         },
     }

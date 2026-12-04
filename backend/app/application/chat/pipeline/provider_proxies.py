@@ -11,8 +11,15 @@ from time import perf_counter
 from types import MethodType
 from typing import Any
 
+from app.domains.ai.providers.context import PreparedCall
 from app.domains.ai.providers.factory import default_provider_factory
-from app.domains.ai.providers.openai.streaming import close_stream, parse_stream_chunk
+from app.domains.ai.providers.openai.streaming import (
+    build_chat_payload,
+    cached_prompt_tokens,
+    close_stream,
+    parse_stream_chunk,
+)
+from app.domains.ai.providers.openai.wire import normalize_stop_reason, parse_tool_calls
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
     ChatCompletionProvider,
@@ -28,7 +35,13 @@ from app.domains.chat.services.query_retrieval_service import QueryRetrievalServ
 ClientGetter = Callable[[], Any | None]
 
 
-def _create_kwargs(request: ChatCompletionRequest) -> dict[str, Any]:
+def _create_kwargs(request: ChatCompletionRequest, *, streaming: bool = False) -> dict[str, Any]:
+    if request.uses_extended_fields:
+        # R11-04 fields go through the OpenAI adapter's mapping; the legacy single system
+        # message below stays byte-identical for the recorded chat fixtures.
+        return build_chat_payload(
+            request, model=request.model, json_mode=request.json_mode, streaming=streaming
+        )
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": f"{request.system_message}\n\n{request.prompt}"},
     ]
@@ -61,6 +74,9 @@ def _response_from_completion(
         completion_tokens=completion_tokens,
         total_tokens=total_tokens,
         latency_ms=latency_ms,
+        cached_prompt_tokens=cached_prompt_tokens(usage),
+        tool_calls=parse_tool_calls(message),
+        stop_reason=normalize_stop_reason(getattr(choice, "finish_reason", None)),
     )
 
 
@@ -84,6 +100,16 @@ def _factory_chat_provider() -> ChatCompletionProvider:
 class _ChatCompletionProviderProxy:
     def __init__(self, client_getter: ClientGetter) -> None:
         self._client_getter = client_getter
+
+    async def prepare_call(self, request: ChatCompletionRequest) -> PreparedCall:
+        """R11-07: without an injected client, let the factory's routed provider resolve the
+        organization's key, so ``LLMService``'s breaker is the organization's own."""
+        if self._client_getter() is None:
+            prepare = getattr(_factory_chat_provider(), "prepare_call", None)
+            if callable(prepare):
+                prepared: PreparedCall = await prepare(request)
+                return prepared
+        return PreparedCall(target=self, request=request)
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         client = self._client_getter()
@@ -111,7 +137,7 @@ class _ChatCompletionProviderProxy:
             yield _single_chunk(await provider.complete(request))
             return
 
-        create_kwargs = _create_kwargs(request)
+        create_kwargs = _create_kwargs(request, streaming=True)
         create_kwargs["stream"] = True
         create_kwargs["stream_options"] = {"include_usage": True}
         started = perf_counter()

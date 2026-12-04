@@ -61,6 +61,9 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: 0.3,
       estimated: true,
       run_count: 5,
+      cached_tokens: 640,
+      cache_write_tokens: 320,
+      call_count: 9,
     },
     {
       stage: "verifier",
@@ -69,6 +72,9 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: 0.1,
       estimated: false,
       run_count: 2,
+      cached_tokens: 0,
+      cache_write_tokens: 0,
+      call_count: 1,
     },
     {
       stage: "retrieve",
@@ -77,6 +83,9 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: null,
       estimated: false,
       run_count: 5,
+      cached_tokens: 0,
+      cache_write_tokens: 0,
+      call_count: 1,
     },
     {
       stage: "mystery",
@@ -85,6 +94,9 @@ const RESPONSE: UsageStageCostsResponse = {
       cost_usd: null,
       estimated: false,
       run_count: 1,
+      cached_tokens: 0,
+      cache_write_tokens: 0,
+      call_count: 1,
     },
   ],
   plans: [
@@ -131,13 +143,26 @@ describe("StageCostSection", () => {
       from: "2026-11-01",
       to: "2026-11-28",
     });
-    expect(screen.getByTestId("stage-chart")).toHaveTextContent(
-      "Answer generation:0.3",
-    );
-    // Stages without a cost are not charted.
-    expect(screen.getByTestId("stage-chart")).not.toHaveTextContent(
-      "Query embeddings",
-    );
+    const [costChart, tokenChart] = screen.getAllByTestId("stage-chart");
+    expect(costChart).toHaveTextContent("Answer generation:0.3");
+    // Stages without a cost are not in the cost chart.
+    expect(costChart).not.toHaveTextContent("Query embeddings");
+    // R12-01: the token chart covers every stage with tokens.
+    expect(screen.getByText("Tokens per stage")).toBeInTheDocument();
+    expect(tokenChart).toHaveTextContent("Answer generation:1500");
+    expect(tokenChart).toHaveTextContent("Query embeddings:35");
+    expect(
+      screen.getByRole("columnheader", { name: "Cached tokens" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("640")).toBeInTheDocument();
+    // R12-04: cache writes per stage and the cached share of LLM prompt tokens
+    // (640 of 1601: the embedding stage is left out of the denominator).
+    expect(
+      screen.getByRole("columnheader", { name: "Cache writes" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("320")).toBeInTheDocument();
+    expect(screen.getByText("Cached input share")).toBeInTheDocument();
+    expect(screen.getByText(/^40(\.0)?%$/)).toBeInTheDocument();
     expect(screen.getByText("Query embeddings")).toBeInTheDocument();
     expect(screen.getByText("mystery")).toBeInTheDocument();
     expect(screen.getByText("Estimated")).toBeInTheDocument();
@@ -146,6 +171,30 @@ describe("StageCostSection", () => {
     expect(
       screen.getByText(/2 questions were answered before/),
     ).toBeInTheDocument();
+  });
+
+  it("shows no cached share without prompt tokens", async () => {
+    mockApi.getUsageStageCosts.mockResolvedValue({
+      ...RESPONSE,
+      stages: [{ ...RESPONSE.stages[3], prompt_tokens: 0 }],
+    });
+    renderSection();
+    await waitFor(() =>
+      expect(screen.getByText("Cached input share")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("N/A").length).toBeGreaterThan(0);
+  });
+
+  it("shows no cached share when only embedding stages ran", async () => {
+    mockApi.getUsageStageCosts.mockResolvedValue({
+      ...RESPONSE,
+      stages: [RESPONSE.stages[2]],
+    });
+    renderSection();
+    await waitFor(() =>
+      expect(screen.getByText("Cached input share")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("N/A").length).toBeGreaterThan(0);
   });
 
   it("shows the loading state", () => {

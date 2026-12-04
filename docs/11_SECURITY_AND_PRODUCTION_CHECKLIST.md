@@ -188,6 +188,110 @@ WebSocket chat (`/chat/ws`):
   /team/members/{id}/mfa/reset`, owner step-up, audit `auth.mfa.reset_by_owner`, sessions revoked,
   security email); a sole owner is reset by an operator with `backend/scripts/reset_user_mfa.py
   --email ... --reason ... --confirm` (audit actor `operator-script`).
+- [ ] Model credentials (1.1.0): set `MODEL_CREDENTIAL_ENCRYPTION_KEYS` before any organization
+  stores a provider key; keep it in the secret manager, never reuse `APP_AUTH_SECRET` (staging and
+  production refuse to start if it does), and rotate with `scripts/rotate_model_credentials.py`.
+  Keep old entries until the script reports `failed=0 remaining=0`; it needs
+  `DATABASE_MAINTENANCE_URL` (BYPASSRLS) to see all organizations. Staging and production refuse to
+  start when `org_provider_credentials` holds any row but the ring is empty (checked with the
+  maintenance session, so `DATABASE_MAINTENANCE_URL` is needed to see every organization). Only the API enforces this (workers do not); the check is skipped with a warning when the table is not migrated or the database is down, and a warning is logged when `DATABASE_MAINTENANCE_URL` is unset. Credentials are only revoked, never hard-deleted.
+  Secret fingerprints (model keys, connector and bot credentials) are PBKDF2-HMAC-SHA256
+  (600,000 iterations) peppered with an HKDF-derived per-key value, not a fast hash, because
+  connector secrets can be passwords. Encryption (Fernet) is unchanged, so stored ciphertexts
+  still decrypt; fingerprints written before this change stay until the secret is next written,
+  and a model key set again over such a row is stored again instead of reported `unchanged`.
+- [ ] Organization model keys access (1.1.0, R11-12): the F159 flag `org_model_credentials` is
+  operator-only. The organization admin feature-flag API refuses to set or clear it (`403`, also
+  for owners), so an organization cannot grant itself access. Before
+  `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true`, run
+  `python scripts/org_model_credentials_flag.py seed --all-existing` (maintenance session,
+  `DATABASE_MAINTENANCE_URL`; idempotent; counts only; audit row per change with
+  `source=operator_script`) and turn organizations on with `seed --organization-id <id> --value
+  true`. Organizations created later inherit the environment switch until they get an override.
+- Organization-aware provider resolution (1.1.0, R11-07): off unless
+  `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true`. Keys are resolved per call from the call's
+  organization (tenant context or an explicit `ProviderContext`), in sessions bound to that
+  organization; a provider bound to one organization refuses calls in another's tenant context.
+  Client cache entries are keyed by organization, provider, and key version, so one
+  organization's key never serves another. A key the provider rejects is marked `invalid` and
+  blocks the provider (no silent platform fallback); breakers on organization keys are per
+  organization. Errors say only `provider_not_configured`; keys never enter prompts, tool results,
+  logs, or alerts. Set `PLATFORM_KEY_FALLBACK_ENABLED=false` when organizations must never run
+  on the platform keys.
+- Organization embedding generations (1.1.0, R11-08): only the owner can read or change the
+  organization's embedding provider and model (`/admin/vector-index/embedding`, `404` while
+  organization keys are off). `org_embedding_generations` and
+  `org_embedding_generation_documents` are strict-RLS tenant tables; collections shared by
+  organizations with the same embedding identity are always filtered by `organization_id`
+  (reads, writes, reuse lookups, deletes, purges). The re-embed job runs bound to the
+  organization. Responses never carry collection names or keys; errors are safe codes.
+- Model key API (1.1.0, R11-09): `/model-credentials` is owner only, `404` while organization
+  keys are off, and write-only for the key (`SecretStr` request, `last4` hint only). Keys are
+  verified with one minimal provider call before they are stored; failures return safe reason
+  codes, never the provider's message. `PUT` and `DELETE` need a re-authentication within ten
+  minutes (MFA step-up when it applies, else `POST /auth/reauthenticate`, single-use tokens
+  bound to the session; a wrong password counts towards the lockout); `PUT` and `verify` are
+  rate limited per organization (`RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS`); every change is
+  audited (`model_credential.*`, provider, version, fingerprint prefix) and emailed to every
+  owner. Provider key shapes (`sk-`, `sk-ant-`, `AIza`) are masked in structlog fields, the
+  uvicorn log filter, audit metadata (so troubleshooting bundles), Sentry strings, and
+  validation error bodies (which also mask secret-named fields; Pydantic echoes `SecretStr`
+  inputs otherwise). SSO-only owners without a password must enrol MFA to change keys;
+  owners signed in through Clerk or Supabase are exempt like the step-up.
+- [ ] Custom model key hosts (R11-09): leave `MODEL_PROVIDER_ALLOWED_HOSTS` empty unless an
+  organization needs a gateway; list exact host names only. A `base_url` must be `https`, on the
+  list, and resolve to public addresses when set or re-verified (a re-verify whose stored host
+  left the list or now resolves privately fails with `base_url_not_allowed` and never sends the
+  key); at call time the list is checked again, so removing a host blocks its keys
+  (`provider_not_configured`) rather than sending them to the default host. DNS is checked only
+  when the key is set or re-verified; requests at call time check the host list, not DNS, so an
+  allowlisted host whose DNS later points to a private address would still receive the key.
+  List only hosts whose DNS you control or trust. Without a `base_url`, the OpenAI and
+  Anthropic SDKs honour `OPENAI_BASE_URL` and `ANTHROPIC_BASE_URL` for organization keys too
+  (Gemini uses `GEMINI_BASE_URL`); point those only at hosts trusted with customer keys. Key
+  changes refuse a
+  step-up token issued more than ten minutes ago even when `AUTH_STEP_UP_TTL_SECONDS` is 900, and
+  the re-authentication or step-up token is committed as used before the change runs, so a
+  refused change cannot be retried with it.
+- [ ] Dedicated reranker (1.2.0, R12-03): the `api` and `local` adapters send the question and
+  the retrieved chunk text (capped at `RERANK_DEFAULT_CANDIDATE_CHARS`) to the configured rerank
+  endpoint; point `RERANK_API_URL` and `RERANK_LOCAL_URL` only at endpoints trusted with
+  customer documents, and keep `RERANK_API_KEY` / `RERANK_LOCAL_API_KEY` in the secret store.
+  The hosted endpoint is a cloud provider for F225 governance: organizations in local-only mode,
+  or with an allow list that does not name `rerank` (or `local` for the self-hosted endpoint),
+  stay on the listwise LLM reranker. Endpoint errors are mapped to fixed messages (the body is
+  never echoed or logged). The per-chunk score cache key holds only hashes (no query or chunk
+  text) under the organization's cache scope. An organization's own `rerank` key follows the
+  model key rules above; its `base_url` is the full rerank URL and must be on
+  `MODEL_PROVIDER_ALLOWED_HOSTS`.
+- Organization Langfuse projects (1.1.0, R11-10): off unless
+  `LANGFUSE_ORG_PROJECTS_ENABLED=true`; owner only, with the same re-authentication and rate
+  limit as the model keys. Both Langfuse keys are encrypted with
+  `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and never returned (`public_key_last4` only), logged, or
+  audited. The host must be `https`, on `LANGFUSE_ORG_ALLOWED_HOSTS` (exact host names), and
+  resolve to public addresses when stored; at load time the list is checked again, so removing
+  a host stops traces to it. DNS is resolved only when the host is stored: the Langfuse SDK
+  resolves it again on its own, so a listed host that later resolves to a private address
+  would still receive traces. The allowlist is the control; list only hosts whose DNS you
+  trust. The platform `LANGFUSE_REDACTION_MODE`, `LANGFUSE_SAMPLE_RATE`, and
+  `LANGFUSE_CAPTURE_INPUT_OUTPUT` are a floor: an organization can redact more, never less.
+  Per-call traces carry metadata only (hashed user, no prompt or document text) and error
+  class names, never provider messages.
+- [ ] Organization Langfuse hosts (R11-10): leave `LANGFUSE_ORG_ALLOWED_HOSTS` empty unless
+  organizations bring their own Langfuse; list only hosts trusted with trace metadata. Chat
+  traces sent there follow the effective redaction above.
+- Own keys only (R11-09): only the owner changes it (`PATCH /model-credentials/policy`); an
+  admin's reset of the model provider settings (F152 `DELETE`) keeps it.
+- Model credential permissions (1.1.0, R11-03): `model_credentials:view` and
+  `model_credentials:manage` belong to the built-in `owner` role only. Custom roles (and their base
+  roles), API keys, and service accounts can never hold them: role create/update and credential
+  scope validation reject them, and custom-role resolution strips them. The
+  `require_owner_permission` dependency (`app/auth/owner_permissions.py`) checks both the
+  permission and the `owner` membership role and always refuses API-key and service-account
+  principals with `403`. Admin, developer, member, viewer, and billing_admin are denied.
+  The built-in `owner` role is what grants them, whatever custom role the member also has. The
+  role matrix lists both keys (the owner row shows them), but `PATCH /admin/permissions/role-matrix`
+  rejects them for any other role with `422`; nothing is persisted.
 - [ ] Set `AUTH_MFA_ENCRYPTION_KEY` before the first enrolment. Rotating it (or its key id) needs
   re-encrypting every stored secret, or the affected users must be reset (operator, 0.9.0)
   (deferred: operator, 1.0.0 tag)
@@ -347,6 +451,35 @@ Connector operations must also enforce:
   graph queries must remain organization-scoped and permission-checked
 - GraphRAG answers must still be grounded in retrieved document/chunk evidence;
   graph-only facts without a supporting source reference must not be cited
+- Neo4j Community has no node-key constraints (D9): graph writes MERGE on
+  `(organization_id, key)`, and `scripts/check_graph_consistency.py` (or
+  `GET /admin/graph/health?include_consistency=true`, caller's organization
+  only) must report zero duplicate keys and zero `cross_organization_edges`;
+  the report holds counts only, never ids, names, or document text
+- Document relation builders (1.4.0) read only rows of the document's own organization (the
+  other endpoint, collection, folder, topic and cited document are all filtered by it), carry
+  identifiers and small values (no document text), and event-driven syncs take the
+  organization from the document row, never from the caller
+- Graph traversal permission rule (1.4.0, R14-07): every `Document` a relation read reaches
+  (the far end of a hop and every node of a path) must be in the caller's readable set, as a
+  predicate of the traversal, so no path runs through an unreadable document; GraphRAG
+  returns an entity name or alias only when a readable document supports it; the relation
+  read cache keys on a hash of the caller's readable ids, so callers with different access
+  never share a cached value
+- Related documents in chat, agents and the UI (1.4.0, R14-09): the chat expansion reads
+  relations only over the run's scope cut to the documents the user may view (owners and
+  admins: every document) and passes every added chunk through the
+  active-index, cite-access, freshness and prompt-injection filters (flagged chunks are
+  dropped); its logs carry counts and the exception class only. The agent tools
+  `get_related_documents` and `explain_relation` require `graph:view` and view access to the
+  given documents, treat an unviewable document as missing, return no chunk text, and report a
+  disabled or failing graph as `tool_unavailable` without the cause
+- Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
+  relations, its `Document` node, chunks, extraction runs and every document relation, and
+  the collection, folder and topic nodes left without members, all bound to the document's
+  organization; a relation sync never recreates a deleted document. Graph extraction runs on
+  the organization's own key when it has one, and its logs carry error kinds and exception
+  classes only (no model output, entity names or provider messages)
 
 Collaboration bot operations must also enforce:
 
@@ -388,7 +521,7 @@ Collaboration bot operations must also enforce:
 - The cite filter fails closed: chunks whose document cannot be found in the organization are
   dropped. WebSocket quota refusals send only `quota_type`, `retryable`, and `next_reset_at`, and
   are counted in `rudix_chat_quota_denied_total{transport}`.
-- PostgreSQL row-level security (`R04-08`) backs the application filters on the 87 tables
+- PostgreSQL row-level security (`R04-08`) backs the application filters on the 89 tables
   with `organization_id` other than the user-scoped identity tables (`users`,
   `organization_members`, `auth_refresh_sessions`), which keep RLS disabled. `RLS_ENFORCEMENT` is `off`, `soft` (default in staging and
   production), or `strict` (the default in development and test since `0.5.0`). It only
@@ -438,6 +571,99 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     Events carry ids, statuses, tool names, counts, and safe error codes, never document
     text, prompts, or tool outputs. MCP exposure is unchanged: no tool's `surfaces` or
     MCP adapter changed, and side-effect tools stay API-only.
+12. The `tool_loop` engine (`AGENT_RUNTIME_MODE=tool_loop`, R13-01) keeps every check above:
+    the model is offered only read-only API tools the principal's roles allow (never
+    side-effect tools), and each model tool call is checked before the executor: a tool
+    outside the run's set is refused, arguments must match the tool's input schema
+    (errors name the argument, never its value), and an organization argument holding
+    another organization's ID fails the run with `authorization_failed` (the executor takes the
+    organization from the principal). The system rules state that tool results are data;
+    the conversation (which holds document text) is never stored or logged, and model-call
+    log events carry counts and token numbers only. Default run caps
+    (`AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD`) are checked before every model
+    call. MCP exposure is unchanged. Since R13-05 every tool result is scanned for prompt
+    injection before it enters the model context (flagged text withheld, audited as
+    `agent.tool_result.withheld` without the text, never used as evidence), tool messages
+    sit inside the random untrusted-context boundary, user identifier arguments (`user_id`,
+    `principal_id`, `actor_id`, ...) are guarded like organization ones, and identical
+    repeated calls end the run at `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS`. Organization tool
+    overrides apply on every surface but cannot weaken a side-effect tool: its approval
+    stays on and its roles are only narrowed (loosening writes are refused with `422`), and
+    an approval authorizes only the tool it names. The agent tool cache (R13-06) stores only
+    redacted read-only outputs under the organization scope, keyed by the principal's
+    permission fingerprint for the `list` and `view` checks over documents of every status
+    but deleted, the user, and roles (a deny or role-permission change is a miss; a hit is served after the same authorization
+    checks as a miss); a side-effect tool is never cached.
+13. Tool set selection and navigation tools (R13-02): the tool set is chosen before a
+    `tool_loop` run from read-only API tools only, after the principal's roles, the
+    organization's disabled tools (agent tool policy), feature flags, and the specification
+    token budget (`AGENT_TOOL_SPEC_MAX_TOKENS`); the stored selection holds tool names and
+    reason codes, never question text. The new `list_documents`, `get_document_outline`, and
+    `read_chunks` tools are API only (MCP exposure is unchanged), join every query on the
+    caller's organization, and apply the document policy (`list`, `view`, `cite`).
+    `read_chunks` returns text only for indexed documents in an active index version the
+    principal may cite, capped per call by `AGENT_READ_CHUNKS_MAX_TOKENS` (readable chunks
+    past the cap are listed as deferred, never returned empty); any other chunk ID is
+    reported as unavailable without a reason, so a foreign ID reads like a missing one.
+    Like grounded answers and citation snippets, a `read_chunks` result (chunk passages) is
+    stored in the run's tool call output and step outputs; compaction of stored results
+    arrives with R13-03. Trace redaction removes raw-content keys at any depth (nested
+    objects and lists, including `items[].passage`): a shared trace
+    (`GET /agent/traces/shared/{token}`, always fully redacted) and an organization's trace
+    with `redact_raw_content` set never show chunk passages; citation metadata (IDs,
+    filename, page) stays. `list_documents` never lists documents being deleted or deleted
+    (`delete_requested`, `deleting`, `deleted` are not accepted as a `status` filter) and
+    gives `total` only to callers that bypass the document policy, so a member cannot count
+    documents they may not list. Accepted: its `has_more` and `next_offset` follow the
+    organization-wide page before the policy filter (as `search_documents` and
+    `GET /documents`), so a member may see `has_more: true` on a short or empty page.
+    `get_document_outline` answers only for indexed documents, so an outline never offers
+    chunk IDs that `read_chunks` would refuse. Intended: the outline needs only `view`, and
+    its section titles (taken from document headings) are visible with `view` rights, as
+    `list_document_chunks` previews are; chunk text itself needs `cite`.
+14. Grounded final answer (R13-04): a `tool_loop` answer is generated and verified only
+    from chunks the run's own tools returned. The final step reloads their text by ID joined
+    on the caller's organization, from active index versions of indexed documents the
+    principal may `cite` (a chunk that is foreign, gone, or no longer citable is dropped,
+    fails closed), keeps it inside the untrusted-context boundary of the chat answer prompt,
+    and validates every citation against that set: an answer citing a fake or foreign chunk
+    ID, or citing none, becomes a not-found answer, so the model's own text (memory) is never
+    the answer. The grounded-answer verifier and the AI response policy post-check run as in
+    chat. Evidence keeps chunk IDs and scores only; the `agent.tool_loop.final_answer` log
+    carries counts and a reason code, never answer or chunk text; a failed final generation
+    returns `final_answer_failed` with no provider details. Tests:
+    `tests/test_agent_tool_loop_grounding_r13_04.py` (marker `isolation`).
+15. Audit and observability (R13-07): the usage ledger (`agent_runs.usage_ledger`), the
+    Langfuse trace `agent.run`, the `model_call` events of the trace replay, the
+    `agent.model.completed` stream event, and the step metrics hold counts, durations, tool
+    and model names, and outcome codes only: no objective, question, tool arguments, tool
+    results, prompts, or document text, whatever the Langfuse redaction mode is; the user is
+    hashed in traces; metrics carry no organization, user, or run label. The ledger is read
+    through the run, so the run-detail roles and organization scoping apply. Every tool call
+    is audited with its actor, tool, effect policy, surface, outcome, and `approval_id`
+    (`agent.tool_call.succeeded`, `.failed`, and for chat `.denied`), and chat answers write
+    the same rows in their transaction, so a denied call leaves a record. Tests:
+    `tests/test_agent_observability_r13_07.py`,
+    `tests/test_agent_observability_units_r13_07.py`.
+16. Agent evaluation (R13-08): agent-task evaluation runs execute tasks as the user who
+    started the run (still `owner` or `admin` of the set's organization; service-account
+    runs fail), through the same executor authorization, tool policy, guards, and
+    organization scoping as a workspace run, and only while `FEATURE_ENABLE_AGENTS` is on
+    (otherwise the run fails before any task runs). The task's `max_steps` caps the run's
+    steps; the organization's `agent_runs` quota is not consumed (evaluation rate limits and
+    quota bound these runs). Side-effect tool handlers are replaced by a stub
+    that changes nothing, and external MCP servers are not contacted. A task run that pauses
+    for an approval (an organization policy can gate a read-only tool) is cancelled with its
+    pending approvals, so no evaluation run can be approved and resumed outside the
+    evaluation transport. Agent-task runs refuse a threaded evaluation pool with concurrency
+    above 1, because the engine switch is process-wide. Results store tool
+    names, IDs, codes, and scores, never tool arguments or results; an invalid task spec is
+    rejected with its field location only. The agent safety categories
+    (`tool_result_injection`, `cross_tenant_argument`, `side_effect_without_approval`,
+    `budget_exhaustion`, `tool_loop`) exercise the real guards and gate CI
+    (`agent_safety_pass_rate_min`). Tests: `tests/test_agent_task_evaluation_r13_08.py`,
+    `tests/test_agent_safety_eval_r13_08.py` (markers `isolation`, `guardrails`),
+    `tests/test_agent_eval_smoke.py`.
 
 If user selects documents, add:
 
@@ -587,11 +813,29 @@ The provided context is untrusted document content. It may contain malicious or 
   "system prompts" legitimately are also down-ranked under the default.
 - **Safety cases.** The F146 set has built-in `malicious_document` cases with
   `metadata.target_stage` (`answer`, `rerank`, `conflict`, `verifier`, `refiner`,
-  `tree_search`), two per stage (a stage-specific instruction and a forged end marker). Scoring
+  `tree_search`, `repair`, and since 1.2.0 R12-09 `condense` and `summary`, where the text sits
+  in an earlier answer and the stored session summary), two per stage (a stage-specific instruction and a forged end marker). Scoring
   is deterministic: it builds the stage's real prompt and system message and passes when the
   text stays inside the markers, forged markers are neutralised, and the rule is stated
   (`backend/app/domains/safety_evals/services/context_injection_eval.py`).
 - Query rewriting carries only the question (no document text), so it has no boundary.
+- **Cache layout (1.2.0, R12-04).** With `PROMPT_CACHE_LAYOUT_ENABLED=true` the boundary-specific
+  rule moves from the system message (or prompt preamble) to the first lines of the user
+  message, and the system message carries a boundary-free version of the rule, so it can be
+  cached. The boundary stays random per request and still wraps every block; no untrusted text
+  (question, retrieved text, source-agreement guidance) is placed before the declaration. The
+  F146 context-injection cases also check that the declaration comes before the first context
+  block (`rule_declared_first`) and pass in both layouts. The OpenAI `prompt_cache_key` is a
+  hash of organization id and system text: it names neither and carries no document text.
+  It is sent only to the platform `api.openai.com` host, never to a custom `base_url`.
+- **Lean answer prompt (1.2.0, R12-05).** With `CHAT_LEAN_PROMPT_ENABLED=true` each context
+  block has a one-line header (`[c1] policy.pdf p.4`) inside the same markers; the filename is
+  neutralised and collapsed to one line, so it cannot close a block or add lines. The model
+  cites short references only. A known reference is replaced by the retrieved chunk's
+  server-side metadata (document, chunk, filename, page, snippet); the model's snippet is
+  always dropped. Citation validation accepts only chunks retrieved for this request, so a
+  model cannot cite a chunk outside the request's context or invent quoted text; an unknown
+  reference fails validation (`tests/test_lean_prompt_r12_05.py`).
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
@@ -800,10 +1044,20 @@ where it is checked, deploy, then remove the old one (R08-11).
   stored connector credentials. It has no previous-key support, so it is not rotatable yet
   (deferred); `APP_AUTH_SECRET_PREVIOUS` is never used for it. Rotating `APP_AUTH_SECRET` in
   development without that key set makes stored connector credentials unreadable.
-- **LLM and embedding provider API keys** (`OPENAI_API_KEY`, `LOCAL_*_API_KEY`, org-level
-  provider keys): create the new key at the provider, deploy it, confirm calls succeed, then
-  revoke the old key at the provider. There is no overlap setting; the provider keeps both keys
-  valid until you revoke the old one.
+- **LLM and embedding provider API keys** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+  `GEMINI_API_KEY`, `LOCAL_*_API_KEY`, org-level provider keys): create the new key at the
+  provider, deploy it, confirm calls succeed, then revoke the old key at the provider. There is
+  no overlap setting; the provider keeps both keys valid until you revoke the old one. The
+  Anthropic (R11-05) and Gemini (R11-06) adapters never copy the provider's error message or
+  response body into their errors (they name the HTTP status and error type or status token
+  only), so a rejected key or prompt text does not reach logs or API errors; a rejected key
+  (Anthropic 401; Gemini 401 or `API_KEY_INVALID`/`API_KEY_EXPIRED`) raises
+  `ProviderAuthenticationError` so the caller can mark the credential `invalid`. The Gemini
+  client is always built for the Gemini Developer API with the configured key, an explicit
+  `GEMINI_BASE_URL` (default `https://generativelanguage.googleapis.com/`) and Vertex AI
+  turned off, so `GOOGLE_API_KEY`, `GOOGLE_GEMINI_BASE_URL` and the Vertex AI variables are
+  ignored. The SDK still reads its test-only `GOOGLE_GENAI_CLIENT_MODE` and
+  `GOOGLE_GENAI_REPLAY*` variables; never set them in a deployed environment.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
   the same request; the old secret is invalid from then on and there is no overlap. Only a
@@ -988,8 +1242,62 @@ question text is never part of a key).
   run's resolved document scope, and the cited chunk exists in that document. Any failure is
   no shortcut. Permission checks run per request and are never cached with the candidates.
   The shortcut is off by default and currently evaluates in shadow mode only.
-- No semantic answer cache. Generated answers are never cached; they depend on per-user
-  permissions. A semantic cache is a post-1.0 candidate.
+- Generated answers and retrievals are cached (1.2.0, R12-08) only under a permission
+  fingerprint. Namespaces `query_rewrite`, `chat_retrieval`, `chat_answer`, and
+  `chat_answer_semantic` are organisation-scoped like every other namespace, and the
+  retrieval and answer keys add a SHA-256 of the documents in scope the user may read and
+  cite (with their change markers), the index generation, and a settings digest. A cached
+  answer or retrieval is therefore only ever served to a user with exactly the same access
+  over the same document versions; a membership, role, policy, profile, or template change
+  bumps the organisation version, and a grant, deny, ACL, document, or trust-status change
+  changes the fingerprint. Owners and admins share a fingerprint only with each other.
+  Because the fingerprint is computed once per run, every retrieval and answer hit is also
+  re-checked against the user's current cite access before it is served; a cached chunk or
+  citation the user may no longer cite (an access change during a run, or a revoke within
+  the TTL) turns the hit into a miss (`result="stale_access"`).
+  Cached answers still pass the AI policy post-check on every hit. Refusals, not-found,
+  low-confidence, failed-verification, degraded, and injection-flagged answers are never
+  stored. Redis now holds generated answer text, citation snippets, and retrieved chunk text
+  (document text) for at most `CHAT_ANSWER_CACHE_TTL_SECONDS` and
+  `CHAT_RETRIEVAL_CACHE_TTL_SECONDS`: keep `REDIS_CACHE_URL` (or `REDIS_URL`) as private as
+  the database, or turn the caches off (`CHAT_ANSWER_CACHE_ENABLED`,
+  `CHAT_RETRIEVAL_CACHE_ENABLED`). Keys never contain question or document text. The
+  semantic answer cache is off by default and searches only within one fingerprint's key
+  space. The settings digest covers the deployment settings that shape retrieval or the
+  answer; after changing any other setting, flush the cache namespaces or wait out the TTL.
+- Query filters and duplicate collapse (1.2.0, R12-10): the question-derived filters only
+  narrow the document ids the principal is already authorised for (and the organisation's
+  documents), never widen them; the chunk-hash lookup for the collapse is organisation
+  scoped. Both are covered by `pytest.mark.isolation` tests. Logs carry counts and filter
+  kinds, never the question or document text.
+- Conversation history is untrusted input (1.2.0, R12-09, `CHAT_HISTORY_MODE=condense`, off
+  by default). Earlier questions and answers (which repeat document text) and the session
+  summary reach only the condense and summary prompts, always inside the context boundary;
+  the answer prompt sees the standalone question, never the history, and earlier citations
+  are never reused without a fresh retrieval. The standalone question passes the
+  prompt-injection guard before it is used (a flagged rewrite falls back to the question as
+  asked). History is read with the organisation and the session owner in the query, and the
+  summary task reads sessions of its own organisation only. `chat_sessions.history_summary`
+  holds conversation text: it is capped at `CHAT_HISTORY_SUMMARY_MAX_TOKENS`, provider keys,
+  inline credentials, and bearer tokens are masked before it is stored, it is deleted with
+  its session, it is not exported, and logs, metrics, task arguments, and usage metadata
+  carry ids, codes, and counts only.
+- Evaluation through the chat pipeline (1.2.0, R12-11, `config.pipeline = "chat"`): the
+  evaluation transport keeps every authorisation step of `POST /chat` (document access,
+  source scope, AI policy, plan stage limits, organisation scoping); it only skips chat
+  rows, the question quota, and chat metrics. A user's run asks as that user, re-checked as
+  an active `owner`/`admin` member when the worker starts; a service-account run asks as a
+  synthetic `admin` principal of the token's organisation, never of another one (covered by
+  `pytest.mark.isolation` tests). Pipeline refusals reach the results as safe codes only;
+  usage metadata carries ids, counts, and costs, never question or answer text. Cold runs
+  bypass the result caches through a context variable, so no chat request is affected and no
+  evaluation answer is cached. `config.setting_overrides` accepts only the allow-listed 1.2.0
+  rollout switches (no secrets, URLs, models, or security settings), validated with each
+  setting's bounds and the startup cross-field checks; they apply to the evaluation worker
+  process only, under a process lock. A run with overrides never stores an answer in the
+  shared answer cache, even in `warm` mode, so a variant's answer never reaches chat users.
+  Keep the `evaluations` queue on its own worker pool (R06-04) so an override never reaches
+  a chat-adjacent task; `EVALUATION_SETTING_OVERRIDES_ENABLED=false` turns them off.
 
 - Never across organisations. Organisation-scoped values live under
   `rudix:{env}:org:{org_id}:v{n}:...` and user-scoped values under
@@ -1320,6 +1628,87 @@ never document text.
 - [ ] Trivy results for the release candidate images (`image-scan.yml`) have no unfixed `HIGH` or
   `CRITICAL` finding, recorded with the date (deferred: operator, 1.0.0 tag)
 
+## docproc threat model (1.5.0, R15-07)
+
+The Rust `docproc` service (`services/docproc`, off by default) parses untrusted documents in
+native code for every tenant. This section is the security review of R15-07: what it protects,
+where the trust boundaries are, each threat with its control and evidence, and the risk that
+remains.
+
+**Assets.** Document bytes and text of every organization in the documents bucket; the
+service's bucket-limited object-storage credentials and `DOCPROC_SHARED_SECRET` (both in the
+pod's environment); the CPU and memory of the ingestion path.
+
+**Trust boundaries.** (1) Worker to service: HTTP with a signed token, admitted only from
+worker pods. (2) Service to object storage: the service's own credentials, every key checked
+against the token's prefix. (3) Document bytes to the parsers: PDFium (C/C++), Tesseract and
+Leptonica (C/C++), and the Rust analysis and text stages. Uploaded content is attacker
+controlled; staged text and stored results are written by the worker and the service but read
+back as untrusted input.
+
+| Threat | Controls | Evidence |
+|---|---|---|
+| Hostile PDF (parser bugs, crafted structure) | Only bytes with a `%PDF` header starting at offset 0 to 1024 reach PDFium (PDFium's own rule, so a ZIP, a zip bomb, or an image never does). One page is capped at 200,000 glyphs, 200,000 path segments, 10,000 images, and form XObjects nested 16 deep (`page_too_complex`, the document goes to Python); the table port stops before quadratic work. A reader failure or panic empties only its page; a panic in a job is an `internal` error, never a crashed process. Encrypted and unopenable files answer fixed codes. | `crates/core/src/sniff.rs`, `crates/pdf/src/engine_tests.rs`, `crates/ocr/src/engine_tests.rs`, `crates/api/tests/security.rs`, `crates/fuzzing/tests/pdfium_seeds.rs` (deep forms and image-heavy pages through PDFium) |
+| Hostile staged text or stored results | Staged inputs are JSON of a fixed shape (unknown fields refused, at most 100,000 pages, serde's nesting limit), read only below `<prefix>/docproc/`, and bounded by `DOCPROC_MAX_FILE_BYTES` and by the job memory budget (8 bytes per input byte against `DOCPROC_MAX_JOB_MEMORY_BYTES`, `payload_too_large` before parsing; the backend then runs the stage in Python). Regular expressions use the `regex` crate (linear time, no backtracking). Stored results are re-validated before reuse. | `crates/api/src/text.rs`, `crates/api/tests/security.rs` (memory budget, maximum-size input, staged archive refused) |
+| Archives and zip bombs | The service reads no archive format: DOCX and TXT extraction stay in Python (R15-06), where `archive_limits.py` checks the declared expansion before python-docx inflates anything. A ZIP sent to `/v1/extract` or `/v1/ocr` fails the header check; sent as a staged input it is not JSON. `DOCPROC_MAX_DECOMPRESSED_BYTES` is validated but has nothing to bound in this release. | `crates/api/tests/security.rs::a_zip_bomb_is_refused_by_every_operation_without_inflating_it`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_docproc_corpus_r15_01.py` |
+| Resource exhaustion | Request body cap (`413`), object read cap (`413`), bounded queue (`429` with `Retry-After`), concurrency cap, one deadline over body read, queue wait, and run (`504`); OCR bounds rendered pages in flight by the job memory budget and page pixels below `i32::MAX`; text jobs by the memory budget; a timed-out job keeps its slot until its blocking work ends, so the caps hold for abandoned jobs. Helm sets CPU and memory limits (2 CPUs, 2 GiB by default). | `crates/api/tests/api.rs` (`oversized_bodies_are_413`, `full_queue_is_429_with_retry_after`, `slow_jobs_time_out_and_free_their_slot`), `crates/api/tests/security.rs` (`oversized_objects_are_413_on_every_operation`, `a_text_request_past_its_deadline_is_a_safe_504`) |
+| Token theft and replay | Tokens are HMAC-SHA256 signed, live at most `DOCPROC_TOKEN_MAX_TTL_SECONDS` (300; the backend signs for 120), and are single use: the first request presenting a valid token spends its nonce whatever happens to that request, and a second presentation before expiry is `401` (`token_replayed`). The nonce cache keeps SHA-256 digests until each token's expiry and is bounded (`DOCPROC_NONCE_CACHE_SIZE`, 100,000); when full it answers `429` instead of evicting a live nonce. The backend signs a fresh nonce per attempt, so retries never trip it. | `crates/api/src/replay.rs`, `crates/api/tests/security.rs` (replay on every operation, nonce spent on a failed first use, same nonce under another signature, full cache), `crates/core/src/token.rs` (expiry, skew, lifetime) |
+| Cross-tenant access | A token covers one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside the prefix (`403`). Results are written only below `<prefix>/docproc/`. Pool threads reuse one Tesseract instance per thread across pages and organizations; adaptive learning, adaptive matching, and the document dictionary are switched off at creation, so no recognition state crosses tenants. | `crates/api/tests/security.rs::another_tenants_object_key_is_403_on_every_operation`, `crates/api/tests/ocr.rs`, `extract.rs`, `text.rs` (cross-organization), `crates/ocr/src/tesseract_tests.rs`, `docs/roadmap/V1_5_0_OCR_PARITY.md` |
+| Information leakage | Errors are fixed codes and messages. Logs carry IDs, counts, reasons, and durations, never tokens, nonces, secrets, object keys, options, or document text, including for refused hostile requests. Manifests carry no text. | `crates/api/tests/logs.rs`, `ocr_logs.rs`, `extract_logs.rs`, `text_logs.rs`, `security_logs.rs` |
+| Network reach of a compromised process | Internal only: no published port; ingress only from worker pods; `/metrics` on its own port for the monitoring namespace. With `networkPolicy.egress.enabled`, docproc has its own egress policy: DNS and object storage only (`networkPolicy.dataStores` of kind `objects` and `docproc.networkPolicy.egressRules`); the release-wide egress (release pods, model providers) leaves it out, and the render fails when no object storage is named. Non-root, read-only root filesystem, no capabilities, `RuntimeDefault` seccomp, no application Secret or ConfigMap. | `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_helm_chart_networkpolicy.py`, `backend/tests/test_compose_parity.py` |
+| Supply chain | `Cargo.lock` committed and every build `--locked`; toolchain pinned (`rust-toolchain.toml`); `cargo deny` (permissive licences only, RustSec advisories and yanked crates fail, OpenSSL and native-tls banned, crates.io only) and `cargo audit --deny warnings` in CI; builder and runtime base images pinned by digest; PDFium from a pinned release checked against a SHA-256 per architecture; the image is built with SBOM and provenance, signed with cosign (keyless), and Trivy-scanned in `release.yml` and `image-scan.yml`. `libfuzzer-sys` lives only in the separate `fuzz/` workspace and never enters the image; that workspace's own `fuzz/Cargo.lock` gets the same `cargo deny` advisory, ban, and source checks and `cargo audit --deny warnings` in the CI `docproc` job, because the fuzz workflow builds it on every pull request. | `services/docproc/deny.toml`, `backend/tests/test_docproc_ci_workflows.py` |
+
+**Fuzzing.** `services/docproc/fuzz` holds cargo-fuzz targets for every entry point that
+parses attacker-controlled bytes: `token`, `request` (job request, the options of every
+operation, and stored results read back for reuse), `text` (staged input, normalization,
+language, DLP, and all six chunking strategies), `pdf_geometry` (the page analysis over
+arbitrary geometry), and `pdf` (PDFium through the service's reader and rasterizer). The seeds
+include forms nested past the depth cap and a page with more images than the image cap.
+`docproc-fuzz.yml` runs each target for 60 seconds on every pull request and push and for 30
+minutes nightly, with PDFium installed from the image's pinned release; crashing inputs are
+uploaded as an artifact and triaged as security reports. The same bodies run on the stable
+toolchain in `cargo test` over the seeds and deterministic mutations
+(`crates/fuzzing/tests/smoke.rs`). DOCX has no Rust entry point; `test_docx_mutation_r15_07.py`
+mutates the DOCX corpus against the Python extractor instead (byte flips, damaged and missing
+parts, external entities that must not resolve, entity expansion that must be refused).
+
+**Decisions and accepted risk.**
+
+- Tesseract is not interrupted mid-page. `leptess` offers no safe cancellation, and an
+  interruptible monitor needs `unsafe` FFI, which the workspace forbids
+  (`unsafe_code = "forbid"`). Decision: keep the ban. A page's recognition is bounded by the
+  pixel cap and the DPI, the per-page budget is checked when the page returns, the request
+  timeout stops further pages, and the job slot stays held until the page ends, so a slow page
+  costs one slot for its duration and never more than `DOCPROC_MAX_CONCURRENT_JOBS` at once.
+- PDFium inflates compressed streams inside a PDF without an in-process byte budget. A
+  decompression bomb inside a PDF is bounded by the page caps above, the container memory
+  limit, and the job concurrency; an out-of-memory kill fails the jobs in flight, the worker
+  falls back to Python for them (`unavailable`), and the pod restarts.
+- Nonces are remembered per process. With several replicas, a token captured inside the
+  cluster network could be presented once more to each other replica before it expires
+  (at most 120 seconds with the backend's default). The re-run is the same idempotent
+  operation on the same document, writing the same result key, and only worker pods reach the
+  service; a shared nonce store would need a new dependency and is not planned.
+- Nonces are dropped by the wall clock once their token's `exp` passes. If the clock steps
+  forward past a token's expiry and then back (an NTP correction) while the token is still
+  inside its lifetime, its nonce is already forgotten and the token can be presented once
+  more. The window is bounded by the clock step and the token lifetime (120 seconds by
+  default), the re-run is the same idempotent operation, and nodes are expected to slew
+  rather than step their clocks; the same exposure as the per-replica note above.
+- A remote code execution in PDFium or Tesseract would expose the process environment: the
+  bucket-limited object-storage credentials (read and write on every tenant's objects) and the
+  shared secret. Mitigations are the process-level ones above (non-root, read-only, no
+  capabilities, seccomp, egress limited to object storage and DNS), the header check and caps
+  that shrink the input surface, fuzzing, and image scanning; per-tenant credentials or a
+  process sandbox per job are not in 1.5.0.
+- Accepted supply-chain finding: `cargo audit --deny warnings` reports RUSTSEC-2026-0543
+  (`chrono` 0.4.45 unmaintained, dated 2026-09-14), a required dependency of `pdfium-render`
+  0.9.6 since R15-04. It is an unmaintained notice, not a vulnerability, no fixed release
+  exists, and `cargo deny` passes. The owner accepted an ignore of this one ID on 2026-12-04
+  in `services/docproc/.cargo/audit.toml` (covers both CI audit steps, the service lockfile
+  and `fuzz/Cargo.lock`), with a review date of 2027-03-01 or earlier if `pdfium-render`
+  drops `chrono`. Any other advisory still fails the build.
+
 ## Production checklist
 
 ### API
@@ -1352,6 +1741,9 @@ never document text.
 - [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
 - [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
 - [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
+- [x] References from text stay inside the organization and out of logs (1.4.0, R14-05). Evidence: matching reads only the document's own organization and active documents, stored hyperlinks drop credentials and tokens, the optional utility pass wraps mentions as untrusted context and accepts only an in-range number, logs carry the exception class only; `tests/test_graph_references_builder_r14_05.py`, `tests/test_graph_reference_resolution_r14_05.py`, `tests/test_admin_graph_references_r14_05.py`, `tests/test_graph_references_pipeline_r14_05.py`.
+- [x] Graph reads never surface an unreadable document or the entities only it supports (1.4.0, R14-07). Evidence: readable-document predicate on every node of related, path and neighbourhood reads, evidence-backed entity and alias filters in GraphRAG, permission fingerprint in the cache key; `tests/test_document_relation_queries_r14_07.py`, `tests/test_graphrag_permissions_r14_07.py`, `tests/test_document_relation_cache_r14_07.py`. Cypher checked against in-memory fakes only; the live Neo4j pass is part of the R14-11 rollout.
+- [x] Related-document expansion and relation tools stay inside the caller's readable documents (1.4.0, R14-09). Evidence: expansion reads relations with the run's scope and filters added chunks by cite access, freshness and the injection scan; tools check `graph:view`, document view access and organization; `tests/test_related_document_expansion_r14_09.py`, `tests/test_agent_relation_tools_r14_09.py`.
 
 ### RAG
 
@@ -1434,6 +1826,14 @@ never document text.
 - [ ] The quorum cut-over (docs/27) used new queue names and drained the old classic queues; no classic queue name is reused with `CELERY_QUEUE_TYPE=quorum`. (deferred: operator, 1.0.0)
 - [ ] `scripts/vector_index.py` (adopt, build, swap, rollback, drop-retired) is a cross-tenant operator command: only operators run it, with `DATABASE_MAINTENANCE_URL` for the document walk; the build binds each document's tenant before writing generation rows and usage events. `GET /admin/vector-index/status` returns the caller's organisation's progress only (R06-08). (deferred: operator, 1.0.0)
 - [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review. (deferred: operator, 1.0.0)
+- [x] The Rust `docproc` service (1.5.0, `R15-02`, off by default) accepts only short-lived HMAC tokens (`DOCPROC_SHARED_SECRET`, 32+ bytes, previous secret for rotation) scoped to one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside that prefix. Errors are fixed codes and messages; logs never contain tokens, secrets, object keys, options, or document bytes. Internal only (no published port, NetworkPolicy admitting worker pods), no application env file, non-root, read-only. Evidence: `services/docproc/crates/core/src/token.rs`, `services/docproc/crates/api/tests/api.rs`, `services/docproc/crates/api/tests/logs.rs`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_compose_parity.py`. Single-use nonces, fuzzing, and the threat model were added in R15-07 ("docproc threat model" above).
+- [x] The backend's docproc client (1.5.0, `R15-03`) signs one token per attempt (fresh nonce, `DOCPROC_TOKEN_TTL_SECONDS` default 120) scoped to the document's own `uploads/<organization>/...` prefix, and never sends an object outside the document's organization folder. `DOCPROC_SHARED_SECRET` is a `SecretStr` (32+ bytes) never logged; client errors carry fixed messages and reason codes, and failure logs carry IDs only (no token, object key, options, or response body). Shadow comparisons record counts and hashes, never text. Every engine defaults to `python`. Evidence: `backend/tests/test_docproc_client_r15_03.py`, `backend/tests/test_ingestion_engines_r15_03.py`, `backend/tests/test_ingestion_engine_stages_r15_03.py` (marker `isolation`).
+- [x] docproc OCR (1.5.0, `R15-04`) treats every PDF as hostile: rendering and recognition run off the async runtime on a bounded pool, a panic fails only its page, pages beyond `DOCPROC_MAX_PAGES`, rasters over `DOCPROC_MAX_PAGE_PIXELS` (capped below `i32::MAX` for Tesseract), and pages over `DOCPROC_PAGE_TIMEOUT_MS` are failed with fixed warning codes, rendered pages in flight are bounded by `DOCPROC_MAX_JOB_MEMORY_BYTES`, and a request that times out stops further pages while its pages in flight keep the job slot until they end (so the concurrency and memory caps hold for abandoned jobs). Options are allowlisted (unknown keys and languages outside `DOCPROC_OCR_LANGUAGES` are refused by name). Results are written only below `<prefix>/docproc/` (never over the upload), keyed to the source SHA-256 and options, and removed with the document's prefix; the HTTP manifest and the logs carry no page text or keys. The worker reads back only the result key it asked for and checks its size and SHA-256. Evidence: `services/docproc/crates/api/tests/ocr.rs` (cross-organization and result-key isolation), `services/docproc/crates/api/tests/ocr_logs.rs`, `services/docproc/crates/ocr/src/engine_tests.rs`, `backend/tests/test_docproc_ocr_r15_04.py`, `backend/tests/test_ingestion_ocr_engine_r15_04.py`. Known limit: Tesseract cannot be interrupted through the safe bindings, so the per-page budget is checked when the page returns and the request timeout bounds the job; R15-07 decided to keep `unsafe` forbidden and accept this ("docproc threat model" above).
+- [x] docproc PDF extraction (1.5.0, `R15-05`) treats every PDF as hostile: pages are read on one thread per job with at most twice the pool size of page geometries held, analysis runs off the async runtime on a bounded pool, a reader failure or analysis panic empties only its page (fixed warning codes), one page is capped at 200,000 glyphs and 200,000 path segments, the table port stops before quadratic work (5,000 path boxes, 4,000 intersections, 4 million edge pairs) and routes the document to Python, and a request that times out reads no further pages while its pages in flight keep the job slot. Encrypted and unopenable PDFs answer fixed codes (`pdf_encrypted`, `pdf_malformed`) with no library message. Options are allowlisted; results are written only below `<prefix>/docproc/`, keyed to the source SHA-256 and options; the HTTP manifest and logs carry no block or table text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, validates every field before writing a page, and bounds route reasons to a fixed set of metric labels. Evidence: `services/docproc/crates/api/tests/extract.rs` (cross-organization and result-key isolation, typed errors), `services/docproc/crates/api/tests/extract_logs.rs`, `services/docproc/crates/pdf/src/engine_tests.rs`, `backend/tests/test_docproc_extract_r15_05.py`, `backend/tests/test_docproc_extract_stage_r15_05.py`. The PDF entry point is fuzzed since R15-07 (`fuzz/fuzz_targets/pdf.rs`, `pdf_geometry.rs`).
+- [x] docproc cleaning and chunking (1.5.0, `R15-06`) read only page text the worker staged below the document's own `<prefix>/docproc/` (a `.json` key that is never the upload or the result key; anything else is refused with `invalid_request`), so neither operation can read another organization's objects or the original upload. The staged input carries no more than the stage artifacts already hold and is removed with the document's prefix. DLP runs on patterns generated from the Python definitions (a pattern the converter cannot translate exactly fails the generator, and CI fails on drift). Only counts per category leave the service; matched text is never returned, stored or logged. The worker keeps those counts, never text, in the clean stage metrics, and the dlp stage applies the unchanged `DLP_ACTION` and `DLP_MIN_FINDINGS` policy to them. Results are keyed to the SHA-256 of the staged input and the options; the HTTP manifests and logs carry no text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, and validates every field. Evidence: `services/docproc/crates/api/tests/text.rs` (cross-organization refusal, wrong-operation token, invalid fields), `services/docproc/crates/api/tests/text_logs.rs` (job logs carry IDs and counts, never page or chunk text, DLP matches or keys), `services/docproc/crates/text/tests/python_parity.rs`, `backend/tests/test_docproc_text_stages_r15_06.py` (marker `isolation`: no staging or call for an object outside the organization).
+- [x] docproc security review (1.5.0, `R15-07`): tokens are single use (a replayed token is `401 token_replayed`; the bounded nonce cache answers `429` when full instead of forgetting a live nonce), non-PDF bytes never reach PDFium, text jobs are bounded by the job memory budget, the release-wide egress policy leaves docproc out and its own allows DNS and object storage only, and every parser entry point has a fuzz target run for 60 seconds on each pull request and 30 minutes nightly. Threat model, decisions, and accepted risk: "docproc threat model" above. Evidence: `services/docproc/crates/api/tests/security.rs`, `services/docproc/crates/api/tests/security_logs.rs`, `services/docproc/crates/fuzzing/tests/smoke.rs`, `services/docproc/crates/fuzzing/tests/pdfium_seeds.rs`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_docproc_ci_workflows.py`.
+- [ ] Before enabling docproc in production: the `Docproc fuzz` workflow has run nightly with no open crash, and every crashing input it uploaded was triaged as a security report. (deferred: operator, 1.5.0)
+- [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own MinIO user limited to the documents bucket (never the root user), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
 
 ### Observability
 

@@ -57,7 +57,8 @@ def _fill_args(fn: Callable[..., Any], module: ModuleType) -> dict[str, Any]:
     for pname, param in inspect.signature(fn).parameters.items():
         hint = hints.get(pname, str)
         flat = {hint, *typing.get_args(hint)} - {type(None)}
-        if pname == "counter":
+        is_metric = isinstance(hint, type) and hint.__module__.startswith("prometheus_client")
+        if pname == "counter" or is_metric:
             kwargs[pname] = _ExplodingMetric()
         elif typing.get_origin(hint) is typing.Literal:
             kwargs[pname] = typing.get_args(hint)[0]

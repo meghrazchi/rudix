@@ -133,6 +133,10 @@ def test_a_node_labels_contains_all_required() -> None:
         "System",
         "Process",
         "Obligation",
+        # R14-01 document relationship graph
+        "Collection",
+        "Folder",
+        "Topic",
     }
     assert required == set(NODE_LABELS)
 

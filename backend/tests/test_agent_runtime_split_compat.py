@@ -59,8 +59,11 @@ MCP_PUBLIC_TOOLS = [
     ("ask_documents", "read_only"),
     ("compare", "read_only"),
     ("compare_documents", "read_only"),
+    # R14-09: document relation tools, read-only and MCP-exposed by design.
+    ("explain_relation", "read_only"),
     ("get_document_chunks", "read_only"),
     ("get_document_detail", "read_only"),
+    ("get_related_documents", "read_only"),
     ("list_document_chunks", "read_only"),
     ("search_documents", "read_only"),
     ("summarize", "read_only"),
@@ -76,9 +79,15 @@ DEFAULT_TOOL_SURFACES = [
     ("documents.list", ("api", "mcp"), "read_only"),
     ("documents.reindex", ("api",), "side_effect"),
     ("evaluations.run", ("api",), "side_effect"),
+    ("explain_relation", ("api", "mcp"), "read_only"),
     ("get_document_detail", ("api", "mcp"), "read_only"),
+    # R13-02: compact navigation tools for ``tool_loop`` runs, API only.
+    ("get_document_outline", ("api",), "read_only"),
+    ("get_related_documents", ("api", "mcp"), "read_only"),
     ("list_document_chunks", ("api", "mcp"), "read_only"),
+    ("list_documents", ("api",), "read_only"),
     ("pipeline.runs.get", ("api", "mcp"), "read_only"),
+    ("read_chunks", ("api",), "read_only"),
     ("search_documents", ("api", "mcp"), "read_only"),
     ("summarize_document", ("api", "mcp"), "read_only"),
 ]

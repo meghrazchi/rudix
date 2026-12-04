@@ -94,6 +94,7 @@ Design constraints:
 | Neo4j | Stores derived canonical entities, aliases, evidence-backed relations, and GraphRAG traversal data |
 | RabbitMQ | Reliable task queue broker |
 | Celery workers | Long-running background jobs: extraction, chunking, embeddings, indexing |
+| docproc (optional, 1.5.0) | Rust service for the CPU-bound ingestion stages (OCR, PDF extraction, chunking, cleaning); internal only, Python stays the default and fallback. See [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) |
 | Redis | Cache, rate limit helper, optional Celery result backend |
 | OpenAI | Embeddings and LLM answer generation |
 | Sentry | Error monitoring and production debugging |
@@ -107,6 +108,15 @@ tombstones, and source-document references. RAG, document lifecycle, chat, and
 citation services consume existing `documents`, chunks, and provider-neutral
 source references; they must not branch on provider-specific connector
 behavior.
+
+## Document-processing service (optional, 1.5.0)
+
+Workers can send OCR, PDF extraction, chunking, and cleaning to the internal Rust service
+`docproc`, one stage at a time (`INGEST_OCR_ENGINE`, `INGEST_PDF_ENGINE`,
+`INGEST_CHUNK_ENGINE`, `INGEST_CLEAN_ENGINE`: `python` default, `shadow`, `rust`). The service
+reads the document from MinIO with scoped credentials, authenticates every request with a
+short-lived single-use token scoped to one organization and document, and falls back to the
+Python path on any failure. See [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md).
 
 ## Why split ingestion and query pipelines?
 

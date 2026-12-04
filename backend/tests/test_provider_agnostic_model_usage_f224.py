@@ -645,7 +645,7 @@ class TestDocumentIntelligenceToolsAgenticProfile:
         mock_session_factory = MagicMock(return_value=mock_session_cm)
 
         with patch(
-            "app.domains.agents.services.document_intelligence_tools.resolve_task_profile",
+            "app.domains.agents.services.document_intelligence_tools.resolve_task_profile_cached",
             side_effect=fake_resolve_task_profile,
         ):
             svc = DocumentIntelligenceToolService.__new__(DocumentIntelligenceToolService)
@@ -714,7 +714,7 @@ class TestDocumentIntelligenceToolsAgenticProfile:
         mock_session_factory = MagicMock(return_value=mock_session_cm)
 
         with patch(
-            "app.domains.agents.services.document_intelligence_tools.resolve_task_profile",
+            "app.domains.agents.services.document_intelligence_tools.resolve_task_profile_cached",
             side_effect=failing_resolve,
         ):
             svc = DocumentIntelligenceToolService.__new__(DocumentIntelligenceToolService)

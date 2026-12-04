@@ -33,6 +33,8 @@ from app.core.settings.auth import (
 from app.core.settings.backup import BackupSettings
 from app.core.settings.billing import BillingSettings, validate_billing
 from app.core.settings.celery import CelerySettings
+from app.core.settings.chat_cache import ChatCacheSettings
+from app.core.settings.chat_history import ChatHistorySettings
 from app.core.settings.connectors import (
     ConnectorsSettings,
     validate_connector_rollout,
@@ -56,18 +58,25 @@ from app.core.settings.enums import (
     RerankFallbackBehavior,
     RlsEnforcement,
 )
+from app.core.settings.evaluation_pipeline import EvaluationPipelineSettings
 from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
 )
+from app.core.settings.gemini import GeminiSettings, validate_gemini
 from app.core.settings.graph import (
     GraphSettings,
     validate_enterprise_graph,
     validate_graph_rag,
 )
+from app.core.settings.llm_observability import LlmObservabilitySettings
 from app.core.settings.mcp import (
     McpSettings,
     validate_mcp_settings,
+)
+from app.core.settings.model_credentials import (
+    ModelCredentialsSettings,
+    validate_model_credentials,
 )
 from app.core.settings.observability import ObservabilitySettings
 from app.core.settings.rag import (
@@ -79,6 +88,8 @@ from app.core.settings.redis_rate_limit import (
     RedisRateLimitSettings,
     validate_timeouts,
 )
+from app.core.settings.rerank import RerankAdapterSettings, validate_rerank_adapters
+from app.core.settings.retrieval_quality import RetrievalQualitySettings
 from app.core.settings.snapshot import sanitized_snapshot as _sanitized_snapshot
 from app.core.settings.storage import (
     StorageSettings,
@@ -123,7 +134,19 @@ class Settings(
     CelerySettings,
     AuthSettings,
     AiProvidersSettings,
+    GeminiSettings,
+    ModelCredentialsSettings,
+    LlmObservabilitySettings,
     RagSettings,
+    RerankAdapterSettings,
+    # 1.2.0 (R12-08): chat result caches.
+    ChatCacheSettings,
+    # 1.2.0 (R12-09): follow-up questions.
+    ChatHistorySettings,
+    # 1.2.0 (R12-10): retrieval quality defaults.
+    RetrievalQualitySettings,
+    # 1.2.0 (R12-11): evaluation through the chat pipeline.
+    EvaluationPipelineSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,
@@ -191,11 +214,14 @@ class Settings(
         validate_connector_rollout(self)
         validate_graph_rag(self)
         validate_rag_thresholds(self)
+        validate_rerank_adapters(self)
         validate_auth_cookies(self)
         validate_upload_security(self)
         validate_timeouts(self)
         validate_auth_provider(self)
         validate_ai_providers(self)
+        validate_gemini(self)
+        validate_model_credentials(self)
         validate_account_security(self)
         validate_billing(self)
         validate_environment_rules(self)

@@ -340,6 +340,9 @@ async def _assert_smoke_gate_passes(smoke_harness: SmokeHarness, db_session: Asy
     verdict, _passed, failed = evaluate_gate(
         load_smoke_thresholds(), evaluation_summary, safety_summary
     )
+    # R14-10: both documents of every multi-document question reach the context (reported,
+    # not gated: the smoke set has no relation graph, so expansion is not exercised here).
+    assert evaluation_summary["related_document_recall"] >= 0.5
     misses = [
         o.question.id
         for o in outcomes

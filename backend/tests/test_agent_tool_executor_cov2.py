@@ -23,6 +23,7 @@ from app.domains.agents.schemas import (
 from app.domains.agents.services import AgentToolExecutor, ToolRegistry
 from app.domains.agents.services import tool_executor as te
 from app.domains.agents.services.tool_call_reuse import reusable_result
+from app.domains.agents.services.tool_policy_overrides import ToolPolicyResolver
 from app.models.enums import AgentApprovalStatus
 
 RUN = str(uuid4())
@@ -116,6 +117,11 @@ class _FakeUsage:
         self.events.append(kwargs)
 
 
+class _NoOverrides:
+    async def overrides_cached(self, session: Any, **_: Any) -> dict[str, Any]:
+        return {}
+
+
 def _executor(
     spec: ToolSpec, handler: Any, *, usage: _FakeUsage | None = None
 ) -> tuple[AgentToolExecutor, _FakeRepo, _FakeAudit, _FakeUsage]:
@@ -127,6 +133,7 @@ def _executor(
         repository=repo,  # type: ignore[arg-type]
         audit_service=audit,  # type: ignore[arg-type]
         usage_repository=usage_repo,  # type: ignore[arg-type]
+        policy_resolver=ToolPolicyResolver(repository=_NoOverrides()),  # type: ignore[arg-type]
     )
     return executor, repo, audit, usage_repo
 
@@ -292,22 +299,19 @@ async def test_execute_unexpected_exception_persists_failure_and_usage() -> None
 async def test_enforce_call_budget_paths() -> None:
     spec = _spec(max_calls=1)
     executor, repo, _, _ = _executor(spec, lambda c, p: {})
-    unknown = _call(spec).model_copy(update={"tool_name": "other.tool"})
-    with pytest.raises(ValueError, match="specification is missing"):
-        await executor._enforce_call_budget(session=None, call=unknown)
 
     # a session with unparsable ids falls back to the transient counter
     odd = _call(spec).model_copy(update={"run_id": "run-not-uuid"})
-    await executor._enforce_call_budget(session=object(), call=odd)  # type: ignore[arg-type]
+    await executor._enforce_call_budget(session=object(), call=odd, spec=spec)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="budget exceeded"):
-        await executor._enforce_call_budget(session=object(), call=odd)  # type: ignore[arg-type]
+        await executor._enforce_call_budget(session=object(), call=odd, spec=spec)  # type: ignore[arg-type]
 
     # a session with valid ids uses the persisted count
     repo.count = 1
     with pytest.raises(ValueError, match="budget exceeded"):
-        await executor._enforce_call_budget(session=object(), call=_call(spec))  # type: ignore[arg-type]
+        await executor._enforce_call_budget(session=object(), call=_call(spec), spec=spec)  # type: ignore[arg-type]
     repo.count = 0
-    await executor._enforce_call_budget(session=object(), call=_call(spec))  # type: ignore[arg-type]
+    await executor._enforce_call_budget(session=object(), call=_call(spec), spec=spec)  # type: ignore[arg-type]
 
 
 # ---- approvals ------------------------------------------------------------------------------
@@ -318,26 +322,21 @@ async def test_enforce_approval_requirement_guards() -> None:
     plain = _spec()
     executor, repo, audit, usage = _executor(spec, lambda c, p: {})
     principal = _principal()
-    missing = _call(spec).model_copy(update={"tool_name": "other.tool"})
-    with pytest.raises(ValueError, match="specification is missing"):
-        await executor._enforce_approval_requirement(
-            session=None, call=missing, principal=principal, request_id=None
-        )
-
     plain_exec, _, _, _ = _executor(plain, lambda c, p: {})
     await plain_exec._enforce_approval_requirement(
-        session=None, call=_call(plain), principal=principal, request_id=None
+        session=None, call=_call(plain), spec=plain, principal=principal, request_id=None
     )
 
     with pytest.raises(AuthorizationError, match="active database session"):
         await executor._enforce_approval_requirement(
-            session=None, call=_call(spec), principal=principal, request_id=None
+            session=None, call=_call(spec), spec=spec, principal=principal, request_id=None
         )
     bad_ids = _call(spec).model_copy(update={"run_id": "nope"})
     with pytest.raises(AuthorizationError, match="valid UUID"):
         await executor._enforce_approval_requirement(
             session=object(),  # type: ignore[arg-type]
             call=bad_ids,
+            spec=spec,
             principal=principal,
             request_id=None,
         )
@@ -346,6 +345,7 @@ async def test_enforce_approval_requirement_guards() -> None:
         await executor._enforce_approval_requirement(
             session=object(),  # type: ignore[arg-type]
             call=_call(spec),
+            spec=spec,
             principal=principal,
             request_id="req",
         )
@@ -365,6 +365,7 @@ async def test_enforce_approval_requirement_existing_approval_states() -> None:
         await executor._enforce_approval_requirement(
             session=object(),  # type: ignore[arg-type]
             call=call,
+            spec=spec,
             principal=principal,
             request_id=None,
         )
@@ -388,7 +389,19 @@ async def test_enforce_approval_requirement_existing_approval_states() -> None:
     repo.approval = SimpleNamespace(id=uuid4(), status="mystery")
     with pytest.raises(AuthorizationError, match="not in approved state"):
         await check(_call(spec, approval_id=approval_id))
-    repo.approval = SimpleNamespace(id=uuid4(), status=AgentApprovalStatus.approved.value)
+    # R13-05: an approval that names no tool (made by hand) covers no tool call.
+    unnamed: tuple[dict[str, Any] | None, ...] = ({}, None)
+    for payload in unnamed:
+        repo.approval = SimpleNamespace(
+            id=uuid4(), status=AgentApprovalStatus.approved.value, request_payload_json=payload
+        )
+        with pytest.raises(AuthorizationError, match="does not cover"):
+            await check(_call(spec, approval_id=approval_id))
+    repo.approval = SimpleNamespace(
+        id=uuid4(),
+        status=AgentApprovalStatus.approved.value,
+        request_payload_json={"tool_name": "documents.delete"},
+    )
     await check(_call(spec, approval_id=approval_id))
 
 
@@ -400,6 +413,7 @@ async def test_persist_started_tool_call_guards() -> None:
     executor, repo, audit, _ = _executor(spec, lambda c, p: {})
     kwargs: dict[str, Any] = {
         "principal": _principal(),
+        "spec": spec,
         "request_id": None,
         "started_at": datetime.now(tz=UTC),
     }
@@ -408,11 +422,6 @@ async def test_persist_started_tool_call_guards() -> None:
     bad = call.model_copy(update={"run_id": "nope"})
     assert (
         await executor._persist_started_tool_call(session=object(), call=bad, **kwargs)  # type: ignore[arg-type]
-        is None
-    )
-    unknown = call.model_copy(update={"tool_name": "other.tool"})
-    assert (
-        await executor._persist_started_tool_call(session=object(), call=unknown, **kwargs)  # type: ignore[arg-type]
         is None
     )
     assert repo.created == []

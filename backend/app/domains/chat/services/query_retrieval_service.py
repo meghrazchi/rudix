@@ -12,15 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
 from app.core.tracing_context import operation_span, tracing_active
+from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
+from app.domains.chat.services import query_index_target
 from app.domains.documents.services.qdrant_filters import build_organization_filter
-from app.domains.vector_index.services.generation_service import (
-    cached_read_target,
-    configured_alias,
-    read_target_for_vector,
-    registry,
-)
+from app.domains.vector_index.services.generation_service import cached_read_target
 
 
 class QdrantClientLike(Protocol):
@@ -68,7 +66,8 @@ class QueryRetrievalService:
         session_factory: Callable[[], AsyncSession] | None = None,
     ) -> None:
         # None follows the active vector index generation (R06-08); in legacy mode that is
-        # OPENAI_EMBEDDING_MODEL, QDRANT_COLLECTION and QDRANT_VECTOR_SIZE as before.
+        # the default embedding model (GEMINI_EMBEDDING_MODEL for Gemini, else
+        # OPENAI_EMBEDDING_MODEL), QDRANT_COLLECTION and QDRANT_VECTOR_SIZE.
         self._embedding_model = embedding_model.strip() if embedding_model else None
         self._qdrant_collection = qdrant_collection.strip() if qdrant_collection else None
         self._vector_size = vector_size or None
@@ -80,6 +79,9 @@ class QueryRetrievalService:
     def embedding_model(self) -> str:
         if self._embedding_model is not None:
             return self._embedding_model
+        own = self._org_target()
+        if own is not None:
+            return own.embedding_model
         return cached_read_target()[1].embedding_model
 
     @embedding_model.setter
@@ -90,6 +92,9 @@ class QueryRetrievalService:
     def qdrant_collection(self) -> str:
         if self._qdrant_collection is not None:
             return self._qdrant_collection
+        own = self._org_target()
+        if own is not None:
+            return own.collection_name
         return cached_read_target()[0]
 
     @qdrant_collection.setter
@@ -100,16 +105,26 @@ class QueryRetrievalService:
     def vector_size(self) -> int:
         if self._vector_size is not None:
             return self._vector_size
+        own = self._org_target()
+        if own is not None:
+            return own.vector_size
         return cached_read_target()[1].vector_size
 
     @vector_size.setter
     def vector_size(self, value: int) -> None:
         self._vector_size = int(value)
 
+    def _org_target(self) -> Any:
+        """The active generation of the tenant's own index (R11-08), or None.
+
+        Explicit constructor values win over it, as over the platform registry.
+        """
+        return query_index_target.org_read_target(self._qdrant_collection)
+
     async def refresh_index_target(self) -> None:
-        """Load the generation registry (TTL cache) before reading model or collection."""
-        if configured_alias() is not None:
-            await registry.snapshot()
+        """Load the generation registry (TTL cache) before reading model or collection; with
+        organization keys on, also the tenant's own index (R11-08)."""
+        await query_index_target.refresh()
 
     def _collection_label(self, query_vector: Sequence[float]) -> str | None:
         """The search collection as a span attribute; None while tracing is off."""
@@ -130,7 +145,13 @@ class QueryRetrievalService:
         """
         if self._qdrant_collection is not None:
             return self._qdrant_collection
-        return read_target_for_vector(len(query_vector))[0]
+        return query_index_target.search_collection(query_vector)
+
+    def _provider_for_target(self) -> EmbeddingProvider:
+        """The tenant's own generation's provider when it is not the platform embedding
+        provider (R11-08), else the usual resolution (injected, proxy, or factory)."""
+        own = query_index_target.own_provider(self._org_target())
+        return own if own is not None else self._resolve_embedding_provider()
 
     def _resolve_embedding_provider(self) -> EmbeddingProvider:
         if self._embedding_provider is None:
@@ -175,8 +196,11 @@ class QueryRetrievalService:
         # registry while this one awaits the provider (R06-08).
         model = embedding_model or self.embedding_model
         expected_size = vector_size or self.vector_size
-        embedding_provider = provider or self._resolve_embedding_provider()
-        response = await embedding_provider.embed(EmbeddingRequest(texts=[question], model=model))
+        embedding_provider = provider or self._provider_for_target()
+        with llm_task("query_embedding"):
+            response = await embedding_provider.embed(
+                EmbeddingRequest(texts=[question], model=model)
+            )
         if not response.vectors:
             raise RuntimeError("Embedding response did not include vectors")
 
@@ -228,12 +252,13 @@ class QueryRetrievalService:
             index_versions=index_versions,
         )
         client = qdrant_client or self._resolve_qdrant_client()
-        results = self._search_results(
-            qdrant_client=client,
-            query_vector=query_vector,
-            query_filter=query_filter,
-            limit=initial_top_k,
-        )
+        with tenant_context_scope(organization_id):
+            results = self._search_results(
+                qdrant_client=client,
+                query_vector=query_vector,
+                query_filter=query_filter,
+                limit=initial_top_k,
+            )
         return self._to_candidates(results, organization_id, document_ids)
 
     async def aretrieve_candidates(
@@ -258,6 +283,32 @@ class QueryRetrievalService:
         if document_ids is not None and len(document_ids) == 0:
             return []
 
+        # R11-08: the search collection follows the organization's own index.
+        with tenant_context_scope(organization_id):
+            candidates = await self._asearch(
+                query_vector=query_vector,
+                organization_id=organization_id,
+                document_ids=document_ids,
+                initial_top_k=initial_top_k,
+                index_version=index_version,
+                qdrant_client=qdrant_client,
+                index_versions=index_versions,
+            )
+        if settings.qdrant_store_parent_text:
+            return candidates
+        return await self.resolve_parent_texts(candidates, organization_id=organization_id)
+
+    async def _asearch(
+        self,
+        *,
+        query_vector: list[float],
+        organization_id: UUID,
+        document_ids: list[UUID] | None,
+        initial_top_k: int,
+        index_version: str | None,
+        qdrant_client: QdrantClientLike | None,
+        index_versions: Sequence[str] | None,
+    ) -> list[RetrievedCandidate]:
         await self.refresh_index_target()
         client = qdrant_client or self._resolve_async_path_client()
         # R08-10: one span per vector search; the collection name only, never the vector.
@@ -286,9 +337,7 @@ class QueryRetrievalService:
                     index_version=index_version,
                     index_versions=index_versions,
                 )
-        if settings.qdrant_store_parent_text:
-            return candidates
-        return await self.resolve_parent_texts(candidates, organization_id=organization_id)
+        return candidates
 
     async def _search_async(
         self,
@@ -444,21 +493,34 @@ class QueryRetrievalService:
         qdrant_client: QdrantClientLike | None = None,
         index_versions: Sequence[str] | None = None,
     ) -> QueryRetrievalResult:
-        query_vector, prompt_tokens = await self.embed_query(
-            question=question,
-            provider=provider,
-        )
-        candidates = await self.aretrieve_candidates(
-            query_vector=query_vector,
-            organization_id=organization_id,
-            document_ids=document_ids,
-            initial_top_k=initial_top_k,
-            index_version=index_version,
-            qdrant_client=qdrant_client,
-            index_versions=index_versions,
-        )
+        # R11-08: callers outside the chat pipeline (agent tools, MCP) may run without the
+        # tenant bound; the organization's own index and embedding model depend on it.
+        with tenant_context_scope(organization_id):
+            if provider is None:
+                # R12-08: agent tools share the chat pipeline's query-embedding cache.
+                from app.domains.chat.services.query_embedding_cache import embed_query_cached
+
+                cached = await embed_query_cached(
+                    self, organization_id=organization_id, question=question
+                )
+                query_vector, prompt_tokens = cached.vector, cached.prompt_tokens
+            else:
+                query_vector, prompt_tokens = await self.embed_query(
+                    question=question,
+                    provider=provider,
+                )
+            candidates = await self.aretrieve_candidates(
+                query_vector=query_vector,
+                organization_id=organization_id,
+                document_ids=document_ids,
+                initial_top_k=initial_top_k,
+                index_version=index_version,
+                qdrant_client=qdrant_client,
+                index_versions=index_versions,
+            )
+            embedding_model = self.embedding_model
         return QueryRetrievalResult(
-            embedding_model=self.embedding_model,
+            embedding_model=embedding_model,
             embedding_prompt_tokens=prompt_tokens,
             query_vector=query_vector,
             candidates=candidates,

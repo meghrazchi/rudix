@@ -16,6 +16,13 @@ class AgentRuntimeMode(StrEnum):
     compare = "compare"
 
 
+class AgentRuntimeEngine(StrEnum):
+    """How a run chooses its tools (R13-01, ``AGENT_RUNTIME_MODE``)."""
+
+    plan = "plan"
+    tool_loop = "tool_loop"
+
+
 class AgentBudgetConfig(BaseModel):
     max_steps: int = Field(default=12, ge=1, le=200)
     max_runtime_ms: int = Field(default=120_000, ge=500, le=3_600_000)
@@ -118,6 +125,9 @@ class AgentRuntimeOutcome(BaseModel):
     confidence: dict[str, Any] = Field(default_factory=dict)
     not_found: bool = False
     mode: AgentRuntimeMode
+    # R13-01: set when a ``tool_loop`` run stopped at a budget (``steps``, ``tool_calls``,
+    # ``runtime``, ``tokens``, ``cost``) and answered with the evidence it had.
+    budget_reached: str | None = None
 
 
 class AgentRuntimeResult(BaseModel):

@@ -29,6 +29,7 @@ from app.domains.agents import (
     AgentRuntimeResult,
 )
 from app.domains.agents.repositories import AgentRunWorkerRepository
+from app.domains.agents.schemas.run_usage import AgentRunUsage, run_usage_from_ledger
 from app.domains.agents.schemas.trace import AgentTraceResponse
 from app.domains.agents.services.run_stream import build_run_events
 from app.domains.agents.services.trace_service import AgentTraceService
@@ -159,6 +160,8 @@ class AgentRunDetailResponse(BaseModel):
     error_message: str | None = None
     error_details: dict[str, Any] = Field(default_factory=dict)
     policy_snapshot: dict[str, Any] | None = None
+    # R13-09: per-step usage (tokens, cached tokens, cost, cache hits) of a tool_loop run.
+    usage: AgentRunUsage | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
     cancelled_at: datetime | None = None
@@ -531,6 +534,7 @@ async def get_agent_run(
         error_message=run.error_message,
         error_details=run.error_details_json or {},
         policy_snapshot=run.policy_snapshot_json or None,
+        usage=run_usage_from_ledger(run.usage_ledger_json),
         started_at=run.started_at,
         completed_at=run.completed_at,
         cancelled_at=run.cancelled_at,
@@ -700,6 +704,7 @@ async def cancel_agent_run(
         error_message=updated.error_message,
         error_details=updated.error_details_json or {},
         policy_snapshot=updated.policy_snapshot_json or None,
+        usage=run_usage_from_ledger(updated.usage_ledger_json),
         started_at=updated.started_at,
         completed_at=updated.completed_at,
         cancelled_at=updated.cancelled_at,

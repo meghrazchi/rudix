@@ -29,6 +29,8 @@ class ProviderHealthCard(BaseModel):
     p95_latency_ms: float | None
     slo_suggestions: list[SloSuggestion] = Field(default_factory=list)
     telemetry_missing: bool
+    # R11-10: events by the key that paid (organization, platform, mixed, unknown).
+    credential_source_breakdown: dict[str, int] = Field(default_factory=dict)
 
 
 class ProviderObservabilityRange(BaseModel):
@@ -44,3 +46,5 @@ class ProviderObservabilitySnapshot(BaseModel):
     generated_at: datetime
     providers: list[ProviderHealthCard]
     telemetry_missing: bool
+    # R11-10: events by credential source across every provider.
+    credential_source_breakdown: dict[str, int] = Field(default_factory=dict)

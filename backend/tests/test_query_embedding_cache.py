@@ -38,6 +38,13 @@ from tests.redis_fakes import BrokenRedis
 pytestmark = [pytest.mark.asyncio]
 
 
+@pytest.fixture(autouse=True)
+def _only_the_embedding_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    # R12-08: the answer and retrieval caches would serve the repeated question whole.
+    monkeypatch.setattr(settings, "chat_answer_cache_enabled", False)
+    monkeypatch.setattr(settings, "chat_retrieval_cache_enabled", False)
+
+
 def _metric(result: str) -> float:
     return float(CHAT_QUERY_EMBEDDING_CACHE_TOTAL.labels(result=result)._value.get())
 

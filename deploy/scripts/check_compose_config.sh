@@ -68,9 +68,10 @@ check() {
 
 check "docker-compose.yml" -f docker-compose.yml
 check "docker-compose.yml --profile pools" -f docker-compose.yml --profile pools
+check "docker-compose.yml --profile docproc" -f docker-compose.yml --profile docproc
 check "staging" -f deploy/compose/docker-compose.staging.yml
 check "production" -f deploy/compose/docker-compose.production.yml
-all_profiles="--profile graph --profile analytics --profile pooler --profile redis-split --profile mcp --profile backup"
+all_profiles="--profile graph --profile analytics --profile pooler --profile redis-split --profile mcp --profile backup --profile docproc"
 # shellcheck disable=SC2086
 check "staging (every profile)" -f deploy/compose/docker-compose.staging.yml $all_profiles
 # shellcheck disable=SC2086

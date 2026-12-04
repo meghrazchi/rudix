@@ -231,6 +231,8 @@ class StreamAttempt:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     cached_prompt_tokens: int | None = None
+    # R12-04: prompt tokens written to the provider cache (Anthropic).
+    cache_write_tokens: int | None = None
 
     @property
     def usage_reported(self) -> bool:
@@ -285,6 +287,7 @@ async def collect_stream(
         attempt.prompt_tokens = response.prompt_tokens
         attempt.completion_tokens = response.completion_tokens
         attempt.cached_prompt_tokens = response.cached_prompt_tokens
+        attempt.cache_write_tokens = response.cache_write_tokens
         increment = extractor.feed(response.content)
         if increment:
             await on_text(increment)
@@ -303,6 +306,8 @@ async def collect_stream(
                 attempt.completion_tokens = chunk.completion_tokens
             if chunk.cached_prompt_tokens is not None:
                 attempt.cached_prompt_tokens = chunk.cached_prompt_tokens
+            if chunk.cache_write_tokens is not None:
+                attempt.cache_write_tokens = chunk.cache_write_tokens
             if not chunk.text_delta:
                 continue
             parts.append(chunk.text_delta)
@@ -320,6 +325,7 @@ async def collect_stream(
         latency_ms=int((perf_counter() - started) * 1000),
         usage_estimated=estimated,
         cached_prompt_tokens=cached,
+        cache_write_tokens=0 if estimated else attempt.cache_write_tokens or 0,
     )
 
 

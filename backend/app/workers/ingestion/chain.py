@@ -33,6 +33,7 @@ CHAIN_ORDER: tuple[StageName, ...] = (
     StageName.index,
     StageName.finalize,
     StageName.graph_extract,
+    StageName.graph_relations,
 )
 
 PROCESS_MODE = "process"

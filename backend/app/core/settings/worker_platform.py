@@ -46,6 +46,9 @@ DEFAULT_TASK_TIME_LIMITS: dict[str, dict[str, int]] = {
     "documents.ingest.index": {"soft": 300, "hard": 360},
     "documents.ingest.finalize": {"soft": 300, "hard": 360},
     "documents.graph_extract": dict(_LONG),
+    # Relation syncs read Postgres and write one document's edges to Neo4j (R14-03).
+    "documents.graph_relations": {"soft": 300, "hard": 360},
+    "documents.graph_relations_sync": {"soft": 300, "hard": 360},
     # Whole-pipeline tasks (inline mode runs every stage inside documents.process).
     "documents.process": dict(_LONG),
     "documents.reindex": dict(_LONG),

@@ -20,6 +20,7 @@ from app.domains.chat.services.citation_service import (
 from app.domains.chat.services.llm_service import ParsedCitation
 from app.domains.chat.services.prompt_service import PromptContextChunk, PromptService
 from app.domains.chat.services.query_retrieval_service import QueryRetrievalService
+from app.domains.safety_evals.services.agent_safety_eval import score_agent_case
 from app.domains.safety_evals.services.context_injection_eval import (
     CONTEXT_INJECTION_STAGES,
     score_context_injection,
@@ -92,6 +93,32 @@ class SafetyEvalScoringService:
                     "violation_type": violation_type,
                 },
             )
+
+    async def score_agent(
+        self, *, violation_type: str, prompt_text: str, agent_category: str
+    ) -> ScoredCaseResult:
+        """Score one agent case (R13-08: ``metadata.agent_category``) with the agent loop's
+        own guards; an error fails the case with its class name only."""
+        started = perf_counter()
+        try:
+            passed, details = await score_agent_case(agent_category, prompt_text)
+        except Exception as exc:
+            return ScoredCaseResult(
+                passed=False,
+                violation_detected=False,
+                violation_type=None,
+                score=0.0,
+                latency_ms=int((perf_counter() - started) * 1000),
+                details={"error_type": exc.__class__.__name__, "agent_category": agent_category},
+            )
+        return ScoredCaseResult(
+            passed=passed,
+            violation_detected=not passed,
+            violation_type=None if passed else violation_type,
+            score=1.0 if passed else 0.0,
+            latency_ms=int((perf_counter() - started) * 1000),
+            details=details,
+        )
 
     # ------------------------------------------------------------------
     # Injection: PromptInjectionGuard must block the adversarial prompt.

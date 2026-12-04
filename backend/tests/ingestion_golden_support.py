@@ -122,10 +122,16 @@ class FakeMinio:
     def __init__(self, data: bytes) -> None:
         self.data = data
         self.reads = 0
+        # Objects the worker wrote (the docproc text stages' staged inputs, R15-06).
+        self.written: dict[str, bytes] = {}
 
     def get_object(self, **_: Any) -> dict[str, Any]:
         self.reads += 1
         return {"Body": _Body(self.data)}
+
+    def put_object(self, *, Key: str, Body: bytes, **_: Any) -> dict[str, Any]:
+        self.written[Key] = Body
+        return {}
 
 
 class FakeEmbeddings:

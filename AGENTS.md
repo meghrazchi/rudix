@@ -8,6 +8,7 @@ Treat this repository as a production-oriented monorepo with three main areas:
 
 - `backend/`: FastAPI API, Pydantic schemas, SQLAlchemy async models/repositories, Alembic migrations, Celery workers, RAG services, tests.
 - `frontend/`: Next.js App Router UI using React, TypeScript, Tailwind CSS, TanStack Query, Zustand, React Hook Form, Zod, Vitest, and Playwright.
+- `services/docproc/`: optional Rust document-processing service (OCR, PDF extraction, chunking, cleaning) behind `INGEST_*_ENGINE` switches; see `docs/37_DOCPROC_SERVICE.md`.
 - `docs/`: Architecture, RAG workflow, API design, deployment, security, evaluation, and contribution docs.
 
 ## Start by reading
@@ -60,6 +61,14 @@ make migrate
 make lint
 make test
 make seed-dev
+```
+
+Rust document-processing service (`services/docproc`, optional):
+
+```bash
+make docproc-test    # rustfmt --check, clippy -D warnings, cargo test
+make docproc-build
+make docproc-run
 ```
 
 Do not invent package-manager commands. This repo currently uses `npm` for the frontend and `make` plus a Python virtualenv under `backend/.venv` for backend development.
@@ -138,6 +147,14 @@ If a command cannot be run in the current environment, say exactly which command
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
+
+## Rust standards (`services/docproc`)
+
+- Use the toolchain pinned in `services/docproc/rust-toolchain.toml`; commit `Cargo.lock`; never commit `target/`.
+- Code must pass `cargo fmt --check` and `cargo clippy -- -D warnings`; `cargo deny` and `cargo audit` run in CI.
+- Keep pure logic in `core`/`text` crates (no I/O); the Python path stays the reference and fallback, with parity tests against `backend/tests/fixtures/docproc_corpus/`.
+- Every endpoint must authenticate, scope to the organization prefix, and limit input. Never log document text, object keys, tokens, or secrets.
+- Python remains the default: engine switches default to `python`; do not change that without an approved rollout.
 
 ## RAG and data-flow standards
 

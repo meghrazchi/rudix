@@ -33,10 +33,13 @@ from app.models.ai_response_policy import CollectionAiResponsePolicyOverride, Or
 from app.models.auth_session import AuthRefreshSession
 from app.models.custom_role import CustomRole, CustomRolePermission
 from app.models.feature_flags import OrgFeatureFlagOverride
+from app.models.governance import OrganizationGovernancePolicy
 from app.models.model_profile import OrgModelProfile
+from app.models.model_provider_settings import OrgModelProviderSettings
 from app.models.org_login_policy import OrgLoginPolicy
 from app.models.organization_member import OrganizationMember
 from app.models.prompt_template import PromptTemplate, PromptTemplateVersion
+from app.models.provider_credential import OrgProviderCredential
 from app.models.quotas import OrgQuotaOverride, OrgQuotaPolicy
 from app.models.rag_profile import RagProfile, RagProfileCollectionOverride, RagProfileVersion
 from app.models.user import User
@@ -131,6 +134,12 @@ _ORG_CONFIG_MODELS: tuple[type[Any], ...] = (
     VerifiedAnswer,
     # 0.9.0 (R09-02): the MFA requirement read by the principal check.
     OrgLoginPolicy,
+    # 1.1.0 (R11-07): the provider resolution state (keys, own-keys-only, disabled models,
+    # governance). A rotate or revoke bumps the version, so resolvers and client caches
+    # stop using the old key on the next call.
+    OrgProviderCredential,
+    OrgModelProviderSettings,
+    OrganizationGovernancePolicy,
 )
 # Child rows: (model, foreign-key attribute, parent model carrying organization_id).
 _ORG_CONFIG_CHILDREN: tuple[tuple[type[Any], str, type[Any]], ...] = (

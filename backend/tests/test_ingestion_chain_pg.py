@@ -61,7 +61,12 @@ def test_kill_during_embed_resumes_at_embed_on_postgres(chain_pg: ChainHarness) 
     stages_before = len(chain_pg.messages)
     chain_pg.redeliver(killed)
     # Resumed at embed: the redelivery dispatched only the stages after it.
-    assert chain_pg.stages()[stages_before:] == ["index", "finalize", "graph_extract"]
+    assert chain_pg.stages()[stages_before:] == [
+        "index",
+        "finalize",
+        "graph_extract",
+        "graph_relations",
+    ]
     final = env.run_async(state(env, seeded))
     assert final["status"] == DocumentStatus.indexed.value
     assert final["chunk_count"] == 6 and final["usage"] == 1 and final["audits"] == 1

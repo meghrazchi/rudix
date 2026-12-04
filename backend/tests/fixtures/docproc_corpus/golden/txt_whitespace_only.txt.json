@@ -1,0 +1,12 @@
+{
+ "extraction": {
+  "error": {
+   "message": "extracted document contains no text",
+   "type": "ValueError"
+  }
+ },
+ "file_sha256": "0a36eb138762fd6cde2affee12008b1a3d535241488d5b6d09f8c9bb08329b77",
+ "file_type": "txt",
+ "name": "txt_whitespace_only.txt",
+ "size_bytes": 9
+}

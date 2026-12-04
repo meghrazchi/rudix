@@ -33,6 +33,10 @@ NODE_LABELS: tuple[str, ...] = (
     "System",
     "Process",
     "Obligation",
+    # Document relationship graph (R14-01, migration 0005).
+    "Collection",
+    "Folder",
+    "Topic",
 )
 
 RELATIONSHIP_TYPES: tuple[str, ...] = (
@@ -47,6 +51,39 @@ RELATIONSHIP_TYPES: tuple[str, ...] = (
     "AFFECTS",
     "DEPENDS_ON",
 )
+
+# Document-level relationship types (R14-01). Kept apart from RELATIONSHIP_TYPES, which is
+# the entity-to-entity vocabulary the admin relation API validates against and GraphRAG
+# traverses; ``SUPERSEDES`` appears in both (entities and documents can supersede).
+DOCUMENT_RELATIONSHIP_TYPES: tuple[str, ...] = (
+    "HAS_CHUNK",
+    "VERSION_OF",
+    "SUPERSEDES",
+    "DUPLICATE_OF",
+    "NEAR_DUPLICATE_OF",
+    "IN_COLLECTION",
+    "IN_FOLDER",
+    "CHILD_OF",
+    "HAS_TOPIC",
+    "REFERENCES",
+    "SIMILAR_TO",
+    "SHARES_ENTITY",
+    "CO_CITED_WITH",
+)
+
+# Labels whose nodes are keyed by ``(organization_id, <key property>)``. Neo4j Community has
+# no node-key constraints (D9): uniqueness is enforced by MERGE on the key, and the
+# consistency check reports any duplicate key.
+NODE_KEYS: dict[str, str] = {
+    "Document": "document_id",
+    "Chunk": "chunk_id",
+    "Entity": "entity_id",
+    "EntityAlias": "alias_id",
+    "EntityResolutionDecision": "decision_id",
+    "Collection": "collection_id",
+    "Folder": "folder_id",
+    "Topic": "topic_id",
+}
 
 # ---------------------------------------------------------------------------
 # Migration definitions
@@ -173,6 +210,41 @@ FOR (a:EntityAlias) ON (a.chunk_id)""",
 FOR (d:EntityResolutionDecision) ON (d.decision_kind)""",
             """CREATE INDEX entity_resolution_decision_target_idx IF NOT EXISTS
 FOR (d:EntityResolutionDecision) ON (d.target_entity_id)""",
+        ],
+    ),
+    GraphMigration(
+        version="0005",
+        description=(
+            "Document relationship graph (R14-01): Collection, Folder and Topic key indexes, "
+            "Chunk (organization_id, source_document_id), relation_id per document "
+            "relationship type, and the entity_name_ft and document_title_ft full-text "
+            "indexes. Community-compatible: plain indexes only, uniqueness by MERGE (D9)."
+        ),
+        statements=[
+            # --- Key indexes for the new labels (composite range indexes) ---
+            # Document and Chunk keys come from 0001 (node key, or the composite index the
+            # runner creates on Community).
+            """CREATE INDEX collection_org_collection_idx IF NOT EXISTS
+FOR (n:Collection) ON (n.organization_id, n.collection_id)""",
+            """CREATE INDEX folder_org_folder_idx IF NOT EXISTS
+FOR (n:Folder) ON (n.organization_id, n.folder_id)""",
+            """CREATE INDEX topic_org_topic_idx IF NOT EXISTS
+FOR (n:Topic) ON (n.organization_id, n.topic_id)""",
+            # --- Chunks of one document (HAS_CHUNK sync, delete, orphan check) ---
+            """CREATE INDEX chunk_org_source_document_idx IF NOT EXISTS
+FOR (c:Chunk) ON (c.organization_id, c.source_document_id)""",
+            # --- relation_id per document relationship type (SUPERSEDES exists from 0003;
+            # the same name and schema make its statement a no-op) ---
+            *[
+                f"""CREATE INDEX {rel_type.lower()}_relation_id_idx IF NOT EXISTS
+FOR ()-[r:{rel_type}]-() ON (r.relation_id)"""
+                for rel_type in DOCUMENT_RELATIONSHIP_TYPES
+            ],
+            # --- Full-text lookup; queries add the organization_id predicate afterwards ---
+            """CREATE FULLTEXT INDEX entity_name_ft IF NOT EXISTS
+FOR (n:Entity|EntityAlias) ON EACH [n.canonical_name, n.normalized_name]""",
+            """CREATE FULLTEXT INDEX document_title_ft IF NOT EXISTS
+FOR (d:Document) ON EACH [d.title]""",
         ],
     ),
 ]

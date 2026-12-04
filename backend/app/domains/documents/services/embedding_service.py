@@ -8,6 +8,9 @@ from typing import Protocol
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
+from app.core.settings.ai_providers import default_embedding_model_name
+from app.domains.ai.pricing import price_for
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
     ProviderQuotaExceededError,
@@ -75,7 +78,7 @@ class EmbeddingService:
         provider: EmbeddingProvider | None = None,
         max_concurrent_batches: int | None = None,
     ) -> None:
-        self.model_name = (model_name or settings.openai_embedding_model).strip()
+        self.model_name = (model_name or default_embedding_model_name(settings)).strip()
         self.index_version = (index_version or settings.document_index_version).strip()
         self.provider_type = (provider_type or settings.embedding_default_provider).strip().lower()
         self.batch_max_items = batch_max_items or settings.embedding_batch_max_items
@@ -83,9 +86,11 @@ class EmbeddingService:
         self.retry_max_attempts = retry_max_attempts or settings.embedding_retry_max_attempts
         self.retry_base_seconds = retry_base_seconds or settings.embedding_retry_base_seconds
         self.retry_max_seconds = retry_max_seconds or settings.embedding_retry_max_seconds
+        # R11-10: an explicit rate wins; else the price catalogue for the provider and model.
         self.cost_per_million_tokens_usd = Decimal(
             str(
-                cost_per_million_tokens_usd or settings.openai_embedding_cost_per_million_tokens_usd
+                cost_per_million_tokens_usd
+                or price_for(self.provider_type, self.model_name, kind="embedding").input
             )
         )
         self._provider = provider
@@ -145,9 +150,10 @@ class EmbeddingService:
             attempts += 1
             await self.pause_gate.wait()
             try:
-                response = await self.embedding_provider.embed(
-                    EmbeddingRequest(texts=texts, model=self.model_name)
-                )
+                with llm_task("document_embedding"):
+                    response = await self.embedding_provider.embed(
+                        EmbeddingRequest(texts=texts, model=self.model_name)
+                    )
                 if len(response.vectors) != len(batch):
                     raise PermanentEmbeddingError(
                         f"embedding response has wrong number of vectors: "

@@ -110,6 +110,15 @@ async def _reconcile_vector_index() -> None:
     await reconcile_on_startup()
 
 
+async def _check_credential_key_ring() -> None:
+    """R11-02: refuse to start (staging/production) with stored keys and an empty ring."""
+    from app.domains.model_provider.services.startup_check import (
+        ensure_key_ring_for_stored_credentials,
+    )
+
+    await ensure_key_ring_for_stored_credentials()
+
+
 def warn_removed_settings() -> None:
     """Log one warning per removed setting that is still set (R10-02).
 
@@ -153,6 +162,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     from app.core.config import settings
 
     try:
+        await _check_credential_key_ring()
         warn_removed_settings()
         warn_if_metrics_auth_disabled(settings, runtime="api")
         init_sentry(runtime="api")

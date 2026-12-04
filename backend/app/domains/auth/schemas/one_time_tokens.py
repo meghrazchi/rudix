@@ -14,3 +14,4 @@ class OneTimeTokenPurpose(StrEnum):
     step_up = "step_up"
     saml_request = "saml_request"
     saml_assertion = "saml_assertion"
+    reauth = "reauth"

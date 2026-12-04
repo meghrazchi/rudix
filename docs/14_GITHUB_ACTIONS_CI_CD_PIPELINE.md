@@ -66,6 +66,18 @@ Jobs:
      `coverage.thresholds` in `frontend/vitest.config.ts` (R03-02 ratchet)
    - verifies generated API types against the committed OpenAPI schema
    - runs the production frontend build
+5. `docproc` (name `Docproc (Rust)`, 1.5.0, `R15-02`), working directory `services/docproc`
+   - installs the toolchain pinned in `rust-toolchain.toml` (`rustup toolchain install`) and
+     caches cargo (`Swatinem/rust-cache@v2`)
+   - installs `cargo-deny` and `cargo-audit` (`taiki-e/install-action@v2`)
+   - runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D
+     warnings`, and `cargo test --workspace --locked`
+   - runs `cargo deny --locked check` (licences, bans, sources, advisories; policy in
+     `deny.toml`) and `cargo audit --deny warnings`
+   - builds the release binary
+   - PDFium is not installed on the runner; tests that need it skip (the image bundles it).
+     First exercised in CI; add `Docproc (Rust)` to the required checks after it has passed on
+     `develop`.
 
 The `deploy-config` job (name `Deploy config`, added in `0.8.0`) checks deployment files
 without deploying anything: "Set up Helm" installs Helm `v3.19.0` (`azure/setup-helm@v4`),
@@ -82,7 +94,7 @@ added, so add `Deploy config` to the required checks only after it has passed on
 
 Edge and parity checks in `deploy-config` (`0.8.0`, `R08-01`, `R08-12`): "Check compose files"
 also checks staging and production with `--profile graph --profile analytics --profile pooler
---profile redis-split --profile mcp`, and fails when any service other than `edge` publishes a
+--profile redis-split --profile mcp --profile backup --profile docproc`, and fails when any service other than `edge` publishes a
 host port or `edge` publishes one other than 80 or 443 (`docker compose config --format json`).
 "Validate Caddyfile" (after "Check compose files") runs `caddy validate` from the pinned
 `caddy:2.10` image on `deploy/compose/edge/Caddyfile` for every combination of
@@ -208,7 +220,9 @@ required check. The job builds `--target api` and `--target worker` from `backen
 and the frontend image locally (`rudix-local-*:scan`, nothing pushed), scans each with
 `aquasecurity/trivy-action` (HIGH/CRITICAL, `ignore-unfixed`, JSON), uploads the reports, and
 runs the severity gate with three `--trivy` reports. `release.yml` job `scan-images` scans the
-pushed digests the same way.
+pushed digests the same way. Since 1.5.0 (`R15-02`) it also builds `services/docproc/Dockerfile`
+(`rudix-local-docproc:scan`), scans it, and passes a fourth report to the gate; changes under
+`services/docproc/` (Dockerfile, Cargo files, toolchain, crates) set `images=true`.
 
 ### Dependabot
 
@@ -231,6 +245,10 @@ Main push (or dispatch `target=staging`):
    digests come from `containerimage.digest` in the metadata file (no pull). Each digest is
    signed with cosign keyless (`id-token: write`, `cosign sign --yes <ref>@<digest>`). Never
    runs on tags.
+   Since 1.5.0 (`R15-02`) it also builds, pushes (amd64 and arm64), and signs `docproc` from
+   `services/docproc/Dockerfile` (output `docproc_image`, digest artifact `docproc.txt`), and
+   `scan-images` scans that digest too. Deploys do not use it yet: the staging and production
+   rollout wires it in with R15-08. The `paths` filter includes `services/**`.
 2. `integration-smoke`: the integration compose stack with the built digests.
 3. `scan-images`: Trivy on the four pushed digests, then the severity gate.
 4. `e2e-integration`: calls `e2e-integration.yml` with `api_image` and `worker_image`.
@@ -394,6 +412,15 @@ set: the API has no question limit, so the `question_limit` input and `QUESTION_
 accepted but ignored (the runner prints a note in smoke mode). For a fast smoke, dispatch it
 with a small evaluation set. A `409` means a run of the same set is still queued or running.
 
+Agent full set (1.3.0, R13-08): when the optional secrets `AGENT_EVAL_SET_ID` (a published
+`agent_task` evaluation set) and `AGENT_QUALITY_GATE_ID` are both set, a second step runs the
+same runner against that set and gate, writing `artifacts/agent-eval-report.json` and
+`artifacts/agent-eval-junit.xml` (with `agent_metrics`). It runs even when the accuracy step
+failed, and is skipped when either secret is unset. The step reuses `RUDIX_API_TOKEN`, and
+agent-task runs must act for a user: the token must be an API key created by a user who is
+still an `owner` or `admin` of the organization (a service-account token, or an API key
+without a creator, makes every agent run fail in the worker).
+
 ### `accuracy-smoke.yml`
 
 Deterministic accuracy smoke over pinned fixtures (R03-03). Runs on every pull request and on
@@ -402,7 +429,10 @@ when the PR touches `backend/app/domains/{chat,ai,rag_profiles,prompt_templates,
 quality_gates}/`, `backend/app/application/chat/`, `backend/app/interfaces/http/chat.py`,
 `backend/app/core/config.py`, `backend/app/core/settings/`, `ci/config/accuracy_eval_thresholds.yml`,
 `backend/tests/fixtures/accuracy_smoke/`, `backend/tests/test_accuracy_smoke.py`,
-`backend/tests/accuracy_smoke_support.py`, or the workflow itself (always `true` on `main`).
+`backend/tests/accuracy_smoke_support.py`, or the workflow itself (always `true` on `main`);
+1.3.0 (R13-08) adds `backend/app/domains/{agents,safety_evals}/`,
+`backend/app/application/agents/`, `backend/app/workers/evaluation/`,
+`backend/tests/fixtures/agent_eval_smoke/`, and `backend/tests/test_agent_eval_smoke.py`.
 
 Job `Accuracy smoke` runs `make -C backend install`, then
 `cd backend && .venv/bin/pytest -m accuracy_smoke --junitxml=...`. The suite drives the real
@@ -413,6 +443,11 @@ injection-not-followed against the `smoke` thresholds in
 `ci/config/accuracy_eval_thresholds.yml` with the F149 `evaluate_gate` function. It tests
 the pipeline, not model quality; the nightly live run covers the model. It needs no secrets
 and no services.
+
+The same marker runs the agent evaluation smoke (R13-08, `test_agent_eval_smoke.py`): the
+tasks in `backend/tests/fixtures/agent_eval_smoke/tasks.json` go through the evaluation
+worker and the real agent loop with a scripted model, the built-in agent safety cases run
+against the loop's guards, and `evaluate_gate` applies the `agent_smoke` thresholds.
 
 ### `openapi-contract.yml`
 
@@ -666,6 +701,17 @@ owner/admin action. A token without the scope gets `403`, and a value that is no
 `rudix_` or valid session token gets `401 Invalid token format`. Rotate by creating a second
 token, updating the secret, then revoking the old one. An admin's session token also works
 but expires after `APP_AUTH_ACCESS_TOKEN_TTL_SECONDS` (default 1 hour), so do not use it for CI.
+
+Token metrics (1.2.0, R12-11): `accuracy-eval.yml` starts its runs with
+`config.pipeline = "chat"` (input `pipeline`, env `EVAL_PIPELINE`: `chat`, `legacy`, or
+`default` for the deployment's `EVALUATION_PIPELINE_DEFAULT`; `EVAL_CACHE_MODE` `cold` or
+`warm`), so every question goes through the chat pipeline as the service account's
+organisation (a synthetic admin principal, no user). The report and JUnit output carry
+`token_metrics` (tokens, cached tokens, and calls per question, repair rate, cost per
+question, cache hit rates). The release quality gate enforces `tokens_per_question_max`,
+`llm_calls_per_question_max`, and `paired_accuracy_tolerance` when they are set on the gate
+(`ci/config/accuracy_eval_thresholds.yml` lists the paired tolerance; the budgets are set only
+from the measured baseline).
 
 ### Optional Sentry release tagging
 

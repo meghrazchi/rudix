@@ -28,6 +28,7 @@ from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.ai_response_policy.services.policy_engine import EffectivePolicy
 from app.domains.chat.services.citation_enrichment import _build_conflict_context
+from app.domains.chat.services.grounded_rules import normalize_generated_answer
 from app.domains.chat.services.llm_service import (
     PermanentLLMServiceError,
     TransientLLMServiceError,
@@ -76,18 +77,20 @@ class GenerateStage:
         ret = ctx.retrieval
         gen = ctx.generation
         prompt_started = perf_counter()
-        gen.prompt = (
+        gen.prompt_layout = (
             _build_prompt(
-                question=ctx.request.payload.question,
+                question=ctx.question,
                 chunks=ret.selected_chunks,
                 parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
                 conflict_context=_build_conflict_context(ret.conflict_detection_result),
                 answer_language=ctx.config.answer_language_used,
                 template=ctx.config.answer_prompt_template,
+                organization_id=ctx.request.organization_id,
             )
             if not gen.not_found
-            else ""
+            else None
         )
+        gen.prompt = gen.prompt_layout.prompt if gen.prompt_layout is not None else ""
         ctx.latencies_ms["prompt"] = int((perf_counter() - prompt_started) * 1000)
 
         gen.citation_result = None
@@ -111,7 +114,7 @@ class GenerateStage:
         gen = ctx.generation
         await start_drafting(ctx, resolve_stream_mode(ctx))
         try:
-            llm_result = await stream_llm_answer(ctx, gen.prompt)
+            llm_result = await stream_llm_answer(ctx, gen.prompt, layout=gen.prompt_layout)
         except (TransientLLMServiceError, PermanentLLMServiceError) as exc:
             failure = generation_error(exc)
             log_query_event(
@@ -127,12 +130,13 @@ class GenerateStage:
 
         gen.llm_result = llm_result
         apply_llm_result(ctx, llm_result, stage="generate")
-        gen.answer = llm_result.answer
-        if llm_result.not_found:
-            gen.answer = NOT_FOUND_ANSWER
-            gen.not_found = True
-        elif not gen.answer.strip() or gen.answer.strip() == NOT_FOUND_ANSWER:
-            gen.answer = NOT_FOUND_ANSWER
+        # R13-04: the same rule as the agent final answer.
+        gen.answer, not_found = normalize_generated_answer(
+            llm_result.answer,
+            model_not_found=llm_result.not_found,
+            not_found_answer=NOT_FOUND_ANSWER,
+        )
+        if not_found:
             gen.not_found = True
         ctx.stream.answer_after_generation = gen.answer
         await GenerateStage._drafting_done(ctx)

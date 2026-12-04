@@ -181,6 +181,8 @@ async def test_document_intelligence_read_only_tools_success(
     assert search_result.success is True
     assert search_result.output is not None
     assert search_result.output["total"] == 1
+    assert search_result.output["has_more"] is False
+    assert search_result.output["next_offset"] is None
     assert search_result.output["items"][0]["document_id"] == str(seeded_documents["doc_a_id"])
 
     detail_call = ToolCall(
@@ -210,6 +212,8 @@ async def test_document_intelligence_read_only_tools_success(
     assert chunks_result.success is True
     assert chunks_result.output is not None
     assert chunks_result.output["total"] == 1
+    assert chunks_result.output["has_more"] is False
+    assert chunks_result.output["next_offset"] is None
     assert "preview" in chunks_result.output["items"][0]
 
 
@@ -302,7 +306,10 @@ class _RecordingRerankService:
                     rerank_rank=index + 1,
                 )
                 for index, candidate in enumerate(candidates[: kwargs["final_top_k"]])
-            ]
+            ],
+            diagnostics=SimpleNamespace(
+                prompt_tokens=0, completion_tokens=0, approximate_cost_usd=0
+            ),
         )
 
 
@@ -425,3 +432,43 @@ async def test_answer_from_context_passes_query_to_rerank_service(
     assert result.success is True
     assert rerank_service.calls
     assert rerank_service.calls[0]["query"] == "What is in the policy handbook?"
+
+
+@pytest.mark.asyncio
+async def test_list_document_chunks_reports_next_offset_when_more_remain(
+    db_session: AsyncSession, seeded_documents: dict[str, UUID]
+) -> None:
+    await DocumentRepository().create_document_chunk(
+        db_session,
+        document_id=seeded_documents["doc_a_id"],
+        chunk_index=1,
+        page_number=2,
+        text="Second policy chunk.",
+        token_count=3,
+        embedding_model="text-embedding-3-small",
+        index_version="v1",
+        qdrant_point_id="0a5b0c10-5b9e-4f6a-9f55-2d6f6c0f7a11",
+    )
+    await db_session.flush()
+    service = DocumentIntelligenceToolService(session_factory=_session_factory(db_session))
+    executor = _build_executor(db_session=db_session, service=service)
+    run = await AgentRunRepository().create_agent_run(
+        db_session,
+        organization_id=seeded_documents["org_a_id"],
+        user_id=seeded_documents["user_a_id"],
+        status=AgentRunStatus.running.value,
+    )
+    call = ToolCall(
+        run_id=str(run.id),
+        tool_name="list_document_chunks",
+        organization_id=str(seeded_documents["org_a_id"]),
+        user_id=str(seeded_documents["user_a_id"]),
+        arguments={"document_id": str(seeded_documents["doc_a_id"]), "limit": 1, "offset": 0},
+    )
+    principal = _principal(
+        user_id=seeded_documents["user_a_id"], organization_id=seeded_documents["org_a_id"]
+    )
+    result = await executor.execute(session=db_session, call=call, principal=principal)
+    assert result.output is not None
+    assert result.output["has_more"] is True
+    assert result.output["next_offset"] == len(result.output["items"]) == 1

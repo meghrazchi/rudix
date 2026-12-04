@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.application.graph.relation_events import request_relation_sync
 from app.models.metadata import DocumentMetadata, MetadataAuditLog, MetadataField
 
 
@@ -183,6 +184,7 @@ class DocumentMetadataRepository:
             existing.value_text = value_text
             existing.value_json = value_json
             await db.flush()
+            await request_relation_sync(db, [document_id], reason="taxonomy")
             return existing
         row = DocumentMetadata(
             document_id=document_id,
@@ -193,6 +195,7 @@ class DocumentMetadataRepository:
         )
         db.add(row)
         await db.flush()
+        await request_relation_sync(db, [document_id], reason="taxonomy")
         return row
 
     async def delete_value(
@@ -207,6 +210,7 @@ class DocumentMetadataRepository:
             return False
         await db.delete(existing)
         await db.flush()
+        await request_relation_sync(db, [document_id], reason="taxonomy")
         return True
 
     async def list_documents_by_metadata(

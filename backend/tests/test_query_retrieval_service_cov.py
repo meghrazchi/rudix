@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.domains.ai.providers.protocols import EmbeddingResponse
+from app.domains.chat.services import query_index_target as qit
 from app.domains.chat.services import query_retrieval_service as qrs
 from app.domains.chat.services.query_retrieval_service import (
     QueryRetrievalService,
@@ -102,7 +103,7 @@ def test_properties_and_setters_override_registry(monkeypatch: pytest.MonkeyPatc
 
 
 def test_search_collection_follows_vector_dimension(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(qrs, "read_target_for_vector", lambda n: (f"col-{n}", None))
+    monkeypatch.setattr(qit, "read_target_for_vector", lambda n: (f"col-{n}", None))
     assert QueryRetrievalService().search_collection([0.0, 0.0]) == "col-2"
 
 
@@ -114,11 +115,11 @@ async def test_refresh_and_collection_label(monkeypatch: pytest.MonkeyPatch) -> 
         async def snapshot(self) -> None:
             snapshots.append(1)
 
-    monkeypatch.setattr(qrs, "registry", Registry())
-    monkeypatch.setattr(qrs, "configured_alias", lambda: None)
+    monkeypatch.setattr(qit, "registry", Registry())
+    monkeypatch.setattr(qit, "configured_alias", lambda: None)
     await svc().refresh_index_target()
     assert snapshots == []
-    monkeypatch.setattr(qrs, "configured_alias", lambda: "alias")
+    monkeypatch.setattr(qit, "configured_alias", lambda: "alias")
     await svc().refresh_index_target()
     assert snapshots == [1]
 
@@ -130,7 +131,7 @@ async def test_refresh_and_collection_label(monkeypatch: pytest.MonkeyPatch) -> 
     def boom(n: int) -> Any:
         raise RuntimeError("no target")
 
-    monkeypatch.setattr(qrs, "read_target_for_vector", boom)
+    monkeypatch.setattr(qit, "read_target_for_vector", boom)
     assert QueryRetrievalService()._collection_label([0.1]) is None
 
 
@@ -192,7 +193,7 @@ class FakeProvider:
 
 @pytest.mark.asyncio
 async def test_embed_query(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(qrs, "configured_alias", lambda: None)
+    monkeypatch.setattr(qit, "configured_alias", lambda: None)
     service = svc()
     with pytest.raises(ValueError, match="question is required"):
         await service.embed_query(question="  ")
@@ -297,7 +298,7 @@ def test_to_candidates_filters_and_normalises() -> None:
 
 @pytest.mark.asyncio
 async def test_aretrieve_candidates_paths(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(qrs, "configured_alias", lambda: None)
+    monkeypatch.setattr(qit, "configured_alias", lambda: None)
     monkeypatch.setattr(settings, "qdrant_store_parent_text", True)
     doc = uuid4()
     service = svc()
@@ -448,7 +449,7 @@ async def test_resolve_parent_texts_default_factory(
 async def test_aretrieve_resolves_parent_text_when_not_stored(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(qrs, "configured_alias", lambda: None)
+    monkeypatch.setattr(qit, "configured_alias", lambda: None)
     monkeypatch.setattr(settings, "qdrant_store_parent_text", False)
     org, parent_id = await seed_parent(db_session, "stored parent")
     child = point(org=org.id, chunk_level=1, parent_chunk_id=str(parent_id))
@@ -464,7 +465,7 @@ async def test_aretrieve_resolves_parent_text_when_not_stored(
 
 @pytest.mark.asyncio
 async def test_embed_and_retrieve(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(qrs, "configured_alias", lambda: None)
+    monkeypatch.setattr(qit, "configured_alias", lambda: None)
     monkeypatch.setattr(settings, "qdrant_store_parent_text", True)
     service = svc()
     result = await service.embed_and_retrieve(

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.vector_index.repositories import generations as repo
 from app.domains.vector_index.services import lifecycle_service
 from app.domains.vector_index.services.generation_service import configured_alias, registry
@@ -38,7 +39,7 @@ async def reconcile_on_startup() -> str:
         logger.warning("vector_index.not_adopted", alias=alias)
         return "not_adopted"
     await registry.snapshot(force=True)
-    model = settings.openai_embedding_model.strip()
+    model = default_embedding_model_name(settings)
     size = settings.qdrant_vector_size
     distance = settings.qdrant_distance.value
     if (active.embedding_model, active.vector_size, active.distance) == (model, size, distance):

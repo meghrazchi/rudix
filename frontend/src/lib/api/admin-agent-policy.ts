@@ -13,6 +13,8 @@ export type OrgToolPolicyOverride = Served<Schemas["OrgToolPolicyOverride"]>;
 
 export type OrgBudgetPolicySummary = Served<Schemas["OrgBudgetPolicySummary"]>;
 
+export type DefaultRunBudget = Served<Schemas["DefaultRunBudget"]>;
+
 export type AgentPolicyResponse = Served<Schemas["AgentPolicyResponse"]>;
 
 export type ToolPolicyUpsertRequest = Schemas["ToolPolicyUpsertRequest"];

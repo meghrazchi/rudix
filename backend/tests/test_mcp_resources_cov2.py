@@ -726,3 +726,33 @@ async def test_register_mcp_prompts_handlers_use_runtime(monkeypatch: pytest.Mon
     monkeypatch.undo()
     mcp_prompts.build_mcp_prompt_runtime.cache_clear()
     assert mcp_prompts.build_mcp_prompt_runtime() is mcp_prompts.build_mcp_prompt_runtime()
+
+
+async def test_truncated_pages_expose_paging_and_truncation() -> None:
+    cut = {"truncated": True, "omitted_items": 3}
+    execute, _ = _scripted(
+        _ok({"items": [], "total": 9, "has_more": True, "next_offset": 4, "truncation": cut})
+    )
+    listing = await MCPResourceReader(execute_resource_tool=execute).read_documents(limit=5)
+    assert listing["data"]["next_offset"] == 4
+    assert listing["data"]["truncation"] == cut
+
+    execute, _ = _scripted(
+        _ok({"document": {"filename": "f"}}),
+        _ok(
+            {
+                "document_id": "d",
+                "items": [],
+                "total": 9,
+                "has_more": True,
+                "next_offset": 2,
+                "truncation": cut,
+            }
+        ),
+    )
+    chunks = await MCPResourceReader(execute_resource_tool=execute).read_document_chunks(
+        document_id="d", limit=5
+    )
+    assert chunks["data"]["has_more"] is True
+    assert chunks["data"]["next_offset"] == 2
+    assert chunks["data"]["truncation"] == cut

@@ -30,6 +30,10 @@ _OPERATIONAL_METRICS: list[tuple[str, str]] = [
     ("latency_ms_p95", "Latency p95 (ms)"),
     ("cost_usd_per_question", "Cost per Question (USD)"),
     ("not_found_rate", "Not-Found Rate"),
+    # R12-11: token efficiency of the chat-pipeline evaluation path.
+    ("tokens_per_question", "Tokens per Question"),
+    ("llm_calls_per_question", "LLM Calls per Question"),
+    ("repair_rate", "Repair Rate"),
 ]
 
 

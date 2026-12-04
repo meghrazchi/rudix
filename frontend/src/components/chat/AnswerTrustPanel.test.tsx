@@ -874,6 +874,47 @@ describe("AnswerTrustPanel", () => {
     expect(screen.queryByText(/Sources/)).not.toBeInTheDocument();
   });
 
+  it("shows adaptive pipeline depth decisions from trust metadata (R12-07)", () => {
+    renderPanel({
+      trustMetadata: {
+        ...baseTrustMetadata,
+        pipeline_depth: {
+          question_complexity: "simple",
+          complexity_signals: [],
+          decisions: [
+            {
+              stage: "query_rewriting",
+              decision: "skipped",
+              reason: "simple_question",
+              signals: [],
+            },
+          ],
+        },
+      },
+    });
+    expect(screen.getByTestId("trust-pipeline-depth")).toBeInTheDocument();
+    expect(screen.getByText("Skipped — simple question")).toBeInTheDocument();
+  });
+
+  it("shows that the answer was served from the cache (R12-08)", () => {
+    renderPanel({
+      trustMetadata: {
+        ...baseTrustMetadata,
+        result_cache: {
+          answer_served_from_cache: true,
+          answer_cache_kind: "exact",
+          original_generated_at: "2026-12-01T09:30:00Z",
+          rewrite_cache_hit: false,
+          retrieval_cache_hit: false,
+        },
+      },
+    });
+    expect(screen.getByTestId("trust-result-cache")).toBeInTheDocument();
+    expect(
+      screen.getByText("Reused from an earlier identical question"),
+    ).toBeInTheDocument();
+  });
+
   it("renders without debug gracefully", () => {
     renderPanel({ debug: null });
     expect(screen.queryByText("Retrieval")).not.toBeInTheDocument();

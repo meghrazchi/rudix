@@ -14,6 +14,8 @@ from statistics import mean
 from typing import Any
 from uuid import UUID
 
+from app.domains.evaluations.services.evaluation_token_metrics import summarize_token_metrics
+
 _SUPPORTED_LANGUAGES = frozenset({"en", "de", "es", "fr"})
 
 # ---------------------------------------------------------------------------
@@ -234,6 +236,13 @@ class EvaluationQuestionMetrics:
     judge_used: bool
     judge_provider: str | None
     judge_error: str | None
+    # R12-11: set by the chat-pipeline path (``None`` on the legacy path, which has no
+    # ledger): cached prompt tokens, provider calls, and whether the answer needed a repair.
+    token_cached_count: int = 0
+    llm_call_count: int | None = None
+    repair_applied: bool | None = None
+    # R12-11: result-cache hits of the run (``answer``, ``retrieval``, ``rewrite``).
+    cache_hits: dict[str, bool] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -533,4 +542,6 @@ class EvaluationMetricsService:
             "judge_question_count": sum(1 for item in metrics if item.judge_used),
             "judge_error_count": sum(1 for item in metrics if item.judge_error is not None),
         }
+        # R12-11: tokens, calls, repair rate, and cache hit rates per question.
+        summary.update(summarize_token_metrics(metrics, success_count=success_count))
         return summary

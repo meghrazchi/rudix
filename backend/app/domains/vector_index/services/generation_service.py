@@ -29,6 +29,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.vector_index.repositories import generations as repo
 from app.models.vector_index import VectorIndexGeneration
 
@@ -47,6 +48,10 @@ class GenerationTarget:
     generation: int | None = None
     generation_id: UUID | None = None
     state: str = "legacy"
+    # R11-08: set on an organization's own generation (``org_index_service``); platform
+    # generations embed with ``EMBEDDING_DEFAULT_PROVIDER`` and serve every organization.
+    embedding_provider: str | None = None
+    organization_id: UUID | None = None
 
     @property
     def is_legacy(self) -> bool:
@@ -97,7 +102,7 @@ def generation_collection_name(model: str, generation: int) -> str:
 def legacy_target() -> GenerationTarget:
     return GenerationTarget(
         collection_name=settings.qdrant_collection,
-        embedding_model=settings.openai_embedding_model.strip(),
+        embedding_model=default_embedding_model_name(settings),
         vector_size=settings.qdrant_vector_size,
     )
 

@@ -11,6 +11,11 @@ Privacy rules enforced here:
   - LANGFUSE_REDACTION_MODE=all     redacts question, answer, and chunk text.
   - Secrets, JWTs, API keys, connector tokens are never included in traces.
   - LANGFUSE_SAMPLE_RATE controls the fraction of requests that are traced.
+
+1.1.0 (R11-10): every model call is traced on its own through ``trace_llm_call``
+(``llm_call_tracing``, re-exported here). Chat traces are tagged with the organization and,
+when the owner configured their own Langfuse project (``langfuse_org_pool``), also sent there
+with the stricter of the platform's and the organization's redaction and sampling.
 """
 
 from __future__ import annotations
@@ -19,11 +24,25 @@ import hashlib
 import logging
 import os
 import random
-from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Any, Literal
 
+from app.core.langfuse_chat_metadata import ChatTraceMetadata
+from app.core.llm_call_tracing import LLMCallTrace, build_llm_call_trace, trace_llm_call
 from app.core.tracing_context import current_trace_id
+
+__all__ = [
+    "ChatTraceMetadata",
+    "LLMCallTrace",
+    "build_llm_call_trace",
+    "check_langfuse_health",
+    "hash_user_id",
+    "init_langfuse",
+    "platform_client",
+    "should_sample",
+    "shutdown_langfuse",
+    "trace_chat_query",
+    "trace_llm_call",
+]
 
 _logger = logging.getLogger("observability.langfuse")
 
@@ -51,6 +70,15 @@ def _should_sample(sample_rate: float) -> bool:
 
 def _is_enabled() -> bool:
     return _langfuse_client is not None
+
+
+def platform_client() -> Any | None:
+    """The platform Langfuse client (None while Langfuse is off)."""
+    return _langfuse_client
+
+
+hash_user_id = _hash_user_id
+should_sample = _should_sample
 
 
 # ---------------------------------------------------------------------------
@@ -121,94 +149,15 @@ def init_langfuse(*, runtime: Literal["api", "worker"]) -> bool:
 
 
 def shutdown_langfuse() -> None:
-    """Flush the background queue and close the Langfuse client."""
+    """Flush the background queues of the platform and organization Langfuse clients."""
+    from app.core.langfuse_org_pool import org_langfuse_pool
+
+    org_langfuse_pool.flush_all()
     if _langfuse_client is not None:
         try:
             _langfuse_client.flush()
         except Exception as exc:
             _logger.debug("langfuse.flush_failed error=%s", exc.__class__.__name__)
-
-
-# ---------------------------------------------------------------------------
-# Trace schema
-# ---------------------------------------------------------------------------
-
-
-@dataclass
-class ChatTraceMetadata:
-    """All observable fields from a completed chat/RAG request.
-
-    Pass this to `trace_chat_query()` after the pipeline has finished and
-    all data has been persisted. Nothing here should contain raw secrets.
-    """
-
-    organization_id: str
-    user_id: str
-    session_id: str
-    message_id: str
-    question: str
-    answer: str
-    scope_mode: str
-    # Optional fields — default to safe empty values
-    request_id: str | None = None
-    source_scope_label: str | None = None
-    feature_area: str = "chat"
-    # Retrieval
-    retrieved_count: int = 0
-    selected_count: int = 0
-    rerank_applied: bool = False
-    rerank_enabled: bool = False
-    rerank_provider: str | None = None
-    rerank_model: str | None = None
-    rerank_fallback_used: bool = False
-    rerank_fallback_reason: str | None = None
-    rerank_input_count: int = 0
-    rerank_batch_count: int = 0
-    rerank_prompt_tokens: int = 0
-    rerank_completion_tokens: int = 0
-    rerank_total_tokens: int = 0
-    rerank_cost_usd: Decimal | None = None
-    # Answer quality
-    cited_count: int = 0
-    not_found: bool = False
-    citation_validation_failed: bool = False
-    conflict_detection_enabled: bool = False
-    conflict_detection_applied: bool = False
-    conflict_detection_agreement_level: str | None = None
-    conflict_detection_conflict_count: int = 0
-    conflict_detection_latency_ms: int = 0
-    confidence_score: float | None = None
-    confidence_category: str | None = None
-    # Models and provider routing
-    llm_model: str | None = None
-    llm_provider: str | None = None
-    embedding_model: str | None = None
-    fallback_used: bool = False
-    fallback_reason: str | None = None
-    # Tokens / cost
-    embedding_prompt_tokens: int = 0
-    llm_prompt_tokens: int = 0
-    llm_completion_tokens: int = 0
-    llm_total_tokens: int = 0
-    estimated_cost_usd: Decimal | None = None
-    # Latencies
-    latencies_ms: dict[str, int] = field(default_factory=dict)
-    answer_latency_ms: int = 0
-    # Language
-    detected_language: str | None = None
-    answer_language_used: str | None = None
-    # Prompt template
-    prompt_template_key: str | None = None
-    prompt_template_version: int | None = None
-    # Trust metadata (F317) — safe aggregates only, no raw content
-    trust_level: str | None = None
-    trust_citation_support_score: float | None = None
-    trust_unsupported_claims_removed: int = 0
-    trust_stale_source_warning: bool = False
-    trust_conflict_detected: bool = False
-    trust_ocr_warning: bool = False
-    trust_extraction_warning: bool = False
-    trust_evidence_quality_warning: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -287,16 +236,27 @@ def trace_chat_query(metadata: ChatTraceMetadata) -> None:
     """
     _record_prometheus_metrics(metadata)
 
-    if not _is_enabled():
-        return
-
     from app.core.config import settings
+    from app.core.langfuse_org_pool import org_langfuse_pool
 
-    if not _should_sample(settings.langfuse_sample_rate):
-        return
+    if _is_enabled() and _should_sample(settings.langfuse_sample_rate):
+        _safe_emit(
+            metadata,
+            _langfuse_client,
+            settings.langfuse_redaction_mode,
+            settings.langfuse_capture_input_output,
+        )
+    # R11-10: the organization's own project, never less redacted than the platform's.
+    target = org_langfuse_pool.get(metadata.organization_id)
+    if target is not None and _should_sample(target.sample_rate):
+        _safe_emit(metadata, target.client, target.redaction_mode, target.capture_input_output)
 
+
+def _safe_emit(
+    metadata: ChatTraceMetadata, client: Any, redact_mode: Any, capture_io: bool
+) -> None:
     try:
-        _emit_chat_trace(metadata)
+        _emit_chat_trace(metadata, client, redact_mode, capture_io)
     except Exception as exc:
         _logger.debug(
             "langfuse.trace_failed error=%s session_id=%s",
@@ -305,11 +265,21 @@ def trace_chat_query(metadata: ChatTraceMetadata) -> None:
         )
 
 
-def _emit_chat_trace(metadata: ChatTraceMetadata) -> None:
+def _emit_chat_trace(
+    metadata: ChatTraceMetadata,
+    client: Any | None = None,
+    redact_mode: Any | None = None,
+    capture_io: bool | None = None,
+) -> None:
+    """Send one chat trace to ``client`` (default: the platform client and settings)."""
     from app.core.config import LangfuseRedactionMode, settings
 
-    redact_mode = settings.langfuse_redaction_mode
-    capture_io = settings.langfuse_capture_input_output
+    if client is None:
+        client = _langfuse_client
+    if redact_mode is None:
+        redact_mode = settings.langfuse_redaction_mode
+    if capture_io is None:
+        capture_io = settings.langfuse_capture_input_output
 
     # Sanitize user identifier — never send the raw user ID.
     safe_user_id = _hash_user_id(metadata.user_id) if metadata.user_id else None
@@ -329,6 +299,7 @@ def _emit_chat_trace(metadata: ChatTraceMetadata) -> None:
         settings.environment.value,
         metadata.feature_area,
         f"scope:{metadata.scope_mode}",
+        f"org:{metadata.organization_id}",
     ]
     if metadata.llm_model:
         tags.append(f"model:{metadata.llm_model}")
@@ -403,7 +374,7 @@ def _emit_chat_trace(metadata: ChatTraceMetadata) -> None:
     if otel_trace_id is not None:
         trace_meta["otel_trace_id"] = otel_trace_id
 
-    trace = _langfuse_client.trace(
+    trace = client.trace(
         name=f"rag.{metadata.feature_area}",
         input=trace_input,
         output=trace_output,

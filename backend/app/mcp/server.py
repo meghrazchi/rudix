@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from app.auth.errors import AuthenticationError, AuthorizationError
 from app.core.config import MCPTransport, settings
 from app.core.logging import get_logger, log_agent_event
-from app.db.session import check_database_health
+from app.db.session import SessionLocal, check_database_health
 from app.domains.agents.schemas import (
     ToolCall,
     ToolEffectPolicy,
@@ -28,6 +28,10 @@ from app.domains.agents.services import (
     build_default_tool_specs,
     register_document_intelligence_handlers,
 )
+from app.domains.agents.services.document_relation_tools import (
+    register_document_relation_handlers,
+)
+from app.domains.agents.services.tool_policy_overrides import ToolPolicyResolver
 from app.mcp.auth import resolve_mcp_principal
 from app.mcp.dependencies import (
     MCPSDKUnavailableError,
@@ -60,6 +64,9 @@ _SUPPORTED_INTERNAL_MCP_TOOL_NAMES = {
     "answer_from_context",
     "summarize_document",
     "compare_documents",
+    # R14-09: document relationship graph reads.
+    "get_related_documents",
+    "explain_relation",
 }
 
 
@@ -177,6 +184,7 @@ def _build_mcp_registry() -> ToolRegistry:
     )
     registry = ToolRegistry(specs=selected_specs)
     register_document_intelligence_handlers(registry=registry)
+    register_document_relation_handlers(registry=registry)
     return registry
 
 
@@ -184,7 +192,11 @@ class MCPToolRuntime:
     def __init__(self) -> None:
         self._registry = _build_mcp_registry()
         self._bindings = build_mcp_tool_bindings(internal_specs=self._registry.list_specs())
-        self._executor = AgentToolExecutor(registry=self._registry)
+        # R13-05: organization tool overrides (F173) apply to MCP calls too.
+        self._executor = AgentToolExecutor(
+            registry=self._registry,
+            policy_resolver=ToolPolicyResolver(session_factory=SessionLocal),
+        )
 
     @property
     def registry(self) -> ToolRegistry:

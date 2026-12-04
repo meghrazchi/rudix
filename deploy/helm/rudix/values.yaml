@@ -42,6 +42,11 @@ image:
     repository: frontend
     tag: ""
     digest: ""
+  # Rust document-processing service (1.5.0, R15-02; services/docproc/Dockerfile).
+  docproc:
+    repository: docproc
+    tag: ""
+    digest: ""
 
 # owner: S1
 config:
@@ -491,6 +496,18 @@ autoscaling:
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 80
     scaleDownStabilizationSeconds: 300
+  # R15-08: docproc scales with keda only (hpa mode leaves it at docproc.replicas), and only
+  # when docproc.enabled. Never below two replicas, so one pod restart does not stop the
+  # rust engines (the workers fall back to Python meanwhile, counted in
+  # rudix_docproc_fallback_total).
+  docproc:
+    minReplicas: 2
+    maxReplicas: 6
+    # Jobs waiting for a slot per replica (rudix_docproc_jobs_queued, scraped from the
+    # metrics port). Each replica runs DOCPROC_MAX_CONCURRENT_JOBS jobs at once.
+    targetQueuedJobs: 2
+    targetCPUUtilizationPercentage: 70
+    scaleDownStabilizationSeconds: 300
   workers:
     pollingInterval: 30
     cooldownPeriod: 300
@@ -692,3 +709,46 @@ cdn:
   # One image for staging and production needs one CDN host for both.
   assetPrefix: ""
   publicAssetCacheControl: ""
+
+# owner: R15
+docproc:
+  # Rust document-processing service (1.5.0, R15-02). Off by default, like the Compose
+  # `docproc` profile; the worker engine switches (R15-03) stay on `python` until it is on.
+  # Internal only: a ClusterIP Service and a NetworkPolicy that admits only worker pods.
+  enabled: false
+  replicas: 2
+  port: 8091
+  # /metrics is served on its own port so the monitoring namespace never reaches /v1/*.
+  metricsPort: 9091
+  # Existing Secret with DOCPROC_SHARED_SECRET, DOCPROC_S3_ACCESS_KEY, DOCPROC_S3_SECRET_KEY
+  # and, while rotating, DOCPROC_SHARED_SECRET_PREVIOUS. Required when enabled. The pod
+  # never receives the application Secret or ConfigMap.
+  existingSecret: ""
+  s3:
+    # Required when enabled, e.g. http://minio.storage.svc:9000.
+    endpoint: ""
+    # Required when enabled: the documents bucket (MINIO_BUCKET).
+    bucket: ""
+    region: us-east-1
+    pathStyle: true
+  # Extra non-secret DOCPROC_* settings (limits), e.g. DOCPROC_MAX_CONCURRENT_JOBS: "2".
+  env: {}
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 5
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  networkPolicy:
+    # R15-07: with networkPolicy.egress.enabled, docproc does not get the release-wide
+    # egress (DNS, every release pod, egress.extraRules such as model providers). Its own
+    # policy allows DNS, networkPolicy.dataStores entries of kind: objects, and these raw
+    # egress rules (object storage outside the cluster or in another namespace), nothing
+    # else. The render fails when egress is restricted and neither names object storage.
+    egressRules: []

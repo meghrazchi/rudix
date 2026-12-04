@@ -796,13 +796,31 @@ Neo4j is not reachable.
 
 - `GET /graph/entities` searches evidence-backed entities with `query`,
   `entity_type`, `min_confidence`, `source_document_id`, `source_connector`,
-  `rel_type`, `relationship_direction`, `skip`, and `limit` filters.
+  `rel_type`, `relationship_direction`, `skip`, and `limit` filters. Since 1.4.0
+  (R14-07) `query` goes through the `entity_name_ft` full-text index (each term as a
+  prefix), falling back to a substring match when the index finds nothing or is missing
+  (`GRAPH_ENTITY_LOOKUP_MODE=contains` keeps the substring match only; docs/21).
 - `GET /graph/entities/{entity_id}` returns entity detail with aliases,
   evidence links, relationships, connected documents, connected entities, and
   summary counts.
 
 Both endpoints require an authenticated principal, enforce organization scope,
 and only return graph records derived from evidence-backed sources.
+
+### Graph health and consistency
+
+- `GET /admin/graph/health` returns the enabled state, connection status, and
+  safe configuration metadata (never credentials or URIs with auth).
+- `include_consistency=true` (default `false`, 1.4.0) adds `consistency`: counts
+  of duplicate node keys per label, orphans (`chunks_without_document`,
+  `aliases_without_entity`, `chunks_without_edges`), and
+  `cross_organization_edges`, with `checked`, `consistent`, and a safe `detail`.
+  It always runs for the caller's organization only and is skipped (`null`) when
+  the graph is not connected. Counts only; no ids, names, or text. The check
+  runs 12 queries in sequence, each bounded by `NEO4J_QUERY_TIMEOUT_SECONDS`, so
+  the worst-case latency is 12 times that timeout; the default call
+  (`include_consistency=false`) is unaffected. The scoped cross-organization
+  count is anchored on keyed labels (see docs/21, consistency check).
 
 ### Relation provenance
 
@@ -820,6 +838,89 @@ and only return graph records derived from evidence-backed sources.
 - `GET /admin/graph/relations/{relation_id}` fetches a single relation.
 - `PATCH /admin/graph/relations/{relation_id}/status` updates review state.
 - `DELETE /admin/graph/relations/{relation_id}` deletes a relation by stable id.
+
+### Reference candidates (1.4.0)
+
+References found in document text (R14-05), for owners and admins; organization-scoped, a
+candidate of another organization is `404 reference_not_found`; `503 enterprise_graph_disabled`
+when the graph is off.
+
+- `GET /admin/graph/reference-candidates?status=pending|resolved|approved|rejected&limit=&offset=`
+  lists references (`limit` 1 to 100, default 50; `status` default `pending`). Each item has
+  `id`, `status`, `match_kind`, `confidence`, `candidate_count`, `anchor` (at most 200
+  characters), `page_number`, source and target document ids and file names. Response:
+  `{items, total, limit, offset}`. No document text.
+- `POST /admin/graph/reference-candidates/{id}/decision` with `{"decision": "approve" | "reject"}`
+  decides a pending candidate (`409 reference_already_decided` otherwise). Approving makes it a
+  `REFERENCES` edge and rejects the other pending targets of the same mention. Response:
+  `{candidate, closed_siblings}`.
+
+### Document relations (1.4.0)
+
+Related documents from the document relationship graph (R14-08). Requires the `graph:view`
+permission and view access to the document (policy engine; a document the caller cannot view
+is `404 Document not found`). Every document in a response is one the caller may view: the
+readable set is a predicate of the graph traversal, and a graph document unknown to Postgres
+in the caller's organization is dropped. `503 enterprise_graph_disabled` when the graph is off,
+`503 enterprise_graph_unavailable` when it cannot be read; an unsupported `types` value or the
+same document twice is `422 invalid_relation_request`. `types` repeats
+(`?types=REFERENCES&types=SIMILAR_TO`) and defaults to all document-to-document types
+(`SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
+`SHARES_ENTITY`, `CO_CITED_WITH`). Responses hold ids, file names, scores and a short anchor
+(at most 200 characters), never chunk text.
+
+- `GET /documents/{id}/relations?types=&limit=&offset=` returns `{document_id, groups, count,
+  limit, offset, has_more}`. `groups` are per relation type (strongest type first) with
+  `items`: `document {document_id, filename, file_type}`, `relation_type`, `relation_id`,
+  `direction` (`out` when this document is the relation's start), `reason` (a stable code such
+  as `supersedes`, `superseded_by`, `references`, `referenced_by`, `similar_content`,
+  `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
+  `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
+  `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
+  results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable, so `has_more` is `true`
+  only when a further page can actually be fetched within that cap.
+- `GET /documents/{id}/relations/graph?types=&depth=&limit=` returns `{document_id, depth,
+  nodes, edges}` for one or two hops (`depth` 1 to 2, `limit` 1 to 50 nodes). Nodes carry
+  `document`, `hops`, `score`, `is_seed`; edges `relation_type`, `relation_id`,
+  `from_document_id`, `to_document_id`, `reason`, `source`, `confidence`, only between returned
+  nodes.
+- `GET /documents/relations/path?from_document_id=&to_document_id=&max_hops=&types=` returns
+  `{from_document_id, to_document_id, found, hops, documents, edges}`: the shortest path of at
+  most `max_hops` (1 to 3, default 3) over readable documents; `found=false` when there is none.
+  Both ends must exist and be viewable, else `404 Document not found` (it does not say which).
+  A caller without the permission gets `403`.
+- `GET /admin/graph/relations/status` (owner or admin) returns `{graph_status: ok|unavailable,
+  relations_by_type, relations_total, last_relation_change_at, documents {completed, partial,
+  failed, skipped, not_synced}, failures, backfill}`; `documents` counts indexed documents by their last
+  relation sync outcome, and `failures` is failed plus partial. An unreadable graph gives
+  `graph_status=unavailable` and empty counts, not an error.
+- `POST /admin/graph/relations/backfill` (owner or admin) queues the backfill and returns
+  `202 {job_id, status: "queued"}`; the action is audit-logged
+  (`admin.graph.relations.backfill_started`). The job queues a debounced relation sync for the
+  organization's indexed documents in batches of `GRAPH_BACKFILL_BATCH_SIZE`, resumable from a
+  cursor, with `GRAPH_BACKFILL_DELAY_SECONDS` between batches. The status endpoint reports the
+  latest job of the organization in `backfill` (`null` when none, or after
+  `GRAPH_BACKFILL_PROGRESS_TTL_SECONDS`): `{job_id, status: running|completed, documents_total,
+  documents_processed, batches, started_at, updated_at, finished_at}`. Counts and timestamps
+  only. The progress sits in Redis and is best effort: a Redis outage never fails the job, the
+  status then shows `backfill: null`. The `documents` counts (`not_synced` falling) are the
+  durable progress.
+
+Use in chat, agents and the UI (1.4.0, R14-09):
+
+- Chat trust metadata (`GET /chat/messages/{id}/trust-metadata`, and the `trust_metadata` of a
+  chat response) gains `related_sources` (additive, `null` when the related-document expansion
+  did not run): `{applied, unavailable, added_chunk_count, superseded_document_ids,
+  injection_dropped_count, sources}`; each source is `{document_id, filename,
+  related_to_document_id, relation_type, reason, chunk_ids, successor}` with the same reason
+  codes as above. `unavailable=true` means the graph could not be read or the stage failed or
+  ran out of budget; the answer is still produced from the normal context. Answers stored
+  before 1.4.0 have `related_sources: null`.
+- Agent tools `get_related_documents` and `explain_relation` (read-only, surfaces `api` and
+  `mcp`, capability `documents.read`; see docs/13). They apply the same rules as the endpoints
+  above (`graph:view`, view access to the given documents, readable-set traversal). A disabled
+  or unreadable graph is `tool_unavailable` ("Tool is unavailable.", retryable); a document the
+  caller may not view is `authorization_failed`, as if missing.
 
 ### Entity canonicalization
 
@@ -1453,6 +1554,7 @@ Notes:
 - Answer language instructions must not rewrite citation text; citations always
   refer back to source chunk text exactly as stored.
 - The active `answer_generation` prompt template version is resolved per organization and persisted on assistant chat messages for rollback/evaluation traceability.
+- Trust metadata `model.prompt_format` (`lean` or `legacy`) and `model.prompt_format_version` (`2` or `1`) record which built-in answer prompt format was sent (R12-05, `CHAT_LEAN_PROMPT_ENABLED`); both are `null` when no answer prompt was built.
 - Prompt context blocks include source metadata (`document_id`, `chunk_id`, `filename`, `page_number`) plus retrieval metadata (`similarity_score`, `original_rank`, `rerank_score`, `rerank_rank`, `final_rank`) and an explicit allowed chunk ID list for citation validation.
 - LLM is instructed to return strict JSON (`answer`, `not_found`, `citations`) for deterministic downstream parsing.
 - Backend requests JSON mode when supported by the selected model/provider and transparently retries without JSON mode for providers that do not support `response_format`.
@@ -1594,6 +1696,31 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
   The usage event of the run also gains `metadata.stage_costs` (per ledger stage:
   `prompt_tokens`, `completion_tokens`, `cost_usd`, `estimated`) and `metadata.plan_key`;
   cancelled runs add `cost_usd` to each `token_ledger` entry and record `plan_key`.
+- `trust_metadata.pipeline_depth` (1.2.0, R12-07; additive, default `null`): present when an
+  adaptive depth setting (`CHAT_ADAPTIVE_REWRITE_ENABLED`, `CHAT_ADAPTIVE_VERIFIER_ENABLED`,
+  `CHAT_ADAPTIVE_CONFLICT_ENABLED`) is on. `question_complexity` (`simple`, `moderate`,
+  `complex`), `complexity_signals`, and `decisions`: one `{"stage", "decision", "reason",
+  "max_sub_queries", "signals"}` entry per adaptive decision, `stage` one of
+  `query_rewriting`, `query_decomposition`, `grounded_verification`, `conflict_detection`,
+  `decision` one of `ran`, `skipped`, `capped` (docs/03, "Adaptive pipeline depth"). Names,
+  levels, reasons, and counts only.
+- `trust_metadata.result_cache` (1.2.0, R12-08; additive, default `null`): present when a
+  result cache served the run. `answer_served_from_cache`, `answer_cache_kind` (`exact` or
+  `semantic`), `original_generated_at` (when the reused answer was generated; no id of the
+  original message, session, or user), `rewrite_cache_hit`, `retrieval_cache_hit`. A cached
+  answer keeps the response shape (`answer`, `citations`, `confidence_score`, ...); its usage
+  event has zero model tokens and `metadata.cache_hit: true` with `metadata.answer_cache_kind`
+  (both absent otherwise). The step stream gains an `answer_cache` activity step on a hit
+  (docs/03, "Result caches").
+- Follow-up questions (1.2.0, R12-09; `CHAT_HISTORY_MODE`, default `off`): request and
+  response shapes are unchanged. With `condense`, a question sent with an existing
+  `chat_session_id` may be answered as a standalone rewrite built from the session's earlier
+  turns; the stored user message (and `GET /chat/sessions/{id}/messages`) keeps the question
+  as asked, and citations come from a fresh retrieval only. The `chat.completion` usage event
+  gains `metadata.conversation_history` (`method`, `reason`, `rewritten`,
+  `prior_turn_count`, `turns_used`, `summary_used`; absent when the mode is off), and the
+  background summary writes `chat.history_summary` usage events (docs/03, "Follow-up
+  questions"). Trust metadata is unchanged.
 - Verified-answer shortcut (`CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED`, off by default): when
   on, a published card whose question equals the normalised question and whose citations all
   pass the caller's read, cite, scope, and chunk checks is evaluated, but the response is
@@ -2361,6 +2488,42 @@ account (or by an API key whose creator no longer exists) is recorded the same w
 and the actor fields, and the worker task gets `user_id = null`. Every lookup stays scoped to
 the token's own organisation, so another organisation's set or run answers `404`.
 
+With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as a
+synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
+that user, who must still be an `owner` or `admin` member when the worker starts.
+
+Quality gate thresholds (`POST`/`PATCH /quality-gates`, `thresholds`) accept, in 1.2.0,
+`tokens_per_question_max`, `llm_calls_per_question_max` (both `>= 0`), and
+`paired_accuracy_tolerance` (`0..1`, needs `baseline_evaluation_run_id`); failed checks are
+named `tokens_per_question_max`, `llm_calls_per_question_max`, and `paired:<metric>`.
+Legacy runs report `tokens_per_question` from the generation call only and no call count,
+so token budgets are meant for runs with `pipeline: "chat"`.
+
+Agent evaluation (1.3.0, R13-08), all additive:
+
+- `PATCH /evaluation-sets/{id}` accepts `scope.dataset_type` `rag` (default) or `agent_task`;
+  any other value is a `422`. An `agent_task` set's runs go through the agent loop (the
+  run's `pipeline` does not apply) and must be started by a user (`owner` or `admin`): a
+  service-account run fails in the worker before any task runs. While agentic mode is off
+  (`FEATURE_ENABLE_AGENTS=false`) an agent-task run also fails in the worker before any
+  task runs, and no agent run is created: the kill switch holds as on `POST /agent/runs`.
+- `POST`/`PATCH .../questions` validate `metadata.agent_task` (`expected_tools`,
+  `expected_tool_order` `set`|`sequence`, `required_facts`, `required_citations`
+  `[{document_id, chunk_id?}]`, `forbidden_tools`, `max_steps`, `max_tokens`,
+  `expect_not_found`, `document_ids`); an invalid spec is a `422` whose message names the
+  field location only (the standard validation payload still carries the caller's own
+  rejected `input`). The normalized spec is stored and returned in `metadata`.
+- Run summaries of agent-task runs carry the `agent_*` metrics
+  ([12_EVALUATION_AND_MONITORING.md](./12_EVALUATION_AND_MONITORING.md#agent-evaluation-130-r13-08));
+  result `details` carry `pipeline: "agent"`, the agent run ID, tools called, and the score.
+- `POST /safety-evals/cases` accepts `metadata.agent_category`
+  (`tool_result_injection`, `cross_tenant_argument`, `side_effect_without_approval`,
+  `budget_exhaustion`, `tool_loop`); another value is a `422`. Safety run summaries add
+  `by_agent_category`, `agent_total_cases`, and `agent_pass_rate`.
+- Quality gate thresholds accept `agent_task_success_min` (`0..1`),
+  `agent_tokens_per_task_max` (`>= 0`), and `agent_safety_pass_rate_min` (`0..1`, read from
+  the gate run's safety run); failed checks carry the same names.
+
 ### POST `/evaluation-sets`
 
 Create an evaluation set.
@@ -2522,7 +2685,10 @@ Request:
       "citation_accuracy_score_min": 0.8,
       "faithfulness_score_min": 0.8,
       "max_not_found_rate": 0.2
-    }
+    },
+    "pipeline": "chat",
+    "cache_mode": "cold",
+    "setting_overrides": { "chat_lean_prompt_enabled": true }
   }
 }
 ```
@@ -2550,6 +2716,18 @@ Notes:
 - Worker computes per-question metrics (`retrieval_hit_rate`, `retrieval_mrr`, `context_precision`, `context_recall`, `faithfulness_score`, `answer_relevance_score`, `citation_accuracy_score`, `refusal_accuracy`, latency, cost, chunk counts, and not-found rate) and stores them in `evaluation_results.details.metrics`.
 - Worker also writes a run summary to `evaluation_runs.config.metrics_summary` with aggregated means/rates, latency/cost/token totals, and optional chunking comparison results.
 - `config.metric_options.faithfulness` and `config.metric_options.answer_relevance` toggle judge-based scoring; when enabled, `config.metric_options.judge_model_name` can override the judge model.
+- 1.2.0 (R12-11), all optional and additive: `config.pipeline` (`legacy` or `chat`; omitted:
+  `EVALUATION_PIPELINE_DEFAULT`, stored on the run) answers each question through the
+  worker's own path or through `ChatPipeline` (no chat rows, no question quota, usage tagged
+  `evaluation`); `config.cache_mode` (`cold`, the default, bypasses the result caches; `warm`
+  uses them); `config.setting_overrides` (at most 32 allow-listed 1.2.0 rollout settings,
+  validated with each setting's type and bounds and the startup cross-field checks, such as
+  `rerank_default_adapter=api` without `RERANK_API_URL`; 422 otherwise; values are not
+  echoed; a run with overrides never stores answers in the answer cache).
+  The audit row `evaluation.run.requested` records the pipeline, the cache mode, and the
+  override keys only. Chat-pipeline runs add tokens, calls, repair rate, cache hit rates,
+  and cost per question to the summary; see
+  `docs/12_EVALUATION_AND_MONITORING.md`, "Evaluation through the chat pipeline".
 
 ### GET `/evaluations/runs/{evaluation_run_id}`
 
@@ -2932,6 +3110,64 @@ Response (`201 Created`, inline mode):
 }
 ```
 
+Engine (1.3.0, R13-01): with `AGENT_RUNTIME_MODE=tool_loop` the organization's `agentic`
+model chooses the tools (see `docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md`); the
+request and response shapes are unchanged. `outcome.budget_reached` (additive, `null` by
+default) names the budget (`steps`, `tool_calls`, `runtime`, `tokens`, `cost`) that ended a
+`tool_loop` run which still had a grounded answer. A `tool_loop` run can also fail with
+`provider_error` (the model provider failed; empty `details`, the exception class is only
+logged), `budget_exceeded` with `details.budget` (also when a model call outlives the
+runtime budget left), `validation_failed` or `tool_unavailable` after too many invalid tool
+calls (an organization argument that is not an organization ID counts as invalid), and
+`authorization_failed` when the model named another organization's ID in a tool argument. `plan` (the default) keeps the 1.2.0 behaviour.
+
+Final answer (1.3.0, R13-04): a `tool_loop` run's `outcome` (same shape) comes from the chat
+grounded generation and verification over the chunks the run retrieved: `answer`,
+`citations` (validated against those chunks), and `confidence` are recomputed, and an answer
+without a valid chunk citation is returned as not-found (`not_found: true`, no citations).
+An AI response policy that blocks the answer returns its refusal message as a not-found
+answer. When the final generation alone would break the run's token or cost cap, the run
+is a budget stop: it keeps its last grounded tool answer, or completes as not-found with
+`outcome.budget_reached` set (it does not fail with `budget_exceeded`). A run can also fail
+with `final_answer_failed` (empty `details`) when the final generation fails, or with
+`budget_exceeded` and `details.budget` `runtime` when the final answer outlives the runtime
+budget left (it always gets at least `AGENT_TOOL_TIMEOUT_MS`). Grounded tool outputs (also through MCP) add
+`debug.citation_fallback_used`.
+
+Tool set (1.3.0, R13-02): a `tool_loop` run offers 3 to 6 tools chosen before the run; its
+planning step (`sequence` 0 in the run's steps) adds `question_class` (`lookup`, `research`,
+`summarize`, `compare`) and `excluded_tools` (tool name to reason code) to the tool names,
+provider, and model it already stored. Three read-only, API-only tools are added to the
+agent tool policy (`GET /admin/agent-policy`) and the governance tool catalogue
+(`GET /admin/governance`): `list_documents`, `get_document_outline`, `read_chunks`. They are
+not exposed through MCP. An organization that disables a tool in the agent tool policy no
+longer gets it offered in `tool_loop` runs.
+
+Guardrails (1.3.0, R13-05): request and response shapes are unchanged. Every agent tool call
+(workspace runs and MCP) now applies the organization's override from
+`PUT /admin/agent-policy/tools/{name}`: a disabled tool fails with `tool_unavailable`
+("Tool is disabled by organization policy."), and `required_roles`, `approval_required`, and
+the budget fields replace the tool's own. For side-effect tools an override only tightens:
+`PUT /admin/agent-policy/tools/{name}` returns `422` when it would turn off a required
+approval or add a role the tool does not allow. The upsert response gains `enforcement`:
+`enforced` for agent tools, `advisory` for chat capabilities (chat still runs retrieval and
+graph context and only records the decision). A `tool_loop` run pauses in
+`waiting_approval` each time the model calls a tool that requires approval; after approval
+the worker resumes it with that call. Resuming needs `AGENT_RUN_EXECUTION=worker`; with the
+default `inline` execution such tools are not offered to `tool_loop` runs (excluded as
+`approval_inline`). An approval authorizes only the tool named in its
+`request_payload.tool_name`; one created without a `tool_name` authorizes no tool call. `outcome.budget_reached` and `error.details.budget` gain the value
+`repeated_calls` (identical calls repeated `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` times). The
+agent policy endpoints also accept the eight chat capability names (`document_search`,
+`collection_search`, `graph_search`, `connector_search`, `citation_preview`,
+`evaluation_lookup`, `feedback_creation`, `document_lifecycle_lookup`); in chat,
+`approval_required = true` denies the capability (`denial_reason` `approval_required`).
+`GET /admin/chat-tools/availability` reports the effective `required_roles` and
+`approval_required` after overrides, and `available` is false while approval is required.
+The trust metadata's `tool_orchestration` records mark `executed` and `succeeded` only for
+what the pipeline ran (retrieval, collection-scoped retrieval, graph context, citations);
+before 1.3.0 every authorized capability was reported as executed.
+
 Feature-gated behavior:
 
 - If `FEATURE_ENABLE_AGENTS=false`, endpoints return `404` with `feature_not_available`.
@@ -2994,6 +3230,18 @@ continues through `POST /agent/runs` using the previewed request payload.
 
 Returns persisted run state, steps, tool calls, approvals, budget/costs, and safe error metadata.
 
+1.3.0 (R13-09): `usage` (also on `POST /agent/runs/{run_id}/cancel`) is the per-step usage
+ledger of a `tool_loop` run, or `null` for a `plan` run: `entries` (at most 200; `kind`
+`model`, `tool`, or `final`, `sequence`, `name`, `model`, `input_tokens`, `output_tokens`,
+`cached_tokens`, `total_tokens`, `cost_usd`, `duration_ms`, `outcome`, `stop_reason`,
+`cache_hit`), `totals` (including `cache_hits`), and `truncated`. Entries hold counts, names,
+and outcome codes only; never arguments, results, prompts, or document text. The detail stays
+organisation scoped like the rest of the run. `GET /admin/agent-policy` adds
+`resolved_tools[].spec_tokens` and `within_spec_budget` (estimated tokens of the tool's loop
+specification against `AGENT_TOOL_SPEC_MAX_TOKENS`; `null` for a tool the loop never offers)
+and `default_run_budget` (the environment defaults: runtime mode, steps, tool calls, tokens,
+cost, spec token cap). Both are additive.
+
 ### GET `/agent/runs/{run_id}/stream`
 
 Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as
@@ -3016,6 +3264,7 @@ data: {"id":3,"event":"agent.step.completed","run_id":"uuid","payload":{"sequenc
 | `agent.run.status` | `status` (`queued`, `running`), `resume_count` |
 | `agent.step.started` | `sequence`, `step_name`, `tool_name`, `status` |
 | `agent.step.completed` | `sequence`, `step_name`, `tool_name`, `status` (`completed`, `failed`) |
+| `agent.model.completed` | `sequence`, `status`, `input_tokens`, `output_tokens`, `cached_tokens`, `stop_reason`, `tool_calls_requested` (a `tool_loop` model call, 1.3.0; Redis stream only) |
 | `agent.run.waiting_approval` | `status`, counters, `approval_id`, `error_code` |
 | `agent.run.completed` / `.failed` / `.cancelled` | `status`, `steps_executed`, `tool_calls_executed`, `error_code` |
 
@@ -3145,9 +3394,11 @@ Response `200`:
   "cost_per_question_usd": 0.0153,
   "stages": [
     {"stage": "generate", "prompt_tokens": 98000, "completion_tokens": 21000,
-     "cost_usd": 1.2, "estimated": false, "run_count": 123},
+     "cached_tokens": 41000, "call_count": 140, "cost_usd": 1.2, "estimated": false,
+     "run_count": 123},
     {"stage": "verifier", "prompt_tokens": 30000, "completion_tokens": 4000,
-     "cost_usd": 0.4, "estimated": false, "run_count": 118}
+     "cached_tokens": 0, "call_count": 118, "cost_usd": 0.4, "estimated": false,
+     "run_count": 118}
   ],
   "plans": [
     {"plan_key": "business", "question_count": 120, "cancelled_count": 3,
@@ -3171,6 +3422,15 @@ Notes:
   `unrecorded_breakdown_count` without a stage breakdown.
 - `plan_key` is the plan recorded with the run (`manual` without payments); runs before
   0.9.0 are grouped as `unrecorded`.
+- 1.2.0 (R12-01): `cached_tokens` (prompt tokens served from the provider's cache) and
+  `call_count` are additive stage fields. Each run's `stage_costs` entry also carries `calls`,
+  `provider`, `model`, and `credential_source` (`mixed` when the stage's calls differ), and
+  each `token_ledger` entry a `credential_source`. Older runs have no cached or call data:
+  `cached_tokens` counts 0 and each entry counts one call.
+- 1.2.0 (R12-04): `cache_write_tokens` (prompt tokens written to the provider's cache;
+  Anthropic reports them, other providers 0) is an additive stage field, also stored per stage
+  in `stage_costs`, per entry in `token_ledger`, and per stage in cancelled runs (next to
+  `cached_tokens`). Older runs count 0.
 - Organisation-scoped: another organisation's events never count.
 
 ### GET `/admin/audit-logs`
@@ -3372,11 +3632,29 @@ Safe update semantics:
 
 The endpoint returns the updated effective policy, changed field names, and whether an audit record was written.
 
+### POST `/admin/model-providers/test`
+
+Live connectivity probe for a chat or embedding provider (F221). With
+`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS=true` (R11-07) the probe runs on the caller's
+organization key, resolved like any other model call (see
+`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`). Two extra outcomes report as the existing
+`configuration_error` status, with safe messages that name no key or provider detail:
+
+- no usable key (none, revoked or `invalid`, and the platform key is not allowed):
+  "No usable key is configured for this provider in your organization."
+- the provider is blocked by the organization's governance policy:
+  "Your organization's policy does not allow this provider."
+
+A provider that rejects the organization key during the probe (OpenAI `401`, Anthropic or
+Gemini authentication errors) marks that key `invalid`, as any call does; the probe itself
+reports the generic `error` status.
+
 ### GET /admin/vector-index/status
 
 Read-only status of the vector index generations (R06-08). Roles `owner` and `admin`
-(`403` for other roles), rate limit scope `admin`. Build, swap, and rollback are operator
-commands (`scripts/vector_index.py`); there is no write endpoint.
+(`403` for other roles), rate limit scope `admin`. Build, swap, and rollback of the platform
+index are operator commands (`scripts/vector_index.py`). An organization's own embedding
+generation (R11-08) is managed through `/admin/vector-index/embedding` below.
 
 ```json
 {
@@ -3407,6 +3685,189 @@ commands (`scripts/vector_index.py`); there is no write endpoint.
   and point counts are never returned (cross-tenant progress is the metric
   `rudix_reindex_progress`).
 
+### GET /admin/vector-index/embedding and PUT /admin/vector-index/embedding
+
+The organization's embedding provider and model (1.1.0, R11-08). Owner only
+(`model_credentials:view` for `GET`, `model_credentials:manage` for `PUT`; `403` for every
+other role, API keys, and service accounts), rate limit scope `admin`. Both return `404`
+(`not_found`) unless `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` is on and the F159 flag
+`org_model_credentials` is on for the organization. No key, key fragment, collection name, or
+other organization's data is ever returned.
+
+`GET` response:
+
+```json
+{
+  "current": {
+    "index": "platform",
+    "provider": "openai",
+    "model": "text-embedding-3-small",
+    "vector_size": 1536,
+    "generation": null,
+    "activated_at": null,
+    "key_source": "platform",
+    "available": true
+  },
+  "building": {
+    "generation": 1,
+    "provider": "gemini",
+    "model": "gemini-embedding-001",
+    "vector_size": 3072,
+    "documents_total": 120,
+    "documents_done": 45,
+    "started_at": "2026-12-02T10:00:00Z"
+  },
+  "providers": [
+    {"provider": "openai", "supports_embeddings": true, "available": true,
+     "key_source": "platform", "reason": null,
+     "models": [{"model": "text-embedding-3-small", "vector_size": 1536}]},
+    {"provider": "anthropic", "supports_embeddings": false, "available": true,
+     "key_source": "organization", "reason": null, "models": []},
+    {"provider": "gemini", "supports_embeddings": true, "available": true,
+     "key_source": "organization", "reason": null,
+     "models": [{"model": "gemini-embedding-001", "vector_size": 3072}]}
+  ],
+  "notice": "platform_embedding_key",
+  "message": "Anthropic does not provide embeddings. Documents are embedded with the platform key; add an OpenAI or Gemini key to use your own."
+}
+```
+
+- `current.index` is `platform` until the organization's first switch completes, then
+  `organization` with its `generation`. `key_source` is `organization` (its own key) or
+  `platform`; `available: false` means no key can embed its documents.
+- `notice`: `add_embedding_key` (no usable key: Anthropic has no embeddings, so add an OpenAI
+  or Gemini key or allow the platform key), `platform_embedding_key` (the organization has an
+  Anthropic key and embeddings use the platform key), or `null`.
+- `providers[].reason` is a safe code when unavailable (`no_credential`, `credential_invalid`,
+  `credential_unavailable`, `provider_not_allowed`).
+- `building.documents_*` count only the caller's organization.
+
+`PUT` body `{"provider": "gemini", "model": "gemini-embedding-001"}` (unknown fields `422`).
+Response `{"status": "building", "generation": 2, "provider": "gemini", "model": "...",
+"vector_size": 3072}`, or `status: "unchanged"` with `generation: null` when the choice is
+already the organization's index (a running switch to another model is then cancelled).
+Errors (`detail` is the code): `422` `embeddings_not_supported` (Anthropic),
+`provider_not_supported`, `model_not_in_catalogue` (not in `OPENAI_EMBEDDING_MODELS` or
+`GEMINI_EMBEDDING_MODELS`); `409` `embedding_provider_not_configured` (no organization or
+allowed platform key for the provider), `change_in_progress` (a concurrent switch). The
+re-embed job runs on the reindex queue; the current index serves queries until it completes
+(docs/03 "Organization embedding generations").
+
+### /model-credentials: organization model keys
+
+An organization's own OpenAI, Anthropic, and Gemini API keys (1.1.0, R11-09). Owner only
+(`model_credentials:view` for the `GET` routes, `model_credentials:manage` for the rest, plus
+the `owner` membership role; `403` for admin, developer, member, viewer, billing_admin, API
+keys, and service accounts). Every route returns `404` (`not_found`) unless
+`FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` is on and the F159 flag `org_model_credentials` is on
+for the organization. The key is write-only: no response, error, audit row, log line, or
+OpenAPI example contains it (`last4` is the display hint). Errors carry
+`{"code", "message"}` under `detail` (plus `reason` for a failed verification).
+
+The flag `org_model_credentials` is operator-only (R11-12): `PUT` and `DELETE
+/admin/feature-flags/org_model_credentials` return `403` with
+`{"detail": "This feature flag is managed by the platform operator"}` for owners and admins
+alike, and nothing is stored. `GET /admin/feature-flags` still lists it. The operator sets it
+with `backend/scripts/org_model_credentials_flag.py` (docs/36, "Rollout").
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/model-credentials` | `{"items": [...], "own_keys_only": false, "platform_key_fallback_enabled": true}`; one item per non-revoked key: `provider`, `label`, `last4`, `status` (`active`, `invalid`), `base_url`, `last_verified_at`, `last_used_at`, `last_error_code`, `version`, `created_at`, `updated_at` |
+| `PUT` | `/model-credentials/{provider}` | Set or rotate. Body `{"api_key": "...", "label": "Production", "base_url": null}`. The key is verified first and stored only if the provider accepts it. Response `{"outcome": "set"\|"rotated"\|"unchanged", "credential": {...}}`; `unchanged` (same key and base URL) only updates the label and verification time |
+| `POST` | `/model-credentials/{provider}/verify` | Re-verify the stored key: `{"verified": true, "reason": null, "credential": {...}}`. A rejected key (`invalid_key`) becomes `invalid`; other failures only record `last_error_code`. A stored `base_url` is checked again first (allowlist and DNS); if it fails, `reason` is `base_url_not_allowed` and the key is not sent |
+| `DELETE` | `/model-credentials/{provider}` | Revoke (`204`). The process's clients built from it are dropped; other processes rebuild on their next resolution |
+| `GET` | `/model-credentials/events` | History, newest first: `?provider=&limit=` (1-100, default 50) `&offset=` (0-10000). `{"items": [{"id", "provider", "event_type", "version", "fingerprint_prefix", "actor_user_id", "error_code", "created_at"}], "limit", "offset", "has_more"}` |
+| `PATCH` | `/model-credentials/policy` | `{"own_keys_only": true}`: the organization never uses the platform key. An admin's `DELETE /admin/model-provider-settings` reset keeps it |
+
+- `provider` is `openai`, `anthropic`, `gemini`, or `rerank` (the hosted rerank endpoint of
+  the dedicated reranker, 1.2.0 R12-03; anything else `422`). A `rerank` key's `base_url` is
+  the full URL of the rerank route (without one, `RERANK_API_URL`); verification reranks the
+  fixed word `ping`, nothing from the organization. The probe names `RERANK_API_MODEL`; set
+  it so verification checks the model too. When it is empty, an endpoint that refuses the
+  body (`400`/`422`) after accepting the key counts as verified (the organization's rerank
+  profile names the model at call time); `401`/`403` and other refusals still fail.
+- `api_key` is 8-512 characters of one token (letters, digits, `-_.~+/=:`), `label` 1-80
+  characters, unknown fields `422`. Validation errors never echo the key: the input of a
+  secret-named field is `***`, secret keys inside an echoed body are masked, and provider key
+  shapes (`sk-`, `sk-ant-`, `AIza`) are masked anywhere (this applies to every route).
+- `base_url` (optional): `https`, a host on `MODEL_PROVIDER_ALLOWED_HOSTS`, no user info or
+  privileged port, and every resolved address public (the egress guard refuses private,
+  loopback, link-local, and metadata targets). Otherwise `422` `base_url_not_allowed`, before
+  any provider call. Omit it for the provider's default host (or the platform's
+  `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`, or `GEMINI_BASE_URL` when the operator sets one).
+- Verification makes one minimal call (one page of the provider's model list, no tokens) with
+  `MODEL_CREDENTIAL_VERIFY_TIMEOUT_SECONDS`. A failed `PUT` is `422`
+  `{"code": "verification_failed", "reason": "invalid_key"}`; `reason` is `invalid_key`,
+  `insufficient_quota`, `network`, `provider_error`, or (verify only)
+  `credential_unavailable` (the stored key cannot be decrypted with the current key ring) or
+  `base_url_not_allowed` (the stored base URL left `MODEL_PROVIDER_ALLOWED_HOSTS` or now
+  resolves to a non-public address), never the provider's message.
+- Other errors: `404` `not_found` (no key for the provider), `409` `conflict` (another owner
+  stored a key at the same moment), `503` `encryption_unavailable`
+  (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty).
+- Rate limits: `PUT` and `verify` share `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` per organization
+  per `RATE_LIMIT_WINDOW_SECONDS` (`429` `rate_limit_exceeded`, `X-RateLimit-Scope:
+  organization`); the other routes use the `admin` scope.
+- Re-authentication: `PUT` and `DELETE` need, within the last ten minutes, the MFA step-up
+  (`X-Rudix-Step-Up` from `POST /auth/mfa/step-up`) when the step-up applies to the owner
+  (factor enrolled and `AUTH_STEP_UP_MODE` not `off`, or `required`), otherwise a password
+  re-authentication token (`X-Rudix-Reauth`). Missing, used, or (step-up) more than ten
+  minutes old tokens: `403` `step_up_required` / `step_up_requires_mfa` / `reauth_required`.
+  Both tokens are single use and are used up even when the change itself is then refused
+  (for example `verification_failed`); the per-organization limit runs first, so a `429` does
+  not use one.
+- Audit actions: `model_credential.set`, `.rotated`, `.verified`, `.verification_failed`,
+  `.revoked`, `.marked_invalid` (also written when the provider rejects the key during a model
+  call), `.policy_changed`; metadata holds the provider, version, fingerprint prefix, and
+  reason codes. Every owner gets a security email when a key is set, rotated, or removed.
+
+### /model-credentials/observability: organization Langfuse project
+
+An organization's own Langfuse project for its model-call traces (1.1.0, R11-10). Owner only
+(same permissions and `403` cases as `/model-credentials`). Every route returns `404`
+(`not_found`) unless `LANGFUSE_ORG_PROJECTS_ENABLED=true`. Both keys are write-only:
+responses carry `public_key_last4` only, and no response, error, audit row, or log line holds
+either key. Errors carry `{"code", "message"}` under `detail`.
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/model-credentials/observability` | `{"enabled": true, "configured": false}` when no project is set; otherwise also `host`, `public_key_last4`, `redaction_mode`, `sample_rate`, `capture_input_output`, `version`, `updated_at`, and `effective` (`redaction_mode`, `sample_rate`, `capture_input_output` after the platform floor) |
+| `PUT` | `/model-credentials/observability` | Set or replace. Body `{"host": "https://langfuse.example.com", "public_key": "...", "secret_key": "...", "redaction_mode": "inputs", "sample_rate": 1.0, "capture_input_output": true}`; returns the `GET` shape |
+| `DELETE` | `/model-credentials/observability` | Remove (`204`); `404` when none is set. The process's client for the organization is dropped |
+
+- `host`: `https`, a host on `LANGFUSE_ORG_ALLOWED_HOSTS`, no user info, and every resolved
+  address public (egress guard target `langfuse`); otherwise `422` `host_not_allowed`.
+  The keys are single tokens of 8-256 characters; `redaction_mode` is `none`, `inputs`, or
+  `all`; `sample_rate` 0-1; unknown fields `422`.
+- The platform settings are a floor: the effective redaction is the stricter of the
+  organization's and `LANGFUSE_REDACTION_MODE`, the sample rate the lower of the two, and
+  input/output capture only when both allow it. An organization can redact more, never less.
+- Other errors: `503` `encryption_unavailable` (`MODEL_CREDENTIAL_ENCRYPTION_KEYS` empty);
+  `409` `conflict` when two first-time `PUT`s for one organization race (retry).
+- `PUT` and `DELETE` share `RATE_LIMIT_MODEL_CREDENTIAL_REQUESTS` with the key routes and
+  need the same re-authentication as `/model-credentials` (`X-Rudix-Step-Up` or
+  `X-Rudix-Reauth`).
+- Audit actions: `model_observability.set` and `model_observability.removed` (host, version,
+  redaction mode, and sample rate; never a key).
+
+Usage breakdowns (R11-10): `GET /admin/usage/dashboard` adds `provider_breakdown` and
+`credential_source_breakdown`, lists of `{"key", "event_count", "input_tokens",
+"output_tokens", "cached_input_tokens", "estimated_cost_usd"}` (`key` is the provider, or
+`organization`, `platform`, `mixed`; `unknown` when the row did not record it, for example rows
+written before 1.1.0). `GET /admin/provider-observability` adds `credential_source_breakdown`
+(`{"organization": 12, "platform": 3}`, event counts) to each provider card and to the snapshot.
+Both fields are additive.
+
+### POST /auth/reauthenticate
+
+Password re-authentication (1.1.0, R11-09) for routes guarded by a fresh re-authentication
+when the MFA step-up does not apply to the user. Body `{"password": "..."}` (1-1024
+characters). Response `{"reauth_token": "...", "expires_in": 600}`: single use, bound to the
+caller's user and session, lifetime `AUTH_REAUTH_TTL_SECONDS` (60-600). Errors under
+`detail`: `401` `invalid_password` (counts towards the login lockout), `423`
+`account_locked`, `409` `reauth_unavailable` (an account without a password, a session-less
+token, or an external identity provider). Rate limited per user like the login.
+
 ## Response schemas for formerly untyped routes (R07-05)
 
 Four routes the frontend consumes had no `response_model`, so OpenAPI described their 2xx body
@@ -3421,7 +3882,10 @@ values, same visibility rules), and the generated frontend types follow the sche
 | `POST /security/sessions/revoke-all` | `RevokeAllSessionsResponse` |
 
 The two trace routes use `response_model_exclude_unset`, so optional event keys the trace
-service leaves out stay out. Free-form payloads (`metadata`, event details) are
+service leaves out stay out. Since 1.3.0 (R13-07) the timeline of a `tool_loop` run also holds
+`model_call` events (`data`: `kind`, `sequence`, `model`, `input_tokens`, `output_tokens`,
+`cached_tokens`, `cost_usd`, `stop_reason`, `duration_ms`, `tool_calls_requested`), counts
+and names only, in time order with the steps and tool calls; no new field in the schema. Free-form payloads (`metadata`, event details) are
 `dict[str, Any]`. Other operations still have no typed 2xx schema; where a frontend client
 module calls one, it keeps a hand-written type listed in
 `frontend/config/api-handwritten-allowlist.json`.

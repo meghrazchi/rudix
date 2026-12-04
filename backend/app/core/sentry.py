@@ -10,6 +10,7 @@ import sentry_sdk
 from sentry_sdk.types import Event, Hint
 
 from app.core.config import Environment, settings
+from app.core.secret_patterns import redact_provider_keys
 
 _logger = logging.getLogger("observability.sentry")
 _initialized_runtimes: set[tuple[str, int]] = set()
@@ -68,7 +69,7 @@ def _is_document_content_key(key: str) -> bool:
 def _redact_string(value: str) -> str:
     redacted = _INLINE_SECRET_PATTERN.sub(r"\1=***", value)
     redacted = _BEARER_TOKEN_PATTERN.sub("Bearer ***", redacted)
-    return redacted
+    return redact_provider_keys(redacted)
 
 
 def _sanitize_value(*, key: str, value: Any) -> Any:

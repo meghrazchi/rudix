@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import OrgScope, get_or_load
 from app.core.config import settings as app_settings
+from app.core.logging import get_logger
 from app.domains.admin.schemas.governance import ProviderSecurityPolicy
 from app.domains.ai.profile.schemas import (
     ALL_TASK_TYPES,
@@ -37,9 +38,14 @@ from app.domains.ai.providers.errors import (
     CloudFallbackDisabledError,
     ProviderNotAllowedError,
 )
+from app.models.governance import OrganizationGovernancePolicy
 from app.models.model_profile import OrgModelProfile, OrgModelProfileChangeLog
 
-_CLOUD_PROVIDER_KEYS = frozenset({"openai"})
+_logger = get_logger("ai.profile")
+
+# R11-07: every hosted provider is a cloud provider for F225 governance.
+# R12-03: ``rerank`` is the hosted rerank API (its key and governance checks).
+_CLOUD_PROVIDER_KEYS = frozenset({"openai", "anthropic", "gemini", "rerank"})
 
 # ---------------------------------------------------------------------------
 # Env-level defaults per task type
@@ -51,15 +57,44 @@ _CHAT_TASKS = {
     TaskType.comparison,
     TaskType.evaluations,
     TaskType.agentic,
+    TaskType.utility,
 }
 
 
+def _default_model_for_provider(provider: str) -> str:
+    model = getattr(app_settings, "openai_llm_model", "gpt-4o")
+    if provider == "local":
+        model = getattr(app_settings, "local_llm_model", "") or model
+    elif provider == "anthropic":
+        model = getattr(app_settings, "anthropic_llm_model", model)
+    elif provider == "gemini":
+        model = getattr(app_settings, "gemini_llm_model", model)
+    return str(model)
+
+
+def _utility_deployment_set() -> bool:
+    return bool(
+        (getattr(app_settings, "utility_llm_model", "") or "").strip()
+        or (getattr(app_settings, "utility_llm_provider", "") or "").strip()
+    )
+
+
 def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
+    if task_type == TaskType.rerank:
+        from app.domains.ai.profile.rerank_profile import env_default_rerank_profile
+
+        return env_default_rerank_profile()
     if task_type in _CHAT_TASKS:
         provider = getattr(app_settings, "llm_default_provider", "openai")
-        model = getattr(app_settings, "openai_llm_model", "gpt-4o")
-        if provider == "local":
-            model = getattr(app_settings, "local_llm_model", "") or model
+        model = _default_model_for_provider(provider)
+        if task_type == TaskType.utility:
+            # R12-02: a deployment may name a cheaper helper model; unset keeps the chat model.
+            # A provider without a model uses that provider's own default model.
+            utility_provider = (getattr(app_settings, "utility_llm_provider", "") or "").strip()
+            if utility_provider:
+                provider = utility_provider
+                model = _default_model_for_provider(provider)
+            model = (getattr(app_settings, "utility_llm_model", "") or "").strip() or model
         json_mode = task_type in JSON_MODE_REQUIRED_TASKS
         return ResolvedTaskProfile(
             task_type=task_type,
@@ -78,6 +113,8 @@ def _env_default_for_task(task_type: TaskType) -> ResolvedTaskProfile:
     model = getattr(app_settings, "openai_embedding_model", "text-embedding-3-small")
     if provider == "local":
         model = getattr(app_settings, "local_embedding_model", "") or model
+    elif provider == "gemini":
+        model = getattr(app_settings, "gemini_embedding_model", model)
     return ResolvedTaskProfile(
         task_type=task_type,
         provider_type=provider,
@@ -256,6 +293,30 @@ def _profile_to_resolved(profile: OrgModelProfile) -> ResolvedTaskProfile:
         fallback_provider_key=profile.fallback_provider_key,
         source=ProfileSource.org_profile,
         version=profile.version,
+        cost_metadata=dict(profile.cost_metadata or {}),
+    )
+
+
+def check_provider_key_governance(provider: str, policy: ProviderSecurityPolicy) -> None:
+    """Raise ``ProviderNotAllowedError`` when the org policy blocks ``provider``: a cloud
+    provider under ``local_only_mode``, or a provider outside a non-empty allow list. The
+    provider resolver (R11-07) runs it before every resolution."""
+    if policy.local_only_mode and provider in _CLOUD_PROVIDER_KEYS:
+        _log_provider_not_allowed(provider, "local_only_mode", policy)
+        raise ProviderNotAllowedError("provider_not_allowed: local_only_mode")
+
+    if policy.allowed_provider_profiles and provider not in policy.allowed_provider_profiles:
+        _log_provider_not_allowed(provider, "not_in_allow_list", policy)
+        raise ProviderNotAllowedError("provider_not_allowed: not_in_allow_list")
+
+
+def _log_provider_not_allowed(provider: str, reason: str, policy: ProviderSecurityPolicy) -> None:
+    """Keep the provider and allow-list detail in structured logs, never in the message."""
+    _logger.info(
+        "provider.governance.not_allowed",
+        provider=provider,
+        reason=reason,
+        allowed_providers=sorted(policy.allowed_provider_profiles),
     )
 
 
@@ -274,21 +335,7 @@ def check_provider_governance(
         CloudFallbackDisabledError: profile has a cloud fallback key but
             cloud_fallback_allowed=False.
     """
-    provider = profile.provider_type
-    is_cloud = provider in _CLOUD_PROVIDER_KEYS
-
-    if policy.local_only_mode and is_cloud:
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is a cloud provider but "
-            "local_only_mode is enabled for this organisation."
-        )
-
-    if policy.allowed_provider_profiles and provider not in policy.allowed_provider_profiles:
-        allowed = ", ".join(sorted(policy.allowed_provider_profiles))
-        raise ProviderNotAllowedError(
-            f"provider_not_allowed: provider '{provider}' is not in the org's "
-            f"allowed provider list ({allowed})."
-        )
+    check_provider_key_governance(profile.provider_type, policy)
 
     fallback = profile.fallback_provider_key
     if fallback and not policy.cloud_fallback_allowed:
@@ -351,6 +398,54 @@ async def resolve_task_profile_cached(
     return resolved if resolved is not None else _env_default_for_task(task_type)
 
 
+async def resolve_utility_profile_cached(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    chat_profile: ResolvedTaskProfile,
+) -> ResolvedTaskProfile:
+    """Profile for the auxiliary stages (R12-02).
+
+    The organisation's ``utility`` profile when it has one; otherwise the deployment's
+    ``UTILITY_LLM_*`` default when set; otherwise the already-resolved ``chat`` profile, so
+    nothing changes until a cheaper helper model is configured. The deployment default
+    yields to the chat profile when the organisation's provider policy would block it.
+    """
+    utility = await resolve_task_profile_cached(
+        db, organization_id=organization_id, task_type=TaskType.utility
+    )
+    fallback = chat_profile.model_copy(update={"task_type": TaskType.utility})
+    if utility.source != ProfileSource.env_default:
+        return utility
+    if not _utility_deployment_set():
+        return fallback
+    # The deployment default must not route document text past the organisation's
+    # provider policy (local-only mode / allow list); keep the chat profile then.
+    policy = await _load_provider_policy(db, organization_id)
+    try:
+        check_provider_key_governance(utility.provider_type, policy)
+    except ProviderNotAllowedError:
+        return fallback
+    return utility
+
+
+async def _load_provider_policy(db: AsyncSession, organization_id: UUID) -> ProviderSecurityPolicy:
+    row = (
+        await db.execute(
+            select(
+                OrganizationGovernancePolicy.local_only_mode,
+                OrganizationGovernancePolicy.allowed_provider_profiles_json,
+            ).where(OrganizationGovernancePolicy.organization_id == organization_id)
+        )
+    ).one_or_none()
+    if row is None:
+        return ProviderSecurityPolicy()
+    return ProviderSecurityPolicy(
+        local_only_mode=bool(row[0]),
+        allowed_provider_profiles=list(row[1] or []),
+    )
+
+
 async def resolve_effective_policy(
     db: AsyncSession,
     *,
@@ -363,8 +458,23 @@ async def resolve_effective_policy(
     for task_type in ALL_TASK_TYPES:
         if task_type.value in profile_map:
             resolved.append(_profile_to_resolved(profile_map[task_type.value]))
+        elif (
+            task_type == TaskType.utility
+            and TaskType.chat.value in profile_map
+            and not _utility_deployment_set()
+        ):
+            # R12-02: mirror resolve_utility_profile_cached, which follows the chat profile.
+            chat = _profile_to_resolved(profile_map[TaskType.chat.value])
+            resolved.append(chat.model_copy(update={"task_type": TaskType.utility}))
         else:
             resolved.append(_env_default_for_task(task_type))
+        if task_type == TaskType.rerank:
+            # R12-03: show the reranker chat really uses after the provider policy.
+            from app.domains.ai.profile.rerank_profile import govern_rerank_profile
+
+            resolved[-1] = await govern_rerank_profile(
+                resolved[-1], lambda: _load_provider_policy(db, organization_id)
+            )
 
     return EffectiveModelPolicyResponse(
         organization_id=str(organization_id),
@@ -384,8 +494,13 @@ async def resolve_effective_policy(
 def validate_profile(request: ValidateProfileRequest) -> ValidateProfileResponse:
     issues: list[ProfileValidationIssue] = []
 
+    if request.task_type == TaskType.rerank:
+        # R12-03: a rerank profile names an adapter, not an LLM provider.
+        from app.domains.ai.profile.rerank_profile import rerank_profile_issues
+
+        issues.extend(rerank_profile_issues(request.provider_type))
     # Feature flag guard: local provider types
-    if request.provider_type == "local":
+    elif request.provider_type == "local":
         if request.task_type in EMBEDDING_TASKS:
             if not app_settings.feature_enable_local_embedding_profiles:
                 issues.append(

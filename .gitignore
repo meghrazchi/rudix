@@ -19,6 +19,7 @@ infra/observability/secrets/
 __pycache__/
 *.py[cod]
 *.so
+.venv
 .venv/
 venv/
 
@@ -53,3 +54,11 @@ backend/.audit-requirements.txt
 
 # Operator-provided edge TLS files (EDGE_TLS_MODE=files, 0.8.0)
 deploy/compose/edge/certs/
+
+# rudix-docproc Rust build output (R15-02)
+services/docproc/target/
+# cargo-fuzz build output, corpus, and crash artifacts (R15-07)
+services/docproc/fuzz/target/
+services/docproc/fuzz/corpus/
+services/docproc/fuzz/artifacts/
+services/docproc/fuzz/coverage/

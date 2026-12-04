@@ -1,0 +1,27 @@
+[
+  {
+    "candidates": [{"content": {"role": "model", "parts": [{"text": "Planning.", "thought": true}]}, "index": 0}],
+    "usageMetadata": {"promptTokenCount": 120, "cachedContentTokenCount": 100},
+    "modelVersion": "gemini-contract-1"
+  },
+  {
+    "candidates": [{"content": {"role": "model", "parts": [{"text": "The retention "}]}, "index": 0}],
+    "modelVersion": "gemini-contract-1"
+  },
+  {
+    "candidates": [{"content": {"role": "model", "parts": []}, "index": 0}]
+  },
+  {
+    "candidates": [
+      {"content": {"role": "model", "parts": [{"text": "period is 30 days."}]}, "finishReason": "STOP", "index": 0}
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 120,
+      "cachedContentTokenCount": 100,
+      "candidatesTokenCount": 9,
+      "thoughtsTokenCount": 3,
+      "totalTokenCount": 132
+    },
+    "modelVersion": "gemini-contract-1"
+  }
+]

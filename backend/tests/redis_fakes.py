@@ -227,6 +227,10 @@ class FakeRedis:
             self.keyspace.pexpire(key, ex * 1000)
         return True
 
+    async def mget(self, keys: Sequence[str]) -> list[str | None]:
+        self._count("MGET")
+        return [self.keyspace.get(key) for key in keys]
+
     async def getdel(self, key: str) -> str | None:
         self._count("GETDEL")
         value = self.keyspace.get(key)

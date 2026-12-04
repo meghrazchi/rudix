@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 
 import { agentRunStatusClass } from "@/components/chat/chat-session-utils";
 import type { AgentRunTimelineController } from "@/components/chat/hooks/useAgentRunTimeline";
+import { AgentRunProgress } from "@/components/workspace/AgentRunProgress";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -55,6 +56,7 @@ export function AgentRunTimeline({
                   })}
                 </span>
               </div>
+              <AgentRunProgress run={selectedAgentRunQuery.data} compact />
               {selectedAgentRunQuery.data.approvals.length > 0 && (
                 <p className="text-[10px] font-bold tracking-widest text-[#464555] uppercase">
                   {tc("approvalsTitle")}

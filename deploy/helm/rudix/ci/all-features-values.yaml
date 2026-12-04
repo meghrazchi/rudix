@@ -256,3 +256,26 @@ runtimeConfig:
 cdn:
   assetPrefix: https://cdn.ci.rudix.invalid
   publicAssetCacheControl: public, max-age=3600
+
+# owner: R15
+docproc:
+  enabled: true
+  existingSecret: rudix-ci-docproc
+  s3:
+    endpoint: http://minio.storage.svc.invalid:9000
+    bucket: rudix-ci-documents
+  env:
+    DOCPROC_MAX_CONCURRENT_JOBS: "4"
+    DOCPROC_REQUEST_TIMEOUT_MS: "120000"
+  networkPolicy:
+    egressRules:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: storage
+            podSelector:
+              matchLabels:
+                example.invalid/app: minio
+        ports:
+          - port: 9000
+            protocol: TCP

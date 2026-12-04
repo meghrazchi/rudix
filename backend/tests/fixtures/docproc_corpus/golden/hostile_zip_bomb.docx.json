@@ -1,0 +1,12 @@
+{
+ "extraction": {
+  "error": {
+   "message": "docx archive exceeds the expansion limits",
+   "type": "ArchiveLimitError"
+  }
+ },
+ "file_sha256": "e0b0ae3c25cb03335ec6451ad2f9a6f980c79255a5361071387627a31160fc3b",
+ "file_type": "docx",
+ "name": "hostile_zip_bomb.docx",
+ "size_bytes": 41028
+}

@@ -16,6 +16,7 @@ the external JWKS providers (Clerk, Supabase), whose second factor lives with th
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, timedelta
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -33,6 +34,7 @@ from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.services import one_time_tokens
 from app.domains.auth.services.mfa_service import MfaService
 from app.interfaces.http.auth_common import _record_auth_audit
+from app.models.auth_one_time_token import AuthOneTimeToken
 
 STEP_UP_HEADER = "X-Rudix-Step-Up"
 _EXEMPT_PROVIDERS = frozenset({"api_key", "service_account"})
@@ -101,14 +103,28 @@ async def _audit_failure(
     await db_session.commit()
 
 
+def _too_old(token: AuthOneTimeToken, max_age_seconds: int | None) -> bool:
+    if max_age_seconds is None:
+        return False
+    issued = token.created_at
+    if issued.tzinfo is None:
+        issued = issued.replace(tzinfo=UTC)
+    return one_time_tokens.clock() - issued > timedelta(seconds=max_age_seconds)
+
+
 async def check_step_up(
     db_session: AsyncSession,
     *,
     request: Request,
     principal: AuthenticatedPrincipal,
     action: str,
+    max_age_seconds: int | None = None,
 ) -> bool:
-    """Raise 403 unless the request may run ``action``; True when a token was consumed."""
+    """Raise 403 unless the request may run ``action``; True when a token was consumed.
+
+    ``max_age_seconds`` (R11-09) also refuses a token issued longer ago than that, whatever
+    ``AUTH_STEP_UP_TTL_SECONDS`` allows; the stale token is consumed all the same.
+    """
     if is_exempt(principal) or settings.auth_step_up_mode == "off":
         return False
     user_id = UUID(principal.user_id)
@@ -134,7 +150,7 @@ async def check_step_up(
             user_id=user_id,
             session_id=session_id,
         )
-    if token is None:
+    if token is None or _too_old(token, max_age_seconds):
         reason = "missing_token" if not raw_token else "invalid_token"
         await _audit_failure(
             db_session, principal=principal, request=request, action=action, reason=reason

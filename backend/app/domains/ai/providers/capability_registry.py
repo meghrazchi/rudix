@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.domains.ai.providers.errors import UnsupportedCapabilityError
-from app.domains.ai.providers.schemas import ModelCapability
+from app.domains.ai.providers.schemas import ModelCapability, ProviderCapabilities
 
 
 class UnknownModelError(UnsupportedCapabilityError):
@@ -13,9 +13,19 @@ class ModelCapabilityRegistry:
 
     def __init__(self) -> None:
         self._registry: dict[tuple[str, str], ModelCapability] = {}
+        self._providers: dict[str, ProviderCapabilities] = {}
 
     def register(self, capability: ModelCapability) -> None:
         self._registry[(capability.provider, capability.model_name)] = capability
+
+    def register_provider(self, capabilities: ProviderCapabilities) -> None:
+        self._providers[capabilities.provider.strip().lower()] = capabilities
+
+    def provider_capabilities(self, provider: str) -> ProviderCapabilities:
+        """The provider's capabilities; an unknown provider gets the conservative default
+        (nothing native, so adapters and callers assume the legacy request shape)."""
+        key = provider.strip().lower()
+        return self._providers.get(key) or ProviderCapabilities(provider=key)
 
     def get(self, provider: str, model_name: str) -> ModelCapability | None:
         return self._registry.get((provider, model_name))

@@ -178,6 +178,14 @@ class GraphRetrievalService:
                 graph_context_reason="neo4j_unavailable",
             )
 
+        if allowed_document_ids is not None and not allowed_document_ids:
+            # R14-07: nothing is readable, so no entity (not even a name) may be looked up.
+            return GraphRetrievalResult(
+                graph_context_enabled=True,
+                graph_context_used=False,
+                graph_context_reason="no_readable_documents",
+            )
+
         candidates = self._extract_entity_candidates(question)
         if not candidates:
             return GraphRetrievalResult(
@@ -193,6 +201,7 @@ class GraphRetrievalService:
                 organization_id=organization_id,
                 name_query=candidate,
                 limit=3,
+                allowed_document_ids=allowed_document_ids,
             )
             for match in matches:
                 raw_entity_id = match.get("entity_id")
@@ -230,6 +239,7 @@ class GraphRetrievalService:
             depth=settings.graph_rag_max_hops,
             limit=settings.graph_rag_max_related_entities,
             relationship_types=settings.graph_rag_relation_type_allowlist,
+            allowed_document_ids=allowed_document_ids,
         )
         for row in related_rows:
             raw_entity_id = row.get("entity_id")

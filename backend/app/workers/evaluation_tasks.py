@@ -63,6 +63,7 @@ from app.workers.evaluation.corpus import (
     _prepare_chunking_target_corpus_async,
 )
 from app.workers.evaluation.judge import _evaluate_with_llm_judge_async
+from app.workers.evaluation.pipeline_question import _evaluate_question_chat_pipeline_async
 from app.workers.evaluation.question import (
     _NOT_FOUND_ANSWER,
     EvaluationQuestionComputation,
@@ -125,6 +126,7 @@ REBINDABLE_FACADE_NAMES: tuple[str, ...] = (
     "cleanup_eval_index_version_async",
     "_prepare_chunking_target_corpus_async",
     "_evaluate_question_pipeline_async",
+    "_evaluate_question_chat_pipeline_async",
     "_evaluate_with_llm_judge_async",
     "_run_evaluation_async",
     "_record_worker_audit",
@@ -162,6 +164,7 @@ __all__ = [
     "_confidence_service",
     "_derive_target_score",
     "_document_repository",
+    "_evaluate_question_chat_pipeline_async",
     "_evaluate_question_pipeline_async",
     "_evaluate_with_llm_judge_async",
     "_evaluation_metrics_service",

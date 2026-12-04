@@ -86,8 +86,13 @@ async def _seed_usage(db_session: AsyncSession, org_id: str) -> None:
                 metadata={
                     "plan_key": "business",
                     "stage_costs": {
-                        "retrieve": _stage(7, 0, None),
-                        "generate": _stage(100, 20, 0.02),
+                        "retrieve": {**_stage(7, 0, None), "calls": 0},
+                        "generate": {
+                            **_stage(100, 20, 0.02),
+                            "cached_tokens": 64,
+                            "cache_write_tokens": 30,
+                            "calls": 2,
+                        },
                         "verifier": _stage(50, 10, 0.01),
                     },
                     # Also present: must not be counted twice.
@@ -167,7 +172,16 @@ async def test_owner_reads_totals_per_stage_and_plan(
     assert stages["generate"]["cost_usd"] == pytest.approx(0.028)
     assert stages["generate"]["estimated"] is True
     assert stages["generate"]["run_count"] == 3
+    # R12-01: cached tokens and calls (runs before the field count one call per entry).
+    assert stages["generate"]["cached_tokens"] == 64
+    assert stages["generate"]["call_count"] == 4
+    assert stages["verifier"]["cached_tokens"] == 0
+    # R12-04: prompt tokens written to the provider cache; absent before counts as 0.
+    assert stages["generate"]["cache_write_tokens"] == 30
+    assert stages["verifier"]["cache_write_tokens"] == 0
+    assert stages["verifier"]["call_count"] == 1
     assert stages["retrieve"]["cost_usd"] is None
+    assert stages["retrieve"]["call_count"] == 0  # explicit calls: 0 stays 0
     assert stages["other"]["prompt_tokens"] == 1
     assert body["stages"][0]["stage"] == "generate"  # most expensive first
     plans = {row["plan_key"]: row for row in body["plans"]}

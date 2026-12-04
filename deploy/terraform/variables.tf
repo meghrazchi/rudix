@@ -82,6 +82,12 @@ variable "frontend_image" {
   type        = string
 }
 
+variable "docproc_image" {
+  description = "docproc image reference (digest preferred); empty leaves RUDIX_DOCPROC_IMAGE unset (1.5.0)."
+  type        = string
+  default     = ""
+}
+
 variable "migration_command" {
   description = "Migration command executed in the API service container."
   type        = string

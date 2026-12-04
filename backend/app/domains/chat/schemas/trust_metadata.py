@@ -13,6 +13,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.domains.chat.schemas.pipeline_depth import PipelineDepthRecord
+from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
+from app.domains.chat.schemas.result_cache import ResultCacheRecord
+
 
 class CitationTrustRecord(BaseModel):
     """Trust-enriched citation record.
@@ -252,6 +256,10 @@ class ModelMetadataRecord(BaseModel):
     fallback_reason: str | None = None
     prompt_template_key: str | None = None
     prompt_template_version: int | None = None
+    # R12-05: the answer prompt format sent (``lean`` or ``legacy``) and its built-in
+    # version; ``None`` when no answer prompt was built (not-found before generation).
+    prompt_format: Literal["lean", "legacy"] | None = None
+    prompt_format_version: int | None = None
 
 
 class ConflictStatusRecord(BaseModel):
@@ -464,6 +472,12 @@ class AnswerTrustMetadataResponse(BaseModel):
     stage_degradations: list[StageDegradationRecord] = Field(default_factory=list)
     # Optional stages the stage gate skipped, with the reason (R09-09); additive.
     stage_skips: list[StageSkipRecord] = Field(default_factory=list)
+    # R12-07: adaptive depth decisions; ``None`` when every adaptive setting is off.
+    pipeline_depth: PipelineDepthRecord | None = None
+    # R12-08: which result caches served this answer; ``None`` when none did.
+    result_cache: ResultCacheRecord | None = None
+    # R14-09: related sources added to the context; ``None`` when the expansion did not run.
+    related_sources: RelatedSourcesRecord | None = None
     generated_at: datetime
 
 

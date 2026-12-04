@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from app.core.config import settings
 from app.core.document_errors import details_from_exception
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.services.embedding_service import EmbeddingResult
 from app.domains.documents.services.text_normalization import TextCleaningStats
 from app.workers.ingestion.context import StageContext
@@ -24,6 +25,7 @@ from app.workers.ingestion.options import IngestionOptions
 from app.workers.ingestion.recorder import PIPELINE_RUN_KEY, PipelineRunRecorder
 from app.workers.ingestion.runner import run_inline
 from app.workers.ingestion.stages import StageName, build_stages
+from app.workers.ingestion.stages.base import POST_FINALIZE
 from app.workers.ingestion.stages.clean_detect import cleaning_stats_from_metrics
 from app.workers.ingestion.stages.embed_summary import embedding_result
 from app.workers.ingestion.stages.finalize import after_commit, refinalize
@@ -31,8 +33,8 @@ from app.workers.ingestion.store import COMPLETED, DbStageStore, MemoryStageStor
 
 PipelineResult = tuple[int, int, TextCleaningStats, EmbeddingResult]
 
-# Stages up to and including finalize; graph_extract runs after (R06-01 part 2).
-PRE_FINALIZE = frozenset(name for name in StageName if name != StageName.graph_extract)
+# Stages up to and including finalize; the graph stages run after (R06-01 part 2, R14-03).
+PRE_FINALIZE = frozenset(name for name in StageName if name not in POST_FINALIZE)
 
 
 def result_from_metrics(metrics: dict[str, dict[str, Any]]) -> PipelineResult:
@@ -56,7 +58,7 @@ def recorder_inputs(document: Any, options: IngestionOptions, request_id: str | 
         },
         "config": {
             "index_version": getattr(svc, "index_version", settings.document_index_version),
-            "embedding_model": settings.openai_embedding_model,
+            "embedding_model": default_embedding_model_name(settings),
             "qdrant_collection": options.vector_collection or settings.qdrant_collection,
         },
     }

@@ -7,6 +7,8 @@ from typing import Literal, cast
 
 from fastapi import status
 
+from app.application.chat.pipeline.adaptive_depth import verifier_should_run
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.events import ChatEvent, plural
 from app.application.chat.pipeline.stage_gates import gate_for
@@ -17,10 +19,12 @@ from app.application.chat.pipeline.stages._confidence import (
 )
 from app.application.chat.pipeline.stages._final import emit_final_events
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages.answer_cache import capture_pre_policy_answer
 from app.application.chat.pipeline.stages.policies import ACTION_ANSWER_WITHHELD, run_with_budget
 from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import _build_evidence_quality_inputs
 from app.domains.chat.services.grounded_answer_verifier import VerifierChunk
+from app.domains.chat.services.grounded_rules import apply_verifier_result, post_check_answer
 from app.domains.chat.services.trust_records import _build_verifier_citations
 
 
@@ -64,6 +68,9 @@ class VerifyStage:
             await self._critic_and_refiner(ctx)
 
         ctx.latencies_ms["llm"] = gen.llm_latency_ms
+        # R12-08: the answer cache stores the answer before the policy post-check, which
+        # runs again on every cache hit.
+        capture_pre_policy_answer(ctx)
         self._policy_post_check(ctx)
         # The answer, citations, and confidence are final from here on.
         # anchor: A1 final event
@@ -73,7 +80,6 @@ class VerifyStage:
     async def _grounded_verification(ctx: ChatContext) -> None:
         """Grounded-answer verification (F296/F309); strict mode refuses weak evidence."""
         req = ctx.request
-        cfg = ctx.config
         gen = ctx.generation
         ver = ctx.verification
         citation_result = gen.citation_result
@@ -84,6 +90,9 @@ class VerifyStage:
         ver.grounded_verification_mode = gv_mode
         ver.grounded_verification_threshold = gv_threshold
         if not gv_enabled:
+            return
+        # R12-07: adaptive depth may skip the verifier for a confident, low-risk answer.
+        if not await verifier_should_run(ctx, gv_mode):
             return
         started = perf_counter()
         strict = gv_mode == "strict"
@@ -103,7 +112,7 @@ class VerifyStage:
                 citations=_build_verifier_citations(gen.citations),
                 mode=cast(Literal["strict", "standard"], gv_mode),
                 threshold=gv_threshold,
-                resolved_profile=cfg.chat_profile,
+                resolved_profile=aux_profile(ctx, "verifier"),
                 context_boundary=ctx.context_boundary,
             ),
             action=ACTION_ANSWER_WITHHELD if strict else None,
@@ -122,18 +131,14 @@ class VerifyStage:
         ctx.latencies_ms["grounded_verification"] = int((perf_counter() - started) * 1000)
         if not result.applied:
             return
-        gen.answer = result.final_answer
-        if not gen.answer.strip():
+        # R13-04: the same rule as the agent final answer.
+        verdict = apply_verifier_result(
+            result, mode=gv_mode, threshold=gv_threshold, not_found_answer=NOT_FOUND_ANSWER
+        )
+        gen.answer = verdict.answer
+        if verdict.not_found:
             gen.not_found = True
-            ver.verification_failed = True
-        elif gv_mode == "strict" and result.verification_score < gv_threshold:
-            gen.not_found = True
-            ver.verification_failed = True
-        elif gv_mode == "strict" and result.conflicting_claim_count > 0:
-            # Conflicting sources in strict mode: refuse rather than show contradicted content.
-            gen.not_found = True
-            ver.verification_failed = True
-        elif result.unsupported_claim_count > 0 or result.conflicting_claim_count > 0:
+        if verdict.verification_failed:
             ver.verification_failed = True
         if gen.not_found:
             gen.answer = NOT_FOUND_ANSWER
@@ -255,7 +260,7 @@ class VerifyStage:
                 draft_answer=gen.answer,
                 critic_instruction=critic.refiner_instruction,
                 citation_snippets=snippets,
-                resolved_profile=cfg.chat_profile,
+                resolved_profile=aux_profile(ctx, "refiner"),
                 context_boundary=ctx.context_boundary,
             ),
         )
@@ -302,30 +307,30 @@ class VerifyStage:
         gen = ctx.generation
         ver = ctx.verification
         assert cfg.ai_pre_result is not None and cfg.ai_effective_policy is not None
-        engine = ctx.deps.ai_policy_engine
-        if not cfg.ai_pre_result.blocked and not cfg.injection_blocked:
-            post = engine.evaluate_post_generation(
-                confidence_score=ver.confidence_score,
-                citation_count=len(gen.citations),
-                stale_source_count=ctx.retrieval.freshness_stale_count,
-                not_found=gen.not_found,
-                effective_policy=cfg.ai_effective_policy,
+        # R13-04: the same check as the agent final answer; the disclaimer is added when a
+        # policy is active and the answer is not blocked.
+        check = post_check_answer(
+            ctx.deps.ai_policy_engine,
+            cfg.ai_effective_policy,
+            answer=gen.answer,
+            not_found=gen.not_found,
+            confidence_score=ver.confidence_score,
+            citation_count=len(gen.citations),
+            stale_source_count=ctx.retrieval.freshness_stale_count,
+            not_found_answer=NOT_FOUND_ANSWER,
+            current=ver.ai_policy_result,
+            evaluate=not cfg.ai_pre_result.blocked and not cfg.injection_blocked,
+        )
+        gen.answer = check.answer
+        gen.not_found = check.not_found
+        ver.ai_policy_result = check.result
+        if check.blocked:
+            gen.citations = []
+            log_query_event(
+                event="query.rejected.policy_post_generation",
+                organization_id=ctx.request.principal.organization_id,
+                user_id=ctx.request.principal.user_id,
+                job_id=ctx.job_id,
+                status_code=status.HTTP_200_OK,
+                violated_rules=check.result.violated_rules,
             )
-            if post.blocked:
-                ver.ai_policy_result = post
-                gen.answer = post.refusal_message or NOT_FOUND_ANSWER
-                gen.not_found = True
-                gen.citations = []
-                log_query_event(
-                    event="query.rejected.policy_post_generation",
-                    organization_id=ctx.request.principal.organization_id,
-                    user_id=ctx.request.principal.user_id,
-                    job_id=ctx.job_id,
-                    status_code=status.HTTP_200_OK,
-                    violated_rules=post.violated_rules,
-                )
-            elif post.warned:
-                ver.ai_policy_result = post
-        # Apply the disclaimer when a policy is active and the answer is not blocked.
-        if not gen.not_found and cfg.ai_effective_policy.source != "none":
-            gen.answer = engine.apply_disclaimer(gen.answer, ver.ai_policy_result)

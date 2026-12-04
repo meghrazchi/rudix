@@ -30,6 +30,11 @@ from app.domains.ai.providers.openai.streaming import (
     close_stream,
     parse_stream_chunk,
 )
+from app.domains.ai.providers.openai.wire import (
+    LOCAL_FEATURES,
+    normalize_stop_reason,
+    parse_tool_calls,
+)
 from app.domains.ai.providers.protocols import (
     ChatCompletionChunk,
     ChatCompletionRequest,
@@ -102,6 +107,10 @@ class OpenAICompatibleChatProvider:
 
     Compatible with Ollama, vLLM, LocalAI, LiteLLM proxy, and any gateway
     that implements /v1/chat/completions with the OpenAI wire format.
+
+    R11-04: tools, JSON schemas, and content parts vary between local servers, so they are
+    not sent (``LOCAL_FEATURES``): tools are dropped, tool results become plain user turns,
+    a ``response_schema`` falls back to JSON object mode, and content parts are joined.
     """
 
     def __init__(
@@ -117,9 +126,11 @@ class OpenAICompatibleChatProvider:
 
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
         model = request.model or self._model_name
-        use_json_mode = request.json_mode and self._json_mode_enabled
+        use_json_mode = request.wants_json and self._json_mode_enabled
 
-        payload = build_chat_payload(request, model=model, json_mode=use_json_mode)
+        payload = build_chat_payload(
+            request, model=model, json_mode=use_json_mode, features=LOCAL_FEATURES
+        )
 
         started = perf_counter()
         try:
@@ -132,7 +143,8 @@ class OpenAICompatibleChatProvider:
         if not choices:
             raise InvalidProviderResponseError("Local LLM response contained no choices")
 
-        content = _extract_content(choices[0].message.content)
+        message = choices[0].message
+        content = _extract_content(message.content)
         resolved_model = str(getattr(response, "model", model))
         usage = getattr(response, "usage", None)
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0)) if usage is not None else 0
@@ -150,14 +162,22 @@ class OpenAICompatibleChatProvider:
             total_tokens=total_tokens,
             latency_ms=latency_ms,
             cached_prompt_tokens=cached_prompt_tokens(usage),
+            tool_calls=parse_tool_calls(message),
+            stop_reason=normalize_stop_reason(getattr(choices[0], "finish_reason", None)),
         )
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatCompletionChunk]:
         """Stream the completion (R05-03). Servers that reject ``stream_options`` get one
         retry without it (then no usage is reported and callers estimate it)."""
         model = request.model or self._model_name
-        use_json_mode = request.json_mode and self._json_mode_enabled
-        payload = build_chat_payload(request, model=model, json_mode=use_json_mode)
+        use_json_mode = request.wants_json and self._json_mode_enabled
+        payload = build_chat_payload(
+            request,
+            model=model,
+            json_mode=use_json_mode,
+            features=LOCAL_FEATURES,
+            streaming=True,
+        )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
         try:

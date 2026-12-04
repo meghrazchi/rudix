@@ -7,26 +7,49 @@ provider stream when the consumer stops early (cancellation).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
+from app.domains.ai.providers.openai.wire import (
+    OPENAI_FEATURES,
+    WireFeatures,
+    apply_tools,
+    response_format,
+    wire_messages,
+)
 from app.domains.ai.providers.protocols import ChatCompletionChunk, ChatCompletionRequest
 
 
 def build_chat_payload(
-    request: ChatCompletionRequest, *, model: str, json_mode: bool
+    request: ChatCompletionRequest,
+    *,
+    model: str,
+    json_mode: bool,
+    features: WireFeatures = OPENAI_FEATURES,
+    streaming: bool = False,
 ) -> dict[str, object]:
+    """The ``chat.completions.create`` arguments. ``features`` decides which R11-04 parts
+    are sent natively; ``cache_hints`` are never sent (OpenAI caches prompts automatically),
+    and ``prompt_cache_key`` only where ``features`` allow it (R12-04).
+
+    A streamed request sends no native tools: ``parse_stream_chunk`` does not surface
+    tool-call deltas yet, so tools are dropped (tool turns flattened) as for local endpoints."""
+    request.validate()
+    if streaming:
+        features = replace(features, native_tools=False)
     payload: dict[str, object] = {
         "model": model,
-        "messages": [
-            {"role": "system", "content": request.system_message},
-            {"role": "user", "content": request.prompt},
-        ],
+        "messages": wire_messages(request, features),
         "temperature": request.temperature,
     }
-    if json_mode:
-        payload["response_format"] = {"type": "json_object"}
+    apply_tools(payload, request, features)
+    fmt = response_format(request, json_mode=json_mode, features=features)
+    if fmt is not None:
+        payload["response_format"] = fmt
     if request.max_tokens is not None:
         payload["max_tokens"] = request.max_tokens
+    if request.prompt_cache_key is not None and features.prompt_cache_key:
+        payload["prompt_cache_key"] = request.prompt_cache_key
     return payload
 
 

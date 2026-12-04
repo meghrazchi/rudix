@@ -24,6 +24,7 @@ from app.domains.ai_response_policy.repositories.ai_response_policy import (
 )
 from app.domains.ai_response_policy.services.policy_engine import AiResponsePolicyEngine
 from app.domains.chat.repositories.chat import ChatRepository
+from app.domains.chat.repositories.history import ChatHistoryRepository
 from app.domains.chat.services import citation_enrichment
 from app.domains.chat.services.answer_critic_service import AnswerCriticService
 from app.domains.chat.services.answer_mode_service import AnswerModeService
@@ -45,6 +46,7 @@ from app.domains.chat.services.parent_context_expansion_service import (
 from app.domains.chat.services.prompt_service import PromptService
 from app.domains.chat.services.query_retrieval_service import QueryRetrievalService
 from app.domains.chat.services.query_rewriting_service import QueryRewritingService
+from app.domains.chat.services.question_condense_service import QuestionCondenseService
 from app.domains.chat.services.rerank_service import RerankService
 from app.domains.chat.services.retrieval_strategy_router import RetrievalStrategyRouter
 from app.domains.chat.services.source_freshness_service import SourceFreshnessService
@@ -55,6 +57,9 @@ from app.domains.chat.services.tree_search_service import TreeSearchService
 from app.domains.connectors.services.source_provenance import SourceProvenanceService
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.documents.services.ocr_quality_service import OcrQualityService
+from app.domains.graph.services.document_relation_read_service import (
+    DocumentRelationReadService,
+)
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
 
 EnsureQuota = Callable[..., Awaitable[None]]
@@ -90,6 +95,11 @@ class ChatPipelineDeps:
     llm_service: LLMService = field(default_factory=LLMService)
     injection_guard: PromptInjectionGuard = field(default_factory=PromptInjectionGuard)
     query_rewriting_service: QueryRewritingService = field(default_factory=QueryRewritingService)
+    # R12-09: follow-up questions (CHAT_HISTORY_MODE).
+    chat_history_repository: ChatHistoryRepository = field(default_factory=ChatHistoryRepository)
+    question_condense_service: QuestionCondenseService = field(
+        default_factory=QuestionCondenseService
+    )
     grounded_verifier: GroundedAnswerVerifier = field(default_factory=GroundedAnswerVerifier)
     answer_mode_service: AnswerModeService = field(default_factory=AnswerModeService)
     answer_planner: AnswerPlannerService = field(default_factory=AnswerPlannerService)
@@ -110,6 +120,10 @@ class ChatPipelineDeps:
         default_factory=ParallelRetrievalOptimizer
     )
     context_packer_service: ContextPackerService = field(default_factory=ContextPackerService)
+    # R14-09: related-document expansion reads the document relationship graph.
+    document_relation_read_service: DocumentRelationReadService = field(
+        default_factory=DocumentRelationReadService
+    )
     retrieval_strategy_router: RetrievalStrategyRouter = field(
         default_factory=RetrievalStrategyRouter
     )

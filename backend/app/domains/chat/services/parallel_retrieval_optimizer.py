@@ -233,28 +233,46 @@ class ParallelRetrievalOptimizer:
         # graph evidence written by the production ingestion pipeline. Evaluation
         # re-ingest (persist_document_state=False) skips graph extraction, so graph
         # evidence never points at eval chunks.
-        # NOTE: graph_task is created before the query gather but awaited after it, so
-        # it runs sequentially on the caller's session. Do not turn it into
-        # asyncio.create_task without giving it its own session. Making it truly
-        # parallel is a 0.5.0 performance item.
+        # R14-07: with GRAPH_RETRIEVAL_CONCURRENT (default) the graph branch opens its own
+        # Postgres session (an AsyncSession is never shared between coroutines) and runs as
+        # a task alongside the query branches; every graph read opens its own Neo4j
+        # session. Otherwise it keeps the caller's session and runs after the queries.
+        concurrent_graph = graph_enabled and settings.graph_retrieval_concurrent
+
+        async def _graph_expand() -> GraphRetrievalResult:
+            if not concurrent_graph:
+                return await graph_retrieval_service.expand(
+                    session=session,
+                    organization_id=organization_id,
+                    question=queries[0] if queries else "",
+                    allowed_document_ids=document_ids,
+                    graph_enabled=graph_enabled,
+                )
+            async with self._session_factory() as graph_session:
+                return await graph_retrieval_service.expand(
+                    session=graph_session,
+                    organization_id=organization_id,
+                    question=queries[0] if queries else "",
+                    allowed_document_ids=document_ids,
+                    graph_enabled=graph_enabled,
+                )
+
         graph_budgeted = graph_timeout_ms is not None and graph_timeout_ms > 0
-        graph_task = self._run_branch(
-            branch_name="graph_expansion",
-            semaphore=semaphore,
-            timeout_ms=(
-                min(plan.timeout_ms, graph_timeout_ms)
-                if graph_budgeted and graph_timeout_ms is not None
-                else plan.timeout_ms
-            ),
-            max_retry_attempts=0 if graph_budgeted else plan.max_retry_attempts,
-            factory=lambda: graph_retrieval_service.expand(
-                session=session,
-                organization_id=organization_id,
-                question=queries[0] if queries else "",
-                allowed_document_ids=document_ids,
-                graph_enabled=graph_enabled,
-            ),
-        )
+
+        def _graph_branch() -> Awaitable[_CallOutcome]:
+            return self._run_branch(
+                branch_name="graph_expansion",
+                semaphore=semaphore,
+                timeout_ms=(
+                    min(plan.timeout_ms, graph_timeout_ms)
+                    if graph_budgeted and graph_timeout_ms is not None
+                    else plan.timeout_ms
+                ),
+                max_retry_attempts=0 if graph_budgeted else plan.max_retry_attempts,
+                factory=_graph_expand,
+            )
+
+        graph_task = asyncio.ensure_future(_graph_branch()) if concurrent_graph else None
 
         async def _run_query(query: str) -> RetrievalQueryRecord:
             embed_outcome = await self._run_branch(
@@ -343,8 +361,13 @@ class ParallelRetrievalOptimizer:
             )
 
         query_tasks = [_run_query(query) for query in plan.admitted_queries]
-        query_records = await asyncio.gather(*query_tasks) if query_tasks else []
-        graph_outcome = await graph_task
+        try:
+            query_records = await asyncio.gather(*query_tasks) if query_tasks else []
+        except BaseException:
+            if graph_task is not None:
+                graph_task.cancel()
+            raise
+        graph_outcome = await (graph_task if graph_task is not None else _graph_branch())
         if graph_outcome.record.succeeded and isinstance(graph_outcome.value, GraphRetrievalResult):
             graph_result = graph_outcome.value
         else:

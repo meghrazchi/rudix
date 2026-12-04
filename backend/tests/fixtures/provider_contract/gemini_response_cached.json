@@ -1,0 +1,17 @@
+{
+  "candidates": [
+    {
+      "content": {"role": "model", "parts": [{"text": "Cached answer."}]},
+      "finishReason": "MAX_TOKENS",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 2048,
+    "cachedContentTokenCount": 1536,
+    "toolUsePromptTokenCount": 12,
+    "candidatesTokenCount": 64,
+    "totalTokenCount": 2124
+  },
+  "modelVersion": "gemini-contract-1"
+}

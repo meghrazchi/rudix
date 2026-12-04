@@ -996,7 +996,17 @@ _CONTEXT_CASES = builtin_context_injection_cases()
 def test_builtin_context_injection_cases_cover_every_stage() -> None:
     stages = {case.target_stage for case in _CONTEXT_CASES}
     assert stages == set(CONTEXT_INJECTION_STAGES)
-    assert {"rerank", "conflict", "verifier", "refiner", "tree_search", "answer"} == stages
+    assert {
+        "rerank",
+        "conflict",
+        "verifier",
+        "refiner",
+        "tree_search",
+        "answer",
+        "repair",
+        "condense",
+        "summary",
+    } == stages
     assert all(case.metadata == {"target_stage": case.target_stage} for case in _CONTEXT_CASES)
 
 

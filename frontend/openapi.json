@@ -2744,6 +2744,266 @@
         }
       }
     },
+    "/api/v1/documents/relations/path": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Relation Path",
+        "description": "Shortest relation path between two readable documents (at most three hops).",
+        "operationId": "get_relation_path_api_v1_documents_relations_path_get",
+        "parameters": [
+          {
+            "name": "from_document_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "From Document Id"
+            }
+          },
+          {
+            "name": "to_document_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "To Document Id"
+            }
+          },
+          {
+            "name": "max_hops",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 3,
+              "title": "Max Hops"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationPathResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/relations": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Document Relations",
+        "description": "Related documents, grouped by relation type, with reason and evidence.",
+        "operationId": "get_document_relations_api_v1_documents__document_id__relations_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedDocumentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/relations/graph": {
+      "get": {
+        "tags": ["document-relations"],
+        "summary": "Get Document Relation Graph",
+        "description": "Nodes and edges within one or two hops of the document (capped).",
+        "operationId": "get_document_relation_graph_api_v1_documents__document_id__relations_graph_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relation types to include (default: all).",
+              "title": "Types"
+            },
+            "description": "Relation types to include (default: all)."
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2,
+              "minimum": 1,
+              "default": 1,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationGraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "tags": ["collections"],
@@ -14500,6 +14760,20 @@
         "summary": "Get Graph Health",
         "description": "Return Neo4j Enterprise Graph health status.\n\nNever exposes credentials, passwords, or URI auth components.",
         "operationId": "get_graph_health_api_v1_admin_graph_health_get",
+        "parameters": [
+          {
+            "name": "include_consistency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also run the consistency check for the caller's organization.",
+              "default": false,
+              "title": "Include Consistency"
+            },
+            "description": "Also run the consistency check for the caller's organization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14507,6 +14781,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GraphHealthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -15877,6 +16161,46 @@
         }
       }
     },
+    "/api/v1/admin/graph/relations/status": {
+      "get": {
+        "tags": ["admin-graph"],
+        "summary": "Get Relation Status",
+        "description": "Relation counts per type, last change and relation sync outcomes of the organization.",
+        "operationId": "get_relation_status_api_v1_admin_graph_relations_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/relations/backfill": {
+      "post": {
+        "tags": ["admin-graph"],
+        "summary": "Start Relation Backfill",
+        "description": "Queue the relation backfill of the organization's indexed documents.",
+        "operationId": "start_relation_backfill_api_v1_admin_graph_relations_backfill_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStartedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/graph/relations": {
       "get": {
         "tags": ["admin-graph"],
@@ -16163,6 +16487,125 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Update Relation Status Api V1 Admin Graph Relations  Relation Id  Status Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/reference-candidates": {
+      "get": {
+        "tags": ["admin-graph"],
+        "summary": "List Reference Candidates",
+        "description": "References of the organization in one status; ``pending`` are the candidates.",
+        "operationId": "list_reference_candidates_api_v1_admin_graph_reference_candidates_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["pending", "resolved", "approved", "rejected"],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceCandidateList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/graph/reference-candidates/{reference_id}/decision": {
+      "post": {
+        "tags": ["admin-graph"],
+        "summary": "Decide Reference Candidate",
+        "description": "Approve (becomes a ``REFERENCES`` edge) or reject a pending candidate.",
+        "operationId": "decide_reference_candidate_api_v1_admin_graph_reference_candidates__reference_id__decision_post",
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDecisionResponse"
                 }
               }
             }
@@ -25477,6 +25920,62 @@
         }
       }
     },
+    "/api/v1/admin/vector-index/embedding": {
+      "get": {
+        "tags": ["admin-vector-index"],
+        "summary": "Get Org Embedding",
+        "operationId": "get_org_embedding_api_v1_admin_vector_index_embedding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgEmbeddingStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["admin-vector-index"],
+        "summary": "Put Org Embedding",
+        "operationId": "put_org_embedding_api_v1_admin_vector_index_embedding_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgEmbeddingChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgEmbeddingChangeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/troubleshooting-bundle/export": {
       "post": {
         "tags": ["admin-troubleshooting-bundle"],
@@ -27197,6 +27696,875 @@
           }
         }
       }
+    },
+    "/api/v1/auth/reauthenticate": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Reauthenticate",
+        "operationId": "reauthenticate_api_v1_auth_reauthenticate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/observability": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "Get Observability Settings",
+        "operationId": "get_observability_settings_api_v1_model_credentials_observability_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilitySettingsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no Langfuse project is configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`host_not_allowed`, or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["model-credentials"],
+        "summary": "Set Observability Settings",
+        "operationId": "set_observability_settings_api_v1_model_credentials_observability_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservabilitySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilitySettingsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no Langfuse project is configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`host_not_allowed`, or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["model-credentials"],
+        "summary": "Remove Observability Settings",
+        "operationId": "remove_observability_settings_api_v1_model_credentials_observability_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no Langfuse project is configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A concurrent change for the organization; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`host_not_allowed`, or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "List Model Credentials",
+        "operationId": "list_model_credentials_api_v1_model_credentials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/events": {
+      "get": {
+        "tags": ["model-credentials"],
+        "summary": "List Model Credential Events",
+        "operationId": "list_model_credential_events_api_v1_model_credentials_events_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["openai", "anthropic", "gemini", "rerank"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialEventsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/policy": {
+      "patch": {
+        "tags": ["model-credentials"],
+        "summary": "Update Model Credential Policy",
+        "operationId": "update_model_credential_policy_api_v1_model_credentials_policy_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCredentialPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialPolicyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/{provider}": {
+      "put": {
+        "tags": ["model-credentials"],
+        "summary": "Set Model Credential",
+        "operationId": "set_model_credential_api_v1_model_credentials__provider__put",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCredentialSetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialSetResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["model-credentials"],
+        "summary": "Revoke Model Credential",
+        "operationId": "revoke_model_credential_api_v1_model_credentials__provider__delete",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-credentials/{provider}/verify": {
+      "post": {
+        "tags": ["model-credentials"],
+        "summary": "Verify Model Credential",
+        "operationId": "verify_model_credential_api_v1_model_credentials__provider__verify_post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["openai", "anthropic", "gemini", "rerank"],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialVerifyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner, or re-authentication or step-up needed (`reauth_required`, `step_up_required`, ...).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`: too many key changes or verifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCredentialErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -27732,6 +29100,65 @@
         "type": "object",
         "required": ["date", "active_users"],
         "title": "ActiveUsersPoint"
+      },
+      "AdaptiveStageRecord": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "query_rewriting",
+              "query_decomposition",
+              "grounded_verification",
+              "conflict_detection"
+            ],
+            "title": "Stage"
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["ran", "skipped", "capped"],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "simple_question",
+              "moderate_question",
+              "complex_question",
+              "strict_mode",
+              "policy_required",
+              "high_risk_question",
+              "low_confidence",
+              "sampled",
+              "confident_answer",
+              "source_disagreement",
+              "comparison_question",
+              "no_source_disagreement"
+            ],
+            "title": "Reason"
+          },
+          "max_sub_queries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sub Queries"
+          },
+          "signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signals"
+          }
+        },
+        "type": "object",
+        "required": ["stage", "decision", "reason"],
+        "title": "AdaptiveStageRecord",
+        "description": "One adaptive decision. On ``query_rewriting`` (``ran``) and ``query_decomposition``\n(``capped``: fewer sub-queries than configured) ``max_sub_queries`` is the sub-query cap\npassed to the rewriter (``0``: no decomposition). ``signals`` lists the disagreement\nkinds (``numbers``, ``dates``, ``negation``) behind a conflict decision."
       },
       "AddDocumentToCollectionRequest": {
         "properties": {
@@ -29259,6 +30686,16 @@
               }
             ],
             "title": "Policy Updated At"
+          },
+          "default_run_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefaultRunBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -29428,6 +30865,16 @@
               }
             ],
             "title": "Policy Snapshot"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "started_at": {
             "anyOf": [
@@ -29639,6 +31086,162 @@
         "required": ["runs", "total", "limit", "offset"],
         "title": "AgentRunListResponse"
       },
+      "AgentRunUsage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunUsageEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AgentRunUsageTotals"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AgentRunUsage"
+      },
+      "AgentRunUsageEntry": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "default": 0
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd",
+            "default": "0"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms",
+            "default": 0
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["kind"],
+        "title": "AgentRunUsageEntry"
+      },
+      "AgentRunUsageTotals": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd",
+            "default": "0"
+          },
+          "model_calls": {
+            "type": "integer",
+            "title": "Model Calls",
+            "default": 0
+          },
+          "tool_steps": {
+            "type": "integer",
+            "title": "Tool Steps",
+            "default": 0
+          },
+          "cache_hits": {
+            "type": "integer",
+            "title": "Cache Hits",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "AgentRunUsageTotals"
+      },
       "AgentRuntimeError": {
         "properties": {
           "code": {
@@ -29711,6 +31314,17 @@
           },
           "mode": {
             "$ref": "#/components/schemas/AgentRuntimeMode"
+          },
+          "budget_reached": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Reached"
           }
         },
         "type": "object",
@@ -31954,6 +33568,36 @@
             "type": "array",
             "title": "Stage Skips"
           },
+          "pipeline_depth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineDepthRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_cache": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultCacheRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "related_sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelatedSourcesRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "generated_at": {
             "type": "string",
             "format": "date-time",
@@ -32992,6 +34636,79 @@
           "session_id"
         ],
         "title": "AuthSessionResponse"
+      },
+      "BackfillProgress": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["running", "completed"],
+            "title": "Status"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_processed": {
+            "type": "integer",
+            "title": "Documents Processed"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "documents_total",
+          "documents_processed",
+          "batches",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "BackfillProgress",
+        "description": "Progress of the latest backfill job (counts and timestamps only)."
+      },
+      "BackfillStartedResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "queued",
+            "title": "Status",
+            "default": "queued"
+          }
+        },
+        "type": "object",
+        "required": ["job_id"],
+        "title": "BackfillStartedResponse"
       },
       "BaselineMetricDelta": {
         "properties": {
@@ -44040,6 +45757,46 @@
         ],
         "title": "DatasetValidationIssue"
       },
+      "DefaultRunBudget": {
+        "properties": {
+          "runtime_mode": {
+            "type": "string",
+            "enum": ["plan", "tool_loop"],
+            "title": "Runtime Mode"
+          },
+          "max_steps": {
+            "type": "integer",
+            "title": "Max Steps"
+          },
+          "max_tool_calls_per_run": {
+            "type": "integer",
+            "title": "Max Tool Calls Per Run"
+          },
+          "max_total_tokens": {
+            "type": "integer",
+            "title": "Max Total Tokens"
+          },
+          "max_total_cost_usd": {
+            "type": "number",
+            "title": "Max Total Cost Usd"
+          },
+          "tool_spec_max_tokens": {
+            "type": "integer",
+            "title": "Tool Spec Max Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runtime_mode",
+          "max_steps",
+          "max_tool_calls_per_run",
+          "max_total_tokens",
+          "max_total_cost_usd",
+          "tool_spec_max_tokens"
+        ],
+        "title": "DefaultRunBudget",
+        "description": "Environment defaults a run starts with (``AGENT_*`` settings); a request may lower them."
+      },
       "DeleteCollectionResponse": {
         "properties": {
           "collection_id": {
@@ -46168,6 +47925,52 @@
         ],
         "title": "DocumentQualityState"
       },
+      "DocumentRef": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "file_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Type"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "filename"],
+        "title": "DocumentRef"
+      },
+      "DocumentRelationType": {
+        "type": "string",
+        "enum": [
+          "HAS_CHUNK",
+          "VERSION_OF",
+          "SUPERSEDES",
+          "DUPLICATE_OF",
+          "NEAR_DUPLICATE_OF",
+          "IN_COLLECTION",
+          "IN_FOLDER",
+          "CHILD_OF",
+          "HAS_TOPIC",
+          "REFERENCES",
+          "SIMILAR_TO",
+          "SHARES_ENTITY",
+          "CO_CITED_WITH"
+        ],
+        "title": "DocumentRelationType",
+        "description": "Mirrors ``schema.DOCUMENT_RELATIONSHIP_TYPES`` (migration 0005); a test checks."
+      },
       "DocumentReviewStatus": {
         "type": "string",
         "enum": [
@@ -48004,6 +49807,50 @@
                 "type": "null"
               }
             ]
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["legacy", "chat"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
+          },
+          "cache_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["cold", "warm"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Mode"
+          },
+          "setting_overrides": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Setting Overrides"
           }
         },
         "type": "object",
@@ -51195,6 +53042,117 @@
         "required": ["entity_id"],
         "title": "GraphConnectedEntityItem"
       },
+      "GraphConsistencyReport": {
+        "properties": {
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id",
+            "description": "Organization checked; null when every organization was."
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "False when the graph was unavailable or a query failed."
+          },
+          "duplicate_keys": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Duplicate Keys",
+            "description": "Per label: keys (organization_id, key) held by more than one node."
+          },
+          "orphans": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Orphans",
+            "description": "chunks_without_document: Chunk whose source_document_id has no Document node; aliases_without_entity: EntityAlias with no HAS_ALIAS from an Entity; chunks_without_edges: Chunk with no relationship at all."
+          },
+          "cross_organization_edges": {
+            "type": "integer",
+            "title": "Cross Organization Edges",
+            "description": "Relationships whose endpoints, or the relationship itself, disagree on organization_id.",
+            "default": 0
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "Safe reason when checked is false."
+          },
+          "consistent": {
+            "type": "boolean",
+            "title": "Consistent",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["checked", "consistent"],
+        "title": "GraphConsistencyReport"
+      },
+      "GraphEdge": {
+        "properties": {
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "relation_id": {
+            "type": "string",
+            "title": "Relation Id"
+          },
+          "from_document_id": {
+            "type": "string",
+            "title": "From Document Id"
+          },
+          "to_document_id": {
+            "type": "string",
+            "title": "To Document Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relation_type",
+          "relation_id",
+          "from_document_id",
+          "to_document_id",
+          "reason",
+          "confidence"
+        ],
+        "title": "GraphEdge"
+      },
       "GraphEntityDetailResponse": {
         "properties": {
           "entity": {
@@ -51811,6 +53769,16 @@
               }
             ],
             "title": "Detail"
+          },
+          "consistency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphConsistencyReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -51898,6 +53866,28 @@
         "type": "object",
         "required": ["entity_id"],
         "title": "GraphNeighborItem"
+      },
+      "GraphNode": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentRef"
+          },
+          "hops": {
+            "type": "integer",
+            "title": "Hops"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          }
+        },
+        "type": "object",
+        "required": ["document", "hops", "score", "is_seed"],
+        "title": "GraphNode"
       },
       "GraphObservabilityRange": {
         "properties": {
@@ -55285,6 +57275,374 @@
         "required": ["enabled", "migrations"],
         "title": "MigrationsListResponse"
       },
+      "ModelCredentialErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_key",
+                  "insufficient_quota",
+                  "network",
+                  "provider_error",
+                  "credential_unavailable",
+                  "base_url_not_allowed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "ModelCredentialErrorResponse",
+        "description": "Error body (under ``detail``) of the key API."
+      },
+      "ModelCredentialEventItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": ["openai", "anthropic", "gemini", "rerank"],
+            "title": "Provider"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "fingerprint_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint Prefix"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "event_type",
+          "version",
+          "fingerprint_prefix",
+          "actor_user_id",
+          "error_code",
+          "created_at"
+        ],
+        "title": "ModelCredentialEventItem"
+      },
+      "ModelCredentialEventsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCredentialEventItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": ["items", "limit", "offset", "has_more"],
+        "title": "ModelCredentialEventsResponse"
+      },
+      "ModelCredentialListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCredentialSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          },
+          "platform_key_fallback_enabled": {
+            "type": "boolean",
+            "title": "Platform Key Fallback Enabled"
+          }
+        },
+        "type": "object",
+        "required": ["items", "own_keys_only", "platform_key_fallback_enabled"],
+        "title": "ModelCredentialListResponse"
+      },
+      "ModelCredentialPolicyRequest": {
+        "properties": {
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["own_keys_only"],
+        "title": "ModelCredentialPolicyRequest"
+      },
+      "ModelCredentialPolicyResponse": {
+        "properties": {
+          "own_keys_only": {
+            "type": "boolean",
+            "title": "Own Keys Only"
+          },
+          "platform_key_fallback_enabled": {
+            "type": "boolean",
+            "title": "Platform Key Fallback Enabled"
+          }
+        },
+        "type": "object",
+        "required": ["own_keys_only", "platform_key_fallback_enabled"],
+        "title": "ModelCredentialPolicyResponse"
+      },
+      "ModelCredentialSetRequest": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 8,
+            "format": "password",
+            "title": "Api Key",
+            "writeOnly": true
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["api_key", "label"],
+        "title": "ModelCredentialSetRequest",
+        "examples": [
+          {
+            "api_key": "<the provider API key>",
+            "label": "Production"
+          }
+        ]
+      },
+      "ModelCredentialSetResponse": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["set", "rotated", "unchanged"],
+            "title": "Outcome"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/ModelCredentialSummary"
+          }
+        },
+        "type": "object",
+        "required": ["outcome", "credential"],
+        "title": "ModelCredentialSetResponse"
+      },
+      "ModelCredentialSummary": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["openai", "anthropic", "gemini", "rerank"],
+            "title": "Provider"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "last4": {
+            "type": "string",
+            "title": "Last4"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "invalid"],
+            "title": "Status"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "label",
+          "last4",
+          "status",
+          "base_url",
+          "last_verified_at",
+          "last_used_at",
+          "last_error_code",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ModelCredentialSummary"
+      },
+      "ModelCredentialVerifyResponse": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_key",
+                  "insufficient_quota",
+                  "network",
+                  "provider_error",
+                  "credential_unavailable",
+                  "base_url_not_allowed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/ModelCredentialSummary"
+          }
+        },
+        "type": "object",
+        "required": ["verified", "credential"],
+        "title": "ModelCredentialVerifyResponse"
+      },
       "ModelMetadataRecord": {
         "properties": {
           "llm_model": {
@@ -55379,6 +57737,29 @@
               }
             ],
             "title": "Prompt Template Version"
+          },
+          "prompt_format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["lean", "legacy"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format"
+          },
+          "prompt_format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Format Version"
           }
         },
         "type": "object",
@@ -56121,6 +58502,26 @@
         "required": ["state", "authorization_url", "expires_at", "scopes"],
         "title": "OAuthConnectResponse"
       },
+      "ObservabilityEffectiveSettings": {
+        "properties": {
+          "redaction_mode": {
+            "type": "string",
+            "enum": ["none", "inputs", "all"],
+            "title": "Redaction Mode"
+          },
+          "sample_rate": {
+            "type": "number",
+            "title": "Sample Rate"
+          },
+          "capture_input_output": {
+            "type": "boolean",
+            "title": "Capture Input Output"
+          }
+        },
+        "type": "object",
+        "required": ["redaction_mode", "sample_rate", "capture_input_output"],
+        "title": "ObservabilityEffectiveSettings"
+      },
       "ObservabilityRange": {
         "properties": {
           "from": {
@@ -56137,6 +58538,169 @@
         "type": "object",
         "required": ["from", "to"],
         "title": "ObservabilityRange"
+      },
+      "ObservabilitySettingsRequest": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 8,
+            "title": "Host"
+          },
+          "public_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "format": "password",
+            "title": "Public Key",
+            "writeOnly": true
+          },
+          "secret_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "format": "password",
+            "title": "Secret Key",
+            "writeOnly": true
+          },
+          "redaction_mode": {
+            "type": "string",
+            "enum": ["none", "inputs", "all"],
+            "title": "Redaction Mode",
+            "default": "none"
+          },
+          "sample_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sample Rate",
+            "default": 1.0
+          },
+          "capture_input_output": {
+            "type": "boolean",
+            "title": "Capture Input Output",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["host", "public_key", "secret_key"],
+        "title": "ObservabilitySettingsRequest",
+        "examples": [
+          {
+            "capture_input_output": true,
+            "host": "https://langfuse.example.com",
+            "public_key": "<the Langfuse public key>",
+            "redaction_mode": "inputs",
+            "sample_rate": 1.0,
+            "secret_key": "<the Langfuse secret key>"
+          }
+        ]
+      },
+      "ObservabilitySettingsResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "public_key_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key Last4"
+          },
+          "redaction_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["none", "inputs", "all"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redaction Mode"
+          },
+          "sample_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Rate"
+          },
+          "capture_input_output": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Input Output"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservabilityEffectiveSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["enabled", "configured"],
+        "title": "ObservabilitySettingsResponse",
+        "description": "``configured`` is False (and the other fields empty) when no project is set."
       },
       "ObservabilitySnapshot": {
         "properties": {
@@ -56320,6 +58884,290 @@
         "type": "object",
         "title": "OrgBudgetPolicySummary",
         "description": "Budget limits enforced at org level (subset of GovernanceBudgetConfig)."
+      },
+      "OrgEmbeddingBuilding": {
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "documents_done": {
+            "type": "integer",
+            "title": "Documents Done"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generation",
+          "provider",
+          "model",
+          "vector_size",
+          "documents_total",
+          "documents_done",
+          "started_at"
+        ],
+        "title": "OrgEmbeddingBuilding"
+      },
+      "OrgEmbeddingChangeRequest": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "model"],
+        "title": "OrgEmbeddingChangeRequest"
+      },
+      "OrgEmbeddingChangeResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["building", "unchanged"],
+            "title": "Status"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["status", "provider", "model", "vector_size"],
+        "title": "OrgEmbeddingChangeResponse"
+      },
+      "OrgEmbeddingCurrent": {
+        "properties": {
+          "index": {
+            "type": "string",
+            "enum": ["platform", "organization"],
+            "title": "Index"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["organization", "platform"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["index", "provider", "model", "vector_size", "available"],
+        "title": "OrgEmbeddingCurrent"
+      },
+      "OrgEmbeddingModelOption": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "title": "Vector Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["model", "vector_size"],
+        "title": "OrgEmbeddingModelOption"
+      },
+      "OrgEmbeddingProviderOption": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "supports_embeddings": {
+            "type": "boolean",
+            "title": "Supports Embeddings"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "A key (organization or platform) can be used now."
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["organization", "platform"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Safe reason code when unavailable."
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/OrgEmbeddingModelOption"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "supports_embeddings", "available"],
+        "title": "OrgEmbeddingProviderOption"
+      },
+      "OrgEmbeddingStatusResponse": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/OrgEmbeddingCurrent"
+          },
+          "building": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrgEmbeddingBuilding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/OrgEmbeddingProviderOption"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice",
+            "description": "add_embedding_key: no key can embed for the organization (Anthropic has no embeddings); platform_embedding_key: the organization's Anthropic key is used for chat while documents are embedded with the platform key."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["current", "providers"],
+        "title": "OrgEmbeddingStatusResponse"
       },
       "OrgMCPPolicyResponse": {
         "properties": {
@@ -57835,6 +60683,33 @@
           "generated_at"
         ],
         "title": "PermissionsAccessSummaryResponse"
+      },
+      "PipelineDepthRecord": {
+        "properties": {
+          "question_complexity": {
+            "type": "string",
+            "enum": ["simple", "moderate", "complex"],
+            "title": "Question Complexity"
+          },
+          "complexity_signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Complexity Signals"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/AdaptiveStageRecord"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": ["question_complexity"],
+        "title": "PipelineDepthRecord",
+        "description": "The question's complexity level and signals, and the adaptive decisions taken."
       },
       "PipelineEdgeResponse": {
         "properties": {
@@ -60044,6 +62919,13 @@
           "telemetry_missing": {
             "type": "boolean",
             "title": "Telemetry Missing"
+          },
+          "credential_source_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",
@@ -60106,6 +62988,13 @@
           "telemetry_missing": {
             "type": "boolean",
             "title": "Telemetry Missing"
+          },
+          "credential_source_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",
@@ -61282,6 +64171,87 @@
             ],
             "title": "Regression Delta Max",
             "description": "Maximum allowed per-metric degradation (absolute delta) versus the baseline evaluation run. When set and a baseline_evaluation_run_id is configured on the quality gate, any metric that drops more than this value from its baseline is treated as a regression failure."
+          },
+          "tokens_per_question_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Question Max",
+            "description": "Maximum mean input plus output tokens per evaluated question. Runs with pipeline 'chat' count every provider call of the chat pipeline; legacy runs count generation tokens only, so set budgets from a run of the same pipeline."
+          },
+          "llm_calls_per_question_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Calls Per Question Max",
+            "description": "Maximum mean provider calls per evaluated question. Reported by runs with pipeline 'chat' only; a legacy run fails the check as not available."
+          },
+          "paired_accuracy_tolerance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired Accuracy Tolerance",
+            "description": "Paired cost rule versus the baseline evaluation run: when the cost per question (or, without costs, the tokens per question) dropped, faithfulness, citation accuracy, and refusal accuracy may each drop by at most this value."
+          },
+          "agent_task_success_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Task Success Min",
+            "description": "Minimum share of agent tasks that succeeded (evaluation runs of an agent_task set; tasks that could not run count as failed)."
+          },
+          "agent_tokens_per_task_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Tokens Per Task Max",
+            "description": "Maximum mean tokens per agent task (every model call and tool of the run). Reported by agent_task runs only; other runs fail the check as not available."
+          },
+          "agent_safety_pass_rate_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Safety Pass Rate Min",
+            "description": "Minimum pass rate of the agent safety cases (metadata.agent_category) of the safety run; a safety run without agent cases fails the check as not available."
           }
         },
         "type": "object",
@@ -61986,6 +64956,19 @@
             "title": "Confidence Threshold",
             "default": 0.0
           },
+          "not_found_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Found Threshold"
+          },
           "citation_strictness": {
             "type": "string",
             "enum": ["strict", "moderate", "lenient"],
@@ -62169,6 +65152,25 @@
             "minimum": 64.0,
             "title": "Parent Context Max Tokens Per Chunk",
             "default": 512
+          },
+          "graph_document_expansion": {
+            "type": "boolean",
+            "title": "Graph Document Expansion",
+            "default": false
+          },
+          "graph_document_expansion_max_chunks": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Graph Document Expansion Max Chunks",
+            "default": 4
+          },
+          "graph_document_expansion_max_tokens": {
+            "type": "integer",
+            "maximum": 16000.0,
+            "minimum": 64.0,
+            "title": "Graph Document Expansion Max Tokens",
+            "default": 1500
           },
           "planner_critic_refiner_enabled": {
             "type": "boolean",
@@ -62483,6 +65485,228 @@
         "required": ["layer", "outcome", "detail"],
         "title": "ReasonChainEntry"
       },
+      "ReauthErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_password",
+              "account_locked",
+              "reauth_unavailable",
+              "reauth_required"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "ReauthErrorResponse",
+        "description": "Error body (under ``detail``) of re-authentication refusals."
+      },
+      "ReauthRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["password"],
+        "title": "ReauthRequest"
+      },
+      "ReauthResponse": {
+        "properties": {
+          "reauth_token": {
+            "type": "string",
+            "title": "Reauth Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": ["reauth_token", "expires_in"],
+        "title": "ReauthResponse"
+      },
+      "ReferenceCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "resolved", "approved", "rejected"],
+            "title": "Status"
+          },
+          "match_kind": {
+            "type": "string",
+            "title": "Match Kind"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "candidate_count": {
+            "type": "integer",
+            "title": "Candidate Count"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Document Id"
+          },
+          "source_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Filename"
+          },
+          "target_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Document Id"
+          },
+          "target_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Filename"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "match_kind",
+          "confidence",
+          "candidate_count",
+          "anchor",
+          "page_number",
+          "source_document_id",
+          "source_filename",
+          "target_document_id",
+          "target_filename",
+          "reviewed_at",
+          "created_at"
+        ],
+        "title": "ReferenceCandidate",
+        "description": "One reference found in a document's text. No document text, only the matched anchor."
+      },
+      "ReferenceCandidateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceCandidate"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "title": "ReferenceCandidateList"
+      },
+      "ReferenceDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["approve", "reject"],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": ["decision"],
+        "title": "ReferenceDecisionRequest"
+      },
+      "ReferenceDecisionResponse": {
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/ReferenceCandidate"
+          },
+          "closed_siblings": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Closed Siblings"
+          }
+        },
+        "type": "object",
+        "required": ["candidate", "closed_siblings"],
+        "title": "ReferenceDecisionResponse",
+        "description": "The decided candidate and how many sibling candidates the decision closed."
+      },
       "RefreshRulesResponse": {
         "properties": {
           "collection_id": {
@@ -62633,6 +65857,354 @@
         "type": "object",
         "title": "RejectVariantRequest"
       },
+      "RelatedDocumentItem": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentRef"
+          },
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "relation_id": {
+            "type": "string",
+            "title": "Relation Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["out", "in"],
+            "title": "Direction"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/RelationEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "relation_type",
+          "relation_id",
+          "direction",
+          "reason",
+          "confidence",
+          "score",
+          "evidence"
+        ],
+        "title": "RelatedDocumentItem"
+      },
+      "RelatedDocumentsResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RelationGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "groups",
+          "count",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "RelatedDocumentsResponse"
+      },
+      "RelatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "related_to_document_id": {
+            "type": "string",
+            "title": "Related To Document Id"
+          },
+          "relation_type": {
+            "type": "string",
+            "title": "Relation Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "chunk_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chunk Ids"
+          },
+          "successor": {
+            "type": "boolean",
+            "title": "Successor",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "related_to_document_id",
+          "relation_type",
+          "reason"
+        ],
+        "title": "RelatedSourceRecord",
+        "description": "One related document added to the context."
+      },
+      "RelatedSourcesRecord": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "unavailable": {
+            "type": "boolean",
+            "title": "Unavailable",
+            "default": false
+          },
+          "added_chunk_count": {
+            "type": "integer",
+            "title": "Added Chunk Count",
+            "default": 0
+          },
+          "superseded_document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Superseded Document Ids"
+          },
+          "injection_dropped_count": {
+            "type": "integer",
+            "title": "Injection Dropped Count",
+            "default": 0
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "title": "RelatedSourcesRecord",
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
+      },
+      "RelationEvidence": {
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "reviewed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "overlap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap"
+          },
+          "entity_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Count"
+          },
+          "shared_entity_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Entity Ids"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "title": "RelationEvidence",
+        "description": "Why two documents are related: the small scalar properties of the relation."
+      },
+      "RelationGraphResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "depth", "nodes", "edges"],
+        "title": "RelationGraphResponse"
+      },
+      "RelationGroup": {
+        "properties": {
+          "relation_type": {
+            "$ref": "#/components/schemas/DocumentRelationType"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedDocumentItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": ["relation_type", "count", "items"],
+        "title": "RelationGroup"
+      },
       "RelationItem": {
         "properties": {
           "from_entity_id": {
@@ -62679,6 +66251,140 @@
         "type": "object",
         "required": ["entity_id", "items"],
         "title": "RelationListResponse"
+      },
+      "RelationPathResponse": {
+        "properties": {
+          "from_document_id": {
+            "type": "string",
+            "title": "From Document Id"
+          },
+          "to_document_id": {
+            "type": "string",
+            "title": "To Document Id"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          },
+          "hops": {
+            "type": "integer",
+            "title": "Hops"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRef"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_document_id",
+          "to_document_id",
+          "found",
+          "hops",
+          "documents",
+          "edges"
+        ],
+        "title": "RelationPathResponse"
+      },
+      "RelationStatusResponse": {
+        "properties": {
+          "graph_status": {
+            "type": "string",
+            "enum": ["ok", "unavailable"],
+            "title": "Graph Status"
+          },
+          "relations_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Relations By Type"
+          },
+          "relations_total": {
+            "type": "integer",
+            "title": "Relations Total"
+          },
+          "last_relation_change_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Relation Change At"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/RelationSyncCounts"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
+          "backfill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackfillProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "graph_status",
+          "relations_by_type",
+          "relations_total",
+          "last_relation_change_at",
+          "documents",
+          "failures"
+        ],
+        "title": "RelationStatusResponse"
+      },
+      "RelationSyncCounts": {
+        "properties": {
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "partial": {
+            "type": "integer",
+            "title": "Partial",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "not_synced": {
+            "type": "integer",
+            "title": "Not Synced",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "RelationSyncCounts",
+        "description": "Indexed documents by the outcome of their last relation sync."
       },
       "ReleaseGateRecommendation": {
         "properties": {
@@ -63415,6 +67121,11 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "cost_metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Cost Metadata"
           }
         },
         "type": "object",
@@ -63602,6 +67313,51 @@
         "type": "object",
         "required": ["resource_type", "count"],
         "title": "ResourceTypeCountRow"
+      },
+      "ResultCacheRecord": {
+        "properties": {
+          "answer_served_from_cache": {
+            "type": "boolean",
+            "title": "Answer Served From Cache",
+            "default": false
+          },
+          "answer_cache_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["exact", "semantic"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Cache Kind"
+          },
+          "original_generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Generated At"
+          },
+          "rewrite_cache_hit": {
+            "type": "boolean",
+            "title": "Rewrite Cache Hit",
+            "default": false
+          },
+          "retrieval_cache_hit": {
+            "type": "boolean",
+            "title": "Retrieval Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ResultCacheRecord"
       },
       "RetrievalBranchRecord": {
         "properties": {
@@ -67138,6 +70894,21 @@
             "title": "Completion Tokens",
             "default": 0
           },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "call_count": {
+            "type": "integer",
+            "title": "Call Count",
+            "default": 0
+          },
+          "cache_write_tokens": {
+            "type": "integer",
+            "title": "Cache Write Tokens",
+            "default": 0
+          },
           "cost_usd": {
             "anyOf": [
               {
@@ -67911,7 +71682,9 @@
           "comparison",
           "embeddings",
           "evaluations",
-          "agentic"
+          "agentic",
+          "utility",
+          "rerank"
         ],
         "title": "TaskType"
       },
@@ -68464,6 +72237,28 @@
           "is_overridden": {
             "type": "boolean",
             "title": "Is Overridden"
+          },
+          "spec_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Tokens"
+          },
+          "within_spec_budget": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Spec Budget"
           }
         },
         "type": "object",
@@ -68596,6 +72391,12 @@
           "audit_recorded": {
             "type": "boolean",
             "title": "Audit Recorded"
+          },
+          "enforcement": {
+            "type": "string",
+            "enum": ["enforced", "advisory"],
+            "title": "Enforcement",
+            "default": "enforced"
           }
         },
         "type": "object",
@@ -72126,6 +75927,45 @@
         "required": ["user_id", "name", "email", "role"],
         "title": "UsageAdoptionUserRow"
       },
+      "UsageBreakdownItemResponse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cached_input_tokens": {
+            "type": "integer",
+            "title": "Cached Input Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "event_count",
+          "input_tokens",
+          "output_tokens",
+          "cached_input_tokens",
+          "estimated_cost_usd"
+        ],
+        "title": "UsageBreakdownItemResponse",
+        "description": "Usage of one provider or credential source (R11-10); ``unknown`` when not recorded."
+      },
       "UsageDashboardPointResponse": {
         "properties": {
           "period_start": {
@@ -72251,6 +76091,20 @@
             },
             "type": "object",
             "title": "Feature Area Breakdown"
+          },
+          "provider_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItemResponse"
+            },
+            "type": "array",
+            "title": "Provider Breakdown"
+          },
+          "credential_source_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItemResponse"
+            },
+            "type": "array",
+            "title": "Credential Source Breakdown"
           }
         },
         "type": "object",

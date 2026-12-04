@@ -1,0 +1,56 @@
+{
+  "source": "backend/app/domains/documents/services/dlp_service.py",
+  "generator": "backend/scripts/docproc_text_parity.py patterns",
+  "patterns": [
+    {
+      "category": "ssn",
+      "ascii": true,
+      "regex": "(?-u)\\b(\\d{3})[- ](\\d{2})[- ](\\d{4})\\b",
+      "guards": [
+        {
+          "group": 1,
+          "regex": "(?-u)^(?:000|666|9\\d{2})"
+        },
+        {
+          "group": 2,
+          "regex": "(?-u)^(?:00)"
+        },
+        {
+          "group": 3,
+          "regex": "(?-u)^(?:0{4})"
+        }
+      ]
+    },
+    {
+      "category": "credit_card",
+      "ascii": true,
+      "regex": "(?-u)\\b(?:4\\d{3}|5[1-5]\\d{2}|6011|3[47]\\d{2})[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b",
+      "guards": []
+    },
+    {
+      "category": "email_address",
+      "ascii": true,
+      "regex": "(?-u)\\b[a-zA-Z0-9._%+\\-]{1,64}@[a-zA-Z0-9.\\-]{1,253}\\.[a-zA-Z]{2,}\\b",
+      "guards": []
+    },
+    {
+      "category": "phone_number",
+      "ascii": true,
+      "regex": "(?-u)\\b(?:\\+?1[-.\\s]?)?\\(?\\d{3}\\)?[-.\\s]\\d{3}[-.\\s]\\d{4}\\b",
+      "guards": []
+    },
+    {
+      "category": "iban",
+      "ascii": false,
+      "regex": "\\b[A-Z]{2}\\d{2}[A-Z0-9]{4}\\d{7}(?:[A-Z0-9]{0,16})\\b",
+      "guards": []
+    }
+  ],
+  "email_category": "email_address",
+  "email_allowlist_domains": [
+    "example.com",
+    "example.org",
+    "localhost",
+    "test.com"
+  ]
+}

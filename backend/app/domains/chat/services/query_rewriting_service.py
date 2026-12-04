@@ -15,6 +15,7 @@ Design constraints:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import settings
+from app.core.llm_call_context import llm_task
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.chat.services.aux_llm import (
@@ -95,6 +97,10 @@ class QueryRewritingResult:
     model_name: str = ""
     # Token usage of the provider call (``None`` when no call completed) (R05-07).
     usage: AuxCallUsage | None = None
+    # R12-08: the model's parsed answer (not a fallback), so it may be cached; and whether
+    # this result was served from the rewrite cache (no provider call).
+    from_model: bool = False
+    cache_hit: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -130,6 +136,10 @@ Return only a single JSON object — no markdown, no explanation:
 """
 
 
+# R12-08: part of the rewrite cache key, so an edited prompt never reuses cached results.
+REWRITE_PROMPT_DIGEST = hashlib.sha256(_SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:16]
+
+
 def _build_prompt(question: str, max_sub_queries: int) -> str:
     system = _SYSTEM_PROMPT.format(max_sub_queries=max_sub_queries)
     return f"{system}\n\nUser question: {question}"
@@ -151,6 +161,11 @@ class QueryRewritingService:
     ) -> None:
         self._timeout_seconds = timeout_seconds or settings.query_rewriting_timeout_seconds
         self._max_sub_queries = max_sub_queries or settings.query_rewriting_max_sub_queries
+
+    @property
+    def default_max_sub_queries(self) -> int:
+        """The sub-query cap used when a call passes none (part of the rewrite cache key)."""
+        return self._max_sub_queries
 
     def _resolve_provider(self, provider_key: str | None = None) -> ChatCompletionProvider:
         from app.domains.ai.providers.factory import default_provider_factory
@@ -220,7 +235,8 @@ class QueryRewritingService:
                 temperature=0.0,
                 json_mode=True,
             )
-            response = await provider.complete(request)
+            with llm_task("query_rewrite"):
+                response = await provider.complete(request)
             usage = usage_from_response(route, response)
             raw_text = response.content or ""
             parsed = self._parse_output(raw_text)
@@ -262,6 +278,7 @@ class QueryRewritingService:
             provider_key=route.reported_provider_key,
             model_name=route.model_name,
             usage=usage,
+            from_model=True,
         )
 
     @staticmethod

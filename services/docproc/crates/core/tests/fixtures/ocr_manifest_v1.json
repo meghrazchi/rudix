@@ -1,0 +1,58 @@
+{
+  "avg_confidence": 0.206,
+  "avg_tesseract_confidence": 0.91,
+  "dpi": 300,
+  "duration_ms": 455,
+  "fingerprint": {
+    "counts": {
+      "pages": 3,
+      "pages_completed": 2,
+      "pages_failed": 1
+    },
+    "hashes": {
+      "page_numbers": "d3f83c727ca95633",
+      "statuses": "4de75997e0a72f5d",
+      "text": "140e6a6c6ffad442"
+    }
+  },
+  "kind": "ocr",
+  "languages": [
+    "deu",
+    "eng"
+  ],
+  "pages": [
+    {
+      "char_count": 33,
+      "confidence": 0.413,
+      "duration_ms": 412,
+      "page_number": 2,
+      "status": "completed",
+      "tesseract_confidence": 0.91,
+      "warning": null
+    },
+    {
+      "char_count": 0,
+      "confidence": 0.0,
+      "duration_ms": 0,
+      "page_number": 5,
+      "status": "failed",
+      "tesseract_confidence": null,
+      "warning": "page_out_of_range"
+    },
+    {
+      "char_count": 0,
+      "confidence": 0.0,
+      "duration_ms": 37,
+      "page_number": 1,
+      "status": "completed",
+      "tesseract_confidence": null,
+      "warning": null
+    }
+  ],
+  "result_bytes": 744,
+  "result_key": "uploads/0b6f3d2a-1c4e-4a8b-9e2f-3d5c7a9b1e0f/u/doc/docproc/base/ocr-rust.json",
+  "result_sha256": "8bb5f797738aedd2ef263210d9698e62eb4906c3032f21cd01783f545c45e12e",
+  "reused": false,
+  "status": "partial",
+  "version": 1
+}

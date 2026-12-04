@@ -25,8 +25,12 @@ from app.application.chat.pipeline.stages._embedding import start_embedding_pref
 from app.application.chat.scope_inventory import _is_scope_inventory_question
 from app.core.config import settings
 from app.core.logging import log_query_event
+from app.domains.ai.profile.rerank_profile import resolve_rerank_profile_cached
 from app.domains.ai.profile.schemas import TaskType
-from app.domains.ai.profile.service import resolve_task_profile_cached
+from app.domains.ai.profile.service import (
+    resolve_task_profile_cached,
+    resolve_utility_profile_cached,
+)
 from app.domains.billing.services.plan_lookup import current_plan_key
 from app.domains.chat.services.answer_planner_service import STRATEGY_LABELS
 from app.domains.chat.services.language_service import detect_language, resolve_answer_language
@@ -118,6 +122,16 @@ class ResolveConfigStage:
             organization_id=req.organization_id,
             task_type=TaskType.chat,
         )
+        # R12-02: auxiliary stages run on the helper model (chat model when none is set).
+        cfg.utility_profile = await resolve_utility_profile_cached(
+            db_session,
+            organization_id=req.organization_id,
+            chat_profile=cfg.chat_profile,
+        )
+        # R12-03: which reranker runs (listwise LLM, hosted API, or self-hosted).
+        cfg.rerank_profile = await resolve_rerank_profile_cached(
+            db_session, organization_id=req.organization_id
+        )
 
     @staticmethod
     async def _resolve_gate(ctx: ChatContext, db_session: AsyncSession) -> None:
@@ -199,9 +213,13 @@ class ResolveConfigStage:
                 "feature_enable_connectors": settings.feature_enable_connectors,
                 "feature_enable_graph_rag": graph_allowed,
             }
-            cfg.tool_policy_disabled = await deps.chat_tool_policy_repo.disabled_tool_names_cached(
+            # R13-05: every override field applies (F173), not only ``enabled``.
+            overrides = await deps.chat_tool_policy_repo.overrides_cached(
                 db_session,
                 organization_id=req.organization_id,
+            )
+            cfg.tool_policy_disabled = frozenset(
+                name for name, override in overrides.items() if not override.enabled
             )
             cfg.orchestration_result = deps.chat_tool_orchestrator.orchestrate(
                 planner_strategy=planner_strategy,
@@ -209,6 +227,7 @@ class ResolveConfigStage:
                 feature_availability=feature_availability,
                 disabled_tool_names=cfg.tool_policy_disabled,
                 source_scope_mode=payload.scope_mode,
+                overrides=overrides,
             )
 
     @staticmethod

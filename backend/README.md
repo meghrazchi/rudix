@@ -64,6 +64,8 @@ make seed-dev
 - With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout` reject a missing or foreign `Origin` (not in `CORS_ORIGINS`) with `403 csrf_origin_rejected`; metric `rudix_auth_csrf_origin_rejections_total{endpoint,reason}`. With `lax`/`strict` nothing changes.
 - `clerk` auth provider is implemented with JWKS-based JWT verification (signature, issuer, audience, expiry, subject).
 - `supabase` provider wiring exists and uses the same JWKS verifier contract, but requires provider-specific JWT settings and full integration validation.
+- Organization model keys (1.1.0, R11-07): `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` (default `false`) makes every chat and embedding call use the organization's own provider key; `PLATFORM_KEY_FALLBACK_ENABLED` (default `true`) lets organizations without a key use the platform key; `PROVIDER_CLIENT_CACHE_MAX_SIZE` (default `256`) and `PROVIDER_CLIENT_CACHE_TTL_SECONDS` (default `3600`) bound the per-process client cache. Resolution order, failure handling, and metrics: `docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`; threat model, rotation runbook, and rollout: `docs/36_ORGANIZATION_MODEL_KEYS.md`.
+- Organization embedding models (1.1.0, R11-08): with organization keys on, an owner can move the organization's index to another embedding provider and model (`GET`/`PUT /admin/vector-index/embedding`). `OPENAI_EMBEDDING_MODELS` (default `text-embedding-3-small:1536,text-embedding-3-large:3072`) and `GEMINI_EMBEDDING_MODELS` list the choices; the re-embed job `vector_index.org_build` runs on `CELERY_QUEUE_DOCUMENTS_REINDEX`, the old index serves queries until it completes, and `vector_index.org_purge` removes the old points after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (default `900`). Details: `docs/03_RAG_WORKFLOW.md` "Organization embedding generations".
 - Dependency clients are initialized through centralized factories (`app/clients/factory.py`) for consistent timeout/retry handling.
 - Language-aware RAG is enabled by default (`FEATURE_ENABLE_LANGUAGE_AWARE_RAG=true`) and supports `en`, `de`, `es`, and `fr` for question detection, answer language selection, and document language metadata.
 - Startup bootstraps MinIO bucket and Qdrant collection idempotently when enabled (`MINIO_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
@@ -174,6 +176,7 @@ make seed-dev
 - `app/core/config.py` holds the `Settings` class, validation, and `settings`/`get_settings`. The fields live in per-area mixins under `app/core/settings/` (`app.py`, `database.py`, `redis_rate_limit.py`, `storage.py`, `celery.py`, `auth.py`, `ai_providers.py`, `rag.py`, `graph.py`, `mcp.py`, `connectors.py`, `observability.py`, `email_bots.py`, `features.py`); enums are in `enums.py` and the sanitized snapshot in `snapshot.py`. Environment variable names are unchanged and every symbol previously imported from `app.core.config` is still re-exported there. Keep each file under 500 lines.
 - Redis, RabbitMQ, and Qdrant are optional at boot: if their init fails the API logs `startup.dependency_unavailable` (dependency and error class) and keeps starting; `/api/v1/ready` reports them down and retries the Redis and Qdrant connection on each probe, so the API recovers without a restart.
 - `GRAPH_MIGRATIONS_ON_STARTUP` controls Neo4j graph migrations at API startup. Unset means on in development/test and off in staging/production. In staging/production run `make migrate-graph` (or `python scripts/run_graph_migrations.py`) as part of the migrate step; it is a no-op unless `ENTERPRISE_GRAPH_ENABLED=true` and exits non-zero on failure.
+- `python scripts/check_graph_consistency.py [--organization-id <uuid>]` reports Neo4j duplicate node keys, orphans, and cross-organization edges as JSON (counts only). Neo4j Community has no node-key constraints, so uniqueness rests on MERGE; run it after migrations and backfills. Exit codes: 0 consistent or graph disabled, 1 problems found, 2 check could not run. See `docs/21_ENTERPRISE_GRAPH_EXTRACTION.md`.
 - API errors use one envelope (`error.code`, `error.message`, `error.request_id`, `error.details`) with the legacy `detail` alias; see `docs/07_API_DESIGN.md`.
 - 0.9.0 adds two settings modules, both registered on `Settings` and validated from its model validator (`validate_account_security`, `validate_billing`): `app/core/settings/account_security.py` (`AccountSecuritySettings`; verification, recovery, MFA, SAML and SCIM fields land there, plus `AUTH_ONE_TIME_TOKEN_RETENTION_HOURS`, default 24, the age after which the daily `auth.tokens.purge_expired` task deletes expired or consumed single-use tokens) and `app/core/settings/billing.py` (`BillingSettings`; `BILLING_PROVIDER=none` by default, which keeps manual plans and usage-derived invoices). The sanitized snapshot has a `product_completeness` section (booleans and sanitized values only).
 
@@ -320,6 +323,33 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
+  - `AGENT_RUNTIME_MODE` (`plan` default; `tool_loop` lets the `agentic` model choose tools by
+    native tool calling, with `plan` as the fallback for providers without native tools)
+  - `AGENT_RUN_MAX_TOTAL_TOKENS`, `AGENT_RUN_MAX_COST_USD` (default caps of `tool_loop` runs)
+  - `AGENT_TOOL_SPEC_MAX_TOKENS` (250; a loop tool whose serialized specification is larger is
+    not offered) and `AGENT_READ_CHUNKS_MAX_TOKENS` (2000; chunk text one `read_chunks` call
+    returns). A `tool_loop` run offers 3 to 6 tools chosen before the run by question class,
+    scope, roles, and org-disabled tools (`tool_selector.py`).
+  - Tool output over `max_output_bytes` is truncated (largest list first, then long strings)
+    with a `truncation` block (`omitted_items`, `omitted_ids`, `continuation`) instead of
+    failing; redaction runs first. `AGENT_HISTORY_KEEP_RECENT_RESULTS` (4) keeps the newest
+    tool results of a `tool_loop` run in full and compacts older ones, keeping their IDs.
+  - `AGENT_FINAL_ANSWER_MAX_CHUNKS` (12): the final answer of a `tool_loop` run goes through
+    the chat grounded generation and verification (`grounded_generation.py`) over the chunks
+    the run retrieved only; one grounded tool answer is verified without a new generation,
+    and an answer without a valid chunk citation is not-found. A new final generation that
+    would break the run's token or cost cap is not started (the run ends as a budget stop).
+  - `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` (3): identical tool calls in a `tool_loop` run are
+    answered from the run's results; this many repeats end the run (`repeated_calls`).
+    Every tool result is scanned for prompt injection (`AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED`)
+    and wrapped in the untrusted boundary; the executor applies organization tool policy
+    overrides on every surface (R13-05).
+  - `AGENT_TOOL_CACHE_ENABLED` (true) and `AGENT_TOOL_CACHE_TTL_SECONDS` (60): the redacted
+    output of the read-only tools `search_documents` and `get_document_outline` is cached
+    across runs (namespace `agent_tool`, organization scope, key with the principal's
+    list/view permission fingerprint over all non-deleted documents, user, roles, and index generation); the executor still checks
+    roles, organization, policy, and budgets and records the call on a hit. Side-effect tools
+    are never cached (R13-06).
 - Agent contracts are defined under `app/domains/agents` using `ToolSpec`, `ToolCall`, and `ToolResult`.
 - Internal execution is shared through `ToolRegistry` (allowlist) and `AgentToolExecutor` (auth/budget/timeout/audit wrappers).
 - `AgentRuntime` provides a persisted plan-act-observe loop with:
@@ -391,6 +421,14 @@ Relevant settings:
 
 - `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY`
 - `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY_ID`
+- `MODEL_CREDENTIAL_ENCRYPTION_KEYS` (1.1.0): key ring `key_id:fernet_key,...` for organization
+  model credentials. The first entry encrypts, all entries decrypt (selected by the stored
+  `key_id`); a missing key raises `CredentialKeyUnavailableError`. There is no fallback to
+  `APP_AUTH_SECRET`. To rotate: prepend a new entry, deploy, run
+  `python scripts/rotate_model_credentials.py --batch-size 100` (idempotent, prints counts only),
+  and drop the old entry only once it reports `failed=0 remaining=0`. The script uses the
+  maintenance session (`DATABASE_MAINTENANCE_URL`, a BYPASSRLS role) to see every organization.
+  Staging and production require each entry to be a valid Fernet key.
 - `CONNECTOR_OAUTH_STATE_TTL_SECONDS`
 - `CONNECTOR_OAUTH_CLIENTS`
 - `FEATURE_ENABLE_CONNECTORS`
@@ -577,6 +615,30 @@ make migrate
 make downgrade
 make seed-dev
 ```
+
+Token baseline (R12-01): `RUDIX_API_BASE_URL=... RUDIX_API_TOKEN=... .venv/bin/python
+scripts/token_baseline_report.py --organization-id ID [--questions FILE] [--from D --to D]
+[--label L]` aggregates per-stage tokens, cost, and calls from `usage_events` into
+`docs/roadmap/V1_2_0_TOKEN_BASELINE.md`. Use a dedicated evaluation organization: every chat
+run in the date window is counted. See `docs/12_EVALUATION_AND_MONITORING.md`.
+
+Ingestion parity corpus and baseline (1.5.0, R15-01): `scripts/build_docproc_corpus.py
+verify|golden|build` checks or regenerates the synthetic corpus in
+`tests/fixtures/docproc_corpus/` and the golden outputs of the Python ingestion path (see its
+README); `scripts/ingest_stage_benchmark.py --label before|after [--repeats N]` measures each
+CPU-bound ingestion stage over it and writes `docs/roadmap/V1_5_0_INGEST_BASELINE.md`. OCR
+needs Tesseract language data for eng, deu, spa, and fra.
+`scripts/docproc_ocr_pages.py <dir>` renders the corpus OCR pages for the docproc OCR parity
+example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
+step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back
+to the Python path on any failure.
+`scripts/docproc_pdf_geometry.py <dir>` exports the corpus PDF page geometry for the docproc
+PDF parity example and `python -m scripts.docproc_pdf_downstream <dir>` chunks its results
+against the Python path (R15-05, `docs/roadmap/V1_5_0_PDF_PARITY.md`). With
+`INGEST_PDF_ENGINE=rust` advanced PDF extraction uses the docproc result
+(`app/workers/ingestion/docproc_extract.py`); a document the service routes back (uncertain
+tables, rotated or too complex pages, the page limit) and any failure run the Python path,
+and an encrypted PDF fails with `PDF_ENCRYPTED` as before.
 
 `make install` creates a local virtualenv at `backend/.venv` and installs all dependencies there.
 
@@ -807,7 +869,10 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
   tree search) run on the organisation's resolved `chat` model profile (R05-08), so with
   `LLM_DEFAULT_PROVIDER=local` no stage sends `OPENAI_LLM_MODEL`. A rerank provider or model
   set in the RAG profile still wins; `RERANK_DEFAULT_PROVIDER` applies only to callers
-  without a profile. Query embeddings stay on the index's embedding model.
+  without a profile. From 1.2.0 (R12-03) the organization's `rerank` profile (else
+  `RERANK_DEFAULT_ADAPTER`, default `llm_listwise`) can switch chat to a hosted (`api`) or
+  self-hosted (`local`) cross-encoder with a per-chunk score cache (docs/19, "Dedicated
+  reranker"). Query embeddings stay on the index's embedding model.
 - Every provider call records into the run's token ledger (R05-07): the usage event stores
   the totals and `metadata.token_ledger`, the `tokens` quota records the total, and
   `rudix_chat_tokens_total{stage,kind}` counts them. Reported usage now includes auxiliary
@@ -1032,6 +1097,15 @@ R06-06, connector source references), and `finalize` (the only writer of `indexe
   collection. `EVALUATION_MAX_CONCURRENT_QUESTIONS` (default 1) bounds concurrent
   questions per target; gauge `rudix_evaluation_questions_in_flight`. Runbook: docs/27
   "Evaluation isolation".
+- Evaluation through the chat pipeline (1.2.0, R12-11): `config.pipeline = "chat"` (default
+  `EVALUATION_PIPELINE_DEFAULT=legacy`) answers each question through `ChatPipeline` in the
+  evaluation transport (`app/application/chat/transports/evaluation.py`; worker side
+  `pipeline_question.py` and `principal.py`): no chat rows, no question quota, usage tagged
+  `evaluation`, result caches bypassed unless `cache_mode = "warm"`. Allow-listed
+  `setting_overrides` (`EVALUATION_SETTING_OVERRIDES_ENABLED`) apply to the worker process
+  for the run. Summaries add tokens, calls, repair rate, and cost per question; quality gates
+  add token budgets and the paired cost/accuracy rule. docs/12, "Evaluation through the chat
+  pipeline".
 
 ## Application cache
 

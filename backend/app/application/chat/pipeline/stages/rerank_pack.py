@@ -1,9 +1,11 @@
-"""Stage 7: rerank, context packing, the not-found decision, parent context, and source
-conflict detection (R05-01)."""
+"""Stage 7: rerank, context packing, the not-found decision, related-document expansion
+(R14-09), parent context, and source conflict detection (R05-01)."""
 
 from collections.abc import Awaitable
 from time import perf_counter
 
+from app.application.chat.pipeline.adaptive_depth import conflict_detection_should_run
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.controls import (
     _build_conflict_detection_chunks,
@@ -17,6 +19,10 @@ from app.application.chat.pipeline.stages._packing import (
     apply_context_packing,
     apply_parent_context_expansion,
 )
+from app.application.chat.pipeline.stages._related_expansion import (
+    apply_related_document_expansion,
+)
+from app.application.chat.pipeline.stages._retrieval_quality import not_found_threshold
 from app.application.chat.pipeline.stages.policies import run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -78,6 +84,8 @@ class RerankPackStage:
         apply_context_injection_scan(ctx)
         apply_context_packing(ctx)
         self._decide_not_found(ctx)
+        # R14-09: chunks of related documents join an answer that goes ahead.
+        await apply_related_document_expansion(ctx)
         apply_parent_context_expansion(ctx)
         if ret.selected_chunks and not ctx.generation.not_found:
             await self._detect_conflicts(ctx)
@@ -93,13 +101,15 @@ class RerankPackStage:
 
         def rerank(enabled: bool) -> Awaitable[tuple[list[RetrievedChunk], RerankResult]]:
             return _rerank_chunks(
-                query=ctx.request.payload.question,
+                query=ctx.question,
                 chunks=ret.retrieved_chunks,
                 enabled=enabled,
                 final_top_k=ret.final_top_k,
                 settings_override=ctx.config.rerank_settings,
-                resolved_profile=ctx.config.chat_profile,
+                resolved_profile=aux_profile(ctx, "rerank"),
                 context_boundary=ctx.context_boundary,
+                rerank_profile=ctx.config.rerank_profile,
+                organization_id=ctx.request.organization_id,
             )
 
         if ret.rerank_applied:
@@ -139,10 +149,9 @@ class RerankPackStage:
             if ret.context_pack_result is not None
             else 1
         )
-        ctx.generation.not_found = (
-            len(ret.selected_chunks) < min_chunks_for_answer
-            or ver.confidence_score < settings.confidence_not_found_threshold
-        )
+        ctx.generation.not_found = len(
+            ret.selected_chunks
+        ) < min_chunks_for_answer or ver.confidence_score < not_found_threshold(ctx)
         if ctx.generation.not_found:
             result = confidence.score(
                 chunks=ver.confidence_signals,
@@ -164,20 +173,24 @@ class RerankPackStage:
         ret.conflict_detection_enabled = enabled
         if not enabled:
             return
+        detection_chunks = _build_conflict_detection_chunks(
+            chunks=ret.selected_chunks,
+            parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
+            trust_map=ret.freshness_trust_map,
+            org_stale_threshold_days=ret.freshness_stale_threshold_days,
+        )
+        # R12-07: adaptive depth skips the detector when the sources show no disagreement.
+        if not await conflict_detection_should_run(ctx, detection_chunks):
+            return
         started = perf_counter()
         # R05-04: an exhausted conflict budget skips detection (defaults: no conflict).
         outcome = await run_with_budget(
             ctx,
             "conflict",
             lambda: ctx.deps.conflict_detection_service.detect(
-                chunks=_build_conflict_detection_chunks(
-                    chunks=ret.selected_chunks,
-                    parent_context_map=ret.parent_context_map if ret.parent_context_map else None,
-                    trust_map=ret.freshness_trust_map,
-                    org_stale_threshold_days=ret.freshness_stale_threshold_days,
-                ),
+                chunks=detection_chunks,
                 min_source_docs=min_docs,
-                resolved_profile=ctx.config.chat_profile,
+                resolved_profile=aux_profile(ctx, "conflict"),
                 context_boundary=ctx.context_boundary,
             ),
         )

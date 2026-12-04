@@ -1,0 +1,12 @@
+{
+  "id": "msg_contract_json_tool",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-contract-1",
+  "content": [
+    {"type": "tool_use", "id": "toolu_json", "name": "json_response", "input": {"answer": "30 days", "not_found": false}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 90, "output_tokens": 12}
+}

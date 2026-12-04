@@ -243,7 +243,7 @@ def _scenario(env: IngestionEnv, point: str) -> None:
     assert indexed_writes == [str(seeded.document_id)] * (1 + rolled_back)
     # Artifacts of the finished run are gone; only its stage rows remain.
     assert state["artifacts"] == 0
-    assert state["stage_rows"] == 8
+    assert state["stage_rows"] == 9
 
     # The object is read again only when extract itself was interrupted.
     assert env.fakes.minio.reads == (2 if point == "extract" else 1)

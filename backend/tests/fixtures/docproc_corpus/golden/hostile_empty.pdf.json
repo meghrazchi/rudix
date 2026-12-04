@@ -1,0 +1,18 @@
+{
+ "advanced": {
+  "error": {
+   "message": "malformed or corrupted PDF: Cannot open empty file: filename='<file>'.",
+   "type": "ValueError"
+  }
+ },
+ "extraction": {
+  "error": {
+   "message": "malformed pdf file",
+   "type": "ValueError"
+  }
+ },
+ "file_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "file_type": "pdf",
+ "name": "hostile_empty.pdf",
+ "size_bytes": 0
+}

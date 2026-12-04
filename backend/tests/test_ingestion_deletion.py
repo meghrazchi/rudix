@@ -79,7 +79,7 @@ def _scenario(env: IngestionEnv) -> None:
     assert env.run_async(_counts(env, target.document_id)) == (0, 0)
     # The other organisation's document keeps its stage rows and artifacts.
     stages, artifacts = env.run_async(_counts(env, other.document_id))
-    assert stages == 9 and artifacts == 1
+    assert stages == 10 and artifacts == 1
 
 
 def test_delete_removes_stage_rows_and_artifacts(

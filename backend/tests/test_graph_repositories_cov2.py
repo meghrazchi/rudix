@@ -544,20 +544,6 @@ CASES: list[_Case] = [
         [],
         None,
     ),
-    _Case(
-        "document.delete",
-        lambda: _doc.delete_document_node(organization_id=ORG, document_id="d1"),
-        False,
-        [{"cnt": 1}],
-        True,
-    ),
-    _Case(
-        "document.delete_missing",
-        lambda: _doc.delete_document_node(organization_id=ORG, document_id="d1"),
-        False,
-        [],
-        False,
-    ),
     # extraction runs
     _Case(
         "run.create",

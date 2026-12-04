@@ -1,0 +1,601 @@
+{
+ "downstream": {
+  "chunks": {
+   "adaptive_hybrid": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4088,
+      "chunk_hash": "ad0e804e80a9e7fa7084cc00147bbc627a71283008a4b8aedc1e5ee3e68e3443",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4097,
+      "chunk_hash": "e77071b5e31505c0e913f5694ec8b5a066cb2d9cfdcbda6dc1d66fa9ac6e8750",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4100,
+      "chunk_hash": "128a085d2bb7b4a4e0925b11d5bf8fd3891dd96994c2f4a5cd63f6410c10e29a",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4073,
+      "chunk_hash": "b833f133cbebf7ce17bc543351ac3053e1f5b31bc0ba0f6c43d5a82b1509d624",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4076,
+      "chunk_hash": "b2330140ada936a1ecd6e12b0c49cb7875acdff3256345c89f0ad0f7698f7d84",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 2679,
+      "chunk_hash": "d862e44a9789cf485aef1b9afe069f8a9f479a6568bb4bf1edc3926eb5a02b8f",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 460
+     }
+    ],
+    "total_tokens": 3960
+   },
+   "heading_aware": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4083,
+      "chunk_hash": "e04c5759a1ae133aa5acd1e0fb0f018029e3d147d25ee8dfc35d0c484d43705a",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 699
+     },
+     {
+      "chars": 3980,
+      "chunk_hash": "c524618fb464f6cc50ccf9e5d91ca8df2422b534be9b3d08ca4e64911b4f401a",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 684
+     },
+     {
+      "chars": 3936,
+      "chunk_hash": "da2d7a999dfbd82979c622115d878807245ce5f6674ba3e38896f66b40671a58",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 675
+     },
+     {
+      "chars": 3970,
+      "chunk_hash": "d796ed1d1eaaeb6eec2a36e1e3f8491a37df36eefb5127223523a96250674c47",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 682
+     },
+     {
+      "chars": 3942,
+      "chunk_hash": "e999dd66471f71f7fd4e4513d761be6229e157468bd093c8dd437a837afc3bfe",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 679
+     },
+     {
+      "chars": 3155,
+      "chunk_hash": "bad425a9beef5a2e338257304c9779ac276cfcb4a5330af55d9d05b89dbfe5dd",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 541
+     }
+    ],
+    "total_tokens": 3960
+   },
+   "hierarchical": {
+    "chunk_count": 8,
+    "chunks": [
+     {
+      "chars": 12265,
+      "chunk_hash": "d66891a6c443d84bca2b4e419214905e2ffc3088e331e9441e510cd50c12fca7",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 2100
+     },
+     {
+      "chars": 4088,
+      "chunk_hash": "ad0e804e80a9e7fa7084cc00147bbc627a71283008a4b8aedc1e5ee3e68e3443",
+      "chunk_index": 1,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4097,
+      "chunk_hash": "e77071b5e31505c0e913f5694ec8b5a066cb2d9cfdcbda6dc1d66fa9ac6e8750",
+      "chunk_index": 2,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4100,
+      "chunk_hash": "128a085d2bb7b4a4e0925b11d5bf8fd3891dd96994c2f4a5cd63f6410c10e29a",
+      "chunk_index": 3,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 2100,
+      "chunk_hash": "230cbc852bf1c6b18ca50b277d51714e0c040fdd6744eab2cc1052c20418cc78",
+      "chunk_index": 4,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 0,
+      "section_path": null,
+      "token_count": 360
+     },
+     {
+      "chars": 7351,
+      "chunk_hash": "2218414e5794fdd48e3ffe94aeb11a337dac1d1b3a96c0a0f1e2150bd4817d83",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 1260
+     },
+     {
+      "chars": 4081,
+      "chunk_hash": "2dd02e3b84299c886529e94bc057566c02a50585428cdba3b1452dd97e958cdd",
+      "chunk_index": 6,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 5,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 3967,
+      "chunk_hash": "e2c6a0025829969471e728adca6e1bd34a898e8b1e1bc4a251c33a880581d13a",
+      "chunk_index": 7,
+      "chunk_level": 1,
+      "page_number": 1,
+      "parent_chunk_index": 5,
+      "section_path": null,
+      "token_count": 680
+     }
+    ],
+    "total_tokens": 7200
+   },
+   "page_aware": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4088,
+      "chunk_hash": "ad0e804e80a9e7fa7084cc00147bbc627a71283008a4b8aedc1e5ee3e68e3443",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 700
+     },
+     {
+      "chars": 4097,
+      "chunk_hash": "e77071b5e31505c0e913f5694ec8b5a066cb2d9cfdcbda6dc1d66fa9ac6e8750",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 700
+     },
+     {
+      "chars": 4100,
+      "chunk_hash": "128a085d2bb7b4a4e0925b11d5bf8fd3891dd96994c2f4a5cd63f6410c10e29a",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 700
+     },
+     {
+      "chars": 4073,
+      "chunk_hash": "b833f133cbebf7ce17bc543351ac3053e1f5b31bc0ba0f6c43d5a82b1509d624",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 700
+     },
+     {
+      "chars": 4076,
+      "chunk_hash": "b2330140ada936a1ecd6e12b0c49cb7875acdff3256345c89f0ad0f7698f7d84",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 700
+     },
+     {
+      "chars": 2679,
+      "chunk_hash": "d862e44a9789cf485aef1b9afe069f8a9f479a6568bb4bf1edc3926eb5a02b8f",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": "page:1",
+      "token_count": 460
+     }
+    ],
+    "total_tokens": 3960
+   },
+   "paragraph_recursive": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4035,
+      "chunk_hash": "aa2b3e33973ea3e3c9c53b7c301a879fe0c5a21bf5191052b526be102e4aa588",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 699
+     },
+     {
+      "chars": 3940,
+      "chunk_hash": "c2e7df231b3d41585bdec8a8a4224c22db1474c40f4ea6693afab69e65365e83",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 684
+     },
+     {
+      "chars": 3896,
+      "chunk_hash": "e4d1c67f3b17069424c0ba0c46a4d1aa207ae0e7a1ba087a1c4b82f548a1b0ae",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 675
+     },
+     {
+      "chars": 3930,
+      "chunk_hash": "efa85ca36bcc2dbc2ead32500b9fe73394d91887ed90db7ede68bebc2e5d653f",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 682
+     },
+     {
+      "chars": 3902,
+      "chunk_hash": "b973e61bc8fe16132a923202a553d63d651f3c09b4d1bf16855fce5129d60e12",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 679
+     },
+     {
+      "chars": 3125,
+      "chunk_hash": "803344c774a2a535a652b629894311e220ebdcdcf36fb3cea9140bd2906da6aa",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 541
+     }
+    ],
+    "total_tokens": 3960
+   },
+   "sentence_window": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 3954,
+      "chunk_hash": "454b53c9f8ceb4b66603534a7fed38aa975830074f3a35359398be99a9718251",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 687
+     },
+     {
+      "chars": 3993,
+      "chunk_hash": "655b0f230f5782d93545c82d42e08c6d361997c4b106eba788d2ff7e49f05a55",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 695
+     },
+     {
+      "chars": 4006,
+      "chunk_hash": "5fe43cae78dc910af4f18a1c67ace55609df27f192820a1de30ca1657e20e078",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 695
+     },
+     {
+      "chars": 4018,
+      "chunk_hash": "658133abc1c1bc340eabb255bb4492e56020c7c1f1f4bb31e6a97ddd95976651",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 698
+     },
+     {
+      "chars": 3991,
+      "chunk_hash": "1dd8a7446e699b1ac3a515083ddcc915b7baaaddf58e6686b7cc0be5f83bbbb3",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 696
+     },
+     {
+      "chars": 3036,
+      "chunk_hash": "f4c4135bfec8f98295a1c5dbd7d93e97a85f6c0300bb40e6afc3228dd56ff290",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 528
+     }
+    ],
+    "total_tokens": 3999
+   },
+   "token_fixed": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4088,
+      "chunk_hash": "ad0e804e80a9e7fa7084cc00147bbc627a71283008a4b8aedc1e5ee3e68e3443",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4097,
+      "chunk_hash": "e77071b5e31505c0e913f5694ec8b5a066cb2d9cfdcbda6dc1d66fa9ac6e8750",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4100,
+      "chunk_hash": "128a085d2bb7b4a4e0925b11d5bf8fd3891dd96994c2f4a5cd63f6410c10e29a",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4073,
+      "chunk_hash": "b833f133cbebf7ce17bc543351ac3053e1f5b31bc0ba0f6c43d5a82b1509d624",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4076,
+      "chunk_hash": "b2330140ada936a1ecd6e12b0c49cb7875acdff3256345c89f0ad0f7698f7d84",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 2679,
+      "chunk_hash": "d862e44a9789cf485aef1b9afe069f8a9f479a6568bb4bf1edc3926eb5a02b8f",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 460
+     }
+    ],
+    "total_tokens": 3960
+   },
+   "token_recursive": {
+    "chunk_count": 6,
+    "chunks": [
+     {
+      "chars": 4088,
+      "chunk_hash": "ad0e804e80a9e7fa7084cc00147bbc627a71283008a4b8aedc1e5ee3e68e3443",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4097,
+      "chunk_hash": "e77071b5e31505c0e913f5694ec8b5a066cb2d9cfdcbda6dc1d66fa9ac6e8750",
+      "chunk_index": 1,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4100,
+      "chunk_hash": "128a085d2bb7b4a4e0925b11d5bf8fd3891dd96994c2f4a5cd63f6410c10e29a",
+      "chunk_index": 2,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4073,
+      "chunk_hash": "b833f133cbebf7ce17bc543351ac3053e1f5b31bc0ba0f6c43d5a82b1509d624",
+      "chunk_index": 3,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 4076,
+      "chunk_hash": "b2330140ada936a1ecd6e12b0c49cb7875acdff3256345c89f0ad0f7698f7d84",
+      "chunk_index": 4,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 700
+     },
+     {
+      "chars": 2679,
+      "chunk_hash": "d862e44a9789cf485aef1b9afe069f8a9f479a6568bb4bf1edc3926eb5a02b8f",
+      "chunk_index": 5,
+      "chunk_level": 0,
+      "page_number": 1,
+      "parent_chunk_index": null,
+      "section_path": null,
+      "token_count": 460
+     }
+    ],
+    "total_tokens": 3960
+   }
+  },
+  "cleaning": {
+   "blank_lines_collapsed": 0,
+   "chars_after": 19618,
+   "chars_before": 19618,
+   "invalid_characters_removed": 0,
+   "null_bytes_removed": 0,
+   "pages_modified": 0,
+   "pages_total": 1,
+   "whitespace_runs_collapsed": 0
+  },
+  "dlp": {
+   "action": "allow",
+   "findings": [],
+   "skipped": false,
+   "total_findings": 0
+  },
+  "empty_after_cleaning": false,
+  "full_text_sha256": "50c29f55324f5de6564e47bc849c54507409a66c92917482ac396f9b199872c5",
+  "language": {
+   "code": "en",
+   "confidence": 0.9
+  },
+  "pages": [
+   {
+    "char_count": 19618,
+    "page_number": 1,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "50c29f55324f5de6564e47bc849c54507409a66c92917482ac396f9b199872c5"
+   }
+  ],
+  "token_counts": [
+   3360
+  ]
+ },
+ "extraction": {
+  "pages": [
+   {
+    "char_count": 19618,
+    "page_number": 1,
+    "text": "The quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nCustomers can return any unopened product within thirty days. Refunds are issued to the original payment method and usually arrive within five business days.\n\nMaintenance windows are announced one week in advance. During a window the reporting dashboard stays available, but exports are queued until the window closes.\n\nThe onboarding checklist covers account setup, access reviews, and a short security briefing. Managers confirm each step in the shared tracker before the first day ends.\n\nThe quarterly report describes how the warehouse team reduced picking errors by restructuring the shelf layout and by training every new employee on the scanner.",
+    "text_sha256": "50c29f55324f5de6564e47bc849c54507409a66c92917482ac396f9b199872c5"
+   }
+  ]
+ },
+ "file_sha256": "50c29f55324f5de6564e47bc849c54507409a66c92917482ac396f9b199872c5",
+ "file_type": "txt",
+ "name": "txt_long.txt",
+ "size_bytes": 19618
+}

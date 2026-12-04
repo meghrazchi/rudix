@@ -22,7 +22,16 @@ from app.domains.agents.schemas import (
     AgentRuntimeOutcome,
     AgentRuntimeResult,
 )
+from app.domains.agents.services.run_observability import failure_budget_kind, observe_run_end
+from app.domains.agents.services.runtime_audit import (  # noqa: F401
+    audit_completed,
+    audit_failed,
+    audit_started,
+)
 from app.domains.agents.services.runtime_context import _RuntimeContext, safe_int
+from app.domains.agents.services.usage_ledger import payload as ledger_payload
+from app.domains.agents.services.usage_ledger import totals as ledger_totals
+from app.domains.agents.services.usage_ledger import unrecorded
 from app.models.enums import AgentRunStatus
 
 if TYPE_CHECKING:
@@ -30,11 +39,16 @@ if TYPE_CHECKING:
 
 
 def _counters(context: _RuntimeContext) -> dict[str, Any]:
-    return {
+    counters: dict[str, Any] = {
         "steps_executed": context.steps_executed,
         "tool_calls_executed": context.tool_calls_executed,
         "blocked_document_instruction_signals": context.blocked_document_instruction_signals,
     }
+    if context.model_calls:
+        # R13-01: tool_loop runs also report their model calls and rejected tool calls.
+        counters["model_calls"] = context.model_calls
+        counters["invalid_tool_calls"] = context.invalid_tool_calls
+    return counters
 
 
 def _costs(context: _RuntimeContext) -> dict[str, Any]:
@@ -60,6 +74,7 @@ def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
         else {},
         not_found=bool(output.get("not_found", False)),
         mode=context.mode,
+        budget_reached=context.budget_reached,
     )
 
 
@@ -137,6 +152,15 @@ async def complete_run(
         error_code=None,
         runtime_ms=runtime_ms,
     )
+    observe_run_end(
+        organization_id=organization_id,
+        user_id=user_id,
+        run_id=run_id,
+        request_id=request_id,
+        status=AgentRunStatus.completed.value,
+        context=context,
+        runtime_ms=runtime_ms,
+    )
     await rt._audit_completed(
         session=session,
         principal=principal,
@@ -202,6 +226,16 @@ async def cancel_run(
         not_found=None,
         error_code="cancelled",
         runtime_ms=None,
+    )
+    observe_run_end(
+        organization_id=organization_id,
+        user_id=user_id,
+        run_id=run_id,
+        request_id=request_id,
+        status=AgentRunStatus.cancelled.value,
+        context=context,
+        runtime_ms=None,
+        error_code="cancelled",
     )
     return AgentRuntimeResult(
         run_id=str(run_id),
@@ -272,6 +306,17 @@ async def fail_run(
         error_code=code,
         runtime_ms=None,
     )
+    observe_run_end(
+        organization_id=organization_id,
+        user_id=user_id,
+        run_id=run_id,
+        request_id=request_id,
+        status=AgentRunStatus.failed.value,
+        context=context,
+        runtime_ms=None,
+        error_code=code,
+        budget_kind=failure_budget_kind(code, message, details),
+    )
     await rt._audit_failed(
         session=session,
         organization_id=organization_id,
@@ -323,10 +368,24 @@ async def record_runtime_usage_event(
     embedding_prompt_tokens = safe_int(debug_usage.get("embedding_prompt_tokens"))
     llm_prompt_tokens = safe_int(debug_usage.get("llm_prompt_tokens"))
     llm_completion_tokens = safe_int(debug_usage.get("llm_completion_tokens"))
-    input_tokens = embedding_prompt_tokens + llm_prompt_tokens
-    output_tokens = llm_completion_tokens
+    # R12-01: the reranker's LLM calls count toward the run's tokens.
+    rerank_prompt_tokens = safe_int(debug_usage.get("rerank_prompt_tokens"))
+    rerank_completion_tokens = safe_int(debug_usage.get("rerank_completion_tokens"))
+    input_tokens = embedding_prompt_tokens + llm_prompt_tokens + rerank_prompt_tokens
+    output_tokens = llm_completion_tokens + rerank_completion_tokens
     if input_tokens == 0 and output_tokens == 0 and context.total_tokens > 0:
         input_tokens = context.total_tokens
+    # R13-07: with a ledger the event sums every step the earlier events did not count
+    # (model calls, tool steps, rerank, final answer), not the last tool output only.
+    pending_entries = unrecorded(context)
+    # A ledger that exists but is fully counted (a resumed run stopped before a new step)
+    # writes an empty event so the earlier cumulative totals are not charged twice.
+    pending = ledger_totals(pending_entries) if context.ledger else None
+    event_cost = context.total_cost_usd
+    if pending is not None:
+        input_tokens = pending.input_tokens
+        output_tokens = pending.output_tokens
+        event_cost = pending.cost_usd
 
     metadata: dict[str, Any] = {
         "run_id": str(run_id),
@@ -349,6 +408,10 @@ async def record_runtime_usage_event(
     provider_key: str = detected_key or settings.openai_llm_model
     if provider_type is not None:
         metadata["provider_type"] = provider_type
+    if pending is not None:
+        provider_key = pending.model or provider_key
+        metadata["usage_steps"] = pending.steps
+        metadata["cached_input_tokens"] = pending.cached_tokens
 
     try:
         await rt._usage_repository.create_usage_event(
@@ -359,8 +422,16 @@ async def record_runtime_usage_event(
             model_name=provider_key,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
-            cost_usd=context.total_cost_usd,
+            cost_usd=event_cost,
             metadata=metadata,
+            cached_input_tokens=pending.cached_tokens if pending is not None else None,
+        )
+        context.ledger_recorded = len(context.ledger)
+        await rt._repository.update_agent_run(
+            session,
+            agent_run_id=run_id,
+            organization_id=organization_id,
+            usage_ledger=ledger_payload(context),
         )
     except Exception as exc:
         log_agent_event(
@@ -371,77 +442,3 @@ async def record_runtime_usage_event(
             metric_type="agent.runtime",
             error=exc.__class__.__name__,
         )
-
-
-async def audit_started(
-    rt: AgentRuntime,
-    *,
-    session: AsyncSession,
-    principal: AuthenticatedPrincipal,
-    run_id: UUID,
-    request_id: str | None,
-    mode: str,
-    objective: str,
-) -> None:
-    await rt._audit_service.record(
-        session,
-        organization_id=rt._organization_uuid(principal),
-        user_id=rt._user_uuid(principal),
-        action="agent.runtime.started",
-        resource_type="agent_run",
-        resource_id=run_id,
-        request_id=request_id,
-        metadata={"mode": mode, "objective_preview": objective[:120]},
-    )
-
-
-async def audit_completed(
-    rt: AgentRuntime,
-    *,
-    session: AsyncSession,
-    principal: AuthenticatedPrincipal,
-    run_id: UUID,
-    request_id: str | None,
-    context: _RuntimeContext,
-    outcome: AgentRuntimeOutcome,
-) -> None:
-    await rt._audit_service.record(
-        session,
-        organization_id=rt._organization_uuid(principal),
-        user_id=rt._user_uuid(principal),
-        action="agent.runtime.completed",
-        resource_type="agent_run",
-        resource_id=run_id,
-        request_id=request_id,
-        metadata={
-            "mode": context.mode.value,
-            "steps_executed": context.steps_executed,
-            "tool_calls_executed": context.tool_calls_executed,
-            "not_found": outcome.not_found,
-            "total_tokens": context.total_tokens,
-            "total_cost_usd": str(context.total_cost_usd),
-            "blocked_document_instruction_signals": context.blocked_document_instruction_signals,
-        },
-    )
-
-
-async def audit_failed(
-    rt: AgentRuntime,
-    *,
-    session: AsyncSession,
-    organization_id: UUID,
-    run_id: UUID,
-    request_id: str | None,
-    code: str,
-    message: str,
-) -> None:
-    await rt._audit_service.record(
-        session,
-        organization_id=organization_id,
-        user_id=None,
-        action="agent.runtime.failed",
-        resource_type="agent_run",
-        resource_id=run_id,
-        request_id=request_id,
-        metadata={"code": code, "message": message},
-    )

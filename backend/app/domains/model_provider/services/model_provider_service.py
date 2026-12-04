@@ -111,6 +111,23 @@ async def delete_settings_with_log(
         change_note=change_note or "Reset to system defaults",
         changed_by_id=deleted_by_id,
     )
+    if settings.own_keys_only:
+        # 1.1.0 (R11-09): "own keys only" belongs to the owner (PATCH /model-credentials/
+        # policy); an admin's reset clears the overrides but keeps it.
+        await _repo.upsert_settings(
+            db_session,
+            organization_id=organization_id,
+            provider=None,
+            llm_model=None,
+            embedding_model=None,
+            max_tokens=None,
+            timeout_seconds=None,
+            max_retries=None,
+            fallback_model=None,
+            disabled_models=[],
+            updated_by_id=deleted_by_id,
+        )
+        return
     await _repo.delete_settings(db_session, settings)
 
 

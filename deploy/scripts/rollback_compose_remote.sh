@@ -31,9 +31,16 @@ RUDIX_API_IMAGE=$ROLLBACK_API_IMAGE
 RUDIX_WORKER_IMAGE=$ROLLBACK_WORKER_IMAGE
 RUDIX_FRONTEND_IMAGE=$ROLLBACK_FRONTEND_IMAGE
 EOF
+# docproc image (1.5.0, R15-08): optional; releases before 1.5.0 have none.
+if [ -n "${ROLLBACK_DOCPROC_IMAGE:-}" ]; then
+  printf 'RUDIX_DOCPROC_IMAGE=%s\n' "$ROLLBACK_DOCPROC_IMAGE" >> "$tmp_dir/.rollback-images.env"
+fi
 
 # shellcheck disable=SC2086
 scp $scp_opts "$tmp_dir/.rollback-images.env" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/.rollback-images.env"
+# Without a docproc image the rewrite also drops the `docproc` compose profile.
+# shellcheck disable=SC2086
+scp $scp_opts "$(dirname "$0")/rollback_env_rewrite.sh" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/.rollback-env-rewrite.sh"
 
 # The Alembic lines are informational: they print the database revision and the
 # rollback image's head so an operator can see whether the schema is ahead of
@@ -47,9 +54,8 @@ ssh $ssh_opts "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" "
   echo 'Database revision before rollback:'
   docker compose -f '$compose_file' exec -T api alembic current 2>/dev/null || echo '  (could not read alembic current)'
   cp .env .env.rollback.tmp
-  grep -v '^RUDIX_.*_IMAGE=' .env.rollback.tmp > .env
-  cat .rollback-images.env >> .env
-  rm -f .env.rollback.tmp
+  sh ./.rollback-env-rewrite.sh .env .rollback-images.env
+  rm -f .env.rollback.tmp .rollback-env-rewrite.sh
   docker compose -f '$compose_file' pull
   echo 'Alembic head of the rollback image:'
   docker compose -f '$compose_file' run --rm --no-deps api alembic heads 2>/dev/null || echo '  (could not read alembic heads)'

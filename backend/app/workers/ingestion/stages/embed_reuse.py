@@ -17,6 +17,7 @@ from uuid import UUID
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_embedding_cache
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.workers.ingestion.context import StageContext
 
 logger = get_logger("worker.ingestion")
@@ -40,7 +41,9 @@ class ReusedOnlyResult:
 
 def embedding_model_of(ctx: StageContext) -> str:
     service = ctx.deps.embedding_service
-    return str(getattr(service, "model_name", None) or settings.openai_embedding_model).strip()
+    return str(
+        getattr(service, "model_name", None) or default_embedding_model_name(settings)
+    ).strip()
 
 
 async def _lookup(ctx: StageContext, document: Any, model: str, rows: list[Any]) -> dict:

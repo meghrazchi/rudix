@@ -7,7 +7,68 @@ from typing import Any
 
 from app.core.config import settings
 from app.workers.ingestion.context import StageContext
+from app.workers.ingestion.docproc_ocr import convert_ocr_manifest, ocr_manifest_fingerprint
+from app.workers.ingestion.engines import (
+    EngineStage,
+    Fingerprint,
+    RustCall,
+    build_job,
+    run_with_engine,
+    sequence_hash,
+)
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
+from app.workers.ingestion.offload import run_cpu
+
+
+def ocr_fingerprint(result: Any) -> Fingerprint:
+    """Page counts and hashes of page numbers, statuses, and page texts (R15-03)."""
+    pages = list(result.pages)
+    return Fingerprint(
+        counts={
+            "pages": len(pages),
+            "pages_completed": sum(1 for p in pages if p.status == "completed"),
+            "pages_failed": sum(1 for p in pages if p.status == "failed"),
+        },
+        hashes={
+            "page_numbers": sequence_hash(p.page_number for p in pages),
+            "statuses": sequence_hash(p.status for p in pages),
+            "text": sequence_hash(p.text for p in pages),
+        },
+    )
+
+
+def _rust_call(ctx: StageContext, document: Any, detection: Any, languages: str) -> Any:
+    """The ``/v1/ocr`` job; the manifest is read back through the result object (R15-04)."""
+    job = build_job(
+        ctx,
+        document,
+        EngineStage.ocr,
+        options={
+            "pages": list(detection.ocr_candidate_pages),
+            "languages": languages,
+            "dpi": settings.ocr_image_dpi,
+            "max_pages": settings.ocr_max_pages,
+            "page_timeout_ms": settings.ocr_page_timeout_seconds * 1000,
+        },
+    )
+    if job is None:
+        return None
+    result_key = str(job.options["result_key"])
+
+    async def convert(manifest: dict[str, Any]) -> Any:
+        return await convert_ocr_manifest(
+            manifest, bucket=document.storage_bucket, result_key=result_key
+        )
+
+    return RustCall[Any](job=job, convert=convert, fingerprint=ocr_manifest_fingerprint)
+
+
+def _page_confidence(page: Any) -> dict[str, Any]:
+    entry = {"page_number": page.page_number, "status": page.status, "confidence": page.confidence}
+    tesseract = getattr(page, "tesseract_confidence", None)
+    if tesseract is not None:
+        entry["tesseract_confidence"] = tesseract
+    return entry
 
 
 async def run_ocr_step(
@@ -34,14 +95,25 @@ async def run_ocr_step(
             ),
         },
     )
-    try:
-        result = ocr_fn(
+
+    async def python() -> Any:
+        return await run_cpu(
+            ocr_fn,
             content,
             detection.ocr_candidate_pages,
             languages=languages,
             dpi=settings.ocr_image_dpi,
             page_timeout_seconds=settings.ocr_page_timeout_seconds,
             max_pages=settings.ocr_max_pages,
+        )
+
+    try:
+        result = await run_with_engine(
+            ctx,
+            EngineStage.ocr,
+            python=python,
+            rust=lambda: _rust_call(ctx, document, detection, languages),
+            fingerprint=ocr_fingerprint,
         )
     except RuntimeError as exc:
         raise DocumentPipelinePermanentError(
@@ -65,12 +137,14 @@ async def run_ocr_step(
         "pages_failed": failed,
         "duration_ms": result.duration_ms,
         "avg_confidence": result.avg_confidence,
-        "page_confidences": [
-            {"page_number": p.page_number, "status": p.status, "confidence": p.confidence}
-            for p in result.pages
-        ],
+        "page_confidences": [_page_confidence(p) for p in result.pages],
         "warnings": warnings,
     }
+    # The docproc engine also reports Tesseract's own word confidence (R15-04); the
+    # character-density value above stays the one F299 classifies.
+    avg_tesseract = getattr(result, "avg_tesseract_confidence", None)
+    if avg_tesseract is not None:
+        snapshot["avg_tesseract_confidence"] = avg_tesseract
     await ctx.recorder.emit_stage(
         stage="ocr",
         stage_status=stage_status,

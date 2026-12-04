@@ -2783,6 +2783,7 @@
       "reviewer": "Réviseur",
       "tabVersions": "versions",
       "tabMetadata": "métadonnées",
+      "tabRelations": "Documents liés",
       "traceId": "ID de trace",
       "selectOcrLanguage": "Sélectionner la langue OCR",
       "selectOverrideLanguage": "Sélectionner la langue de remplacement",
@@ -2823,6 +2824,51 @@
         "expired": "expiré",
         "deprecated": "déprécié",
         "archived": "archivé"
+      }
+    },
+    "relations": {
+      "title": "Documents liés",
+      "description": "Documents reliés à celui-ci par des références, des versions, des doublons ou un contenu similaire. Seuls les documents que vous pouvez ouvrir sont affichés.",
+      "viewLabel": "Vue",
+      "viewList": "Liste",
+      "viewGraph": "Graphe",
+      "loading": "Chargement des documents liés…",
+      "emptyTitle": "Aucun document lié pour le moment",
+      "emptyDescription": "Les relations apparaissent une fois le document indexé et des documents liés trouvés.",
+      "forbiddenTitle": "Vous ne pouvez pas voir les relations",
+      "forbiddenDescription": "Voir les relations entre documents nécessite l'autorisation de consulter le graphe. Demandez l'accès à un administrateur.",
+      "unavailableTitle": "Les relations ne sont pas disponibles",
+      "unavailableDescription": "Le graphe des relations entre documents est désactivé ou inaccessible pour le moment.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "depthLabel": "Profondeur",
+      "depthOne": "Relations directes",
+      "depthTwo": "Deux étapes",
+      "unknownDocument": "Document inconnu",
+      "graph": {
+        "aria": "Graphe des relations avec {count, plural, one {# relation} other {# relations}}"
+      },
+      "evidence": {
+        "page": "Page {page}",
+        "similarity": "Similarité {value}",
+        "overlap": "Recouvrement {value}",
+        "entities": "{count, plural, one {# entité commune} other {# entités communes}}",
+        "coCited": "{count, plural, one {Cités ensemble une fois} other {Cités ensemble # fois}}",
+        "confidence": "Confiance {value}"
+      },
+      "reasons": {
+        "supersedes": "Remplace",
+        "superseded_by": "Remplacé par",
+        "version_of": "Version plus récente de",
+        "has_version": "Version antérieure de",
+        "duplicate_of": "Doublon de",
+        "near_duplicate": "Quasi identique",
+        "references": "Fait référence à",
+        "referenced_by": "Référencé par",
+        "similar_content": "Contenu similaire",
+        "shares_entities": "Entités communes",
+        "co_cited": "Cités ensemble",
+        "related": "Lié"
       }
     }
   },
@@ -3499,6 +3545,73 @@
       "excerpt": {
         "cited": "Extrait cité",
         "chunk": "Texte de l’extrait cité"
+      },
+      "depth": {
+        "title": "Vérifications pour cette question",
+        "complexity": "Complexité de la question",
+        "level": {
+          "simple": "Simple",
+          "moderate": "Modérée",
+          "complex": "Complexe"
+        },
+        "stage": {
+          "query_rewriting": "Reformulation de la question",
+          "query_decomposition": "Sous-questions",
+          "grounded_verification": "Vérification des affirmations",
+          "conflict_detection": "Comparaison des sources"
+        },
+        "decision": {
+          "ran": "Exécuté",
+          "skipped": "Ignoré",
+          "capped": "Limité à {count}"
+        },
+        "reason": {
+          "simple_question": "question simple",
+          "moderate_question": "question modérée",
+          "complex_question": "question complexe",
+          "strict_mode": "vérification stricte",
+          "policy_required": "exigé par la politique",
+          "high_risk_question": "question à risque élevé",
+          "low_confidence": "confiance sous le seuil",
+          "sampled": "échantillon qualité",
+          "confident_answer": "confiance élevée",
+          "source_disagreement": "les sources peuvent diverger",
+          "comparison_question": "question de comparaison",
+          "no_source_disagreement": "les sources concordent"
+        }
+      },
+      "cache": {
+        "title": "Résultats réutilisés",
+        "answer": "Réponse",
+        "servedExact": "Réutilisée d'une question identique précédente",
+        "servedSemantic": "Réutilisée d'une question très similaire",
+        "generated": "Générée pour cette question",
+        "originalTime": "Générée à l'origine",
+        "search": "Recherche de documents",
+        "refinement": "Affinage de la question",
+        "reused": "Résultat récent réutilisé"
+      },
+      "related": {
+        "title": "Sources liées",
+        "unavailable": "Les documents liés n'ont pas pu être vérifiés pour cette réponse.",
+        "none": "Aucun document lié n'a été ajouté.",
+        "addedPassages": "Passages ajoutés",
+        "superseded": "Sources remplacées par une version plus récente",
+        "injectionDropped": "Passages écartés par sécurité",
+        "reasons": {
+          "supersedes": "Remplace",
+          "superseded_by": "Remplacé par",
+          "version_of": "Version plus récente de",
+          "has_version": "Version antérieure de",
+          "duplicate_of": "Doublon de",
+          "near_duplicate": "Quasi identique",
+          "references": "Fait référence à",
+          "referenced_by": "Référencé par",
+          "similar_content": "Contenu similaire",
+          "shares_entities": "Entités communes",
+          "co_cited": "Cités ensemble",
+          "related": "Lié"
+        }
       }
     },
     "activity": {
@@ -6205,7 +6318,8 @@
       "scimProvisioning": "Provisionnement SCIM",
       "vectorIndex": "Index vectoriel",
       "collaborationBots": "Bots Slack et Teams",
-      "emailAdministration": "E-mail"
+      "emailAdministration": "E-mail",
+      "modelKeys": "Clés de modèles de l'organisation"
     }
   },
   "adminUsage": {
@@ -6295,6 +6409,11 @@
       "completionTokens": "Jetons de sortie",
       "cost": "Coût",
       "runs": "Exécutions",
+      "cachedTokens": "Tokens en cache",
+      "cacheWriteTokens": "Écritures en cache",
+      "cachedShare": "Part servie par le cache",
+      "calls": "Appels",
+      "tokenChartTitle": "Tokens par étape",
       "plan": "Offre",
       "estimated": "Estimé",
       "unrecordedNote": "{count, plural, one {# question a reçu} other {# questions ont reçu}} une réponse avant le suivi par étape et {count, plural, one {est comptée} other {sont comptées}} sans détail.",
@@ -7162,6 +7281,76 @@
         "description": "Source de connaissances — Examen de confiance",
         "objective": "Objectif: Examen de confiance"
       }
+    },
+    "progress": {
+      "title": "Progression de l'exécution",
+      "empty": "Aucune étape pour l'instant.",
+      "state": {
+        "approvalTitle": "En attente d'approbation",
+        "approvalBody": "L'exécution est en pause jusqu'à ce que quelqu'un approuve ou rejette l'action en attente.",
+        "budgetTitle": "L'exécution s'est arrêtée à sa limite de {kind}",
+        "budgetBody": "Elle a répondu avec les preuves réunies jusque-là. Augmentez le budget ou précisez la question pour aller plus loin.",
+        "budgetFailedBody": "Elle s'est arrêtée avant de pouvoir répondre. Augmentez le budget ou précisez la question pour réessayer."
+      },
+      "budgetKinds": {
+        "steps": "nombre d'étapes",
+        "tool_calls": "nombre d'appels d'outils",
+        "runtime": "durée",
+        "tokens": "budget de jetons",
+        "cost": "budget de coût",
+        "repeated_calls": "appels répétés",
+        "other": "budget"
+      },
+      "usage": {
+        "tokens": "Jetons",
+        "tokensOf": "{used} sur {limit}",
+        "cachedTokens": "Jetons d'entrée en cache",
+        "cost": "Coût",
+        "costOf": "{used} sur {limit}",
+        "cacheHits": "Succès du cache"
+      },
+      "rows": {
+        "model": "A choisi l'action suivante",
+        "final": "A rédigé la réponse fondée",
+        "tokens": "{count} jetons ({cached} en cache)"
+      },
+      "tools": {
+        "search_documents": "A recherché dans les documents",
+        "get_document_detail": "A lu les détails d'un document",
+        "list_document_chunks": "A listé les extraits d'un document",
+        "answer_from_context": "A répondu à partir du contexte récupéré",
+        "summarize_document": "A résumé un document",
+        "compare_documents": "A comparé des documents",
+        "list_documents": "A listé les documents",
+        "get_document_outline": "A lu le plan d'un document",
+        "read_chunks": "A lu des passages précis",
+        "fallback": "A utilisé {tool}",
+        "get_related_documents": "A listé des documents liés",
+        "explain_relation": "A expliqué le lien entre deux documents"
+      },
+      "outcome": {
+        "success": "Réussi",
+        "failed": "Échec ({code})",
+        "approval": "En attente d'approbation",
+        "running": "En cours",
+        "cancelled": "Annulé"
+      },
+      "cacheHit": "Résultat en cache",
+      "truncated": "Seules les premières étapes sont affichées."
+    },
+    "policy": {
+      "specTokens": "Jetons de spécification",
+      "withinBudget": "Dans le budget",
+      "overBudget": "Au-dessus du budget (non proposé)",
+      "noSpec": "Non proposé à la boucle",
+      "defaultsTitle": "Budgets d'exécution par défaut",
+      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Les valeurs de jetons et de coût s'appliquent aux exécutions en boucle d'outils. Une requête peut les réduire, jamais les augmenter.",
+      "runtimeMode": "Mode d'exécution",
+      "maxSteps": "Étapes max.",
+      "maxToolCalls": "Appels d'outils max.",
+      "maxTokens": "Jetons max.",
+      "maxCost": "Coût max. (USD)",
+      "specMax": "Jetons de spécification max. par outil"
     }
   },
   "graphExplorer": {
@@ -9419,6 +9608,159 @@
       "none": "Aucun modèle disponible.",
       "loading": "Génération de l'aperçu…",
       "frameTitle": "Aperçu de {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "IA et modèles",
+      "title": "Clés de modèles de l'organisation",
+      "description": "Utilisez vos propres clés OpenAI, Anthropic ou Gemini pour que les appels aux modèles soient facturés sur vos comptes. Les clés sont en écriture seule : Rudix n'affiche que les quatre derniers caractères."
+    },
+    "access": {
+      "title": "Réservé aux propriétaires",
+      "description": "Seuls les propriétaires de l'organisation peuvent consulter ou modifier les clés de modèles."
+    },
+    "states": {
+      "loading": "Chargement des clés de modèles...",
+      "errorTitle": "Impossible de charger les clés de modèles",
+      "retry": "Réessayer",
+      "notEnabledTitle": "Les clés de modèles de l'organisation ne sont pas activées",
+      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement.",
+      "empty": "Aucune clé définie pour l'instant. Ajoutez une clé pour utiliser votre propre compte fournisseur."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini",
+      "rerank": "API de reclassement"
+    },
+    "status": {
+      "active": "Active",
+      "invalid": "Invalide",
+      "none": "Non définie"
+    },
+    "card": {
+      "label": "Libellé",
+      "key": "Clé",
+      "lastVerified": "Dernière vérification",
+      "lastUsed": "Dernière utilisation",
+      "never": "Jamais",
+      "noKey": "Aucune clé d'organisation. La clé de la plateforme est utilisée si cela est autorisé.",
+      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la pour rétablir les appels avec votre propre clé.",
+      "verifyOk": "Le fournisseur a accepté la clé.",
+      "verifyFailed": "La vérification a échoué.",
+      "verifyError": "La vérification n'a pas pu s'exécuter. Réessayez."
+    },
+    "actions": {
+      "set": "Définir la clé",
+      "rotate": "Remplacer la clé",
+      "verify": "Vérifier",
+      "remove": "Supprimer"
+    },
+    "reasons": {
+      "invalid_key": "Le fournisseur n'a pas accepté cette clé.",
+      "insufficient_quota": "La clé fonctionne, mais son compte n'a plus de quota.",
+      "network": "Le fournisseur est injoignable. Réessayez dans un instant.",
+      "provider_error": "Le fournisseur a renvoyé une erreur. Réessayez dans un instant.",
+      "credential_unavailable": "La clé enregistrée est illisible. Définissez-la à nouveau.",
+      "base_url_not_allowed": "L'URL de base n'est pas un hôte de fournisseur autorisé."
+    },
+    "dialog": {
+      "setTitle": "Définir la clé {provider}",
+      "rotateTitle": "Remplacer la clé {provider}",
+      "description": "La clé est vérifiée auprès du fournisseur avant d'être enregistrée. Elle ne sera plus jamais affichée.",
+      "apiKey": "Clé API",
+      "apiKeyHint": "Collez la clé. Elle reste masquée et est effacée après chaque tentative.",
+      "label": "Libellé",
+      "baseUrl": "URL de base (facultatif)",
+      "baseUrlHint": "Uniquement pour les hôtes approuvés. Laissez vide pour la valeur par défaut du fournisseur.",
+      "cancel": "Annuler",
+      "save": "Vérifier et enregistrer",
+      "saving": "Enregistrement..."
+    },
+    "validation": {
+      "tooShort": "Saisissez la clé API complète.",
+      "tooLong": "La clé est trop longue.",
+      "invalidCharacters": "La clé doit être un seul jeton, sans espaces.",
+      "labelRequired": "Saisissez un libellé.",
+      "labelTooLong": "Utilisez 80 caractères au maximum.",
+      "baseUrlInvalid": "Saisissez une adresse https ou laissez vide."
+    },
+    "remove": {
+      "title": "Supprimer la clé {provider}",
+      "description": "Les appels vers ce fournisseur cessent aussitôt d'utiliser votre clé. Ils utilisent la clé de la plateforme uniquement si votre politique l'autorise.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer la clé",
+      "removing": "Suppression..."
+    },
+    "reauth": {
+      "title": "Confirmez votre mot de passe",
+      "description": "La modification des clés de modèles exige une nouvelle confirmation.",
+      "passwordLabel": "Mot de passe",
+      "required": "Saisissez votre mot de passe.",
+      "cancel": "Annuler",
+      "confirm": "Confirmer",
+      "confirming": "Confirmation...",
+      "errors": {
+        "invalid": "Ce mot de passe n'est pas correct.",
+        "locked": "Le compte est temporairement verrouillé. Réessayez plus tard.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "unavailable": "Ce compte n'a pas de mot de passe. Configurez la vérification en deux étapes dans vos paramètres de sécurité.",
+        "generic": "Confirmation impossible. Réessayez."
+      }
+    },
+    "policy": {
+      "title": "Utiliser uniquement nos propres clés",
+      "description": "Lorsque cette option est activée, Rudix n'utilise jamais les clés de la plateforme. Les réponses du chat, les embeddings et les autres fonctions de modèle d'un fournisseur cessent de fonctionner tant que vous n'y ajoutez pas de clé.",
+      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises."
+    },
+    "errors": {
+      "rateLimited": "Trop de modifications ou de vérifications. Patientez un instant puis réessayez.",
+      "requiresMfa": "Configurez la vérification en deux étapes dans vos paramètres de sécurité pour effectuer cette action.",
+      "forbidden": "Vous n'êtes pas autorisé à effectuer cette action.",
+      "notEnabled": "Les clés de modèles de l'organisation ne sont pas activées.",
+      "conflict": "Une autre modification est en cours. Réessayez.",
+      "validation": "Les informations n'ont pas été acceptées. Vérifiez-les puis réessayez.",
+      "unavailable": "Les clés de modèles ne peuvent pas être enregistrées pour le moment. Réessayez plus tard.",
+      "network": "Erreur réseau. Vérifiez votre connexion puis réessayez.",
+      "generic": "Une erreur s'est produite. Réessayez."
+    },
+    "keySource": {
+      "organization": "Clé : clé de votre organisation ••••{last4}",
+      "platform": "Clé : clé de la plateforme",
+      "missing": "Clé : aucune (clés propres uniquement), les appels échoueront",
+      "invalid": "Clé : invalide, les appels sont bloqués. Remplacez la clé"
+    },
+    "embedding": {
+      "title": "Fournisseur et modèle d'embedding",
+      "description": "Les documents sont vectorisés pour la recherche avec ce fournisseur et ce modèle. Le changement construit un nouvel index en arrière-plan pendant que l'actuel continue de répondre.",
+      "current": "Actuel : {provider} / {model}",
+      "building": "Construction d'un nouvel index avec {provider} / {model} : {done} documents sur {total}.",
+      "noticeAddKey": "Anthropic ne propose pas d'embeddings. Ajoutez une clé OpenAI ou Gemini pour vectoriser vos documents avec votre propre compte.",
+      "noticePlatformKey": "Votre clé Anthropic sert aux réponses. Les documents sont vectorisés avec la clé d'embedding de la plateforme, sauf si vous ajoutez une clé OpenAI ou Gemini.",
+      "selectLabel": "Modèle d'embedding",
+      "selectPlaceholder": "Choisir un modèle",
+      "switch": "Changer",
+      "confirm": "Tous les documents seront re-vectorisés en arrière-plan. Les réponses utilisent l'index actuel jusqu'à ce que le nouveau soit prêt.",
+      "confirmAction": "Confirmer le changement",
+      "cancel": "Annuler",
+      "loadError": "Impossible de charger les paramètres d'embedding."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Utilisation par fournisseur et clé",
+    "description": "Quels fournisseurs ont traité les requêtes et si la clé de l'organisation ou celle de la plateforme a été utilisée. Mixte signifie que les deux ont servi pour une même requête.",
+    "byProvider": "Par fournisseur",
+    "bySource": "Par source de clé",
+    "name": "Nom",
+    "events": "Événements",
+    "tokens": "Jetons",
+    "cost": "Coût estimé",
+    "source": {
+      "organization": "Clé de l'organisation",
+      "platform": "Clé de la plateforme",
+      "mixed": "Mixte",
+      "unknown": "Inconnu"
     }
   }
 }

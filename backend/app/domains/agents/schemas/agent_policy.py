@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -24,6 +24,12 @@ class ToolPolicyOverrideState(BaseModel):
     max_retry_attempts: int
     # True when this row was explicitly set by an admin (vs. inherited from spec defaults)
     is_overridden: bool
+    # R13-09: estimated tokens of the tool's specification in the tool-loop prefix; None
+    # when the tool is not offered to the loop (no input schema).
+    spec_tokens: int | None = None
+    # R13-09: True when the specification fits ``AGENT_TOOL_SPEC_MAX_TOKENS`` (so the loop
+    # may offer the tool); None together with ``spec_tokens``.
+    within_spec_budget: bool | None = None
 
 
 class OrgToolPolicyOverride(BaseModel):
@@ -66,6 +72,8 @@ class AgentPolicyResponse(BaseModel):
     tool_overrides: list[OrgToolPolicyOverride]
     resolved_tools: list[ToolPolicyOverrideState]
     policy_updated_at: datetime | None = None
+    # R13-09: environment defaults of agent runs (read only here).
+    default_run_budget: DefaultRunBudget | None = None
 
 
 class OrgBudgetPolicySummary(BaseModel):
@@ -79,6 +87,17 @@ class OrgBudgetPolicySummary(BaseModel):
     max_tool_retry_attempts: int | None = None
     max_total_tokens: int | None = None
     max_total_cost_usd: float | None = None
+
+
+class DefaultRunBudget(BaseModel):
+    """Environment defaults a run starts with (``AGENT_*`` settings); a request may lower them."""
+
+    runtime_mode: Literal["plan", "tool_loop"]
+    max_steps: int
+    max_tool_calls_per_run: int
+    max_total_tokens: int
+    max_total_cost_usd: float
+    tool_spec_max_tokens: int
 
 
 # Re-declare after OrgBudgetPolicySummary is defined so AgentPolicyResponse forward ref resolves.
@@ -118,6 +137,9 @@ class ToolPolicyUpsertResponse(BaseModel):
     organization_id: str
     override: OrgToolPolicyOverride
     audit_recorded: bool
+    # R13-05: ``advisory`` for chat capabilities: the chat answer pipeline records the
+    # decision in trust metadata but still runs retrieval and graph context (1.3.0).
+    enforcement: Literal["enforced", "advisory"] = "enforced"
 
 
 class EffectivePolicyResponse(BaseModel):

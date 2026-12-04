@@ -122,6 +122,36 @@ export type ToolOrchestrationRecord = WithRequired<
   "tool_calls"
 >;
 
+/** One adaptive pipeline depth decision: a stage that ran, was skipped, or capped (R12-07). */
+export type AdaptiveStageRecord = Schemas["AdaptiveStageRecord"];
+
+/**
+ * Adaptive pipeline depth (R12-07): question complexity and the run/skip decisions.
+ * Absent (null) when adaptive depth is off.
+ */
+export type PipelineDepthRecord = WithRequired<
+  Schemas["PipelineDepthRecord"],
+  "decisions"
+>;
+
+/**
+ * Result caches that served this answer (R12-08). Absent (null) when no cache was used;
+ * `original_generated_at` is when a reused answer was first generated.
+ */
+export type ResultCacheRecord = Schemas["ResultCacheRecord"];
+
+/** One related document added to the answer context (R14-09). */
+export type RelatedSourceRecord = Schemas["RelatedSourceRecord"];
+
+/**
+ * Related-document expansion (R14-09): documents related to the top sources that joined
+ * the context, with a reason code. Absent (null) when the expansion did not run.
+ */
+export type RelatedSourcesRecord = WithRequired<
+  Schemas["RelatedSourcesRecord"],
+  "sources" | "superseded_document_ids"
+>;
+
 /** Versioned, organization-scoped answer trust metadata. schema_version "1" is current. */
 export type AnswerTrustMetadataResponse = Overlay<
   Schemas["AnswerTrustMetadataResponse"],
@@ -135,6 +165,9 @@ export type AnswerTrustMetadataResponse = Overlay<
     evidence_quality: EvidenceQualityRecord;
     planner_critic?: PlannerCriticRecord;
     tool_orchestration?: ToolOrchestrationRecord;
+    pipeline_depth?: PipelineDepthRecord | null;
+    result_cache?: ResultCacheRecord | null;
+    related_sources?: RelatedSourcesRecord | null;
   }
 >;
 

@@ -10,15 +10,25 @@ from uuid import UUID
 from fastapi import status
 
 from app.application.chat.message_citations import persist_answer_citations
+from app.application.chat.pipeline.adaptive_depth import pipeline_depth_record
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stage_gates import gate_for
+from app.application.chat.pipeline.stages._history_summary import (
+    publish_history_summary,
+    schedule_history_summary,
+)
 from app.application.chat.pipeline.stages._ledger import ledger_metadata, stage_costs
+from app.application.chat.pipeline.stages._tool_audit import audit_chat_tool_calls
 from app.application.chat.pipeline.stages._usage import (
     audit_metadata,
     build_trace_metadata,
     transport_fields,
     usage_metadata,
+)
+from app.application.chat.pipeline.stages.answer_cache import (
+    result_cache_record,
+    store_answer_in_cache,
 )
 from app.application.chat.quota import record_chat_token_usage, record_chat_usage
 from app.core.langfuse_tracer import trace_chat_query
@@ -26,6 +36,7 @@ from app.core.logging import log_query_event
 from app.core.metrics import record_chat_tokens
 from app.core.metrics_billing import record_chat_stage_costs
 from app.domains.chat.schemas.trust_metadata import StageSkipRecord
+from app.domains.chat.services.tool_orchestrator import ChatExecutionFacts, record_executions
 from app.domains.chat.services.trust_metadata_builder import _build_trust_metadata
 from app.domains.chat.services.trust_records import _build_retrieval_diagnostics_payload
 from app.models.enums import ChatRole
@@ -69,6 +80,9 @@ class PersistStage:
         async with ctx.sessions.write() as db_session:
             try:
                 await self._write(ctx, db_session)
+                # R12-09: the rolling session summary, when one is due (outbox row, in a
+                # SAVEPOINT so a scheduling failure never fails the answer).
+                await schedule_history_summary(ctx, db_session)
                 await db_session.commit()
             except Exception as exc:
                 await db_session.rollback()
@@ -85,7 +99,10 @@ class PersistStage:
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     message="Failed to persist chat response",
                 ) from exc
+            await publish_history_summary(ctx, db_session)
         ctx.latencies_ms["persist"] = int((perf_counter() - persist_started) * 1000)
+        # R12-08: only a committed answer is cached.
+        await store_answer_in_cache(ctx)
         self._record_token_metrics(ctx)
         ctx.latencies_ms["total"] = int((perf_counter() - ctx.total_started) * 1000)
 
@@ -140,6 +157,7 @@ class PersistStage:
         )
         out.assistant_message = assistant_message
 
+        layout = gen.prompt_layout
         trust_metadata = _build_trust_metadata(
             organization_id=req.organization_id,
             message_id=str(assistant_message.id),
@@ -187,7 +205,16 @@ class PersistStage:
             critic_result=ver.critic_result,
             refiner_result=ver.refiner_result,
             route_result=cfg.route_result,
-            orchestration_result=cfg.orchestration_result,
+            orchestration_result=record_executions(
+                cfg.orchestration_result,
+                ChatExecutionFacts(
+                    retrieval_ran=bool(ret.retrieval_queries),
+                    collection_scoped=req.payload.scope_mode == "collection",
+                    graph_attempted=ret.graph_context_result.graph_context_enabled,
+                    graph_failed=ret.graph_context_result.graph_context_unavailable,
+                    citation_count=len(gen.citations),
+                ),
+            ),
             context_injection=ctx.context_injection,
             stage_degradations=ctx.stage_degradations,
             stage_skips=[
@@ -195,6 +222,11 @@ class PersistStage:
                 for stage, reason in gate_for(ctx).skips()
             ],
             hybrid_retrieval_enabled=gate_for(ctx).flag("hybrid_retrieval"),
+            prompt_format=layout.prompt_format if layout is not None else None,
+            prompt_format_version=layout.prompt_format_version if layout is not None else None,
+            pipeline_depth=pipeline_depth_record(ctx),
+            result_cache=result_cache_record(ctx),
+            related_sources=ret.related_sources,
         )
         out.trust_metadata = trust_metadata
         assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")
@@ -238,6 +270,16 @@ class PersistStage:
             request_id=req.request_id,
             metadata=audit_metadata(ctx),
         )
+        # R13-07: one audit row per tool call the answer used or was denied.
+        await audit_chat_tool_calls(
+            deps.audit_log_service,
+            db_session,
+            orchestration=cfg.orchestration_result,
+            organization_id=req.organization_id,
+            user_id=req.user_id,
+            chat_session_id=chat_session_id,
+            request_id=req.request_id,
+        )
 
         # Persist the policy evaluation log for audit and observability (F268).
         effective_policy = cfg.ai_effective_policy
@@ -277,6 +319,7 @@ class PersistStage:
             record_chat_tokens(entry.stage, "prompt", entry.prompt_tokens)
             record_chat_tokens(entry.stage, "completion", entry.completion_tokens)
             record_chat_tokens(entry.stage, "cached", entry.cached_tokens)
+            record_chat_tokens(entry.stage, "cache_write", entry.cache_write_tokens)
         # R09-09: per-stage cost and one question, labelled by plan.
         record_chat_stage_costs(
             {stage: cost["cost_usd"] for stage, cost in stage_costs(ctx.ledger).items()},

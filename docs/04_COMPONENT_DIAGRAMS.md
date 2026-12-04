@@ -160,7 +160,7 @@ flowchart LR
     end
     subgraph Ingest[Ingestion chain - app/workers/ingestion]
         direction LR
-        E1[extract] --> E2[clean_detect] --> E3[dlp] --> E4[chunk] --> E5[embed] --> E6[index] --> E7[finalize] --> E8[graph_extract]
+        E1[extract] --> E2[clean_detect] --> E3[dlp] --> E4[chunk] --> E5[embed] --> E6[index] --> E7[finalize] --> E8[graph_extract] --> E9[graph_relations]
     end
 ```
 

@@ -23,12 +23,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.core.llm_call_context import llm_task
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.db.session import get_db_session
 from app.domains.admin.audit_events import PROVIDER_TEST_CONNECTION
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.ai.providers.capability_registry import default_capability_registry
 from app.domains.ai.providers.errors import (
     ProviderError,
+    ProviderNotAllowedError,
+    ProviderNotConfiguredError,
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
@@ -95,7 +99,7 @@ class TestProviderResponse(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-_CHAT_TASK_TYPES = ["chat", "summarization", "comparison", "evaluations", "agentic"]
+_CHAT_TASK_TYPES = ["chat", "summarization", "comparison", "evaluations", "agentic", "utility"]
 _EMBEDDING_TASK_TYPES = ["embeddings"]
 
 # Timeout in seconds for the live connectivity probe
@@ -150,6 +154,9 @@ def _build_embeddings_card() -> ProviderCard:
     elif provider_type == "local":
         model_name = settings.local_embedding_model
         is_configured = settings.local_embedding_base_url is not None and bool(model_name.strip())
+    elif provider_type == "gemini":
+        model_name = settings.gemini_embedding_model
+        is_configured = settings.gemini_api_key is not None
     else:
         model_name = ""
         is_configured = False
@@ -191,6 +198,15 @@ def _classify_probe_error(exc: Exception) -> tuple[str, str]:
     """
     if isinstance(exc, UnknownProviderError):
         return "unknown_provider", "Provider type is not recognised by the server."
+    # R11-07: organization key resolution. Reported as the existing configuration_error
+    # status (the UI knows it); the messages name no key or provider detail.
+    if isinstance(exc, ProviderNotConfiguredError):
+        return (
+            "configuration_error",
+            "No usable key is configured for this provider in your organization.",
+        )
+    if isinstance(exc, ProviderNotAllowedError):
+        return "configuration_error", "Your organization's policy does not allow this provider."
     if isinstance(exc, ProviderUnavailableError):
         return "configuration_error", "Provider is not configured in the environment."
     if isinstance(exc, ProviderTimeoutError):
@@ -281,6 +297,7 @@ async def test_provider_connection(
 
         start = time.monotonic()
         try:
+            # R11-07: the request's tenant context routes the probe to the organization's key.
             provider = default_provider_factory.get_chat_provider()
             req = ChatCompletionRequest(
                 prompt="Respond with OK.",
@@ -290,7 +307,8 @@ async def test_provider_connection(
                 max_tokens=1,
                 system_message="",
             )
-            await asyncio.wait_for(provider.complete(req), timeout=_PROBE_TIMEOUT_SECONDS)
+            with llm_task("diagnostics"):
+                await asyncio.wait_for(provider.complete(req), timeout=_PROBE_TIMEOUT_SECONDS)
             latency_ms = int((time.monotonic() - start) * 1000)
             response = TestProviderResponse(
                 provider_key="chat",
@@ -315,16 +333,18 @@ async def test_provider_connection(
         # embeddings
         provider_type = settings.embedding_default_provider
         model_name = (
-            settings.openai_embedding_model
-            if provider_type == "openai"
-            else settings.local_embedding_model
+            settings.local_embedding_model
+            if provider_type == "local"
+            else default_embedding_model_name(settings, provider_type)
         )
 
         start = time.monotonic()
         try:
+            # R11-07: the request's tenant context routes the probe to the organization's key.
             provider = default_provider_factory.get_embedding_provider()
             req = EmbeddingRequest(texts=["test"], model=model_name)
-            await asyncio.wait_for(provider.embed(req), timeout=_PROBE_TIMEOUT_SECONDS)
+            with llm_task("diagnostics"):
+                await asyncio.wait_for(provider.embed(req), timeout=_PROBE_TIMEOUT_SECONDS)
             latency_ms = int((time.monotonic() - start) * 1000)
             response = TestProviderResponse(
                 provider_key="embeddings",

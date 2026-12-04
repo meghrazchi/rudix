@@ -195,6 +195,7 @@ class TreeSearchService:
         max_total_tokens: int | None = None,
         max_total_cost_usd: Decimal | None = None,
         context_boundary: str | None = None,
+        organization_id: object | None = None,
     ) -> TreeSearchGenerationResult:
         started = perf_counter()
         if not context_chunks:
@@ -235,7 +236,8 @@ class TreeSearchService:
             else:
                 remaining = None
 
-            prompt = self._prompt_service.build_prompt(
+            # R12-04: the candidates share the cacheable system message of the layout.
+            layout = self._prompt_service.build_prompt_layout(
                 question=question,
                 chunks=prompt_chunks,
                 not_found_answer=not_found_answer,
@@ -243,20 +245,23 @@ class TreeSearchService:
                 strategy_instruction=f" {spec.instruction}",
                 answer_language=answer_language,
                 context_boundary=context_boundary,
+                organization_id=organization_id,
             )
             try:
                 if remaining is not None:
                     llm_result = await asyncio.wait_for(
                         self._llm_service.generate_answer(
-                            prompt=prompt,
+                            prompt=layout.prompt,
                             resolved_profile=resolved_profile,
+                            **layout.llm_kwargs(),
                         ),
                         timeout=max(0.001, remaining),
                     )
                 else:
                     llm_result = await self._llm_service.generate_answer(
-                        prompt=prompt,
+                        prompt=layout.prompt,
                         resolved_profile=resolved_profile,
+                        **layout.llm_kwargs(),
                     )
             except TimeoutError:
                 timeout_hit = True

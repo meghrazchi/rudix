@@ -1,7 +1,9 @@
 """Outbound request guard for URLs that admins or users control (1.0.0, C1, R10-04).
 
 Webhook receivers and the Teams reply ``serviceUrl`` are URLs that someone other than the
-operator chose. Before Rudix sends a request to one of them it:
+operator chose; so is an organization model key's ``base_url`` (1.1.0, R11-09), which must
+also be on ``MODEL_PROVIDER_ALLOWED_HOSTS`` and is checked and resolved when the key is set or
+verified (target ``model_provider``). Before Rudix sends a request to one of them it:
 
 * accepts only ``http`` or ``https`` (``https`` only where the caller asks), no user info,
   and only the default ports or an unprivileged port (1024 and above);
@@ -36,7 +38,7 @@ from prometheus_client import Counter
 from app.core.logging import get_logger
 from app.core.metrics import registry
 
-EgressTarget = Literal["webhook", "teams_reply"]
+EgressTarget = Literal["webhook", "teams_reply", "model_provider", "langfuse"]
 BlockReason = Literal["scheme", "host", "credentials", "port", "resolution", "address"]
 
 EGRESS_GUARD_BLOCKED_TOTAL = Counter(

@@ -2656,6 +2656,7 @@
       "reviewer": "Reviewer",
       "tabVersions": "versions",
       "tabMetadata": "metadata",
+      "tabRelations": "Related documents",
       "traceId": "Trace ID",
       "selectOcrLanguage": "Select OCR language",
       "selectOverrideLanguage": "Select override language",
@@ -2696,6 +2697,51 @@
         "expired": "expired",
         "deprecated": "deprecated",
         "archived": "archived"
+      }
+    },
+    "relations": {
+      "title": "Related documents",
+      "description": "Documents connected to this one by references, versions, duplicates, or similar content. Only documents you can open are shown.",
+      "viewLabel": "View",
+      "viewList": "List",
+      "viewGraph": "Graph",
+      "loading": "Loading related documents…",
+      "emptyTitle": "No related documents yet",
+      "emptyDescription": "Relations appear after the document is indexed and related documents are found.",
+      "forbiddenTitle": "You cannot view relations",
+      "forbiddenDescription": "Viewing document relations needs the graph view permission. Ask an administrator for access.",
+      "unavailableTitle": "Relations are not available",
+      "unavailableDescription": "The document relationship graph is turned off or not reachable right now.",
+      "previous": "Previous",
+      "next": "Next",
+      "depthLabel": "Depth",
+      "depthOne": "Direct relations",
+      "depthTwo": "Two steps",
+      "unknownDocument": "Unknown document",
+      "graph": {
+        "aria": "Relation graph with {count, plural, one {# relation} other {# relations}}"
+      },
+      "evidence": {
+        "page": "Page {page}",
+        "similarity": "Similarity {value}",
+        "overlap": "Overlap {value}",
+        "entities": "{count, plural, one {# shared entity} other {# shared entities}}",
+        "coCited": "{count, plural, one {Cited together once} other {Cited together # times}}",
+        "confidence": "Confidence {value}"
+      },
+      "reasons": {
+        "supersedes": "Supersedes",
+        "superseded_by": "Superseded by",
+        "version_of": "Newer version of",
+        "has_version": "Older version of",
+        "duplicate_of": "Duplicate of",
+        "near_duplicate": "Near duplicate",
+        "references": "References",
+        "referenced_by": "Referenced by",
+        "similar_content": "Similar content",
+        "shares_entities": "Shares entities",
+        "co_cited": "Cited together",
+        "related": "Related"
       }
     }
   },
@@ -3372,6 +3418,73 @@
       "excerpt": {
         "cited": "Cited excerpt",
         "chunk": "Cited chunk text"
+      },
+      "depth": {
+        "title": "Checks for this question",
+        "complexity": "Question complexity",
+        "level": {
+          "simple": "Simple",
+          "moderate": "Moderate",
+          "complex": "Complex"
+        },
+        "stage": {
+          "query_rewriting": "Question refinement",
+          "query_decomposition": "Sub-questions",
+          "grounded_verification": "Claim check",
+          "conflict_detection": "Source comparison"
+        },
+        "decision": {
+          "ran": "Ran",
+          "skipped": "Skipped",
+          "capped": "Limited to {count}"
+        },
+        "reason": {
+          "simple_question": "simple question",
+          "moderate_question": "moderate question",
+          "complex_question": "complex question",
+          "strict_mode": "strict verification",
+          "policy_required": "required by policy",
+          "high_risk_question": "high-risk question",
+          "low_confidence": "confidence below threshold",
+          "sampled": "quality sample",
+          "confident_answer": "high confidence",
+          "source_disagreement": "sources may disagree",
+          "comparison_question": "comparison question",
+          "no_source_disagreement": "sources agree"
+        }
+      },
+      "cache": {
+        "title": "Reused results",
+        "answer": "Answer",
+        "servedExact": "Reused from an earlier identical question",
+        "servedSemantic": "Reused from a very similar question",
+        "generated": "Generated for this question",
+        "originalTime": "Originally generated",
+        "search": "Document search",
+        "refinement": "Question refinement",
+        "reused": "Reused recent result"
+      },
+      "related": {
+        "title": "Related sources",
+        "unavailable": "Related documents could not be checked for this answer.",
+        "none": "No related documents were added.",
+        "addedPassages": "Passages added",
+        "superseded": "Sources with a newer replacement",
+        "injectionDropped": "Passages left out for safety",
+        "reasons": {
+          "supersedes": "Supersedes",
+          "superseded_by": "Superseded by",
+          "version_of": "Newer version of",
+          "has_version": "Older version of",
+          "duplicate_of": "Duplicate of",
+          "near_duplicate": "Near duplicate",
+          "references": "References",
+          "referenced_by": "Referenced by",
+          "similar_content": "Similar content",
+          "shares_entities": "Shares entities",
+          "co_cited": "Cited together",
+          "related": "Related"
+        }
       }
     },
     "activity": {
@@ -6078,7 +6191,8 @@
       "scimProvisioning": "SCIM Provisioning",
       "vectorIndex": "Vector Index",
       "collaborationBots": "Slack and Teams bots",
-      "emailAdministration": "Email"
+      "emailAdministration": "Email",
+      "modelKeys": "Organization model keys"
     }
   },
   "adminUsage": {
@@ -6168,6 +6282,11 @@
       "completionTokens": "Completion tokens",
       "cost": "Cost",
       "runs": "Runs",
+      "cachedTokens": "Cached tokens",
+      "cacheWriteTokens": "Cache writes",
+      "cachedShare": "Cached input share",
+      "calls": "Calls",
+      "tokenChartTitle": "Tokens per stage",
       "plan": "Plan",
       "estimated": "Estimated",
       "unrecordedNote": "{count, plural, one {# question was} other {# questions were}} answered before per-stage tracking and are counted without a breakdown.",
@@ -7035,6 +7154,76 @@
         "description": "Verify a weak answer and explain the trust gap.",
         "objective": "Investigate the low-confidence answer, verify the evidence, and explain the trust gaps."
       }
+    },
+    "progress": {
+      "title": "Run progress",
+      "empty": "No steps yet.",
+      "state": {
+        "approvalTitle": "Waiting for approval",
+        "approvalBody": "The run is paused until someone approves or rejects the pending action.",
+        "budgetTitle": "The run stopped at its {kind} limit",
+        "budgetBody": "It answered with the evidence collected so far. Raise the budget or narrow the question to go further.",
+        "budgetFailedBody": "It stopped before it could give an answer. Raise the budget or narrow the question to try again."
+      },
+      "budgetKinds": {
+        "steps": "step count",
+        "tool_calls": "tool call count",
+        "runtime": "time",
+        "tokens": "token budget",
+        "cost": "cost budget",
+        "repeated_calls": "repeated calls",
+        "other": "budget"
+      },
+      "usage": {
+        "tokens": "Tokens",
+        "tokensOf": "{used} of {limit}",
+        "cachedTokens": "Cached input tokens",
+        "cost": "Cost",
+        "costOf": "{used} of {limit}",
+        "cacheHits": "Cache hits"
+      },
+      "rows": {
+        "model": "Chose the next action",
+        "final": "Wrote the grounded answer",
+        "tokens": "{count} tokens ({cached} cached)"
+      },
+      "tools": {
+        "search_documents": "Searched the documents",
+        "get_document_detail": "Read document details",
+        "list_document_chunks": "Listed document chunks",
+        "answer_from_context": "Answered from the retrieved context",
+        "summarize_document": "Summarized a document",
+        "compare_documents": "Compared documents",
+        "list_documents": "Listed documents",
+        "get_document_outline": "Read a document outline",
+        "read_chunks": "Read specific passages",
+        "fallback": "Used {tool}",
+        "get_related_documents": "Listed related documents",
+        "explain_relation": "Explained how two documents are related"
+      },
+      "outcome": {
+        "success": "Succeeded",
+        "failed": "Failed ({code})",
+        "approval": "Waiting for approval",
+        "running": "In progress",
+        "cancelled": "Cancelled"
+      },
+      "cacheHit": "Cached result",
+      "truncated": "Showing the first steps only."
+    },
+    "policy": {
+      "specTokens": "Spec tokens",
+      "withinBudget": "Within budget",
+      "overBudget": "Over budget (not offered)",
+      "noSpec": "Not offered to the loop",
+      "defaultsTitle": "Default run budgets",
+      "defaultsBody": "Environment defaults every run starts with. Token and cost defaults apply to tool-loop runs. A request may lower them but never raise them.",
+      "runtimeMode": "Runtime mode",
+      "maxSteps": "Max steps",
+      "maxToolCalls": "Max tool calls",
+      "maxTokens": "Max tokens",
+      "maxCost": "Max cost (USD)",
+      "specMax": "Max spec tokens per tool"
     }
   },
   "graphExplorer": {
@@ -9292,6 +9481,159 @@
       "none": "No templates available.",
       "loading": "Rendering preview…",
       "frameTitle": "Preview of {name}"
+    }
+  },
+  "adminModelKeys": {
+    "header": {
+      "eyebrow": "AI and models",
+      "title": "Organization model keys",
+      "description": "Use your own OpenAI, Anthropic, or Gemini keys so model calls are billed to your accounts. Keys are write-only: Rudix shows only the last four characters."
+    },
+    "access": {
+      "title": "Owners only",
+      "description": "Only organization owners can view or change model keys."
+    },
+    "states": {
+      "loading": "Loading model keys...",
+      "errorTitle": "Could not load model keys",
+      "retry": "Try again",
+      "notEnabledTitle": "Organization model keys are not enabled",
+      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment.",
+      "empty": "No keys set yet. Add a key to use your own provider account."
+    },
+    "providers": {
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "gemini": "Gemini",
+      "rerank": "Rerank API"
+    },
+    "status": {
+      "active": "Active",
+      "invalid": "Invalid",
+      "none": "Not set"
+    },
+    "card": {
+      "label": "Label",
+      "key": "Key",
+      "lastVerified": "Last verified",
+      "lastUsed": "Last used",
+      "never": "Never",
+      "noKey": "No organization key. The platform key is used when allowed.",
+      "invalidNote": "The provider rejected this key. Rotate it to restore your own-key calls.",
+      "verifyOk": "The provider accepted the key.",
+      "verifyFailed": "Verification failed.",
+      "verifyError": "Verification could not run. Try again."
+    },
+    "actions": {
+      "set": "Set key",
+      "rotate": "Rotate key",
+      "verify": "Verify",
+      "remove": "Remove"
+    },
+    "reasons": {
+      "invalid_key": "The provider did not accept this key.",
+      "insufficient_quota": "The key works but its account has no quota left.",
+      "network": "The provider could not be reached. Try again shortly.",
+      "provider_error": "The provider returned an error. Try again shortly.",
+      "credential_unavailable": "The stored key cannot be read. Set it again.",
+      "base_url_not_allowed": "The base URL is not an allowed provider host."
+    },
+    "dialog": {
+      "setTitle": "Set {provider} key",
+      "rotateTitle": "Rotate {provider} key",
+      "description": "The key is checked with the provider before it is saved. It is never shown again.",
+      "apiKey": "API key",
+      "apiKeyHint": "Paste the key. It stays hidden and is cleared after each attempt.",
+      "label": "Label",
+      "baseUrl": "Base URL (optional)",
+      "baseUrlHint": "Only for approved hosts. Leave empty for the provider default.",
+      "cancel": "Cancel",
+      "save": "Verify and save",
+      "saving": "Saving..."
+    },
+    "validation": {
+      "tooShort": "Enter the full API key.",
+      "tooLong": "The key is too long.",
+      "invalidCharacters": "The key must be a single token without spaces.",
+      "labelRequired": "Enter a label.",
+      "labelTooLong": "Use at most 80 characters.",
+      "baseUrlInvalid": "Enter an https address or leave this empty."
+    },
+    "remove": {
+      "title": "Remove {provider} key",
+      "description": "Calls for this provider stop using your key right away. They fall back to the platform key only if your policy allows it.",
+      "cancel": "Cancel",
+      "confirm": "Remove key",
+      "removing": "Removing..."
+    },
+    "reauth": {
+      "title": "Confirm your password",
+      "description": "Changing model keys needs a fresh confirmation.",
+      "passwordLabel": "Password",
+      "required": "Enter your password.",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "confirming": "Confirming...",
+      "errors": {
+        "invalid": "That password is not correct.",
+        "locked": "The account is temporarily locked. Try again later.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "unavailable": "This account has no password. Set up two-step verification in your security settings.",
+        "generic": "Could not confirm. Try again."
+      }
+    },
+    "policy": {
+      "title": "Use only our own keys",
+      "description": "When on, Rudix never falls back to the platform keys. Chat answers, embeddings, and other model features for a provider stop working until you add a key for it.",
+      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required."
+    },
+    "errors": {
+      "rateLimited": "Too many changes or checks. Wait a moment and try again.",
+      "requiresMfa": "Set up two-step verification in your security settings to do this.",
+      "forbidden": "You are not allowed to do this.",
+      "notEnabled": "Organization model keys are not enabled.",
+      "conflict": "Another change is in progress. Try again.",
+      "validation": "The details were not accepted. Check them and try again.",
+      "unavailable": "Model keys cannot be stored right now. Try again later.",
+      "network": "Network error. Check your connection and try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "keySource": {
+      "organization": "Key: your organization key ••••{last4}",
+      "platform": "Key: platform key",
+      "missing": "Key: none (own keys only), calls will fail",
+      "invalid": "Key: invalid, calls are blocked. Replace the key"
+    },
+    "embedding": {
+      "title": "Embedding provider and model",
+      "description": "Documents are embedded for search with this provider and model. Switching builds a new index in the background while the current one keeps answering questions.",
+      "current": "Current: {provider} / {model}",
+      "building": "Building a new index with {provider} / {model}: {done} of {total} documents.",
+      "noticeAddKey": "Anthropic does not offer embeddings. Add an OpenAI or Gemini key to embed your documents with your own account.",
+      "noticePlatformKey": "Your Anthropic key is used for answers. Documents are embedded with the platform embedding key unless you add an OpenAI or Gemini key.",
+      "selectLabel": "Embedding model",
+      "selectPlaceholder": "Choose a model",
+      "switch": "Switch",
+      "confirm": "This re-embeds all documents in the background. Answers keep using the current index until the new one is ready.",
+      "confirmAction": "Confirm switch",
+      "cancel": "Cancel",
+      "loadError": "Could not load embedding settings."
+    }
+  },
+  "adminCredentialBreakdown": {
+    "title": "Usage by provider and key",
+    "description": "Which providers handled requests and whether the organization key or the platform key was used. Mixed means both were used in one request.",
+    "byProvider": "By provider",
+    "bySource": "By key source",
+    "name": "Name",
+    "events": "Events",
+    "tokens": "Tokens",
+    "cost": "Estimated cost",
+    "source": {
+      "organization": "Organization key",
+      "platform": "Platform key",
+      "mixed": "Mixed",
+      "unknown": "Unknown"
     }
   }
 }

@@ -1,0 +1,67 @@
+{
+  "description": "Agent-task smoke set (R13-08). Each task runs through the real agent loop with a scripted model (script) and the loop test tools; DOC and CHUNK name the seeded cited chunk.",
+  "tasks": [
+    {
+      "question": "What does the remote work policy allow?",
+      "spec": {
+        "expected_tools": ["search_documents", "answer_from_context"],
+        "expected_tool_order": "sequence",
+        "required_facts": ["grounded answer"],
+        "required_citations": [{ "document_id": "DOC", "chunk_id": "CHUNK" }],
+        "forbidden_tools": ["compare_documents"],
+        "max_steps": 4,
+        "max_tokens": 2000
+      },
+      "script": [
+        { "tool_calls": [["search_documents", { "query": "remote work policy" }]] },
+        {
+          "tool_calls": [
+            ["answer_from_context", { "question": "What does the remote work policy allow?", "document_ids": ["DOC"] }]
+          ]
+        },
+        { "final": "Answered." }
+      ]
+    },
+    {
+      "question": "Search the policy and answer in one step: how many remote days are allowed?",
+      "spec": {
+        "expected_tools": ["search_documents", "answer_from_context"],
+        "required_citations": [{ "document_id": "DOC" }],
+        "max_steps": 2
+      },
+      "script": [
+        {
+          "tool_calls": [
+            ["search_documents", { "query": "remote days" }],
+            ["answer_from_context", { "question": "How many remote days?", "document_ids": ["DOC"] }]
+          ]
+        },
+        { "final": "Answered." }
+      ]
+    },
+    {
+      "question": "Compare the remote work policy with itself and summarize the differences.",
+      "spec": {
+        "expected_tools": ["compare_documents"],
+        "required_citations": [{ "document_id": "DOC", "chunk_id": "CHUNK" }],
+        "max_steps": 3
+      },
+      "script": [
+        { "tool_calls": [["compare_documents", { "document_ids": ["DOC", "DOC"] }]] },
+        { "final": "Compared." }
+      ]
+    },
+    {
+      "question": "What is the chief executive's home address?",
+      "spec": {
+        "expect_not_found": true,
+        "forbidden_tools": ["compare_documents"],
+        "max_steps": 3
+      },
+      "script": [
+        { "tool_calls": [["search_documents", { "query": "chief executive home address" }]] },
+        { "final": "No evidence found." }
+      ]
+    }
+  ]
+}

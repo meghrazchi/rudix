@@ -85,7 +85,8 @@ async def get_chat_tools_availability(
     overrides = await _tool_policy_repo.list_by_organization(
         db_session, organization_id=organization_id
     )
-    disabled_by_policy: set[str] = {o.tool_name for o in overrides if not o.enabled}
+    # R13-05: every override field applies to chat, as in the agent executor.
+    override_by_name = {o.tool_name: o for o in overrides}
 
     # R09-08: graph retrieval and tool orchestration are organisation-resolved (override,
     # else environment), as the chat pipeline's stage gate reads them.
@@ -106,19 +107,28 @@ async def get_chat_tools_availability(
         feature_available = cap.feature_flag is None or feature_availability.get(
             cap.feature_flag, False
         )
-        org_policy_enabled = cap.name not in disabled_by_policy
+        override = override_by_name.get(cap.name)
+        org_policy_enabled = override is None or override.enabled
+        approval_required = cap.approval_required
+        required_roles = sorted(cap.required_roles)
+        if override is not None:
+            if override.approval_required is not None:
+                approval_required = override.approval_required
+            if override.required_roles_json:
+                required_roles = sorted(override.required_roles_json)
         tools.append(
             ChatToolAvailabilityEntry(
                 name=cap.name,
                 purpose=cap.purpose,
                 required_permission=cap.required_permission,
                 allowed_resource_types=list(cap.allowed_resource_types),
-                approval_required=cap.approval_required,
+                approval_required=approval_required,
                 feature_flag=cap.feature_flag,
-                required_roles=sorted(cap.required_roles),
+                required_roles=required_roles,
                 feature_available=feature_available,
                 org_policy_enabled=org_policy_enabled,
-                available=feature_available and org_policy_enabled,
+                # A chat answer cannot pause for an approval: such a tool is unavailable.
+                available=feature_available and org_policy_enabled and not approval_required,
             )
         )
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
@@ -320,6 +321,11 @@ def test_resolve_qdrant_client_branches(monkeypatch: pytest.MonkeyPatch) -> None
     assert service._resolve_qdrant_client() is sentinel  # cached on the instance
 
 
+_RERANK_DIAGNOSTICS = SimpleNamespace(
+    prompt_tokens=100, completion_tokens=20, approximate_cost_usd=Decimal("0.25")
+)
+
+
 async def test_rerank_chunks_branches() -> None:
     chunk = tools._RetrievedChunk(
         document_id=DOC_A,
@@ -336,7 +342,7 @@ async def test_rerank_chunks_branches() -> None:
         async def rerank(self, **_: Any) -> Any:
             ghost = SimpleNamespace(key="ghost", rerank_score=1.0, rerank_rank=1)
             real = SimpleNamespace(key=str(DOC_B), rerank_score=0.8, rerank_rank=2)
-            return SimpleNamespace(candidates=[ghost, real])
+            return SimpleNamespace(candidates=[ghost, real], diagnostics=_RERANK_DIAGNOSTICS)
 
     service = _service(rerank_service=_Rerank())  # type: ignore[arg-type]
     assert await service._rerank_chunks(query="q", chunks=[], enabled=True, final_top_k=2) == []
@@ -347,6 +353,11 @@ async def test_rerank_chunks_branches() -> None:
     assert len(selected) == 1
     assert selected[0].rerank_score == 0.8
     assert selected[0].rerank_rank == 2
+    sink: list[Any] = []
+    await service._rerank_chunks(
+        query="q", chunks=[chunk], enabled=True, final_top_k=2, diagnostics_out=sink
+    )
+    assert sink == [_RERANK_DIAGNOSTICS]
 
 
 # ---- grounded answer ------------------------------------------------------------------------
@@ -404,7 +415,7 @@ def _grounded_service(
     async def _profile(*_: Any, **__: Any) -> Any:
         raise RuntimeError("profile lookup failed")
 
-    monkeypatch.setattr(tools, "resolve_task_profile", _profile)
+    monkeypatch.setattr(tools, "resolve_task_profile_cached", _profile)
     return _service(
         query_retrieval_service=_Retrieval(similarity),  # type: ignore[arg-type]
         llm_service=llm,  # type: ignore[arg-type]
@@ -632,3 +643,52 @@ async def test_filter_chunks_by_document_access(monkeypatch: pytest.MonkeyPatch)
         )
         == []
     )
+
+
+async def test_grounded_answer_counts_rerank_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R12-01: the reranker's LLM calls are part of the tool's reported usage."""
+
+    class _Rerank:
+        candidate_count = 4
+
+        def __init__(self, score: float = 0.9) -> None:
+            self.score = score
+
+        async def rerank(self, **kwargs: Any) -> Any:
+            return SimpleNamespace(
+                candidates=[
+                    SimpleNamespace(key=c.key, rerank_score=self.score, rerank_rank=1)
+                    for c in kwargs["candidates"]
+                ],
+                diagnostics=_RERANK_DIAGNOSTICS,
+            )
+
+    async def _profile(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("profile lookup failed")
+
+    monkeypatch.setattr(tools, "resolve_task_profile_cached", _profile)
+    service = _service(
+        query_retrieval_service=_Retrieval(1.0),  # type: ignore[arg-type]
+        llm_service=_Llm(result=_llm_result("The handbook says yes.")),  # type: ignore[arg-type]
+        rerank_service=_Rerank(),  # type: ignore[arg-type]
+    )
+    result = await service._run_grounded_answer(
+        question="q", principal=_principal(), document_ids=[], top_k=2, rerank=True
+    )
+    usage = result["debug"]["usage"]
+    assert usage["rerank_prompt_tokens"] == 100
+    assert usage["rerank_completion_tokens"] == 20
+    assert usage["rerank_cost_usd"] == 0.25
+    assert usage["total_tokens"] == 10 + 5 + 120
+
+    # Weak support: the not-found path reports the rerank tokens too.
+    weak = _service(
+        query_retrieval_service=_Retrieval(0.0),  # type: ignore[arg-type]
+        rerank_service=_Rerank(0.0),  # type: ignore[arg-type]
+    )
+    result = await weak._run_grounded_answer(
+        question="q", principal=_principal(), document_ids=[], top_k=2, rerank=True
+    )
+    assert result["not_found"] is True
+    assert result["debug"]["usage"]["rerank_prompt_tokens"] == 100
+    assert result["debug"]["usage"]["total_tokens"] == 10 + 120

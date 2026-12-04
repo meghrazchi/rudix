@@ -283,6 +283,10 @@ def test_default_stages_keep_the_query_chat_order() -> None:
         "guard",
         "resolve_config",
         "shortcut",
+        # R12-09: a follow-up becomes a standalone question before the answer cache.
+        "condense",
+        # R12-08: the answer-cache lookup ends a cached run before any model call.
+        "answer_cache",
         "rewrite",
         "direct_answers",
         "retrieve",

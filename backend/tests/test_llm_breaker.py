@@ -107,6 +107,7 @@ def _transitions(provider: str, model: str, state: str) -> float:
                 "provider": provider,
                 "model": model,
                 "state": state,
+                "scope": "platform",
             }:
                 return float(sample.value)
     return 0.0

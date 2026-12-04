@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
@@ -27,6 +28,34 @@ class FeaturesSettings(BaseModel):
     agent_tool_max_retry_attempts: int = Field(default=1, ge=0, le=10)
     agent_prompt_injection_guard_enabled: bool = True
     agent_document_instruction_guard_enabled: bool = True
+    # R13-01: ``plan`` runs the fixed keyword plan (default and fallback); ``tool_loop`` lets
+    # the organization's ``agentic`` model choose tools through native tool calling. Providers
+    # without native tools always run ``plan``.
+    agent_runtime_mode: Literal["plan", "tool_loop"] = "plan"
+    # R13-01: default run budgets of ``tool_loop`` runs (a request may lower them); ``plan``
+    # runs keep no token or cost cap unless the request sets one.
+    agent_run_max_total_tokens: int = Field(default=200_000, ge=1, le=10_000_000)
+    agent_run_max_cost_usd: Decimal = Field(
+        default=Decimal("1.00"), ge=Decimal("0"), le=Decimal("1000000")
+    )
+    # R13-02: token budget of one tool's serialized specification (name, model description,
+    # input schema) in the ``tool_loop`` static prefix; a tool over it is not offered.
+    agent_tool_spec_max_tokens: int = Field(default=250, ge=50, le=4000)
+    # R13-02: estimated tokens of chunk text one ``read_chunks`` call returns.
+    agent_read_chunks_max_tokens: int = Field(default=2000, ge=100, le=20000)
+    # R13-03: newest tool results a ``tool_loop`` run keeps in full; older ones are replaced
+    # by a compact summary that keeps their identifiers.
+    agent_history_keep_recent_results: int = Field(default=4, ge=1, le=50)
+    # R13-04: most retrieved chunks a ``tool_loop`` final answer is generated from.
+    agent_final_answer_max_chunks: int = Field(default=12, ge=1, le=50)
+    # R13-05: identical tool calls a ``tool_loop`` run may repeat (answered from the run's
+    # own results) before the run ends with ``budget_reached`` ``repeated_calls``.
+    agent_tool_loop_max_repeated_calls: int = Field(default=3, ge=1, le=50)
+    # R13-06: cross-run cache of read-only tool results (``search_documents``,
+    # ``get_document_outline``): on/off and the entry lifetime (short; keyed by the
+    # principal's permission fingerprint and the index generation).
+    agent_tool_cache_enabled: bool = True
+    agent_tool_cache_ttl_seconds: int = Field(default=60, ge=1, le=3600)
     # F220: Model profiles and provider policy
     # feature_enable_local_llm_profiles — show local provider in admin model profile UI/API.
     # feature_enable_local_embedding_profiles — same for embedding task profiles.

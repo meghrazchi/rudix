@@ -492,3 +492,41 @@ async def test_run_evaluation_enqueue_failure_marks_run_failed(
     assert len(audit_logs) == 2
     actions = {row.action for row in audit_logs}
     assert actions == {"evaluation.run.requested", "evaluation.run.enqueue_failed"}
+
+
+@pytest.mark.asyncio
+async def test_run_evaluation_default_model_follows_anthropic_default_provider(
+    evaluations_run_client: AsyncClient,
+    db_session: AsyncSession,
+    fake_run_evaluation_task: FakeRunEvaluationTask,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R11-05: with no model_name and LLM_DEFAULT_PROVIDER=anthropic the run is pinned to
+    ANTHROPIC_LLM_MODEL, never the OpenAI model name."""
+    monkeypatch.setattr(settings, "llm_default_provider", "anthropic")
+    monkeypatch.setattr(settings, "anthropic_llm_model", "claude-unit")
+    monkeypatch.setattr(settings, "openai_llm_model", "gpt-unit")
+    evaluation_repository = EvaluationRepository()
+    user, org = await _seed_org_user(
+        db_session, role=OrganizationRole.admin, slug_prefix="eval-run-anthropic"
+    )
+    evaluation_set = await evaluation_repository.create_evaluation_set(
+        db_session, organization_id=org.id, name="Anthropic Set"
+    )
+    await db_session.commit()
+
+    token = create_app_access_token(
+        subject=user.external_auth_id, organization_id=str(org.id), expires_in_seconds=600
+    )
+    response = await evaluations_run_client.post(
+        "/api/v1/evaluations/run",
+        headers=_headers(token=token, organization_id=str(org.id)),
+        json={"evaluation_set_id": str(evaluation_set.id)},
+    )
+
+    assert response.status_code == 202
+    created_run = await evaluation_repository.get_evaluation_run(
+        db_session, evaluation_run_id=UUID(response.json()["evaluation_run_id"])
+    )
+    assert created_run is not None
+    assert created_run.config["model_name"] == "claude-unit"

@@ -58,6 +58,9 @@ class AccountSecuritySettings(BaseModel):
     # (users without a factor are refused); off: no step-up.
     auth_step_up_mode: Literal["off", "mfa_enrolled", "required"] = "mfa_enrolled"
     auth_step_up_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    # 1.1.0 (R11-09): lifetime of the single-use token ``POST /auth/reauthenticate`` returns
+    # after a password check, for users who re-authenticate without a second factor.
+    auth_reauth_ttl_seconds: int = Field(default=600, ge=60, le=600)
 
     # v090-A3
     # SAML response validation (R09-10). Signatures are required; false is accepted only when

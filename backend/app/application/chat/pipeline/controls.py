@@ -1,6 +1,5 @@
 """Per-request controls of the chat pipeline: feature resolution, rerank, prompt, graph (R05-01)."""
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import (
@@ -19,6 +18,8 @@ from app.domains.chat.services.conflict_detection_service import (
 from app.domains.chat.services.graph_retrieval_service import (
     GraphRetrievalResult,
 )
+from app.domains.chat.services.grounded_rules import resolve_grounded_verification_controls
+from app.domains.chat.services.prompt_cache import PromptLayout
 from app.domains.chat.services.prompt_service import PromptContextChunk
 from app.domains.chat.services.rerank_service import (
     RerankCandidate,
@@ -47,42 +48,8 @@ _rerank_service = default_deps.rerank_service
 _source_freshness_service = default_deps.source_freshness_service
 
 
-def _resolve_grounded_verification_controls(
-    *,
-    effective_policy: Any,
-    rag_profile: RagProfileConfig | None,
-    system_enabled: bool | None = None,
-) -> tuple[bool, str, float]:
-    """Resolve grounded-verification activation and strictness.
-
-    Collection/org policy can elevate verification for sensitive workspaces.
-    When no policy override is set, fall back to the RAG profile config.
-    ``system_enabled`` is the organisation-resolved flag (0.9.0 stage gate); ``None``
-    reads the environment setting.
-    """
-
-    enabled = (
-        settings.feature_enable_grounded_answer_verification
-        if system_enabled is None
-        else system_enabled
-    )
-    mode: str = "standard"
-    threshold = 0.7
-
-    if rag_profile is not None:
-        enabled = rag_profile.grounded_answer_verification_enabled
-        mode = rag_profile.grounded_answer_verification_mode
-        threshold = rag_profile.grounded_answer_verification_threshold
-
-    policy_mode = getattr(effective_policy, "grounded_verification_mode", "off")
-    if policy_mode != "off":
-        enabled = True
-        mode = policy_mode
-        policy_threshold = getattr(effective_policy, "grounded_verification_threshold", None)
-        if policy_threshold is not None:
-            threshold = policy_threshold
-
-    return enabled, mode, threshold
+# R13-04: shared with the agent final answer; the old name stays for existing callers.
+_resolve_grounded_verification_controls = resolve_grounded_verification_controls
 
 
 def _resolve_planner_critic_controls(
@@ -118,6 +85,8 @@ async def _rerank_chunks(
     settings_override: RerankSettings | None = None,
     resolved_profile: ResolvedTaskProfile | None = None,
     context_boundary: str | None = None,
+    rerank_profile: ResolvedTaskProfile | None = None,
+    organization_id: UUID | None = None,
 ) -> tuple[list[RetrievedChunk], RerankResult]:
     if final_top_k < 1 or not chunks:
         empty_result = await _rerank_service.rerank(
@@ -128,6 +97,8 @@ async def _rerank_chunks(
             settings_override=settings_override,
             resolved_profile=resolved_profile,
             context_boundary=context_boundary,
+            rerank_profile=rerank_profile,
+            organization_id=organization_id,
         )
         return [], empty_result
 
@@ -150,6 +121,8 @@ async def _rerank_chunks(
         settings_override=settings_override,
         resolved_profile=resolved_profile,
         context_boundary=context_boundary,
+        rerank_profile=rerank_profile,
+        organization_id=organization_id,
     )
 
     selected_chunks: list[RetrievedChunk] = []
@@ -190,9 +163,13 @@ def _build_prompt(
     conflict_context: str = "",
     answer_language: str | None = None,
     template: str | None = None,
-) -> str:
+    organization_id: UUID | None = None,
+) -> PromptLayout:
+    """The answer prompt; R12-04: in the cache layout when ``PROMPT_CACHE_LAYOUT_ENABLED``,
+    with the organization's prompt cache key."""
     _ctx = parent_context_map or {}
-    return _prompt_service.build_prompt(
+    return _prompt_service.build_prompt_layout(
+        organization_id=organization_id,
         question=question,
         not_found_answer=_NOT_FOUND_ANSWER,
         conflict_context=conflict_context,

@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { SourceCountChips } from "@/components/admin/usage/CredentialBreakdown";
+
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -247,6 +249,8 @@ export function ProviderHealthSection({ timeRange }: { timeRange: TimeRange }) {
         </div>
         <SnapshotMeta snapshot={snapshot} />
       </div>
+
+      <SourceCountChips breakdown={snapshot.credential_source_breakdown} />
 
       {snapshot.telemetry_missing ? (
         <div className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">

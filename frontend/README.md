@@ -71,6 +71,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
   - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
+  - `/admin/model-keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
 ### Shared Shell and Protection
 
@@ -178,6 +179,8 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - overview panel shows safe chunk diagnostics including applied strategy, OCR flag, language, token distribution, reason codes, and profile-aware re-index controls
   - chunk preview search matches preview text plus safe metadata (`section_path`, page, language, offsets) and keeps full chunk text permission-gated
   - document language and OCR panels expose admin overrides plus multilingual help links for troubleshooting
+  - "Related documents" tab (1.4.0, R14-09): related documents from `GET /documents/{id}/relations` grouped by reason (supersedes, newer version, references, similar content, ...) with evidence and paging, and a graph view from `.../relations/graph` (depth 1 or 2) with a text list of the same relations; loading, empty, forbidden (`403`, needs `graph:view`), unavailable (`503`, graph off) and error states
+  - the chat trust panel shows "Related sources" (1.4.0, R14-09) when the related-document expansion ran: added documents with the relation reason, passages added, superseded sources
 - Admin page behavior:
   - usage summary cards for events, tokens, cost, confidence, and latency
   - usage trend table sourced from `/admin/usage` with date-range filters
@@ -717,6 +720,23 @@ package is not approved as a dependency.
   the login page, `/runtime-config.js`, and the CSP use the runtime one and that
   `node scripts/check-prerendered-routes.mjs --dist-dir .next-e2e-runtime` passes. That build
   takes a few minutes the first time the suite starts.
+
+### Agent run progress (R13-09, 1.3.0)
+
+`AgentRunProgress` (`src/components/workspace/AgentRunProgress.tsx`) shows what an agent run
+did: each step (the model's decision, each tool with a plain-language purpose and its
+outcome, the grounded final answer), tokens against the run budget, cached input tokens,
+cost, and cache hits. It reads `usage` from `GET /agent/runs/{id}` (tool-loop runs) and falls
+back to the tool calls of a plan run. It shows a distinct state when a budget ended the run
+(`outcome.budget_reached`: steps, tool calls, time, tokens, cost, or repeated calls; the run
+still answered with its evidence) and when it waits for approval. It renders counts and tool
+names only, never arguments or results. The component is used in the agent workspace run
+detail and in the chat evidence panel timeline. The admin agent policy page lists each tool's
+specification tokens against the tool spec cap and the environment default run budgets
+(`GET /admin/agent-policy`, owner/admin only; forbidden, error, and rate-limit states come
+from the shared state components). Strings live in `agentWorkspace.progress` and
+`agentWorkspace.policy` in all six locale files. The Playwright spec
+`e2e/agent-run-progress.spec.ts` covers an approval pause and resume.
 
 ### Rich answers (R05-12, 0.9.0)
 

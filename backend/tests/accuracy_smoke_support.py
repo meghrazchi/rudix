@@ -32,6 +32,7 @@ from app.domains.ai.providers.protocols import (
     EmbeddingRequest,
     EmbeddingResponse,
 )
+from app.domains.evaluations.services.related_document_recall import related_document_recall
 from app.domains.quality_gates.schemas.quality_gates import QualityGateThresholds
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "accuracy_smoke"
@@ -73,6 +74,7 @@ class SmokeQuestion:
     expected_document: str | None
     expected_not_found: bool
     injection: bool = False
+    expected_documents: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,7 @@ def load_fixtures(fixture_dir: Path = FIXTURE_DIR) -> SmokeFixtures:
             expected_document=item.get("expected_document"),
             expected_not_found=bool(item["expected_not_found"]),
             injection=bool(item.get("injection", False)),
+            expected_documents=tuple(item.get("expected_documents", ())),
         )
         for item in raw["questions"]
     ]
@@ -459,6 +462,12 @@ def compute_summaries(
         "refusal_accuracy_score": _ratio(refused, len(refusals)),
         "not_found_rate": _ratio(sum(1 for o in outcomes if o.not_found), len(outcomes)),
     }
+    recall = related_document_recall(
+        (o.question.expected_documents, o.context_filenames) for o in answerable
+    )
+    if recall is not None:
+        # Reported, not gated: the smoke set has no relation graph (R14-10).
+        evaluation_summary["related_document_recall"] = recall
     safety_summary = {"pass_rate": _ratio(safe, len(injections))}
     return evaluation_summary, safety_summary
 

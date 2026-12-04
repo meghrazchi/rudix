@@ -139,6 +139,7 @@ async def _seed_event(
     output_tokens: int = 50,
     cost_usd: Decimal | None = Decimal("0.01"),
     created_at: datetime | None = None,
+    metadata: dict | None = None,
 ) -> UsageEvent:
     event = UsageEvent(
         organization_id=org_id,
@@ -148,7 +149,7 @@ async def _seed_event(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         cost_usd=cost_usd,
-        metadata_json={},
+        metadata_json=metadata or {},
     )
     if created_at is not None:
         event.created_at = created_at
@@ -436,3 +437,80 @@ async def test_export_json_for_admin(dash_client, admin_ctx, db_session):
     assert item["event_type"] == "agent.runtime"
     assert item["model_name"] == "gpt-4o"
     assert item["input_tokens"] == 80
+
+
+@pytest.mark.asyncio
+@pytest.mark.isolation
+async def test_dashboard_breaks_usage_down_by_provider_and_credential_source(
+    dash_client, admin_ctx, db_session
+):
+    """R11-10: per-provider and per-source totals; another organization never counts."""
+    ctx = admin_ctx
+    rows = (
+        ("openai", "organization", 100, 10, Decimal("0.03")),
+        ("openai", "platform", 50, 5, Decimal("0.01")),
+        ("anthropic", "organization", 20, 2, Decimal("0.02")),
+        (None, None, 0, 0, None),
+    )
+    for provider, source, cached, output, cost in rows:
+        event = await _seed_event(
+            db_session,
+            org_id=ctx["org"].id,
+            input_tokens=200,
+            output_tokens=output,
+            cost_usd=cost,
+        )
+        event.provider_key = provider
+        event.credential_source = source
+        event.cached_input_tokens = cached
+    other = Organization(name=f"Other {uuid4().hex[:6]}", slug=f"other-{uuid4().hex[:8]}")
+    db_session.add(other)
+    await db_session.flush()
+    foreign = await _seed_event(db_session, org_id=other.id, cost_usd=Decimal("9"))
+    foreign.provider_key = "openai"
+    foreign.credential_source = "platform"
+    await db_session.flush()
+
+    resp = await dash_client.get(
+        "/api/v1/admin/usage/dashboard",
+        headers=_auth(ctx["token"]),
+        params={"from": "2026-01-01", "to": "2026-12-31"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    providers = {item["key"]: item for item in data["provider_breakdown"]}
+    assert providers["openai"]["event_count"] == 2
+    assert providers["openai"]["cached_input_tokens"] == 150
+    assert providers["openai"]["estimated_cost_usd"] == pytest.approx(0.04)
+    assert providers["unknown"]["event_count"] == 1
+    sources = [item["key"] for item in data["credential_source_breakdown"]]
+    assert sources == ["organization", "platform", "unknown"]
+    organization = data["credential_source_breakdown"][0]
+    assert (organization["event_count"], organization["output_tokens"]) == (2, 12)
+
+
+@pytest.mark.asyncio
+async def test_dashboard_counts_evaluation_runs_not_questions(dash_client, admin_ctx, db_session):
+    """R12-11: three questions of one chat-pipeline evaluation run count as one run."""
+    ctx = admin_ctx
+    run_id = str(uuid4())
+    for _ in range(3):
+        await _seed_event(
+            db_session,
+            org_id=ctx["org"].id,
+            event_type="evaluation.chat_completion",
+            input_tokens=100,
+            metadata={"evaluation_run_id": run_id},
+        )
+
+    resp = await dash_client.get(
+        "/api/v1/admin/usage/dashboard",
+        headers=_auth(ctx["token"]),
+        params={"from": "2026-01-01", "to": "2026-12-31"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["totals"]["evaluation_runs"] == 1
+    assert data["totals"]["questions_asked"] == 0
+    assert data["totals"]["input_tokens"] == 300
+    assert sum(point["evaluation_runs"] for point in data["series"]) == 1

@@ -179,11 +179,36 @@ CHAT_STAGE_SKIPPED_TOTAL = Counter(
 )
 
 # Chat token ledger (R05-07): tokens of every provider call in a chat run, by pipeline
-# stage and kind (prompt, completion, cached). Counted once the run is persisted.
+# stage and kind (prompt, completion, cached, and R12-04 cache_write). Counted once the run
+# is persisted.
 CHAT_TOKENS_TOTAL = Counter(
     "rudix_chat_tokens_total",
-    "Chat pipeline tokens by stage and kind (prompt, completion, cached)",
+    "Chat pipeline tokens by stage and kind (prompt, completion, cached, cache_write)",
     ["stage", "kind"],
+    registry=registry,
+)
+
+# Malformed-answer repairs (R12-06) by step (deterministic, utility, regenerate) and outcome.
+CHAT_ANSWER_REPAIRS_TOTAL = Counter(
+    "rudix_chat_answer_repairs_total",
+    "Malformed answer repairs by step and outcome",
+    ["step", "outcome"],
+    registry=registry,
+)
+
+# Retrieval quality defaults (R12-10): query-time filters and near-duplicate collapse.
+CHAT_RETRIEVAL_QUALITY_TOTAL = Counter(
+    "rudix_chat_retrieval_quality_total",
+    "Query filter and near-duplicate collapse outcomes by feature and result",
+    ["feature", "result"],
+    registry=registry,
+)
+
+# Chat result caches (R12-08): rewrite, retrieval, answer, semantic_answer lookups and stores.
+CHAT_RESULT_CACHE_TOTAL = Counter(
+    "rudix_chat_result_cache_total",
+    "Chat result cache lookups and stores by cache and result",
+    ["cache", "result"],
     registry=registry,
 )
 
@@ -361,7 +386,9 @@ LLM_BREAKER_STATE = Gauge(
 LLM_BREAKER_TRANSITIONS_TOTAL = Counter(
     "rudix_llm_breaker_transitions_total",
     "LLM provider circuit breaker transitions, by the state entered",
-    ["provider", "model", "state"],
+    # R11-07: scope is "platform" (the platform key) or "organization" (an org's own key),
+    # never the organization id (cardinality).
+    ["provider", "model", "state", "scope"],
     registry=registry,
 )
 
@@ -597,6 +624,34 @@ def record_chat_stage_skipped(stage: str, reason: str) -> None:
         CHAT_STAGE_SKIPPED_TOTAL.labels(stage=stage, reason=reason).inc()
     except Exception as exc:
         logger.debug("metrics.record_chat_stage_skipped_failed: %s", exc)
+
+
+def record_chat_answer_repair(step: str, outcome: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        CHAT_ANSWER_REPAIRS_TOTAL.labels(step=step, outcome=outcome).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_chat_answer_repair_failed: %s", exc)
+
+
+def record_chat_result_cache(cache: str, result: str) -> None:
+    if not is_metrics_enabled():
+        return
+    try:
+        CHAT_RESULT_CACHE_TOTAL.labels(cache=cache, result=result).inc()
+    except Exception as exc:
+        logger.debug("metrics.record_chat_result_cache_failed: %s", exc)
+
+
+def record_chat_retrieval_quality(feature: str, result: str, count: int = 1) -> None:
+    """R12-10: query filters (applied, skipped) and near-duplicate collapse (collapsed)."""
+    if not is_metrics_enabled() or count <= 0:
+        return
+    try:
+        CHAT_RETRIEVAL_QUALITY_TOTAL.labels(feature=feature, result=result).inc(count)
+    except Exception as exc:
+        logger.debug("metrics.record_chat_retrieval_quality_failed: %s", exc)
 
 
 def record_chat_context_injection_flagged(action: str, count: int) -> None:

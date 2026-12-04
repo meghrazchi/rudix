@@ -4,11 +4,13 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import boto3  # type: ignore[import-untyped]
+import httpx
 from botocore.config import Config  # type: ignore[import-untyped]
 from qdrant_client import AsyncQdrantClient, QdrantClient
 from qdrant_client.http.models import Distance
 from redis.asyncio import Redis
 
+from app.clients.docproc_client import DocprocClient, DocprocError, get_docproc_breaker
 from app.core.config import QdrantDistance, Settings
 
 
@@ -81,3 +83,34 @@ def qdrant_distance_to_model(distance: QdrantDistance) -> Distance:
         QdrantDistance.manhattan: Distance.MANHATTAN,
     }
     return mapping[distance]
+
+
+def create_docproc_client(config: Settings) -> DocprocClient:
+    """docproc client for one event loop (R15-03); close it with ``aclose`` or ``async with``.
+
+    Raises ``DocprocError("not_configured")`` when ``DOCPROC_URL`` or
+    ``DOCPROC_SHARED_SECRET`` is unset. The circuit breaker is shared per process.
+    """
+    if config.docproc_url is None or config.docproc_shared_secret is None:
+        raise DocprocError("not_configured")
+    http = httpx.AsyncClient(
+        base_url=str(config.docproc_url).rstrip("/"),
+        timeout=httpx.Timeout(
+            config.docproc_request_timeout_seconds,
+            connect=config.docproc_connect_timeout_seconds,
+        ),
+        follow_redirects=False,
+    )
+    return DocprocClient(
+        http=http,
+        secret=config.docproc_shared_secret.get_secret_value().encode("utf-8"),
+        token_ttl_seconds=config.docproc_token_ttl_seconds,
+        max_retries=config.docproc_max_retries,
+        backoff_seconds=config.docproc_retry_backoff_seconds,
+        backoff_max_seconds=config.docproc_retry_backoff_max_seconds,
+        breaker=get_docproc_breaker(
+            threshold=config.docproc_breaker_failure_threshold,
+            reset_seconds=config.docproc_breaker_reset_seconds,
+        ),
+        call_budget_seconds=config.docproc_call_budget_seconds,
+    )

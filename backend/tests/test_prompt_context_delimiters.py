@@ -62,12 +62,16 @@ def _rule_carrier(kind: str, request: ChatCompletionRequest) -> str:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("lean", [False, True], ids=["legacy", "lean"])
 async def test_every_document_prompt_wraps_context_and_states_the_rule(
+    lean: bool,
     chat_query_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     enable_all_aux_stages(monkeypatch)
+    # R12-05: the lean answer prompt keeps the markers and the rule.
+    monkeypatch.setattr(settings, "chat_lean_prompt_enabled", lean)
     provider = RecordingChatProvider(responders=AUX_RESPONDERS)
     install_chat_provider(monkeypatch, provider, provider_key=settings.llm_default_provider)
 

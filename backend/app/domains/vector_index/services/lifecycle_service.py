@@ -17,6 +17,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.vector_index.repositories import generations as repo
 from app.domains.vector_index.services import qdrant_ops
 from app.domains.vector_index.services import retired_drop_checks as drop_checks
@@ -119,7 +120,7 @@ async def adopt(*, embedding_model: str | None = None) -> VectorIndexGeneration:
         raise VectorIndexLifecycleError("alias_points_elsewhere", f"alias points at {current}")
     if current is None:
         await qdrant_ops.create_alias(alias, legacy)
-    model = (embedding_model or settings.openai_embedding_model).strip()
+    model = (embedding_model or default_embedding_model_name(settings)).strip()
     async with _session() as session, session.begin():
         row = await repo.create_generation(
             session,
@@ -152,7 +153,7 @@ async def register_building(
 ) -> VectorIndexGeneration:
     """A building generation for the model; returns the existing one when it matches."""
     alias = require_alias()
-    model = (embedding_model or settings.openai_embedding_model).strip()
+    model = (embedding_model or default_embedding_model_name(settings)).strip()
     size = int(vector_size or settings.qdrant_vector_size)
     metric = distance or settings.qdrant_distance.value
     rows = await list_rows(alias)

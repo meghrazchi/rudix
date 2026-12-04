@@ -121,6 +121,42 @@ describe("AdminAgentPolicyPage", () => {
     expect(await screen.findByText("10")).toBeInTheDocument(); // max_steps
   });
 
+  it("renders the default run budgets and spec tokens", async () => {
+    mockState.authState = {
+      status: "authenticated",
+      session: {
+        userId: "u-1",
+        email: "admin@example.com",
+        role: "admin",
+        organizationId: "org-1",
+        organizationName: "Org One",
+        accessToken: "tok",
+      },
+    };
+    mockApi.getAgentPolicy.mockResolvedValue({
+      ...MOCK_POLICY,
+      default_run_budget: {
+        runtime_mode: "tool_loop",
+        max_steps: 8,
+        max_tool_calls_per_run: 12,
+        max_total_tokens: 90000,
+        max_total_cost_usd: 1.5,
+        tool_spec_max_tokens: 1500,
+      },
+      resolved_tools: MOCK_POLICY.resolved_tools.map((tool) => ({
+        ...tool,
+        spec_tokens: 321,
+        within_spec_budget: true,
+      })),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText("90000")).toBeInTheDocument();
+    expect(screen.getByText("1500")).toBeInTheDocument();
+    expect(screen.getAllByText("321").length).toBeGreaterThan(0);
+  });
+
   it("shows forbidden state for unauthenticated users", async () => {
     mockState.authState = { status: "unauthenticated", session: null };
     renderPage();

@@ -200,8 +200,26 @@ RLS_STRICT_TABLES_0_6_0: tuple[str, ...] = (
 # 0.9.0: migration 20261129_0003 created it.
 RLS_STRICT_TABLES_0_9_0: tuple[str, ...] = ("billing_invoices",)
 
+# 1.1.0: migration 20261201_0001 created the first two (organization-owned model provider
+# keys), 20261202_0001 the next two (per-organization embedding generations, R11-08),
+# 20261203_0002 the last (an organization's own Langfuse project, R11-10).
+RLS_STRICT_TABLES_1_1_0: tuple[str, ...] = (
+    "org_provider_credentials",
+    "org_provider_credential_events",
+    "org_embedding_generations",
+    "org_embedding_generation_documents",
+    "org_observability_settings",
+)
+
+# 1.4.0: migration 20261204_0002 created it (references found in document text, R14-05).
+RLS_STRICT_TABLES_1_4_0: tuple[str, ...] = ("document_references",)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
-    RLS_STRICT_TABLES_0_4_0 + RLS_STRICT_TABLES_0_6_0 + RLS_STRICT_TABLES_0_9_0
+    RLS_STRICT_TABLES_0_4_0
+    + RLS_STRICT_TABLES_0_6_0
+    + RLS_STRICT_TABLES_0_9_0
+    + RLS_STRICT_TABLES_1_1_0
+    + RLS_STRICT_TABLES_1_4_0
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

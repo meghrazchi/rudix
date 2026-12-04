@@ -1,0 +1,48 @@
+# cargo-deny policy for rudix-docproc (R15-02). CI runs `cargo deny check` (licences,
+# advisories, bans, sources); reviewed in R15-07 (docs/11, "docproc threat model").
+
+[graph]
+all-features = false
+
+[advisories]
+# RustSec advisories fail the check; yanked crates fail too.
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licences only. MuPDF (AGPL) bindings are deliberately not allowed (plan section 3:
+# PDFium is the PDF engine; MuPDF needs an explicit owner decision).
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# The workspace crates are not published; their licence is the repository's.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  # OpenSSL stays out of the image: TLS is rustls (ring).
+  { name = "openssl-sys" },
+  { name = "native-tls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

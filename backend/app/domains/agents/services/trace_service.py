@@ -11,77 +11,17 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.agents.services import trace_redaction
+from app.domains.agents.services.trace_model_events import model_call_events
 from app.models.agent import AgentTraceRetentionPolicy, AgentTraceShareToken
 
-_REDACTED = "[redacted]"
-_SENSITIVE_KEYS = frozenset(
-    {"secret", "token", "password", "api_key", "key", "access_token", "refresh_token"}
-)
 _DEFAULT_SHARE_TTL_HOURS = 48
 
-
-# ── Redaction helpers ─────────────────────────────────────────────────────────
-
-
-def _scrub_sensitive_keys(obj: Any, depth: int = 0) -> Any:
-    """Recursively replace values whose key name is in _SENSITIVE_KEYS."""
-    if depth > 6 or not isinstance(obj, dict):
-        return obj
-    result: dict[str, Any] = {}
-    for k, v in obj.items():
-        if k.lower() in _SENSITIVE_KEYS:
-            result[k] = _REDACTED
-        elif isinstance(v, dict):
-            result[k] = _scrub_sensitive_keys(v, depth + 1)
-        elif isinstance(v, list):
-            result[k] = [
-                _scrub_sensitive_keys(item, depth + 1) if isinstance(item, dict) else item
-                for item in v
-            ]
-        else:
-            result[k] = v
-    return result
-
-
-def _redact_step_inputs(inputs: dict[str, Any], policy: RetentionPolicySnapshot) -> dict[str, Any]:
-    result = dict(_scrub_sensitive_keys(inputs))
-    if policy.redact_prompts:
-        for prompt_key in ("prompt", "query", "question", "system_prompt", "user_prompt"):
-            if prompt_key in result:
-                result[prompt_key] = _REDACTED
-    return result
-
-
-def _redact_step_outputs(
-    outputs: dict[str, Any], policy: RetentionPolicySnapshot
-) -> dict[str, Any]:
-    result = dict(_scrub_sensitive_keys(outputs))
-    if policy.redact_prompts:
-        for key in ("llm_response", "raw_llm_output", "completion"):
-            if key in result:
-                result[key] = _REDACTED
-    if policy.redact_raw_content:
-        for key in ("raw_content", "document_text", "page_text", "chunk_text"):
-            if key in result:
-                result[key] = _REDACTED
-    return result
-
-
-def _redact_tool_call(
-    arguments: dict[str, Any],
-    output: dict[str, Any],
-    policy: RetentionPolicySnapshot,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    if policy.redact_tool_arguments:
-        arguments = {"redacted": True}
-    else:
-        arguments = dict(_scrub_sensitive_keys(arguments))
-    output = dict(_scrub_sensitive_keys(output))
-    if policy.redact_raw_content:
-        for key in ("content", "text", "raw_text", "document_content"):
-            if key in output:
-                output[key] = _REDACTED
-    return arguments, output
+# Kept as module names for existing callers and tests.
+_redact_step_inputs = trace_redaction.redact_step_inputs
+_redact_step_outputs = trace_redaction.redact_step_outputs
+_redact_tool_call = trace_redaction.redact_tool_call
+_scrub_sensitive_keys = trace_redaction.scrub_sensitive_keys
 
 
 # ── Data classes ──────────────────────────────────────────────────────────────
@@ -332,6 +272,8 @@ def build_trace_timeline(run: Any, policy: RetentionPolicySnapshot) -> list[dict
             )
         )
 
+    # R13-07: the model calls of a tool_loop run, from the usage ledger.
+    events.extend(model_call_events(run, run_start))
     events.sort(key=lambda e: e[0])
     return [ev for _, ev in events]
 

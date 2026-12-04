@@ -46,6 +46,15 @@ class GraphExtractionStatus(StrEnum):
     skipped = "skipped"
 
 
+class GraphRelationsStatus(StrEnum):
+    """Outcome of the last document relation sync (R14-03); NULL until one ran."""
+
+    completed = "completed"
+    partial = "partial"
+    failed = "failed"
+    skipped = "skipped"
+
+
 class DocumentIngestionSource(StrEnum):
     upload = "upload"
     connector = "connector"

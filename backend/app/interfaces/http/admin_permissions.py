@@ -26,7 +26,12 @@ from app.domains.permissions.services.permissions_service import (
     check_role_permission_safety,
 )
 from app.domains.roles.schemas.roles import builtin_roles_response
-from app.models.permissions import PERMISSION_CATALOG, ROLE_PERMISSIONS, PermissionType
+from app.models.permissions import (
+    OWNER_ONLY_PERMISSIONS,
+    PERMISSION_CATALOG,
+    ROLE_PERMISSIONS,
+    PermissionType,
+)
 
 router = APIRouter(prefix="/admin/permissions", tags=["permissions"])
 
@@ -125,6 +130,14 @@ async def update_role_permissions(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Unknown permissions: {unknown}",
         )
+
+    if role_name != "owner":
+        reserved = sorted(p for p in payload.permissions if p in OWNER_ONLY_PERMISSIONS)
+        if reserved:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Permissions reserved for the owner role: {reserved}",
+            )
 
     # Safety: build current state of all roles and check proposed change
     all_current: dict[str, frozenset[str]] = {

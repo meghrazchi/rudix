@@ -51,7 +51,9 @@ def test_keda_scaled_objects_for_api_frontend_and_every_pool() -> None:
     objects = render_chart([CI_VALUES])
     assert_common_invariants(objects)
     scaled = _by_kind(objects, "ScaledObject")
-    expected = {"rudix-api", "rudix-frontend"} | {f"rudix-worker-{n}" for n in POOL_NAMES}
+    expected = {"rudix-api", "rudix-frontend", "rudix-docproc"} | {
+        f"rudix-worker-{n}" for n in POOL_NAMES
+    }
     assert set(scaled) == expected
     assert _by_kind(objects, "HorizontalPodAutoscaler") == {}
     deployments = _by_kind(objects, "Deployment")
@@ -118,7 +120,10 @@ def test_values_queue_lists_equal_the_pool_defaults() -> None:
 
 def test_every_series_in_the_queries_is_exported() -> None:
     exported = exported_series()
-    for obj in _by_kind(render_chart([CI_VALUES]), "ScaledObject").values():
+    for name, obj in _by_kind(render_chart([CI_VALUES]), "ScaledObject").items():
+        if name == "rudix-docproc":
+            # Exported by the Rust service, checked in test_helm_chart_docproc_autoscaling.py.
+            continue
         for trigger in obj["spec"]["triggers"]:
             if trigger["type"] != "prometheus":
                 continue

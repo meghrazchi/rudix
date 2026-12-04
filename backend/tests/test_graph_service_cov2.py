@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.domains.graph.repositories.document_graph_deletion import DocumentGraphDeletion
 from app.domains.graph.services.graph_service import GraphService
 
 ORG = uuid4()
@@ -335,6 +336,7 @@ _DELEGATIONS: list[tuple[str, str, str, dict[str, Any], dict[str, Any] | None]] 
             "depth": 3,
             "limit": 4,
             "relationship_types": ["X"],
+            "allowed_document_ids": [DOC],
         },
         None,
     ),
@@ -342,7 +344,13 @@ _DELEGATIONS: list[tuple[str, str, str, dict[str, Any], dict[str, Any] | None]] 
         "find_entities_by_name",
         "_graphrag",
         "find_entities_by_name",
-        {"organization_id": ORG, "name_query": "ad", "entity_type": "Person", "limit": 3},
+        {
+            "organization_id": ORG,
+            "name_query": "ad",
+            "entity_type": "Person",
+            "limit": 3,
+            "allowed_document_ids": None,
+        },
         None,
     ),
     (
@@ -626,7 +634,9 @@ async def test_clear_document_graph_facts_reports_every_deletion(
     _mock(svc, "_entities", "delete_aliases_for_document", 1)
     _mock(svc, "_evidence", "delete_orphan_chunks_for_document", 4)
     _mock(svc, "_entities", "delete_orphan_entities", 5)
-    node = _mock(svc, "_documents", "delete_document_node", True)
+    node = _mock(
+        svc, "_documents", "delete_document_graph", DocumentGraphDeletion(document_node=True)
+    )
 
     result = await svc.clear_document_graph_facts(
         organization_id=ORG,
@@ -634,7 +644,7 @@ async def test_clear_document_graph_facts_reports_every_deletion(
         extraction_run_id=RUN,
         delete_document_node=delete_node,
     )
-    assert result == {
+    expected: dict[str, Any] = {
         "evidence_deleted": 3,
         "relations_deleted": 2,
         "aliases_deleted": 1,
@@ -642,6 +652,15 @@ async def test_clear_document_graph_facts_reports_every_deletion(
         "orphan_entities_deleted": 5,
         "document_node_deleted": delete_node,
     }
+    if delete_node:
+        expected.update(
+            document_relations_deleted=0,
+            extraction_runs_deleted=0,
+            pruned_nodes=0,
+            related_document_ids=[],
+            document_graph_delete_failed=False,
+        )
+    assert result == expected
     assert node.await_count == (1 if delete_node else 0)
 
 

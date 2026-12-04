@@ -119,11 +119,14 @@
           "fallback_used": false,
           "llm_model": null,
           "llm_provider": null,
+          "prompt_format": null,
+          "prompt_format_version": null,
           "prompt_template_key": "answer_generation",
           "prompt_template_version": 1
         },
         "not_found": true,
         "organization_id": "<org>",
+        "pipeline_depth": null,
         "planner_critic": {
           "critic_severity": "none",
           "critic_warnings": [],
@@ -151,6 +154,8 @@
           "rewritten_query_preview": null,
           "sub_queries": []
         },
+        "related_sources": null,
+        "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,
           "freshness_excluded_count": 0,

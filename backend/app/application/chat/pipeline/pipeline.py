@@ -21,11 +21,16 @@ from uuid import uuid4
 from app.application.chat.pipeline.context import ChatContext, RequestState, RunIds
 from app.application.chat.pipeline.deps import ChatPipelineDeps
 from app.application.chat.pipeline.events import ActivityStepEmitter, Emitter
-from app.application.chat.pipeline.partial_usage import record_cancelled_usage
+from app.application.chat.pipeline.partial_usage import (
+    CancelledUsageTarget,
+    record_cancelled_usage,
+)
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage, StageRunner
 from app.application.chat.pipeline.sessions import ChatSessionScope
+from app.application.chat.pipeline.stages.answer_cache import AnswerCacheStage
 from app.application.chat.pipeline.stages.authorize import AuthorizeStage
+from app.application.chat.pipeline.stages.condense import CondenseStage
 from app.application.chat.pipeline.stages.direct_answers import DirectAnswersStage
 from app.application.chat.pipeline.stages.generate import GenerateStage
 from app.application.chat.pipeline.stages.guard import GuardStage
@@ -41,6 +46,7 @@ from app.application.chat.pipeline.stages.rewrite import RewriteStage
 from app.application.chat.pipeline.stages.shortcut import ShortcutStage
 from app.application.chat.pipeline.stages.verify import VerifyStage
 from app.auth.models import AuthenticatedPrincipal
+from app.core.llm_call_context import llm_task, llm_usage_ledger
 from app.db.tenant_context import tenant_context_scope
 from app.domains.chat.schemas.chat import ChatQueryRequest
 
@@ -61,6 +67,10 @@ def default_stages() -> list[Stage]:
         GuardStage(),
         ResolveConfigStage(),
         ShortcutStage(),
+        # R12-09: a follow-up becomes a standalone question before the cache and retrieval.
+        CondenseStage(),
+        # R12-08: a cached answer ends the run here (verify and persist still run).
+        AnswerCacheStage(),
         RewriteStage(),
         DirectAnswersStage(),
         RetrieveStage(),
@@ -78,8 +88,11 @@ class ChatPipeline:
         *,
         stages: Sequence[Stage] | None = None,
         runner: StageRunner | None = None,
+        cancelled_usage: CancelledUsageTarget | None = None,
     ) -> None:
         self._deps = deps
+        # ``None``: a cancelled run's usage is booked as chat usage (R05-03).
+        self._cancelled_usage = cancelled_usage
         self._runner = runner or StageRunner(
             stages if stages is not None else default_stages(),
             after_stage=_end_read_phase,
@@ -120,12 +133,17 @@ class ChatPipeline:
         )
         # R05-04: the optional-stage deadline starts with the run (off when 0).
         start_deadline(ctx)
-        with tenant_context_scope(organization_id):
+        # R11-10: model calls are traced for the user and collected for the usage row.
+        with (
+            tenant_context_scope(organization_id),
+            llm_task(user_id=user_id),
+            llm_usage_ledger(),
+        ):
             try:
                 return await self._runner.run(ctx)
             except asyncio.CancelledError:
                 # R05-03: chat.cancel or a client disconnect; record what was spent.
-                await record_cancelled_usage(ctx)
+                await record_cancelled_usage(ctx, target=self._cancelled_usage)
                 raise
             finally:
                 await scope.close()

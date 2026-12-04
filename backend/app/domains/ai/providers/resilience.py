@@ -19,6 +19,11 @@ validation errors, rate limits, or other 4xx answers.
 
 Breakers live in one process-wide registry; each replica keeps its own state. Settings are
 read at call time.
+
+R11-07: an inner provider with ``prepare_call(request)`` (a routed provider) resolves the
+organization's key before the breaker is picked. Calls on an organization's own key use a
+breaker per ``(organization, provider, model)``, so one organization's failing key cannot open
+the breaker for the others; those breakers set no per-model gauge (no organization label).
 """
 
 from __future__ import annotations
@@ -42,6 +47,13 @@ from app.core.metrics import (
     LLM_CACHED_PROMPT_TOKENS_TOTAL,
 )
 from app.core.tracing_context import operation_span
+from app.domains.ai.providers.call_tracing import (
+    call_organization,
+    prepare_call_tracing,
+    trace_chat_call,
+    usage_from_chunk,
+)
+from app.domains.ai.providers.context import PreparedCall
 from app.domains.ai.providers.errors import (
     ProviderInternalError,
     ProviderTimeoutError,
@@ -94,9 +106,14 @@ class CircuitBreaker:
     failures: deque[float] = field(default_factory=deque)
     opened_at: float = 0.0
     probes_in_flight: int = 0
+    # R11-07: the organization whose own key the breaker guards (None: the platform key).
+    scope: str | None = None
 
     def __post_init__(self) -> None:
-        LLM_BREAKER_STATE.labels(provider=self.provider_key, model=self.model).set(int(self.state))
+        if self.scope is None:
+            LLM_BREAKER_STATE.labels(provider=self.provider_key, model=self.model).set(
+                int(self.state)
+            )
 
     def _transition(self, state: BreakerState) -> None:
         if state == self.state:
@@ -104,12 +121,15 @@ class CircuitBreaker:
         previous = self.state
         self.state = state
         labels = {"provider": self.provider_key, "model": self.model}
-        LLM_BREAKER_STATE.labels(**labels).set(int(state))
-        LLM_BREAKER_TRANSITIONS_TOTAL.labels(**labels, state=state.name).inc()
+        if self.scope is None:
+            LLM_BREAKER_STATE.labels(**labels).set(int(state))
+        scope = "platform" if self.scope is None else "organization"
+        LLM_BREAKER_TRANSITIONS_TOTAL.labels(**labels, state=state.name, scope=scope).inc()
         logger.warning(
             "llm.breaker.transition",
             provider=self.provider_key,
             model=self.model,
+            organization_id=self.scope,
             from_state=previous.name,
             to_state=state.name,
         )
@@ -168,23 +188,27 @@ class CircuitBreaker:
 
 
 class BreakerRegistry:
-    """One breaker per ``(provider_key, model)``; ``reset()`` is for tests."""
+    """One breaker per ``(provider_key, model)`` on the platform key and per
+    ``(organization, provider_key, model)`` on an organization key; ``reset()`` is for tests."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self.clock = clock
-        self._breakers: dict[tuple[str, str], CircuitBreaker] = {}
+        self._breakers: dict[tuple[str | None, str, str], CircuitBreaker] = {}
 
-    def get(self, provider_key: str, model: str) -> CircuitBreaker:
-        key = (provider_key, model)
+    def get(self, provider_key: str, model: str, scope: str | None = None) -> CircuitBreaker:
+        key = (scope, provider_key, model)
         breaker = self._breakers.get(key)
         if breaker is None:
-            breaker = CircuitBreaker(provider_key=provider_key, model=model, clock=self.clock)
+            breaker = CircuitBreaker(
+                provider_key=provider_key, model=model, clock=self.clock, scope=scope
+            )
             self._breakers[key] = breaker
         return breaker
 
     def reset(self) -> None:
         for breaker in self._breakers.values():
-            LLM_BREAKER_STATE.labels(provider=breaker.provider_key, model=breaker.model).set(0)
+            if breaker.scope is None:
+                LLM_BREAKER_STATE.labels(provider=breaker.provider_key, model=breaker.model).set(0)
         self._breakers.clear()
 
 
@@ -216,9 +240,18 @@ class ResilientChatProvider:
         value = getattr(self.inner, "_model_name", None)
         return value if isinstance(value, str) else None
 
-    def _breaker(self, request: ChatCompletionRequest) -> CircuitBreaker:
+    def _breaker(self, request: ChatCompletionRequest, scope: str | None = None) -> CircuitBreaker:
         model = request.model or self._model_name or "default"
-        return (self._registry or breaker_registry).get(self.provider_key, model)
+        return (self._registry or breaker_registry).get(self.provider_key, model, scope)
+
+    async def _prepare(self, request: ChatCompletionRequest) -> PreparedCall:
+        """The provider and request for this call: a routed inner provider resolves the
+        organization's key first (R11-07); anything else answers as it is."""
+        prepare = getattr(self.inner, "prepare_call", None)
+        if callable(prepare):
+            prepared: PreparedCall = await prepare(request)
+            return prepared
+        return PreparedCall(target=self.inner, request=request)
 
     def _span(
         self, breaker: CircuitBreaker, *, current: bool
@@ -233,35 +266,101 @@ class ResilientChatProvider:
             },
         )
 
+    def _trace(
+        self,
+        prepared: PreparedCall,
+        breaker: CircuitBreaker,
+        organization_id: str | None,
+        started: float,
+        *,
+        model: str | None = None,
+        usage: dict[str, int] | None = None,
+        error: BaseException | None = None,
+    ) -> None:
+        """R11-10: one trace per call (``trace_llm_call``); metadata only."""
+        usage = usage or {}
+        trace_chat_call(
+            provider=self.provider_key,
+            model=model or breaker.model,
+            organization_id=organization_id,
+            credential_source=prepared.credential_source.value,
+            started=started,
+            input_tokens=usage.get("input", 0),
+            output_tokens=usage.get("output", 0),
+            cached_input_tokens=usage.get("cached", 0),
+            error=error,
+        )
+
     async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
-        breaker = self._breaker(request)
+        prepared = await self._prepare(request)
+        breaker = self._breaker(prepared.request, prepared.breaker_scope)
+        # Warm the trace target before taking a breaker probe: a cancelled warm must not
+        # leave a half-open probe unrecorded.
+        organization_id = call_organization(prepared.organization_id)
+        await prepare_call_tracing(organization_id)
         probe = breaker.before_call()
+        started = time.perf_counter()
         try:
             with self._span(breaker, current=True):
                 async with org_call_slot(self.provider_key):
-                    response = await self.inner.complete(request)
+                    response = await prepared.target.complete(prepared.request)
         except BaseException as exc:
             breaker.record_error(exc, probe)
+            await prepared.notify_error(exc)
+            self._trace(prepared, breaker, organization_id, started, error=exc)
             raise
         breaker.record_success(probe)
         _count_cached(self.provider_key, breaker.model, response.cached_prompt_tokens)
+        self._trace(
+            prepared,
+            breaker,
+            organization_id,
+            started,
+            model=response.model,
+            usage={
+                "input": response.prompt_tokens,
+                "output": response.completion_tokens,
+                "cached": response.cached_prompt_tokens,
+            },
+        )
         return response
 
     async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatCompletionChunk]:
-        breaker = self._breaker(request)
+        prepared = await self._prepare(request)
+        request = prepared.request
+        breaker = self._breaker(request, prepared.breaker_scope)
+        # Warm the trace target before taking a breaker probe: a cancelled warm must not
+        # leave a half-open probe unrecorded.
+        organization_id = call_organization(prepared.organization_id)
+        await prepare_call_tracing(organization_id)
         probe = breaker.before_call()
+        started = time.perf_counter()
+        usage: dict[str, int] = {}
+        model: str | None = None
         finished = False
         try:
             # Not the current span: the generator yields across the consumer's tasks.
             with self._span(breaker, current=False):
                 async with org_call_slot(self.provider_key):
-                    stream_fn = getattr(self.inner, "stream", None)
+                    stream_fn = getattr(prepared.target, "stream", None)
                     if not callable(stream_fn):
-                        response = await self.inner.complete(request)
+                        response = await prepared.target.complete(request)
                         _count_cached(
                             self.provider_key, breaker.model, response.cached_prompt_tokens
                         )
                         finished = True
+                        self._trace(
+                            prepared,
+                            breaker,
+                            organization_id,
+                            started,
+                            model=response.model,
+                            usage={
+                                "input": response.prompt_tokens,
+                                "output": response.completion_tokens,
+                                "cached": response.cached_prompt_tokens,
+                            },
+                        )
                         yield _single_chunk(response)
                         return
                     async with aclosing(stream_fn(request)) as chunks:
@@ -269,17 +368,35 @@ class ResilientChatProvider:
                             _count_cached(
                                 self.provider_key, breaker.model, chunk.cached_prompt_tokens
                             )
+                            usage_from_chunk(usage, chunk)
+                            model = chunk.model or model
                             yield chunk
                     finished = True
+                    self._trace(
+                        prepared, breaker, organization_id, started, model=model, usage=usage
+                    )
         except GeneratorExit:
             # The consumer closed the stream early: the call neither failed nor succeeded.
             if finished:
                 breaker.record_success(probe)
             else:
                 breaker.record_error(asyncio.CancelledError(), probe)
+                self._trace(
+                    prepared,
+                    breaker,
+                    organization_id,
+                    started,
+                    model=model,
+                    usage=usage,
+                    error=asyncio.CancelledError(),
+                )
             raise
         except BaseException as exc:
             breaker.record_error(exc, probe)
+            await prepared.notify_error(exc)
+            self._trace(
+                prepared, breaker, organization_id, started, model=model, usage=usage, error=exc
+            )
             raise
         if finished:
             breaker.record_success(probe)
@@ -291,6 +408,7 @@ def _single_chunk(response: ChatCompletionResponse) -> ChatCompletionChunk:
         prompt_tokens=response.prompt_tokens,
         completion_tokens=response.completion_tokens,
         cached_prompt_tokens=response.cached_prompt_tokens,
+        cache_write_tokens=response.cache_write_tokens,
         model=response.model,
         finish_reason="stop",
     )

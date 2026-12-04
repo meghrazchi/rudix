@@ -7,6 +7,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domains.admin.schemas.chunking_profiles import ChunkingProfileConfigInput
+from app.domains.evaluations.schemas.agent_task import (
+    normalize_agent_task_metadata,
+    validate_dataset_scope,
+)
+from app.domains.evaluations.services.setting_overrides import validate_setting_overrides
 
 
 class CreateEvaluationSetRequest(BaseModel):
@@ -46,6 +51,12 @@ class UpdateEvaluationSetRequest(BaseModel):
         if not trimmed:
             raise ValueError("name must not be blank")
         return trimmed
+
+    # R13-08: ``scope.dataset_type`` is ``rag`` (default) or ``agent_task``.
+    @field_validator("scope")
+    @classmethod
+    def validate_scope(cls, value: dict[str, object] | None) -> dict[str, object] | None:
+        return validate_dataset_scope(value)
 
 
 class EvaluationSetResponse(BaseModel):
@@ -113,6 +124,14 @@ class CreateEvaluationQuestionRequest(BaseModel):
             normalized_tags.append(trimmed)
         return normalized_tags
 
+    # R13-08: the expectations of an agent task (``metadata.agent_task``).
+    @field_validator("metadata")
+    @classmethod
+    def validate_agent_task(cls, value: dict[str, object]) -> dict[str, object]:
+        normalized = normalize_agent_task_metadata(value)
+        assert normalized is not None
+        return normalized
+
 
 class UpdateEvaluationQuestionRequest(BaseModel):
     question: str | None = Field(default=None, min_length=1, max_length=8000)
@@ -149,6 +168,11 @@ class UpdateEvaluationQuestionRequest(BaseModel):
                 raise ValueError("tags must not contain blank values")
             normalized.append(trimmed)
         return normalized
+
+    @field_validator("metadata")
+    @classmethod
+    def validate_agent_task(cls, value: dict[str, object] | None) -> dict[str, object] | None:
+        return normalize_agent_task_metadata(value)
 
 
 class EvaluationQuestionResponse(BaseModel):
@@ -355,6 +379,18 @@ class EvaluationRunConfig(BaseModel):
         max_length=6,
     )
     regression_thresholds: EvaluationRegressionThresholds | None = None
+    # R12-11: ``chat`` answers through ChatPipeline (default: EVALUATION_PIPELINE_DEFAULT);
+    # ``warm`` uses the result caches; allow-listed rollout settings for this run only.
+    pipeline: Literal["legacy", "chat"] | None = None
+    cache_mode: Literal["cold", "warm"] | None = None
+    setting_overrides: dict[str, bool | int | float | str] = Field(default_factory=dict)
+
+    @field_validator("setting_overrides")
+    @classmethod
+    def validate_setting_overrides(
+        cls, value: dict[str, bool | int | float | str]
+    ) -> dict[str, bool | int | float | str]:
+        return validate_setting_overrides(value)
 
     @field_validator("run_name")
     @classmethod

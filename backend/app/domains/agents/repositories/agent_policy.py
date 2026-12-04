@@ -9,10 +9,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cache import OrgScope, get_or_load
 from app.core.cache_invalidation import mark_dirty
 from app.core.config import settings
+from app.domains.agents.schemas.agent_policy import OrgToolPolicyOverride
 from app.models.agent_policy import AgentToolPolicyOverride
 
 NAMESPACE_CHAT_TOOL_POLICY = "chat_tool_policy"
-_TOOL_NAMES_ADAPTER: TypeAdapter[list[str]] = TypeAdapter(list[str])
+_OVERRIDES_ADAPTER: TypeAdapter[list[OrgToolPolicyOverride]] = TypeAdapter(
+    list[OrgToolPolicyOverride]
+)
+
+
+def to_org_tool_override(override: AgentToolPolicyOverride) -> OrgToolPolicyOverride:
+    """The admin-facing (and cacheable) form of one stored override row."""
+    return OrgToolPolicyOverride(
+        tool_name=override.tool_name,
+        enabled=override.enabled,
+        approval_required=override.approval_required,
+        required_roles=override.required_roles_json,
+        max_calls_per_run=override.max_calls_per_run,
+        max_input_bytes=override.max_input_bytes,
+        max_output_bytes=override.max_output_bytes,
+        timeout_ms=override.timeout_ms,
+        max_retry_attempts=override.max_retry_attempts,
+        updated_at=override.updated_at,
+        updated_by_user_id=str(override.updated_by_user_id)
+        if override.updated_by_user_id
+        else None,
+    )
 
 
 class AgentToolPolicyRepository:
@@ -35,26 +57,38 @@ class AgentToolPolicyRepository:
         *,
         organization_id: UUID,
     ) -> frozenset[str]:
-        """Names of the organisation's disabled tools, cached per organisation (R05-05).
+        """Names of the organisation's disabled tools (R05-05).
 
-        Only the names are cached (namespace ``chat_tool_policy``, TTL
-        ``CACHE_TTL_POLICIES_SECONDS``); any override write bumps the organisation's cache
-        version on commit.
+        Derived from ``overrides_cached`` (R13-05), so the namespace ``chat_tool_policy``
+        holds a single cache entry per organisation; any override write bumps the
+        organisation's cache version on commit.
         """
+        overrides = await self.overrides_cached(session, organization_id=organization_id)
+        return frozenset(name for name, override in overrides.items() if not override.enabled)
 
-        async def load() -> list[str]:
+    async def overrides_cached(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+    ) -> dict[str, OrgToolPolicyOverride]:
+        """Every override of the organisation by tool name, cached per organisation (namespace
+        ``chat_tool_policy``, TTL ``CACHE_TTL_POLICIES_SECONDS``; R13-05: the tool executor
+        applies them on each call)."""
+
+        async def load() -> list[OrgToolPolicyOverride]:
             overrides = await self.list_by_organization(session, organization_id=organization_id)
-            return sorted(o.tool_name for o in overrides if not o.enabled)
+            return [to_org_tool_override(o) for o in overrides]
 
-        names = await get_or_load(
+        rows = await get_or_load(
             scope=OrgScope(organization_id),
             namespace=NAMESPACE_CHAT_TOOL_POLICY,
-            key_id="disabled",
+            key_id="overrides",
             ttl=settings.cache_ttl_policies_seconds,
-            adapter=_TOOL_NAMES_ADAPTER,
+            adapter=_OVERRIDES_ADAPTER,
             loader=load,
         )
-        return frozenset(names)
+        return {row.tool_name: row for row in rows}
 
     async def get_by_tool(
         self,

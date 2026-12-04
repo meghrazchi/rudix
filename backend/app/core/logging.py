@@ -11,6 +11,7 @@ import structlog
 from fastapi import FastAPI, Request
 from structlog.types import EventDict
 
+from app.core.secret_patterns import redact_provider_keys
 from app.core.sentry import bind_sentry_context, capture_sentry_exception
 from app.core.tracing_context import annotate_current_span, current_trace_ids
 
@@ -103,7 +104,8 @@ class QueryCredentialRedactionFilter(logging.Filter):
 
 def _redact_query_credentials(value: Any) -> Any:
     if isinstance(value, str):
-        return _QUERY_CREDENTIAL_PATTERN.sub(r"\1***", value)
+        # R11-09: provider API keys too (an SDK error message quoting a key).
+        return redact_provider_keys(_QUERY_CREDENTIAL_PATTERN.sub(r"\1***", value))
     return value
 
 
@@ -121,6 +123,10 @@ def _is_sensitive_key(key: str) -> bool:
     return normalized in _SENSITIVE_EXACT_KEYS or normalized.endswith(_SENSITIVE_SUFFIXES)
 
 
+# Public name for other redaction points (validation errors, R11-09).
+is_sensitive_key = _is_sensitive_key
+
+
 def _redact_sensitive_fields(_: Any, __: str, event_dict: EventDict) -> EventDict:
     for key, value in list(event_dict.items()):
         if value is None:
@@ -131,7 +137,8 @@ def _redact_sensitive_fields(_: Any, __: str, event_dict: EventDict) -> EventDic
         if isinstance(value, str):
             redacted = _SENSITIVE_PATTERN.sub(r"\1=***", value)
             redacted = _BEARER_TOKEN_PATTERN.sub("Bearer ***", redacted)
-            event_dict[key] = _AUTHORIZATION_HEADER_PATTERN.sub(r"\1=***", redacted)
+            redacted = _AUTHORIZATION_HEADER_PATTERN.sub(r"\1=***", redacted)
+            event_dict[key] = redact_provider_keys(redacted)
     return event_dict
 
 

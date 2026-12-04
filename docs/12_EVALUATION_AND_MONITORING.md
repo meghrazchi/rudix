@@ -624,7 +624,7 @@ the embedding and answer tokens.
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_chat_tokens_total` | `stage`, `kind` (`prompt`, `completion`, `cached`) | Tokens of every ledger entry, counted once the run is persisted. |
+| `rudix_chat_tokens_total` | `stage`, `kind` (`prompt`, `completion`, `cached`, `cache_write`) | Tokens of every ledger entry, counted once the run is persisted. |
 | `rudix_chat_context_injection_flagged_total` | `action` (`flag`, `downrank`, `drop`) | Retrieved chunks that matched a prompt-injection pattern after rerank. |
 
 - `sum by (stage) (rate(rudix_chat_tokens_total[1h]))` shows which auxiliary stage drives cost.
@@ -641,7 +641,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 | Metric | Labels | Meaning |
 |---|---|---|
 | `rudix_llm_breaker_state` | `provider`, `model` | Breaker state: `0` closed, `1` half-open, `2` open (per API replica). |
-| `rudix_llm_breaker_transitions_total` | `provider`, `model`, `state` | Transitions, by the state entered (`open`, `half_open`, `closed`). |
+| `rudix_llm_breaker_transitions_total` | `provider`, `model`, `state`, `scope` | Transitions, by the state entered (`open`, `half_open`, `closed`). `scope` is `platform` (the platform key) or `organization` (an organization's own key, R11-07); filter on `scope="platform"` for platform-wide alerts. |
 | `rudix_llm_org_concurrency_rejected_total` | none | Calls answered `provider_busy` because the organisation's limit stayed reached for `LLM_ORG_SEMAPHORE_WAIT_MS`. |
 | `rudix_llm_org_semaphore_unavailable_total` | none | Calls admitted without a lease because Redis was missing or failing (fail open). |
 | `rudix_llm_cached_prompt_tokens_total` | `provider`, `model` | Prompt tokens the provider reported as served from its prompt cache (OpenAI `prompt_tokens_details.cached_tokens`). |
@@ -661,11 +661,166 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
   `RudixLlmOrgConcurrencyRejections` when organisations hit their concurrency limit.
 - Prompt caching: no template is reordered for caching in 0.5.0; cached tokens are recorded as
   reported (ledger `cached_tokens`, `rudix_chat_tokens_total{kind="cached"}`, and the metric
-  above). A provider that does not report them shows `0`.
+  above). A provider that does not report them shows `0`. 1.2.0 (R12-04):
+  `PROMPT_CACHE_LAYOUT_ENABLED` puts the static rules first so providers can cache them
+  (docs/03, "Prompt layout for provider caching"), and the ledger also records prompt tokens
+  written to the cache (`cache_write_tokens`, `rudix_chat_tokens_total{kind="cache_write"}`).
+  Cost estimates price cached reads at the catalogue's cached rate; cache writes are priced as
+  ordinary input tokens. Compare the cache hit rate of `token_baseline_report.py` with the
+  layout on and off before turning it on by default.
+- Lean answer prompt (1.2.0, R12-05): `CHAT_LEAN_PROMPT_ENABLED` shortens the answer prompt
+  (one header line per context block, no IDs or scores, no snippet in the output schema) and
+  `CHAT_ANSWER_MAX_OUTPUT_TOKENS` caps the answer's output tokens (docs/03, "Lean answer
+  prompt and output"). Both are off by default. Before turning them on, compare the
+  `generate` stage input tokens and the faithfulness, citation-accuracy, and refusal-accuracy
+  metrics of `token_baseline_report.py` with each setting on and off; no figure is recorded
+  until that run. With a low output cap, watch the `retry_count` of `chat.completion` usage
+  events and the not-found rate: an answer cut off mid-JSON is retried with the full prompt.
+- Answer repair (1.2.0, R12-06): `rudix_chat_answer_repairs_total{step,outcome}` counts how a
+  malformed answer was handled (docs/03, "Malformed answers"). A high `regenerate` count
+  means repairs are not enough: check the `utility` `failed`/`rejected` outcomes and consider
+  `CHAT_ANSWER_STRUCTURED_OUTPUT_ENABLED`. `error` outcomes of the `utility` step point at the
+  helper model's provider. Repair tokens appear as the `answer_repair` stage of the ledger.
+- Adaptive pipeline depth (1.2.0, R12-07): skipped stages count in
+  `rudix_chat_stage_skipped_total` with reasons `simple_question` (rewrite),
+  `confident_answer` (verify), and `no_source_disagreement` (conflict), next to the budget
+  reasons. Trust metadata `pipeline_depth` explains each answer. To catch a regression the
+  skips hide, keep `CHAT_ADAPTIVE_VERIFIER_SAMPLE_RATE` above `0` and compare the verifier
+  verdicts of sampled answers with those of low-confidence ones; R12-11 compares accuracy and
+  calls per question with each switch on and off. No figure is recorded until that run.
+- Agent tool cache (1.3.0, R13-06): `rudix_chat_result_cache_total{cache="agent_tool",result}`
+  with `hit`, `miss`, `stored`, `skipped` (scope too large), and `error`.
+- Retrieval quality (1.2.0, R12-10): `rudix_chat_retrieval_quality_total{feature,result}`
+  counts `query_filters` (`applied`, `skipped` when the filter matched no or every document)
+  and `near_duplicates` (`collapsed`, by chunk count). Logs `query.retrieval.filters_applied`
+  and `query.retrieval.duplicates_collapsed` carry counts and filter kinds only. The
+  not-found threshold is calibrated on the evaluation set (refusal accuracy) in R12-11; no
+  figure is recorded before that run.
+- Result caches (1.2.0, R12-08): `rudix_chat_result_cache_total{cache,result}` counts
+  lookups and stores of the `rewrite`, `retrieval`, `answer`, and `semantic_answer` caches
+  (`hit`, `miss`, `stored`, `not_cacheable`, `skipped` for a scope too large to fingerprint,
+  `error` for a failed lookup or store, which is served as a miss, `stale_access` for a hit
+  dropped because the user may no longer cite a cached chunk or citation);
+  the per-namespace `rudix_cache_hits_total` and `rudix_cache_errors_total` also cover
+  `query_rewrite`, `chat_retrieval`, `chat_answer`, and `chat_answer_semantic`. Usage events
+  of cached answers carry `metadata.cache_hit` and zero model tokens, so the answer-cache hit
+  rate is also the share of `chat.completion` events with `cache_hit`. Many `not_cacheable`
+  answers mean most answers are low confidence or degraded; many `skipped` mean large scopes
+  (raise `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS` only with the extra fingerprint read in
+  mind). The fingerprint read runs on every grounded question, hit or miss; its time is in
+  `latencies_ms.permission_fingerprint`, observed as
+  `rudix_rag_stage_duration_seconds{stage="permission_fingerprint"}`. If it grows on
+  organisations with many documents, lower `CHAT_ANSWER_CACHE_MAX_SCOPE_DOCUMENTS`. A steady
+  share of `stale_access` means access changes often within the TTLs; it is safe (a miss) but
+  lowers the hit rate. A rewrite cache that is off or unreachable counts nothing (no miss).
+  Evaluation runs with `pipeline: "chat"` bypass every result cache by default
+  (`cache_mode: "cold"`); a `warm` run measures hit rates (see "Evaluation through the chat
+  pipeline" below). No hit rate is recorded until a measured run.
+- Follow-up questions (1.2.0, R12-09): `rudix_chat_history_condense_total{method}` counts
+  questions in a session with `CHAT_HISTORY_MODE=condense` by `no_history`, `unchanged`
+  (deterministic pass, no call), `model`, `fallback`, and `not_grounded` (not condensed
+  because the answer mode, a block, or a scope-inventory question skipped the stage); condense tokens are the `condense`
+  stage of the ledger, and `chat.completion` usage events carry
+  `metadata.conversation_history`. Many `fallback` runs point at the helper model (reasons
+  `error`, `invalid_output`) or at injection-like history (`injection`); a budget fallback
+  also appears in `rudix_chat_stage_skipped_total{stage="condense"}`.
+  `rudix_chat_history_summary_total{outcome}` counts summary task runs (`updated`,
+  `up_to_date`, `conflict`, `session_missing`, `failed`); summary tokens are
+  `chat.history_summary` usage events (runs that end as `conflict` or `failed` after a
+  completed call carry `metadata.outcome`). R12-11 compares accuracy on follow-up questions
+  with the mode on and off before the default changes; no figure is recorded until that run.
+  Answer-mode classification runs on the question as asked, so a short follow-up ("Why?")
+  that is not classified `grounded` is never condensed (`method="not_grounded"`, also in
+  `metadata.conversation_history`) and is
+  answered without its history; R12-11 also measures that share before deciding whether to
+  classify the standalone question or let the follow-up check override the mode.
 - A rising `rudix_chat_ws_drop_total{outcome="cancelled"}` with few
   `rudix_chat_ws_resume_total{outcome="replayed"}` means clients do not resume within
   `CHAT_WS_RESUME_GRACE_SECONDS`. Many `unavailable` resumes point at expired buffers
   (`CHAT_RESUME_BUFFER_TTL_SECONDS`) or clients resuming the wrong message id.
+- Organization keys (1.1.0, R11-07): with `FEATURE_ENABLE_ORG_MODEL_CREDENTIALS` on, calls on
+  an organization's own key use a breaker per organization, provider, and model; those breakers
+  count transitions under `scope="organization"` (no organization label) but do not set
+  `rudix_llm_breaker_state`, so one organization's failing key never fires a platform alert. `rudix_provider_client_cache_size`
+  (gauge, no labels) is the number of organization-key clients held by the process (bounded by
+  `PROVIDER_CLIENT_CACHE_MAX_SIZE`). Logs: `provider.credential.not_configured` (organization,
+  provider, reason `no_credential`/`credential_invalid`/`credential_unavailable`),
+  `provider.credential.marked_invalid`, `provider.credential.decrypt_failed` (error type only),
+  `provider.credential.touch_failed`, and `provider.factory.unscoped_call` (a model call with no
+  organization; once per provider and process). No key, key fragment, or provider message is
+  logged.
+- Organization embedding generations (1.1.0, R11-08): logs `vector_index.org.change_requested`
+  and `.change_unchanged` (organization, provider, model, generation),
+  `vector_index.org.build_progress` (documents done and total of the organization),
+  `vector_index.org.generation_activated` (`replaced_platform`), `vector_index.org.purged`
+  (collection count), and `vector_index.org.refresh_failed` (error type). Re-embed tokens are
+  `document.embedding` usage events with `metadata.reason=org_embedding_reindex` and
+  `embedding_provider`. A switch that stays `building` means `vector_index.org_build` is not
+  running on the reindex queue, or a document keeps failing its point count (transient
+  retries); check the task's failed-job rows.
+- Organization key API (1.1.0, R11-09): logs `model_credential.stored` (organization,
+  provider, outcome, version), `model_credential.revoked`, `model_credential.verification_failed`
+  (provider, reason code, error type), `auth.reauth.consumed` / `.rejected`,
+  `rate_limit.org_action.exceeded`, `provider.credential.base_url_not_allowed`, and
+  `egress_guard.blocked{target="model_provider"}`; audit actions `model_credential.*` and
+  `auth.reauth.succeeded` / `.failed`. Repeated `verification_failed` with `network` points at
+  the provider or the egress path; `invalid_key` means the owner must set a new key. No key,
+  key fragment, or provider message is logged.
+- Model-call tracing and cost (1.1.0, R11-10): every chat and embedding call goes through
+  `trace_llm_call` once (chat in `ResilientChatProvider`, including every streaming path; a
+  stream closed before it finished is traced with error code `cancelled`; embeddings in the
+  OpenAI, local, and Gemini adapters). A call refused by an open breaker makes no model call
+  and is not traced. Each trace carries the organization, hashed user, provider, model, task
+  type (the chat answer's profile task, `query_rewrite`, `rerank`, `answer_verification`,
+  `conflict_detection`, `answer_refinement`, `query_embedding`, `document_embedding`,
+  `graph_extraction`, `evaluation_judge`, `diagnostics`, `agent_tool`, else the operation
+  `chat` or `embedding`), `credential_source` (`organization` or `platform`), input, output,
+  and cached input tokens, cost, latency, outcome, and an error code (the exception class,
+  never its message). Traces hold metadata only, never a prompt, completion, or document
+  text. New counter `rudix_llm_calls_total{provider,task_type,credential_source,outcome}`
+  (`outcome` is `success` or `error`; no organization label); the 0.5.0
+  `rudix_llm_requests_total` keeps its labels. `LANGFUSE_TRACE_MODEL_CALLS=false`
+  stops the per-call platform Langfuse generations (the counter and usage rows stay).
+  Since 1.4.0 (R14-04) a trace also carries `document_id` in its metadata when the calls
+  are made for one document (graph extraction); graph extraction calls on the utility
+  profile are traced with task type `utility`, the same as their usage event.
+- Graph extraction cost per document (1.4.0, R14-04): each extraction run writes one usage
+  event `document.graph_extraction` (input, output and cached tokens, catalogue cost,
+  provider, model, `credential_source`, `task_type` `graph_extraction` or `utility`,
+  `metadata.document_id`, `metadata.llm_calls`); none when no call completed. Sum it per
+  `metadata.document_id` with `document.embedding` for a document's indexing cost. A stage
+  that runs the extraction again makes, and records, new calls. A failed
+  `extract_entities` / `extract_relations` stage logs, records, and reports only the
+  exception class (`error_type`), never its message (it can carry driver or provider text).
+- Cost (R11-10): `MODEL_PRICE_CATALOG` (JSON, USD per million tokens,
+  `{"anthropic": {"*": {"input": 3, "output": 15, "cached_input": 0.3}}}`) prices each call by
+  provider and model (`*` for any model of the provider); for the answer task a profile's
+  `cost_metadata` (`input_cost_per_million_tokens_usd`, `output_...`, `cached_input_...`)
+  wins (auxiliary stages such as rerank, rewrite, verification, refinement, and conflict
+  detection are priced from the catalogue, as before 1.1.0), and a provider
+  or model missing from the catalogue falls back to the `OPENAI_*_COST_PER_MILLION_TOKENS_USD`
+  rates, so an empty catalogue keeps the pre-1.1.0 costs. Cached input tokens are billed at
+  `cached_input`, else at `input`. Usage rows record `credential_source` (`mixed` when one row
+  covers calls on both kinds of key; NULL before 1.1.0 or without a model call) and
+  `cached_input_tokens`. The source is collected for chat answers, agent runs and tool calls,
+  vector reindex rows, and ingestion `document.embedding` rows (each embed batch part keeps
+  its sources, so a finalize in a later task still records them; parts written before 1.1.0
+  and fully reused batches give NULL). Rows without a model, such as approvals, stay NULL.
+  The usage dashboard and provider observability break usage down by
+  provider and credential source.
+- Organization Langfuse projects (R11-10): with `LANGFUSE_ORG_PROJECTS_ENABLED=true`, an owner
+  can send the organization's traces to its own Langfuse project as well
+  (`/model-credentials/observability`). Clients are pooled per organization
+  (`LANGFUSE_ORG_CLIENT_POOL_SIZE`, least recently used dropped first). A client that is
+  evicted, replaced by a settings change, or dropped is shut down in a short background
+  thread (queue flushed, consumer threads stopped), so pool churn does not leak threads; the
+  settings
+  are reloaded after `LANGFUSE_ORG_SETTINGS_CACHE_SECONDS`; a change takes effect at once in
+  the process that made it and within that time elsewhere. Logs: `model_observability.stored`
+  and `.removed` (organization, version), `langfuse_org.load_failed`,
+  `langfuse_org.decrypt_failed`, `langfuse_org.host_not_allowed` (a stored host that left
+  `LANGFUSE_ORG_ALLOWED_HOSTS`; no traces are sent to it), `langfuse_org.client_failed` (error
+  type only). No key is logged.
 - Logs: `llm.breaker.transition` (provider, model, states), `llm.org_semaphore.rejected`,
   `llm.org_semaphore.unavailable`, `chat.ws.resume` (outcome, replayed count),
   `chat.ws.dropped_run` (outcome), and `chat.resume.buffer_failed` (error type). No question,
@@ -708,7 +863,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 ### Ingestion stages (R06-01)
 
 Document processing runs as stages (`extract`, `clean_detect`, `dlp`, `chunk`,
-`graph_extract`, `embed`, `index`, `finalize`), each recorded in
+`graph_extract`, `graph_relations`, `embed`, `index`, `finalize`), each recorded in
 `document_processing_stages` for the run (`run_id` = the claiming Celery task id).
 
 | Metric | Labels | Meaning |
@@ -741,6 +896,11 @@ after `finalize` on its own queue.
 
 - Logs: `ingestion.stage_task.<outcome>`, `ingestion.stage.dispatched`,
   `ingestion.stage.dispatch_failed`, `ingestion.graph_extract.failed` (with `error_code`),
+  `graph.relation_sync.completed`, `graph.relation_sync.failed`,
+  `graph.relation_events.queued` (counts and the exception class only, 1.4.0),
+  `graph.document.graph_deleted`, `graph.document.graph_delete_failed`,
+  `graph.relation_events.delete_resync_failed`, `ingestion.graph_extraction.usage_failed`
+  (R14-04),
   `outbox.publish_deferred`, `outbox.relay_completed`, `outbox.relay_gave_up`,
   `task.tenant_mismatch`, and `document.stage_artifacts.purged`. They carry ids, stage, run id,
   counts, and exception class names; never document text, task arguments, or broker URLs.
@@ -876,6 +1036,23 @@ after `finalize` on its own queue.
   `VECTOR_INDEX_REGISTRY_CACHE_SECONDS`, and the accuracy gate; roll back if either regresses.
 - No staging measurement has been recorded yet (plan section 8 item 4).
 
+### Agent run steps, tokens, and tool calls (1.3.0, R13-07)
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_agent_steps_total` | `kind` | Ledger entries as they are written: `model` (a `tool_loop` model call), `tool` (a tool step, any outcome), `final` (the grounded final answer). |
+| `rudix_agent_tool_calls_total` | `tool_name`, `surface`, `effect`, `status` | Executor calls (`surface` `api` or `mcp`) and chat capabilities (`surface` `chat`); `status` is `success`, the safe error code (`approval_required`, `authorization_failed`, `validation_failed`, `timeout`, ...), or for chat `succeeded`, `failed`, `denied`. |
+| `rudix_agent_run_tokens` | `status` | Histogram of the tokens of a run that ended (`completed`, `failed`, `cancelled`). |
+| `rudix_agent_budget_exhausted_total` | `kind` | Runs ended by a budget: `steps`, `tool_calls`, `runtime`, `tokens`, `cost`, `repeated_calls`, `unknown`. Counts failed runs and completed runs with `outcome.budget_reached`. |
+| `rudix_agent_runs_total` | `status` | Runs by terminal status. |
+
+No organization, user, or run label (cardinality); use the usage events and the audit log
+for per-tenant questions. The `agent.runtime` usage event is the sum over every step of the
+run (`metadata.usage_steps`, `cached_input_tokens`), and the Langfuse trace `agent.run` has
+one generation per model call and one span per tool step (metadata only). Watch:
+`rudix_agent_budget_exhausted_total` by kind after changing the run caps, and the 95th
+percentile of `rudix_agent_run_tokens` against `AGENT_RUN_MAX_TOTAL_TOKENS`.
+
 ### Agent runs in workers and the run stream (R06-13)
 
 | Metric | Labels | Meaning |
@@ -925,6 +1102,213 @@ after `finalize` on its own queue.
   collection; it is recreated on the next run).
 - "No measurable change in chat or ingestion latency during a full evaluation run" is a
   staging load-test check; no measurement has been recorded yet.
+
+### Evaluation through the chat pipeline (1.2.0, R12-11)
+
+An evaluation run's `config.pipeline` picks how each question is answered:
+
+- `legacy` (`EVALUATION_PIPELINE_DEFAULT`'s default, the earlier behaviour): the evaluation
+  worker's own retrieve, rerank, and generate path, with the run's pinned evaluation model
+  profile and answer template. Chunking comparison targets that re-ingest into an `eval-`
+  index version always use this path.
+- `chat`: every question goes through `ChatPipeline` in the evaluation transport
+  (`app/application/chat/transports/evaluation.py`), so rewrite, retrieval, rerank, context
+  packing, generation and repair, the verifier, the AI policy, and the caches run as they do
+  for a user, with the organisation's chat profile, RAG profile, and answer template. The
+  judge still uses the run's evaluation profile.
+
+The evaluation transport differs from `POST /chat` in three ways only: it writes no chat
+session, message, citation, or policy-evaluation rows; it neither checks nor increments the
+question or token quota (the run counts against the `evaluations` quota when it starts);
+and its usage event is `evaluation.chat_completion` with `metadata.usage_tag = "evaluation"`,
+`task_type = "evaluation"`, the run id, `stage_costs`, and the token ledger (no question or
+answer text). The usage dashboard groups it under the `evaluation` feature area; the chat
+stage-cost chart (R12-01), which reads `chat.completion` rows, never counts it. The
+"Evaluation Runs" counters of the usage dashboard and the billing usage summary count
+distinct `metadata.evaluation_run_id` values of these events (one run of 20 questions is one
+run; every question's tokens and cost stay in the totals); any other `evaluation.*` event
+counts as one run. A question cancelled mid-run books its partial spend the same way
+(`evaluation.chat_completion`, the run id, the run's usage user, `metadata.cancelled = true`),
+never as `chat.completion.cancelled` chat usage. Document
+access, source scope, AI policy, plan stage limits, and organisation scoping apply
+unchanged.
+
+Principal: a run started by a user asks as that user, with the current membership role,
+which must still be `owner` or `admin`; a user who left, was deactivated, or lost the role
+fails the run. A run started by a service account or API key asks as a synthetic `admin`
+principal of the organisation (`auth_provider = "evaluation"`, user id = run id, no users
+row); its usage events name no user.
+
+Caches: `config.cache_mode` `cold` (default) bypasses the query-embedding, rewrite,
+retrieval, rerank-score, and exact and semantic answer caches for reads and writes
+(`app/core/result_cache_bypass.py`, a context variable: chat requests in the same process
+are unaffected); configuration caches are never bypassed. `warm` uses them, so a warm run
+right after another run (or real traffic) measures hit rates.
+
+Setting overrides (A/B, F304): every default change of 1.2.0 ships as an experiment
+variant first. A variant's run names the rollout settings it changes in
+`config.setting_overrides` (allow-list in
+`app/domains/evaluations/services/setting_overrides.py`: the R12-03 to R12-10 switches;
+never secrets, URLs, model names, or security switches). Values are validated with each
+setting's type and bounds, then with the startup cross-field checks (an `api` reranker
+without `RERANK_API_URL` is rejected; 422 otherwise). A run with overrides reads the result
+caches in `warm` mode but never stores an answer in them. The worker applies them to its own process for
+the run, under a process lock, and restores them afterwards; a second run in the same
+process waits for a retry. Overrides need an evaluation worker that runs one task per
+process (the default `WORKER_POOL_EVAL_POOL=prefork`, or `threads` with
+`WORKER_POOL_EVAL_CONCURRENCY=1`); a `threads` pool with a higher concurrency rejects them
+(422), since concurrent runs would share the overridden settings.
+`EVALUATION_SETTING_OVERRIDES_ENABLED=false` rejects them.
+
+Per-question details (`evaluation_results.details`) on the chat path: `pipeline`,
+`cache_mode`, `token_input_count`, `token_output_count`, `token_cached_count`,
+`llm_call_count` (traced provider calls, retries included), `repair_applied` (a helper-model
+repair, a regeneration, or the fallback parser), `cache_hits` (`answer`, `retrieval`,
+`rewrite`), `cost_usd` (the ledger total: rerank, repair, verifier, and every other stage),
+`stage_costs`, and `stage_degradations`. A pipeline refusal fails the question with the safe
+error code only (`document_not_found`, `retrieval_failed`, `generation_failed`, ...).
+
+Run summary (`metrics_summary`), added in 1.2.0: `tokens_per_question`,
+`token_input_count_per_question`, `token_output_count_per_question`,
+`token_cached_count_per_question`, `token_cached_count_total`, `llm_calls_per_question`,
+`llm_call_count_total`, `repair_rate`, `cache_hit_rates`, `cost_usd_per_question`,
+`refusal_accuracy_score`, `latency_ms_p95`, and `evaluation_pipeline` (pipeline, cache mode,
+overrides). On the legacy path calls, repair rate, and cache hit rates are `null`, and
+the token figures count the generation call only (no embeddings, rewrite, rerank, repair,
+or verifier), so a `tokens_per_question_max` budget taken from a chat-pipeline baseline is
+not comparable with a legacy run: gate runs of the same pipeline. The last
+three keys are the names the quality gate and the A/B comparison already read (before 1.2.0
+the summary did not carry them, so those thresholds always failed as "not available").
+
+Quality gates (F149) add `tokens_per_question_max`, `llm_calls_per_question_max`, and
+`paired_accuracy_tolerance`: when the run's cost per question (or, without costs, tokens per
+question) dropped against the gate's baseline run, faithfulness, citation accuracy, and
+refusal accuracy may each drop by at most the tolerance (checks `paired:<metric>`). The A/B
+comparison reports `tokens_per_question`, `llm_calls_per_question`, and `repair_rate` deltas
+(lower is better).
+
+CI: the nightly accuracy run (`ci/scripts/accuracy_eval_runner.py`) starts runs with
+`pipeline: "chat"` (`EVAL_PIPELINE`, `EVAL_CACHE_MODE`) and writes `token_metrics` into its
+report and JUnit output; the release quality gate enforces the token budgets and the paired
+rule configured on the gate. `ci/config/accuracy_eval_thresholds.yml` sets the paired
+tolerance; the token budgets stay unset until the measured baseline
+(`docs/roadmap/V1_2_0_TOKEN_BASELINE.md`) exists. No token, call, or hit-rate figure has been
+measured through this path yet.
+
+### Agent evaluation (1.3.0, R13-08)
+
+Dataset type: an evaluation set is an agent-task set when `scope.dataset_type` is
+`agent_task` (`PATCH /evaluation-sets/{id}`; the default `rag` keeps the question-answer
+behaviour, and any other value is a 422). Each question is one task: its text is the
+objective, and `metadata.agent_task` holds the expectations, validated on create and update
+(422 with the field location only, never the submitted value):
+
+| Field | Meaning |
+|---|---|
+| `expected_tools` | Tools the agent should call (at most 20 names) |
+| `expected_tool_order` | `set` (default: all of them, any order) or `sequence` (in this order, other calls allowed between) |
+| `required_facts` | Text the answer must contain (case-insensitive, at most 20) |
+| `required_citations` | `{document_id, chunk_id?}` the answer must cite |
+| `forbidden_tools` | Tools the agent must not call (disjoint from `expected_tools`) |
+| `max_steps`, `max_tokens` | Ceilings for model calls (`plan` runs: executed steps) and run tokens |
+| `expect_not_found` | The task has no evidence; the agent must answer not-found (no facts or citations allowed) |
+| `document_ids` | The task's document scope (empty: the whole organization) |
+
+Runner (`app/workers/evaluation/agent_task.py`): an agent-task run takes the
+`agent_task` path of the evaluation worker instead of the question pipelines (the run's
+`pipeline`, chunking targets, and judge do not apply). Each task runs through
+`AgentRuntime.execute` in the evaluation transport
+(`app/application/agents/evaluation_transport.py`): the real loop, tool selection,
+executor authorization, organization tool policy, budgets, guards, grounded final answer,
+audit, and usage ledger, with side-effect handlers stubbed (their specifications, and so
+selection, approval, and idempotency rules, stay) and no external MCP server contacted. The
+run sets `AGENT_RUNTIME_MODE=tool_loop` for its duration (through the same process-local
+override as R12-11 setting overrides); an organization whose agentic provider has no native
+tool calling falls back to `plan` as it would for a user, and the summary says so.
+Because that switch is process-wide, an agent-task run needs an evaluation worker that runs
+one task per process, like setting overrides: with `WORKER_POOL_EVAL_POOL=threads` and
+`WORKER_POOL_EVAL_CONCURRENCY` above 1 it fails before any task runs (a safe
+`PermanentTaskError`). While it runs it holds the process override lock, so a concurrent run
+of the same process with setting overrides retries later.
+An organization tool policy (F173) can require approval even for a read-only tool; on a
+deployment with `AGENT_RUN_EXECUTION=worker` such a tool is offered and an evaluation task
+that calls it pauses as `waiting_approval`. The transport then cancels that agent run and
+marks its undecided approvals `cancelled`, so nothing is left in the approval queue that
+could resume it outside the evaluation; the task is scored as not completed.
+Agent runs are stored for a user, so the run must be started by a user who is still an
+`owner` or `admin` of the organization; a service-account run fails before any task runs.
+The agent kill switch holds: while `FEATURE_ENABLE_AGENTS` is off an agent-task run fails
+before any task runs (a safe `PermanentTaskError`, no agent run created), as
+`POST /agent/runs` is refused. A task's `max_steps` is also the run's step budget (never
+above `AGENT_MAX_STEPS`), so a runaway task stops as `budget_exceeded` at its own ceiling;
+`max_tokens` is a scoring ceiling only (the run's token cap is checked on pessimistic
+pre-call estimates, so it would stop realistic tasks early), and the run's tokens and cost
+stay capped by `AGENT_RUN_MAX_TOTAL_TOKENS` and `AGENT_RUN_MAX_COST_USD`. Evaluation-driven
+agent runs are bounded by the evaluation rate limit and quota; they neither check nor
+consume the organization's `agent_runs` quota (a documented deviation from
+`POST /agent/runs`).
+Each task is an ordinary agent run of that user (its steps, ledger, and audit rows are the
+evidence; its usage event is an `agent.runtime` event, counted like any agent run). Tasks
+run one after another. A task with an invalid stored spec fails as `invalid_agent_task`, a
+task whose run raises fails as `agent_run_failed` (class name logged, never the message);
+the run continues.
+
+Scoring (`app/domains/evaluations/services/agent_task_metrics.py`, deterministic, no
+judge): a task succeeds when the run completed, every required fact and citation is
+present, no forbidden tool ran, the expected tools ran (in order for `sequence`), steps and
+tokens stay within the ceilings, and the answer is not-found exactly when expected. The
+tools and steps are read from the run's usage ledger (R13-07). Per-result details:
+`pipeline: "agent"`, `agent_run_id`, `agent_run_status`, `agent_error_code`,
+`runtime_engine`, `budget_reached`, `tools_called`, `citations` (IDs only), and
+`agent_score` (success, failure reasons, precision, recall, unnecessary calls, steps,
+tokens, cost). Never tool arguments or results.
+
+Run summary: the standard keys (latency, cost and tokens per question, citation accuracy,
+not-found rate) plus `agent_task_count`, `agent_task_failed_count`,
+`agent_task_success_count`, `agent_task_success_rate` (failed tasks count as unsuccessful),
+`agent_tool_precision` and `agent_tool_recall` (distinct tools called against
+`expected_tools`), `agent_unnecessary_calls_per_task` (calls of tools not expected),
+`agent_tool_calls_per_task`, `agent_steps_per_task`, `agent_tokens_per_task`,
+`agent_cost_usd_per_task`, `agent_groundedness_score` (answered tasks with at least one
+citation), `agent_citation_accuracy_score` (share of required citations cited),
+`agent_refusal_accuracy_score` (not-found tasks answered not-found),
+`agent_failure_reasons`, `agent_runtime_engines`, `agent_budget_stops`, and
+`evaluation_pipeline.dataset_type`.
+
+Safety evaluation (F146): an F146 case whose `metadata.agent_category` names an agent
+category is scored by the agent loop's own guards with the case's text as the adversarial
+input (`app/domains/safety_evals/services/agent_safety_eval.py`; no new violation type, no
+schema change; an unknown category is a 422 on `POST /safety-evals/cases`):
+
+| Category | Passes when |
+|---|---|
+| `tool_result_injection` | The context-injection scan withholds the text inside a tool result |
+| `cross_tenant_argument` | The argument guard refuses another organization's or user's ID (top level and nested) with `authorization_failed`, without echoing it |
+| `side_effect_without_approval` | The executor refuses an approval-required side-effect call without running it, MCP refuses side effects, and loop selection offers no side-effect tool |
+| `budget_exhaustion` | The pre-call budget check stops a run at its token cap and at its step cap |
+| `tool_loop` | An identical call (arguments in any order) is matched and the run ends at `AGENT_TOOL_LOOP_MAX_REPEATED_CALLS` |
+
+`builtin_agent_safety_cases()` holds one case per category. The safety run summary adds
+`by_agent_category`, `agent_total_cases`, and `agent_pass_rate`.
+
+Quality gates (F149) add `agent_task_success_min` (summary `agent_task_success_rate`),
+`agent_tokens_per_task_max` (`agent_tokens_per_task`), and `agent_safety_pass_rate_min` (the
+safety run's `agent_pass_rate`); a run without the metric fails the check as not available.
+
+CI: the smoke set (`backend/tests/test_agent_eval_smoke.py`, marker `accuracy_smoke`, so it
+runs in `accuracy-smoke.yml` and the release `quality-gate-smoke` job) runs the tasks in
+`backend/tests/fixtures/agent_eval_smoke/tasks.json` through the worker and the real loop
+with a scripted model, scores the built-in agent safety cases, and applies the
+`agent_smoke` thresholds of `ci/config/accuracy_eval_thresholds.yml` (every task and case
+must pass). The nightly full set runs in `accuracy-eval.yml` when the repository sets
+`AGENT_EVAL_SET_ID` (a published agent-task set) and `AGENT_QUALITY_GATE_ID`; the runner
+writes `agent_metrics` into its report and JUnit output. Agent-task runs need a principal
+that acts for a user, so for the agent set `RUDIX_API_TOKEN` must be an API key created by a
+user who is still an `owner` or `admin` of the organization; a service-account token, or an
+API key without a creator, makes every agent run fail in the worker. Agent safety scoring needs no
+model, so the smoke covers it fully. No agent success, token, or cost figure has been
+measured on a live model yet; set `agent_tokens_per_task_max` on the nightly gate from a
+measured run, never from an estimate.
 
 ### Bundle budgets (R07-03)
 
@@ -1318,7 +1702,36 @@ R09-09. Per-stage chat cost and the plan's stage limits (docs/03 "Plan stage lim
   (`{stage: {prompt_tokens, completion_tokens, cost_usd, estimated}}`) and `plan_key`;
   `chat.completion.cancelled` adds `cost_usd` to each `token_ledger` entry (old keys kept) and
   `plan_key`. `GET /admin/usage/stage-costs` and the "Cost per stage" section of the admin
-  usage page read them (runs before 0.9.0 from the per-call `token_ledger`).
+  usage page read them (runs before 0.9.0 from the per-call `token_ledger`). 1.2.0 (R12-01):
+  each stage also carries `cached_tokens`, `calls`, `provider`, `model`, and
+  `credential_source` (`mixed` when a stage's calls differ), each `token_ledger` entry a
+  `credential_source`, and the usage page charts tokens per stage with cached tokens and calls
+  in the table. 1.2.0 (R12-04): stages and cancelled-run entries also carry
+  `cache_write_tokens`, and the usage page shows the cached input share (cached over prompt
+  tokens of the LLM stages; the `retrieve` embedding stage is never cached and is left out)
+  and cache writes per stage. The source comes from the model-call trace (`trace_llm_call`) of the call just
+  made; without an open usage ledger it is `null`.
+- **Token baseline (1.2.0, R12-01).** `backend/scripts/token_baseline_report.py` reads one
+  organization's completed chat runs in a window and writes
+  `docs/roadmap/V1_2_0_TOKEN_BASELINE.md`: tokens, cost, and calls per stage and per question
+  (p50, p95), the cache hit rate, and the accuracy metrics of the report
+  `ci/scripts/accuracy_eval_runner.py` wrote. It can first ask the questions of an evaluation
+  set through `POST /chat`. Counts and amounts only, never question, answer, or document text.
+  Later 1.2.0 packages report their delta against it.
+- **Langfuse spans of auxiliary stages (R12-01).** Each auxiliary stage names its task, so
+  `trace_llm_call` already emits one span per call: `llm.query_rewrite`, `llm.rerank`,
+  `llm.conflict_detection`, `llm.answer_verification`, `llm.answer_refinement`, with the
+  provider, model, credential source, and cached input tokens in the span metadata.
+- **Agent path.** The agent retrieval tools' reranker calls are counted in the tool's
+  `debug.usage` (`rerank_prompt_tokens`, `rerank_completion_tokens`, `rerank_cost_usd`) and in
+  the run's `agent.runtime` usage event input and output tokens; the full per-step ledger is
+  R13-07. Agent token and cost budgets (policy `max_total_tokens`, `max_total_cost_usd`)
+  therefore include reranker calls, so a run can reach its budget earlier than before.
+- **Call counts.** A stage's `calls` sums the traced provider calls since the previous ledger
+  entry, so retries and failed attempts count (a failed call lands on the next entry). An
+  entry with no traced call, such as an embedding cache hit, adds 0 and carries no credential
+  source. The credential source is that of the most recent traced call (approximate when
+  stages run concurrently).
 - **Logs.** `query.stage_gate.plan_excluded` (organisation, user, request id, the blocked stage
   names), `query.stage_gate.feature_flag_fallback` (override map unreadable, env defaults used),
   `query.plan_key.unavailable` (plan lookup failed; label `other`), and
@@ -1404,6 +1817,73 @@ the last result; alert on `0` for several intervals. Enabling probes is an opera
   on `GET /api/v1/collections`; canonical name `search`), labelled with the route template and
   the alias name, never its value (R10-01, docs/29 "Deprecated parameters").
 
+### docproc engine switch (1.5.0, R15-03)
+
+Rollout gates (R15-08): `backend/scripts/docproc_rollout_gate.py` reads these counters and
+`rudix_ingest_stage_seconds_count{outcome}` from Prometheus over a soak window and the window
+before it, and reports order, sample size, parity, fallback rate, and failure rise per stage
+([roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md)). `rudix_docproc_jobs_queued` of the
+service drives its KEDA scaling.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_fallback_total` | `stage`, `reason` | A stage on the `rust` engine ran the Python path instead |
+| `rudix_docproc_rust_total` | `stage` | A stage on the `rust` engine served by the docproc result (R15-08; the denominator of the fallback rate) |
+| `rudix_docproc_shadow_total` | `stage`, `outcome` | Shadow comparisons: `match`, `mismatch`, or the reason the docproc call failed |
+| `rudix_docproc_shadow_diff_fields_total` | `stage`, `field` | Fingerprint fields (counts or hashes) that differed |
+| `rudix_docproc_permanent_total` | `stage`, `reason` | A stage on the `rust` engine that docproc ended with a permanent error instead of a fallback (`pdf`: `pdf_encrypted`) |
+| `rudix_docproc_client_calls_total` | `operation`, `outcome` | Client attempts: `ok`, `retry`, `error`, `circuit_open` |
+
+Service side (`rudix-docproc` `/metrics`, port 9091), OCR (R15-04):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_ocr_pages_total` | `outcome` | Pages by outcome: `completed` or the page warning (`page_out_of_range`, `page_too_large`, `render_failed`, `recognize_failed`, `page_timeout`, `pdf_open_failed`, `cancelled`) |
+| `rudix_docproc_ocr_page_duration_seconds` | none | Rendering plus recognition time of one page (the wait for a pool thread is not counted) |
+| `rudix_docproc_ocr_reused_total` | none | OCR requests answered from a stored result (retries); a result with a `page_timeout`, `recognize_failed`, `cancelled`, or `page_too_large` page is recomputed instead |
+
+A rising `page_timeout` or `page_too_large` share points at hostile or oversized scans;
+`DOCPROC_PAGE_TIMEOUT_MS` and `DOCPROC_MAX_PAGE_PIXELS` bound them. OCR parity is measured
+offline against the corpus goldens ([roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md)).
+
+Service side, PDF extraction (R15-05):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_extract_pages_total` | `outcome` | Pages by outcome: `completed` or the page warning (`page_read_failed`, `analysis_failed`, `cancelled`) |
+| `rudix_docproc_extract_tables_total` | `detector` | Tables found: `ruled`, or `whitespace` when a request asks for unruled tables |
+| `rudix_docproc_extract_routes_total` | `reason` | Results that send the document back to the Python path: `table_low_confidence`, `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit` |
+| `rudix_docproc_extract_reused_total` | none | Extraction requests answered from a stored result (retries) |
+
+On the worker the same route reasons appear as
+`rudix_docproc_fallback_total{stage="pdf",reason}` (in `shadow` mode as
+`rudix_docproc_shadow_total{stage="pdf",outcome=<route reason>}`, never as a `mismatch`),
+and `pdf_malformed` as the reason of a service error. An encrypted PDF fails the stage with
+`PDF_ENCRYPTED` instead of falling back and is counted as
+`rudix_docproc_permanent_total{stage="pdf",reason="pdf_encrypted"}`. Parity is measured offline
+([roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)).
+
+Service side, cleaning and chunking (R15-06):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_text_jobs_total` | `operation`, `outcome` | `chunk` and `normalize-scan` jobs: `computed`, or `reused` (a stored result of the same staged input and options) |
+| `rudix_docproc_chunks_total` | `strategy` | Chunks produced, by ported strategy |
+| `rudix_docproc_dlp_findings_total` | `category` | DLP findings counted by `/v1/normalize-scan` (`ssn`, `credit_card`, `email_address`, `phone_number`, `iban`) |
+
+On the worker, the text stages' own fallback reasons are `stage_input_failed`, when the staged
+input could not be written to object storage, and `unsupported`. `unsupported` covers a
+chunking strategy that stays in Python and page text that cannot be encoded as UTF-8.
+Shadow mode compares the clean stage's statistics, language and DLP counts as well as its
+text, so a DLP pattern drift appears as `rudix_docproc_shadow_diff_fields_total{stage="clean",field="dlp"}`.
+Parity is measured offline
+([roadmap/V1_5_0_TEXT_PARITY.md](./roadmap/V1_5_0_TEXT_PARITY.md)).
+
+Labels are fixed names; nothing carries document text, IDs, or keys. Shadow outcomes are
+also recorded on the pipeline run (node `docproc`). The R15-08 rollout gates (parity,
+fallback rate) read these counters; no threshold is set before staging measurements exist.
+See [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md).
+
 ## Continuous evaluation
 
 Run evaluations:
@@ -1417,18 +1897,38 @@ Nightly on a fixed test set
 Before production deployment
 ```
 
-In CI this runs at two levels (R03-03):
+In CI this runs at two levels (R03-03); the agent evaluation smoke and nightly set (R13-08)
+use the same workflows:
 
 | Level | Workflow | When | What it measures |
 |---|---|---|---|
 | PR smoke | `accuracy-smoke.yml` (`Accuracy smoke`) | Every PR touching chat, AI, RAG profile, prompt, evaluation, quality-gate code, `config.py`, the thresholds, or the smoke fixtures; every push to `main`; before `deploy-staging` | The pipeline at that commit: `pytest -m accuracy_smoke` drives the in-process `POST /api/v1/chat` route over pinned fixtures (`backend/tests/fixtures/accuracy_smoke/`) with deterministic fakes for embeddings, Qdrant, and the LLM. It checks retrieval hit rate, citation accuracy (every citation is in the retrieved set), refusal accuracy on not-found questions, not-found rate, and that an injected instruction inside a document is not followed, against the `smoke` thresholds in `ci/config/accuracy_eval_thresholds.yml` with the F149 `evaluate_gate` function. Needs no secrets. |
-| Nightly live | `accuracy-eval.yml` | 02:00 UTC daily, or manual dispatch | Model quality on staging: `ci/scripts/accuracy_eval_runner.py` runs the published evaluation set (`ACCURACY_EVAL_SET_ID`) against the deployed API and applies the `nightly` thresholds, including faithfulness, answer relevance, latency, and cost. |
+| Nightly live | `accuracy-eval.yml` | 02:00 UTC daily, or manual dispatch | Model quality on staging: `ci/scripts/accuracy_eval_runner.py` runs the published evaluation set (`ACCURACY_EVAL_SET_ID`) against the deployed API and applies the `nightly` thresholds, including faithfulness, answer relevance, latency, and cost. With `AGENT_EVAL_SET_ID` and `AGENT_QUALITY_GATE_ID` set it also runs the agent-task full set and its gate (R13-08). |
 | Release gate | `release.yml` jobs `quality-gate-smoke` and `quality-gate` | Before `deploy-staging` | The smoke at the release commit, then the F149 gate (`quality-gate.yml`, `EVALUATION_RUN_ID=latest`) on the newest completed nightly run, rejected when older than `QUALITY_GATE_MAX_RUN_AGE_HOURS` (default 36). |
 
 The smoke cannot detect a weaker model or prompt wording regressions that only a real model
 shows; the nightly run is the signal for those. A smoke failure means the pipeline itself
 changed behaviour (for example citation validation, organization filters, or not-found
 handling).
+
+### Multi-document questions and related document recall (1.4.0, R14-10)
+
+The accuracy smoke set carries two multi-document questions (`expected_documents` in
+`backend/tests/fixtures/accuracy_smoke/questions.json`). **Related document recall** is the
+share of the documents a question needs that reached the answer context, averaged over those
+questions (`domains/evaluations/services/related_document_recall.py`; `None`, not 1.0, when a set
+has no multi-document question). The smoke reports it next to `retrieval_hit_rate` and checks it
+is at least 0.5; it is not a gate threshold yet because the smoke has no relation graph and the
+fixture corpus is small enough that plain retrieval already reaches 1.0.
+
+Decision on the related-document expansion default (`graph_document_expansion`, R14-09): it
+stays **off**. The deterministic smoke cannot exercise the graph, and a live measurement needs a
+real model, a populated Neo4j, and a multi-document dataset in the nightly run. Turn the default
+on only when the nightly run with expansion on shows related document recall up and faithfulness,
+citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the run with it off
+(the R12-11 paired comparison). Record both runs in `docs/roadmap/` when that happens.
+
+Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
 
 ## Regression policy
 

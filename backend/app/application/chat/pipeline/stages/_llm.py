@@ -1,9 +1,11 @@
 """Shared bookkeeping for the answer-generation call (R05-01) and its stream (R05-03)."""
 
 from time import perf_counter
+from typing import Any
 
 from fastapi import status
 
+from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.events import (
@@ -18,6 +20,7 @@ from app.domains.chat.services.llm_service import (
     LLMServiceError,
     ProviderBusyLLMServiceError,
 )
+from app.domains.chat.services.prompt_cache import PromptLayout
 
 
 async def start_drafting(ctx: ChatContext, mode: StreamMode) -> None:
@@ -59,11 +62,22 @@ async def emit_replace(ctx: ChatContext, text: str, reason: str) -> None:
     await ctx.emit(generation_replace_event(text, reason, str(ctx.ids.assistant_message_id)))
 
 
-async def stream_llm_answer(ctx: ChatContext, prompt: str) -> LLMAnswerResult:
+def repair_kwargs(ctx: ChatContext) -> dict[str, Any]:
+    """The helper profile of the answer-repair step (R12-06); nothing without one, so test
+    doubles that predate it keep working."""
+    profile = aux_profile(ctx, "repair")
+    return {"repair_profile": profile} if profile is not None else {}
+
+
+async def stream_llm_answer(
+    ctx: ChatContext, prompt: str, *, layout: PromptLayout | None = None
+) -> LLMAnswerResult:
     """Generate the answer through ``LLMService.stream_answer``. In live mode the decoded
     ``answer`` text goes out as ``generation.delta`` while the model writes it, and a retry
     or provider fallback after streamed text sends ``generation.replace`` with ``""``. In
-    buffered mode nothing is sent here (the final stage sends the verified text)."""
+    buffered mode nothing is sent here (the final stage sends the verified text).
+
+    R12-04: a cacheable ``layout`` sends its static system message and cache key too."""
     live = ctx.stream.mode == "live"
 
     async def on_text(text: str) -> None:
@@ -80,6 +94,8 @@ async def stream_llm_answer(ctx: ChatContext, prompt: str) -> LLMAnswerResult:
         on_text=on_text,
         on_reset=on_reset,
         progress=ctx.stream.progress,
+        **repair_kwargs(ctx),
+        **(layout.llm_kwargs() if layout is not None else {}),
     )
 
 
@@ -108,9 +124,21 @@ def apply_llm_result(ctx: ChatContext, llm_result: LLMAnswerResult, *, stage: st
         llm_result.prompt_tokens,
         llm_result.completion_tokens,
         cached_tokens=llm_result.cached_prompt_tokens,
+        cache_write_tokens=llm_result.cache_write_tokens,
         cost_usd=llm_result.approximate_cost_usd,
         estimated=llm_result.usage_estimated,
     )
+    for usage in llm_result.repair_usage:
+        ctx.ledger.record(
+            "answer_repair",
+            usage.provider_key,
+            usage.model_name,
+            usage.prompt_tokens,
+            usage.completion_tokens,
+            cached_tokens=usage.cached_tokens,
+            cache_write_tokens=usage.cache_write_tokens,
+            cost_usd=usage.cost_usd,
+        )
 
 
 def generation_error(exc: LLMServiceError) -> ChatPipelineError:

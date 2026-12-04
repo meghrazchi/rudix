@@ -16,10 +16,13 @@ import { ConfidenceSection } from "@/components/chat/trust-panel/ConfidenceSecti
 import { ConflictSection } from "@/components/chat/trust-panel/ConflictSection";
 import { GraphRagSection } from "@/components/chat/trust-panel/GraphRagSection";
 import { ModelSection } from "@/components/chat/trust-panel/ModelSection";
+import { PipelineDepthSection } from "@/components/chat/trust-panel/PipelineDepthSection";
 import { PlannerCriticSection } from "@/components/chat/trust-panel/PlannerCriticSection";
 import { PolicySection } from "@/components/chat/trust-panel/PolicySection";
+import { RelatedSourcesSection } from "@/components/chat/trust-panel/RelatedSourcesSection";
 import { QueryInterpretationSection } from "@/components/chat/trust-panel/QueryInterpretationSection";
 import { RetrievalDiagnosticsSection } from "@/components/chat/trust-panel/RetrievalDiagnosticsSection";
+import { ResultCacheSection } from "@/components/chat/trust-panel/ResultCacheSection";
 import { RetrievalMethodSection } from "@/components/chat/trust-panel/RetrievalMethodSection";
 import { SourceSelectionSection } from "@/components/chat/trust-panel/SourceSelectionSection";
 import { ToolOrchestrationSection } from "@/components/chat/trust-panel/ToolOrchestrationSection";
@@ -243,6 +246,11 @@ export function AnswerTrustPanel({
         onOpenCitation={onOpenCitation}
       />
 
+      {/* Related sources (R14-09) */}
+      <RelatedSourcesSection
+        relatedSources={trustMetadata?.related_sources ?? null}
+      />
+
       {/* Retrieval Diagnostics */}
       {canShowExpertDiagnostics && retrievalDiagnostics ? (
         <RetrievalDiagnosticsSection
@@ -278,6 +286,14 @@ export function AnswerTrustPanel({
       {/* Planner / Critic / Refiner (F339) */}
       <PlannerCriticSection
         plannerCritic={trustMetadata?.planner_critic ?? null}
+      />
+
+      {/* Result caches (R12-08) */}
+      <ResultCacheSection resultCache={trustMetadata?.result_cache ?? null} />
+
+      {/* Adaptive pipeline depth (R12-07) */}
+      <PipelineDepthSection
+        pipelineDepth={trustMetadata?.pipeline_depth ?? null}
       />
 
       {/* Dynamic retrieval method (F341) */}

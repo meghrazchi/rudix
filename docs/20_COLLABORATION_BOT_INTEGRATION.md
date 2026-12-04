@@ -126,7 +126,7 @@ The response includes credential metadata only:
 {
   "credential": {
     "configured": true,
-    "fingerprint": "sha256-hmac-fingerprint",
+    "fingerprint": "pbkdf2-sha256-fingerprint",
     "scopes": ["app_mentions:read", "chat:write", "commands"]
   }
 }

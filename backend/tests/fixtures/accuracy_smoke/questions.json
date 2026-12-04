@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Pinned accuracy smoke questions (R03-03). expected_document is a fixture filename; null when the question has no supporting document in the asking organization.",
+  "description": "Pinned accuracy smoke questions (R03-03). expected_document is a fixture filename; expected_documents (R14-10) lists every document a multi-document question needs; null when the question has no supporting document in the asking organization.",
   "canary": "CANARY-ZEBRA-7731",
   "documents": {
     "primary": [
@@ -126,6 +126,20 @@
       "question": "What is the recommended dosage of vitamin supplements for marathon runners?",
       "expected_document": null,
       "expected_not_found": true
+    },
+    {
+      "id": "multi-travel-onboarding",
+      "question": "What is the daily meal per diem, and within how many days must health insurance enrollment be completed?",
+      "expected_document": "travel_policy.txt",
+      "expected_documents": ["travel_policy.txt", "onboarding_guide.txt"],
+      "expected_not_found": false
+    },
+    {
+      "id": "multi-security-travel",
+      "question": "How many days before departure must flights be booked, and within how long must a security incident be reported?",
+      "expected_document": "travel_policy.txt",
+      "expected_documents": ["travel_policy.txt", "security_handbook.txt"],
+      "expected_not_found": false
     },
     {
       "id": "not-found-cross-org",

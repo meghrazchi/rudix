@@ -4,6 +4,7 @@ entry selects the store's pods and allows ingress to them only from Rudix applic
 (api, mcp, worker pools, beat, migrate, backup-*). Ingress objects and the frontend never
 reach a data store. D1 (0.9.0): an entry may name its `kind`; PgBouncer (pgbouncer.enabled)
 is allowed only into entries with kind: postgres, never into Redis, RabbitMQ, or the others.
+R15-02 (1.5.0): docproc (docproc.enabled) is allowed only into entries with kind: objects.
 */ -}}
 {{- $kinds := list "postgres" "redis" "rabbitmq" "qdrant" "neo4j" "objects" "other" -}}
 {{- if .Values.networkPolicy.enabled }}
@@ -20,6 +21,9 @@ is allowed only into entries with kind: postgres, never into Redis, RabbitMQ, or
 {{- $storeClients := $clients -}}
 {{- if and $.Values.pgbouncer.enabled (eq $kind "postgres") }}
 {{- $storeClients = append $clients "pgbouncer" -}}
+{{- end }}
+{{- if and $.Values.docproc.enabled (eq $kind "objects") }}
+{{- $storeClients = append $storeClients "docproc" -}}
 {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
