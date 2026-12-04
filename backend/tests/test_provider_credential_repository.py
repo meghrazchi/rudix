@@ -26,7 +26,9 @@ SECRET = "v1:ciphertext-not-a-real-key"
 
 
 async def _org(db: AsyncSession) -> Organization:
-    org = Organization(name="Cred Org", slug=f"cred-{uuid4().hex[:8]}")
+    # Organization names are unique; PostgreSQL keeps rows committed by earlier tests.
+    suffix = uuid4().hex[:8]
+    org = Organization(name=f"Cred Org {suffix}", slug=f"cred-{suffix}")
     db.add(org)
     await db.flush()
     return org
@@ -48,6 +50,20 @@ async def _create(
         base_url=None,
         actor_user_id=None,
     )
+
+
+def _assert_live_index_violation(db: AsyncSession, error: IntegrityError) -> None:
+    """The violation is the one-live-credential index, not another constraint."""
+    message = str(error.orig)
+    if db.get_bind().dialect.name == "postgresql":
+        assert '"uq_org_provider_credentials_org_provider_live"' in message
+    else:
+        # SQLite names the columns of a violated unique index, not the index.
+        expected = (
+            "UNIQUE constraint failed: "
+            "org_provider_credentials.organization_id, org_provider_credentials.provider"
+        )
+        assert expected in message
 
 
 @pytest.mark.asyncio
@@ -84,9 +100,10 @@ async def test_list_and_get_live_defer_the_secret(db_session: AsyncSession) -> N
 async def test_one_live_credential_per_org_and_provider(db_session: AsyncSession) -> None:
     org = await _org(db_session)
     first = await _create(db_session, org)
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError) as raised:
         async with db_session.begin_nested():
             await _create(db_session, org, label="second")
+    _assert_live_index_violation(db_session, raised.value)
     # After revoking, a new credential for the same provider is allowed.
     await repo.revoke(db_session, first, actor_user_id=None)
     second = await _create(db_session, org, label="second")
