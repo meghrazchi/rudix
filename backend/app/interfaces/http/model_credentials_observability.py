@@ -55,14 +55,28 @@ _RESPONSES: dict[int | str, dict[str, object]] = {
         "model": ModelCredentialErrorResponse,
         "description": "Not an owner, or re-authentication or step-up needed.",
     },
-    status.HTTP_404_NOT_FOUND: {"model": ModelCredentialErrorResponse},
+    # Explicit descriptions keep the exported schema independent of the Python version's
+    # HTTP phrases (see model_credentials._RESPONSES).
+    status.HTTP_404_NOT_FOUND: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`not_found`: no Langfuse project is configured.",
+    },
     status.HTTP_409_CONFLICT: {
         "model": ModelCredentialErrorResponse,
         "description": "A concurrent change for the organization; retry.",
     },
-    status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": ModelCredentialErrorResponse},
-    status.HTTP_429_TOO_MANY_REQUESTS: {"model": ModelCredentialErrorResponse},
-    status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ModelCredentialErrorResponse},
+    status.HTTP_422_UNPROCESSABLE_ENTITY: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`host_not_allowed`, or a request validation error.",
+    },
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`rate_limit_exceeded`: too many requests.",
+    },
+    status.HTTP_503_SERVICE_UNAVAILABLE: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
+    },
 }
 _MESSAGES = {
     "not_found": "No Langfuse project is configured here.",

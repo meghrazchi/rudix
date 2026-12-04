@@ -44024,7 +44024,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no Langfuse project is configured. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44042,7 +44042,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `host_not_allowed`, or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44051,7 +44051,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description `rate_limit_exceeded`: too many requests. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -44060,7 +44060,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: Langfuse keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44102,7 +44102,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no Langfuse project is configured. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44120,7 +44120,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `host_not_allowed`, or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44129,7 +44129,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description `rate_limit_exceeded`: too many requests. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -44138,7 +44138,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: Langfuse keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44174,7 +44174,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no Langfuse project is configured. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44192,7 +44192,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `host_not_allowed`, or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44201,7 +44201,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Too Many Requests */
+            /** @description `rate_limit_exceeded`: too many requests. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -44210,7 +44210,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: Langfuse keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44248,7 +44248,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44257,7 +44257,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44266,7 +44266,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44284,7 +44284,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44326,7 +44326,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44335,7 +44335,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44344,7 +44344,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44362,7 +44362,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44404,7 +44404,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44413,7 +44413,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44422,7 +44422,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44440,7 +44440,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44484,7 +44484,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44493,7 +44493,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44502,7 +44502,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44520,7 +44520,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44558,7 +44558,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44567,7 +44567,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44576,7 +44576,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44594,7 +44594,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -44634,7 +44634,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Not Found */
+            /** @description `not_found`: no model key is configured for the provider. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44643,7 +44643,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description `conflict`: another change to this key is in progress; retry. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44652,7 +44652,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description `base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44670,7 +44670,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCredentialErrorResponse"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description `encryption_unavailable`: model keys cannot be stored right now. */
             503: {
                 headers: {
                     [name: string]: unknown;

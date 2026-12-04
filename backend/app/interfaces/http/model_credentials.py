@@ -64,14 +64,29 @@ _RESPONSES: dict[int | str, dict[str, object]] = {
         "description": "Not an owner, or re-authentication or step-up needed "
         "(`reauth_required`, `step_up_required`, ...).",
     },
-    status.HTTP_404_NOT_FOUND: {"model": ModelCredentialErrorResponse},
-    status.HTTP_409_CONFLICT: {"model": ModelCredentialErrorResponse},
-    status.HTTP_422_UNPROCESSABLE_ENTITY: {"model": ModelCredentialErrorResponse},
+    # Every entry names its description: without one FastAPI falls back to the Python
+    # version's HTTP phrase (422 changed in 3.13), and the exported schema would differ.
+    status.HTTP_404_NOT_FOUND: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`not_found`: no model key is configured for the provider.",
+    },
+    status.HTTP_409_CONFLICT: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`conflict`: another change to this key is in progress; retry.",
+    },
+    status.HTTP_422_UNPROCESSABLE_ENTITY: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), "
+        "or a request validation error.",
+    },
     status.HTTP_429_TOO_MANY_REQUESTS: {
         "model": ModelCredentialErrorResponse,
         "description": "`rate_limit_exceeded`: too many key changes or verifications.",
     },
-    status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ModelCredentialErrorResponse},
+    status.HTTP_503_SERVICE_UNAVAILABLE: {
+        "model": ModelCredentialErrorResponse,
+        "description": "`encryption_unavailable`: model keys cannot be stored right now.",
+    },
 }
 _MESSAGES = {
     "not_found": "No model key is configured here.",

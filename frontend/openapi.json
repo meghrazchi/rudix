@@ -27793,7 +27793,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "`not_found`: no Langfuse project is configured.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27813,7 +27813,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "`host_not_allowed`, or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27823,7 +27823,7 @@
             }
           },
           "429": {
-            "description": "Too Many Requests",
+            "description": "`rate_limit_exceeded`: too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27833,7 +27833,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27880,7 +27880,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "`not_found`: no Langfuse project is configured.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27900,7 +27900,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "`host_not_allowed`, or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27910,7 +27910,7 @@
             }
           },
           "429": {
-            "description": "Too Many Requests",
+            "description": "`rate_limit_exceeded`: too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27920,7 +27920,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27950,7 +27950,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "`not_found`: no Langfuse project is configured.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27970,7 +27970,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "`host_not_allowed`, or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27980,7 +27980,7 @@
             }
           },
           "429": {
-            "description": "Too Many Requests",
+            "description": "`rate_limit_exceeded`: too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27990,7 +27990,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "`encryption_unavailable`: Langfuse keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28029,7 +28029,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28039,7 +28039,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28049,7 +28049,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28069,7 +28069,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28151,34 +28151,34 @@
             }
           },
           "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           },
           "429": {
             "description": "`rate_limit_exceeded`: too many key changes or verifications.",
@@ -28191,14 +28191,14 @@
             }
           },
           "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Service Unavailable"
+            }
           }
         }
       }
@@ -28240,7 +28240,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28250,7 +28250,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28260,7 +28260,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28280,7 +28280,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28341,34 +28341,34 @@
             }
           },
           "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           },
           "429": {
             "description": "`rate_limit_exceeded`: too many key changes or verifications.",
@@ -28381,14 +28381,14 @@
             }
           },
           "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Service Unavailable"
+            }
           }
         }
       },
@@ -28423,34 +28423,34 @@
             }
           },
           "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           },
           "429": {
             "description": "`rate_limit_exceeded`: too many key changes or verifications.",
@@ -28463,14 +28463,14 @@
             }
           },
           "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Service Unavailable"
+            }
           }
         }
       }
@@ -28514,34 +28514,34 @@
             }
           },
           "404": {
+            "description": "`not_found`: no model key is configured for the provider.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "`conflict`: another change to this key is in progress; retry.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "`base_url_not_allowed`, `verification_failed` (with a `reason`), or a request validation error.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           },
           "429": {
             "description": "`rate_limit_exceeded`: too many key changes or verifications.",
@@ -28554,14 +28554,14 @@
             }
           },
           "503": {
+            "description": "`encryption_unavailable`: model keys cannot be stored right now.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCredentialErrorResponse"
                 }
               }
-            },
-            "description": "Service Unavailable"
+            }
           }
         }
       }
