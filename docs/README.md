@@ -87,6 +87,7 @@ Number 33 is not used.
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) — Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
 - [roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) — Generated inventory of every route with navigation entry, roles, permissions and flags (R16-01); regenerate with `npm run inventory:routes`
 - [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) — Per-role walkthrough findings (from code) and task lists per role (R16-01)
+- [roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md](./roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md) — PROPOSAL (not accepted, not implemented): user and admin navigation groups, per-role tree, settings model, naming rules, redirect map (R16-02)
 
 ## Setup and Operations
 
