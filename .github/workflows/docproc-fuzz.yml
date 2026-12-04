@@ -102,6 +102,10 @@ jobs:
       - name: Check the fuzz lockfile
         run: cargo +nightly fetch --locked --manifest-path fuzz/Cargo.toml
 
+      # cargo-fuzz defaults --target to the triple its own binary was built for, and the
+      # prebuilt cargo-fuzz the installer fetches is x86_64-unknown-linux-musl. musl links
+      # libc statically, which AddressSanitizer rejects, and the nightly has no musl std. The
+      # explicit glibc triple keeps ASan on whichever cargo-fuzz build gets installed.
       - name: Fuzz
         env:
           EVENT: ${{ github.event_name }}
@@ -113,7 +117,8 @@ jobs:
             workflow_dispatch) seconds="${REQUESTED:-300}" ;;
             *) seconds=60 ;;
           esac
-          cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET" -- \
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu --sanitizer address \
+            "$TARGET" "fuzz/corpus/$TARGET" -- \
             -max_total_time="$seconds" -timeout=30 -rss_limit_mb=2048 -max_len=524288
 
       - name: Upload crashing inputs

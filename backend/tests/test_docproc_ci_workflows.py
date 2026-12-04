@@ -133,7 +133,13 @@ def test_fuzz_workflow_runs_every_target_bounded_and_nightly_r15_07() -> None:
         assert (_SERVICE / "fuzz" / "fuzz_targets" / f"{target}.rs").is_file(), target
     runs = _runs(job)
     assert "rustup toolchain install nightly --profile minimal" in runs
-    assert 'cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET"' in runs
+    # The prebuilt cargo-fuzz is a musl binary and defaults to its own triple; ASan needs the
+    # glibc target, and the sanitizer stays explicit so it can't silently drop to none.
+    assert (
+        "cargo +nightly fuzz run --target x86_64-unknown-linux-gnu --sanitizer address \\\n"
+        '  "$TARGET" "fuzz/corpus/$TARGET"'
+    ) in runs
+    assert "--sanitizer=none" not in runs and "--sanitizer none" not in runs
     # The fuzz lockfile is checked before the fuzz build can rewrite it.
     assert "cargo +nightly fetch --locked --manifest-path fuzz/Cargo.toml" in runs
     assert runs.index("fetch --locked") < runs.index("fuzz run")
