@@ -211,7 +211,7 @@ jobs:
       # same advisory, ban, and source checks (licences are left to the service workspace).
       - name: Fuzz workspace advisories, bans, sources
         run: >-
-          cargo deny --manifest-path fuzz/Cargo.toml --locked check --config deny.toml
+          cargo deny --manifest-path fuzz/Cargo.toml --locked --config deny.toml check
           advisories bans sources
 
       - name: RustSec audit (fuzz lockfile)

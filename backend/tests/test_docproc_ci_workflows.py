@@ -41,7 +41,7 @@ def test_ci_job_formats_lints_tests_audits_and_builds() -> None:
 def test_ci_job_audits_the_fuzz_lockfile_r15_07() -> None:
     runs = _runs(_workflow("ci.yml")["jobs"]["docproc"])
     assert (
-        "cargo deny --manifest-path fuzz/Cargo.toml --locked check --config deny.toml"
+        "cargo deny --manifest-path fuzz/Cargo.toml --locked --config deny.toml check"
         " advisories bans sources"
     ) in runs
     assert "cargo audit --deny warnings --file fuzz/Cargo.lock" in runs
