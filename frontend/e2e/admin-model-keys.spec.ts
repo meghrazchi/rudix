@@ -172,7 +172,8 @@ test.describe("organization model keys", () => {
     await reauth.getByLabel("Password").fill("wrong");
     await reauth.getByRole("button", { name: "Confirm" }).click();
     await expect(
-      reauth.getByText("That password is not correct. Try again."),
+      // adminModelKeys.reauth.errors.invalid
+      reauth.getByText("That password is not correct.", { exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/model-keys/);
     await reauth.getByLabel("Password").fill("correct horse");
