@@ -169,3 +169,13 @@ def test_fuzz_crate_is_outside_the_service_workspace_and_its_output_ignored_r15_
     ignored = (_REPO / ".gitignore").read_text().splitlines()
     for path in ("target", "corpus", "artifacts"):
         assert f"services/docproc/fuzz/{path}/" in ignored, path
+
+
+def test_audit_ignores_only_the_accepted_unmaintained_notice() -> None:
+    """cargo audit ignores exactly RUSTSEC-2026-0543 (chrono, owner-accepted 2026-12-04)."""
+    import tomllib
+
+    config = tomllib.loads((_SERVICE / ".cargo" / "audit.toml").read_text())
+    assert config["advisories"]["ignore"] == ["RUSTSEC-2026-0543"]
+    deny = tomllib.loads((_SERVICE / "deny.toml").read_text())
+    assert deny["advisories"]["ignore"] == []
