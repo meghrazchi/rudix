@@ -123,6 +123,14 @@ policy). `/settings` itself stays as a redirect for one release.
 This needs the route guard to accept a permission in place of the owner/admin role list. It
 is a navigation and guard change only; backend permissions already exist.
 
+Reviewer access is the exception: there is no feedback-review permission today. The backend
+gates `/feedback-review` by role (`_REVIEW_ROLES` in
+`backend/app/interfaces/http/feedback_review.py` is owner, admin and reviewer), and the
+frontend `canViewFeedbackReview` is a role check too. Proposal: give the
+`/admin/feedback-review` route its own `allowedRoles` entry (owner, admin, reviewer) in the
+typed navigation definition (R16-04), overriding the owner/admin list of the `/admin` prefix,
+rather than adding a new permission.
+
 ## 4. Navigation tree per role
 
 Items in brackets appear only when the matching permission is held.
@@ -170,7 +178,7 @@ All redirects are permanent for one release, then removed. Routes not listed kee
 | `/admin/audit`                                   | `/admin/audit-logs`                                            | Duplicate page (F1)            |
 | `/settings/connectors`, `/settings/connectors/*` | `/connectors`, `/connectors/*`                                 | Duplicate page (F1)            |
 | `/settings?tab=profile`                          | `/user/profile`                                                | One home for personal settings |
-| `/settings?tab=organization`                     | `/admin/organization` (new route over existing tab content)    | Organization settings in admin |
+| `/settings?tab=organization`                     | `/admin/organization`, with links to moved sections (below)    | Organization settings in admin |
 | `/settings?tab=security`                         | `/admin/security-policy` (new route over existing tab content) | Organization settings in admin |
 | `/settings?tab=billing`                          | `/admin/billing` (new route over existing tab content)         | Organization settings in admin |
 | `/settings`                                      | `/admin` (owner, admin), `/user/profile` (others)              | Settings split removed         |
@@ -181,9 +189,24 @@ All redirects are permanent for one release, then removed. Routes not listed kee
 New route names above are proposals and may change with the design.
 
 New routes with no old route to redirect from (screens that exist but are not mounted, F20):
-`/admin/model-profiles`, `/admin/retrieval`, `/admin/response-policy`. The ingestion page
-`/admin/ingestion` takes the chunking profile and ingestion default sections; the old
-location is covered by the `/settings?tab=organization` redirect.
+`/admin/model-profiles`, `/admin/retrieval`, `/admin/response-policy`.
+
+The `/settings?tab=organization` tab is split across three pages, so one redirect target is
+not enough. Each section gets its own target, using an anchor on the new page:
+
+| Section in the old organization tab | New location                          |
+| ----------------------------------- | ------------------------------------- |
+| Organization profile                | `/admin/organization#profile`         |
+| Workspace defaults                  | `/admin/organization#workspace`       |
+| Danger zone                         | `/admin/organization#danger-zone`     |
+| Ingestion defaults                  | `/admin/ingestion#ingestion-defaults` |
+| Chunking profiles                   | `/admin/ingestion#chunking-profiles`  |
+| Prompt templates                    | `/admin/retrieval#prompt-templates`   |
+
+The tab has no per-section URL today, so the redirect itself still lands on
+`/admin/organization`. That page shows a short "Moved" block linking to the ingestion and
+retrieval anchors above for one release, so bookmarks to chunking profiles or prompt
+templates are one click from their new home. Anchor names are proposals.
 
 Scope of the map:
 
