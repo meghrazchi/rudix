@@ -16,6 +16,7 @@ import {
   parseAppRoutes,
   routeOfPage,
   runCli,
+  tableCell,
 } from "./route-inventory.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -225,5 +226,17 @@ describe("CLI entry", () => {
     });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("inventory:routes ok");
+  });
+});
+
+describe("tableCell", () => {
+  it("escapes backslashes before pipes and joins lists", () => {
+    expect(tableCell(undefined)).toBe("-");
+    expect(tableCell([])).toBe("-");
+    expect(tableCell(["owner", "admin"])).toBe("owner, admin");
+    expect(tableCell("a|b")).toBe("a\\|b");
+    expect(tableCell("C:\\path")).toBe("C:\\\\path");
+    // A trailing backslash must not swallow the escape of the following pipe.
+    expect(tableCell("x\\|y")).toBe("x\\\\\\|y");
   });
 });

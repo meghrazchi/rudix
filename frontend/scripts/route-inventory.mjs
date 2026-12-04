@@ -167,10 +167,15 @@ function navMeta(url, routes) {
 }
 
 const read = (/** @type {string} */ f) => readFileSync(f, "utf8");
-const cell = (/** @type {string[] | string | null | undefined} */ v) => {
+/**
+ * A markdown table cell: backslashes are escaped before pipes, so a value ending in a
+ * backslash cannot turn the escaping pipe into a literal one and break the row.
+ * @param {string[] | string | null | undefined} v
+ */
+export function tableCell(v) {
   const s = Array.isArray(v) ? v.join(", ") : (v ?? "");
-  return s === "" ? "-" : s.replace(/\|/g, "\\|");
-};
+  return s === "" ? "-" : s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+}
 
 /**
  * Where a signed-in user can click to reach a route.
@@ -252,7 +257,7 @@ export function buildInventory() {
   );
   for (const r of routes) {
     out.push(
-      `| ${r.key} | \`${r.href}\` | ${r.label} | ${r.hideInNav ? "no" : "yes"} | ${cell(r.allowedRoles)} | ${cell(r.requiredPermission)} | ${cell(r.description)} |`,
+      `| ${r.key} | \`${r.href}\` | ${r.label} | ${r.hideInNav ? "no" : "yes"} | ${tableCell(r.allowedRoles)} | ${tableCell(r.requiredPermission)} | ${tableCell(r.description)} |`,
     );
   }
 
@@ -280,7 +285,7 @@ export function buildInventory() {
       (p.meta && p.meta.href === p.url ? p.meta.description : null) ??
       (p.comp ? humanize(p.comp.name) : "-");
     out.push(
-      `| \`${p.url}\` | ${p.comp?.name ?? "-"} | ${p.meta ? `${p.meta.key}${p.meta.hideInNav ? " (hidden)" : ""}` : "none"} | ${reachedFrom(p.url, p.meta, landing)} | ${cell(p.meta?.allowedRoles)} | ${cell(p.meta?.requiredPermission)} | ${cell(gateList)} | ${cell(g.flags)} | ${cell(task)} |`,
+      `| \`${p.url}\` | ${p.comp?.name ?? "-"} | ${p.meta ? `${p.meta.key}${p.meta.hideInNav ? " (hidden)" : ""}` : "none"} | ${reachedFrom(p.url, p.meta, landing)} | ${tableCell(p.meta?.allowedRoles)} | ${tableCell(p.meta?.requiredPermission)} | ${tableCell(gateList)} | ${tableCell(g.flags)} | ${tableCell(task)} |`,
     );
   }
 
