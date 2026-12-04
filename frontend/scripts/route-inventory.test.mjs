@@ -1,17 +1,20 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   buildInventory,
   gatesInSource,
   humanize,
   parseAdminLanding,
+  pageComponent,
   parseAppRoutes,
   routeOfPage,
+  runCli,
 } from "./route-inventory.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -179,5 +182,34 @@ describe("generated inventory", () => {
     expect(text).toContain("| `/admin/team` |");
     expect(text).not.toMatch(/\| NO \|/);
     expect(text).toContain("Admin routes without a landing card:");
+  });
+});
+
+describe("pageComponent", () => {
+  it("skips layout wrappers and returns the page component", () => {
+    const text = `import { PublicMarketingLayout } from "@/components/public/PublicMarketingLayout";
+import { InternalKnowledgeSolutionPage } from "@/components/public/pages/InternalKnowledgeSolutionPage";`;
+    expect(pageComponent(text)?.name).toBe("InternalKnowledgeSolutionPage");
+  });
+
+  it("returns null without a component import", () => {
+    expect(pageComponent(`import { x } from "@/lib/x";`)).toBeNull();
+  });
+});
+
+describe("runCli", () => {
+  const target = path.join(mkdtempSync(path.join(os.tmpdir(), "inv-")), "o.md");
+
+  it("writes, then reports fresh, then stale", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(runCli([], target)).toBe(0);
+    expect(runCli(["--check"], target)).toBe(0);
+    writeFileSync(target, "old");
+    expect(runCli(["--check"], target)).toBe(1);
+    expect(runCli(["--check"], target + ".missing")).toBe(1);
+    expect(err).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+    err.mockRestore();
   });
 });

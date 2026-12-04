@@ -138,14 +138,23 @@ export function humanize(name) {
   return words ? words[0].toUpperCase() + words.slice(1).toLowerCase() : name;
 }
 
-/** @param {string} pageText @returns {{ name: string, file: string } | null} */
-function pageComponent(pageText) {
-  const m = pageText.match(
-    /import\s*\{\s*(\w+)(?:\s+as\s+\w+)?\s*\}\s*from\s*"@\/components\/([^"]+)"/,
-  );
-  return m
-    ? { name: m[1], file: path.join(root, "src/components", `${m[2]}.tsx`) }
-    : null;
+/**
+ * First `@/components` import that is a page component (layout wrappers such
+ * as PublicMarketingLayout are skipped).
+ * @param {string} pageText
+ * @returns {{ name: string, file: string } | null}
+ */
+export function pageComponent(pageText) {
+  const re =
+    /import\s*\{\s*(\w+)(?:\s+as\s+\w+)?\s*\}\s*from\s*"@\/components\/([^"]+)"/g;
+  for (const m of pageText.matchAll(re)) {
+    if (/Layout$/.test(m[1]) || /Layout$/.test(m[2])) continue;
+    return {
+      name: m[1],
+      file: path.join(root, "src/components", `${m[2]}.tsx`),
+    };
+  }
+  return null;
 }
 
 /** @param {string} url @param {ReturnType<typeof parseAppRoutes>} routes */
@@ -251,8 +260,8 @@ export function buildInventory() {
     "",
     "## 2. Signed-in routes",
     "",
-    "Roles come from the matching `APP_ROUTES` entry (longest prefix match, route-level",
-    "guard). Page gates are role helpers (`canView...`), permission strings and feature",
+    "Roles come from the matching `APP_ROUTES` entry (first matching entry, as `findRouteMeta`;",
+    "route-level guard). Page gates are role helpers (`canView...`), permission strings and feature",
     "flags found in the page component.",
     "",
     "| Route | Page component | Nav entry | Reached from | Route roles | Route permission | Page gates | Flags | Primary task |",
@@ -328,21 +337,29 @@ export function buildInventory() {
   return out.join("\n");
 }
 
-function main() {
+/**
+ * @param {string[]} argv
+ * @param {string} [target]
+ * @returns {number} process exit code
+ */
+export function runCli(argv, target = outPath) {
   const text = buildInventory();
-  if (process.argv.includes("--check")) {
-    const current = existsSync(outPath) ? read(outPath) : "";
+  if (argv.includes("--check")) {
+    const current = existsSync(target) ? read(target) : "";
     if (current !== text) {
       console.error(
-        `${path.relative(root, outPath)} is stale. Run "npm run inventory:routes".`,
+        `${path.relative(root, target)} is stale. Run "npm run inventory:routes".`,
       );
-      process.exit(1);
+      return 1;
     }
     console.log("inventory:routes ok");
-    return;
+    return 0;
   }
-  writeFileSync(outPath, text);
-  console.log(`Wrote ${path.relative(root, outPath)}`);
+  writeFileSync(target, text);
+  console.log(`Wrote ${path.relative(root, target)}`);
+  return 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exit(runCli(process.argv.slice(2)));
+}

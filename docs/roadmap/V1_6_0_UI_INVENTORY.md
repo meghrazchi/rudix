@@ -33,8 +33,8 @@ level" and not as "open to everyone".
 
 ## 2. Signed-in routes
 
-Roles come from the matching `APP_ROUTES` entry (longest prefix match, route-level
-guard). Page gates are role helpers (`canView...`), permission strings and feature
+Roles come from the matching `APP_ROUTES` entry (first matching entry, as `findRouteMeta`;
+route-level guard). Page gates are role helpers (`canView...`), permission strings and feature
 flags found in the page component.
 
 | Route | Page component | Nav entry | Reached from | Route roles | Route permission | Page gates | Flags | Primary task |
@@ -169,36 +169,36 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 | `/reset-password` | ResetPasswordForm | no |
 | `/verify-email` | VerifyEmailView | no |
 | `/403` | - | no |
-| `/changelog` | PublicMarketingLayout | no |
-| `/contact` | PublicMarketingLayout | no |
+| `/changelog` | ChangelogPage | no |
+| `/contact` | ContactDemoPage | no |
 | `/demo` | - | yes |
 | `/forbidden` | ForbiddenState | no |
-| `/legal/acceptable-use` | PublicMarketingLayout | no |
-| `/legal/cookies` | PublicMarketingLayout | no |
-| `/legal/dpa` | PublicMarketingLayout | no |
-| `/legal/privacy` | PublicMarketingLayout | no |
-| `/legal/security-disclosure` | PublicMarketingLayout | no |
-| `/legal/subprocessors` | PublicMarketingLayout | no |
-| `/legal/terms` | PublicMarketingLayout | no |
+| `/legal/acceptable-use` | AcceptableUsePolicyPage | no |
+| `/legal/cookies` | CookiePolicyPage | no |
+| `/legal/dpa` | DataProcessingAddendumPage | no |
+| `/legal/privacy` | PrivacyPolicyPage | no |
+| `/legal/security-disclosure` | SecurityDisclosurePage | no |
+| `/legal/subprocessors` | SubprocessorsPage | no |
+| `/legal/terms` | TermsOfServicePage | no |
 | `/login` | - | no |
 | `/onboarding` | - | no |
 | `/organization-onboarding` | - | no |
-| `/` | PublicMarketingLayout | no |
-| `/pricing` | PublicMarketingLayout | no |
-| `/product` | PublicMarketingLayout | no |
-| `/security` | PublicMarketingLayout | no |
+| `/` | LandingPage | no |
+| `/pricing` | PricingOverviewPage | no |
+| `/product` | ProductOverviewPage | no |
+| `/security` | SecurityTrustPage | no |
 | `/signup` | - | yes |
-| `/solutions/[solutionSlug]` | PublicMarketingLayout | no |
-| `/solutions/client-portal` | PublicMarketingLayout | no |
-| `/solutions/compliance` | PublicMarketingLayout | no |
-| `/solutions/hr` | PublicMarketingLayout | no |
-| `/solutions/internal-knowledge` | PublicMarketingLayout | no |
-| `/solutions/legal` | PublicMarketingLayout | no |
-| `/solutions/operations` | PublicMarketingLayout | no |
-| `/solutions` | PublicMarketingLayout | no |
-| `/solutions/procurement` | PublicMarketingLayout | no |
-| `/solutions/research` | PublicMarketingLayout | no |
-| `/solutions/sales` | PublicMarketingLayout | no |
-| `/solutions/support` | PublicMarketingLayout | no |
+| `/solutions/[solutionSlug]` | SolutionDetailPage | no |
+| `/solutions/client-portal` | ClientPortalSolutionPage | no |
+| `/solutions/compliance` | ComplianceSolutionPage | no |
+| `/solutions/hr` | HRSolutionPage | no |
+| `/solutions/internal-knowledge` | InternalKnowledgeSolutionPage | no |
+| `/solutions/legal` | LegalSolutionPage | no |
+| `/solutions/operations` | OperationsSolutionPage | no |
+| `/solutions` | SolutionsOverviewPage | no |
+| `/solutions/procurement` | ProcurementSolutionPage | no |
+| `/solutions/research` | ResearchSolutionPage | no |
+| `/solutions/sales` | SalesSolutionPage | no |
+| `/solutions/support` | SupportSolutionPage | no |
 | `/sso/callback` | - | no |
-| `/status` | PublicMarketingLayout | no |
+| `/status` | StatusPage | no |

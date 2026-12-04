@@ -25,9 +25,10 @@ Severity: **high** blocks a task, **medium** costs time or causes confusion, **l
 ### Duplicated entry points
 
 - F1 (medium) Same page, two URLs. `/admin/audit` and `/admin/audit-logs` render the same
-  component; `/connectors` and `/settings/connectors` (plus their detail and new routes)
-  render the same connector pages. Only one of each is linked, so the other is a hidden
-  duplicate that will drift.
+  component; `/connectors` and `/settings/connectors` (list and new routes) render the same
+  connector pages, while `/settings/connectors/[connectionId]` only redirects to
+  `/connectors/{id}`. Only one of each is linked, so the other is a hidden duplicate that
+  will drift.
 - F4 (medium) Five overlapping admin pages for "who can do what": Roles and Permissions
   (`/admin/roles`), Access Management (`/admin/permissions`), Access Debugger,
   Permissions and Access Report (`/admin/permissions-access`), and the same report again
@@ -83,9 +84,8 @@ Severity: **high** blocks a task, **medium** costs time or causes confusion, **l
   (personal, review, admin).
 - F16 (low) Forbidden handling differs: some pages render `ForbiddenState`, route guards
   redirect to `/forbidden`, some pages redirect elsewhere.
-- F17 (medium) Search covers only the first 12 sidebar entries plus documents and chat
-  sessions. No admin page, setting or report section can be found from the command
-  palette.
+- F17 (medium) Search covers only sidebar items (at most 10 are visible) plus documents and
+  chat sessions. No admin, settings or report page can be found from the command palette.
 
 ### Settings split across pages
 
