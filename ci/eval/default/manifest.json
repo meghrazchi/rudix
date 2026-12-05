@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "evaluation_set": {
+    "name": "CI accuracy (managed)",
+    "description": "Managed by ci/scripts/eval_bootstrap.py from ci/eval/. Questions whose metadata has a ci_key are owned by the repository; questions added in the UI are kept."
+  },
+  "quality_gate": {
+    "name": "CI accuracy gate (managed)",
+    "description": "Created by ci/scripts/eval_bootstrap.py with the nightly thresholds of ci/config/accuracy_eval_thresholds.yml. Edit thresholds in the UI; the bootstrap never changes an existing gate.",
+    "thresholds": {
+      "retrieval_hit_rate_min": 0.8,
+      "citation_accuracy_score_min": 0.8,
+      "faithfulness_score_min": 0.8,
+      "answer_relevance_score_min": 0.75,
+      "refusal_accuracy_score_min": 0.9,
+      "not_found_rate_max": 0.1,
+      "latency_ms_p95_max": 5000,
+      "cost_usd_per_question_max": 0.03,
+      "regression_delta_max": 0.05,
+      "paired_accuracy_tolerance": 0.02
+    }
+  }
+}

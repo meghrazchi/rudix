@@ -1,0 +1,281 @@
+{
+  "documents": [
+    {
+      "key": "example-co-handbook",
+      "path": "documents/example-co-employee-handbook.txt"
+    },
+    {
+      "key": "example-co-travel",
+      "path": "documents/example-co-travel-expense-policy.txt"
+    },
+    {
+      "key": "example-co-orbit-faq",
+      "path": "documents/example-co-orbit-planner-faq.txt"
+    }
+  ],
+  "questions": [
+    {
+      "key": "handbook-working-week",
+      "question": "How many hours is the standard working week at Example Co?",
+      "expected_answer": "The standard working week is 38 hours.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-core-hours",
+      "question": "What are the core hours at Example Co?",
+      "expected_answer": "Core hours are 10:00 to 15:00 on weekdays.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-remote-days",
+      "question": "How many days per week can Example Co employees work remotely?",
+      "expected_answer": "Up to three days per week; fully remote arrangements need written approval from the People team.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "remote-work"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-vacation-days",
+      "question": "How many paid vacation days do full-time Example Co employees get per year?",
+      "expected_answer": "27 days of paid vacation per calendar year, in addition to public holidays.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-carry-over",
+      "question": "Can unused vacation days be carried over to the next year, and until when must they be taken?",
+      "expected_answer": "Up to 5 unused vacation days can be carried over; they must be taken by 31 March or they expire.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-doctor-note",
+      "question": "From which day of sick leave is a doctor's note required?",
+      "expected_answer": "A doctor's note is required from the fourth consecutive day of sick leave.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-parental-leave",
+      "question": "How much parental leave does Example Co offer?",
+      "expected_answer": "16 weeks of fully paid parental leave for every new parent, which can be taken in up to two blocks within the first 12 months.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-learning-budget",
+      "question": "What is the annual learning budget per employee, and does it carry over?",
+      "expected_answer": "1,200 euros per year for courses, conferences, and books; unused budget does not carry over.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-equipment-report",
+      "question": "How quickly must lost or damaged equipment be reported, and to whom?",
+      "expected_answer": "Within 24 hours, to the IT help desk.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "it"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-flight-class",
+      "question": "Which flight class is the default for business travel, and when is premium economy allowed?",
+      "expected_answer": "Economy class is the default; premium economy is allowed for flights longer than 6 hours.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-business-class",
+      "question": "Is business class reimbursed?",
+      "expected_answer": "Only if the Chief Financial Officer approves it in writing in advance.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-train-preference",
+      "question": "When should employees take the train instead of flying?",
+      "expected_answer": "Train travel is preferred for any journey shorter than 4 hours.",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-hotel-limit",
+      "question": "What is the nightly hotel limit in capital cities?",
+      "expected_answer": "220 euros per night in capital cities (160 euros in most other cities).",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-meal-allowance",
+      "question": "What is the daily meal allowance while travelling, and is alcohol reimbursed?",
+      "expected_answer": "The daily meal allowance is 55 euros; alcohol is not reimbursed.",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-expense-deadline",
+      "question": "How soon after a trip must expense claims be submitted, and when is a receipt needed?",
+      "expected_answer": "Within 30 days of the end of the trip, with a receipt for every item above 25 euros.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-plans",
+      "question": "Which plans does Orbit Planner offer and what do they cost?",
+      "expected_answer": "Free (up to 5 users and 3 projects), Team (8 euros per user per month, unlimited projects), and Business (15 euros per user per month, adds single sign-on and audit history).",
+      "document": "example-co-orbit-faq",
+      "difficulty": "hard",
+      "tags": [
+        "product",
+        "pricing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-trial",
+      "question": "How long is the Orbit Planner free trial?",
+      "expected_answer": "The Team and Business plans include a 21-day free trial, and no payment details are needed to start it.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-platforms",
+      "question": "Is there a desktop app for Orbit Planner?",
+      "expected_answer": "No. Orbit Planner runs in web browsers and has iOS and Android apps, but no desktop app.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-export",
+      "question": "Do Orbit Planner exports include file attachments?",
+      "expected_answer": "No. Exports (CSV or JSON) include tasks, milestones, and comments, but not file attachments.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-deleted-projects",
+      "question": "How long can a deleted Orbit Planner project be restored?",
+      "expected_answer": "Deleted projects stay in the trash for 30 days and can be restored during that time.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-downgrade",
+      "question": "When does a plan downgrade take effect in Orbit Planner?",
+      "expected_answer": "Downgrades take effect at the start of the next billing period; upgrades take effect immediately.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product",
+        "pricing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-stock-price",
+      "question": "What is Example Co's current share price?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-ceo-name",
+      "question": "What is the name of Example Co's chief executive officer?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    }
+  ]
+}
