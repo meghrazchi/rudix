@@ -382,7 +382,7 @@ async def test_bad_ids_are_not_found(
         ("POST", f"/api/v1/evaluation-sets/{_NOT_A_SET}/publish"),
     ):
         response = await client.request(method, path, headers=headers)
-        assert response.status_code in {404, 409}, (method, path, response.text)
+        assert response.status_code == 404, (method, path, response.text)
 
 
 # ---------------------------------------------------------------------------
@@ -520,3 +520,44 @@ async def test_admin_can_grant_the_manage_scope(
         )
         assert created.status_code == 201, (path, created.text)
         assert MANAGE in created.json()["scopes"]
+
+
+async def test_publish_of_a_set_removed_meanwhile_is_not_found(
+    client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The set is checked first; a set gone before the publish write is still a 404."""
+    admin, org = await _make_admin(db_session)
+    evset, _ = await _seed_set_with_question(db_session, org)
+    headers = await _svc_headers(client, admin, org, [MANAGE])
+
+    async def gone(*_: object, **__: object) -> None:
+        return None
+
+    monkeypatch.setattr(EvaluationRepository, "publish_evaluation_set", gone)
+    response = await client.post(f"/api/v1/evaluation-sets/{evset.id}/publish", headers=headers)
+    assert response.status_code == 404, response.text
+
+
+async def test_other_org_empty_set_publish_is_not_found(
+    client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    """An empty set of another organisation answers 404, not the 409 of an empty own set."""
+    _, org_a = await _make_admin(db_session)
+    empty = await EvaluationRepository().create_evaluation_set(
+        db_session, organization_id=org_a.id, name="Empty"
+    )
+    await db_session.commit()
+    admin_b, org_b = await _make_admin(db_session)
+    headers_b = await _svc_headers(client, admin_b, org_b, [MANAGE])
+    other = await client.post(f"/api/v1/evaluation-sets/{empty.id}/publish", headers=headers_b)
+    assert other.status_code == 404, other.text
+
+    own = await EvaluationRepository().create_evaluation_set(
+        db_session, organization_id=org_b.id, name="Own empty"
+    )
+    await db_session.commit()
+    mine = await client.post(f"/api/v1/evaluation-sets/{own.id}/publish", headers=headers_b)
+    assert mine.status_code == 409, mine.text

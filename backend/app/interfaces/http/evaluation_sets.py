@@ -445,7 +445,15 @@ async def publish_evaluation_set(
     organization_id = _organization_id_from_principal(principal)
     user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
-    parsed_id = _parse_evaluation_set_id(evaluation_set_id)
+    # The organisation-scoped lookup comes first, so a missing set and another
+    # organisation's set are both 404, whatever their question count.
+    parsed_id = (
+        await _get_evaluation_set_or_404(
+            evaluation_set_id=evaluation_set_id,
+            organization_id=organization_id,
+            db_session=db_session,
+        )
+    ).id
 
     question_count = await evaluation_repository.count_evaluation_questions(
         db_session, evaluation_set_id=parsed_id
