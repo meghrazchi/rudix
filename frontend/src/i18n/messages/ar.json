@@ -7050,6 +7050,7 @@
       "collectionsWrite": "المجموعات — كتابة",
       "chatWrite": "الدردشة — كتابة",
       "evaluationsRun": "التقييمات — تشغيل",
+      "evaluationsManage": "التقييمات — إدارة المجموعات والبوابات (CI)",
       "qualityGatesRun": "بوابات الجودة — تشغيل (CI)",
       "webhooksManage": "خطافات الويب — إدارة",
       "connectorsManage": "الموصلات — إدارة"

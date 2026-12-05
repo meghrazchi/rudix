@@ -14,6 +14,7 @@ VALID_SCOPES = frozenset(
         "collections:write",
         "chat:write",
         "evaluations:run",
+        "evaluations:manage",
         "quality_gates:run",
         "webhooks:manage",
         "connectors:manage",

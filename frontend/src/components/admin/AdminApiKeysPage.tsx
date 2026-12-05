@@ -32,6 +32,7 @@ const SCOPE_KEYS: Record<string, string> = {
   "collections:write": "collectionsWrite",
   "chat:write": "chatWrite",
   "evaluations:run": "evaluationsRun",
+  "evaluations:manage": "evaluationsManage",
   "quality_gates:run": "qualityGatesRun",
   "webhooks:manage": "webhooksManage",
   "connectors:manage": "connectorsManage",

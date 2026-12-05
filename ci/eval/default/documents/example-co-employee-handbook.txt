@@ -1,0 +1,59 @@
+Example Co Employee Handbook
+Version 3.2 (fictional sample document for automated evaluation)
+
+1. About this handbook
+This handbook describes the working arrangements at Example Co, a fictional company used
+for testing. It applies to all permanent employees. Contractors follow the terms of their
+own agreements.
+
+2. Working hours
+The standard working week at Example Co is 38 hours. Core hours, when everyone is expected
+to be available, are 10:00 to 15:00 on weekdays. Outside core hours, employees choose their
+own start and finish times in agreement with their team lead.
+
+3. Remote work
+Employees may work remotely up to three days per week. Each team keeps at least one shared
+office day, chosen by the team lead. Fully remote arrangements need written approval from
+the People team.
+
+4. Paid time off
+Full-time employees receive 27 days of paid vacation per calendar year, in addition to
+public holidays. Up to 5 unused vacation days may be carried over into the next year; they
+must be taken by 31 March or they expire. Vacation requests should be submitted at least
+two weeks in advance through the People portal.
+
+5. Sick leave
+Employees who are unwell should notify their team lead before 09:30 on the first day of
+absence. A doctor's note is required from the fourth consecutive day of sick leave.
+
+6. Parental leave
+Example Co offers 16 weeks of fully paid parental leave to every new parent, regardless of
+gender. The leave can be taken in up to two blocks within the first 12 months.
+
+7. Learning budget
+Every employee has an annual learning budget of 1,200 euros for courses, conferences, and
+books. Unused budget does not carry over to the next year.
+
+8. Equipment
+New employees receive a laptop and may choose either a second monitor or a tablet. Lost or
+damaged equipment must be reported to the IT help desk within 24 hours.
+
+9. Probation and notice
+New employees have a probation period of 6 months. During probation, either side may end the
+employment with 2 weeks of notice. After probation, the notice period is 1 month.
+
+10. Performance reviews
+Performance reviews take place twice a year, in May and in November. Each review is a
+conversation between the employee and their team lead, based on goals agreed in advance.
+
+11. Onboarding
+Every new employee is paired with an onboarding buddy from another team for their first
+3 months. The buddy helps with tools, routines, and introductions.
+
+12. Office access
+The main office is open from 07:00 to 20:00 on weekdays. Employees need their badge to enter.
+Visitors must be registered with reception at least 24 hours before they arrive.
+
+13. Wellbeing and volunteering
+Example Co pays a gym subsidy of 30 euros per month. Every employee also has 2 paid
+volunteering days per year to support a charity of their choice.

@@ -1903,13 +1903,69 @@ use the same workflows:
 | Level | Workflow | When | What it measures |
 |---|---|---|---|
 | PR smoke | `accuracy-smoke.yml` (`Accuracy smoke`) | Every PR touching chat, AI, RAG profile, prompt, evaluation, quality-gate code, `config.py`, the thresholds, or the smoke fixtures; every push to `main`; before `deploy-staging` | The pipeline at that commit: `pytest -m accuracy_smoke` drives the in-process `POST /api/v1/chat` route over pinned fixtures (`backend/tests/fixtures/accuracy_smoke/`) with deterministic fakes for embeddings, Qdrant, and the LLM. It checks retrieval hit rate, citation accuracy (every citation is in the retrieved set), refusal accuracy on not-found questions, not-found rate, and that an injected instruction inside a document is not followed, against the `smoke` thresholds in `ci/config/accuracy_eval_thresholds.yml` with the F149 `evaluate_gate` function. Needs no secrets. |
-| Nightly live | `accuracy-eval.yml` | 02:00 UTC daily, or manual dispatch | Model quality on staging: `ci/scripts/accuracy_eval_runner.py` runs the published evaluation set (`ACCURACY_EVAL_SET_ID`) against the deployed API and applies the `nightly` thresholds, including faithfulness, answer relevance, latency, and cost. With `AGENT_EVAL_SET_ID` and `AGENT_QUALITY_GATE_ID` set it also runs the agent-task full set and its gate (R13-08). |
+| Nightly live | `accuracy-eval.yml` | 02:00 UTC daily, or manual dispatch | Model quality on staging: `ci/scripts/eval_bootstrap.py` first syncs the managed evaluation set and gate from `ci/eval/` (see "CI evaluation dataset" below), then `ci/scripts/accuracy_eval_runner.py` runs that set (or the set in the optional `ACCURACY_EVAL_SET_ID`) against the deployed API and applies the `nightly` thresholds, including faithfulness, answer relevance, latency, and cost. With `AGENT_EVAL_SET_ID` and `AGENT_QUALITY_GATE_ID` set it also runs the agent-task full set and its gate (R13-08). |
 | Release gate | `release.yml` jobs `quality-gate-smoke` and `quality-gate` | Before `deploy-staging` | The smoke at the release commit, then the F149 gate (`quality-gate.yml`, `EVALUATION_RUN_ID=latest`) on the newest completed nightly run, rejected when older than `QUALITY_GATE_MAX_RUN_AGE_HOURS` (default 36). |
 
 The smoke cannot detect a weaker model or prompt wording regressions that only a real model
 shows; the nightly run is the signal for those. A smoke failure means the pipeline itself
 changed behaviour (for example citation validation, organization filters, or not-found
 handling).
+
+### CI evaluation dataset (managed set and gate)
+
+The nightly run needs a set of questions about documents that exist in the CI service
+account's organisation on staging. `ci/scripts/eval_bootstrap.py` creates and maintains them
+from the repository, so no set, question, gate or ID has to be made by hand:
+
+- **Default dataset** (`ci/eval/default/`): three short fictional "Example Co" documents (an
+  employee handbook, a travel and expense policy, and a product FAQ, all `.txt`) and 61
+  questions with expected answers, the expected document, difficulty, tags, and a stable
+  `key`. 51 are answerable; 10 have `expected_answer: null`: their answer is not in the
+  documents, so they measure refusal accuracy (one missed refusal alone does not fail
+  `refusal_accuracy_score_min`). A correct refusal counts toward the not-found rate, so a test
+  checks that the gate still leaves room for at least two false not-founds.
+- **Manifest** (`ci/eval/default/manifest.json`): the set name and description, and the gate
+  name, description, and thresholds. The thresholds are the `nightly` section of
+  `ci/config/accuracy_eval_thresholds.yml` without `safety_pass_rate_min` (the nightly run
+  has no safety run), except `not_found_rate_max`: the nightly 10% allowance applies to the
+  answerable questions and the refusals come on top, `(refusals + 0.10 * answerable) / all`
+  rounded up (0.25 for the default set). A test recomputes it and keeps the rest equal to
+  `nightly`.
+- **Your own questions, in the repository**: add any `ci/eval/custom/*.json` file in the same
+  format (questions, optional documents with paths relative to the file). They are merged
+  with the defaults. Question and document keys, and document filenames, must be unique across
+  all files; a duplicate fails the run and names both files. `ci/eval/custom/example.json.sample`
+  shows the format and is not loaded. Full format: `ci/eval/README.md`.
+- **Your own questions, in the UI**: questions added to the managed set in **Evaluations**
+  are kept. The bootstrap owns only the questions whose metadata has `ci_key` (and the tag
+  `ci-managed`); it never edits or deletes any other question. Runs always use the set's
+  current questions, so a UI question counts from the next run. The set is published (a new
+  dataset version snapshot) only when the bootstrap changed something or the set is a draft,
+  so a UI edit is included in the version snapshot the next time the bootstrap publishes, or
+  when you publish in the UI. A changed set description is updated in place without
+  publishing.
+- **Repository-owned questions** are kept identical to the files: an edit in the UI to a
+  `ci_key` question is reverted by the next run (edit the file instead), a question removed
+  from the files is deleted from the set, and a change that clears a field the API cannot
+  clear (for example making a question a refusal) deletes and re-creates that question.
+  Deleting or re-creating a question drops its past per-question results; other edits are
+  applied in place, so keep keys stable.
+- **Documents** are matched by filename and the tag `ci-eval-sha256:<hash>` of their content,
+  so editing a document uploads it again. The run waits for indexing (`EVAL_INGEST_TIMEOUT_SEC`,
+  default 900) and fails on a failed ingestion, naming the file. Once the new version is
+  indexed, it deletes the superseded ones: same filename and a `ci-eval-sha256:` tag with
+  another hash (documents without that tag are never touched). The delete uses the documents
+  key (`DELETE /documents/{id}` needs `documents:write` on a user-linked credential); when it
+  is refused, the run warns with the document IDs and goes on, and you delete them in
+  **Documents**.
+- **Overrides**: with both `ACCURACY_EVAL_SET_ID` and `QUALITY_GATE_ID` set, the bootstrap
+  sends no request, so a token with only `evaluations:run` and `quality_gates:run` works as
+  before. With one set, only the other is managed. `--resolve-only` (quality-gate workflow)
+  does not look up the set when an explicit `EVALUATION_RUN_ID` is given.
+- **Organisation**: use a dedicated CI organisation; other documents in the same
+  organisation are part of the searched corpus and can change answers and retrieval scores.
+- **Gate**: created once with the manifest thresholds; an existing gate is never changed, so
+  thresholds tuned in the UI stay. Delete the gate to have the next run re-create it.
 
 ### Multi-document questions and related document recall (1.4.0, R14-10)
 

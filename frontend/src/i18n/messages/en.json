@@ -6929,6 +6929,7 @@
       "collectionsWrite": "Collections — write",
       "chatWrite": "Chat — write",
       "evaluationsRun": "Evaluations — run",
+      "evaluationsManage": "Evaluations — manage sets and gates (CI)",
       "qualityGatesRun": "Quality gates — run (CI)",
       "webhooksManage": "Webhooks — manage",
       "connectorsManage": "Connectors — manage"
