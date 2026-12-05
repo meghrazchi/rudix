@@ -101,7 +101,6 @@ def _safe_detail(raw: bytes) -> str:
 class Api:
     base: str
     token: str = field(repr=False)
-    writes: list[str] = field(default_factory=list)
 
     def call(
         self,
@@ -126,8 +125,6 @@ class Api:
                 "User-Agent": USER_AGENT,
             },
         )
-        if method != "GET":
-            self.writes.append(f"{method} {path.split('?')[0]}")
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 raw = response.read()

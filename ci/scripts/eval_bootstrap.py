@@ -421,7 +421,7 @@ def run(argv: list[str]) -> int:
         dataset = load_datasets(root)
         _info(f"Dataset: {len(dataset.documents)} documents, {len(dataset.questions)} questions")
         docs_api = (
-            Api(base, _token("RUDIX_DOCUMENTS_API_TOKEN"), api.writes)
+            Api(base, _token("RUDIX_DOCUMENTS_API_TOKEN"))
             if _env("RUDIX_DOCUMENTS_API_TOKEN")
             else api
         )

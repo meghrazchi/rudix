@@ -590,23 +590,23 @@ Once each path holds a backup newer than the age limit, the `PRODUCTION_BACKUP_C
 
 The accuracy eval workflow (`accuracy-eval.yml`) calls your **live deployed API** to measure answer quality. It requires the app to already be deployed.
 
-It runs **nightly at 02:00 UTC** against staging. Before every staging deploy, `release.yml` gates on the **latest completed nightly run** of `ACCURACY_EVAL_SET_ID` (`quality-gate.yml` with `EVALUATION_RUN_ID=latest`); the gate fails when no completed run exists or the newest one is older than **36 hours** (set the repository variable `QUALITY_GATE_MAX_RUN_AGE_HOURS` to change it). Without these secrets the staging deploy is blocked. To bootstrap a repository before staging exists, set the repository variable `QUALITY_GATE_ALLOW_MISSING_CONFIG=true` (missing secrets become a warning); remove it once the secrets below are set.
+It runs **nightly at 02:00 UTC** against staging. Each run first bootstraps a managed evaluation set (`CI accuracy (managed)`) and quality gate (`CI accuracy gate (managed)`) from `ci/eval/`: it uploads the dataset documents, syncs the default and custom questions, and creates the gate, so no dataset, gate or UUID has to be made by hand (format and custom questions: `ci/eval/README.md`). Before every staging deploy, `release.yml` gates on the **latest completed nightly run** of that set (`quality-gate.yml` with `EVALUATION_RUN_ID=latest`, which finds the set and gate by name); the gate fails when no completed run exists or the newest one is older than **36 hours** (set the repository variable `QUALITY_GATE_MAX_RUN_AGE_HOURS` to change it). Without the secrets below, or before the first nightly run, the staging deploy is blocked. To bootstrap a repository before staging exists, set the repository variable `QUALITY_GATE_ALLOW_MISSING_CONFIG=true` (missing configuration becomes a warning); remove it once the first nightly run has completed.
 
 ### Steps
 
 1. Deploy the app (steps 1–9 above)
 2. Log in to the app as an admin
-3. Go to **Admin → API Keys** → create a service account key with `evaluations:read` scope
-4. Go to **Admin → Evaluations → Datasets** → create or import a dataset → copy its UUID
-5. Go to **Admin → Quality Gates** → create a gate with your thresholds → copy its UUID
-6. Add the secrets:
+3. Go to **Admin → Service accounts** → create an account (environment `ci`) with the scopes `evaluations:run`, `evaluations:manage`, `quality_gates:run` and `documents:read` → create a token and copy the `svc_…` value
+4. A service account cannot upload documents. For the first run, go to **Admin → API Keys** and create a key with `documents:write` (store it as `RUDIX_DOCUMENTS_API_TOKEN`; it can be revoked once the dataset documents are indexed), or use one API key with all five scopes as `RUDIX_API_TOKEN`
+5. Add the secrets:
 
 ```bash
-gh secret set RUDIX_API_BASE_URL   --body "https://api-staging.getrudix.com/api/v1"
-gh secret set RUDIX_API_TOKEN      --body "rudix_..."
-gh secret set ACCURACY_EVAL_SET_ID --body "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-gh secret set QUALITY_GATE_ID      --body "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+gh secret set RUDIX_API_BASE_URL        --body "https://api-staging.getrudix.com/api/v1"
+gh secret set RUDIX_API_TOKEN           --body "svc_..."
+gh secret set RUDIX_DOCUMENTS_API_TOKEN --body "rudix_..."   # first run only, optional
 ```
+
+`ACCURACY_EVAL_SET_ID` and `QUALITY_GATE_ID` are optional: set them only to use an existing set or gate as is instead of the managed ones (details in `docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`).
 
 ### Run it
 
