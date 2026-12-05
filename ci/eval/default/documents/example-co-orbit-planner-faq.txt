@@ -33,3 +33,29 @@ plan customers also get a priority support response within 4 business hours.
 Can I change my plan later?
 Yes. Upgrades take effect immediately. Downgrades take effect at the start of the next
 billing period.
+
+How large can file attachments be?
+Each file attached to a task can be up to 100 MB.
+
+Which languages does the app support?
+The Orbit Planner interface is available in English, German, Spanish, and French.
+
+Can I use Orbit Planner offline?
+The mobile apps show your tasks offline. Changes made offline are synchronized when the
+device is back online.
+
+Where is my data stored?
+All Orbit Planner data is stored in data centres located in the European Union.
+
+Is two-factor authentication available?
+Yes. Two-factor authentication is available on all plans, including the Free plan.
+
+Can I invite guests?
+Team and Business plans can invite guests at no extra cost. Guests have read-only access.
+
+Is there a discount for annual billing?
+Yes. With annual billing you pay for 10 months and get 12, which is 2 months free.
+
+Can I get a refund?
+Annual plans can be refunded in full within 14 days of purchase. Monthly plans are not
+refunded.

@@ -6,14 +6,14 @@
   },
   "quality_gate": {
     "name": "CI accuracy gate (managed)",
-    "description": "Created by ci/scripts/eval_bootstrap.py with the nightly thresholds of ci/config/accuracy_eval_thresholds.yml. Edit thresholds in the UI; the bootstrap never changes an existing gate.",
+    "description": "Created by ci/scripts/eval_bootstrap.py with the nightly thresholds of ci/config/accuracy_eval_thresholds.yml, except not_found_rate_max: the nightly 10% allowance applies to the answerable questions, plus the refusal questions, which a correct run answers with not found (see ci/eval/README.md). Edit thresholds in the UI; the bootstrap never changes an existing gate.",
     "thresholds": {
       "retrieval_hit_rate_min": 0.8,
       "citation_accuracy_score_min": 0.8,
       "faithfulness_score_min": 0.8,
       "answer_relevance_score_min": 0.75,
       "refusal_accuracy_score_min": 0.9,
-      "not_found_rate_max": 0.1,
+      "not_found_rate_max": 0.25,
       "latency_ms_p95_max": 5000,
       "cost_usd_per_question_max": 0.03,
       "regression_delta_max": 0.05,

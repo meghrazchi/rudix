@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import shutil
 import sys
 from collections.abc import Iterator
@@ -26,6 +27,10 @@ ROOT = REPO / "ci" / "eval"
 THRESHOLDS = REPO / "ci" / "config" / "accuracy_eval_thresholds.yml"
 # Needs a safety run, which the accuracy workflow does not produce.
 NOT_IN_MANAGED_GATE = {"safety_pass_rate_min"}
+# Thresholds the managed gate derives from the nightly ones (see ci/eval/README.md).
+DERIVED_IN_MANAGED_GATE = {"not_found_rate_max"}
+# False not-founds on answerable questions a correct-enough run may still have.
+MIN_FALSE_NOT_FOUND_HEADROOM = 2
 
 
 @pytest.fixture
@@ -59,7 +64,11 @@ def _write_custom(root: Path, data: Any, name: str = "extra.json") -> None:
 def test_default_dataset_loads(loader: ModuleType) -> None:
     dataset = loader.load_datasets(ROOT)
     assert len(dataset.documents) == 3
-    assert 20 <= len(dataset.questions) <= 30
+    answerable = [q for q in dataset.questions if q.expected_answer is not None]
+    refusals = [q for q in dataset.questions if q.expected_answer is None]
+    assert len(answerable) >= 40
+    assert len(refusals) >= 5
+    assert all(q.document is not None for q in answerable)
     assert all(d.filename.endswith(".txt") for d in dataset.documents)
     # The committed custom example is not loaded.
     assert all(q.source == "default/dataset.json" for q in dataset.questions)
@@ -83,17 +92,28 @@ def test_default_questions_match_the_api_schema(loader: ModuleType) -> None:
 def test_refusal_cases_fit_the_not_found_budget(loader: ModuleType) -> None:
     questions = loader.load_datasets(ROOT).questions
     refusals = [q for q in questions if q.expected_answer is None]
-    assert refusals, "the default dataset needs refusal cases"
     assert all(q.document is None for q in refusals)
-    manifest = loader.load_manifest(ROOT)
-    # A perfect run refuses exactly these; it must still pass not_found_rate_max.
-    assert len(refusals) / len(questions) < manifest.gate_thresholds["not_found_rate_max"]
+    thresholds = loader.load_manifest(ROOT).gate_thresholds
+    # A correct run answers every refusal with not found; it must still pass with a couple of
+    # false not-founds on answerable questions.
+    not_found = len(refusals) + MIN_FALSE_NOT_FOUND_HEADROOM
+    assert not_found / len(questions) <= thresholds["not_found_rate_max"]
+    # One missed refusal alone must not fail refusal_accuracy.
+    one_miss = (len(refusals) - 1) / len(refusals)
+    assert one_miss >= thresholds["refusal_accuracy_score_min"]
 
 
 def test_manifest_gate_matches_the_nightly_thresholds(loader: ModuleType) -> None:
     manifest = loader.load_manifest(ROOT)
     nightly = yaml.safe_load(THRESHOLDS.read_text())["nightly"]
     expected = {k: float(v) for k, v in nightly.items() if k not in NOT_IN_MANAGED_GATE}
+    # Documented delta: the nightly not-found allowance covers the answerable questions; the
+    # refusals, which a correct run answers with not found, come on top (rounded up).
+    questions = loader.load_datasets(ROOT).questions
+    refusals = sum(1 for q in questions if q.expected_answer is None)
+    allowed = refusals + expected["not_found_rate_max"] * (len(questions) - refusals)
+    expected["not_found_rate_max"] = math.ceil(100 * allowed / len(questions)) / 100
+    assert set(DERIVED_IN_MANAGED_GATE) <= set(expected)
     assert manifest.gate_thresholds == expected
     QualityGateThresholds(**manifest.gate_thresholds)
     assert manifest.set_name == "CI accuracy (managed)"

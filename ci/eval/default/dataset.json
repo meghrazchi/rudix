@@ -258,6 +258,354 @@
       "question_language": "en"
     },
     {
+      "key": "handbook-probation-length",
+      "question": "How long is the probation period for new Example Co employees?",
+      "expected_answer": "6 months.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-notice-period",
+      "question": "What is the notice period during probation and after it?",
+      "expected_answer": "2 weeks during probation and 1 month after probation.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-review-cycle",
+      "question": "When do performance reviews take place at Example Co?",
+      "expected_answer": "Twice a year, in May and in November.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-onboarding-buddy",
+      "question": "For how long does a new employee have an onboarding buddy?",
+      "expected_answer": "For their first 3 months; the buddy comes from another team.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr",
+        "onboarding"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-visitor-registration",
+      "question": "How far in advance must office visitors be registered?",
+      "expected_answer": "At least 24 hours before they arrive, with reception.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "office"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-office-hours",
+      "question": "When is the main Example Co office open?",
+      "expected_answer": "From 07:00 to 20:00 on weekdays.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "office"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-gym-subsidy",
+      "question": "How much is the monthly gym subsidy?",
+      "expected_answer": "30 euros per month.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr",
+        "wellbeing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-volunteering-days",
+      "question": "How many paid volunteering days do employees get per year?",
+      "expected_answer": "2 paid volunteering days per year.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr",
+        "wellbeing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-office-day",
+      "question": "Who chooses a team's shared office day?",
+      "expected_answer": "The team lead; each team keeps at least one shared office day.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "remote-work"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-vacation-request",
+      "question": "How far in advance should vacation be requested, and where?",
+      "expected_answer": "At least two weeks in advance, through the People portal.",
+      "document": "example-co-handbook",
+      "difficulty": "medium",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-sick-notification",
+      "question": "By what time must an employee who is unwell notify their team lead?",
+      "expected_answer": "Before 09:30 on the first day of absence.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "hr",
+        "leave"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "handbook-equipment-choice",
+      "question": "Besides a laptop, what equipment can new employees choose?",
+      "expected_answer": "Either a second monitor or a tablet.",
+      "document": "example-co-handbook",
+      "difficulty": "easy",
+      "tags": [
+        "it"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-taxi",
+      "question": "When are taxi rides reimbursed?",
+      "expected_answer": "Only when public transport is not available or when travelling after 22:00.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-mileage",
+      "question": "At what rate are business trips in a private car reimbursed?",
+      "expected_answer": "0.30 euros per kilometre.",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-insurance",
+      "question": "Do employees need to buy their own travel insurance for business trips?",
+      "expected_answer": "No. Travel insurance is provided automatically for every business trip booked through the internal travel desk.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-lost-receipt",
+      "question": "What can an employee do if they lose a receipt?",
+      "expected_answer": "Submit a signed declaration instead, for amounts up to 50 euros.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-corporate-card",
+      "question": "Who can request a corporate card?",
+      "expected_answer": "Employees who travel more than six times a year, from the finance team.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-first-class-train",
+      "question": "When are first class train tickets allowed?",
+      "expected_answer": "When the train journey is longer than 2 hours.",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-hotel-over-limit",
+      "question": "Who must approve a hotel booking above the nightly limit?",
+      "expected_answer": "The finance team.",
+      "document": "example-co-travel",
+      "difficulty": "easy",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "travel-booking-channel",
+      "question": "How must business travel be booked, and what do trips with a flight need first?",
+      "expected_answer": "Through the internal travel desk; trips with a flight need the team lead's approval before booking.",
+      "document": "example-co-travel",
+      "difficulty": "medium",
+      "tags": [
+        "finance",
+        "travel"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-attachment-size",
+      "question": "What is the maximum size of a file attached to an Orbit Planner task?",
+      "expected_answer": "100 MB per file.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-ui-languages",
+      "question": "In which languages is the Orbit Planner interface available?",
+      "expected_answer": "English, German, Spanish, and French.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-offline",
+      "question": "Can Orbit Planner be used offline?",
+      "expected_answer": "The mobile apps show tasks offline, and changes are synchronized when the device is back online.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-data-location",
+      "question": "Where is Orbit Planner data stored?",
+      "expected_answer": "In data centres located in the European Union.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product",
+        "security"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-two-factor",
+      "question": "Is two-factor authentication available on the Free plan?",
+      "expected_answer": "Yes. Two-factor authentication is available on all plans, including Free.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product",
+        "security"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-guests",
+      "question": "Can Team plan customers invite guests, and what can guests do?",
+      "expected_answer": "Yes, at no extra cost; guests have read-only access.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-annual-discount",
+      "question": "Is there a discount for paying annually?",
+      "expected_answer": "Yes. Annual billing costs 10 months for 12, which is 2 months free.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product",
+        "pricing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-refunds",
+      "question": "Can a monthly Orbit Planner plan be refunded?",
+      "expected_answer": "No. Only annual plans can be refunded in full within 14 days of purchase.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "medium",
+      "tags": [
+        "product",
+        "pricing"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-priority-support",
+      "question": "How fast do Business plan customers get a support response?",
+      "expected_answer": "Within 4 business hours (priority support).",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product",
+        "support"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "faq-support-hours",
+      "question": "When is Orbit Planner email support available?",
+      "expected_answer": "On weekdays from 08:00 to 18:00 Central European Time.",
+      "document": "example-co-orbit-faq",
+      "difficulty": "easy",
+      "tags": [
+        "product",
+        "support"
+      ],
+      "question_language": "en"
+    },
+    {
       "key": "refusal-stock-price",
       "question": "What is Example Co's current share price?",
       "expected_answer": null,
@@ -270,6 +618,86 @@
     {
       "key": "refusal-ceo-name",
       "question": "What is the name of Example Co's chief executive officer?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-founding-year",
+      "question": "In which year was Example Co founded?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-employee-count",
+      "question": "How many employees does Example Co have?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-office-address",
+      "question": "What is the street address of the Example Co main office?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-pet-policy",
+      "question": "Are employees allowed to bring dogs to the Example Co office?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-dental-insurance",
+      "question": "Which dental insurance does Example Co offer its employees?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-api-rate-limit",
+      "question": "What is the API rate limit of Orbit Planner?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-task-limit",
+      "question": "How many tasks can a single Orbit Planner project contain?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": [
+        "refusal"
+      ],
+      "question_language": "en"
+    },
+    {
+      "key": "refusal-product-manager",
+      "question": "What is the name of the Orbit Planner product manager?",
       "expected_answer": null,
       "difficulty": "medium",
       "tags": [
