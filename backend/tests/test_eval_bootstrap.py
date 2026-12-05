@@ -30,8 +30,8 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "ci" / "scripts"
 DATASET_ROOT = REPO / "ci" / "eval"
 API = "https://staging.example.test/api/v1"
-TOKEN = "svc_test_token_never_printed"
-DOCS_TOKEN = "rudix_docs_token_never_printed"
+TOKEN = "svc_test_token"
+DOCS_TOKEN = "rudix_test_token"
 SET_NAME = "CI accuracy (managed)"
 GATE_NAME = "CI accuracy gate (managed)"
 # A line of the default handbook: document text must never be printed.
