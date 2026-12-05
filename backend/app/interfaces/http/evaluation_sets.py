@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import UTC
 from typing import Annotated
 from uuid import UUID
@@ -5,11 +6,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.credential_scopes import credential_acts_for_user
 from app.auth.dependencies import ensure_document_ids_access, require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.role_or_scope import credential_actor_metadata, require_roles_or_token_permissions
 from app.core.logging import log_evaluation_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.api_keys.services.api_keys_service import EVALUATIONS_MANAGE_PERMISSION
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import (
     _MIN_COVERAGE_WARNING_THRESHOLD,
@@ -65,6 +69,25 @@ def _user_id_from_principal(principal: AuthenticatedPrincipal) -> UUID:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Principal user context is invalid",
         ) from exc
+
+
+def _actor_user_id(principal: AuthenticatedPrincipal) -> UUID | None:
+    """The acting ``users.id``; ``None`` for a credential that acts for no user.
+
+    A service account (or an API key whose creator is gone) is not a ``users`` row, so it
+    cannot fill the owner and audit foreign keys; ``credential_actor_metadata`` names it in
+    the audit metadata instead.
+    """
+    return _user_id_from_principal(principal) if credential_acts_for_user(principal) else None
+
+
+def _roles_or_manage_scope(
+    *roles: str,
+) -> Callable[[AuthenticatedPrincipal], Awaitable[AuthenticatedPrincipal]]:
+    """The route's roles for people; the ``evaluations:manage`` scope for CI credentials."""
+    return require_roles_or_token_permissions(
+        roles=roles, token_permissions=(EVALUATIONS_MANAGE_PERMISSION,)
+    )
 
 
 def _parse_evaluation_set_id(evaluation_set_id: str) -> UUID:
@@ -194,7 +217,7 @@ async def create_evaluation_set(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -204,7 +227,7 @@ async def create_evaluation_set(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> EvaluationSetResponse:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     evaluation_set = await evaluation_repository.create_evaluation_set(
         db_session,
@@ -222,6 +245,7 @@ async def create_evaluation_set(
         resource_id=evaluation_set.id,
         request_id=request_id,
         metadata={
+            **credential_actor_metadata(principal),
             "name": payload.name,
             "status_code": status.HTTP_201_CREATED,
         },
@@ -244,7 +268,7 @@ async def list_evaluation_sets(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -306,7 +330,7 @@ async def update_evaluation_set(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -316,7 +340,7 @@ async def update_evaluation_set(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> EvaluationSetResponse:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     parsed_id = _parse_evaluation_set_id(evaluation_set_id)
 
@@ -341,7 +365,7 @@ async def update_evaluation_set(
         resource_type="evaluation_set",
         resource_id=evaluation_set.id,
         request_id=request_id,
-        metadata={"status_code": status.HTTP_200_OK},
+        metadata={**credential_actor_metadata(principal), "status_code": status.HTTP_200_OK},
     )
     await db_session.commit()
     await db_session.refresh(evaluation_set)
@@ -410,7 +434,7 @@ async def publish_evaluation_set(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
             )
@@ -419,7 +443,7 @@ async def publish_evaluation_set(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PublishDatasetResponse:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     parsed_id = _parse_evaluation_set_id(evaluation_set_id)
 
@@ -452,6 +476,7 @@ async def publish_evaluation_set(
         resource_id=evaluation_set.id,
         request_id=request_id,
         metadata={
+            **credential_actor_metadata(principal),
             "version": evaluation_set.version,
             "question_count": question_count,
             "status_code": status.HTTP_200_OK,
@@ -854,7 +879,7 @@ async def create_evaluation_question(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -864,7 +889,7 @@ async def create_evaluation_question(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> EvaluationQuestionResponse:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     evaluation_set = await _get_evaluation_set_or_404(
         evaluation_set_id=evaluation_set_id,
@@ -909,6 +934,7 @@ async def create_evaluation_question(
         resource_id=question.id,
         request_id=request_id,
         metadata={
+            **credential_actor_metadata(principal),
             "evaluation_set_id": str(evaluation_set.id),
             "expected_document_id": str(expected_document_id)
             if expected_document_id is not None
@@ -940,7 +966,7 @@ async def list_evaluation_questions(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -1006,7 +1032,7 @@ async def update_evaluation_question(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -1016,7 +1042,7 @@ async def update_evaluation_question(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> EvaluationQuestionResponse:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     evaluation_set = await _get_evaluation_set_or_404(
         evaluation_set_id=evaluation_set_id,
@@ -1089,7 +1115,11 @@ async def update_evaluation_question(
         resource_type="evaluation_question",
         resource_id=question.id,
         request_id=request_id,
-        metadata={"evaluation_set_id": str(evaluation_set.id), "status_code": status.HTTP_200_OK},
+        metadata={
+            **credential_actor_metadata(principal),
+            "evaluation_set_id": str(evaluation_set.id),
+            "status_code": status.HTTP_200_OK,
+        },
     )
     await db_session.commit()
     await db_session.refresh(question)
@@ -1107,7 +1137,7 @@ async def delete_evaluation_question(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
+            _roles_or_manage_scope(
                 OrganizationRole.owner.value,
                 OrganizationRole.admin.value,
                 OrganizationRole.member.value,
@@ -1117,7 +1147,7 @@ async def delete_evaluation_question(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     organization_id = _organization_id_from_principal(principal)
-    user_id = _user_id_from_principal(principal)
+    user_id = _actor_user_id(principal)
     request_id = _request_id_from_request(request)
     evaluation_set = await _get_evaluation_set_or_404(
         evaluation_set_id=evaluation_set_id,
@@ -1145,6 +1175,7 @@ async def delete_evaluation_question(
         resource_id=parsed_question_id,
         request_id=request_id,
         metadata={
+            **credential_actor_metadata(principal),
             "evaluation_set_id": str(evaluation_set.id),
             "status_code": status.HTTP_204_NO_CONTENT,
         },
