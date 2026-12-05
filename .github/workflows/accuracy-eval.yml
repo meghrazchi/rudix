@@ -50,8 +50,15 @@ jobs:
     env:
       RUDIX_API_BASE_URL: ${{ secrets.RUDIX_API_BASE_URL }}
       RUDIX_API_TOKEN: ${{ secrets.RUDIX_API_TOKEN }}
+      # Optional: an API key with documents:write for the bootstrap's first document upload
+      # (a service-account token cannot upload). Unset: RUDIX_API_TOKEN is used.
+      RUDIX_DOCUMENTS_API_TOKEN: ${{ secrets.RUDIX_DOCUMENTS_API_TOKEN }}
+      # Optional overrides: an existing set or gate used as is. Unset (the default), the
+      # bootstrap step below finds or creates the managed set and gate by name.
       ACCURACY_EVAL_SET_ID: ${{ secrets.ACCURACY_EVAL_SET_ID }}
       QUALITY_GATE_ID: ${{ secrets.QUALITY_GATE_ID }}
+      ACCURACY_EVAL_SET_NAME: ${{ vars.ACCURACY_EVAL_SET_NAME }}
+      QUALITY_GATE_NAME: ${{ vars.QUALITY_GATE_NAME }}
       EVAL_MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'nightly' }}
       QUESTION_LIMIT: ${{ github.event.inputs.question_limit || '20' }}
       QUALITY_GATE_DRY_RUN: ${{ github.event.inputs.dry_run }}
@@ -67,14 +74,23 @@ jobs:
 
       - name: Validate accuracy eval inputs
         run: |
-          for var_name in RUDIX_API_BASE_URL RUDIX_API_TOKEN ACCURACY_EVAL_SET_ID QUALITY_GATE_ID; do
+          for var_name in RUDIX_API_BASE_URL RUDIX_API_TOKEN; do
             if [ -z "${!var_name:-}" ]; then
               echo "Missing required secret: ${var_name}"
               exit 1
             fi
           done
 
+      # Finds or creates the managed evaluation set and quality gate, uploads the documents
+      # of ci/eval/, and syncs the repository's questions (idempotent; see ci/eval/README.md).
+      - name: Bootstrap evaluation set and quality gate
+        id: bootstrap
+        run: python3 ci/scripts/eval_bootstrap.py
+
       - name: Run accuracy eval script
+        env:
+          ACCURACY_EVAL_SET_ID: ${{ steps.bootstrap.outputs.evaluation_set_id }}
+          QUALITY_GATE_ID: ${{ steps.bootstrap.outputs.quality_gate_id }}
         run: python3 ci/scripts/accuracy_eval_runner.py
 
       # R13-08: the agent full set runs through the agent loop and is gated on
