@@ -45,6 +45,7 @@ from app.domains.api_keys.services.api_keys_service import (
     SCOPE_TO_PERMISSIONS,
     ApiKeysService,
 )
+from app.domains.api_keys.services.scope_grants import SCOPE_GRANT_DENIED_DETAIL
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.quality_gates.repositories.quality_gates import (
     QualityGateRepository,
@@ -476,3 +477,46 @@ async def test_roles_still_decide_for_people(
         "/api/v1/evaluation-sets", headers=viewer_headers, json={"name": "V"}
     )
     assert by_viewer.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# Who may grant the scope
+# ---------------------------------------------------------------------------
+
+_CREATE_ROUTES = (
+    ("/api/v1/admin/api-keys", {"name": "ci"}),
+    ("/api/v1/admin/service-accounts", {"name": "ci", "environment": "ci"}),
+)
+
+
+async def test_developer_cannot_grant_the_manage_scope(
+    client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    """A developer may create credentials but not one stronger than themselves."""
+    _, org = await _make_admin(db_session)
+    developer = await _add_member(db_session, org, OrganizationRole.developer)
+    headers = _user_headers(developer, org)
+    for path, body in _CREATE_ROUTES:
+        refused = await client.post(path, headers=headers, json={**body, "scopes": [MANAGE]})
+        assert refused.status_code == 403, (path, refused.text)
+        assert refused.json()["detail"] == SCOPE_GRANT_DENIED_DETAIL
+        # Existing scopes keep working for the same creator.
+        allowed = await client.post(
+            path, headers=headers, json={**body, "scopes": ["evaluations:run"]}
+        )
+        assert allowed.status_code == 201, (path, allowed.text)
+
+
+async def test_admin_can_grant_the_manage_scope(
+    client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    admin, org = await _make_admin(db_session)
+    headers = _user_headers(admin, org)
+    for path, body in _CREATE_ROUTES:
+        created = await client.post(
+            path, headers=headers, json={**body, "scopes": [MANAGE, "quality_gates:run"]}
+        )
+        assert created.status_code == 201, (path, created.text)
+        assert MANAGE in created.json()["scopes"]

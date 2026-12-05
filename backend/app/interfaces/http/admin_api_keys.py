@@ -21,6 +21,7 @@ from app.domains.api_keys.schemas.api_keys import (
     UpdateApiKeyRequest,
 )
 from app.domains.api_keys.services.api_keys_service import ApiKeysService
+from app.domains.api_keys.services.scope_grants import ensure_creator_may_grant_scopes
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
 from app.models.permissions import PermissionType
@@ -96,6 +97,9 @@ async def create_api_key(
     organization_id = _org_id(principal)
     actor_id = _user_id(principal)
     request_id = _request_id(request)
+    await ensure_creator_may_grant_scopes(
+        scopes=payload.scopes, request=request, principal=principal, db_session=db_session
+    )
     await plan_enforcement_service.ensure_within_limit(
         db_session,
         organization_id=organization_id,

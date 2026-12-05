@@ -2513,6 +2513,10 @@ The opt-in `evaluations:manage` scope opens these routes to tokens, for
 | `POST /quality-gates`                             | owner, admin                 | `evaluations:manage` |
 
 The scope grants only the `evaluations:manage` permission, and no other scope grants it.
+Only a creator holding `evaluations:manage` (owner, admin, or a custom role with it) can put
+the scope on an API key or service account (`POST /admin/api-keys`, `POST
+/admin/service-accounts`); anyone else gets `403` (`You cannot grant a scope with permissions
+you do not hold`).
 Deleting, duplicating or importing into a set, its versions, and updating, deleting or
 overriding a gate stay human-only. Every lookup is scoped to the token's organisation:
 another organisation's set, question or gate answers `404` and is never listed. Writes by a
