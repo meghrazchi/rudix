@@ -7,13 +7,16 @@ idempotent: a second run with an unchanged ``ci/eval/`` makes no writes and does
 Sync mode (default):
   1. Documents: for every document of the datasets, reuse an indexed document with the same
      filename and content hash tag (``ci-eval-sha256:<hash>``), else upload it, then wait
-     until it is indexed (fails on failed ingestion or after EVAL_INGEST_TIMEOUT_SEC).
+     until it is indexed (fails on failed ingestion or after EVAL_INGEST_TIMEOUT_SEC). Older
+     CI-tagged versions of a changed document are then deleted (needs the documents token;
+     a refusal is a warning naming the IDs).
   2. Evaluation set: found by name in the token's organisation, created when missing.
   3. Questions: the questions the repository owns carry ``metadata.ci_key``. Missing ones are
      created, changed ones updated (re-created when a field must be cleared), and owned ones
      no longer in the repository deleted. Questions without ``ci_key`` (added in the UI) are
      never touched.
-  4. Publish: only when something changed, or the set is still a draft.
+  4. Publish: only when questions changed or the set was created or is a draft (a description
+     change is written in place without a new version).
   5. Quality gate: found by name, created with the manifest thresholds when missing; an
      existing gate is never changed.
 
@@ -33,12 +36,17 @@ Optional:
                              documents:write on a credential that acts for a user (an API key
                              created by an owner or admin); a service-account token cannot
                              upload. Defaults to RUDIX_API_TOKEN.
-  ACCURACY_EVAL_SET_ID       Use this existing set as is (no documents or questions synced)
-  QUALITY_GATE_ID            Use this existing gate as is
+  ACCURACY_EVAL_SET_ID       Use this existing set as is: no request for it, no documents or
+                             questions synced
+  QUALITY_GATE_ID            Use this existing gate as is (no request for it). With both IDs set
+                             the script makes no request, so a token with only evaluations:run
+                             and quality_gates:run keeps working.
   ACCURACY_EVAL_SET_NAME     Name of the managed set (default: the manifest's)
   QUALITY_GATE_NAME          Name of the managed gate (default: the manifest's)
   EVAL_DATASET_DIR           Dataset root (default: ci/eval next to this script)
   EVAL_BOOTSTRAP_MODE        'sync' (default) or 'resolve'
+  EVALUATION_RUN_ID, SAFETY_EVAL_RUN_ID  Resolve mode: the set is looked up only for
+                             EVALUATION_RUN_ID=latest (or when neither is set)
   EVAL_BOOTSTRAP_ALLOW_MISSING  Resolve mode: 'true' turns a missing set or gate into a
                              warning with resolved=false (exit 0)
   EVAL_INGEST_TIMEOUT_SEC    Max seconds to wait for document indexing (default: 900)
@@ -50,7 +58,7 @@ Never prints tokens or document text.
 from __future__ import annotations
 
 import sys
-import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -71,7 +79,6 @@ from eval_api import (
     _warn,
 )
 from eval_dataset import (
-    Dataset,
     DatasetError,
     DatasetQuestion,
     Manifest,
@@ -117,25 +124,21 @@ def _by_name(items: list[dict[str, Any]], name: str, kind: str, id_var: str) -> 
     return matches[0] if matches else None
 
 
-def find_set(api: Api, *, set_id: str, name: str) -> dict[str, Any] | None:
+def find_set(api: Api, *, name: str) -> dict[str, Any] | None:
     try:
         sets = api.pages("/evaluation-sets")
     except ApiError as exc:
         raise _fail("Listing evaluation sets", exc) from None
-    if set_id:
-        for item in sets:
-            if item.get("evaluation_set_id") == set_id:
-                return item
-        raise BootstrapError(
-            f"ACCURACY_EVAL_SET_ID {set_id} was not found in the organisation of "
-            "RUDIX_API_TOKEN. Clear the secret to let CI manage the set, or fix the ID."
-        )
     return _by_name(sets, name, "evaluation set", "ACCURACY_EVAL_SET_ID")
 
 
 def ensure_set(api: Api, manifest: Manifest, name: str) -> tuple[dict[str, Any], bool]:
-    """The managed set and whether it was created or its description changed."""
-    found = find_set(api, set_id="", name=name)
+    """The managed set and whether it was created.
+
+    A changed manifest description is written in place; it does not count as a change, so it
+    does not publish a new version on its own.
+    """
+    found = find_set(api, name=name)
     try:
         if found is None:
             body: dict[str, Any] = {"name": name}
@@ -150,7 +153,6 @@ def ensure_set(api: Api, manifest: Manifest, name: str) -> tuple[dict[str, Any],
                 f"/evaluation-sets/{found['evaluation_set_id']}",
                 body={"description": manifest.set_description},
             )
-            return found, True
     except ApiError as exc:
         raise _fail("Creating or updating the evaluation set", exc) from None
     return found, False
@@ -268,29 +270,16 @@ def publish(api: Api, set_id: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-def find_gate(api: Api, *, gate_id: str, name: str) -> dict[str, Any] | None:
+def find_gate(api: Api, *, name: str) -> dict[str, Any] | None:
     try:
-        if gate_id:
-            try:
-                gate: dict[str, Any] = api.call(
-                    "GET", f"/quality-gates/{urllib.parse.quote(gate_id)}"
-                )
-                return gate
-            except ApiError as exc:
-                if exc.status != 404:
-                    raise
-                raise BootstrapError(
-                    f"QUALITY_GATE_ID {gate_id} was not found in the organisation of "
-                    "RUDIX_API_TOKEN. Clear the secret to let CI manage the gate, or fix the ID."
-                ) from None
         gates = api.pages("/quality-gates")
     except ApiError as exc:
-        raise _fail("Reading quality gates", exc) from None
+        raise _fail("Listing quality gates", exc) from None
     return _by_name(gates, name, "quality gate", "QUALITY_GATE_ID")
 
 
 def ensure_gate(api: Api, manifest: Manifest, name: str) -> dict[str, Any]:
-    found = find_gate(api, gate_id="", name=name)
+    found = find_gate(api, name=name)
     if found is not None:
         return found
     body: dict[str, Any] = {"name": name, "thresholds": manifest.gate_thresholds}
@@ -314,11 +303,14 @@ class Result:
     evaluation_set_id: str | None
     quality_gate_id: str | None
     changed: bool = False
+    resolved: bool = True
 
 
 def _emit(result: Result) -> None:
-    resolved = bool(result.evaluation_set_id and result.quality_gate_id)
-    outputs = {"resolved": "true" if resolved else "false", "changed": str(result.changed).lower()}
+    outputs = {
+        "resolved": "true" if result.resolved else "false",
+        "changed": str(result.changed).lower(),
+    }
     env: dict[str, str] = {}
     if result.evaluation_set_id:
         outputs["evaluation_set_id"] = result.evaluation_set_id
@@ -332,23 +324,42 @@ def _emit(result: Result) -> None:
     _info(f"Quality gate:   {result.quality_gate_id or '(not found)'}")
 
 
-def resolve(api: Api, manifest: Manifest) -> Result:
-    set_name = _env("ACCURACY_EVAL_SET_NAME") or manifest.set_name
-    gate_name = _env("QUALITY_GATE_NAME") or manifest.gate_name
-    evaluation_set = find_set(api, set_id=_env("ACCURACY_EVAL_SET_ID"), name=set_name)
-    gate = find_gate(api, gate_id=_env("QUALITY_GATE_ID"), name=gate_name)
-    result = Result(
-        evaluation_set_id=evaluation_set["evaluation_set_id"] if evaluation_set else None,
-        quality_gate_id=gate["quality_gate_id"] if gate else None,
-    )
+def _set_needed_for_gate() -> bool:
+    """Resolve mode: the gate reads the set only for ``EVALUATION_RUN_ID=latest``.
+
+    An explicit run ID, or a safety run alone, needs only the gate.
+    """
+    run_id = _env("EVALUATION_RUN_ID").lower()
+    if run_id:
+        return run_id == "latest"
+    return not _env("SAFETY_EVAL_RUN_ID")
+
+
+def resolve(api: Api, load: Callable[[], Manifest]) -> Result:
+    """Find the IDs without writes. A set ID or gate ID given in the environment is used as
+    is, without a lookup, so a token without ``evaluations:manage`` works with both set."""
+    set_id = _env("ACCURACY_EVAL_SET_ID") or None
+    gate_id = _env("QUALITY_GATE_ID") or None
+    set_needed = _set_needed_for_gate()
+    if not gate_id or (set_needed and not set_id):
+        manifest = load()
+        if set_needed and not set_id:
+            name = _env("ACCURACY_EVAL_SET_NAME") or manifest.set_name
+            found_set = find_set(api, name=name)
+            set_id = found_set["evaluation_set_id"] if found_set else None
+        if not gate_id:
+            name = _env("QUALITY_GATE_NAME") or manifest.gate_name
+            found_gate = find_gate(api, name=name)
+            gate_id = found_gate["quality_gate_id"] if found_gate else None
     missing = [
         label
-        for label, value in (
-            ("evaluation set", result.evaluation_set_id),
-            ("quality gate", result.quality_gate_id),
+        for label, value, needed in (
+            ("evaluation set", set_id, set_needed),
+            ("quality gate", gate_id, True),
         )
-        if not value
+        if needed and not value
     ]
+    result = Result(evaluation_set_id=set_id, quality_gate_id=gate_id, resolved=not missing)
     if missing:
         message = (
             f"No managed {' or '.join(missing)} found by name. Run the Accuracy Evaluation "
@@ -360,15 +371,20 @@ def resolve(api: Api, manifest: Manifest) -> Result:
     return result
 
 
-def sync(api: Api, docs_api: Api, manifest: Manifest, dataset: Dataset) -> Result:
-    set_override = _env("ACCURACY_EVAL_SET_ID")
-    gate_override = _env("QUALITY_GATE_ID")
+def sync(api: Api, docs_api: Api, root: Path) -> Result:
+    """Sync the managed set and gate. A set ID or gate ID given in the environment is used
+    as is, with no request at all, so the nightly keeps working with only the
+    ``evaluations:run`` and ``quality_gates:run`` scopes when both are set."""
+    set_id = _env("ACCURACY_EVAL_SET_ID")
+    gate_id = _env("QUALITY_GATE_ID")
     changed = False
-    if set_override:
-        evaluation_set = find_set(api, set_id=set_override, name="")
-        assert evaluation_set is not None  # find_set raises when the override is missing
+    manifest = load_manifest(root) if not (set_id and gate_id) else None
+    if set_id:
         _info("ACCURACY_EVAL_SET_ID is set: using that set as is (no documents or questions).")
     else:
+        assert manifest is not None
+        dataset = load_datasets(root)
+        _info(f"Dataset: {len(dataset.documents)} documents, {len(dataset.questions)} questions")
         # Documents first: a failed upload or ingestion leaves no half-made set behind.
         document_ids = ensure_documents(
             docs_api,
@@ -391,17 +407,13 @@ def sync(api: Api, docs_api: Api, manifest: Manifest, dataset: Dataset) -> Resul
             changed = True
         else:
             _info("Nothing changed: the set is not published again.")
-    if gate_override:
-        gate = find_gate(api, gate_id=gate_override, name="")
-        assert gate is not None  # find_gate raises when the override is missing
+    if gate_id:
         _info("QUALITY_GATE_ID is set: using that gate as is.")
     else:
+        assert manifest is not None
         gate = ensure_gate(api, manifest, _env("QUALITY_GATE_NAME") or manifest.gate_name)
-    return Result(
-        evaluation_set_id=evaluation_set["evaluation_set_id"],
-        quality_gate_id=gate["quality_gate_id"],
-        changed=changed,
-    )
+        gate_id = gate["quality_gate_id"]
+    return Result(evaluation_set_id=set_id, quality_gate_id=gate_id, changed=changed)
 
 
 def run(argv: list[str]) -> int:
@@ -413,19 +425,16 @@ def run(argv: list[str]) -> int:
         raise BootstrapError("Required environment variable RUDIX_API_TOKEN is not set.")
     api = Api(base, _token("RUDIX_API_TOKEN"))
     root = Path(_env("EVAL_DATASET_DIR") or DEFAULT_DATASET_DIR)
-    manifest = load_manifest(root)
     if resolve_only:
         _info("Resolve-only mode: no writes.")
-        result = resolve(api, manifest)
+        result = resolve(api, lambda: load_manifest(root))
     else:
-        dataset = load_datasets(root)
-        _info(f"Dataset: {len(dataset.documents)} documents, {len(dataset.questions)} questions")
         docs_api = (
             Api(base, _token("RUDIX_DOCUMENTS_API_TOKEN"))
             if _env("RUDIX_DOCUMENTS_API_TOKEN")
             else api
         )
-        result = sync(api, docs_api, manifest, dataset)
+        result = sync(api, docs_api, root)
     _emit(result)
     return 0
 

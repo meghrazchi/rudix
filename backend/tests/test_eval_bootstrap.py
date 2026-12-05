@@ -81,6 +81,7 @@ class FakeRudix:
         # Statuses a document reports on its next polls; then ``indexed``.
         self.status_script: list[str] = []
         self.upload_error: tuple[int, str] | None = None
+        self.delete_error: tuple[int, str] | None = None
 
     # -- helpers ----------------------------------------------------------
 
@@ -222,6 +223,14 @@ class FakeRudix:
                 "tags": tags.split(","),
             }
             return 201, {"document_id": document_id, "filename": filename, "status": "uploaded"}
+        delete_match = re.fullmatch(r"/documents/([^/]+)", path)
+        if delete_match and method == "DELETE":
+            if self.delete_error:
+                return self.delete_error
+            if delete_match.group(1) not in self.documents:
+                return 404, "Document not found"
+            self.documents[delete_match.group(1)]["status"] = "delete_requested"
+            return 202, {"document_id": delete_match.group(1), "status": "delete_requested"}
         status_match = re.fullmatch(r"/documents/([^/]+)/status", path)
         if status_match and method == "GET":
             document = self.documents[status_match.group(1)]
@@ -256,6 +265,8 @@ def env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         "EVAL_BOOTSTRAP_MODE",
         "EVAL_BOOTSTRAP_ALLOW_MISSING",
         "EVAL_INGEST_TIMEOUT_SEC",
+        "EVALUATION_RUN_ID",
+        "SAFETY_EVAL_RUN_ID",
     ):
         monkeypatch.delenv(name, raising=False)
     return tmp_path
@@ -403,10 +414,12 @@ def test_republishes_a_draft_set_and_restores_its_description(
         ("POST", f"/evaluation-sets/{evaluation_set['evaluation_set_id']}/publish")
     ]
 
+    # A description change alone is written back in place, without a new version.
     evaluation_set["description"] = "Changed in the UI"
     fake.calls.clear()
     assert _run(bootstrap) == 0
-    assert ("PATCH", f"/evaluation-sets/{evaluation_set['evaluation_set_id']}") in fake.writes
+    assert fake.writes == [("PATCH", f"/evaluation-sets/{evaluation_set['evaluation_set_id']}")]
+    assert _outputs(env)["changed"] == "false"
 
 
 def test_removes_copies_of_owned_questions_and_clears_documents(
@@ -491,41 +504,56 @@ def test_duplicate_keys_fail_clearly(
     assert fake.calls == []
 
 
-def test_override_ids_skip_creation(
+def test_both_override_ids_make_no_requests(
     bootstrap: ModuleType,
     fake: FakeRudix,
     env: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    set_id = fake.add_set("Hand-made set", status="published")
-    gate_id = fake.add_gate("Hand-made gate")
-    monkeypatch.setenv("ACCURACY_EVAL_SET_ID", set_id)
-    monkeypatch.setenv("QUALITY_GATE_ID", gate_id)
+    """With both IDs set, a token with only evaluations:run and quality_gates:run works:
+    the IDs are passed through without any request (nor any dataset file read)."""
+    monkeypatch.setenv("ACCURACY_EVAL_SET_ID", "set-from-secret")
+    monkeypatch.setenv("QUALITY_GATE_ID", "gate-from-secret")
+    monkeypatch.setenv("EVAL_DATASET_DIR", str(env / "does-not-exist"))
 
     assert _run(bootstrap) == 0
-    assert fake.writes == []
-    assert fake.documents == {}
-    assert len(fake.sets) == 1 and len(fake.gates) == 1
-    outputs = _outputs(env)
-    assert outputs["evaluation_set_id"] == set_id
-    assert outputs["quality_gate_id"] == gate_id
+    assert fake.calls == []
+    assert _outputs(env) == {
+        "resolved": "true",
+        "changed": "false",
+        "evaluation_set_id": "set-from-secret",
+        "quality_gate_id": "gate-from-secret",
+    }
 
 
-def test_missing_override_ids_fail_clearly(
+def test_set_override_alone_manages_only_the_gate(
     bootstrap: ModuleType,
     fake: FakeRudix,
     env: Path,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("ACCURACY_EVAL_SET_ID", str(uuid4()))
-    assert _run(bootstrap) == 1
-    assert "ACCURACY_EVAL_SET_ID" in capsys.readouterr().err
+    monkeypatch.setenv("ACCURACY_EVAL_SET_ID", "set-from-secret")
+    assert _run(bootstrap) == 0
+    assert {path.split("?")[0] for _, path in fake.calls} == {"/quality-gates"}
+    assert fake.documents == {} and fake.sets == {}
+    [gate] = fake.gates.values()
+    assert _outputs(env)["evaluation_set_id"] == "set-from-secret"
+    assert _outputs(env)["quality_gate_id"] == gate["quality_gate_id"]
 
-    monkeypatch.delenv("ACCURACY_EVAL_SET_ID")
-    monkeypatch.setenv("QUALITY_GATE_ID", "not-a-gate")
-    assert _run(bootstrap) == 1
-    assert "QUALITY_GATE_ID not-a-gate was not found" in capsys.readouterr().err
+
+def test_gate_override_alone_manages_only_the_set(
+    bootstrap: ModuleType,
+    fake: FakeRudix,
+    env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("QUALITY_GATE_ID", "gate-from-secret")
+    assert _run(bootstrap) == 0
+    assert not any(path.startswith("/quality-gates") for _, path in fake.calls)
+    assert fake.gates == {}
+    [evaluation_set] = fake.sets.values()
+    assert evaluation_set["status"] == "published"
+    assert _outputs(env)["quality_gate_id"] == "gate-from-secret"
 
 
 def test_custom_names_and_duplicate_names(
@@ -586,6 +614,78 @@ def test_changed_document_content_is_uploaded_again(
     assert _run(bootstrap) == 0
     assert fake.writes.count(("POST", "/documents/upload")) == 1
     assert ("POST", f"/evaluation-sets/{next(iter(fake.sets))}/publish") in fake.writes
+    faq = [d for d in fake.documents.values() if d["filename"] == path.name]
+    assert sorted(d["status"] for d in faq) == ["delete_requested", "indexed"]
+    old = next(d for d in faq if d["status"] == "delete_requested")
+    # The delete comes after the new version is indexed.
+    delete = fake.calls.index(("DELETE", f"/documents/{old['document_id']}"))
+    new = next(d for d in faq if d is not old)
+    assert ("GET", f"/documents/{new['document_id']}/status") in fake.calls[:delete]
+
+
+def test_only_ci_tagged_documents_are_superseded(
+    bootstrap: ModuleType,
+    fake: FakeRudix,
+    env: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    hand_made = str(uuid4())
+    fake.documents[hand_made] = {
+        "document_id": hand_made,
+        "filename": "example-co-employee-handbook.txt",
+        "status": "indexed",
+        "tags": ["ci-eval", "handbook"],
+    }
+    stale = str(uuid4())
+    fake.documents[stale] = {
+        "document_id": stale,
+        "filename": "example-co-employee-handbook.txt",
+        "status": "indexed",
+        "tags": ["ci-eval", "ci-eval-sha256:" + "0" * 32],
+    }
+    fake.delete_error = (403, "API key does not have the required scopes")
+    assert _run(bootstrap) == 0
+    assert fake.writes.count(("DELETE", f"/documents/{stale}")) == 1
+    assert ("DELETE", f"/documents/{hand_made}") not in fake.writes
+    out = capsys.readouterr().out
+    assert "::warning::" in out and stale in out and "403" in out
+
+    fake.delete_error = None
+    fake.calls.clear()
+    assert _run(bootstrap) == 0
+    assert fake.writes == [("DELETE", f"/documents/{stale}")]
+    assert fake.documents[hand_made]["status"] == "indexed"
+
+
+def test_superseded_document_already_gone_is_fine(
+    bootstrap: ModuleType, fake: FakeRudix, env: Path
+) -> None:
+    stale = str(uuid4())
+    fake.documents[stale] = {
+        "document_id": stale,
+        "filename": "example-co-employee-handbook.txt",
+        "status": "indexed",
+        "tags": ["ci-eval-sha256:" + "1" * 32],
+    }
+    fake.delete_error = (404, "Document not found")
+    assert _run(bootstrap) == 0
+
+
+def test_rejected_documents_token_is_explained(
+    bootstrap: ModuleType,
+    fake: FakeRudix,
+    env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def reject(method: str, path: str, *_: Any) -> tuple[int, Any]:
+        return 401, "Invalid token"
+
+    monkeypatch.setattr(fake, "route", reject)
+    assert _run(bootstrap) == 1
+    err = capsys.readouterr().err
+    assert "delete the RUDIX_DOCUMENTS_API_TOKEN secret" in err
+    _assert_safe(err)
 
 
 @pytest.mark.parametrize("status", ["failed", "quarantined", "deleted"])
@@ -688,13 +788,42 @@ def test_resolve_only_finds_ids_without_writes(
 def test_resolve_only_keeps_override_ids(
     bootstrap: ModuleType, fake: FakeRudix, env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    gate_id = fake.add_gate("Hand-made gate")
     set_id = fake.add_set(SET_NAME)
-    monkeypatch.setenv("QUALITY_GATE_ID", gate_id)
+    monkeypatch.setenv("QUALITY_GATE_ID", "gate-from-secret")
     monkeypatch.setenv("EVAL_BOOTSTRAP_MODE", "resolve")
     assert _run(bootstrap) == 0
-    assert _outputs(env)["quality_gate_id"] == gate_id
+    assert {path.split("?")[0] for _, path in fake.calls} == {"/evaluation-sets"}
+    assert _outputs(env)["quality_gate_id"] == "gate-from-secret"
     assert _outputs(env)["evaluation_set_id"] == set_id
+
+    # Both set: no request at all.
+    monkeypatch.setenv("ACCURACY_EVAL_SET_ID", "set-from-secret")
+    fake.calls.clear()
+    assert _run(bootstrap) == 0
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize(
+    ("run_id", "safety_run_id"),
+    [("33333333-3333-3333-3333-333333333333", ""), ("", "44444444-4444-4444-4444-444444444444")],
+)
+def test_resolve_only_needs_no_set_for_an_explicit_run(
+    bootstrap: ModuleType,
+    fake: FakeRudix,
+    env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_id: str,
+    safety_run_id: str,
+) -> None:
+    gate_id = fake.add_gate(GATE_NAME)
+    monkeypatch.setenv("EVALUATION_RUN_ID", run_id)
+    monkeypatch.setenv("SAFETY_EVAL_RUN_ID", safety_run_id)
+    assert _run(bootstrap, "--resolve-only") == 0
+    assert {path.split("?")[0] for _, path in fake.calls} == {"/quality-gates"}
+    assert _outputs(env) == {"resolved": "true", "changed": "false", "quality_gate_id": gate_id}
+
+    monkeypatch.setenv("EVALUATION_RUN_ID", "LATEST")
+    assert _run(bootstrap, "--resolve-only") == 1
 
 
 def test_resolve_only_missing_fails_or_warns(
