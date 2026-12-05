@@ -12,6 +12,10 @@ describe("service account scope labels", () => {
     }
     expect(SCOPE_LABELS["collections:read"]).toBe("Collections — read");
     expect(SCOPE_LABELS["collections:write"]).toBe("Collections — write");
+    expect(VALID_SCOPES).toContain("evaluations:manage");
+    expect(SCOPE_LABELS["evaluations:manage"]).toBe(
+      "Evaluations — manage sets and gates (CI)",
+    );
   });
 
   it("offers the same scopes as API keys", () => {

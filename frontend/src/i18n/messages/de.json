@@ -7056,6 +7056,7 @@
       "collectionsWrite": "Sammlungen — schreiben",
       "chatWrite": "Chat — schreiben",
       "evaluationsRun": "Evaluierungen — ausführen",
+      "evaluationsManage": "Evaluierungen — Sets und Gates verwalten (CI)",
       "qualityGatesRun": "Quality Gates — ausführen (CI)",
       "webhooksManage": "Webhooks — verwalten",
       "connectorsManage": "Konnektoren — verwalten"

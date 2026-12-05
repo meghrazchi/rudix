@@ -10,6 +10,7 @@ export const SCOPE_LABELS: Record<string, string> = {
   "collections:write": "Collections — write",
   "chat:write": "Chat — write",
   "evaluations:run": "Evaluations — run",
+  "evaluations:manage": "Evaluations — manage sets and gates (CI)",
   "quality_gates:run": "Quality gates — run (CI)",
   "webhooks:manage": "Webhooks — manage",
   "connectors:manage": "Connectors — manage",
