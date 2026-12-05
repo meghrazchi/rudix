@@ -2492,6 +2492,34 @@ With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as
 synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
 that user, who must still be an `owner` or `admin` member when the worker starts.
 
+### Machine access for the CI evaluation bootstrap
+
+The opt-in `evaluations:manage` scope opens these routes to tokens, for
+`ci/scripts/eval_bootstrap.py` (which keeps the CI-managed set and gate in step with
+`ci/eval/`). Users keep the role checks listed; the response shapes are unchanged.
+
+| Route                                             | Users                        | Tokens need          |
+| ------------------------------------------------- | ---------------------------- | -------------------- |
+| `GET /evaluation-sets`                            | owner, admin, member, viewer | `evaluations:manage` |
+| `POST /evaluation-sets`                           | owner, admin, member         | `evaluations:manage` |
+| `PATCH /evaluation-sets/{id}`                     | owner, admin, member         | `evaluations:manage` |
+| `POST /evaluation-sets/{id}/publish`              | owner, admin                 | `evaluations:manage` |
+| `GET /evaluation-sets/{id}/questions`             | owner, admin, member, viewer | `evaluations:manage` |
+| `POST /evaluation-sets/{id}/questions`            | owner, admin, member         | `evaluations:manage` |
+| `PATCH /evaluation-sets/{id}/questions/{qid}`     | owner, admin, member         | `evaluations:manage` |
+| `DELETE /evaluation-sets/{id}/questions/{qid}`    | owner, admin, member         | `evaluations:manage` |
+| `GET /quality-gates`                              | owner, admin, member, viewer | `evaluations:manage` |
+| `GET /quality-gates/{id}`                         | owner, admin, member, viewer | `evaluations:manage` |
+| `POST /quality-gates`                             | owner, admin                 | `evaluations:manage` |
+
+The scope grants only the `evaluations:manage` permission, and no other scope grants it.
+Deleting, duplicating or importing into a set, its versions, and updating, deleting or
+overriding a gate stay human-only. Every lookup is scoped to the token's organisation:
+another organisation's set, question or gate answers `404` and is never listed. Writes by a
+service account store `null` in `owner_id`, `published_by_id`, `created_by_id` and the audit
+`user_id`, and the audit metadata carries `actor_type`, `service_account_id` and
+`credential_id`; a user-linked API key records its creator.
+
 Quality gate thresholds (`POST`/`PATCH /quality-gates`, `thresholds`) accept, in 1.2.0,
 `tokens_per_question_max`, `llm_calls_per_question_max` (both `>= 0`), and
 `paired_accuracy_tolerance` (`0..1`, needs `baseline_evaluation_run_id`); failed checks are

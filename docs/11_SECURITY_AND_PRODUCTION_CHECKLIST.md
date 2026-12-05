@@ -424,6 +424,14 @@ Multi-tenant defense-in-depth requirements:
   never covers gate create, update, delete or override. A service account's id is not a
   `users.id`, so routes write `null` to user foreign keys and record the account in audit
   metadata.
+- The `evaluations:manage` scope (CI evaluation bootstrap, `ci/scripts/eval_bootstrap.py`)
+  is privileged and opt-in: no other scope grants its permission. It opens list, create and
+  edit of evaluation sets and questions, question delete, set publish, and gate list, read and
+  create, all scoped to the token's own organization (another organization's set or gate is a
+  `404` and never listed; `tests/test_evaluations_manage_scope.py`). It does not cover set
+  delete, gate update, delete or override, or starting runs. Grant it only to CI service
+  accounts, keep those tokens in CI secrets, and rotate them like any other credential. The
+  bootstrap prints no token or document text, and only the API's short error `detail`.
 
 Connector operations must also enforce:
 

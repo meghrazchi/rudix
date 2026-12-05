@@ -359,11 +359,19 @@ when there is no completed run, or when the newest one finished more than
 `QUALITY_GATE_MAX_RUN_AGE_HOURS` ago (default 36; override with the repository variable of
 the same name). A stale run usually means the nightly `accuracy-eval.yml` did not run.
 
-Missing secrets (`RUDIX_API_BASE_URL`, `RUDIX_API_TOKEN`, `QUALITY_GATE_ID`, plus
-`ACCURACY_EVAL_SET_ID` for `latest`) fail the job. Setting the repository variable
-`QUALITY_GATE_ALLOW_MISSING_CONFIG` to `true` turns that into a warning and skips the gate.
+`QUALITY_GATE_ID` and `ACCURACY_EVAL_SET_ID` are optional. When `QUALITY_GATE_ID` is unset
+(or `ACCURACY_EVAL_SET_ID` is unset with `latest`), the step **Resolve evaluation set and
+quality gate** runs `ci/scripts/eval_bootstrap.py --resolve-only`: it finds the managed set and
+gate that the nightly bootstrap creates, by name (`ACCURACY_EVAL_SET_NAME` /
+`QUALITY_GATE_NAME` repository variables, defaults `CI accuracy (managed)` and
+`CI accuracy gate (managed)`), and makes no writes. It needs the `evaluations:manage` scope.
+A set ID secret that is set is used as is; so is a gate ID secret.
+
+Missing `RUDIX_API_BASE_URL` or `RUDIX_API_TOKEN`, or a managed set or gate that does not
+exist yet (the nightly has never run), fail the job. Setting the repository variable
+`QUALITY_GATE_ALLOW_MISSING_CONFIG` to `true` turns either into a warning and skips the gate.
 This is for bootstrap only (a fork, or a repository before staging exists); remove the
-variable once the secrets are set, or the release gate stops gating.
+variable once the nightly has run, or the release gate stops gating.
 
 **Break-glass staging skip.** A manual staging release can deploy without the quality gate,
 for example while `RUDIX_API_TOKEN` is being replaced and the gate cannot reach the API:
@@ -402,6 +410,18 @@ Runs the accuracy evaluation runner against the deployed staging API. Scheduled 
 falls back to `nightly`), and by manual dispatch with smoke or nightly mode selection. The
 release quality gate reads the newest completed run this workflow produces. It uses the
 secrets in [Evaluation and quality gates](#evaluation-and-quality-gates).
+
+Before the runner, the step **Bootstrap evaluation set and quality gate** runs
+`ci/scripts/eval_bootstrap.py`, which keeps a managed evaluation set and quality gate in step
+with `ci/eval/` (format and behavior in `ci/eval/README.md` and `docs/12`, "CI evaluation
+dataset"). It is idempotent: it uploads the dataset documents that are missing (matched by
+filename and a content-hash tag) and waits until they are indexed, finds or creates the set
+by name, creates, updates or deletes only the questions the repository owns (questions added
+in the UI are kept), publishes only when something changed, and finds or creates the gate by
+name with the nightly thresholds. The resolved IDs go to the runner step through the step
+outputs `evaluation_set_id` and `quality_gate_id` (also `$GITHUB_ENV`). When the
+`ACCURACY_EVAL_SET_ID` or `QUALITY_GATE_ID` secret is set, that set or gate is used as is and
+not created or synced; unset (recommended), CI manages both.
 
 The runner starts the run with `POST /evaluations/run` (body `{"evaluation_set_id": ...,
 "config": {"run_name": "CI accuracy eval (<mode>) #<GITHUB_RUN_ID>"}}`), polls
@@ -671,17 +691,39 @@ the rotation order for each value is in `docs/11` `### Rotation`.
 | ---------------------- | ------------------------------------------------------------------------------------- |
 | `RUDIX_API_BASE_URL`   | API base URL including prefix, for example `https://api-staging.getrudix.com/api/v1`. |
 | `RUDIX_API_TOKEN`      | Bearer token value only, without the `Bearer ` prefix.                                |
-| `QUALITY_GATE_ID`      | UUID of the quality gate configuration.                                               |
-| `ACCURACY_EVAL_SET_ID` | UUID of the published evaluation set.                                                 |
+| `QUALITY_GATE_ID`      | Optional. UUID of an existing gate to use as is; unset, CI manages the gate.          |
+| `ACCURACY_EVAL_SET_ID` | Optional. UUID of an existing set to use as is; unset, CI manages the set.            |
+| `RUDIX_DOCUMENTS_API_TOKEN` | Optional. API key with `documents:write` for the first document upload (below). |
+
+| Repository variable      | Default                      | Used by                                     |
+| ------------------------ | ---------------------------- | ------------------------------------------- |
+| `ACCURACY_EVAL_SET_NAME` | `CI accuracy (managed)`      | bootstrap and resolve: the managed set name |
+| `QUALITY_GATE_NAME`      | `CI accuracy gate (managed)` | bootstrap and resolve: the managed gate name |
 
 `RUDIX_API_TOKEN` should be a service-account token:
 
 1. In **Admin → Service accounts**, create an account (for example `github-ci`, environment
-   `ci`) with the `evaluations:run` and `quality_gates:run` scopes. The nightly
-   `accuracy-eval.yml` needs both; `quality-gate.yml` alone needs only `quality_gates:run`.
+   `ci`) with the scopes `evaluations:run`, `evaluations:manage`, `quality_gates:run`, and
+   `documents:read`. The nightly `accuracy-eval.yml` needs all four; `quality-gate.yml` needs
+   `quality_gates:run`, plus `evaluations:manage` when it resolves the IDs by name.
 2. Create a token for it and copy the `svc_…` value. It is shown only once.
 3. Store only that raw value, with no `Bearer ` prefix and no quotes:
    `gh secret set RUDIX_API_TOKEN`.
+
+That is the whole setup: the first nightly run creates the evaluation set, its questions and
+the gate. **Documents:** a service-account token can read documents but cannot upload them
+(uploads record the uploading user, `403 CREDENTIAL_NOT_LINKED_TO_USER`). For the first run,
+either set `RUDIX_DOCUMENTS_API_TOKEN` to an API key with `documents:write` created by an
+owner or admin (**Admin → API keys**; the bootstrap uses it only for the document calls), or
+use one such API key with all five scopes (`documents:write`, `documents:read`,
+`evaluations:run`, `evaluations:manage`, `quality_gates:run`) as `RUDIX_API_TOKEN`. Once the
+documents are indexed, later runs only read them, so the documents key can be revoked until
+the dataset documents change.
+
+`evaluations:manage` (opt-in, never granted by another scope) lets the token list, create and
+edit the organisation's evaluation sets and questions, delete questions, publish a set, and
+list, read and create quality gates. It cannot delete sets, edit, delete or override gates, or
+start runs. Grant it only to CI credentials; see `docs/11`.
 
 The quality gate and accuracy runners strip a pasted `Bearer ` prefix and surrounding quotes.
 They stop before any request with "RUDIX_API_TOKEN is not a Rudix API token" when the value is
@@ -693,9 +735,9 @@ runner older than this check: replace the secret with a fresh `svc_…` token.
 it (`GET /evaluations/runs/{id}`). A run started by a service account records no user: the
 audit entries store `user_id = null` with `actor_type`, `service_account_id` and
 `credential_id` in their metadata, and the worker runs with no user id. Scopes are fixed when
-the account is created, so for an existing CI token that has only `quality_gates:run`, create
-a new account with both scopes and a token for it, update `RUDIX_API_TOKEN`, then revoke the
-old token. `quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
+the account is created, so for an existing CI token that lacks a scope (for example
+`evaluations:manage`), create a new account with all the scopes above and a token for it,
+update `RUDIX_API_TOKEN`, then revoke the old token. `quality_gates:run` lets the token list evaluation runs, trigger a gate run and read its
 report. It cannot create, edit, delete or override gates; overriding a failed gate stays an
 owner/admin action. A token without the scope gets `403`, and a value that is not a `svc_`,
 `rudix_` or valid session token gets `401 Invalid token format`. Rotate by creating a second
