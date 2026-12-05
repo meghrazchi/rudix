@@ -595,9 +595,9 @@ It runs **nightly at 02:00 UTC** against staging. Each run first bootstraps a ma
 ### Steps
 
 1. Deploy the app (steps 1–9 above)
-2. Log in to the app as an admin
+2. Log in to the app as an admin, ideally of a dedicated CI organisation (evaluation runs search every document of the organisation, so a shared one skews the scores)
 3. Go to **Admin → Service accounts** → create an account (environment `ci`) with the scopes `evaluations:run`, `evaluations:manage`, `quality_gates:run` and `documents:read` → create a token and copy the `svc_…` value
-4. A service account cannot upload documents. For the first run, go to **Admin → API Keys** and create a key with `documents:write` (store it as `RUDIX_DOCUMENTS_API_TOKEN`; it can be revoked once the dataset documents are indexed), or use one API key with all five scopes as `RUDIX_API_TOKEN`
+4. A service account cannot upload documents. For the first run, go to **Admin → API Keys** and create a key with `documents:write` (store it as `RUDIX_DOCUMENTS_API_TOKEN`; it can be revoked once the dataset documents are indexed, and then delete the secret too: `gh secret delete RUDIX_DOCUMENTS_API_TOKEN`), or use one API key with all five scopes as `RUDIX_API_TOKEN`
 5. Add the secrets:
 
 ```bash

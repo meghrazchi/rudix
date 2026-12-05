@@ -1918,15 +1918,19 @@ account's organisation on staging. `ci/scripts/eval_bootstrap.py` creates and ma
 from the repository, so no set, question, gate or ID has to be made by hand:
 
 - **Default dataset** (`ci/eval/default/`): three short fictional "Example Co" documents (an
-  employee handbook, a travel and expense policy, and a product FAQ, all `.txt`) and about 20
+  employee handbook, a travel and expense policy, and a product FAQ, all `.txt`) and 61
   questions with expected answers, the expected document, difficulty, tags, and a stable
-  `key`. Two questions have `expected_answer: null`: their answer is not in the documents, so
-  they measure refusal accuracy. Keep refusals under `not_found_rate_max` of the set (a test
-  checks it), because a correct refusal counts toward the not-found rate.
+  `key`. 51 are answerable; 10 have `expected_answer: null`: their answer is not in the
+  documents, so they measure refusal accuracy (one missed refusal alone does not fail
+  `refusal_accuracy_score_min`). A correct refusal counts toward the not-found rate, so a test
+  checks that the gate still leaves room for at least two false not-founds.
 - **Manifest** (`ci/eval/default/manifest.json`): the set name and description, and the gate
   name, description, and thresholds. The thresholds are the `nightly` section of
   `ci/config/accuracy_eval_thresholds.yml` without `safety_pass_rate_min` (the nightly run
-  has no safety run); a test keeps them aligned.
+  has no safety run), except `not_found_rate_max`: the nightly 10% allowance applies to the
+  answerable questions and the refusals come on top, `(refusals + 0.10 * answerable) / all`
+  rounded up (0.25 for the default set). A test recomputes it and keeps the rest equal to
+  `nightly`.
 - **Your own questions, in the repository**: add any `ci/eval/custom/*.json` file in the same
   format (questions, optional documents with paths relative to the file). They are merged
   with the defaults. Question and document keys, and document filenames, must be unique across
@@ -1938,15 +1942,28 @@ from the repository, so no set, question, gate or ID has to be made by hand:
   current questions, so a UI question counts from the next run. The set is published (a new
   dataset version snapshot) only when the bootstrap changed something or the set is a draft,
   so a UI edit is included in the version snapshot the next time the bootstrap publishes, or
-  when you publish in the UI.
+  when you publish in the UI. A changed set description is updated in place without
+  publishing.
 - **Repository-owned questions** are kept identical to the files: an edit in the UI to a
   `ci_key` question is reverted by the next run (edit the file instead), a question removed
   from the files is deleted from the set, and a change that clears a field the API cannot
   clear (for example making a question a refusal) deletes and re-creates that question.
+  Deleting or re-creating a question drops its past per-question results; other edits are
+  applied in place, so keep keys stable.
 - **Documents** are matched by filename and the tag `ci-eval-sha256:<hash>` of their content,
-  so editing a document uploads it again (the old document stays; delete it in the UI if it
-  is no longer needed). The run waits for indexing (`EVAL_INGEST_TIMEOUT_SEC`, default 900) and
-  fails on a failed ingestion, naming the file.
+  so editing a document uploads it again. The run waits for indexing (`EVAL_INGEST_TIMEOUT_SEC`,
+  default 900) and fails on a failed ingestion, naming the file. Once the new version is
+  indexed, it deletes the superseded ones: same filename and a `ci-eval-sha256:` tag with
+  another hash (documents without that tag are never touched). The delete uses the documents
+  key (`DELETE /documents/{id}` needs `documents:write` on a user-linked credential); when it
+  is refused, the run warns with the document IDs and goes on, and you delete them in
+  **Documents**.
+- **Overrides**: with both `ACCURACY_EVAL_SET_ID` and `QUALITY_GATE_ID` set, the bootstrap
+  sends no request, so a token with only `evaluations:run` and `quality_gates:run` works as
+  before. With one set, only the other is managed. `--resolve-only` (quality-gate workflow)
+  does not look up the set when an explicit `EVALUATION_RUN_ID` is given.
+- **Organisation**: use a dedicated CI organisation; other documents in the same
+  organisation are part of the searched corpus and can change answers and retrieval scores.
 - **Gate**: created once with the manifest thresholds; an existing gate is never changed, so
   thresholds tuned in the UI stay. Delete the gate to have the next run re-create it.
 

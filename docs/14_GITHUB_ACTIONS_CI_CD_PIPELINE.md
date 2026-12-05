@@ -415,13 +415,23 @@ Before the runner, the step **Bootstrap evaluation set and quality gate** runs
 `ci/scripts/eval_bootstrap.py`, which keeps a managed evaluation set and quality gate in step
 with `ci/eval/` (format and behavior in `ci/eval/README.md` and `docs/12`, "CI evaluation
 dataset"). It is idempotent: it uploads the dataset documents that are missing (matched by
-filename and a content-hash tag) and waits until they are indexed, finds or creates the set
+filename and a content-hash tag), waits until they are indexed, deletes CI-tagged
+documents superseded by a changed version (a refused delete is a warning listing the IDs),
+finds or creates the set
 by name, creates, updates or deletes only the questions the repository owns (questions added
-in the UI are kept), publishes only when something changed, and finds or creates the gate by
-name with the nightly thresholds. The resolved IDs go to the runner step through the step
+in the UI are kept), publishes only when a question changed or the set is a draft (a
+description change alone does not publish), and finds or creates the gate by name with the
+nightly thresholds (`not_found_rate_max` adjusted for the refusal questions, see
+`ci/eval/README.md`). The resolved IDs go to the runner step through the step
 outputs `evaluation_set_id` and `quality_gate_id` (also `$GITHUB_ENV`). When the
-`ACCURACY_EVAL_SET_ID` or `QUALITY_GATE_ID` secret is set, that set or gate is used as is and
-not created or synced; unset (recommended), CI manages both.
+`ACCURACY_EVAL_SET_ID` or `QUALITY_GATE_ID` secret is set, that set or gate is used as is
+without any lookup; with both set the bootstrap sends no request, so an existing token with
+only `evaluations:run` and `quality_gates:run` keeps working unchanged. With one set, the other
+is managed and needs `evaluations:manage`. Unset (recommended), CI manages both.
+
+Run CI in a **dedicated organisation** (for example `ci-eval` on staging): evaluation runs
+search every document the organisation has indexed, so a shared organisation's documents
+change the scores, and CI would query real users' documents.
 
 The runner starts the run with `POST /evaluations/run` (body `{"evaluation_set_id": ...,
 "config": {"run_name": "CI accuracy eval (<mode>) #<GITHUB_RUN_ID>"}}`), polls
@@ -718,7 +728,13 @@ owner or admin (**Admin → API keys**; the bootstrap uses it only for the docum
 use one such API key with all five scopes (`documents:write`, `documents:read`,
 `evaluations:run`, `evaluations:manage`, `quality_gates:run`) as `RUDIX_API_TOKEN`. Once the
 documents are indexed, later runs only read them, so the documents key can be revoked until
-the dataset documents change.
+the dataset documents change. When you revoke it, also delete the secret
+(`gh secret delete RUDIX_DOCUMENTS_API_TOKEN`); a revoked key left in the secret fails the run
+with a message saying so. Without the documents key, a changed dataset document cannot be
+uploaded, and its older version is not deleted automatically (delete it in **Documents**).
+
+Only a creator who holds `evaluations:manage` (owners and admins by default) can put that
+scope on an API key or service account; others get `403`.
 
 `evaluations:manage` (opt-in, never granted by another scope) lets the token list, create and
 edit the organisation's evaluation sets and questions, delete questions, publish a set, and
