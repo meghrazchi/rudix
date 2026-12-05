@@ -32,10 +32,11 @@ Required environment variables:
                              documents:read (find the uploaded documents)
 
 Optional:
-  RUDIX_DOCUMENTS_API_TOKEN  Token for the document calls (list, upload, status). Uploads need
-                             documents:write on a credential that acts for a user (an API key
-                             created by an owner or admin); a service-account token cannot
-                             upload. Defaults to RUDIX_API_TOKEN.
+  RUDIX_DOCUMENTS_API_TOKEN  Token for the document calls (list, upload, status, delete of
+                             superseded versions). Uploads and deletes need documents:write
+                             on a credential that acts for a user (an API key created by an
+                             owner or admin); a service-account token cannot upload or delete.
+                             Defaults to RUDIX_API_TOKEN.
   ACCURACY_EVAL_SET_ID       Use this existing set as is: no request for it, no documents or
                              questions synced
   QUALITY_GATE_ID            Use this existing gate as is (no request for it). With both IDs set

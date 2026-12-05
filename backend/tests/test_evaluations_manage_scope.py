@@ -540,6 +540,19 @@ async def test_publish_of_a_set_removed_meanwhile_is_not_found(
     assert response.status_code == 404, response.text
 
 
+async def test_repository_publish_is_organisation_scoped(db_session: AsyncSession) -> None:
+    """The repository itself returns None for another organisation's or an unknown set."""
+    _, org_a = await _make_admin(db_session)
+    _, org_b = await _make_admin(db_session)
+    evset, _ = await _seed_set_with_question(db_session, org_a)
+    repo = EvaluationRepository()
+    for set_id, org_id in ((evset.id, org_b.id), (uuid4(), org_a.id)):
+        published = await repo.publish_evaluation_set(
+            db_session, evaluation_set_id=set_id, organization_id=org_id, published_by_id=None
+        )
+        assert published is None
+
+
 async def test_other_org_empty_set_publish_is_not_found(
     client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
