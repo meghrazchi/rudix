@@ -98,6 +98,34 @@
       "package": "virtualenv",
       "reason": "virtualenv is dev-only (pulled in by pre-commit) and is not installed in the api/worker images. The fixed release (>=21.14.10) needs packaging>=26.3, which langfuse 2.x (packaging<25) blocks. Remove when langfuse is upgraded and virtualenv is relocked.",
       "expires": "2027-02-28"
+    },
+    {
+      "id": "PYSEC-2026-4403",
+      "scanner": "pip-audit",
+      "package": "orjson",
+      "reason": "orjson 3.13.0 is the latest release on PyPI with no fixed version published yet. Remove and upgrade once an upstream fix is released.",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "PYSEC-2026-4404",
+      "scanner": "pip-audit",
+      "package": "orjson",
+      "reason": "orjson 3.13.0 is the latest release on PyPI with no fixed version published yet. Remove and upgrade once an upstream fix is released.",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "PYSEC-2026-4405",
+      "scanner": "pip-audit",
+      "package": "orjson",
+      "reason": "orjson 3.13.0 is the latest release on PyPI with no fixed version published yet. Remove and upgrade once an upstream fix is released.",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "PYSEC-2026-4406",
+      "scanner": "pip-audit",
+      "package": "orjson",
+      "reason": "orjson 3.13.0 is the latest release on PyPI with no fixed version published yet. Remove and upgrade once an upstream fix is released.",
+      "expires": "2027-02-28"
     }
   ]
 }
