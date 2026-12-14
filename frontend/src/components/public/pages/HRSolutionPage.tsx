@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 
 import {
-  IconCard,
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   PrimaryLink,
   SecondaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
   SourceChips,
@@ -23,11 +25,15 @@ import {
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
-const PROBLEMS = [
-  { key: "repeatedQuestions", icon: "repeat" },
-  { key: "hardToSearch", icon: "search_off" },
-  { key: "accuracyGaps", icon: "verified_user" },
-] as const;
+const PROBLEMS: readonly {
+  key: "repeatedQuestions" | "hardToSearch" | "accuracyGaps";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "repeatedQuestions", icon: "repeat", pattern: "dots" },
+  { key: "hardToSearch", icon: "search_off", pattern: "grid" },
+  { key: "accuracyGaps", icon: "verified_user", pattern: "concentric" },
+];
 
 const SOURCES = [
   { key: "handbook", icon: "menu_book" },
@@ -184,17 +190,15 @@ export function HRSolutionPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="hr-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: SOLUTIONS_HREF },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="hr-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
@@ -238,20 +242,21 @@ export function HRSolutionPage() {
 
       <SiteSection
         labelledBy="hr-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="hr-problem-title"
           title={t("problems.heading")}
           description={t("problems.description")}
         />
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
           {PROBLEMS.map((item) => (
-            <IconCard
+            <PatternCard
               key={item.key}
               icon={item.icon}
+              pattern={item.pattern}
               title={t(`problems.${item.key}Title`)}
-              body={t(`problems.${item.key}Body`)}
+              description={t(`problems.${item.key}Body`)}
             />
           ))}
         </ul>

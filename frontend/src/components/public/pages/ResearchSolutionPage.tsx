@@ -4,13 +4,14 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import {
-  IconCard,
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   PrimaryLink,
   SecondaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
-  StepGrid,
 } from "@/components/public/site/SiteBlocks";
 import { MockFrame } from "@/components/public/site/SiteMocks";
 import {
@@ -20,12 +21,22 @@ import {
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
-const PROBLEMS = [
-  { key: "overload", icon: "cloud_off" },
-  { key: "manual", icon: "description" },
-  { key: "citations", icon: "link" },
-  { key: "fragmentation", icon: "troubleshoot" },
-] as const;
+const PROBLEMS: readonly {
+  key: "overload" | "manual" | "citations" | "fragmentation";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "overload", icon: "cloud_off", pattern: "dots" },
+  { key: "manual", icon: "description", pattern: "hatch" },
+  { key: "citations", icon: "link", pattern: "grid" },
+  { key: "fragmentation", icon: "troubleshoot", pattern: "concentric" },
+];
+
+const PIPELINE_PATTERNS: readonly PatternVariant[] = [
+  "diagonal",
+  "rings",
+  "diamonds",
+];
 
 const SOURCES = [
   { key: "whitepapers", icon: "article" },
@@ -73,17 +84,15 @@ export function ResearchSolutionPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="research-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="research-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
@@ -114,20 +123,21 @@ export function ResearchSolutionPage() {
 
       <SiteSection
         labelledBy="research-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="research-problem-title"
           title={t("problems.heading")}
           description={t("problems.description")}
         />
-        <ul className="mt-12 grid gap-4 md:grid-cols-2">
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
           {PROBLEMS.map((item) => (
-            <IconCard
+            <PatternCard
               key={item.key}
               icon={item.icon}
+              pattern={item.pattern}
               title={t(`problems.${item.key}Title`)}
-              body={t(`problems.${item.key}Body`)}
+              description={t(`problems.${item.key}Body`)}
             />
           ))}
         </ul>
@@ -181,15 +191,17 @@ export function ResearchSolutionPage() {
             </MockFrame>
           </div>
         </div>
-        <div className="mt-12">
-          <StepGrid
-            columns={3}
-            steps={[1, 2, 3].map((n) => ({
-              title: t(`pipeline.step${n}Title`),
-              description: t(`pipeline.step${n}Body`),
-            }))}
-          />
-        </div>
+        <ol className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {([1, 2, 3] as const).map((n, index) => (
+            <PatternCard
+              key={n}
+              badge={String(n).padStart(2, "0")}
+              pattern={PIPELINE_PATTERNS[index]}
+              title={t(`pipeline.step${n}Title`)}
+              description={t(`pipeline.step${n}Body`)}
+            />
+          ))}
+        </ol>
       </SiteSection>
 
       <SiteSection labelledBy="research-queries-title">

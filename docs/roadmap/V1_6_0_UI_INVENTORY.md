@@ -9,7 +9,7 @@ child components are not followed, so treat an empty gate column as "none at pag
 level" and not as "open to everyone".
 
 - App routes (signed-in): 74
-- Public routes: 38
+- Public routes: 40
 - App routes with no entry in `APP_ROUTES` (no route-level role guard): 1
 - App routes reachable only by typing the URL: 30
 
@@ -180,7 +180,7 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 | `/legal/security-disclosure` | SecurityDisclosurePage | no |
 | `/legal/subprocessors` | SubprocessorsPage | no |
 | `/legal/terms` | TermsOfServicePage | no |
-| `/login` | - | no |
+| `/login` | CardPatternBackground | no |
 | `/onboarding` | - | no |
 | `/organization-onboarding` | - | no |
 | `/` | LandingPage | no |
@@ -191,6 +191,7 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 | `/solutions/[solutionSlug]` | SolutionDetailPage | no |
 | `/solutions/client-portal` | ClientPortalSolutionPage | no |
 | `/solutions/compliance` | ComplianceSolutionPage | no |
+| `/solutions/customer-success` | CustomerSuccessSolutionPage | no |
 | `/solutions/hr` | HRSolutionPage | no |
 | `/solutions/internal-knowledge` | InternalKnowledgeSolutionPage | no |
 | `/solutions/legal` | LegalSolutionPage | no |
@@ -198,6 +199,7 @@ Admin routes without a landing card: `/admin/agent-policy`, `/admin/audit`, `/ad
 | `/solutions` | SolutionsOverviewPage | no |
 | `/solutions/procurement` | ProcurementSolutionPage | no |
 | `/solutions/research` | ResearchSolutionPage | no |
+| `/solutions/risk-audit` | RiskAuditSolutionPage | no |
 | `/solutions/sales` | SalesSolutionPage | no |
 | `/solutions/support` | SupportSolutionPage | no |
 | `/sso/callback` | - | no |

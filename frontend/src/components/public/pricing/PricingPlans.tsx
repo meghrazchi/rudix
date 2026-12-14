@@ -34,7 +34,6 @@ export function PricingPlans({ links }: { links: PublicSiteLinks }) {
     >
       <SectionHeading
         id="pricing-plans-title"
-        eyebrow={t("eyebrow")}
         title={t("heading")}
         description={t("description")}
         align="center"

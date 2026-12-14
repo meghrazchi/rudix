@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { SiteIcon } from "@/components/public/site/primitives";
@@ -59,9 +60,14 @@ export function MockAnswer({
     <div className="border-site-border rounded-2xl border p-4">
       {label ? (
         <div className="mb-2 flex items-center gap-2">
-          <span className="bg-site-accent text-site-on-accent flex h-5 w-5 items-center justify-center rounded-md">
-            <SiteIcon name="auto_awesome" className="text-xs" filled />
-          </span>
+          <Image
+            src="/brand/rudix-mark.svg"
+            alt=""
+            width={18}
+            height={18}
+            aria-hidden="true"
+            className="h-[18px] w-[18px] shrink-0"
+          />
           <span className="text-site-ink text-xs font-semibold">{label}</span>
         </div>
       ) : null}

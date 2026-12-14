@@ -1,9 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import en from "@/i18n/messages/en.json";
+
 import SecurityPage, { generateMetadata } from "./page";
 
 const originalEnv = { ...process.env };
+const security = en.public.security;
 
 describe("Security public page", () => {
   beforeEach(() => {
@@ -21,42 +24,37 @@ describe("Security public page", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Security and governance for private document AI",
+        level: 1,
+        name: security.hero.heading,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Security pillars" }),
+      screen.getByRole("heading", { name: security.pillars.heading }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Document handling lifecycle" }),
+      screen.getByRole("heading", { name: security.deployment.heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: security.accessGovernance.heading }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: "Access and governance",
+        level: 2,
+        name: security.compliance.heading,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        name: "Compliance readiness",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: "Retention and deletion",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Security FAQ" }),
+      screen.getByRole("heading", { name: security.faq.title }),
     ).toBeInTheDocument();
 
     expect(
-      screen.getByRole("link", { name: "Request Security Review" }),
+      screen.getByRole("link", { name: new RegExp(security.hero.primaryCta) }),
     ).toHaveAttribute("href", "/contact");
     expect(
-      screen.getByRole("link", { name: "View Architecture" }),
-    ).toHaveAttribute("href", "/documents");
+      screen.getByRole("link", { name: security.hero.secondaryCta }),
+    ).toHaveAttribute("href", "#security-pillars");
     expect(
-      screen.getAllByRole("link", { name: "Talk to Security" })[0],
+      screen.getAllByRole("link", { name: /Talk to Security/ })[0],
     ).toHaveAttribute("href", "/contact");
     expect(
       screen.getAllByRole("link", { name: "Request Demo" }).length,

@@ -2,6 +2,10 @@ import { useTranslations } from "next-intl";
 
 import { PublicActionLink } from "@/components/public/PublicActionLink";
 import {
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   SectionHeading,
   SiteIcon,
   SiteSection,
@@ -13,38 +17,24 @@ const ADMIN_LINKS = [
   { key: "monitoringCta", href: "/admin/monitoring", icon: "monitor_heart" },
 ] as const;
 
-const FEATURES = [
-  { key: "soc2", icon: "policy" },
-  { key: "usageAnalytics", icon: "query_stats" },
-] as const;
-
-const INTEGRATIONS = [
-  { key: "apiFirst", icon: "api" },
-  { key: "futureReady", icon: "sync_alt" },
-  { key: "operatorVisibility", icon: "tune" },
-] as const;
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
+const FEATURES: readonly {
+  key: "soc2" | "usageAnalytics";
   icon: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <li className="border-site-border bg-site-surface hover:border-site-accent/40 rounded-2xl border p-7 transition-colors">
-      <span className="bg-site-accent-soft text-site-accent-ink flex h-10 w-10 items-center justify-center rounded-xl">
-        <SiteIcon name={icon} className="text-xl" />
-      </span>
-      <h3 className="text-site-ink mt-5 text-lg font-semibold">{title}</h3>
-      <p className="text-site-ink-muted mt-2 text-sm leading-6">
-        {description}
-      </p>
-    </li>
-  );
-}
+  pattern: PatternVariant;
+}[] = [
+  { key: "soc2", icon: "policy", pattern: "diagonal" },
+  { key: "usageAnalytics", icon: "query_stats", pattern: "rings" },
+];
+
+const INTEGRATIONS: readonly {
+  key: "apiFirst" | "futureReady" | "operatorVisibility";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "apiFirst", icon: "api", pattern: "dots" },
+  { key: "futureReady", icon: "sync_alt", pattern: "grid" },
+  { key: "operatorVisibility", icon: "tune", pattern: "concentric" },
+];
 
 export function ProductAdmin() {
   const t = useTranslations("public.product.admin");
@@ -66,7 +56,7 @@ export function ProductAdmin() {
             <PublicActionLink
               key={item.key}
               href={item.href}
-              className="border-site-border bg-site-canvas text-site-ink hover:border-site-accent/40 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+              className="border-site-border bg-site-canvas text-site-ink hover:border-site-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
             >
               <SiteIcon
                 name={item.icon}
@@ -77,11 +67,12 @@ export function ProductAdmin() {
           ))}
         </div>
       </div>
-      <ul className="mt-12 grid gap-4 md:grid-cols-2">
+      <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
         {FEATURES.map((item) => (
-          <FeatureCard
+          <PatternCard
             key={item.key}
             icon={item.icon}
+            pattern={item.pattern}
             title={t(`${item.key}Title`)}
             description={t(`${item.key}Desc`)}
           />
@@ -101,11 +92,12 @@ export function ProductIntegration() {
         eyebrow={t("eyebrow")}
         title={t("heading")}
       />
-      <ul className="mt-12 grid gap-4 md:grid-cols-3">
+      <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
         {INTEGRATIONS.map((item) => (
-          <FeatureCard
+          <PatternCard
             key={item.key}
             icon={item.icon}
+            pattern={item.pattern}
             title={t(`${item.key}Title`)}
             description={t(`${item.key}Desc`)}
           />

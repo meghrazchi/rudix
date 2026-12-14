@@ -4,11 +4,14 @@ import { useTranslations } from "next-intl";
 
 import { PublicActionLink } from "@/components/public/PublicActionLink";
 import {
-  IconCard,
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   PrimaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
+  SourceChips,
 } from "@/components/public/site/SiteBlocks";
 import {
   MockAnswer,
@@ -22,11 +25,15 @@ import {
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
-const PROBLEMS = [
-  { key: "repeatedQuestions", icon: "forum" },
-  { key: "scatteredDocs", icon: "folder_off" },
-  { key: "handoffs", icon: "transfer_within_a_station" },
-] as const;
+const PROBLEMS: readonly {
+  key: "repeatedQuestions" | "scatteredDocs" | "handoffs";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "repeatedQuestions", icon: "forum", pattern: "dots" },
+  { key: "scatteredDocs", icon: "folder_off", pattern: "grid" },
+  { key: "handoffs", icon: "transfer_within_a_station", pattern: "concentric" },
+];
 
 const SOURCES = [
   { key: "onboardingGuides", icon: "rocket_launch" },
@@ -37,72 +44,62 @@ const SOURCES = [
   { key: "enablementMaterials", icon: "handshake" },
 ] as const;
 
-const USE_CASES = [
-  { key: "customerOnboarding", icon: "person_add" },
-  { key: "implementationDocs", icon: "integration_instructions" },
-  { key: "partnerEnablement", icon: "diversity_3" },
-  { key: "supportKnowledge", icon: "support_agent" },
-  { key: "accountHandoff", icon: "sync_alt" },
-] as const;
+const USE_CASES: readonly {
+  key:
+    | "customerOnboarding"
+    | "implementationDocs"
+    | "partnerEnablement"
+    | "supportKnowledge"
+    | "accountHandoff";
+  icon: string;
+  pattern: PatternVariant;
+  spanClass: string;
+}[] = [
+  {
+    key: "customerOnboarding",
+    icon: "person_add",
+    pattern: "diagonal",
+    spanClass: "lg:col-span-3",
+  },
+  {
+    key: "implementationDocs",
+    icon: "integration_instructions",
+    pattern: "rings",
+    spanClass: "lg:col-span-3",
+  },
+  {
+    key: "partnerEnablement",
+    icon: "diversity_3",
+    pattern: "diamonds",
+    spanClass: "lg:col-span-2",
+  },
+  {
+    key: "supportKnowledge",
+    icon: "support_agent",
+    pattern: "crosshair",
+    spanClass: "lg:col-span-2",
+  },
+  {
+    key: "accountHandoff",
+    icon: "sync_alt",
+    pattern: "hatch",
+    spanClass: "lg:col-span-2",
+  },
+];
+
+const WORKFLOW_STEPS: readonly {
+  key: "01" | "02" | "03" | "04";
+  pattern: PatternVariant;
+}[] = [
+  { key: "01", pattern: "diagonal" },
+  { key: "02", pattern: "rings" },
+  { key: "03", pattern: "diamonds" },
+  { key: "04", pattern: "crosshair" },
+];
 
 const EXAMPLES = [1, 2] as const;
 
-function WorkflowSteps() {
-  const t = useTranslations("public.clientPortal");
-
-  const steps = [
-    {
-      label: t("workflow.step01Label"),
-      title: t("workflow.step01Title"),
-      body: t("workflow.step01Body"),
-      icon: "task_alt",
-    },
-    {
-      label: t("workflow.step02Label"),
-      title: t("workflow.step02Title"),
-      body: t("workflow.step02Body"),
-      icon: "account_tree",
-    },
-    {
-      label: t("workflow.step03Label"),
-      title: t("workflow.step03Title"),
-      icon: "question_answer",
-    },
-    {
-      label: t("workflow.step04Label"),
-      title: t("workflow.step04Title"),
-      icon: "fact_check",
-    },
-  ];
-
-  return (
-    <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {steps.map((step) => (
-        <li
-          key={step.title}
-          className="border-site-border bg-site-surface flex min-w-0 flex-col rounded-2xl border p-6"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="bg-site-accent-soft text-site-accent-ink rounded-full px-2.5 py-1 font-mono text-xs font-semibold">
-              {step.label}
-            </span>
-            <SiteIcon name={step.icon} className="text-site-accent text-xl" />
-          </div>
-          <h3 className="text-site-ink mt-5 text-base font-semibold">
-            {step.title}
-          </h3>
-          {step.body ? (
-            <p className="text-site-ink-muted mt-2 text-sm leading-6">
-              {step.body}
-            </p>
-          ) : null}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Client portal solution page (minimal modern redesign, shared kit). */
+/** Client portal solution page — Bento Use-Cases & Self-Service Hub layout. */
 export function ClientPortalSolutionPage() {
   const tp = useTranslations("public");
   const t = useTranslations("public.clientPortal");
@@ -119,27 +116,23 @@ export function ClientPortalSolutionPage() {
   ];
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="cp-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="cp-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
         actions={
-          <>
-            <PrimaryLink
-              href={links.requestDemo}
-              label={t("hero.secondaryCta")}
-            />
-          </>
+          <PrimaryLink
+            href={links.requestDemo}
+            label={t("hero.secondaryCta")}
+          />
         }
         aside={
           <MockFrame title={t("hero.mockPanelLabel")}>
@@ -159,110 +152,44 @@ export function ClientPortalSolutionPage() {
         }
       />
 
+      {/* Section 1: 5-card Bento Grid of External Portal Use Cases */}
       <SiteSection
-        labelledBy="cp-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        labelledBy="cp-usecases-title"
+        className="bg-site-surface border-site-border border-b"
       >
-        <SectionHeading
-          id="cp-problem-title"
-          title={t("problems.heading")}
-          description={t("problems.description")}
-        />
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
-          {PROBLEMS.map((item) => (
-            <IconCard
-              key={item.key}
-              icon={item.icon}
-              title={t(`problems.${item.key}Title`)}
-              body={t(`problems.${item.key}Body`)}
-            />
-          ))}
-        </ul>
-      </SiteSection>
-
-      <SiteSection labelledBy="cp-doc-title">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-          <div className="min-w-0">
-            <SectionHeading
-              id="cp-doc-title"
-              title={t("documentSources.heading")}
-              description={t("documentSources.description")}
-            />
-            <ul className="mt-8 space-y-3">
-              {[0, 1, 2, 3].map((n) => (
-                <li key={n} className="flex items-start gap-3">
-                  <SiteIcon
-                    name="check_circle"
-                    className="text-site-success mt-0.5 text-xl"
-                  />
-                  <span className="text-site-ink-muted text-sm leading-6">
-                    {t(`documentSources.feature${n}`)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-            {SOURCES.map((s) => (
-              <li
-                key={s.key}
-                className="border-site-border bg-site-surface flex min-w-0 flex-col items-start gap-3 rounded-2xl border p-5"
-              >
-                <span className="bg-site-accent-soft text-site-accent-ink flex h-10 w-10 items-center justify-center rounded-xl">
-                  <SiteIcon name={s.icon} className="text-xl" />
-                </span>
-                <span className="text-site-ink text-sm font-medium break-words">
-                  {t(`documentSources.${s.key}`)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </SiteSection>
-
-      <SiteSection
-        labelledBy="cp-workflow-title"
-        className="bg-site-surface border-site-border border-y"
-      >
-        <SectionHeading
-          id="cp-workflow-title"
-          title={t("workflow.heading")}
-          description={t("workflow.description")}
-        />
-        <WorkflowSteps />
-      </SiteSection>
-
-      <SiteSection labelledBy="cp-usecases-title">
         <SectionHeading
           id="cp-usecases-title"
           title={t("useCases.heading")}
           description={t("useCases.description")}
         />
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-6">
           {USE_CASES.map((u) => (
-            <IconCard
+            <PatternCard
               key={u.key}
               icon={u.icon}
+              pattern={u.pattern}
+              className={u.spanClass}
               title={t(`useCases.${u.key}Title`)}
-              body={t(`useCases.${u.key}Body`)}
+              description={t(`useCases.${u.key}Body`)}
             />
           ))}
         </ul>
       </SiteSection>
 
+      {/* Section 2: Live Customer Q&A Previews */}
       <SiteSection
         labelledBy="cp-queries-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="cp-queries-title"
           title={t("exampleQueries.heading")}
         />
-        <ul className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ul className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {EXAMPLES.map((n) => (
             <li
               key={n}
-              className="border-site-border bg-site-canvas min-w-0 space-y-4 rounded-2xl border p-4 md:p-5"
+              className="border-site-border bg-site-surface hover:border-site-accent min-w-0 space-y-4 rounded-2xl border p-5 transition-colors md:p-6"
             >
               <MockQuestion>{t(`exampleQueries.q${n}`)}</MockQuestion>
               <MockAnswer
@@ -279,33 +206,116 @@ export function ClientPortalSolutionPage() {
         </ul>
       </SiteSection>
 
-      <SiteSection labelledBy="cp-related-title">
-        <SectionHeading
-          id="cp-related-title"
-          title={t("related.heading")}
-          align="center"
-        />
-        <ul className="mt-8 flex flex-wrap justify-center gap-3">
-          {related.map((r) => (
-            <li key={r.href}>
-              <PublicActionLink
-                href={r.href}
-                className="border-site-border bg-site-surface text-site-ink hover:bg-site-muted inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors"
-              >
-                {r.label}
-                <SiteIcon
-                  name="arrow_forward"
-                  className="rtl-mirror text-site-ink-subtle text-base"
+      {/* Section 3: Split Portal Sources + 2x2 Publishing Workflow */}
+      <SiteSection
+        labelledBy="cp-doc-title"
+        className="bg-site-surface border-site-border border-b"
+      >
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-5">
+            <SectionHeading
+              id="cp-doc-title"
+              title={t("documentSources.heading")}
+              description={t("documentSources.description")}
+            />
+            <ul className="mt-6 space-y-3">
+              {[0, 1, 2, 3].map((n) => (
+                <li key={n} className="flex items-start gap-2.5">
+                  <SiteIcon
+                    name="check"
+                    className="text-site-accent mt-0.5 shrink-0 text-base"
+                  />
+                  <span className="text-site-ink-muted text-sm leading-6">
+                    {t(`documentSources.feature${n}`)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8">
+              <SourceChips
+                items={SOURCES.map((s) => ({
+                  icon: s.icon,
+                  label: t(`documentSources.${s.key}`),
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 lg:col-span-7">
+            <h2
+              id="cp-workflow-title"
+              className="text-site-ink text-2xl font-semibold tracking-tight"
+            >
+              {t("workflow.heading")}
+            </h2>
+            <p className="text-site-ink-muted mt-2 text-sm leading-6">
+              {t("workflow.description")}
+            </p>
+            <ol className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {WORKFLOW_STEPS.map((step) => (
+                <PatternCard
+                  key={step.key}
+                  badge={t(`workflow.step${step.key}Label`)}
+                  pattern={step.pattern}
+                  title={t(`workflow.step${step.key}Title`)}
+                  description={t(`workflow.step${step.key}Body`)}
                 />
-              </PublicActionLink>
-            </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </SiteSection>
+
+      {/* Section 4: Friction Solved + Related Solutions */}
+      <SiteSection labelledBy="cp-problem-title" className="bg-site-surface">
+        <SectionHeading
+          id="cp-problem-title"
+          title={t("problems.heading")}
+          description={t("problems.description")}
+        />
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {PROBLEMS.map((item) => (
+            <PatternCard
+              key={item.key}
+              icon={item.icon}
+              pattern={item.pattern}
+              title={t(`problems.${item.key}Title`)}
+              description={t(`problems.${item.key}Body`)}
+            />
           ))}
         </ul>
-        <div className="border-site-border bg-site-surface mx-auto mt-12 flex max-w-3xl items-start gap-2 rounded-2xl border p-5">
-          <SiteIcon name="info" className="text-site-accent mt-0.5 text-base" />
-          <p className="text-site-ink-muted text-sm leading-6">
-            {t("cta.disclaimer")}
-          </p>
+
+        <div className="border-site-border mt-16 border-t pt-12">
+          <SectionHeading
+            id="cp-related-title"
+            title={t("related.heading")}
+            align="center"
+          />
+          <ul className="mt-8 flex flex-wrap justify-center gap-3">
+            {related.map((r) => (
+              <li key={r.href}>
+                <PublicActionLink
+                  href={r.href}
+                  className="border-site-border bg-site-surface text-site-ink hover:border-site-accent inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors"
+                >
+                  {r.label}
+                  <SiteIcon
+                    name="arrow_forward"
+                    className="rtl-mirror text-site-ink-subtle text-base"
+                  />
+                </PublicActionLink>
+              </li>
+            ))}
+          </ul>
+          <div className="border-site-border bg-site-surface mx-auto mt-10 flex max-w-3xl items-start gap-2 rounded-2xl border p-5">
+            <SiteIcon
+              name="info"
+              className="text-site-accent mt-0.5 text-base"
+            />
+            <p className="text-site-ink-muted text-sm leading-6">
+              {t("cta.disclaimer")}
+            </p>
+          </div>
         </div>
       </SiteSection>
 

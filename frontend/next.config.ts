@@ -99,9 +99,18 @@ const nextConfig: NextConfig = {
   ...(assetPrefix && { assetPrefix }),
   images: { formats: ["image/avif", "image/webp"] },
   // Two root layouts (app/[locale], app/(app)): unmatched URLs render
-  // app/global-not-found.tsx (R07-01).
+  // app/global-not-found.tsx (R07-01). inlineCss eliminates the render-blocking
+  // stylesheet request in production builds (style-src allows 'unsafe-inline').
   experimental: {
     globalNotFound: true,
+    inlineCss: true,
+  },
+  turbopack: {
+    resolveAlias: {
+      "../build/polyfills/polyfill-module": "./src/lib/empty-polyfill.js",
+      "next/dist/build/polyfills/polyfill-module":
+        "./src/lib/empty-polyfill.js",
+    },
   },
   async headers() {
     return buildHeaderRules();

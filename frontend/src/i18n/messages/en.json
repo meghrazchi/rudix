@@ -567,7 +567,7 @@
       },
       "solutions": {
         "title": "AI Document Q&A Solutions for Every Team",
-        "description": "AI document Q&A for every enterprise team — HR, Legal, Sales, Compliance, Operations, and more."
+        "description": "Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
       },
       "hr": {
         "title": "HR Policy and Handbook Answers with AI",
@@ -644,6 +644,14 @@
       "securityDisclosure": {
         "title": "Security Disclosure Policy",
         "description": "How to responsibly disclose security vulnerabilities in the Rudix platform, in-scope targets, response timelines, and researcher recognition."
+      },
+      "riskAudit": {
+        "title": "Risk & Audit Evidence Assistant",
+        "description": "Track control evidence, policy exceptions, and audit readiness across entities with citation-backed answers."
+      },
+      "customerSuccess": {
+        "title": "Customer Success Knowledge Assistant",
+        "description": "Surface onboarding playbooks, renewal terms, and account history in seconds with grounded citations."
       }
     },
     "landing": {
@@ -983,15 +991,20 @@
     "security": {
       "hero": {
         "badge": "Security & Trust",
-        "heading": "Security and governance for private document AI",
-        "description": "Rudix is built for regulated environments and enterprise security teams who need architectural boundaries, auditability, and data-handling controls.",
+        "heading": "Your documents never leave your company.",
+        "description": "Run Rudix with local LLMs inside your own infrastructure. Your documents stay private, permissions stay enforced, and zero data leaves your network.",
         "primaryCta": "Request Security Review",
-        "secondaryCta": "View Architecture",
+        "secondaryCta": "Explore Architecture",
         "postureLabel": "Security posture"
       },
       "pillars": {
-        "heading": "Security pillars",
-        "description": "Core architectural controls that protect documents, access, and operations.",
+        "heading": "Core security pillars",
+        "description": "Built-in safeguards and the exact security outcome they guarantee.",
+        "resultPrefix": "Result:",
+        "documentPrivacyTag": "Privacy",
+        "orgIsolationTag": "Isolation",
+        "accessControlTag": "Access",
+        "encryptionTag": "Encryption",
         "documentPrivacyTitle": "Document privacy",
         "documentPrivacyDesc": "Documents are handled inside organization-scoped workflows with protected storage and controlled retrieval paths.",
         "documentPrivacyCallout": "Privacy-first defaults",
@@ -1014,6 +1027,28 @@
         "observabilityDesc": "Teams can monitor request health and failures with safe telemetry that avoids exposing sensitive document text.",
         "observabilityCallout": "Safe operational visibility",
         "eyebrow": "Pillars"
+      },
+      "deployment": {
+        "eyebrow": "Deployment flexibility",
+        "heading": "Run with local LLMs. Zero data leaves your network.",
+        "description": "Connect Rudix directly to open-weight or self-hosted models via Ollama, vLLM, or LiteLLM inside your own environment. Result: 100% local inference with zero external data sharing.",
+        "onPremiseTitle": "On-premise",
+        "onPremiseDesc": "Deploy on your own bare-metal or GPU servers",
+        "airGappedTitle": "Air-gapped",
+        "airGappedDesc": "Operate with zero outbound internet connectivity",
+        "privateVpcTitle": "Private VPC",
+        "privateVpcDesc": "Run inside your AWS, GCP, or Azure virtual network",
+        "pipelineTitle": "Local Inference Pipeline",
+        "pipelineBadge": "100% Self-Hosted",
+        "step1Tag": "Ingestion",
+        "step1Title": "Private Object Store",
+        "step1Meta": "PDF, DOCX, TXT",
+        "step2Tag": "Retrieval",
+        "step2Title": "Scoped Vector Index",
+        "step2Meta": "Org & Role Filtered",
+        "step3Tag": "Generation",
+        "step3Title": "Local LLM Endpoint",
+        "step3Meta": "Ollama / vLLM / LiteLLM"
       },
       "documentHandling": {
         "heading": "Document handling lifecycle",
@@ -1076,7 +1111,7 @@
       },
       "cta": {
         "heading": "Request a security review",
-        "description": "Discuss deployment boundaries, data-handling expectations, and governance requirements with the Rudix team.",
+        "description": "Speak directly with our security engineering team to review local LLM deployment, data-handling controls, and compliance documentation.",
         "primaryCta": "Talk to Security",
         "secondaryCta": "Request Demo"
       }
@@ -1227,6 +1262,16 @@
       "cards": {
         "heading": "Enterprise Use Cases",
         "description": "Department-specific solution paths built on one shared Rudix foundation.",
+        "groups": {
+          "knowledgeOps": "Knowledge & Operations",
+          "legalCompliance": "Legal & Compliance",
+          "customerRevenue": "Customer & Revenue"
+        },
+        "groupAlts": {
+          "knowledgeOps": "Team member reviewing internal documentation and operational handbooks on a laptop",
+          "legalCompliance": "Legal and compliance specialist reviewing contract clauses and regulatory documents",
+          "customerRevenue": "Customer-facing sales and support team collaborating with laptops around a table"
+        },
         "items": {
           "knowledge": {
             "title": "Internal Knowledge",
@@ -1267,12 +1312,21 @@
           "portal": {
             "title": "Client Portal",
             "description": "Provide customers with direct, AI-powered access to their project documentation."
+          },
+          "riskAudit": {
+            "title": "Risk & Audit",
+            "description": "Track control evidence, policy exceptions, and audit readiness across entities."
+          },
+          "customerSuccess": {
+            "title": "Customer Success",
+            "description": "Surface onboarding playbooks, renewal terms, and account history in seconds."
           }
         }
       },
       "crossValue": {
         "heading": "Shared value across all solutions",
         "description": "Every department benefits from the same secure, grounded, and auditable Rudix platform.",
+        "imageAlt": "Analytics and governance dashboard on a laptop in a Rudix workspace",
         "secureUploadTitle": "Secure upload and ingestion",
         "secureUploadDesc": "Bring departmental files into policy-aware workflows with traceable processing states.",
         "citationBackedTitle": "Citation-backed responses",
@@ -1283,27 +1337,47 @@
         "governanceDesc": "Apply role-scoped controls with operational visibility across document and answer workflows."
       },
       "questionMatrix": {
+        "eyebrow": "Query Capabilities",
         "heading": "Example Question Matrix",
         "description": "See how Rudix handles multi-hop and high-density queries.",
         "complexity": "Complexity",
         "sampleQuery": "Sample Query",
         "retrievalStrategy": "Retrieval Strategy",
+        "retrievalOutput": "Retrieval & Output",
         "singleHopLabel": "SINGLE-HOP",
         "singleHopQuery": "\"What is our policy on remote work in Germany?\"",
         "singleHopStrategy": "Hybrid semantic + keyword",
+        "singleHopOutput": "Hybrid search · Exact section citation",
         "multiHopLabel": "MULTI-HOP",
         "multiHopQuery": "\"Compare our Q3 revenue growth with the projection in the 2022 annual report.\"",
         "multiHopStrategy": "Cross-document chaining",
+        "multiHopOutput": "Cross-document chaining · Cross-doc synthesis",
         "structuralLabel": "STRUCTURAL",
         "structuralQuery": "\"List all vendors with contracts expiring before Dec 31 in a table.\"",
         "structuralStrategy": "JSON/Table extraction agent",
+        "structuralOutput": "JSON/Table extraction · Structured table output",
         "reasoningLabel": "REASONING",
         "reasoningQuery": "\"Does the new GDPR amendment conflict with our current data storage flow?\"",
-        "reasoningStrategy": "Contextual LLM verification"
+        "reasoningStrategy": "Contextual LLM verification",
+        "reasoningOutput": "Contextual LLM verification · Compliance gap check"
       },
       "workflowStrip": {
         "title": "From scattered documents to trusted answers",
         "description": "Use a consistent delivery model that supports onboarding, quality assurance, and long-term reliability for department-specific use cases.",
+        "cycleLabel": "Continuous improvement cycle",
+        "cycleDiagramAria": "Continuous improvement cycle diagram",
+        "collectDiagramAria": "Scattered sources converging into Rudix Hub",
+        "prepareDiagramAria": "Raw content flowing through structure, chunk, and index",
+        "answerDiagramAria": "Query connecting to a cited answer with verified sources",
+        "improveDiagramAria": "Quality signals flowing into refined answers",
+        "hubLabel": "Rudix Hub",
+        "rawLabel": "Raw",
+        "structureChunkLabel": "Structure & Chunk",
+        "indexedLabel": "Indexed",
+        "askLabel": "Ask...",
+        "qualityLabel": "Quality",
+        "refinedLabel": "Refined",
+        "permissionAwareTitle": "Permission-aware",
         "collectTitle": "Collect",
         "collectDesc": "Bring department documents into one governed workspace instead of scattered repositories.",
         "prepareTitle": "Prepare",
@@ -1876,8 +1950,10 @@
         "step02Body": "Instantly map vendor responses to your internal risk framework (ISO 27001, SOC2, HIPAA).",
         "step03Label": "Step 03",
         "step03Title": "Flag Risk",
+        "step03Body": "Surface missing security clauses, unapproved sub-processors, and policy exceptions with direct document citations.",
         "step04Label": "Step 04",
-        "step04Title": "Approve"
+        "step04Title": "Approve",
+        "step04Body": "Hand procurement and legal reviewers a traceable evidence pack to sign off on vendors faster with confidence."
       },
       "exampleQueries": {
         "heading": "Ask Anything. Get Citations.",
@@ -2020,8 +2096,10 @@
         "step02Body": "Rudix semantically indexes approved content and applies access boundaries — different customer segments can query different document sets without overlap.",
         "step03Label": "Step 03",
         "step03Title": "Expose Q&A",
+        "step03Body": "Let clients ask plain-language questions and receive grounded answers sourced only from your approved documentation.",
         "step04Label": "Step 04",
-        "step04Title": "Verify & Improve"
+        "step04Title": "Verify & Improve",
+        "step04Body": "Review citations, track unanswered client questions, and run evaluations to keep portal accuracy high over time."
       },
       "useCases": {
         "heading": "Built for every client touchpoint",
@@ -2079,6 +2157,126 @@
       "onThisPage": "On this page",
       "versionLine": "Version {version} · Effective {date}",
       "englishOnly": "This document is currently available in English only."
+    },
+    "riskAudit": {
+      "breadcrumb": "Risk & Audit",
+      "hero": {
+        "badge": "Risk & Audit Intelligence",
+        "heading": "Audit-ready evidence from your own controls.",
+        "description": "Give internal audit, ERM, and risk teams instant, citation-backed answers across control matrices, policy exceptions, and entity-level evidence repositories.",
+        "primaryCta": "Speak to us about Risk & Audit",
+        "secondaryCta": "View Security",
+        "queryExample": "Which business units have open access-review exceptions for Q4?",
+        "answerText": "Two entities have open Q4 exceptions: EMEA Payments (Exception #EX-412, due Dec 20) and APAC Operations (Exception #EX-418, compensating control approved).",
+        "citation1": "[Q4_Exception_Register.pdf, p. 9]",
+        "citation2": "[EMEA_Access_Review_2026.docx, §3.2]"
+      },
+      "problems": {
+        "heading": "Why risk and audit reviews stall before sign-off",
+        "description": "Control evidence lives across spreadsheets, PDFs, and regional folders — turning routine audit readiness into weeks of manual chasing.",
+        "evidenceGapsTitle": "Scattered Control Evidence",
+        "evidenceGapsBody": "SOC 2, ISO 27001, and internal audit artifacts are split across subsidiaries, making cross-entity checks slow and error-prone.",
+        "exceptionDriftTitle": "Untracked Policy Exceptions",
+        "exceptionDriftBody": "Waivers, compensating controls, and expiry dates get buried in email threads and static documents.",
+        "auditFatigueTitle": "Repetitive Auditor Requests",
+        "auditFatigueBody": "Risk leads spend days answering recurring evidence requests instead of closing high-severity findings."
+      },
+      "documentSources": {
+        "heading": "Connect every risk and audit artifact",
+        "description": "Bring internal policies, control narratives, risk registers, and prior audit findings into one organization-scoped workspace.",
+        "controlMatrices": "Control Matrices",
+        "riskRegisters": "Risk Registers",
+        "exceptionLogs": "Policy Exception Logs",
+        "auditReports": "Internal Audit Reports",
+        "vendorReviews": "Third-Party Risk Reviews",
+        "boardDecks": "Risk Committee Packs"
+      },
+      "workflow": {
+        "heading": "From scattered artifacts to verifiable audit trails",
+        "description": "A repeatable four-step delivery flow built for internal audit and enterprise risk governance.",
+        "step01Title": "Ingest Evidence",
+        "step01Desc": "Upload control narratives, risk registers, and entity evidence into scoped workspaces.",
+        "step02Title": "Index & Scope",
+        "step02Desc": "Structure clauses and enforce role-based access across subsidiaries and audit teams.",
+        "step03Title": "Query Controls",
+        "step03Desc": "Ask cross-entity risk questions and retrieve exact sections with verifiable citations.",
+        "step04Title": "Verify & Report",
+        "step04Desc": "Export traceable evidence references to accelerate committee reviews and external audits."
+      },
+      "questions": {
+        "sectionLabel": "Example Queries",
+        "heading": "Questions risk and audit teams answer in seconds",
+        "description": "Every response cites the exact document, section, and page so reviewers can verify evidence immediately.",
+        "q1": "Which critical controls had repeat findings across the last two internal audits?",
+        "q2": "List all active policy exceptions expiring within the next 30 days and their owners.",
+        "q3": "What compensating controls are documented for legacy ERP user provisioning?"
+      },
+      "cta": {
+        "heading": "Accelerate your next audit cycle",
+        "description": "See how Rudix helps risk and internal audit teams turn fragmented evidence into grounded, citation-backed reviews.",
+        "primaryCta": "Request Demo",
+        "secondaryCta": "View Security"
+      }
+    },
+    "customerSuccess": {
+      "breadcrumb": "Customer Success",
+      "hero": {
+        "badge": "Customer Success Intelligence",
+        "heading": "Instant account context for every renewal and QBR.",
+        "description": "Help CSMs surface onboarding playbooks, custom SLA terms, renewal commitments, and account history in seconds — grounded in your real customer documents.",
+        "primaryCta": "Speak to us about Customer Success",
+        "secondaryCta": "Explore Solutions",
+        "queryExample": "What custom uptime SLA and renewal notice period apply to Acme Corp?",
+        "answerText": "Acme Corp's Master Agreement specifies a 99.95% uptime SLA with a 60-day written non-renewal notice window prior to October 15.",
+        "citation1": "[Acme_MSA_Amendment_2025.pdf, §6.1]",
+        "citation2": "[Acme_Enterprise_OrderForm.pdf, p. 3]"
+      },
+      "problems": {
+        "heading": "Why CSMs lose hours preparing for customer calls",
+        "description": "Critical renewal terms, onboarding notes, and implementation commitments live across disconnected folders and PDFs.",
+        "scatteredHistoryTitle": "Fragmented Account History",
+        "scatteredHistoryBody": "Order forms, SOWs, QBR decks, and handoff notes sit in different tools, forcing CSMs to piece together context manually.",
+        "renewalSurprisesTitle": "Hidden Renewal Terms",
+        "renewalSurprisesBody": "Custom price caps, opt-out windows, and SLA credits buried in signed PDFs create avoidable renewal friction.",
+        "playbookLagTitle": "Inconsistent Onboarding Execution",
+        "playbookLagBody": "New CSMs struggle to find the latest rollout playbooks and technical workarounds during live customer escalations."
+      },
+      "documentSources": {
+        "heading": "Unify every customer-facing and account artifact",
+        "description": "Index signed order forms, SOWs, onboarding playbooks, QBR decks, and product release guides in one permission-aware workspace.",
+        "onboardingPlaybooks": "Onboarding Playbooks",
+        "orderForms": "Order Forms & Renewal Terms",
+        "sows": "Statements of Work (SOWs)",
+        "qbrDecks": "QBR & Executive Decks",
+        "handoffNotes": "Sales-to-CS Handoffs",
+        "releaseGuides": "Product Adoption Guides"
+      },
+      "workflow": {
+        "heading": "From scattered account files to proactive customer outcomes",
+        "description": "A clear four-step workflow that keeps every CSM aligned from kickoff through expansion.",
+        "step01Title": "Connect Account Docs",
+        "step01Desc": "Upload playbooks, SOWs, signed order forms, and handoff packs into scoped workspaces.",
+        "step02Title": "Index & Scope",
+        "step02Desc": "Structure renewal clauses and onboarding steps with role-aware team permissions.",
+        "step03Title": "Ask Before Calls",
+        "step03Desc": "Retrieve exact SLA terms, milestones, and playbook guidance in seconds with citations.",
+        "step04Title": "Drive Renewals",
+        "step04Desc": "Walk into every QBR and renewal conversation with verified commitments and zero guesswork."
+      },
+      "questions": {
+        "sectionLabel": "Example Queries",
+        "heading": "Questions customer success teams answer instantly",
+        "description": "Every answer links directly to the signed agreement, SOW, or playbook so CSMs can act with confidence.",
+        "q1": "What deliverables remain open from the Phase 2 implementation SOW for Northstar?",
+        "q2": "Which enterprise accounts have renewal notice deadlines in the next 90 days?",
+        "q3": "What is our recommended onboarding checklist for customers migrating from legacy SSO?"
+      },
+      "cta": {
+        "heading": "Equip every CSM with verified account answers",
+        "description": "See how Rudix helps customer success teams prepare faster, protect renewals, and scale consistent onboarding.",
+        "primaryCta": "Request Demo",
+        "secondaryCta": "View Product"
+      }
     }
   },
   "dashboard": {

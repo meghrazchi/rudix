@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
@@ -323,14 +324,15 @@ export function SharedSessionPage({ token }: Props) {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#3525cd] text-white">
-                      <span
-                        className="material-symbols-outlined text-[18px]"
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e4e1ee] bg-white">
+                      <Image
+                        src="/brand/rudix-mark.svg"
+                        alt=""
+                        width={18}
+                        height={18}
                         aria-hidden="true"
-                        style={{ fontVariationSettings: "'FILL' 1" }}
-                      >
-                        auto_awesome
-                      </span>
+                        className="h-[18px] w-[18px]"
+                      />
                     </div>
                     <article className="max-w-[92%] flex-1 rounded-xl rounded-tl-none border border-[#c7c4d8] bg-[#f0ecf9] px-4 py-3 shadow-sm">
                       <div className="mb-2 flex items-center justify-between gap-2">

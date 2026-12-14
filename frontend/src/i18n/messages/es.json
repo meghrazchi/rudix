@@ -694,7 +694,7 @@
       },
       "solutions": {
         "title": "Soluciones de IA documental para cada equipo",
-        "description": "Preguntas y respuestas de documentos con IA para todos los equipos empresariales: RR. HH., Legal, Ventas, Cumplimiento, Operaciones y más."
+        "description": "Descubre preguntas y respuestas con citas sobre documentos para 12 equipos: RR. HH., Legal, Cumplimiento, Riesgo y Auditoría, Soporte, Ventas, Éxito del Cliente y Operaciones."
       },
       "hr": {
         "title": "IA para políticas y manuales de RR. HH.",
@@ -771,6 +771,14 @@
       "securityDisclosure": {
         "title": "Política de divulgación de seguridad",
         "description": "Cómo divulgar de forma responsable vulnerabilidades en Rudix: alcance, tiempos de respuesta y reconocimiento a investigadores."
+      },
+      "riskAudit": {
+        "title": "Asistente de Evidencias para Riesgo y Auditoría",
+        "description": "Supervisa evidencias de control, excepciones de políticas y preparación para auditorías con respuestas respaldadas por citas."
+      },
+      "customerSuccess": {
+        "title": "Asistente de Conocimiento para Éxito del Cliente",
+        "description": "Consulta guías de incorporación, condiciones de renovación e historial de cuentas en segundos con citas verificables."
       }
     },
     "landing": {
@@ -1140,7 +1148,34 @@
         "observabilityTitle": "Observabilidad operativa",
         "observabilityDesc": "Equipos puede monitorear solicitud salud y failures con safe telemetry that avoids exposing sensibles documento text.",
         "observabilityCallout": "Visibilidad operativa segura",
-        "eyebrow": "Pilares"
+        "eyebrow": "Pilares",
+        "resultPrefix": "Resultado:",
+        "documentPrivacyTag": "Privacidad",
+        "orgIsolationTag": "Aislamiento",
+        "accessControlTag": "Acceso",
+        "encryptionTag": "Cifrado"
+      },
+      "deployment": {
+        "eyebrow": "Flexibilidad de despliegue",
+        "heading": "Ejecuta con LLMs locales. Ningún dato sale de tu red.",
+        "description": "Conecta Rudix directamente a modelos open-weight o autoalojados mediante Ollama, vLLM o LiteLLM dentro de tu entorno. Resultado: inferencia 100 % local sin compartir datos externos.",
+        "onPremiseTitle": "On-premise",
+        "onPremiseDesc": "Despliega en tus propios servidores bare-metal o GPU",
+        "airGappedTitle": "Air-gapped",
+        "airGappedDesc": "Opera sin conectividad saliente a internet",
+        "privateVpcTitle": "VPC privada",
+        "privateVpcDesc": "Ejecuta dentro de tu red virtual en AWS, GCP o Azure",
+        "pipelineTitle": "Pipeline de inferencia local",
+        "pipelineBadge": "100 % autoalojado",
+        "step1Tag": "Ingesta",
+        "step1Title": "Almacén de objetos privado",
+        "step1Meta": "PDF, DOCX, TXT",
+        "step2Tag": "Recuperación",
+        "step2Title": "Índice vectorial aislado",
+        "step2Meta": "Filtrado por org y rol",
+        "step3Tag": "Generación",
+        "step3Title": "Endpoint LLM local",
+        "step3Meta": "Ollama / vLLM / LiteLLM"
       },
       "documentHandling": {
         "heading": "Ciclo de vida de gestión de documentos",
@@ -1354,6 +1389,16 @@
       "cards": {
         "heading": "Casos de uso empresariales",
         "description": "específico de departamentos solución paths diseñado en uno base compartida de Rudix.",
+        "groups": {
+          "knowledgeOps": "Conocimiento y Operaciones",
+          "legalCompliance": "Legal y Cumplimiento",
+          "customerRevenue": "Clientes e Ingresos"
+        },
+        "groupAlts": {
+          "knowledgeOps": "Miembro del equipo revisando documentación interna y manuales operativos en un portátil",
+          "legalCompliance": "Especialista legal y de cumplimiento revisando cláusulas contractuales y documentos regulatorios",
+          "customerRevenue": "Equipo de ventas y soporte colaborando con portátiles alrededor de una mesa"
+        },
         "items": {
           "knowledge": {
             "title": "Conocimiento interno",
@@ -1394,12 +1439,21 @@
           "portal": {
             "title": "Portal de clientes",
             "description": "Proporcionar clientes con directo, acceso impulsado por IA a su documentación del proyecto."
+          },
+          "riskAudit": {
+            "title": "Riesgo y Auditoría",
+            "description": "Supervisa evidencias de control, excepciones de políticas y preparación para auditorías en todas las entidades."
+          },
+          "customerSuccess": {
+            "title": "Éxito del Cliente",
+            "description": "Consulta guías de incorporación, condiciones de renovación e historial de cuentas en segundos."
           }
         }
       },
       "crossValue": {
         "heading": "Valor compartido en todas las soluciones",
         "description": "Cada departamento beneficios desdel mismas seguro, grounded, y auditable Rudix plataforma.",
+        "imageAlt": "Panel de análisis y gobernanza en un portátil dentro de un espacio de trabajo de Rudix",
         "secureUploadTitle": "Carga e ingesta seguras",
         "secureUploadDesc": "Traer departamentales archivos en flujos de trabajo conscientes de políticas con estados de procesamiento trazables.",
         "citationBackedTitle": "Respuestas respaldadas por citas",
@@ -1410,27 +1464,47 @@
         "governanceDesc": "Aplicar role-scoped controles con visibilidad operativa en flujos de documentos y respuestas."
       },
       "questionMatrix": {
+        "eyebrow": "Capacidades de consulta",
         "heading": "Matriz de preguntas de ejemplo",
         "description": "Ve how Rudix maneja de varios saltos y consultas de alta densidad.",
         "complexity": "Complejidad",
         "sampleQuery": "Consulta de ejemplo",
         "retrievalStrategy": "Estrategia de recuperación",
+        "retrievalOutput": "Recuperación y salida",
         "singleHopLabel": "UN SOLO SALTO",
         "singleHopQuery": "\"What es nuestro política en trabajo remoto en Alemania?\"",
         "singleHopStrategy": "Híbrido semántico + palabra clave",
+        "singleHopOutput": "Búsqueda híbrida · Cita exacta de sección",
         "multiHopLabel": "VARIOS SALTOS",
         "multiHopQuery": "\"Comparar nuestro crecimiento de ingresos del Q3 con el proyección en el 2022 informe anual.\"",
         "multiHopStrategy": "Encadenamiento entre documentos",
+        "multiHopOutput": "Encadenamiento entre documentos · Síntesis cruzada",
         "structuralLabel": "ESTRUCTURAL",
         "structuralQuery": "\"Listar todos proveedores con contratos que vencen antes Dec 31 en un tabla.\"",
         "structuralStrategy": "Agente de extracción JSON/tabla",
+        "structuralOutput": "Extracción JSON/tabla · Salida de tabla estructurada",
         "reasoningLabel": "RAZONAMIENTO",
         "reasoningQuery": "\"Hace el nuevo GDPR enmienda conflicto con nuestro actual flujo de almacenamiento de datos?\"",
-        "reasoningStrategy": "Verificación contextual con LLM"
+        "reasoningStrategy": "Verificación contextual con LLM",
+        "reasoningOutput": "Verificación contextual con LLM · Control de brechas"
       },
       "workflowStrip": {
         "title": "De documentos dispersos a respuestas confiables",
         "description": "Uso un modelo de entrega consistente that admite incorporación, aseguramiento de calidad, y fiabilidad un largo plazo para específico de departamentos uso cases.",
+        "cycleLabel": "Ciclo de mejora continua",
+        "cycleDiagramAria": "Diagrama del ciclo de mejora continua",
+        "collectDiagramAria": "Fuentes dispersas convergiendo en Rudix Hub",
+        "prepareDiagramAria": "Contenido sin procesar que pasa por estructuración, fragmentación e indexación",
+        "answerDiagramAria": "Consulta conectada a una respuesta citada con fuentes verificadas",
+        "improveDiagramAria": "Señales de calidad que fluyen hacia respuestas refinadas",
+        "hubLabel": "Rudix Hub",
+        "rawLabel": "Bruto",
+        "structureChunkLabel": "Estructura y fragmentos",
+        "indexedLabel": "Indexado",
+        "askLabel": "Preguntar...",
+        "qualityLabel": "Calidad",
+        "refinedLabel": "Refinado",
+        "permissionAwareTitle": "Con control de permisos",
         "collectTitle": "Recopilar",
         "collectDesc": "Traer departamento documentos en uno espacio de trabajo gobernado en lugar de dispersos repositorios.",
         "prepareTitle": "Preparar",
@@ -2010,8 +2084,10 @@
         "step02Body": "Asigna al instante las respuestas de los proveedores a tu marco de riesgos interno (ISO 27001, SOC2, HIPAA).",
         "step03Label": "Paso 03",
         "step03Title": "Señalar riesgos",
+        "step03Body": "Detecta cláusulas de seguridad faltantes, subencargados no aprobados y excepciones de políticas con citas directas a los documentos.",
         "step04Label": "Paso 04",
-        "step04Title": "Aprobar"
+        "step04Title": "Aprobar",
+        "step04Body": "Entrega a compras y legal un paquete de evidencias trazable para aprobar proveedores con mayor rapidez y confianza."
       },
       "exampleQueries": {
         "heading": "Pregunta lo que quieras. Obtén citas.",
@@ -2154,8 +2230,10 @@
         "step02Body": "Rudix indexa semánticamente el contenido aprobado y aplica límites de acceso: cada segmento de clientes puede consultar su propio conjunto de documentos sin solapamientos.",
         "step03Label": "Paso 03",
         "step03Title": "Habilita las preguntas",
+        "step03Body": "Permite que los clientes pregunten en lenguaje natural y obtengan respuestas fundamentadas únicamente en tu documentación aprobada.",
         "step04Label": "Paso 04",
-        "step04Title": "Verifica y mejora"
+        "step04Title": "Verifica y mejora",
+        "step04Body": "Revisa citas, identifica preguntas sin cobertura y ejecuta evaluaciones para mantener alta la calidad del portal."
       },
       "useCases": {
         "heading": "Diseñado para cada punto de contacto con el cliente",
@@ -2206,6 +2284,126 @@
       "onThisPage": "En esta página",
       "versionLine": "Versión {version} · Vigente desde {date}",
       "englishOnly": "Este documento solo está disponible en inglés por ahora."
+    },
+    "riskAudit": {
+      "breadcrumb": "Riesgo y Auditoría",
+      "hero": {
+        "badge": "Inteligencia de Riesgo y Auditoría",
+        "heading": "Evidencias listas para auditoría desde tus propios controles.",
+        "description": "Ofrece a los equipos de auditoría interna y riesgos respuestas inmediatas respaldadas por citas en matrices de control, excepciones y repositorios de evidencias.",
+        "primaryCta": "Hablar sobre Riesgo y Auditoría",
+        "secondaryCta": "Ver Seguridad",
+        "queryExample": "¿Qué unidades de negocio tienen excepciones de revisión de acceso abiertas en el Q4?",
+        "answerText": "Dos entidades tienen excepciones abiertas en el Q4: EMEA Payments (Excepción #EX-412, vence el 20 dic) y APAC Operations (Excepción #EX-418, control compensatorio aprobado).",
+        "citation1": "[Q4_Exception_Register.pdf, p. 9]",
+        "citation2": "[EMEA_Access_Review_2026.docx, §3.2]"
+      },
+      "problems": {
+        "heading": "Por qué se retrasan las revisiones de riesgo y auditoría",
+        "description": "Las evidencias de control están repartidas entre hojas de cálculo, PDFs y carpetas regionales.",
+        "evidenceGapsTitle": "Evidencias de control dispersas",
+        "evidenceGapsBody": "Los artefactos de SOC 2, ISO 27001 y auditoría interna están divididos entre filiales.",
+        "exceptionDriftTitle": "Excepciones sin seguimiento",
+        "exceptionDriftBody": "Las exenciones, controles compensatorios y fechas de vencimiento se pierden en documentos estáticos.",
+        "auditFatigueTitle": "Solicitudes repetitivas de auditores",
+        "auditFatigueBody": "Los responsables de riesgos dedican días a recopilar pruebas repetitivas en lugar de cerrar hallazgos críticos."
+      },
+      "documentSources": {
+        "heading": "Conecta cada artefacto de riesgo y auditoría",
+        "description": "Reúne políticas internas, narrativas de control, registros de riesgos e informes previos en un espacio aislado.",
+        "controlMatrices": "Matrices de control",
+        "riskRegisters": "Registros de riesgos",
+        "exceptionLogs": "Registros de excepciones",
+        "auditReports": "Informes de auditoría interna",
+        "vendorReviews": "Revisiones de terceros",
+        "boardDecks": "Informes del comité de riesgos"
+      },
+      "workflow": {
+        "heading": "De evidencias dispersas a pistas de auditoría verificables",
+        "description": "Un flujo repetible de cuatro pasos diseñado para auditoría interna y gobernanza de riesgos.",
+        "step01Title": "Ingerir evidencias",
+        "step01Desc": "Carga narrativas de control, registros de riesgos y evidencias en espacios aislados.",
+        "step02Title": "Indexar y delimitar",
+        "step02Desc": "Estructura cláusulas y aplica acceso basado en roles entre entidades y auditores.",
+        "step03Title": "Consultar controles",
+        "step03Desc": "Haz preguntas entre entidades y obtén secciones exactas con citas verificables.",
+        "step04Title": "Verificar e informar",
+        "step04Desc": "Comparte referencias trazables para acelerar comités y auditorías externas."
+      },
+      "questions": {
+        "sectionLabel": "Consultas de ejemplo",
+        "heading": "Preguntas que los equipos de riesgo y auditoría responden en segundos",
+        "description": "Cada respuesta cita el documento, sección y página exactos para su verificación inmediata.",
+        "q1": "¿Qué controles críticos tuvieron hallazgos repetidos en las dos últimas auditorías internas?",
+        "q2": "Lista todas las excepciones de política activas que vencen en los próximos 30 días y sus responsables.",
+        "q3": "¿Qué controles compensatorios están documentados para el aprovisionamiento del ERP heredado?"
+      },
+      "cta": {
+        "heading": "Acelera tu próximo ciclo de auditoría",
+        "description": "Descubre cómo Rudix ayuda a los equipos de riesgo y auditoría a realizar revisiones fundamentadas.",
+        "primaryCta": "Solicitar demo",
+        "secondaryCta": "Ver Seguridad"
+      }
+    },
+    "customerSuccess": {
+      "breadcrumb": "Éxito del Cliente",
+      "hero": {
+        "badge": "Inteligencia de Éxito del Cliente",
+        "heading": "Contexto inmediato de cada cuenta para renovaciones y QBRs.",
+        "description": "Ayuda a los CSM a consultar playbooks de incorporación, SLAs personalizados, condiciones de renovación e historial de cuentas en segundos.",
+        "primaryCta": "Hablar sobre Éxito del Cliente",
+        "secondaryCta": "Explorar soluciones",
+        "queryExample": "¿Qué SLA de disponibilidad y plazo de aviso de renovación aplican a Acme Corp?",
+        "answerText": "El acuerdo marco de Acme Corp establece un SLA de disponibilidad del 99,95 % con un aviso previo por escrito de 60 días antes del 15 de octubre.",
+        "citation1": "[Acme_MSA_Amendment_2025.pdf, §6.1]",
+        "citation2": "[Acme_Enterprise_OrderForm.pdf, p. 3]"
+      },
+      "problems": {
+        "heading": "Por qué los CSM pierden horas preparando llamadas con clientes",
+        "description": "Los términos de renovación, notas de incorporación y compromisos viven en carpetas y PDFs desconectados.",
+        "scatteredHistoryTitle": "Historial de cuenta fragmentado",
+        "scatteredHistoryBody": "Órdenes de pedido, SOWs, presentaciones QBR y traspasos están repartidos en múltiples herramientas.",
+        "renewalSurprisesTitle": "Condiciones de renovación ocultas",
+        "renewalSurprisesBody": "Topes de precio, ventanas de cancelación y créditos de SLA ocultos en PDFs generan fricción evitable.",
+        "playbookLagTitle": "Ejecución de onboarding desigual",
+        "playbookLagBody": "Los nuevos CSM tardan en encontrar los playbooks actualizados durante escalaciones en vivo."
+      },
+      "documentSources": {
+        "heading": "Unifica cada documento de cuenta y onboarding",
+        "description": "Indexa órdenes firmadas, SOWs, playbooks de incorporación, presentaciones QBR y guías de adopción en un solo espacio.",
+        "onboardingPlaybooks": "Playbooks de incorporación",
+        "orderForms": "Órdenes y términos de renovación",
+        "sows": "Declaraciones de trabajo (SOWs)",
+        "qbrDecks": "Presentaciones QBR y ejecutivas",
+        "handoffNotes": "Traspasos de Ventas a CS",
+        "releaseGuides": "Guías de adopción de producto"
+      },
+      "workflow": {
+        "heading": "De archivos dispersos a resultados proactivos para clientes",
+        "description": "Un flujo claro de cuatro pasos desde el arranque hasta la renovación y expansión.",
+        "step01Title": "Conectar documentos",
+        "step01Desc": "Carga playbooks, SOWs, órdenes firmadas y notas de traspaso en espacios aislados.",
+        "step02Title": "Indexar y delimitar",
+        "step02Desc": "Estructura cláusulas de renovación y pasos de onboarding con permisos por rol.",
+        "step03Title": "Consultar antes de llamadas",
+        "step03Desc": "Recupera SLAs, hitos y guías en segundos con citas verificables.",
+        "step04Title": "Impulsar renovaciones",
+        "step04Desc": "Llega a cada QBR y renovación con compromisos verificados y sin conjeturas."
+      },
+      "questions": {
+        "sectionLabel": "Consultas de ejemplo",
+        "heading": "Preguntas que los equipos de éxito del cliente responden al instante",
+        "description": "Cada respuesta enlaza directamente al contrato firmado, SOW o playbook correspondiente.",
+        "q1": "¿Qué entregables siguen abiertos del SOW de la Fase 2 para Northstar?",
+        "q2": "¿Qué cuentas empresariales tienen fechas límite de aviso de renovación en los próximos 90 días?",
+        "q3": "¿Cuál es nuestra lista de verificación recomendada para clientes que migran desde SSO heredado?"
+      },
+      "cta": {
+        "heading": "Equipa a cada CSM con respuestas verificadas de sus cuentas",
+        "description": "Descubre cómo Rudix ayuda a preparar reuniones más rápido, proteger renovaciones y escalar el onboarding.",
+        "primaryCta": "Solicitar demo",
+        "secondaryCta": "Ver Producto"
+      }
     }
   },
   "dashboard": {

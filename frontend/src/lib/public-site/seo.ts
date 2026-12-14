@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { resolvePublicSiteBaseUrl } from "@/lib/public-site/links";
+import { PUBLIC_SITE_METADATA_DEFAULTS } from "@/lib/public-site/site-defaults";
 import { getHtmlLang } from "@/lib/i18n-format";
 import {
   DEFAULT_LOCALE,
@@ -41,6 +42,8 @@ export type PublicSeoKey =
   | "procurement"
   | "internalKnowledge"
   | "clientPortal"
+  | "riskAudit"
+  | "customerSuccess"
   | "changelog"
   | "status"
   | "privacy"
@@ -65,12 +68,7 @@ const PUBLIC_SEO_COPY: Record<
   fa: faMessages.public.seo,
 };
 
-export const PUBLIC_SITE_METADATA_DEFAULTS = {
-  siteName: "Rudix",
-  defaultTitle: "Rudix",
-  defaultDescription:
-    "Rudix is an AI document Q&A platform that gives every team secure, permission-aware answers with citations to the exact source.",
-};
+export { PUBLIC_SITE_METADATA_DEFAULTS };
 
 const BRAND_SUFFIX = ` | ${PUBLIC_SITE_METADATA_DEFAULTS.siteName}`;
 

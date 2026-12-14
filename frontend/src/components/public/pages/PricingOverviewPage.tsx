@@ -31,7 +31,7 @@ export function PricingOverviewPage() {
   }));
 
   return (
-    <div className="bg-site-canvas text-site-ink">
+    <div className="bg-site-surface text-site-ink">
       <PricingHero links={links} />
       <PricingPlans links={links} />
       <PricingUsage />

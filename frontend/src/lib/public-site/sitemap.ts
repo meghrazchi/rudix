@@ -1,7 +1,12 @@
 import type { MetadataRoute } from "next";
 
 import { PUBLIC_ROUTE_PATHS } from "@/lib/public-site/links";
-import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/routing";
+import { getHtmlLang } from "@/lib/i18n-format";
+import {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+} from "@/i18n/routing";
 import { SOLUTION_AUDIENCES } from "@/lib/public-site/solutions";
 import { buildLocalizedPublicPath } from "@/lib/public-site/seo";
 
@@ -70,6 +75,26 @@ function buildLocalizedPublicUrl(
   return new URL(buildLocalizedPublicPath(locale, path), baseUrl).toString();
 }
 
+function buildAlternateLanguages(
+  baseUrl: string,
+  path: string,
+): Record<string, string> {
+  const languages: Record<string, string> = {};
+  for (const locale of SUPPORTED_LOCALES) {
+    languages[getHtmlLang(locale)] = buildLocalizedPublicUrl(
+      baseUrl,
+      locale,
+      path,
+    );
+  }
+  languages["x-default"] = buildLocalizedPublicUrl(
+    baseUrl,
+    DEFAULT_LOCALE,
+    path,
+  );
+  return languages;
+}
+
 export function buildPublicSitemapEntries(
   baseUrl: string,
   lastModified: Date = new Date(),
@@ -80,6 +105,9 @@ export function buildPublicSitemapEntries(
       lastModified,
       changeFrequency: getChangeFrequency(path),
       priority: getPriority(path),
+      alternates: {
+        languages: buildAlternateLanguages(baseUrl, path),
+      },
     })),
   );
 }

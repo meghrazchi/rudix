@@ -8,7 +8,9 @@ export type SolutionSlug =
   | "sales"
   | "internal-knowledge"
   | "procurement"
-  | "client-portal";
+  | "client-portal"
+  | "risk-audit"
+  | "customer-success";
 
 export type SolutionFaqItem = {
   question: string;
@@ -490,6 +492,44 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       "Citation-backed responses clients can verify and trust",
     ],
     relatedSlugs: ["support", "sales", "internal-knowledge"],
+  },
+  {
+    slug: "risk-audit",
+    name: "Risk & Audit Evidence Assistant",
+    shortLabel: "Risk & Audit",
+    routePath: "/solutions/risk-audit",
+    teamLabel: "Internal Audit and Enterprise Risk",
+    painPoint:
+      "Control evidence, policy exceptions, and audit narratives are scattered across entities and static documents.",
+    rudixWorkflow:
+      "Centralize control matrices, risk registers, and audit evidence into scoped workspaces for instant citation-backed reviews.",
+    exampleQuestions: [
+      "Which business units have open access-review exceptions for Q4?",
+      "Which critical controls had repeat findings across the last two internal audits?",
+      "List all active policy exceptions expiring within the next 30 days and their owners.",
+    ],
+    summary:
+      "Track control evidence, policy exceptions, and audit readiness across entities with verifiable citations.",
+    relatedSlugs: ["compliance", "legal", "procurement"],
+  },
+  {
+    slug: "customer-success",
+    name: "Customer Success Knowledge Assistant",
+    shortLabel: "Customer Success",
+    routePath: "/solutions/customer-success",
+    teamLabel: "Customer Success",
+    painPoint:
+      "Renewal terms, SOW commitments, and onboarding playbooks sit across disconnected folders and PDFs.",
+    rudixWorkflow:
+      "Unify signed order forms, SOWs, QBR decks, and onboarding playbooks for instant citation-backed account answers.",
+    exampleQuestions: [
+      "What custom uptime SLA and renewal notice period apply to Acme Corp?",
+      "What deliverables remain open from the Phase 2 implementation SOW for Northstar?",
+      "Which enterprise accounts have renewal notice deadlines in the next 90 days?",
+    ],
+    summary:
+      "Surface onboarding playbooks, renewal terms, and account history in seconds with grounded citations.",
+    relatedSlugs: ["client-portal", "support", "sales"],
   },
 ];
 

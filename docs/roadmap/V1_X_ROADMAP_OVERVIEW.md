@@ -1,10 +1,10 @@
-# Post-1.0 Roadmap — Overview (`1.1.0` to `1.6.0`)
+# Post-1.0 Roadmap — Overview (`1.1.0` to `1.8.0`)
 
 ## Metadata
 
 - `Owner`: Rudix maintainers
 - `Status`: Planned (nothing in this roadmap is implemented)
-- `Last Updated`: 2026-12-02
+- `Last Updated`: 2026-12-03
 - `Baseline`: `develop` at `852dcb93` (`1.0.0` version strings, not tagged)
 - `Related Docs`: [01_EXECUTION_PLAN.md](./01_EXECUTION_PLAN.md),
   [V1_1_0_IMPLEMENTATION_PLAN.md](./V1_1_0_IMPLEMENTATION_PLAN.md),
@@ -12,11 +12,13 @@
   [V1_3_0_IMPLEMENTATION_PLAN.md](./V1_3_0_IMPLEMENTATION_PLAN.md),
   [V1_4_0_IMPLEMENTATION_PLAN.md](./V1_4_0_IMPLEMENTATION_PLAN.md),
   [V1_5_0_IMPLEMENTATION_PLAN.md](./V1_5_0_IMPLEMENTATION_PLAN.md),
-  [V1_6_0_IMPLEMENTATION_PLAN.md](./V1_6_0_IMPLEMENTATION_PLAN.md)
+  [V1_6_0_IMPLEMENTATION_PLAN.md](./V1_6_0_IMPLEMENTATION_PLAN.md),
+  [V1_7_0_IMPLEMENTATION_PLAN.md](./V1_7_0_IMPLEMENTATION_PLAN.md),
+  [V1_8_0_IMPLEMENTATION_PLAN.md](./V1_8_0_IMPLEMENTATION_PLAN.md)
 
 ## 1. Purpose
 
-Six releases after `1.0.0`. Each has its own implementation plan with work packages, files,
+Eight releases after `1.0.0`. Each has its own implementation plan with work packages, files,
 schema, API contracts, tests, rollout, and exit criteria. This file holds what is shared:
 the release map, the order, the rules every package follows, and the decisions the owner
 still has to take.
@@ -31,10 +33,16 @@ still has to take.
 | `1.4.0` | Document relationship graph in Neo4j | [V1_4_0](./V1_4_0_IMPLEMENTATION_PLAN.md) | — (the agent tool in R14-09 needs `1.3.0`) |
 | `1.5.0` | Rust document-processing service | [V1_5_0](./V1_5_0_IMPLEMENTATION_PLAN.md) | A recorded ingestion baseline (R15-01) |
 | `1.6.0` | UI/UX redesign: navigation, admin clarity | [V1_6_0](./V1_6_0_IMPLEMENTATION_PLAN.md) | The owner's design |
+| `1.7.0` | Full organization export and import between instances, with archive backward compatibility | [V1_7_0](./V1_7_0_IMPLEMENTATION_PLAN.md) | — (covers whatever tables exist when it ships) |
+| `1.8.0` | Evaluation runs: resumable execution, pinned datasets, trustworthy metrics, judge calibration, comparison with significance | [V1_8_0](./V1_8_0_IMPLEMENTATION_PLAN.md) | — (R12-11 and R13-08 plug into its executor interface) |
 
 Recommended order: `1.1.0`, then `1.2.0` (its measurement package R12-01 can start alongside
 `1.1.0`), then `1.3.0`, `1.4.0`, `1.5.0`. `1.6.0` starts when the design arrives; its
-preparation package (R16-01) can run at any time.
+preparation package (R16-01) can run at any time. `1.7.0` has no dependency and can be moved
+earlier; once its registry (R17-01) is merged, every later package that adds a table or
+column must classify it there. `1.8.0` also has no dependency; its reliability packages (R18-01 to
+R18-04) are recommended before `1.2.0` starts measuring (decision D17), because R12-01, the
+`1.2.0` gates, and every later release's measurements read evaluation runs.
 
 ## 3. What the code looks like today (verified on the baseline)
 
@@ -52,10 +60,12 @@ preparation package (R16-01) can run at any time.
 | Agent runtime | Fixed keyword plan; no model tool calling | `backend/app/domains/agents/services/runtime_plan.py` |
 | Agent usage | Only the last step's tokens recorded; rerank uncounted | `backend/app/domains/agents/services/runtime_outcome.py` |
 | Evaluation | Reimplements retrieve, rerank, generate; not `ChatPipeline` | `backend/app/workers/evaluation/question.py` |
+| Evaluation run | One task with a 1500 s limit; a retry deletes all results and restarts; no dataset version pinned; failed questions left out of averages | `backend/app/workers/evaluation/run.py`, `target.py` |
 | Graph | No document-to-document edges; name lookup is a label scan | `backend/app/domains/graph/schema.py` |
 | Graph permissions | Traversal is filtered by org only; evidence by document | `backend/app/domains/graph/repositories/graphrag_repository.py` |
 | Ingestion CPU | OCR sequential per page; CPU work inside the async loop | `backend/app/domains/documents/services/ocr_service.py` |
 | Non-Python services | None | — |
+| Export and import (F186) | Metadata-only JSON built in the request; no files, chunks, vectors, or graph; import creates three record types | `backend/app/domains/admin/services/portability_service.py` |
 
 ## 4. Rules for every package
 
@@ -74,6 +84,8 @@ These repeat [AGENTS.md](../../AGENTS.md) where a rule decides the shape of the 
 - No figure (latency, tokens, cost, accuracy) is written into a doc unless it was measured;
   targets are stated as targets.
 - New production dependencies and services need the owner's approval (section 5).
+- From R17-01 on, a new table or column is classified in the portability registry, and a
+  migration that changes an exported table ships an archive upcaster or a no-change marker.
 
 ## 5. Decisions the owner has to take
 
@@ -90,6 +102,19 @@ The plans assume the recommended option. Each plan lists the fallback.
 | D7 | Rust scope | One `rudix-docproc` service; OCR and PDF first, chunking after parity | R15-02 |
 | D8 | Rust transport | HTTP/JSON with object-storage references (no new protocol tooling) | R15-02 |
 | D9 | Neo4j edition | Stay on Community; uniqueness enforced by `MERGE` plus tests | R14-01 |
+| D10 | Import target | Always a new organization; no merge into an existing one | R17-07 |
+| D11 | Who can import | Instance operator through a CLI; owner API off by default | R17-09 |
+| D12 | Secrets in an archive | Never exported; re-issued or re-entered on the target | R17-01 |
+| D13 | Passwords and MFA | Not exported; users set a password by email and re-enrol MFA | R17-08 |
+| D14 | Vectors | Exported and reused when the embedding model matches, otherwise re-embedded | R17-05 |
+| D15 | Archive encryption | Required, passphrase-derived key, existing AES-256-GCM stream format | R17-02 |
+| D16 | Billing records | Not exported; the target assigns a plan | R17-01 |
+| D17 | When to build evaluation runs | Reliability packages (R18-01 to R18-04) before `1.2.0` | R12-01 |
+| D18 | Judge model | Separate judge profile; flag when it equals the answer model | R18-06 |
+| D19 | Human labels for the judge | Small labelled calibration set per organization | R18-06 |
+| D20 | Statistics | Standard library bootstrap and paired tests; no new dependency | R18-05 |
+| D21 | Chunk text in run results | Shown only to users who can open the document | R18-09 |
+| D22 | In-app scheduled runs | Per dataset, off by default | R18-11 |
 
 ## 6. Cross-release contracts
 
@@ -103,7 +128,9 @@ Later releases build on these; a package that changes one updates every plan tha
 | `TokenLedger` entry shape with `cached_tokens` per stage | R12-01 | R13-07, R13-08 |
 | `trace_llm_call` (one tracing entry point for every model call) | R11-10 | R12-01, R13-07, R14-04 |
 | Evaluation through `ChatPipeline` | R12-11 | R13-08, R14-10 |
+| `QuestionExecutor` protocol, run fingerprint, and run summary shape | R18-01, R18-03 | R12-01, R12-11, R13-08, R14-10 |
 | `DocumentRelation` edge model and `GraphRelationService` | R14-02 | R13 tool `get_related_documents` (R14-09) |
+| Portability registry (table and column classification) and archive `format_version` | R17-01, R17-02 | Every later package that changes the schema |
 
 ## 7. Out of scope
 

@@ -1,4 +1,5 @@
 import { SiteIcon } from "@/components/public/site/primitives";
+import { buildFaqJsonLd } from "@/lib/public-site/structured-data";
 
 type SiteFaqProps = {
   title: string;
@@ -10,11 +11,19 @@ type SiteFaqProps = {
  * HTML for crawlers and work without JavaScript.
  */
 export function SiteFaq({ title, items }: SiteFaqProps) {
+  const faqJsonLd = buildFaqJsonLd(items);
+
   return (
     <section
       aria-labelledby="faq-title"
       className="px-4 py-20 lg:px-8 lg:py-28"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="mx-auto w-full max-w-3xl">
         <h2
           id="faq-title"

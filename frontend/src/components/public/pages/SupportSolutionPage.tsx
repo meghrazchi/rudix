@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import {
-  IconCard,
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   PrimaryLink,
   SecondaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
 } from "@/components/public/site/SiteBlocks";
@@ -20,11 +22,15 @@ import {
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
-const PROBLEMS = [
-  { key: "toolFatigue", icon: "search_off" },
-  { key: "slowOnboarding", icon: "speed" },
-  { key: "inconsistentData", icon: "sync_problem" },
-] as const;
+const PROBLEMS: readonly {
+  key: "toolFatigue" | "slowOnboarding" | "inconsistentData";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "toolFatigue", icon: "search_off", pattern: "dots" },
+  { key: "slowOnboarding", icon: "speed", pattern: "grid" },
+  { key: "inconsistentData", icon: "sync_problem", pattern: "concentric" },
+];
 
 const SOURCES = [
   { key: "productDocumentation", icon: "menu_book" },
@@ -35,12 +41,16 @@ const SOURCES = [
   { key: "escalationRunbooks", icon: "priority_high" },
 ] as const;
 
-const STEPS = [
-  { n: 1, icon: "upload_file" },
-  { n: 2, icon: "database" },
-  { n: 3, icon: "chat" },
-  { n: 4, icon: "verified" },
-] as const;
+const STEPS: readonly {
+  n: 1 | 2 | 3 | 4;
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { n: 1, icon: "upload_file", pattern: "diagonal" },
+  { n: 2, icon: "database", pattern: "rings" },
+  { n: 3, icon: "chat", pattern: "diamonds" },
+  { n: 4, icon: "verified", pattern: "crosshair" },
+];
 
 /** Source excerpt rendered as a calm monospace block inside mocks. */
 function MockSourceBlock({
@@ -71,17 +81,15 @@ export function SupportSolutionPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="support-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="support-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
@@ -114,20 +122,21 @@ export function SupportSolutionPage() {
 
       <SiteSection
         labelledBy="support-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="support-problem-title"
           title={t("problems.heading")}
           description={t("problems.description")}
         />
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
           {PROBLEMS.map((item) => (
-            <IconCard
+            <PatternCard
               key={item.key}
               icon={item.icon}
+              pattern={item.pattern}
               title={t(`problems.${item.key}Title`)}
-              body={t(`problems.${item.key}Body`)}
+              description={t(`problems.${item.key}Body`)}
             />
           ))}
         </ul>
@@ -187,13 +196,14 @@ export function SupportSolutionPage() {
           title={t("howItWorks.heading")}
           description={t("howItWorks.description")}
         />
-        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step) => (
-            <IconCard
+            <PatternCard
               key={step.n}
               icon={step.icon}
+              pattern={step.pattern}
               title={t(`howItWorks.step${step.n}Title`)}
-              body={t(`howItWorks.step${step.n}Body`)}
+              description={t(`howItWorks.step${step.n}Body`)}
             />
           ))}
         </ol>
