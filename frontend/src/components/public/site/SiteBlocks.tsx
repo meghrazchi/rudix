@@ -223,37 +223,6 @@ export function QueryList({ items }: { items: string[] }) {
   );
 }
 
-/** Numbered steps in a responsive grid. Step titles are h3. */
-export function StepGrid({
-  steps,
-  columns = 4,
-}: {
-  steps: { title: string; description: string; label?: string }[];
-  columns?: 3 | 4;
-}) {
-  const cols = columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4";
-  return (
-    <ol className={`grid gap-4 sm:grid-cols-2 ${cols}`}>
-      {steps.map((step, index) => (
-        <li
-          key={step.title}
-          className="border-site-border bg-site-surface rounded-2xl border p-6"
-        >
-          <span className="bg-site-accent-soft text-site-accent-ink rounded-full px-2.5 py-1 font-mono text-xs font-semibold">
-            {step.label ?? String(index + 1).padStart(2, "0")}
-          </span>
-          <h3 className="text-site-ink mt-5 text-base font-semibold">
-            {step.title}
-          </h3>
-          <p className="text-site-ink-muted mt-2 text-sm leading-6">
-            {step.description}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /** Rounded tinted closing panel with up to two actions (h2 heading). */
 export function SiteCtaPanel({
   id,
