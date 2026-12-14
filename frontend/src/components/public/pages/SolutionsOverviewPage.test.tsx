@@ -1,9 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
+import * as nextIntl from "next-intl";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SolutionsOverviewPage } from "@/components/public/pages/SolutionsOverviewPage";
+import { PatternCard } from "@/components/public/site/PatternCard";
+import { SolutionsQuestionMatrixSection } from "@/components/public/solutions/SolutionsQuestionMatrixSection";
 import en from "@/i18n/messages/en.json";
 
 vi.mock("@/components/public/PublicActionLink", () => ({
@@ -176,5 +179,55 @@ describe("SolutionsOverviewPage", () => {
         name: en.public.solutions.cta.secondaryCta,
       }),
     ).toHaveAttribute("href", "/product");
+  });
+
+  it("preserves localized custom quotes and plain strings in the question matrix", () => {
+    const overrides: Record<string, string> = {
+      singleHopQuery: "«Quelle est la politique de congés ?»",
+      multiHopQuery: "“How do renewals map to SLAs?”",
+      structuralQuery: "„Welche Fristen gelten?“",
+      reasoningQuery: "Plain unquoted compliance question",
+    };
+    const baseTranslator = nextIntl.useTranslations(
+      "public.solutions.questionMatrix",
+    );
+    const spy = vi
+      .spyOn(nextIntl, "useTranslations")
+      .mockImplementationOnce(
+        (() => (key: string) =>
+          overrides[key] ??
+          baseTranslator(key as never)) as typeof nextIntl.useTranslations,
+      );
+
+    render(<SolutionsQuestionMatrixSection />);
+    spy.mockRestore();
+
+    expect(
+      screen.getByText("«Quelle est la politique de congés ?»"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("“How do renewals map to SLAs?”"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("„Welche Fristen gelten?“")).toBeInTheDocument();
+    expect(
+      screen.getByText("Plain unquoted compliance question"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders PatternCard cleanly without an icon or badge", () => {
+    render(
+      <ul>
+        <PatternCard
+          pattern="dots"
+          title="Plain card"
+          description="No icon or badge needed."
+        />
+      </ul>,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Plain card" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No icon or badge needed.")).toBeInTheDocument();
   });
 });

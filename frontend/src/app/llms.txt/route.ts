@@ -8,7 +8,10 @@ import {
 } from "@/lib/public-site/seo";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/public-site/sitemap";
 
-const PATH_TO_SEO_KEY: Record<string, PublicSeoKey> = {
+const PATH_TO_SEO_KEY: Record<
+  (typeof PUBLIC_SITEMAP_PATHS)[number],
+  PublicSeoKey
+> = {
   "/": "home",
   "/product": "product",
   "/solutions": "solutions",
@@ -51,12 +54,8 @@ export function GET(): Response {
       buildLocalizedPublicPath(DEFAULT_LOCALE, path),
       baseUrl,
     ).toString();
-    const seoKey = PATH_TO_SEO_KEY[path];
-    const entry = seoKey ? seoCopy[seoKey] : undefined;
-    if (entry) {
-      return `- [${entry.title}](${url}): ${entry.description}`;
-    }
-    return `- [${url}](${url})`;
+    const entry = seoCopy[PATH_TO_SEO_KEY[path]];
+    return `- [${entry.title}](${url}): ${entry.description}`;
   }).join("\n");
 
   const body = `# ${PUBLIC_SITE_METADATA_DEFAULTS.siteName}

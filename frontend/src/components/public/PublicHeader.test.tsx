@@ -7,6 +7,7 @@ import {
   isActiveNavHref,
   PublicHeader,
 } from "@/components/public/PublicHeader";
+import { PublicSolutionsMenu } from "@/components/public/PublicSolutionsMenu";
 import enMessages from "@/i18n/messages/en.json";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
@@ -161,5 +162,61 @@ describe("PublicHeader", () => {
       screen.getByRole("button", { name: "Open navigation menu" }),
     );
     expect(screen.getByTestId("public-menu-backdrop")).toBeInTheDocument();
+  });
+
+  it("handles mouse leave, focus/blur, Escape, and link clicks in Solutions menu", () => {
+    renderHeader();
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const solutionsLink = within(nav).getByRole("link", {
+      name: /Solutions/,
+    });
+    const menuContainer = solutionsLink.parentElement as HTMLElement;
+
+    // Open via hover, close via mouse leave
+    fireEvent.mouseEnter(menuContainer);
+    expect(within(nav).getByRole("link", { name: "HR" })).toBeInTheDocument();
+    fireEvent.mouseLeave(menuContainer);
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+
+    // Open via focus, ignore blur staying inside, close on blur outside
+    fireEvent.focus(menuContainer);
+    const hrLink = within(nav).getByRole("link", { name: "HR" });
+    fireEvent.blur(menuContainer, { relatedTarget: hrLink });
+    expect(within(nav).getByRole("link", { name: "HR" })).toBeInTheDocument();
+    fireEvent.blur(menuContainer, { relatedTarget: document.body });
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+
+    // Open via focus, ignore non-Escape key, close on Escape
+    fireEvent.focus(menuContainer);
+    fireEvent.keyDown(document, { key: "Enter" });
+    expect(within(nav).getByRole("link", { name: "HR" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+
+    // Clicking trigger, item link, and All Solutions link closes the menu
+    fireEvent.mouseEnter(menuContainer);
+    fireEvent.click(solutionsLink);
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+
+    fireEvent.mouseEnter(menuContainer);
+    fireEvent.click(within(nav).getByRole("link", { name: "HR" }));
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+
+    fireEvent.mouseEnter(menuContainer);
+    fireEvent.click(within(nav).getByRole("link", { name: "All Solutions" }));
+    expect(within(nav).queryByRole("link", { name: "HR" })).toBeNull();
+  });
+
+  it("works in uncontrolled standalone mode", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <PublicSolutionsMenu href="/solutions" label="Solutions" isActive />
+      </NextIntlClientProvider>,
+    );
+    const trigger = screen.getByRole("link", { name: /Solutions/ });
+    fireEvent.mouseEnter(trigger.parentElement as HTMLElement);
+    expect(screen.getByRole("link", { name: "Legal" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("link", { name: "Legal" })).toBeNull();
   });
 });
