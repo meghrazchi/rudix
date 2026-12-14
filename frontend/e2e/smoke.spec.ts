@@ -661,8 +661,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await expect(page).toHaveURL(/\/security$/);
     await expect(
       page.getByRole("heading", {
-        // Hero copy since 2a92f1a (rudix#275, public i18n).
-        name: "Security and governance for private document AI",
+        name: "Your documents never leave your company.",
       }),
     ).toBeVisible();
 
