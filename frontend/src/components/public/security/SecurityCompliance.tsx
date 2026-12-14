@@ -4,46 +4,26 @@ import { PublicActionLink } from "@/components/public/PublicActionLink";
 import {
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
+  SectionHeading,
   SiteIcon,
   SiteSection,
+  TEXT_LINK_ARROW_CLASS,
   TEXT_LINK_CLASS,
 } from "@/components/public/site/primitives";
 import type { PublicSiteLinks } from "@/lib/public-site/links";
 
-function Panel({
-  id,
-  icon,
-  title,
-  description,
-  items,
-}: {
-  id: string;
-  icon: string;
-  title: string;
-  description?: string;
-  items: string[];
-}) {
+function ComplianceCard({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="border-site-border bg-site-surface rounded-2xl border p-7">
-      <div className="flex items-center gap-3">
-        <SiteIcon name={icon} className="text-site-accent text-2xl" />
-        <h2 id={id} className="text-site-ink text-xl font-semibold">
-          {title}
-        </h2>
-      </div>
-      {description ? (
-        <p className="text-site-ink-muted mt-3 text-sm leading-6">
-          {description}
-        </p>
-      ) : null}
-      <ul className="mt-6 space-y-4">
+    <div className="border-site-border bg-site-surface rounded-xl border p-8">
+      <h3 className="text-site-ink mb-4 text-base font-semibold">{title}</h3>
+      <ul className="text-site-ink-muted space-y-3 text-sm leading-6">
         {items.map((item) => (
-          <li
-            key={item}
-            className="text-site-ink-muted flex items-start gap-3 text-sm leading-6"
-          >
-            <span className="bg-site-accent mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full" />
-            {item}
+          <li key={item} className="flex items-start gap-2.5">
+            <span
+              aria-hidden="true"
+              className="bg-site-accent mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+            />
+            <span>{item}</span>
           </li>
         ))}
       </ul>
@@ -59,30 +39,30 @@ export function SecurityCompliance({ links }: { links: PublicSiteLinks }) {
       labelledBy="security-readiness-title"
       className="bg-site-surface border-site-border border-y"
     >
-      <p className="text-site-accent-ink text-xs font-semibold tracking-[0.08em] uppercase">
-        {t("compliance.eyebrow")}
-      </p>
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel
-          id="security-readiness-title"
-          icon="assignment_turned_in"
+      <SectionHeading
+        id="security-readiness-title"
+        eyebrow={t("compliance.eyebrow")}
+        title={t("compliance.heading")}
+        description={t("compliance.description")}
+      />
+
+      <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <ComplianceCard
           title={t("compliance.heading")}
-          description={t("compliance.description")}
           items={[0, 1, 2].map((i) => t(`compliance.readiness${i}`))}
         />
-        <Panel
-          id="security-retention-title"
-          icon="auto_delete"
+        <ComplianceCard
           title={t("compliance.retentionHeading")}
           items={[0, 1, 2].map((i) => t(`compliance.retention${i}`))}
         />
       </div>
+
       <PublicActionLink
         href={links.securityContact}
         className={`${TEXT_LINK_CLASS} mt-8`}
       >
-        {t("cta.primaryCta")}
-        <SiteIcon name="arrow_forward" className="rtl-mirror text-base" />
+        <span>{t("cta.primaryCta")}</span>
+        <SiteIcon name="arrow_forward" className={TEXT_LINK_ARROW_CLASS} />
       </PublicActionLink>
     </SiteSection>
   );
@@ -93,10 +73,11 @@ export function SecurityCta({ links }: { links: PublicSiteLinks }) {
 
   return (
     <section
+      id="security-review"
       aria-labelledby="security-cta-title"
-      className="px-4 pb-24 lg:px-8 lg:pb-32"
+      className="bg-site-surface border-site-border border-t px-4 py-20 lg:px-8 lg:py-28"
     >
-      <div className="border-site-border bg-site-muted/60 mx-auto max-w-5xl rounded-3xl border px-6 py-14 text-center md:px-12 md:py-20">
+      <div className="mx-auto max-w-3xl text-center">
         <h2
           id="security-cta-title"
           className="text-site-ink text-3xl font-semibold tracking-tight text-balance break-words hyphens-auto md:text-4xl lg:hyphens-manual"

@@ -108,7 +108,7 @@ export function LandingWorkflow() {
   return (
     <SiteSection
       labelledBy="landing-workflow-title"
-      className="bg-site-muted/60 border-site-border border-y"
+      className="bg-site-surface border-site-border border-y"
     >
       <SectionHeading
         id="landing-workflow-title"

@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.credential_scopes import credential_acts_for_user
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.role_or_scope import (
@@ -17,7 +18,10 @@ from app.auth.role_or_scope import (
 from app.core.logging import log_evaluation_event
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
-from app.domains.api_keys.services.api_keys_service import QUALITY_GATES_RUN_PERMISSION
+from app.domains.api_keys.services.api_keys_service import (
+    EVALUATIONS_MANAGE_PERMISSION,
+    QUALITY_GATES_RUN_PERMISSION,
+)
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.quality_gates.repositories.quality_gates import QualityGateRepository
 from app.domains.quality_gates.schemas.quality_gates import (
@@ -144,12 +148,19 @@ async def create_quality_gate(
     payload: CreateQualityGateRequest,
     principal: Annotated[
         AuthenticatedPrincipal,
-        Depends(require_roles(OrganizationRole.owner.value, OrganizationRole.admin.value)),
+        Depends(
+            require_roles_or_token_permissions(
+                roles=(OrganizationRole.owner.value, OrganizationRole.admin.value),
+                token_permissions=(EVALUATIONS_MANAGE_PERMISSION,),
+            )
+        ),
     ],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> QualityGateResponse:
     organization_id = _org_id(principal)
-    user_id = _user_id(principal)
+    # A service account is not a users.id: the gate and its audit row name no user, and
+    # the audit metadata names the credential.
+    user_id = _user_id(principal) if credential_acts_for_user(principal) else None
     request_id = _request_id(request)
 
     baseline_eval_run_uuid: UUID | None = None
@@ -205,7 +216,7 @@ async def create_quality_gate(
         resource_type="quality_gate",
         resource_id=gate.id,
         request_id=request_id,
-        metadata={"name": gate.name},
+        metadata={**credential_actor_metadata(principal), "name": gate.name},
     )
     await db_session.commit()
 
@@ -224,11 +235,14 @@ async def list_quality_gates(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
+            require_roles_or_token_permissions(
+                roles=(
+                    OrganizationRole.owner.value,
+                    OrganizationRole.admin.value,
+                    OrganizationRole.member.value,
+                    OrganizationRole.viewer.value,
+                ),
+                token_permissions=(EVALUATIONS_MANAGE_PERMISSION,),
             )
         ),
     ],
@@ -255,11 +269,14 @@ async def get_quality_gate(
     principal: Annotated[
         AuthenticatedPrincipal,
         Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
+            require_roles_or_token_permissions(
+                roles=(
+                    OrganizationRole.owner.value,
+                    OrganizationRole.admin.value,
+                    OrganizationRole.member.value,
+                    OrganizationRole.viewer.value,
+                ),
+                token_permissions=(EVALUATIONS_MANAGE_PERMISSION,),
             )
         ),
     ],

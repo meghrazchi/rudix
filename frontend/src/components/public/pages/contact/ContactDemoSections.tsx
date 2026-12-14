@@ -4,7 +4,12 @@ import { useTranslations } from "next-intl";
 
 import { PublicActionLink } from "@/components/public/PublicActionLink";
 import { ContactDemoFormCard } from "@/components/public/pages/contact/ContactDemoFormCard";
-import { SiteIcon, TEXT_LINK_CLASS } from "@/components/public/site/primitives";
+import { CardPatternBackground } from "@/components/public/site/PatternCard";
+import {
+  SiteIcon,
+  TEXT_LINK_ARROW_CLASS,
+  TEXT_LINK_CLASS,
+} from "@/components/public/site/primitives";
 import type { PublicSiteLinks } from "@/lib/public-site/links";
 import type { ContactSubmissionConfig } from "@/lib/public-site/contact";
 
@@ -19,7 +24,7 @@ export function ContactHeroSection() {
   return (
     <section
       aria-labelledby="contact-hero-title"
-      className="relative overflow-hidden px-4 pt-16 pb-12 lg:px-8 lg:pt-24 lg:pb-16"
+      className="from-site-canvas to-site-surface relative overflow-hidden bg-gradient-to-b px-4 pt-16 pb-12 lg:px-8 lg:pt-24 lg:pb-16"
     >
       <div
         aria-hidden="true"
@@ -77,24 +82,27 @@ export function ContactMainSection({
           />
         </div>
         <div className="min-w-0 space-y-6 lg:col-span-5">
-          <article className="border-site-accent/25 bg-site-accent-soft rounded-2xl border p-7">
-            <h2 className="text-site-ink text-xl font-semibold">
-              {t("goodFit.heading")}
-            </h2>
-            <ul className="mt-5 space-y-3">
-              {[0, 1, 2, 3].map((i) => (
-                <li
-                  key={i}
-                  className="text-site-ink flex items-start gap-2.5 text-sm leading-6"
-                >
-                  <SiteIcon
-                    name="check_circle"
-                    className="text-site-accent mt-0.5 text-lg"
-                  />
-                  {t(`goodFit.item${i}`)}
-                </li>
-              ))}
-            </ul>
+          <article className="border-site-border bg-site-surface hover:border-site-accent relative overflow-hidden rounded-xl border p-7 transition-colors">
+            <CardPatternBackground pattern="dots" />
+            <div className="relative z-10">
+              <h2 className="text-site-ink text-xl font-semibold">
+                {t("goodFit.heading")}
+              </h2>
+              <ul className="mt-5 space-y-3">
+                {[0, 1, 2, 3].map((i) => (
+                  <li
+                    key={i}
+                    className="text-site-ink flex items-start gap-2.5 text-sm leading-6"
+                  >
+                    <SiteIcon
+                      name="check"
+                      className="text-site-accent mt-0.5 text-base"
+                    />
+                    {t(`goodFit.item${i}`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </article>
           <div className="grid gap-4 sm:grid-cols-2">
             {CONTACT_CARDS.map((card) => (
@@ -116,10 +124,10 @@ export function ContactMainSection({
                   href={hrefs[card.key]}
                   className={`${TEXT_LINK_CLASS} mt-auto pt-4`}
                 >
-                  {t(`cards.${card.key}Cta`)}
+                  <span>{t(`cards.${card.key}Cta`)}</span>
                   <SiteIcon
                     name="arrow_forward"
-                    className="rtl-mirror text-base"
+                    className={TEXT_LINK_ARROW_CLASS}
                   />
                 </PublicActionLink>
               </article>

@@ -52,6 +52,9 @@ jobs:
       RUDIX_API_TOKEN: ${{ secrets.RUDIX_API_TOKEN }}
       QUALITY_GATE_ID: ${{ secrets.QUALITY_GATE_ID }}
       ACCURACY_EVAL_SET_ID: ${{ secrets.ACCURACY_EVAL_SET_ID }}
+      # Used to find the managed set and gate when the ID secrets are unset.
+      ACCURACY_EVAL_SET_NAME: ${{ vars.ACCURACY_EVAL_SET_NAME }}
+      QUALITY_GATE_NAME: ${{ vars.QUALITY_GATE_NAME }}
       # `inputs` covers both workflow_dispatch and workflow_call.
       EVALUATION_RUN_ID: ${{ inputs.evaluation_run_id }}
       SAFETY_EVAL_RUN_ID: ${{ inputs.safety_eval_run_id }}
@@ -67,9 +70,16 @@ jobs:
       - name: Validate quality gate inputs
         id: validate
         run: |
-          required="RUDIX_API_BASE_URL RUDIX_API_TOKEN QUALITY_GATE_ID"
-          if [ "$(printf '%s' "${EVALUATION_RUN_ID:-}" | tr '[:upper:]' '[:lower:]')" = "latest" ]; then
-            required="${required} ACCURACY_EVAL_SET_ID"
+          # The set and gate IDs are optional: when unset, the next step resolves the
+          # managed set and gate by name (ci/scripts/eval_bootstrap.py --resolve-only).
+          required="RUDIX_API_BASE_URL RUDIX_API_TOKEN"
+          resolve=false
+          if [ -z "${QUALITY_GATE_ID:-}" ]; then
+            resolve=true
+          fi
+          if [ "$(printf '%s' "${EVALUATION_RUN_ID:-}" | tr '[:upper:]' '[:lower:]')" = "latest" ] \
+            && [ -z "${ACCURACY_EVAL_SET_ID:-}" ]; then
+            resolve=true
           fi
           missing=""
           for var_name in ${required}; do
@@ -91,9 +101,22 @@ jobs:
             exit 1
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "resolve=${resolve}" >> "$GITHUB_OUTPUT"
+
+      # No writes. With QUALITY_GATE_ALLOW_MISSING_CONFIG=true a set or gate that does not
+      # exist yet is a warning and the gate is skipped (resolved=false).
+      - name: Resolve evaluation set and quality gate
+        id: resolve
+        if: steps.validate.outputs.skip != 'true' && steps.validate.outputs.resolve == 'true'
+        env:
+          EVAL_BOOTSTRAP_ALLOW_MISSING: ${{ env.ALLOW_MISSING_CONFIG }}
+        run: python3 ci/scripts/eval_bootstrap.py --resolve-only
 
       - name: Run quality gate script
-        if: steps.validate.outputs.skip != 'true'
+        if: steps.validate.outputs.skip != 'true' && steps.resolve.outputs.resolved != 'false'
+        env:
+          QUALITY_GATE_ID: ${{ steps.resolve.outputs.quality_gate_id || env.QUALITY_GATE_ID }}
+          ACCURACY_EVAL_SET_ID: ${{ steps.resolve.outputs.evaluation_set_id || env.ACCURACY_EVAL_SET_ID }}
         run: python3 ci/scripts/quality_gate_runner.py
 
       - name: Upload quality gate report

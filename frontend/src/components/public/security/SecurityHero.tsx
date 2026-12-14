@@ -8,91 +8,76 @@ import {
 } from "@/components/public/site/primitives";
 import type { PublicSiteLinks } from "@/lib/public-site/links";
 
-const POSTURE = [
+const TRUST_HIGHLIGHTS = [
   { callout: "orgIsolationCallout", title: "orgIsolationTitle" },
   { callout: "accessControlCallout", title: "accessControlTitle" },
   { callout: "auditLogsCallout", title: "auditLogsTitle" },
-  { callout: "encryptionCallout", title: "encryptionTitle" },
 ] as const;
 
-function PostureCard() {
-  const t = useTranslations("public.security");
-
-  return (
-    <div className="border-site-border bg-site-surface rounded-2xl border p-6 shadow-[0_24px_60px_-32px_rgba(15,17,23,0.25)] sm:p-7">
-      <div className="border-site-border mb-5 flex items-center gap-2.5 border-b pb-5">
-        <SiteIcon name="verified_user" className="text-site-accent text-xl" />
-        <p className="text-site-ink text-sm font-semibold">
-          {t("hero.postureLabel")}
-        </p>
-      </div>
-      <ul className="space-y-4">
-        {POSTURE.map((item) => (
-          <li key={item.callout} className="flex items-start gap-3">
-            <span className="bg-site-success-soft text-site-success mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
-              <SiteIcon name="check" className="text-sm" />
-            </span>
-            <div>
-              <p className="text-site-ink text-sm font-medium">
-                {t(`pillars.${item.callout}`)}
-              </p>
-              <p className="text-site-ink-subtle text-xs">
-                {t(`pillars.${item.title}`)}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function SecurityHero({ links }: { links: PublicSiteLinks }) {
-  const t = useTranslations("public.security.hero");
+  const t = useTranslations("public.security");
 
   return (
     <section
       aria-labelledby="security-hero-title"
-      className="relative overflow-hidden px-4 pt-16 pb-20 lg:px-8 lg:pt-24 lg:pb-28"
+      className="from-site-canvas to-site-surface relative overflow-hidden bg-gradient-to-b px-4 pt-16 pb-20 lg:px-8 lg:pt-24 lg:pb-24"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(50%_60%_at_25%_0%,var(--site-accent-soft),transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(55%_60%_at_50%_0%,var(--site-accent-soft),transparent)]"
       />
-      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-12">
-        <div className="rudix-site-rise min-w-0 lg:col-span-7">
-          <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
-            <SiteIcon name="shield" className="text-site-accent text-sm" />
-            {t("badge")}
-          </p>
+      <div className="relative mx-auto w-full max-w-6xl">
+        <div className="rudix-site-rise mx-auto max-w-3xl text-center">
           <h1
             id="security-hero-title"
-            className="text-site-ink mt-6 text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
+            className="text-site-ink text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
           >
-            {t("heading")}
+            {t("hero.heading")}
           </h1>
-          <p className="text-site-ink-muted mt-6 max-w-xl text-base leading-7 md:text-lg md:leading-8">
-            {t("description")}
+          <p className="text-site-ink-muted mx-auto mt-6 max-w-2xl text-base leading-7 md:text-lg md:leading-8">
+            {t("hero.description")}
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <PublicActionLink
               href={links.securityContact}
-              className={PRIMARY_BUTTON_CLASS}
+              className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
             >
-              {t("primaryCta")}
+              {t("hero.primaryCta")}
               <SiteIcon name="arrow_forward" className="rtl-mirror text-base" />
             </PublicActionLink>
-            <PublicActionLink
-              href={links.docs}
-              className={SECONDARY_BUTTON_CLASS}
+            <a
+              href="#security-pillars"
+              className={`${SECONDARY_BUTTON_CLASS} w-full sm:w-auto`}
             >
-              {t("secondaryCta")}
-            </PublicActionLink>
+              {t("hero.secondaryCta")}
+            </a>
           </div>
         </div>
-        <div className="rudix-site-rise min-w-0 lg:col-span-5">
-          <PostureCard />
-        </div>
+
+        <ul className="mx-auto mt-16 grid max-w-5xl grid-cols-1 gap-6 pt-4 md:grid-cols-3 md:gap-8">
+          {TRUST_HIGHLIGHTS.map((item, index) => (
+            <li
+              key={item.callout}
+              className="rudix-site-rise group flex items-start justify-start gap-3 rounded-xl px-2 py-2 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:justify-center"
+              style={{ animationDelay: `${140 + index * 120}ms` }}
+            >
+              <span
+                className="rudix-trust-check text-site-accent mt-0.5 flex shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                style={{ animationDelay: `${220 + index * 120}ms` }}
+              >
+                <SiteIcon name="check" className="text-base" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-site-ink text-sm font-semibold whitespace-nowrap">
+                  {t(`pillars.${item.callout}`)}
+                </span>
+                <span className="text-site-ink-subtle text-xs whitespace-nowrap">
+                  {t(`pillars.${item.title}`)}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

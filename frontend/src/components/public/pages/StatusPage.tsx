@@ -247,7 +247,7 @@ export function StatusPage({ snapshot, loadError }: StatusPageProps) {
     (loadError ? t("liveUnavailable") : t("statusUnavailable"));
 
   return (
-    <div className="bg-site-canvas text-site-ink">
+    <div className="bg-site-surface text-site-ink">
       <div className="mx-auto w-full max-w-6xl px-4 py-14 lg:px-8 lg:py-20">
         <section
           aria-labelledby="status-hero-title"

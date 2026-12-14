@@ -20,6 +20,12 @@ QUALITY_GATES_RUN_PERMISSION = "quality_gates:run"
 # run (``POST /evaluations/run``). People keep the owner/admin role check on that route.
 EVALUATIONS_RUN_PERMISSION: str = PermissionType.evaluations_run.value
 
+# Permission granted by the opt-in ``evaluations:manage`` scope: it lets CI (the evaluation
+# bootstrap, ``ci/scripts/eval_bootstrap.py``) list, create and edit the organisation's
+# evaluation sets and questions, publish a set, and list, read and create quality gates.
+# People keep their role checks on those routes. Grant it only to CI credentials.
+EVALUATIONS_MANAGE_PERMISSION: str = PermissionType.evaluations_manage.value
+
 SCOPE_TO_PERMISSIONS: dict[str, frozenset[str]] = {
     "documents:read": frozenset({PermissionType.documents_view}),
     "documents:write": frozenset(
@@ -54,6 +60,9 @@ SCOPE_TO_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.evaluations_run,
         }
     ),
+    # Lets CI keep its managed evaluation set and quality gate in step with the repository.
+    # It does not cover deleting sets or gates, editing gates, or overriding gate runs.
+    "evaluations:manage": frozenset({PermissionType.evaluations_manage}),
     # Lets CI find a completed evaluation run, trigger a gate run and read its report.
     # It does not cover creating, editing, deleting or overriding gates.
     "quality_gates:run": frozenset(

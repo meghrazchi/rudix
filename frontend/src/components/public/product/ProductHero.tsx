@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { PublicActionLink } from "@/components/public/PublicActionLink";
+import { SiteBreadcrumb } from "@/components/public/site/SiteBlocks";
 import {
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
@@ -106,18 +107,28 @@ function DocumentLibraryMock() {
 }
 
 export function ProductHero({ links }: { links: PublicSiteLinks }) {
+  const tp = useTranslations("public");
   const t = useTranslations("public.product.hero");
 
   return (
     <section
       aria-labelledby="product-hero-title"
-      className="relative overflow-hidden px-4 pt-16 pb-20 lg:px-8 lg:pt-24 lg:pb-28"
+      className="from-site-canvas to-site-surface relative overflow-hidden bg-gradient-to-b px-4 pt-6 pb-20 lg:px-8 lg:pt-8 lg:pb-28"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(50%_60%_at_25%_0%,var(--site-accent-soft),transparent)]"
       />
-      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-2">
+      <div className="relative mx-auto w-full max-w-6xl">
+        <SiteBreadcrumb
+          className="px-0"
+          items={[
+            { label: tp("home"), href: "/" },
+            { label: tp("nav.items.product") },
+          ]}
+        />
+      </div>
+      <div className="relative mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 items-center gap-14 lg:mt-14 lg:grid-cols-2">
         <div className="rudix-site-rise min-w-0">
           <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
             <span className="bg-site-accent h-1.5 w-1.5 rounded-full" />

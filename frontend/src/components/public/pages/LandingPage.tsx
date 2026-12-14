@@ -16,7 +16,7 @@ export function LandingPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
+    <div className="bg-site-surface text-site-ink">
       <LandingHero links={links} />
       <LandingProblems />
       <LandingWorkflow />

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { memo, useCallback } from "react";
 
 import { useTranslations } from "next-intl";
@@ -80,21 +81,27 @@ export const ChatTurnItem = memo(function ChatTurnItem({
       </div>
 
       <div className="flex flex-col items-start gap-3">
-        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#3525cd] text-white">
-          <span
-            className="material-symbols-outlined text-[18px]"
+        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e4e1ee] bg-white">
+          <Image
+            src="/brand/rudix-mark.svg"
+            alt=""
+            width={18}
+            height={18}
             aria-hidden="true"
-            style={{ fontVariationSettings: "'FILL' 1" }}
-          >
-            auto_awesome
-          </span>
+            className="h-[18px] w-[18px]"
+          />
         </div>
         <div className="flex w-full min-w-0 flex-1 flex-col">
           <article className="rounded-3xl rounded-tl-none border border-[#e4e1ee] bg-white px-6 py-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded bg-[#3525cd] text-[10px] font-bold text-white italic">
-                R
-              </span>
+              <Image
+                src="/brand/rudix-mark.svg"
+                alt=""
+                width={20}
+                height={20}
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0"
+              />
               <span className="text-[10px] font-bold tracking-widest text-[#3525cd] uppercase">
                 {tc("assistantName")}
               </span>

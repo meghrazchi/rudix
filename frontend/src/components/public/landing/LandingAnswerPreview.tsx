@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { SiteIcon } from "@/components/public/site/primitives";
@@ -61,9 +62,14 @@ export function LandingAnswerPreview() {
         <div className="border-site-border rounded-2xl border p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="bg-site-accent text-site-on-accent flex h-6 w-6 items-center justify-center rounded-md">
-                <SiteIcon name="auto_awesome" className="text-sm" filled />
-              </span>
+              <Image
+                src="/brand/rudix-mark.svg"
+                alt=""
+                width={20}
+                height={20}
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0"
+              />
               <span className="text-site-ink text-sm font-semibold">
                 {t("assistant")}
               </span>

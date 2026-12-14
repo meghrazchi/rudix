@@ -3,10 +3,9 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
+import { PatternCard } from "@/components/public/site/PatternCard";
 import {
-  IconCard,
   PrimaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
   SourceChips,
@@ -56,21 +55,24 @@ function SalesProblemCards() {
   const t = useTranslations("public.sales");
 
   return (
-    <ul className="mt-12 grid gap-4 md:grid-cols-3">
-      <IconCard
+    <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <PatternCard
         icon="search_off"
+        pattern="dots"
         title={t("problems.lostCaseStudiesTitle")}
-        body={t("problems.lostCaseStudiesBody")}
+        description={t("problems.lostCaseStudiesBody")}
       />
-      <IconCard
+      <PatternCard
         icon="history"
+        pattern="grid"
         title={t("problems.outdatedPricingTitle")}
-        body={t("problems.outdatedPricingBody")}
+        description={t("problems.outdatedPricingBody")}
       />
-      <IconCard
+      <PatternCard
         icon="swords"
+        pattern="concentric"
         title={t("problems.battlecardFrictionTitle")}
-        body={t("problems.battlecardFrictionBody")}
+        description={t("problems.battlecardFrictionBody")}
       />
     </ul>
   );
@@ -149,17 +151,15 @@ export function SalesSolutionPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="sales-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="sales-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
@@ -204,7 +204,7 @@ export function SalesSolutionPage() {
 
       <SiteSection
         labelledBy="sales-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="sales-problem-title"

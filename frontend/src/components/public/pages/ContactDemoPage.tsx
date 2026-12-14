@@ -24,7 +24,7 @@ export function ContactDemoPage() {
   }));
 
   return (
-    <div className="bg-site-canvas text-site-ink">
+    <div className="bg-site-surface text-site-ink">
       <ContactHeroSection />
       <ContactMainSection links={links} submissionConfig={submissionConfig} />
       <div className="bg-site-surface border-site-border border-t">

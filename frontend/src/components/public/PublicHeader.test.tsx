@@ -73,19 +73,46 @@ describe("PublicHeader", () => {
     pathnameMock.mockReturnValue("/");
   });
 
-  it("keeps the primary nav to four items plus login and demo", () => {
+  it("renders the four primary nav items plus login and demo", () => {
     renderHeader();
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
 
     expect(
       within(nav)
         .getAllByRole("link")
-        .map((link) => link.textContent),
+        .map((link) => link.textContent?.replace("expand_more", "").trim()),
     ).toEqual(["Product", "Solutions", "Security", "Pricing"]);
     expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Request Demo" }),
     ).toBeInTheDocument();
+  });
+
+  it("reveals departmental solution links when hovering Solutions", () => {
+    renderHeader();
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const solutionsLink = within(nav).getByRole("link", {
+      name: /Solutions/,
+    });
+
+    fireEvent.mouseEnter(solutionsLink.parentElement as HTMLElement);
+
+    expect(
+      within(nav).getByRole("link", { name: "Internal Knowledge" }),
+    ).toHaveAttribute("href", "/solutions/internal-knowledge");
+    expect(within(nav).getByRole("link", { name: "Legal" })).toHaveAttribute(
+      "href",
+      "/solutions/legal",
+    );
+    expect(
+      within(nav).getByRole("link", { name: "Risk & Audit" }),
+    ).toHaveAttribute("href", "/solutions/risk-audit");
+    expect(
+      within(nav).getByRole("link", { name: "Customer Success" }),
+    ).toHaveAttribute("href", "/solutions/customer-success");
+    expect(
+      within(nav).getByRole("link", { name: "All Solutions" }),
+    ).toHaveAttribute("href", "/solutions");
   });
 
   it("marks the current section, including sub-pages, with aria-current", () => {
@@ -94,7 +121,7 @@ describe("PublicHeader", () => {
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
 
     expect(
-      within(nav).getByRole("link", { name: "Solutions" }),
+      within(nav).getByRole("link", { name: /Solutions/ }),
     ).toHaveAttribute("aria-current", "page");
     expect(
       within(nav).getByRole("link", { name: "Pricing" }),
@@ -114,5 +141,25 @@ describe("PublicHeader", () => {
     expect(
       within(mobileNav).getByRole("link", { name: "Pricing" }),
     ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("renders a blurred page backdrop while either menu is open", () => {
+    renderHeader();
+    expect(screen.queryByTestId("public-menu-backdrop")).toBeNull();
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const solutionsLink = within(nav).getByRole("link", {
+      name: /Solutions/,
+    });
+    fireEvent.mouseEnter(solutionsLink.parentElement as HTMLElement);
+    expect(screen.getByTestId("public-menu-backdrop")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("public-menu-backdrop"));
+    expect(screen.queryByTestId("public-menu-backdrop")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open navigation menu" }),
+    );
+    expect(screen.getByTestId("public-menu-backdrop")).toBeInTheDocument();
   });
 });

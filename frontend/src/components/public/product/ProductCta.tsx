@@ -5,6 +5,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
   SiteIcon,
+  TEXT_LINK_ARROW_CLASS,
   TEXT_LINK_CLASS,
 } from "@/components/public/site/primitives";
 import type { PublicSiteLinks } from "@/lib/public-site/links";
@@ -42,8 +43,8 @@ export function ProductCta({ links }: { links: PublicSiteLinks }) {
             href={links.security}
             className={`${TEXT_LINK_CLASS} px-3 py-2`}
           >
-            {t("tertiaryCta")}
-            <SiteIcon name="arrow_forward" className="rtl-mirror text-base" />
+            <span>{t("tertiaryCta")}</span>
+            <SiteIcon name="arrow_forward" className={TEXT_LINK_ARROW_CLASS} />
           </PublicActionLink>
         </div>
       </div>

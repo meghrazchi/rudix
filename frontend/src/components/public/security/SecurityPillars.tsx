@@ -1,73 +1,59 @@
 import { useTranslations } from "next-intl";
 
 import {
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   SectionHeading,
-  SiteIcon,
   SiteSection,
 } from "@/components/public/site/primitives";
 
-const PILLARS = [
-  { key: "documentPrivacy", icon: "lock" },
-  { key: "orgIsolation", icon: "domain" },
-  { key: "accessControl", icon: "admin_panel_settings" },
-  { key: "auditLogs", icon: "history_edu" },
-  { key: "safeUploads", icon: "upload_file" },
-  { key: "encryption", icon: "encrypted" },
-  { key: "observability", icon: "monitoring" },
-] as const;
+const PILLARS: readonly {
+  key: "documentPrivacy" | "orgIsolation" | "accessControl" | "encryption";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "documentPrivacy", icon: "description", pattern: "dots" },
+  { key: "orgIsolation", icon: "domain", pattern: "hatch" },
+  { key: "accessControl", icon: "group", pattern: "grid" },
+  { key: "encryption", icon: "lock", pattern: "concentric" },
+];
 
 export function SecurityPillars() {
   const t = useTranslations("public.security.pillars");
 
   return (
-    <SiteSection labelledBy="security-pillars-title" className="pt-0 lg:pt-0">
+    <SiteSection
+      id="security-pillars"
+      labelledBy="security-pillars-title"
+      className="bg-site-surface border-site-border border-t"
+    >
       <SectionHeading
         id="security-pillars-title"
-        eyebrow={t("eyebrow")}
         title={t("heading")}
         description={t("description")}
       />
-      <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {PILLARS.map((pillar, index) => {
-          const wide = index === PILLARS.length - 1;
-          return (
-            <li
-              key={pillar.key}
-              className={`border-site-border bg-site-surface hover:border-site-accent/40 flex rounded-2xl border p-6 transition-colors ${
-                wide
-                  ? "flex-col gap-5 md:col-span-2 md:flex-row md:items-center md:justify-between lg:col-span-3"
-                  : "flex-col"
-              }`}
-            >
-              <div className={wide ? "flex items-start gap-4" : ""}>
-                <span className="bg-site-accent-soft text-site-accent-ink flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                  <SiteIcon name={pillar.icon} className="text-xl" />
-                </span>
-                <div className={wide ? "" : "mt-5"}>
-                  <h3 className="text-site-ink text-base font-semibold">
-                    {t(`${pillar.key}Title`)}
-                  </h3>
-                  <p className="text-site-ink-muted mt-2 text-sm leading-6">
-                    {t(`${pillar.key}Desc`)}
-                  </p>
-                </div>
-              </div>
-              <div
-                className={
-                  wide ? "shrink-0" : "border-site-border mt-auto border-t pt-4"
-                }
-              >
-                <span
-                  className={`bg-site-muted text-site-ink-muted inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    wide ? "" : "mt-5"
-                  }`}
-                >
-                  {t(`${pillar.key}Callout`)}
-                </span>
-              </div>
-            </li>
-          );
-        })}
+
+      <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {PILLARS.map((pillar) => (
+          <PatternCard
+            key={pillar.key}
+            icon={pillar.icon}
+            pattern={pillar.pattern}
+            eyebrow={t(`${pillar.key}Tag`)}
+            title={t(`${pillar.key}Title`)}
+            description={t(`${pillar.key}Desc`)}
+            footer={
+              <p className="text-site-ink-muted text-xs leading-5">
+                <span className="text-site-ink font-medium">
+                  {t("resultPrefix")}
+                </span>{" "}
+                {t(`${pillar.key}Callout`)}
+              </p>
+            }
+          />
+        ))}
       </ul>
     </SiteSection>
   );

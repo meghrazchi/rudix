@@ -151,7 +151,7 @@ class EvaluationRepository:
         *,
         evaluation_set_id: UUID,
         organization_id: UUID,
-        published_by_id: UUID,
+        published_by_id: UUID | None,
     ) -> EvaluationSet | None:
         result = await session.execute(
             select(EvaluationSet).where(

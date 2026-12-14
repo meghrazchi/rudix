@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
 
 import { useTranslations } from "next-intl";
@@ -203,13 +204,15 @@ export function ChatThread({
       !sessionMessagesQuery.isLoading ? (
         <div className="mx-auto flex max-w-3xl justify-start">
           <div className="flex max-w-[85%] items-start gap-3 rounded-3xl rounded-tl-none border border-[#e4e1ee] bg-[#f5f2ff] px-5 py-4 shadow-sm">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#3525cd] shadow-sm">
-              <span
-                className="material-symbols-outlined text-[18px]"
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+              <Image
+                src="/brand/rudix-mark.svg"
+                alt=""
+                width={18}
+                height={18}
                 aria-hidden="true"
-              >
-                auto_awesome
-              </span>
+                className="h-[18px] w-[18px]"
+              />
             </span>
             <div>
               <p className="text-sm font-semibold text-[#2f2a46]">

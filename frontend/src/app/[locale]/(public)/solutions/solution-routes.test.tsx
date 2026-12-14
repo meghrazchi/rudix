@@ -9,6 +9,9 @@ import ClientPortalRoute, {
 import ComplianceRoute, {
   generateMetadata as complianceMetadata,
 } from "./compliance/page";
+import CustomerSuccessRoute, {
+  generateMetadata as customerSuccessMetadata,
+} from "./customer-success/page";
 import HRRoute, { generateMetadata as hrMetadata } from "./hr/page";
 import InternalKnowledgeRoute, {
   generateMetadata as internalKnowledgeMetadata,
@@ -23,6 +26,9 @@ import ProcurementRoute, {
 import ResearchRoute, {
   generateMetadata as researchMetadata,
 } from "./research/page";
+import RiskAuditRoute, {
+  generateMetadata as riskAuditMetadata,
+} from "./risk-audit/page";
 import SalesRoute, { generateMetadata as salesMetadata } from "./sales/page";
 import SupportRoute, {
   generateMetadata as supportMetadata,
@@ -99,6 +105,18 @@ const ROUTES: SolutionRoute[] = [
     label: "Support solution page",
     Route: SupportRoute,
     metadata: supportMetadata,
+  },
+  {
+    path: "/solutions/risk-audit",
+    label: "Risk & Audit solution page",
+    Route: RiskAuditRoute,
+    metadata: riskAuditMetadata,
+  },
+  {
+    path: "/solutions/customer-success",
+    label: "Customer Success solution page",
+    Route: CustomerSuccessRoute,
+    metadata: customerSuccessMetadata,
   },
 ];
 

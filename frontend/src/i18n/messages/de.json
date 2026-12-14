@@ -694,7 +694,7 @@
       },
       "solutions": {
         "title": "KI-Dokumenten-Q&A-Lösungen für jedes Team",
-        "description": "KI-Dokumenten-Q&A für jedes Enterprise-Team – HR, Recht, Vertrieb, Compliance, Betrieb und mehr."
+        "description": "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
       },
       "hr": {
         "title": "KI-Antworten zu HR-Richtlinien und Handbüchern",
@@ -771,6 +771,14 @@
       "securityDisclosure": {
         "title": "Sicherheitsoffenlegung",
         "description": "So melden Sie Sicherheitslücken in der Rudix-Plattform verantwortungsvoll, inklusive Umfang, Reaktionszeiten und Anerkennung für Forschende."
+      },
+      "riskAudit": {
+        "title": "KI-Assistent für Risiko & Audit",
+        "description": "Verfolgen Sie Kontrollnachweise, Richtlinienausnahmen und Audit-Bereitschaft über alle Einheiten mit quellengestützten Antworten."
+      },
+      "customerSuccess": {
+        "title": "KI-Wissensassistent für Customer Success",
+        "description": "Finden Sie Onboarding-Playbooks, Verlängerungsbedingungen und Kontohistorien in Sekunden mit überprüfbaren Quellen."
       }
     },
     "landing": {
@@ -1140,7 +1148,34 @@
         "observabilityTitle": "Betriebliche Observability",
         "observabilityDesc": "Teams können den Anforderungszustand und Fehler mit sicherer Telemetrie überwachen, ohne sensiblen Dokumenttext preiszugeben.",
         "observabilityCallout": "Sichere betriebliche Transparenz",
-        "eyebrow": "Säulen"
+        "eyebrow": "Säulen",
+        "resultPrefix": "Ergebnis:",
+        "documentPrivacyTag": "Datenschutz",
+        "orgIsolationTag": "Isolation",
+        "accessControlTag": "Zugriff",
+        "encryptionTag": "Verschlüsselung"
+      },
+      "deployment": {
+        "eyebrow": "Bereitstellungsflexibilität",
+        "heading": "Mit lokalen LLMs betreiben. Keine Daten verlassen Ihr Netzwerk.",
+        "description": "Verbinden Sie Rudix direkt mit Open-Weight- oder selbst gehosteten Modellen über Ollama, vLLM oder LiteLLM in Ihrer eigenen Umgebung. Ergebnis: 100 % lokale Inferenz ohne externe Datenweitergabe.",
+        "onPremiseTitle": "On-Premise",
+        "onPremiseDesc": "Auf eigenen Bare-Metal- oder GPU-Servern betreiben",
+        "airGappedTitle": "Air-Gapped",
+        "airGappedDesc": "Ohne ausgehende Internetverbindung betreiben",
+        "privateVpcTitle": "Private VPC",
+        "privateVpcDesc": "In Ihrem AWS-, GCP- oder Azure-Netzwerk ausführen",
+        "pipelineTitle": "Lokale Inferenz-Pipeline",
+        "pipelineBadge": "100 % selbst gehostet",
+        "step1Tag": "Aufnahme",
+        "step1Title": "Privater Objektspeicher",
+        "step1Meta": "PDF, DOCX, TXT",
+        "step2Tag": "Abruf",
+        "step2Title": "Mandanten-Vektorindex",
+        "step2Meta": "Org- & Rollengefiltert",
+        "step3Tag": "Generierung",
+        "step3Title": "Lokaler LLM-Endpunkt",
+        "step3Meta": "Ollama / vLLM / LiteLLM"
       },
       "documentHandling": {
         "heading": "Dokumentverarbeitungslebenszyklus",
@@ -1354,6 +1389,16 @@
       "cards": {
         "heading": "Enterprise-Anwendungsfälle",
         "description": "Abteilungsspezifische Lösungspfade auf einer gemeinsamen Rudix-Grundlage.",
+        "groups": {
+          "knowledgeOps": "Wissen & Betrieb",
+          "legalCompliance": "Recht & Compliance",
+          "customerRevenue": "Kunden & Umsatz"
+        },
+        "groupAlts": {
+          "knowledgeOps": "Teammitglied prüft interne Dokumentation und Betriebshandbücher am Laptop",
+          "legalCompliance": "Rechts- und Compliance-Fachkraft prüft Vertragsklauseln und regulatorische Dokumente",
+          "customerRevenue": "Vertriebs- und Supportteam arbeitet gemeinsam mit Laptops an einem Tisch"
+        },
         "items": {
           "knowledge": {
             "title": "Internes Wissen",
@@ -1394,12 +1439,21 @@
           "portal": {
             "title": "Kundenportal",
             "description": "Bieten Sie Kunden direkten KI-gestützten Zugriff auf ihre Projektdokumentation."
+          },
+          "riskAudit": {
+            "title": "Risiko & Audit",
+            "description": "Verfolgen Sie Kontrollnachweise, Richtlinienausnahmen und Audit-Bereitschaft über alle Einheiten hinweg."
+          },
+          "customerSuccess": {
+            "title": "Customer Success",
+            "description": "Finden Sie Onboarding-Playbooks, Verlängerungsbedingungen und Kontohistorien in Sekunden."
           }
         }
       },
       "crossValue": {
         "heading": "Gemeinsamer Mehrwert in allen Lösungen",
         "description": "Jede Abteilung profitiert von derselben sicheren, fundierten und prüfbaren Rudix-Plattform.",
+        "imageAlt": "Analyse- und Governance-Dashboard auf einem Laptop in einem Rudix-Workspace",
         "secureUploadTitle": "Sicherer Upload und Aufnahme",
         "secureUploadDesc": "Abteilungsdateien in richtlinienkonforme Workflows mit nachvollziehbaren Verarbeitungsstatus einbringen.",
         "citationBackedTitle": "Quellengestützte Antworten",
@@ -1410,27 +1464,47 @@
         "governanceDesc": "Rollenspezifische Kontrollen mit betrieblicher Transparenz für Dokument- und Antwort-Workflows anwenden."
       },
       "questionMatrix": {
+        "eyebrow": "Abfragefunktionen",
         "heading": "Beispiel-Fragematrix",
         "description": "Sehen Sie, wie Rudix mehrstufige und inhaltsdichte Anfragen verarbeitet.",
         "complexity": "Komplexität",
         "sampleQuery": "Beispielanfrage",
         "retrievalStrategy": "Abrufstrategie",
+        "retrievalOutput": "Abruf & Ausgabe",
         "singleHopLabel": "EINSTUFIG",
         "singleHopQuery": "\"Was ist unsere Richtlinie zur Telearbeit in Deutschland?\"",
         "singleHopStrategy": "Hybride Semantik + Schlüsselwort",
+        "singleHopOutput": "Hybride Suche · Exaktes Abschnittszitat",
         "multiHopLabel": "MEHRSTUFIG",
         "multiHopQuery": "\"Vergleichen Sie unser Q3-Umsatzwachstum mit der Prognose im Jahresbericht 2022.\"",
         "multiHopStrategy": "Dokumentübergreifende Verkettung",
+        "multiHopOutput": "Dokumentübergreifende Verkettung · Querschnittssynthese",
         "structuralLabel": "STRUKTURELL",
         "structuralQuery": "\"Listen Sie alle Anbieter mit vor dem 31. Dez. ablaufenden Verträgen in einer Tabelle auf.\"",
         "structuralStrategy": "JSON-/Tabellenextraktionsagent",
+        "structuralOutput": "JSON-/Tabellenextraktion · Strukturierte Tabellenausgabe",
         "reasoningLabel": "SCHLUSSFOLGERUNG",
         "reasoningQuery": "\"Widerspricht die neue DSGVO-Änderung unserem aktuellen Datenspeicher-Workflow?\"",
-        "reasoningStrategy": "Kontextuelle LLM-Verifikation"
+        "reasoningStrategy": "Kontextuelle LLM-Verifikation",
+        "reasoningOutput": "Kontextuelle LLM-Verifikation · Compliance-Lückenprüfung"
       },
       "workflowStrip": {
         "title": "Von verstreuten Dokumenten zu vertrauenswürdigen Antworten",
         "description": "Ein konsistentes Liefermodell nutzen, das Onboarding, Qualitätssicherung und langfristige Zuverlässigkeit für abteilungsspezifische Anwendungsfälle unterstützt.",
+        "cycleLabel": "Kontinuierlicher Verbesserungszyklus",
+        "cycleDiagramAria": "Diagramm zum kontinuierlichen Verbesserungszyklus",
+        "collectDiagramAria": "Verstreute Quellen fließen im Rudix Hub zusammen",
+        "prepareDiagramAria": "Rohinhalte werden strukturiert, zerlegt und indiziert",
+        "answerDiagramAria": "Anfrage führt zu einer zitierten Antwort mit geprüften Quellen",
+        "improveDiagramAria": "Qualitätssignale fließen in verfeinerte Antworten ein",
+        "hubLabel": "Rudix Hub",
+        "rawLabel": "Rohdaten",
+        "structureChunkLabel": "Struktur & Chunks",
+        "indexedLabel": "Indiziert",
+        "askLabel": "Fragen...",
+        "qualityLabel": "Qualität",
+        "refinedLabel": "Verfeinert",
+        "permissionAwareTitle": "Berechtigungsbewusst",
         "collectTitle": "Erfassen",
         "collectDesc": "Abteilungsdokumente in einem verwalteten Workspace zusammenführen statt in verstreuten Repositories.",
         "prepareTitle": "Aufbereiten",
@@ -2010,8 +2084,10 @@
         "step02Body": "Ordnen Sie Lieferantenantworten sofort Ihrem internen Risiko-Framework zu (ISO 27001, SOC2, HIPAA).",
         "step03Label": "Schritt 03",
         "step03Title": "Risiken kennzeichnen",
+        "step03Body": "Decken Sie fehlende Sicherheitsklauseln, nicht genehmigte Unterauftragsverarbeiter und Richtlinienausnahmen mit direkten Quellenverweisen auf.",
         "step04Label": "Schritt 04",
-        "step04Title": "Freigeben"
+        "step04Title": "Freigeben",
+        "step04Body": "Übergeben Sie Einkauf und Rechtsabteilung ein nachvollziehbares Nachweispaket für schnellere und sichere Lieferantenfreigaben."
       },
       "exampleQueries": {
         "heading": "Fragen Sie alles. Erhalten Sie Zitate.",
@@ -2154,8 +2230,10 @@
         "step02Body": "Rudix indexiert freigegebene Inhalte semantisch und wendet Zugriffsgrenzen an – verschiedene Kundensegmente können unterschiedliche Dokumentenbestände ohne Überschneidung abfragen.",
         "step03Label": "Schritt 03",
         "step03Title": "Q&A bereitstellen",
+        "step03Body": "Kunden stellen Fragen in natürlicher Sprache und erhalten fundierte Antworten ausschließlich aus Ihrer freigegebenen Dokumentation.",
         "step04Label": "Schritt 04",
-        "step04Title": "Prüfen & verbessern"
+        "step04Title": "Prüfen & verbessern",
+        "step04Body": "Prüfen Sie Zitate, erkennen Sie offene Kundenfragen und nutzen Sie Evaluierungen für dauerhaft hohe Antwortqualität."
       },
       "useCases": {
         "heading": "Gemacht für jeden Kundenkontaktpunkt",
@@ -2206,6 +2284,126 @@
       "onThisPage": "Auf dieser Seite",
       "versionLine": "Version {version} · Gültig ab {date}",
       "englishOnly": "Dieses Dokument ist derzeit nur auf Englisch verfügbar."
+    },
+    "riskAudit": {
+      "breadcrumb": "Risiko & Audit",
+      "hero": {
+        "badge": "Risiko- & Audit-Intelligenz",
+        "heading": "Prüfbereite Nachweise aus Ihren eigenen Kontrollen.",
+        "description": "Geben Sie internen Revisions- und Risikoteams sofortige, quellengestützte Antworten aus Kontrollmatrizen, Richtlinienausnahmen und Nachweisarchiven.",
+        "primaryCta": "Mit uns über Risiko & Audit sprechen",
+        "secondaryCta": "Sicherheit ansehen",
+        "queryExample": "Welche Geschäftseinheiten haben offene Zugriffsausnahmen für Q4?",
+        "answerText": "Zwei Einheiten haben offene Q4-Ausnahmen: EMEA Payments (Ausnahme #EX-412, fällig am 20. Dez.) und APAC Operations (Ausnahme #EX-418, Ausgleichskontrolle genehmigt).",
+        "citation1": "[Q4_Exception_Register.pdf, S. 9]",
+        "citation2": "[EMEA_Access_Review_2026.docx, §3.2]"
+      },
+      "problems": {
+        "heading": "Warum Risiko- und Auditprüfungen ins Stocken geraten",
+        "description": "Kontrollnachweise sind über Tabellen, PDFs und regionale Ordner verteilt – so wird Audit-Vorbereitung zur wochenlangen Handarbeit.",
+        "evidenceGapsTitle": "Verstreute Kontrollnachweise",
+        "evidenceGapsBody": "SOC-2-, ISO-27001- und interne Audit-Unterlagen liegen über Gesellschaften verteilt und erschweren Prüfungen.",
+        "exceptionDriftTitle": "Unübersichtliche Richtlinienausnahmen",
+        "exceptionDriftBody": "Ausnahmegenehmigungen, Ausgleichskontrollen und Ablaufdaten gehen in statischen Dokumenten verloren.",
+        "auditFatigueTitle": "Wiederkehrende Prüferanfragen",
+        "auditFatigueBody": "Risikoverantwortliche verbringen Tage mit wiederkehrenden Nachweisanfragen statt kritische Befunde zu schließen."
+      },
+      "documentSources": {
+        "heading": "Alle Risiko- und Audit-Dokumente verbinden",
+        "description": "Führen Sie Richtlinien, Kontrollbeschreibungen, Risikoregister und frühere Auditberichte in einem mandantenfähigen Workspace zusammen.",
+        "controlMatrices": "Kontrollmatrizen",
+        "riskRegisters": "Risikoregister",
+        "exceptionLogs": "Ausnahmeprotokolle",
+        "auditReports": "Interne Auditberichte",
+        "vendorReviews": "Drittparteien-Risikoprüfungen",
+        "boardDecks": "Risikoausschuss-Unterlagen"
+      },
+      "workflow": {
+        "heading": "Von verstreuten Nachweisen zu prüfbaren Audit-Trails",
+        "description": "Ein wiederholbarer Vier-Schritte-Prozess für interne Revision und Enterprise Risk Governance.",
+        "step01Title": "Nachweise aufnehmen",
+        "step01Desc": "Laden Sie Kontrollbeschreibungen, Risikoregister und Gesellschaftsnachweise sicher hoch.",
+        "step02Title": "Indexieren & abgrenzen",
+        "step02Desc": "Strukturieren Sie Inhalte und setzen Sie rollenbasierte Zugriffe über Einheiten hinweg durch.",
+        "step03Title": "Kontrollen abfragen",
+        "step03Desc": "Stellen Sie einheitsübergreifende Risikofragen und erhalten Sie exakte Abschnitte mit Quellen.",
+        "step04Title": "Prüfen & berichten",
+        "step04Desc": "Nutzen Sie nachvollziehbare Belegverweise für Ausschüsse und externe Prüfungen."
+      },
+      "questions": {
+        "sectionLabel": "Beispielanfragen",
+        "heading": "Fragen, die Risiko- und Auditteams in Sekunden beantworten",
+        "description": "Jede Antwort nennt das exakte Dokument, den Abschnitt und die Seite zur sofortigen Verifikation.",
+        "q1": "Welche kritischen Kontrollen hatten in den letzten zwei internen Audits wiederholte Feststellungen?",
+        "q2": "Listen Sie alle aktiven Richtlinienausnahmen auf, die in den nächsten 30 Tagen ablaufen, samt Verantwortlichen.",
+        "q3": "Welche Ausgleichskontrollen sind für die Benutzerverwaltung im Legacy-ERP dokumentiert?"
+      },
+      "cta": {
+        "heading": "Beschleunigen Sie Ihren nächsten Audit-Zyklus",
+        "description": "Erfahren Sie, wie Rudix Risiko- und Revisionsteams bei fundierten, quellengestützten Prüfungen unterstützt.",
+        "primaryCta": "Demo anfragen",
+        "secondaryCta": "Sicherheit ansehen"
+      }
+    },
+    "customerSuccess": {
+      "breadcrumb": "Customer Success",
+      "hero": {
+        "badge": "Customer-Success-Intelligenz",
+        "heading": "Sofortiger Kontokontext für jede Verlängerung und jedes QBR.",
+        "description": "Helfen Sie CSMs, Onboarding-Playbooks, individuelle SLAs, Verlängerungsfristen und Kontohistorien in Sekunden mit Quellenangaben zu finden.",
+        "primaryCta": "Über Customer Success sprechen",
+        "secondaryCta": "Lösungen erkunden",
+        "queryExample": "Welches individuelle Uptime-SLA und welche Kündigungsfrist gelten für Acme Corp?",
+        "answerText": "Der Rahmenvertrag von Acme Corp legt ein 99,95-%-Uptime-SLA sowie eine 60-tägige schriftliche Kündigungsfrist vor dem 15. Oktober fest.",
+        "citation1": "[Acme_MSA_Amendment_2025.pdf, §6.1]",
+        "citation2": "[Acme_Enterprise_OrderForm.pdf, S. 3]"
+      },
+      "problems": {
+        "heading": "Warum CSMs Stunden mit der Gesprächsvorbereitung verlieren",
+        "description": "Wichtige Verlängerungsbedingungen, Onboarding-Notizen und Leistungszusagen liegen über getrennte Ordner und PDFs verstreut.",
+        "scatteredHistoryTitle": "Fragmentierte Kontohistorie",
+        "scatteredHistoryBody": "Bestellformulare, SOWs, QBR-Präsentationen und Übergabenotizen liegen in unterschiedlichen Tools.",
+        "renewalSurprisesTitle": "Versteckte Verlängerungsklauseln",
+        "renewalSurprisesBody": "Preisobergrenzen, Kündigungsfristen und SLA-Gutschriften in signierten PDFs sorgen für unnötige Risiken.",
+        "playbookLagTitle": "Uneinheitliches Onboarding",
+        "playbookLagBody": "Neue CSMs finden aktuelle Rollout-Playbooks und Workarounds bei Eskalationen nur mühsam."
+      },
+      "documentSources": {
+        "heading": "Alle Konto- und Playbook-Dokumente bündeln",
+        "description": "Indizieren Sie Bestellformulare, SOWs, Onboarding-Playbooks, QBR-Decks und Einführungsleitfäden in einem berechtigungsgesteuerten Workspace.",
+        "onboardingPlaybooks": "Onboarding-Playbooks",
+        "orderForms": "Bestellformulare & Konditionen",
+        "sows": "Leistungsbeschreibungen (SOWs)",
+        "qbrDecks": "QBR- & Executive-Decks",
+        "handoffNotes": "Sales-zu-CS-Übergaben",
+        "releaseGuides": "Adoptionsleitfäden"
+      },
+      "workflow": {
+        "heading": "Von verstreuten Kontodaten zu proaktivem Kundenerfolg",
+        "description": "Ein klarer Vier-Schritte-Workflow vom Kickoff bis zur Vertragsverlängerung.",
+        "step01Title": "Kontodokumente verbinden",
+        "step01Desc": "Laden Sie Playbooks, SOWs, Verträge und Übergabedokumente sicher hoch.",
+        "step02Title": "Indexieren & abgrenzen",
+        "step02Desc": "Strukturieren Sie Verlängerungsklauseln und Onboarding-Schritte mit rollenbasierten Rechten.",
+        "step03Title": "Vor Terminen fragen",
+        "step03Desc": "Rufen Sie SLAs, Meilensteine und Playbooks in Sekunden samt Zitaten ab.",
+        "step04Title": "Verlängerungen sichern",
+        "step04Desc": "Gehen Sie bestens vorbereitet und faktenbasiert in jedes QBR- und Verlängerungsgespräch."
+      },
+      "questions": {
+        "sectionLabel": "Beispielanfragen",
+        "heading": "Fragen, die Customer-Success-Teams sofort beantworten",
+        "description": "Jede Antwort verweist direkt auf den signierten Vertrag, das SOW oder das Playbook.",
+        "q1": "Welche Leistungen aus dem Phase-2-SOW für Northstar sind noch offen?",
+        "q2": "Welche Enterprise-Konten haben in den nächsten 90 Tagen eine Verlängerungsfrist?",
+        "q3": "Welche Onboarding-Checkliste empfehlen wir für Kunden bei der Migration von Legacy-SSO?"
+      },
+      "cta": {
+        "heading": "Statten Sie jedes CSM-Team mit geprüften Kontoantworten aus",
+        "description": "Erfahren Sie, wie Rudix Customer-Success-Teams bei Vorbereitung, Verlängerungen und Onboarding unterstützt.",
+        "primaryCta": "Demo anfragen",
+        "secondaryCta": "Produkt ansehen"
+      }
     }
   },
   "dashboard": {
@@ -7056,6 +7254,7 @@
       "collectionsWrite": "Sammlungen — schreiben",
       "chatWrite": "Chat — schreiben",
       "evaluationsRun": "Evaluierungen — ausführen",
+      "evaluationsManage": "Evaluierungen — Sets und Gates verwalten (CI)",
       "qualityGatesRun": "Quality Gates — ausführen (CI)",
       "webhooksManage": "Webhooks — verwalten",
       "connectorsManage": "Konnektoren — verwalten"

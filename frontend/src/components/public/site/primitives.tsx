@@ -29,7 +29,6 @@ type SectionHeadingProps = {
 
 export function SectionHeading({
   id,
-  eyebrow,
   title,
   description,
   align = "start",
@@ -37,11 +36,6 @@ export function SectionHeading({
   const alignment = align === "center" ? "mx-auto text-center" : "";
   return (
     <div className={`max-w-2xl ${alignment}`}>
-      {eyebrow ? (
-        <p className="text-site-accent-ink mb-3 text-xs font-semibold tracking-[0.08em] uppercase">
-          {eyebrow}
-        </p>
-      ) : null}
       <h2
         id={id}
         className="text-site-ink text-3xl font-semibold tracking-tight text-balance break-words hyphens-auto md:text-4xl lg:hyphens-manual"
@@ -86,7 +80,10 @@ export const SECONDARY_BUTTON_CLASS =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-site-border bg-site-surface px-6 text-sm font-medium text-site-ink transition-colors hover:bg-site-muted";
 
 export const TEXT_LINK_CLASS =
-  "inline-flex items-center gap-1 rounded-md text-sm font-medium text-site-accent-ink hover:underline";
+  "group inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-site-accent-ink transition-colors hover:text-site-accent";
+
+export const TEXT_LINK_ARROW_CLASS =
+  "rtl-mirror text-base transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:group-hover:-translate-x-1";
 
 /** Status pill used in illustrative product mocks. */
 export function StatusPill({

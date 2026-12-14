@@ -38,7 +38,7 @@ export function LegalPageLayout({
   }));
 
   return (
-    <div className="bg-site-canvas text-site-ink">
+    <div className="bg-site-surface text-site-ink">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 lg:px-8 lg:py-20">
         <div className="max-w-3xl">
           <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">

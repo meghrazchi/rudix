@@ -12,6 +12,7 @@ from app.auth.step_up import require_step_up
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.api_keys.services.scope_grants import ensure_creator_may_grant_scopes
 from app.domains.service_accounts.repositories.service_accounts import ServiceAccountsRepository
 from app.domains.service_accounts.schemas.service_accounts import (
     CreateServiceAccountRequest,
@@ -103,6 +104,9 @@ async def create_service_account(
     org_id = _org_id(principal)
     actor_id = _user_id(principal)
     request_id = _request_id(request)
+    await ensure_creator_may_grant_scopes(
+        scopes=payload.scopes, request=request, principal=principal, db_session=db_session
+    )
 
     account = await _repo.create_service_account(
         db_session,

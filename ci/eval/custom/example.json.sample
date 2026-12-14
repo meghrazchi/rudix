@@ -1,0 +1,23 @@
+{
+  "documents": [
+    {"key": "example-returns-policy", "path": "documents/example-returns-policy.txt"}
+  ],
+  "questions": [
+    {
+      "key": "example-refund-window",
+      "question": "How many days do customers have to request a refund?",
+      "expected_answer": "30 days from delivery.",
+      "document": "example-returns-policy",
+      "difficulty": "easy",
+      "tags": ["support"],
+      "question_language": "en"
+    },
+    {
+      "key": "example-refusal-warehouse-address",
+      "question": "What is the street address of the returns warehouse?",
+      "expected_answer": null,
+      "difficulty": "medium",
+      "tags": ["refusal"]
+    }
+  ]
+}

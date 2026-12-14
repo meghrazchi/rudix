@@ -45,6 +45,7 @@ vi.mock("@/lib/api/api-keys", () => ({
     "collections:write",
     "chat:write",
     "evaluations:run",
+    "evaluations:manage",
     "quality_gates:run",
     "webhooks:manage",
     "connectors:manage",
@@ -185,6 +186,10 @@ describe("AdminApiKeysPage", () => {
     // 1.0.0 (v100-A2): collection scopes for the public collection operations.
     expect(screen.getByLabelText(/Collections — read/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Collections — write/i)).toBeInTheDocument();
+    // The opt-in CI scope of the evaluation bootstrap.
+    expect(
+      screen.getByLabelText(/Evaluations — manage sets and gates \(CI\)/i),
+    ).toBeInTheDocument();
   });
 
   it("creates a key and shows the copy-once banner", async () => {

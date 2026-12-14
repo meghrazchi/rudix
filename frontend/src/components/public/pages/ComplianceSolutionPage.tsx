@@ -3,10 +3,9 @@
 import { useTranslations } from "next-intl";
 
 import { PublicActionLink } from "@/components/public/PublicActionLink";
+import { PatternCard } from "@/components/public/site/PatternCard";
 import {
-  IconCard,
   PrimaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
 } from "@/components/public/site/SiteBlocks";
@@ -16,6 +15,7 @@ import {
   SiteIcon,
   SiteSection,
   StatusPill,
+  TEXT_LINK_ARROW_CLASS,
   TEXT_LINK_CLASS,
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
@@ -75,17 +75,15 @@ export function ComplianceSolutionPage() {
   ];
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="compliance-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="compliance-hero-title"
         badge={t("hero.badge")}
         title={t("hero.heading")}
         description={t("hero.description")}
@@ -129,28 +127,31 @@ export function ComplianceSolutionPage() {
 
       <SiteSection
         labelledBy="compliance-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="compliance-problem-title"
           title={t("problems.heading")}
           description={t("problems.description")}
         />
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
-          <IconCard
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <PatternCard
             icon="folder_off"
+            pattern="dots"
             title={t("problems.evidenceFragTitle")}
-            body={t("problems.evidenceFragBody")}
+            description={t("problems.evidenceFragBody")}
           />
-          <IconCard
+          <PatternCard
             icon="link"
+            pattern="grid"
             title={t("problems.traceabilityTitle")}
-            body={t("problems.traceabilityBody")}
+            description={t("problems.traceabilityBody")}
           />
-          <IconCard
+          <PatternCard
             icon="timer"
+            pattern="concentric"
             title={t("problems.manualDrainTitle")}
-            body={t("problems.manualDrainBody")}
+            description={t("problems.manualDrainBody")}
           />
         </ul>
       </SiteSection>
@@ -246,10 +247,10 @@ export function ComplianceSolutionPage() {
                 href={links.security}
                 className={`${TEXT_LINK_CLASS} mt-3`}
               >
-                {t("trust.securityCta")}
+                <span>{t("trust.securityCta")}</span>
                 <SiteIcon
                   name="arrow_forward"
-                  className="rtl-mirror text-base"
+                  className={TEXT_LINK_ARROW_CLASS}
                 />
               </PublicActionLink>
             </div>

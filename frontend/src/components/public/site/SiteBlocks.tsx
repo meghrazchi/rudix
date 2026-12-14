@@ -7,18 +7,28 @@ import {
   SECONDARY_BUTTON_CLASS,
   SiteIcon,
 } from "@/components/public/site/primitives";
+import { buildBreadcrumbJsonLd } from "@/lib/public-site/structured-data";
 
 export type SiteLink = { label: string; href: string };
 
 /** Thin breadcrumb row shown above sub-page heroes. */
 export function SiteBreadcrumb({
   items,
+  className = "px-4 pt-6 lg:px-8",
 }: {
   items: { label: string; href?: string }[];
+  className?: string;
 }) {
   const a11y = useTranslations("public.a11y");
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(items);
   return (
-    <nav aria-label={a11y("breadcrumb")} className="px-4 pt-6 lg:px-8">
+    <nav aria-label={a11y("breadcrumb")} className={className}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <ol className="text-site-ink-subtle mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 text-xs">
         {items.map((item, index) => (
           <li key={item.label} className="flex items-center gap-2">
@@ -55,6 +65,8 @@ export function SiteSplitHero({
   description,
   actions,
   aside,
+  breadcrumb,
+  className = "",
 }: {
   id: string;
   badge: string;
@@ -62,17 +74,27 @@ export function SiteSplitHero({
   description: string;
   actions?: ReactNode;
   aside?: ReactNode;
+  breadcrumb?: { label: string; href?: string }[];
+  className?: string;
 }) {
   const centered = !aside;
   return (
     <section
       aria-labelledby={id}
-      className="relative overflow-hidden px-4 pt-12 pb-20 lg:px-8 lg:pt-16 lg:pb-28"
+      className={`relative overflow-hidden px-4 pb-20 lg:px-8 lg:pb-28 ${
+        breadcrumb ? "pt-6" : "pt-12 lg:pt-16"
+      } ${className}`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(50%_60%_at_25%_0%,var(--site-accent-soft),transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(50%_60%_at_25%_0%,var(--site-accent-soft),transparent)]"
       />
+      {breadcrumb ? (
+        <SiteBreadcrumb
+          items={breadcrumb}
+          className="relative mb-12 lg:mb-16"
+        />
+      ) : null}
       <div
         className={`relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 ${
           centered ? "" : "lg:grid-cols-2"
@@ -239,15 +261,17 @@ export function SiteCtaPanel({
   description,
   primary,
   secondary,
+  className = "pb-24 lg:pb-32",
 }: {
   id: string;
   title: string;
   description?: string;
   primary: SiteLink;
   secondary?: SiteLink;
+  className?: string;
 }) {
   return (
-    <section aria-labelledby={id} className="px-4 pb-24 lg:px-8 lg:pb-32">
+    <section aria-labelledby={id} className={`px-4 lg:px-8 ${className}`}>
       <div className="border-site-border bg-site-muted/60 mx-auto max-w-5xl rounded-3xl border px-6 py-14 text-center md:px-12 md:py-20">
         <h2
           id={id}

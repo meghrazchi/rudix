@@ -23,7 +23,11 @@ describe("GET /llms.txt", () => {
     const body = await response.text();
     expect(body.startsWith("# ")).toBe(true);
     expect(body).toContain("https://site.test/sitemap.xml");
-    expect(body).toContain("- [https://site.test/en](https://site.test/en)");
+    expect(body).toContain("](https://site.test/en):");
+    expect(body).toContain("](https://site.test/en/solutions/risk-audit):");
+    expect(body).toContain(
+      "](https://site.test/en/solutions/customer-success):",
+    );
     expect(body.match(/^- \[/gm)).toHaveLength(PUBLIC_SITEMAP_PATHS.length);
     expect(body).not.toContain("/app");
   });

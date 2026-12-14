@@ -424,6 +424,23 @@ Multi-tenant defense-in-depth requirements:
   never covers gate create, update, delete or override. A service account's id is not a
   `users.id`, so routes write `null` to user foreign keys and record the account in audit
   metadata.
+- The `evaluations:manage` scope (CI evaluation bootstrap, `ci/scripts/eval_bootstrap.py`)
+  is privileged and opt-in: no other scope grants its permission. It opens list, create and
+  edit of evaluation sets and questions, question delete, set publish, and gate list, read and
+  create, all scoped to the token's own organization (another organization's set or gate is a
+  `404` and never listed; `tests/test_evaluations_manage_scope.py`). It does not cover set
+  delete, gate update, delete or override, or starting runs. Grant it only to CI service
+  accounts, keep those tokens in CI secrets, and rotate them like any other credential. The
+  bootstrap prints no token or document text, and only the API's short error `detail`.
+- Granting a privileged scope needs its permission on the creator
+  (`app/domains/api_keys/services/scope_grants.py`): an API key or service account with
+  `evaluations:manage` can only be created by someone holding `evaluations:manage` (owners and
+  admins, or a custom role with it); others get `403`. A `developer` keeps
+  `api_keys:create` and `service_accounts:create` for every other scope.
+  **Known follow-up:** `quality_gates:run` (a token-only permission no role holds) and
+  `documents:write` are still checked only against the list of valid scopes, so a
+  `developer` can mint a credential with them. Close that with the same mapping once the
+  intended holders of those scopes are decided.
 
 Connector operations must also enforce:
 

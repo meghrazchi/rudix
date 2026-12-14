@@ -15,7 +15,7 @@ export function LandingCta({ links }: { links: PublicSiteLinks }) {
     <section
       id="pricing"
       aria-labelledby="landing-cta-title"
-      className="px-4 pb-24 lg:px-8 lg:pb-32"
+      className="bg-site-surface px-4 py-24 lg:px-8 lg:py-32"
     >
       <div className="mx-auto max-w-3xl text-center">
         <h2

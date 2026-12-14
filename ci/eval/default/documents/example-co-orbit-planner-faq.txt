@@ -1,0 +1,61 @@
+Orbit Planner Product FAQ
+Example Co (fictional sample document for automated evaluation)
+
+What is Orbit Planner?
+Orbit Planner is a fictional project-planning app made by Example Co. It helps small teams
+plan work on a shared timeline.
+
+Which plans are available?
+Orbit Planner has three plans. The Free plan supports up to 5 users and 3 projects. The Team
+plan costs 8 euros per user per month and includes unlimited projects. The Business plan
+costs 15 euros per user per month and adds single sign-on and audit history.
+
+Is there a free trial?
+Yes. The Team and Business plans include a 21-day free trial. No payment details are needed
+to start the trial.
+
+Which platforms are supported?
+Orbit Planner runs in current versions of the major web browsers and has mobile apps for
+iOS and Android. A desktop app is not available.
+
+How do I export my data?
+Project owners can export a project as CSV or JSON from Project settings, then Export. Exports
+include tasks, milestones, and comments, but not file attachments.
+
+How long is deleted data kept?
+Deleted projects stay in the trash for 30 days and can be restored during that time. After
+30 days they are permanently deleted.
+
+How do I contact support?
+Support is available by email on weekdays from 08:00 to 18:00 Central European Time. Business
+plan customers also get a priority support response within 4 business hours.
+
+Can I change my plan later?
+Yes. Upgrades take effect immediately. Downgrades take effect at the start of the next
+billing period.
+
+How large can file attachments be?
+Each file attached to a task can be up to 100 MB.
+
+Which languages does the app support?
+The Orbit Planner interface is available in English, German, Spanish, and French.
+
+Can I use Orbit Planner offline?
+The mobile apps show your tasks offline. Changes made offline are synchronized when the
+device is back online.
+
+Where is my data stored?
+All Orbit Planner data is stored in data centres located in the European Union.
+
+Is two-factor authentication available?
+Yes. Two-factor authentication is available on all plans, including the Free plan.
+
+Can I invite guests?
+Team and Business plans can invite guests at no extra cost. Guests have read-only access.
+
+Is there a discount for annual billing?
+Yes. With annual billing you pay for 10 months and get 12, which is 2 months free.
+
+Can I get a refund?
+Annual plans can be refunded in full within 14 days of purchase. Monthly plans are not
+refunded.

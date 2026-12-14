@@ -79,6 +79,7 @@ Scopes:
 | `collections:write` | `collections:read`, plus create, update, delete, and add or remove documents (since `1.0.0`) |
 | `chat:write` | Ask questions (`POST /chat`), create and list chat sessions and messages |
 | `evaluations:run` | Evaluation runs (not part of the public set) |
+| `evaluations:manage` | CI evaluation bootstrap: evaluation sets, questions, and gate create (not part of the public set; opt-in, CI only) |
 | `webhooks:manage` | Webhook management (not part of the public set) |
 
 A credential without the needed scope answers `403` with the message

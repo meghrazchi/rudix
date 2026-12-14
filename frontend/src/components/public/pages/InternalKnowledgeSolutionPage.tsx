@@ -3,14 +3,16 @@
 import { useTranslations } from "next-intl";
 
 import {
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   IconCard,
   PrimaryLink,
   QueryList,
   SecondaryLink,
-  SiteBreadcrumb,
   SiteCtaPanel,
   SiteSplitHero,
-  StepGrid,
 } from "@/components/public/site/SiteBlocks";
 import {
   MockAnswer,
@@ -25,11 +27,15 @@ import {
 } from "@/components/public/site/primitives";
 import { resolvePublicSiteLinks } from "@/lib/public-site/links";
 
-const PROBLEMS = [
-  { key: "silos", icon: "cloud_off" },
-  { key: "onboarding", icon: "person_add" },
-  { key: "slack", icon: "forum" },
-] as const;
+const PROBLEMS: readonly {
+  key: "silos" | "onboarding" | "slack";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "silos", icon: "cloud_off", pattern: "dots" },
+  { key: "onboarding", icon: "person_add", pattern: "grid" },
+  { key: "slack", icon: "forum", pattern: "concentric" },
+];
 
 const DOC_TYPES = [
   { key: "sops", icon: "description" },
@@ -38,7 +44,15 @@ const DOC_TYPES = [
   { key: "manuals", icon: "school" },
 ] as const;
 
-const FLOW_STEPS = ["upload", "index", "ask", "answer"] as const;
+const FLOW_STEPS: readonly {
+  key: "upload" | "index" | "ask" | "answer";
+  pattern: PatternVariant;
+}[] = [
+  { key: "upload", pattern: "diagonal" },
+  { key: "index", pattern: "rings" },
+  { key: "ask", pattern: "diamonds" },
+  { key: "answer", pattern: "crosshair" },
+];
 
 /** Renders the hero heading with the highlight phrase accented when present. */
 function HighlightedHeading({
@@ -66,17 +80,15 @@ export function InternalKnowledgeSolutionPage() {
   const links = resolvePublicSiteLinks();
 
   return (
-    <div className="bg-site-canvas text-site-ink">
-      <SiteBreadcrumb
-        items={[
+    <div className="bg-site-surface text-site-ink">
+      <SiteSplitHero
+        id="ik-hero-title"
+        className="from-site-canvas to-site-surface bg-gradient-to-b"
+        breadcrumb={[
           { label: tp("home"), href: "/" },
           { label: tp("breadcrumb.solutions"), href: "/solutions" },
           { label: t("breadcrumb") },
         ]}
-      />
-
-      <SiteSplitHero
-        id="ik-hero-title"
         badge={t("hero.badge")}
         title={
           <HighlightedHeading
@@ -120,20 +132,21 @@ export function InternalKnowledgeSolutionPage() {
 
       <SiteSection
         labelledBy="ik-problem-title"
-        className="bg-site-surface border-site-border border-y"
+        className="bg-site-surface border-site-border border-b"
       >
         <SectionHeading
           id="ik-problem-title"
           title={t("problems.heading")}
           description={t("problems.description")}
         />
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
           {PROBLEMS.map((item) => (
-            <IconCard
+            <PatternCard
               key={item.key}
               icon={item.icon}
+              pattern={item.pattern}
               title={t(`problems.${item.key}Title`)}
-              body={t(`problems.${item.key}Body`)}
+              description={t(`problems.${item.key}Body`)}
             />
           ))}
         </ul>
@@ -183,14 +196,17 @@ export function InternalKnowledgeSolutionPage() {
           title={t("flow.heading")}
           description={t("flow.description")}
         />
-        <div className="mt-12">
-          <StepGrid
-            steps={FLOW_STEPS.map((key) => ({
-              title: t(`flow.${key}Title`),
-              description: t(`flow.${key}Desc`),
-            }))}
-          />
-        </div>
+        <ol className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {FLOW_STEPS.map((step, index) => (
+            <PatternCard
+              key={step.key}
+              badge={String(index + 1).padStart(2, "0")}
+              pattern={step.pattern}
+              title={t(`flow.${step.key}Title`)}
+              description={t(`flow.${step.key}Desc`)}
+            />
+          ))}
+        </ol>
         <div className="mt-8">
           <MockFrame>
             <StatusPill tone="success">

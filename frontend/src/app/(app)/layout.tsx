@@ -7,6 +7,8 @@ import { APP_NAMESPACES } from "@/i18n/namespaces";
 import type { SupportedLocale } from "@/i18n/routing";
 import { ROOT_METADATA } from "@/lib/root-metadata";
 
+import "./introjs.css";
+
 // Root layout of the signed-in app (R07-01). The locale comes from the
 // NEXT_LOCALE cookie (src/i18n/request.ts), so these routes render per
 // request. Navigating to or from `app/[locale]` is a full page load.

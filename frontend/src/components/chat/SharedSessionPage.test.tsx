@@ -78,7 +78,9 @@ describe("SharedSessionPage rich answers (R05-12)", () => {
       0,
     );
     expect(container.querySelector("strong")).toHaveTextContent("20 days");
-    expect(container.querySelector("img")).toBeNull();
+    expect(
+      container.querySelectorAll('img:not([src="/brand/rudix-mark.svg"])'),
+    ).toHaveLength(0);
     // [9] has no citation behind it and stays text.
     expect(container.textContent).toContain("[9]");
 

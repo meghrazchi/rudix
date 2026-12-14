@@ -1,16 +1,23 @@
 import { useTranslations } from "next-intl";
 
 import {
+  PatternCard,
+  type PatternVariant,
+} from "@/components/public/site/PatternCard";
+import {
   SectionHeading,
-  SiteIcon,
   SiteSection,
 } from "@/components/public/site/primitives";
 
-const NOTES = [
-  { key: "documents", icon: "folder_managed" },
-  { key: "questions", icon: "forum" },
-  { key: "storage", icon: "database" },
-] as const;
+const NOTES: readonly {
+  key: "documents" | "questions" | "storage";
+  icon: string;
+  pattern: PatternVariant;
+}[] = [
+  { key: "documents", icon: "folder_managed", pattern: "dots" },
+  { key: "questions", icon: "forum", pattern: "grid" },
+  { key: "storage", icon: "database", pattern: "concentric" },
+];
 
 export function PricingUsage() {
   const t = useTranslations("public.pricing.usageLimits");
@@ -26,22 +33,15 @@ export function PricingUsage() {
         title={t("heading")}
         description={t("description")}
       />
-      <ul className="mt-12 grid gap-4 md:grid-cols-3">
+      <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
         {NOTES.map((note) => (
-          <li
+          <PatternCard
             key={note.key}
-            className="border-site-border bg-site-canvas rounded-2xl border p-6"
-          >
-            <span className="bg-site-accent-soft text-site-accent-ink flex h-10 w-10 items-center justify-center rounded-xl">
-              <SiteIcon name={note.icon} className="text-xl" />
-            </span>
-            <h3 className="text-site-ink mt-5 text-base font-semibold">
-              {t(`${note.key}Title`)}
-            </h3>
-            <p className="text-site-ink-muted mt-2 text-sm leading-6">
-              {t(`${note.key}Detail`)}
-            </p>
-          </li>
+            icon={note.icon}
+            pattern={note.pattern}
+            title={t(`${note.key}Title`)}
+            description={t(`${note.key}Detail`)}
+          />
         ))}
       </ul>
     </SiteSection>

@@ -33,39 +33,57 @@ function renderSecurity() {
 }
 
 describe("SecurityTrustPage", () => {
-  it("summarizes the security posture in the hero", () => {
+  it("renders the centered hero with three trust highlights", () => {
     renderSecurity();
 
     const hero = screen
-      .getByRole("heading", { level: 1 })
+      .getByRole("heading", { level: 1, name: security.hero.heading })
       .closest("section") as HTMLElement;
+
     for (const callout of [
       security.pillars.orgIsolationCallout,
       security.pillars.accessControlCallout,
       security.pillars.auditLogsCallout,
-      security.pillars.encryptionCallout,
     ]) {
       expect(within(hero).getByText(callout)).toBeInTheDocument();
     }
   });
 
-  it("renders all seven pillars and nine lifecycle steps in order", () => {
+  it("renders all four core security pillars and the local LLM deployment pipeline", () => {
     renderSecurity();
 
-    const pillars = screen.getByRole("region", { name: "Security pillars" });
+    const pillars = screen.getByRole("region", {
+      name: security.pillars.heading,
+    });
     expect(within(pillars).getAllByRole("heading", { level: 3 })).toHaveLength(
-      7,
+      4,
     );
 
-    const lifecycle = screen.getByRole("region", {
-      name: "Document handling lifecycle",
+    const deployment = screen.getByRole("region", {
+      name: security.deployment.heading,
     });
-    const steps = within(lifecycle)
+    const steps = within(deployment)
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    expect(steps[0]).toBe("Validate");
-    expect(steps.at(-1)).toBe("Re-index");
-    expect(steps).toHaveLength(9);
+    expect(steps).toEqual([
+      security.deployment.step1Title,
+      security.deployment.step2Title,
+      security.deployment.step3Title,
+    ]);
+    expect(
+      within(deployment).getByText(security.deployment.step3Meta),
+    ).toBeInTheDocument();
+  });
+
+  it("renders all four access and governance cards", () => {
+    renderSecurity();
+
+    const access = screen.getByRole("region", {
+      name: security.accessGovernance.heading,
+    });
+    expect(within(access).getAllByRole("heading", { level: 3 })).toHaveLength(
+      4,
+    );
   });
 
   it("keeps the no-certification-claim wording", () => {
