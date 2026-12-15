@@ -66,6 +66,7 @@ async def export_archive(
     vectors: list[Any] | None = None,
     graph: FakeNeo4j | None = None,
     passphrase: str = PASSPHRASE,
+    batch_size: int = 2,
     **options: Any,
 ) -> bytes:
     deps = make_deps(
@@ -73,6 +74,7 @@ async def export_archive(
         FakeS3(storage),
         FakeQdrant(vectors) if vectors is not None else None,
         graph,
+        batch_size=batch_size,
     )
     opts = ExportOptions(
         include_vectors=vectors is not None, include_graph=graph is not None, **options
