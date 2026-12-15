@@ -109,12 +109,13 @@ async def build(
     extras: bool = True,
     edit: Any = None,
     prepare_target: Any = None,
+    points: list[Any] | None = None,
+    objects: bool = True,
 ) -> Scenario:
     sc = Scenario(source, world, target)
     if extras:
         sc.extras = await seed_extras(source, world)
-    points = None
-    if vectors:
+    if vectors and points is None:
         org = str(world.org_a)
         points = [
             (
@@ -151,7 +152,9 @@ async def build(
                 {"id": "r3", "type": "BAD TYPE", "start_id": "1", "end_id": "2", "properties": {}},
             ],
         )  # fmt: skip
-    data = await export_world(source, world, vectors=points, graph=nodes)
+    data = await export_world(
+        source, world, vectors=points if (vectors or points) else None, graph=nodes, objects=objects
+    )
     if edit is not None:
         data = rewrite_archive(data, edit=edit)
     sc.operator = await new_operator(target)

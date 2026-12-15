@@ -16,6 +16,13 @@ from sqlalchemy import Table, bindparam, update
 from app.domains.portability.archive import ArchiveMember
 from app.domains.portability.services.apply.env import Run
 from app.domains.portability.services.apply.fulltext import rebuild_fts
+from app.domains.portability.services.apply.links import (
+    keep_linked,
+    links_for,
+    missing_parents,
+    norm_id,
+)
+from app.domains.portability.services.apply.scope import scope_filter
 from app.domains.portability.services.apply.transform import Patch, Transformed
 from app.domains.portability.services.apply.writer import insert_rows
 from app.domains.portability.services.import_.rows import TableNormalizer
@@ -48,18 +55,20 @@ async def load_table(run: Run, member: ArchiveMember, norm: TableNormalizer) -> 
         run.patches.extend(out.patches)
         if part.done or seen <= part.raw:
             continue  # loaded before the crash: only the deferred keys were collected
+        loaded = await keep_linked(run, name, out.rows, run.deferred.get(name, frozenset()))
         async with run.tenant_session() as session:
-            await insert_rows(session, table, out.rows)
+            await insert_rows(session, table, loaded)
             if name == "document_chunks":
-                ids = [r["id"] for r in out.rows]
+                ids = [r["id"] for r in loaded]
                 await rebuild_fts(session, table, ids)
             await session.commit()
         part.raw = seen
-        part.kept += len(out.rows)
+        part.kept += len(loaded)
         run.state.last_table = name
-        run.state.last_key = _last_key(table, out.rows)
+        run.state.last_key = _last_key(table, loaded)
         run.state.add("unmapped_users", out.unmapped_users)
-        await run.control.batch_done(run.state, rows=len(out.rows))
+        run.state.add("documents_unavailable", out.unavailable_files)
+        await run.control.batch_done(run.state, rows=len(loaded))
     part.done = True
     part.raw = max(part.raw, seen)
     await run.control.batch_done(run.state)
@@ -74,6 +83,12 @@ async def apply_patches(run: Run) -> None:
         table = run.env.tables[name]
         pk = next(iter(table.primary_key.columns))
         stmt = update(table).where(pk == bindparam("b_pk")).values({column: bindparam("b_value")})
+        # never touch a row of another organization
+        stmt = stmt.where(scope_filter(table, run.new_org, run.env.tables))
+        link = next(x for x in links_for(run.env.tables, name) if x.column == column)
+        gone = await missing_parents(run, link, {p.value for p in patches})
+        run.state.add("fk_skipped", sum(1 for p in patches if norm_id(p.value) in gone))
+        patches = [p for p in patches if norm_id(p.value) not in gone]
         for start in range(0, len(patches), PATCH_BATCH):
             chunk: list[dict[str, Any]] = [
                 {"b_pk": p.pk, "b_value": p.value} for p in patches[start : start + PATCH_BATCH]

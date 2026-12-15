@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.portability import import_apply as ia
+from app.core.config import settings
 from app.domains.portability.services.apply.options import ApplyOptions, MemberMapping
 from tests.portability_apply_scenario import Scenario, T, build, imported, source_users
 from tests.portability_apply_support import put
@@ -28,10 +29,11 @@ async def test_dropped_member_rows_go_to_the_named_owner(
     sc = await build(db_session, world, target, extras=False)
     emails = await _emails(sc)
     options = ApplyOptions(
+        audience="operator",
         mapping=MemberMapping(
             members={emails[world.user_shared].upper(): None},
             reassign_to=emails[world.user_a],
-        ).normalized()
+        ).normalized(),
     )
     sc = await build(db_session, world, target, extras=False, options=options)
     await sc.apply()
@@ -54,7 +56,8 @@ async def test_member_can_be_remapped_to_an_existing_address(
     emails = await _emails(sc)
     existing = uuid4()
     options = ApplyOptions(
-        mapping=MemberMapping(members={emails[world.user_a]: "Renamed@Example.com"}).normalized()
+        audience="operator",
+        mapping=MemberMapping(members={emails[world.user_a]: "Renamed@Example.com"}).normalized(),
     )
 
     async def prep(s: Scenario) -> None:
@@ -75,9 +78,10 @@ async def test_invalid_reassign_target_fails_before_anything_is_created(
     sc = await build(db_session, world, target, extras=False)
     emails = await _emails(sc)
     options = ApplyOptions(
+        audience="operator",
         mapping=MemberMapping(
             members={emails[world.user_a]: None}, reassign_to="nobody@example.com"
-        ).normalized()
+        ).normalized(),
     )
     sc = await build(db_session, world, target, extras=False, options=options)
     assert await sc.apply() == "failed"
@@ -153,6 +157,7 @@ async def test_resume_after_a_crash_does_not_duplicate_rows(
     call: int,
 ) -> None:
     sc = await build(db_session, world, target, vectors=True, graph=True)
+    monkeypatch.setattr(settings, "portability_job_stale_seconds", 0)  # the crashed run is stale
     with monkeypatch.context() as m:
         _fail_on_call(m, call, Crash())
         with pytest.raises(Crash):
@@ -295,7 +300,11 @@ async def test_set_password_emails_are_sent_only_when_asked(
             return len(sent) < 2
 
     sc = await build(
-        db_session, world, target, extras=False, options=ApplyOptions(send_set_password_emails=True)
+        db_session,
+        world,
+        target,
+        extras=False,
+        options=ApplyOptions(audience="operator", send_set_password_emails=True),
     )
     await sc.apply(email_service=Mailer())
     org = await imported(sc)

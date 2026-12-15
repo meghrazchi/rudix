@@ -23,8 +23,10 @@ from pathlib import Path
 from typing import Any, Final
 from uuid import UUID, uuid4, uuid5
 
-from sqlalchemy import func, select
+from sqlalchemy import select, update
 
+from app.application.portability import import_apply_identity
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.tenant_context import bind_session_tenant
 from app.domains.portability.archive import ArchiveError, ArchiveReader
@@ -33,10 +35,6 @@ from app.domains.portability.services.apply import followups, rollback
 from app.domains.portability.services.apply.env import ApplyEnv, Run
 from app.domains.portability.services.apply.identity import (
     IdentityError,
-    IdentityResult,
-    identity_from_json,
-    identity_to_json,
-    plan_identity,
 )
 from app.domains.portability.services.apply.options import (
     ApplyOptions,
@@ -53,7 +51,7 @@ from app.domains.portability.services.apply.progress import (
     Control,
     ImportCancelled,
 )
-from app.domains.portability.services.apply.stream import Prepared, Walk, prepare
+from app.domains.portability.services.apply.stream import Walk, prepare
 from app.domains.portability.services.apply.verify import verify_import
 from app.domains.portability.services.apply.writer import insert_rows
 from app.domains.portability.services.import_ import upload
@@ -74,7 +72,6 @@ MESSAGE_NO_BYPASS: Final[str] = (
 MESSAGE_FAILED: Final[str] = "The import failed. Ask an operator to check the worker logs."
 MESSAGE_MAPPING: Final[str] = "The member mapping cannot be applied."
 STARTABLE: Final[tuple[str, ...]] = ("validated",)
-RESUMABLE: Final[tuple[str, ...]] = ("running", "failed")
 
 
 @dataclass(slots=True)
@@ -84,6 +81,7 @@ class Claimed:
     state: ApplyState
     total: int
     sha256: str | None
+    acting_user: UUID | None = None
 
 
 def organization_id_for(job_id: UUID) -> UUID:
@@ -91,24 +89,41 @@ def organization_id_for(job_id: UUID) -> UUID:
     return uuid5(job_id, "organization")
 
 
+def _is_stale(job: WorkspacePortabilityJob) -> bool:
+    """A running job whose heartbeat (``updated_at``) is older than the stale window."""
+    beat = job.updated_at if job.updated_at.tzinfo else job.updated_at.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - beat).total_seconds() > settings.portability_job_stale_seconds
+
+
 async def _claim(env: ApplyEnv, org: UUID, job_id: UUID) -> tuple[str, Claimed | None]:
-    """Move to ``running``. Outcome: started, resumed, busy or skipped."""
+    """Move to ``running``. Outcome: started, resumed, busy or skipped.
+
+    The job row is locked while it is read (``FOR UPDATE``, so a second delivery waits and then
+    sees the fresh heartbeat) and the move is a compare-and-set on the status, so two deliveries
+    of the same task cannot both run it. A ``running`` job is taken over only when its heartbeat
+    (``updated_at``, touched by every batch) is stale, i.e. a crashed worker; a live one is left
+    alone.
+    """
     async with env.session_factory() as session:
         bind_session_tenant(session, org)
         job = (
             await session.execute(
-                select(WorkspacePortabilityJob).where(
+                select(WorkspacePortabilityJob)
+                .where(
                     WorkspacePortabilityJob.id == job_id,
                     WorkspacePortabilityJob.organization_id == org,
                     WorkspacePortabilityJob.job_type == "import",
                     WorkspacePortabilityJob.kind == job_guard.FULL_KIND,
                 )
+                .with_for_update()
             )
         ).scalar_one_or_none()
         if job is None or job.plan_json is None:
             return "skipped", None
         state = ApplyState.from_json(job.checkpoint_json)
-        resumed = job.status in RESUMABLE and state.target_org is not None
+        resumed = state.target_org is not None and (
+            job.status == "failed" or (job.status == "running" and _is_stale(job))
+        )
         if job.status not in STARTABLE and not resumed:
             return "skipped", None
         report = ImportValidationReport.model_validate(job.plan_json)
@@ -121,16 +136,30 @@ async def _claim(env: ApplyEnv, org: UUID, job_id: UUID) -> tuple[str, Claimed |
         except MappingError:
             return "skipped", None
         upload_state = dict((job.progress_json or {}).get("upload") or {})
-        job.status = "running"
-        job.stage = "applying"
-        job.started_at = job.started_at if resumed and job.started_at else datetime.now(UTC)
-        job.cancel_requested_at = None
-        job.error_message = None
-        job.completed_at = None
+        started = job.started_at if resumed and job.started_at else datetime.now(UTC)
+        taken = await session.execute(
+            update(WorkspacePortabilityJob)
+            .where(
+                WorkspacePortabilityJob.id == job_id,
+                WorkspacePortabilityJob.status == job.status,
+            )
+            .values(
+                status="running",
+                stage="applying",
+                started_at=started,
+                cancel_requested_at=None,
+                error_message=None,
+                completed_at=None,
+                updated_at=datetime.now(UTC),
+            )
+        )
+        if taken.rowcount != 1:  # type: ignore[attr-defined]
+            return "skipped", None
         claimed = Claimed(
             plan=report.plan, options=options, state=state,
             total=int(upload_state.get("total") or 0),
             sha256=report.archive.ciphertext_sha256 or job.archive_sha256,
+            acting_user=job.created_by_user_id,
         )  # fmt: skip
         await session.commit()
     return ("resumed" if resumed else "started"), claimed
@@ -178,70 +207,6 @@ async def _create_organization(
         }
         await insert_rows(session, table, [values])
         await session.commit()
-
-
-async def _lookup_emails(env: ApplyEnv, emails: list[str]) -> dict[str, UUID]:
-    users = env.tables["users"]
-    found: dict[str, UUID] = {}
-    async with env.read_factory() as session:
-        for start in range(0, len(emails), 500):
-            lowered = func.lower(users.c.email)
-            rows = await session.execute(
-                select(users.c.id, lowered).where(lowered.in_(emails[start : start + 500]))
-            )
-            found.update({email: uid for uid, email in rows})
-    return found
-
-
-async def _lookup_ids(env: ApplyEnv, ids: list[UUID]) -> set[UUID]:
-    users = env.tables["users"]
-    found: set[UUID] = set()
-    async with env.read_factory() as session:
-        for start in range(0, len(ids), 500):
-            rows = await session.execute(
-                select(users.c.id).where(users.c.id.in_(ids[start : start + 500]))
-            )
-            found |= {r[0] for r in rows}
-    return found
-
-
-async def _identity(
-    env: ApplyEnv, claimed: Claimed, prepared: Prepared, new_org: UUID
-) -> IdentityResult:
-    """Plan the member mapping once; a resumed run reads it back from the checkpoint."""
-    state = claimed.state
-    if state.identity:
-        return identity_from_json(state.identity)
-    result = await plan_identity(
-        prepared.users,
-        prepared.members,
-        claimed.options.mapping,
-        new_org=new_org,
-        lookup=lambda emails: _lookup_emails(env, emails),
-        id_lookup=lambda ids: _lookup_ids(env, ids),
-        stored_avatars=prepared.stored_avatar_users(),
-    )
-    state.identity = identity_to_json(result)
-    return result
-
-
-async def _insert_users(
-    env: ApplyEnv, new_org: UUID, result: IdentityResult, state: ApplyState
-) -> None:
-    if "identity" in state.steps_done:
-        return
-    from app.domains.portability.services.apply.reissue import fresh_value
-
-    users = env.tables["users"]
-    rows = [
-        {**row, "external_auth_id": fresh_value("users", users.c.external_auth_id)}
-        for row in result.create_rows
-    ]
-    async with env.session_factory() as session:
-        bind_session_tenant(session, new_org)
-        await insert_rows(session, users, rows)
-        await session.commit()
-    state.steps_done.append("identity")
 
 
 async def _spool_and_verify(
@@ -314,7 +279,7 @@ async def _apply(
         reader, env.tables, env.schema.chain, env.limits,
         needs_refs="objects" in reader.manifest.features,
     )  # fmt: skip
-    identity = await _identity(env, claimed, prepared, new_org)
+    identity = await import_apply_identity.plan(env, claimed, prepared, new_org)
     await control.update(stage="creating_organization")
     await _create_organization(env, new_org, plan, prepared.organization)
     state.target_org = new_org
@@ -322,7 +287,7 @@ async def _apply(
     await control.update(
         target_organization_id=new_org, checkpoint_json=state.to_json(), stage="loading"
     )
-    await _insert_users(env, new_org, identity, state)
+    await import_apply_identity.insert_users(env, new_org, identity, state)
     ctx, ids = make_context(env, new_org, plan.id_mode, identity)
     transformers, deferred = make_transformers(env.tables, ctx)
     run = Run(
@@ -401,8 +366,19 @@ async def _after_activation(env: ApplyEnv, run: Run, options: ApplyOptions) -> d
         },
         "reembed_queued": queued,
         "set_password_emails_sent": emails,
-        "follow_ups": [f.code for f in run.plan.follow_ups],
+        "documents_unavailable": counters.get("documents_unavailable", 0),
+        "rows_skipped_unlinked": counters.get("fk_skipped", 0),
+        "follow_ups": _follow_ups(run),
     }
+
+
+def _follow_ups(run: Run) -> list[str]:
+    codes = [f.code for f in run.plan.follow_ups]
+    if run.identity.skipped_existing:
+        codes.append("invite_existing_users")
+    if run.state.counters.get("documents_unavailable"):
+        codes.append("documents_unavailable")
+    return codes
 
 
 async def _fail(

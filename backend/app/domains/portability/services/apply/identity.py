@@ -6,6 +6,13 @@ auth id. A mapping file can remap a member to another address or drop the member
 of a dropped member is reassigned to a named member that stays (never left dangling).
 Matched users keep their own profile: their ``users`` rows are never written, and the only
 thing they gain is membership of the imported organization, listed in the result.
+
+Who may be matched depends on the audience (R17-08 review). The operator CLI is trusted and
+matches every address. The owner API enrols an existing user only when the mapping file lists the
+address under ``allow_existing``; the others are skipped (their rows go to the acting user) and
+only counted, as the follow-up ``invite_existing_users``. A matched user never becomes owner
+through the API, the acting user becomes the owner, and an import that would leave the new
+organization without an owner is refused.
 """
 
 from __future__ import annotations
@@ -13,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid5
 
 from app.domains.portability.services.apply import keys
@@ -22,6 +29,8 @@ from app.domains.portability.services.apply.options import MemberMapping
 from app.domains.portability.services.import_.sinks import normalize_email
 
 MAX_REPORTED_MEMBERS = 500
+OWNER = "owner"
+CAPPED_ROLE = "admin"
 Lookup = Callable[[list[str]], Awaitable[dict[str, UUID]]]
 IdLookup = Callable[[list[UUID]], Awaitable[set[UUID]]]
 
@@ -38,7 +47,7 @@ class IdentityError(Exception):
 @dataclass(slots=True)
 class MemberResult:
     email: str
-    status: str  # matched | created | dropped
+    status: str  # matched | created | dropped (skipped existing users are only counted)
     role: str | None = None
 
 
@@ -54,12 +63,16 @@ class IdentityResult:
     members_truncated: bool = False
     fallback_user: UUID | None = None
     dropped_users: set[UUID] = field(default_factory=set)
+    skipped_existing: int = 0
+    role_overrides: dict[UUID, str] = field(default_factory=dict)
+    synthetic_members: list[UUID] = field(default_factory=list)
 
     def summary(self) -> dict[str, Any]:
         return {
             "matched": self.matched,
             "created": len(self.created_ids),
             "dropped": self.dropped,
+            "skipped_existing": self.skipped_existing,
             "members": [vars_of(m) for m in self.members],
             "members_truncated": self.members_truncated,
         }
@@ -121,18 +134,9 @@ def _new_user_row(
     }
 
 
-async def plan_identity(
-    users: Sequence[dict[str, Any]],
-    members: Sequence[dict[str, Any]],
-    mapping: MemberMapping,
-    *,
-    new_org: UUID,
-    lookup: Lookup,
-    id_lookup: IdLookup,
-    stored_avatars: set[UUID],
-) -> IdentityResult:
-    rows = _rows_by_email(users)
-    roles = _roles(members)
+def _split(
+    rows: dict[UUID, dict[str, Any]], mapping: MemberMapping
+) -> tuple[dict[UUID, str], list[UUID]]:
     kept: dict[UUID, str] = {}
     dropped: list[UUID] = []
     for old in sorted(rows, key=lambda u: normalize_email(rows[u]["email"])):
@@ -142,10 +146,39 @@ async def plan_identity(
             dropped.append(old)
         else:
             kept[old] = target
-    if not kept:
-        raise IdentityError("no_members", "The import would have no member left.")
+    return kept, dropped
+
+
+async def plan_identity(
+    users: Sequence[dict[str, Any]],
+    members: Sequence[dict[str, Any]],
+    mapping: MemberMapping,
+    *,
+    new_org: UUID,
+    lookup: Lookup,
+    id_lookup: IdLookup,
+    stored_avatars: set[UUID],
+    audience: str = "owner",
+    acting_user: UUID | None = None,
+    owner_email: str | None = None,
+) -> IdentityResult:
+    by_owner = audience != "operator"
+    if by_owner and acting_user is None:
+        raise IdentityError("no_owner", "The import has no acting user to own the organization.")
+    rows = _rows_by_email(users)
+    roles = _roles(members)
+    kept, dropped = _split(rows, mapping)
     result = IdentityResult()
     existing = await lookup(sorted(set(kept.values())))
+    skipped: list[UUID] = []
+    if by_owner:
+        allowed = set(mapping.allow_existing)
+        skipped = [o for o, e in kept.items() if e in existing and e not in allowed]
+        for old in skipped:
+            del kept[old]
+        result.skipped_existing = len(skipped)
+    if not kept and not by_owner:
+        raise IdentityError("no_members", "The import would have no member left.")
     taken = await id_lookup(list(kept))
     created: dict[str, UUID] = {}
     for old, email in kept.items():
@@ -153,6 +186,8 @@ async def plan_identity(
             result.user_map[old] = existing[email]
             result.matched += 1
             status = "matched"
+            if by_owner and roles.get(old) == OWNER:
+                result.role_overrides[existing[email]] = CAPPED_ROLE
         elif email in created:
             result.user_map[old] = created[email]
             status = "created"
@@ -167,19 +202,66 @@ async def plan_identity(
             status = "created"
         result.member_targets.add(result.user_map[old])
         result.members.append(MemberResult(email, status, roles.get(old)))
-    if dropped:
-        fallback = result.user_map[_pick_reassign(mapping, kept, roles)]
-        result.fallback_user = fallback
-        for old in dropped:
-            result.user_map[old] = fallback
-            result.members.append(MemberResult(normalize_email(rows[old]["email"]), "dropped"))
-        result.dropped = len(dropped)
-        result.dropped_users = set(dropped)
+    if by_owner:
+        _add_owner(result, cast(UUID, acting_user))
     else:
-        result.fallback_user = result.user_map[_pick_reassign(MemberMapping(), kept, roles)]
+        await _operator_owner(result, kept, roles, owner_email, lookup)
+    fallback = _fallback(mapping, kept, roles, result, acting_user if by_owner else None)
+    result.fallback_user = fallback
+    for old in dropped:
+        result.members.append(MemberResult(normalize_email(rows[old]["email"]), "dropped"))
+    for old in [*dropped, *skipped]:
+        result.user_map[old] = fallback
+    result.dropped = len(dropped)
+    result.dropped_users = {*dropped, *skipped}
     result.members_truncated = len(result.members) > MAX_REPORTED_MEMBERS
     result.members = result.members[:MAX_REPORTED_MEMBERS]
     return result
+
+
+def _add_owner(result: IdentityResult, user: UUID) -> None:
+    """The acting user owns the new organization (a member row is added when none exists)."""
+    result.role_overrides[user] = OWNER
+    if user not in result.member_targets:
+        result.synthetic_members.append(user)
+        result.member_targets.add(user)
+
+
+async def _operator_owner(
+    result: IdentityResult,
+    kept: dict[UUID, str],
+    roles: dict[UUID, str | None],
+    owner_email: str | None,
+    lookup: Lookup,
+) -> None:
+    """The CLI keeps an owner of the archive, or names one with ``--owner``."""
+    if owner_email is None:
+        if not any(roles.get(old) == OWNER for old in kept):
+            raise IdentityError(
+                "no_owner", "The import would leave the organization without owner."
+            )
+        return
+    for old, email in kept.items():
+        if email == owner_email:
+            result.role_overrides[result.user_map[old]] = OWNER
+            return
+    found = (await lookup([owner_email])).get(owner_email)
+    if found is None:
+        raise IdentityError("owner_invalid", "The named owner is not a member or a known user.")
+    _add_owner(result, found)
+
+
+def _fallback(
+    mapping: MemberMapping,
+    kept: dict[UUID, str],
+    roles: dict[UUID, str | None],
+    result: IdentityResult,
+    acting_user: UUID | None,
+) -> UUID:
+    """Who receives the rows of members that are not imported."""
+    if mapping.reassign_to is not None or acting_user is None:
+        return result.user_map[_pick_reassign(mapping, kept, roles)]
+    return acting_user
 
 
 def identity_to_json(result: IdentityResult) -> dict[str, Any]:
@@ -191,6 +273,9 @@ def identity_to_json(result: IdentityResult) -> dict[str, Any]:
         "fallback": str(result.fallback_user) if result.fallback_user else None,
         "matched": result.matched,
         "dropped": result.dropped,
+        "skipped_existing": result.skipped_existing,
+        "roles": {str(k): v for k, v in result.role_overrides.items()},
+        "synthetic": [str(u) for u in result.synthetic_members],
         "dropped_users": sorted(str(u) for u in result.dropped_users),
         "members": [vars_of(m) for m in result.members],
         "members_truncated": result.members_truncated,
@@ -223,6 +308,9 @@ def identity_from_json(data: dict[str, Any]) -> IdentityResult:
     result.fallback_user = UUID(data["fallback"]) if data.get("fallback") else None
     result.matched = int(data["matched"])
     result.dropped = int(data["dropped"])
+    result.skipped_existing = int(data.get("skipped_existing", 0))
+    result.role_overrides = {UUID(k): str(v) for k, v in dict(data.get("roles") or {}).items()}
+    result.synthetic_members = [UUID(u) for u in data.get("synthetic") or []]
     result.dropped_users = {UUID(u) for u in data["dropped_users"]}
     result.members = [MemberResult(**m) for m in data["members"]]
     result.members_truncated = bool(data["members_truncated"])

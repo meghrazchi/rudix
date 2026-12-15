@@ -35,7 +35,7 @@ def destinations(run: Run, refs: list[ObjectRefRow]) -> list[str]:
     for ref in refs:
         old = parse_uuid(ref.row_id)
         if old is None:
-            continue  # pragma: no cover - defensive/resume path
+            continue
         if ref.table == "documents" and ref.column == "storage_object_key":
             found.add(keys.document_key(ref.key, run.new_org, str(run.ids.row_id(old))))
         elif ref.table == "users":
@@ -62,13 +62,13 @@ async def store_object(run: Run, member: ArchiveMember) -> None:
     part = run.state.part(PART)
     seen = run.seen[PART] = run.seen.get(PART, 0) + 1
     if seen <= part.raw:
-        return  # pragma: no cover - defensive/resume path
+        return
     targets = destinations(run, run.refs_by_sha.get(member.key, []))
     if targets:
         spool, digest, size = await asyncio.to_thread(_spool, member.stream)
         try:
             if digest != member.key:
-                raise ObjectIntegrityError  # pragma: no cover - defensive/resume path
+                raise ObjectIntegrityError
             for key in targets:
                 spool.seek(0)
                 await _put(run, key, spool, size)

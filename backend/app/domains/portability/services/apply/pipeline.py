@@ -49,6 +49,7 @@ def make_context(
         dropped_users=frozenset(identity.dropped_users),
         known_permissions=permissions,
         known_flags=flags,
+        role_overrides=dict(identity.role_overrides),
     )
     return ctx, ids
 
@@ -70,7 +71,7 @@ def make_transformers(
 
 async def _finish_tables(run: Run) -> None:
     if "patches" in run.state.steps_done:
-        run.patches.clear()  # pragma: no cover - defensive/resume path
+        run.patches.clear()
     else:
         await apply_patches(run)
 
@@ -99,6 +100,6 @@ async def load_archive(run: Run) -> None:
             elif member.kind == "graph_relationships" and run.env.graph_driver is not None:
                 await graph.load_relationships(run, member)
         if not tables_closed:
-            await _finish_tables(run)  # pragma: no cover - defensive/resume path
+            await _finish_tables(run)
     finally:
         await run.walk.close()

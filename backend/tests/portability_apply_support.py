@@ -35,6 +35,8 @@ from tests.portability_export_support import (
 )
 from tests.portability_import_support import FakeStore
 
+OPERATOR = ApplyOptions(audience="operator")
+
 
 class ApplyStore(FakeStore):
     """``FakeStore`` that also takes file-like bodies (the apply step streams from a spool)."""
@@ -230,12 +232,11 @@ async def validated_job(
         raise AssertionError(
             (outcome, failed and failed.error_message, failed and failed.validation_errors_json)
         )
-    if options is not None:
-        row = await target.get(WorkspacePortabilityJob, job.id)
-        assert row is not None
-        await target.refresh(row)
-        row.parameters_json = attach_options(row.parameters_json, options)
-        await target.commit()
+    row = await target.get(WorkspacePortabilityJob, job.id)
+    assert row is not None
+    await target.refresh(row)
+    row.parameters_json = attach_options(row.parameters_json, options or OPERATOR)
+    await target.commit()
     return job.id
 
 

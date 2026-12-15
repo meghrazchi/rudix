@@ -16,6 +16,7 @@ _DOCUMENT = re.compile(r"^(uploads|connectors|sample)/[0-9a-fA-F-]{36}/(.+)$")
 _AVATAR = re.compile(r"^avatars/[0-9a-fA-F-]{36}/(.+)$")
 EXTERNAL_PREFIXES: Final[tuple[str, ...]] = ("http://", "https://", "data:")
 UNAVAILABLE_DIR: Final[str] = "imported-unavailable"
+UNAVAILABLE_MESSAGE: Final[str] = "The file of this document was not available in the import."
 
 
 def _clean(rest: str) -> bool:
@@ -26,12 +27,19 @@ def is_external(key: str) -> bool:
     return key.startswith(EXTERNAL_PREFIXES)
 
 
+def is_unavailable(key: str) -> bool:
+    """True for the placeholder key (no object behind it)."""
+    return f"/{UNAVAILABLE_DIR}/" in key
+
+
 def document_key(old: str, new_org: UUID, row_id: str) -> str:
-    """The key of a document object under the new organization."""
-    if is_external(old):
-        return old
+    """The key of a document object under the new organization.
+
+    An external reference (``http``, ``https``, ``data:``) is never carried over: the import
+    would otherwise keep a link that the platform would fetch or hand out for the new tenant.
+    """
     match = _DOCUMENT.match(old)
-    if match is None or not _clean(match.group(2)):
+    if is_external(old) or match is None or not _clean(match.group(2)):
         return f"uploads/{new_org}/{UNAVAILABLE_DIR}/{row_id}"
     return f"{match.group(1)}/{new_org}/{match.group(2)}"
 

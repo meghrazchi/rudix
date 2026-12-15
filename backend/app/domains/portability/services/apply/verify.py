@@ -87,14 +87,14 @@ async def _citations(run: Run, out: Verification) -> None:
         .where(
             ses.c.organization_id == run.new_org,
             cit.c.chunk_id.is_not(None),
-            ~exists().where(chunk.c.id == cit.c.chunk_id),
+            ~exists().where(chunk.c.id == cit.c.chunk_id, chunk.c.organization_id == run.new_org),
         )
     )
     async with run.tenant_session() as session:
         dangling = int((await session.execute(stmt)).scalar_one())
     out.checked["citations_dangling"] = dangling
     if dangling:
-        out.failures.append("citations")  # pragma: no cover - defensive/resume path
+        out.failures.append("citations")
 
 
 async def _files(run: Run, out: Verification) -> None:

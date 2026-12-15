@@ -195,9 +195,9 @@ async def test_dangling_foreign_keys(archive: bytes, target: AsyncSession, world
     assert dangling[("document_chunks", "document_id")] == 2
     assert dangling[("citations", "document_id")] == 1
     assert dangling[("document_chunks", "parent_chunk_id")] == 1
-    # the same archive exported with filters is only a warning
+    # rows that miss their parent are an error even in an archive exported with filters
     partial = await run(rewrite_archive(archive, edit=edit, options={"partial": True}), target)
-    assert partial.ok and "dangling_reference" in codes(partial, "warning")
+    assert not partial.ok and "dangling_reference" in codes(partial, "error")
 
 
 async def test_references_to_users_outside_the_archive_are_counted_not_errors(
@@ -218,7 +218,10 @@ async def test_missing_parent_table_file_is_a_dangling_reference(
         del tables["documents"]
 
     report = await run(rewrite_archive(archive, edit=edit), target)
-    assert "dangling_reference" in codes(report)
+    assert "dangling_reference" in codes(report, "error")
+    # only a parent table missing as a whole is tolerated, and only in a filtered archive
+    partial = await run(rewrite_archive(archive, edit=edit, options={"partial": True}), target)
+    assert "dangling_reference" in codes(partial, "warning")
 
 
 async def test_embedding_reuse_and_reeembed_decisions(archive: bytes, target: AsyncSession) -> None:

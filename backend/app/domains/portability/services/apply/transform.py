@@ -47,6 +47,7 @@ class Transformed:
     patches: list[Patch] = field(default_factory=list)
     skipped: int = 0
     unmapped_users: int = 0
+    unavailable_files: int = 0
 
 
 @dataclass(slots=True)
@@ -60,6 +61,7 @@ class TransformContext:
     known_permissions: frozenset[str] = frozenset()
     known_flags: frozenset[str] = frozenset()
     seen_members: set[UUID] = field(default_factory=set)
+    role_overrides: dict[UUID, str] = field(default_factory=dict)
 
 
 RowFilter = Callable[[dict[str, Any], TransformContext], bool]
@@ -84,6 +86,28 @@ FILTERS: dict[str, RowFilter] = {
 }
 
 
+def _member_role(row: dict[str, Any], ctx: TransformContext, out: Transformed) -> None:
+    """The identity plan can lower a role (matched users) or set it (the new owner)."""
+    forced = ctx.role_overrides.get(row["user_id"])
+    if forced is not None:
+        row["role"] = forced
+
+
+def _unavailable_file(row: dict[str, Any], ctx: TransformContext, out: Transformed) -> None:
+    """A document whose file cannot be carried over is marked failed, so nothing reindexes it."""
+    if keys.is_unavailable(str(row.get("storage_object_key"))):
+        row["status"] = "failed"
+        row["error_message"] = keys.UNAVAILABLE_MESSAGE
+        out.unavailable_files += 1
+
+
+RowHook = Callable[[dict[str, Any], TransformContext, Transformed], None]
+HOOKS: dict[str, RowHook] = {
+    "organization_members": _member_role,
+    "documents": _unavailable_file,
+}
+
+
 class TableTransformer:
     def __init__(
         self,
@@ -96,10 +120,12 @@ class TableTransformer:
         self.ctx = ctx
         self.deferred = deferred
         self.filter = FILTERS.get(table.name)
+        self.hook = HOOKS.get(table.name)
         self.pk = [c.name for c in table.primary_key.columns]
         self.handlers: dict[str, Handler] = {}
         self.reissued: list[Column[Any]] = []
-        for column in table.columns:
+        # primary keys first: other handlers (object keys) read the remapped id of the row
+        for column in sorted(table.columns, key=lambda c: not c.primary_key):
             rule = entry.rule_for(column.name)
             if rule.kind is RuleKind.REISSUE:
                 self.reissued.append(column)
@@ -143,8 +169,9 @@ class TableTransformer:
         ctx = self.ctx
         if column.name == "storage_bucket":
             return lambda value, row, out: ctx.bucket
+        pk_key = self.table.columns[self.pk[0]].key
         return lambda value, row, out: keys.document_key(
-            str(value), ctx.new_org, str(row.get("id"))
+            str(value), ctx.new_org, str(row.get(pk_key))
         )
 
     def _json(self, value: Any, refs: Any) -> Any:
@@ -183,4 +210,6 @@ class TableTransformer:
             row[column.key] = fresh_value(self.table.name, column)
         for name, value in self.forced.items():
             row[self.table.columns[name].key] = value
+        if self.hook is not None:
+            self.hook(row, self.ctx, out)
         return row

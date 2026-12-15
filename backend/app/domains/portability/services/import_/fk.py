@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import Table
 
 from app.domains.portability.registry import Policy, RuleKind, get_entry
+from app.domains.portability.services.import_.schemas import Severity
 from app.domains.portability.services.import_.sinks import Issues, RowSink
 
 ORGANIZATIONS = "organizations"
@@ -76,6 +77,7 @@ class ForeignKeySink(RowSink):
             lambda: defaultdict(set)
         )
         self._dangling: dict[tuple[str, str], int] = defaultdict(int)
+        self._absent: dict[tuple[str, str], int] = defaultdict(int)
         self.unmapped_users = 0
 
     def rows(self, table: str, batch: list[dict[str, Any]]) -> None:
@@ -104,6 +106,8 @@ class ForeignKeySink(RowSink):
             self.unmapped_users += count
         elif absent and get_entry(edge.parent).policy is not Policy.EXPORT:
             return  # instance table: checked against the target by the reference checks
+        elif absent:
+            self._absent[(table, edge.column)] += count
         else:
             self._dangling[(table, edge.column)] += count
 
@@ -118,16 +122,24 @@ class ForeignKeySink(RowSink):
                 edge = next(e for e in self._edges[child] if e.column == child_column)
                 self._miss(child, edge, len(values - self._values[key]))
 
+    def _report(self, severity: Severity, table: str, column: str, count: int) -> None:
+        self._issues.add(
+            severity,
+            "dangling_reference",
+            "Rows refer to rows that are not in the archive.",
+            table=table,
+            column=column,
+            count=count,
+        )
+
     def finish(self) -> None:
+        # A row that points at a missing row of a present table is always an error: the
+        # apply step never writes a row whose parent was not imported. Only a parent table
+        # that is missing as a whole is tolerated in a filtered (partial) archive.
         for (table, column), count in sorted(self._dangling.items()):
-            self._issues.add(
-                "warning" if self._partial else "error",
-                "dangling_reference",
-                "Rows refer to rows that are not in the archive.",
-                table=table,
-                column=column,
-                count=count,
-            )
+            self._report("error", table, column, count)
+        for (table, column), count in sorted(self._absent.items()):
+            self._report("warning" if self._partial else "error", table, column, count)
         if self.unmapped_users:
             self._issues.add(
                 "info",

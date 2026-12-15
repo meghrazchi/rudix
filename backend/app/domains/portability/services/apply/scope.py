@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Table, select
+from sqlalchemy import Table, false, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.domains.portability.registry import Scope, get_entry
@@ -33,3 +33,11 @@ def scope_clause(
         column: Any = table.columns["organization_id"]
         return column == organization_id  # type: ignore[no-any-return]
     return None
+
+
+def scope_filter(
+    table: Table, organization_id: UUID, tables: Mapping[str, Table]
+) -> ColumnElement[bool]:
+    """``scope_clause`` for a table that must be scoped; an unscoped table matches nothing."""
+    clause = scope_clause(table, organization_id, tables)
+    return false() if clause is None else clause

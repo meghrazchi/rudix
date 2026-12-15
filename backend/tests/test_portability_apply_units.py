@@ -76,7 +76,10 @@ def test_object_keys() -> None:
     org, user = uuid4(), uuid4()
     old = f"uploads/{uuid4()}/{uuid4()}/doc.pdf"
     assert keys.document_key(old, org, "r") == f"uploads/{org}/{old.split('/', 2)[2]}"
-    assert keys.document_key("https://x/y", org, "r") == "https://x/y"
+    for external in ("https://x/y", "http://x/y", "data:text/plain;base64,AAA"):
+        assert keys.document_key(external, org, "r") == f"uploads/{org}/imported-unavailable/r"
+    assert keys.is_unavailable(f"uploads/{org}/imported-unavailable/r")
+    assert not keys.is_unavailable(old)
     for bad in ("elsewhere/key", f"uploads/{uuid4()}/../x", f"uploads/{uuid4()}/a\\b"):
         assert keys.document_key(bad, org, "r") == f"uploads/{org}/imported-unavailable/r"
     assert keys.avatar_key(f"avatars/{uuid4()}/me.png", user) == f"avatars/{user}/me.png"
@@ -137,6 +140,7 @@ async def test_identity_merges_members_that_map_to_the_same_address() -> None:
     result = await plan_identity(
         [a, b], members, MemberMapping(members={"b@x.io": "a@x.io"}),
         new_org=ORG, lookup=_no_users, id_lookup=_no_ids, stored_avatars=set(),
+        audience="operator",
     )  # fmt: skip
     assert result.user_map[a["id"]] == result.user_map[b["id"]]
     assert len(result.created_ids) == 1 and len(result.member_targets) == 1
@@ -148,6 +152,7 @@ async def test_identity_errors_and_default_owner() -> None:
         await plan_identity(
             [a], [], MemberMapping(members={"a@x.io": None}),
             new_org=ORG, lookup=_no_users, id_lookup=_no_ids, stored_avatars=set(),
+            audience="operator",
         )  # fmt: skip
     assert error.value.code == "no_members"
     b, c = _user("b@x.io"), _user("c@x.io")
@@ -161,6 +166,7 @@ async def test_identity_errors_and_default_owner() -> None:
         [{"user_id": c["id"], "role": "owner"}, {"user_id": "junk"}],
         MemberMapping(members={"a@x.io": None}),
         new_org=ORG, lookup=_no_users, id_lookup=ids, stored_avatars=set(),
+        audience="operator",
     )  # fmt: skip
     assert result.fallback_user == result.user_map[c["id"]]  # the owner is the default target
     assert result.user_map[b["id"]] == uuid5(ORG, str(b["id"]))  # id taken on the target
