@@ -345,8 +345,9 @@ Decisions taken during implementation:
 
 Deferred:
 
-- A CI job that imports golden archives written by the previous release image; no golden
-  archive is committed yet (format 2.0 is the first).
+- A CI job that exports with the previous release image and imports with the current one.
+  The in-repo half exists: the golden archive `backend/tests/fixtures/archives/v1.7.0.rxa`
+  is imported by `test_portability_golden_r1711.py` on every run.
 - Playwright end-to-end tests of the export and import UI.
 - Verification against real PostgreSQL, Qdrant, Neo4j, and MinIO (the tests use fakes and
   SQLite); a large-organization soak.

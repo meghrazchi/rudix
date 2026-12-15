@@ -215,8 +215,10 @@ after verification; users cannot select it before.
 - An archive whose Alembic head is newer than the target is refused
   (`archive_newer_than_target`) with the Rudix version to upgrade to. Import is forward only.
 - Golden archives: the plan keeps one archive per released format version under
-  `backend/tests/fixtures/archives/` and imports it in every later release. No golden archive
-  is committed yet (2.0 is the first format); commit one at the first release after 1.7.0.
+  `backend/tests/fixtures/archives/` and imports it in every later release.
+  `v1.7.0.rxa` (format 2.0) is the first; `backend/tests/test_portability_golden_r1711.py`
+  validates and applies every `*.rxa` in that folder, and the folder's `README.md` explains
+  how to add one per release with `backend/scripts/make_golden_archive.py`.
 - The registry test (`backend/tests/test_portability_registry.py`) fails when a table or
   column is not classified, so a new table cannot silently be left out of an export.
 
