@@ -60,6 +60,13 @@ class PortabilitySettings(BaseModel):
     # R17-04: rows per keyset batch of the relational export.
     portability_export_batch_size: int = Field(default=1000, ge=10, le=100_000)
 
+    # R17-06: largest part of one resumable upload request, and the largest stored object the
+    # validation reads into memory for the malware scan (bigger ones are reported unscanned).
+    portability_upload_max_chunk_bytes: int = Field(default=64 * 1024**2, ge=4096, le=512 * 1024**2)
+    portability_scan_max_object_bytes: int = Field(default=256 * 1024**2, ge=1024, le=2**31)
+    # R17-06: size cap of the identity preview list in the import plan.
+    portability_plan_sample_size: int = Field(default=200, ge=0, le=5000)
+
     @field_validator("portability_archive_prefix")
     @classmethod
     def _validate_archive_prefix(cls, value: str) -> str:

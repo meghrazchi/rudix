@@ -110,6 +110,9 @@ class WorkspacePortabilityJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
 
+    # 1.7.0 (R17-06): validation report and import plan of a full import job.
+    plan_json: Mapped[dict | None] = mapped_column("plan", JSON, nullable=True)
+
     organization = relationship(
         "Organization",
         back_populates="portability_jobs",

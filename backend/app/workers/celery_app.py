@@ -78,6 +78,7 @@ INCLUDE: list[str] = [
     "app.workers.graph_relation_tasks",
     # 1.7.0 (R17-03): organization archive jobs and retention.
     "app.workers.portability_tasks",
+    "app.workers.portability_import_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -154,6 +155,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # 1.7.0 (R17-03)
     "portability.archives.purge_expired": _route(settings.celery_task_default_queue),
     "portability.export.run": _route(settings.celery_queue_portability),
+    "portability.import.validate": _route(settings.celery_queue_portability),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
