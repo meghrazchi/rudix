@@ -1,0 +1,98 @@
+"""Portability registry entries: tenant data, governance (R17-01)."""
+
+from __future__ import annotations
+
+from app.domains.portability.registry.model import (
+    TableEntry,
+    child,
+    drop,
+    json_refs,
+    redact,
+    reissue,
+    tenant,
+)
+
+GOVERNANCE: tuple[TableEntry, ...] = (
+    tenant("audit_logs", users=("user_id",)),
+    tenant("authorization_conflicts", users=("user_id",)),
+    tenant("authorization_decision_logs", users=("user_id",)),
+    child(
+        "collection_ai_response_policy_overrides",
+        (("collection_id", "collections"),),
+        users=("updated_by_id",),
+    ),
+    child("custom_role_permissions", (("custom_role_id", "custom_roles"),)),
+    tenant("custom_roles", users=("created_by_id",)),
+    tenant("email_delivery_logs", users=("user_id",)),
+    tenant("incident_notes", users=("created_by_id",)),
+    tenant("incidents", users=("created_by_id",)),
+    tenant("org_ai_response_policies", users=("created_by_id", "updated_by_id")),
+    tenant(
+        "org_domain_verifications",
+        users=("created_by_id",),
+        rules={
+            "verification_token": reissue("DNS verification token"),
+        },
+    ),
+    tenant("org_feature_flag_overrides", users=("overridden_by_user_id",)),
+    tenant("org_freshness_policies"),
+    tenant("org_login_policies", users=("updated_by_id",)),
+    tenant(
+        "org_mcp_policies",
+        users=("updated_by_user_id",),
+        rules={
+            "allowed_collections": json_refs(("$[*]", "collections")),
+        },
+    ),
+    tenant("org_model_profile_change_log", users=("changed_by_id",)),
+    tenant("org_model_profiles", users=("updated_by_id",)),
+    tenant("org_model_provider_change_log", users=("changed_by_id",)),
+    tenant("org_model_provider_settings", users=("updated_by_id",)),
+    tenant(
+        "org_observability_settings",
+        users=("updated_by_id",),
+        rules={
+            "encrypted_langfuse_public_key": redact("Langfuse key, needs_rotation"),
+            "encrypted_langfuse_secret_key": redact("Langfuse key, needs_rotation"),
+            "encryption_key_id": redact("key id of dropped secret"),
+            "encryption_algorithm": redact("algorithm of dropped secret"),
+            "public_key_last4": redact("key hint"),
+        },
+    ),
+    tenant(
+        "org_provider_credential_events",
+        users=("actor_user_id",),
+        rules={
+            "secret_fingerprint": drop("credential fingerprint"),
+        },
+    ),
+    tenant(
+        "org_provider_credentials",
+        users=("created_by_id", "updated_by_id"),
+        rules={
+            "encrypted_secret": redact("model credential, needs_rotation"),
+            "encryption_key_id": redact("key id of dropped secret"),
+            "secret_fingerprint": redact("credential fingerprint"),
+            "secret_last4": redact("credential hint"),
+        },
+    ),
+    tenant("org_quota_change_log", users=("changed_by_id",)),
+    tenant("org_quota_override", users=("created_by_id", "target_user_id")),
+    tenant("org_quota_policy", users=("updated_by_id",)),
+    tenant("org_quota_usage"),
+    tenant(
+        "org_scim_configs",
+        users=("created_by_id", "updated_by_id"),
+        rules={
+            "token_hash": reissue("SCIM token, needs_rotation"),
+            "token_hint": redact("token hint"),
+        },
+    ),
+    tenant("org_sso_configs", users=("created_by_id", "updated_by_id")),
+    tenant("organization_governance_policies", users=("updated_by_user_id",)),
+    tenant("policy_evaluation_logs", users=("user_id",)),
+    tenant("report_events", users=("user_id",)),
+    tenant("resource_access_denies", users=("created_by_user_id", "user_id")),
+    tenant("resource_access_grants", users=("created_by_user_id", "user_id")),
+    tenant("usage_events", users=("user_id",)),
+)
