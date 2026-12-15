@@ -52,7 +52,7 @@ CONNECTORS: tuple[TableEntry, ...] = (
         rules={
             "encrypted_payload": redact("connector credential, needs_reauth"),
             "encryption_key_id": redact("key id of dropped credential"),
-            "secret_fingerprint": redact("credential fingerprint"),
+            "secret_fingerprint": reissue("credential fingerprint, fresh value on import"),
             "scopes": drop("credential scopes"),
             "metadata": drop("credential metadata"),
         },

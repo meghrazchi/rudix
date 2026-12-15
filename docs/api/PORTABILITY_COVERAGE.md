@@ -49,7 +49,7 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `collection_documents` | tenant_child | export | `collection_id` -> `collections` | - |
 | `collections` | tenant | export | - | remap_user: `owner_id`, `review_owner_id` |
 | `connector_connections` | tenant | export | - | `auth_config`: redact<br>`sync_cursor`: drop<br>remap_user: `created_by_user_id` |
-| `connector_credentials` | tenant | export | - | `encrypted_payload`: redact<br>`encryption_key_id`: redact<br>`metadata`: drop<br>`scopes`: drop<br>`secret_fingerprint`: redact<br>set after import: `is_current`=False, `status`='revoked' |
+| `connector_credentials` | tenant | export | - | `encrypted_payload`: redact<br>`encryption_key_id`: redact<br>`metadata`: drop<br>`scopes`: drop<br>`secret_fingerprint`: reissue<br>set after import: `is_current`=False, `status`='revoked' |
 | `connector_oauth_states` | ephemeral | skip | - | `state_hash`: reissue<br>remap_user: `created_by_user_id` |
 | `connector_permission_reviews` | tenant | export | - | remap_user: `reviewed_by_user_id` |
 | `connector_providers` | instance | reference_only | - | - |
