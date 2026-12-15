@@ -205,6 +205,7 @@ async def validated_job(
     operator: UUID,
     *,
     options: ApplyOptions | None = None,
+    passphrase: str = PASSPHRASE,
 ) -> UUID:
     """Upload ``data`` and run the real validation; the job ends ``validated``."""
     job = await upload.create_import_job(
@@ -224,7 +225,7 @@ async def validated_job(
     outcome = await iv.run_validation_job(
         organization_id=operator,
         job_id=job.id,
-        passphrase=PASSPHRASE,
+        passphrase=passphrase,
         env=validation_env(target, store),
     )
     if outcome != "validated":
