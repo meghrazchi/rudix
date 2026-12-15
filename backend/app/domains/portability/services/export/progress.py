@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from app.core.metrics_portability import StageTimer, record_volume
+
 
 class ExportCancelled(Exception):
     """``cancel_requested_at`` was set; the run stops between batches."""
@@ -56,8 +58,15 @@ class ProgressTracker:
         self._sink = sink
         self._every = max(1, flush_every)
         self._pending = 0
+        self._timer = StageTimer("export")
+
+    def finish(self) -> None:
+        """The run completed: close the last stage and count the exported volume."""
+        self._timer.finish()
+        record_volume("export", rows=self.state.rows, nbytes=self.state.bytes)
 
     async def stage(self, name: str, **extra: Any) -> None:
+        self._timer.enter(name)
         self.state.stage = name
         self.state.extra.update(extra)
         await self.flush()

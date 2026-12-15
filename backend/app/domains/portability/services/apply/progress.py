@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.metrics_portability import StageTimer
 from app.db.tenant_context import bind_session_tenant
 from app.models.portability import WorkspacePortabilityJob
 
@@ -86,6 +87,7 @@ class Control:
         self._factory = factory
         self._org = acting_org
         self._job = job_id
+        self.timer = StageTimer("import_apply")
 
     def _session(self) -> AsyncSession:
         session = self._factory()
@@ -93,6 +95,8 @@ class Control:
         return session
 
     async def update(self, **values: Any) -> None:
+        if "stage" in values:
+            self.timer.enter(str(values["stage"]))
         async with self._session() as session:
             await session.execute(
                 update(WorkspacePortabilityJob)

@@ -32,6 +32,7 @@ METRIC_MODULES = (
     "app.core.metrics_account",
     "app.core.metrics_auth",
     "app.core.metrics_infra",
+    "app.core.metrics_portability",
     "app.core.metrics_db_replica",
     "app.core.loop_lag",
     "app.core.cache",

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.portability.export_progress import JobProgressSink, JobSessionFactory
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_portability import StageTimer, record_volume, track_job
 from app.core.settings.enums import RlsEnforcement
 from app.db.base import Base
 from app.db.tenant_context import bind_session_tenant
@@ -217,6 +218,7 @@ def _legacy_report() -> ImportValidationReport:
     )
 
 
+@track_job("import_validate")
 async def run_validation_job(
     *,
     organization_id: UUID,
@@ -256,6 +258,9 @@ async def run_validation_job(
         await _fail(env, organization_id, job_id, MESSAGE_FAILED, "failed")
         return "validation_failed"
     values = _persist_values(report)
+    record_volume(
+        "import_validate", rows=report.archive.total_rows, nbytes=int(state.get("total") or 0)
+    )
     await _update(env, organization_id, job_id, **values)
     return str(values["status"])
 
@@ -274,8 +279,10 @@ async def _validate(
         raise MaintenanceUnavailable
     bridge = LoopBridge(asyncio.get_running_loop())
     cancel = JobProgressSink(env.session_factory, org, job_id)
+    timer = StageTimer("import_validate")
 
     async def stage(name: str) -> None:
+        timer.enter(name)
         await _update(env, org, job_id, stage=name)
         if await cancel.cancel_requested():
             raise ImportCancelled
@@ -294,7 +301,12 @@ async def _validate(
             stage=stage,
             checkpoint=checkpoint,
         )
-        return await validate_archive(path, passphrase, deps, ciphertext_sha256=ciphertext_sha256)
+        try:
+            return await validate_archive(
+                path, passphrase, deps, ciphertext_sha256=ciphertext_sha256
+            )
+        finally:
+            timer.finish()
 
 
 async def fail_unopened_validation(

@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.portability.export_progress import JobProgressSink, JobSessionFactory
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_portability import track_job
 from app.db.base import Base
 from app.db.tenant_context import bind_session_tenant
 from app.domains.portability.archive import ArchiveError, ArchiveLimits
@@ -214,6 +215,7 @@ async def _upload(client: Any, path: str, key: str) -> None:
         raise ArchiveUploadError("upload failed") from exc
 
 
+@track_job("export")
 async def run_export_job(
     *,
     organization_id: UUID,
@@ -290,6 +292,7 @@ async def _complete(
     result: ExportResult,
     tracker: ProgressTracker,
 ) -> None:
+    tracker.finish()
     now = datetime.now(UTC)
     await _update(
         factory,

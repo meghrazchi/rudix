@@ -1,0 +1,16 @@
+# Organization export and import alerts (1.7.0, R17-12). Series come from
+# backend/app/core/metrics_portability.py (workers of the ingest pool, queue "portability").
+# Runbook: docs/38_ORGANIZATION_EXPORT_IMPORT.md "Troubleshooting".
+groups:
+  - name: rudix-portability
+    rules:
+      - alert: RudixPortabilityJobsFailing
+        expr: sum by (kind) (increase(rudix_portability_jobs_total{outcome="failed"}[30m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: portability
+        annotations:
+          summary: "Organization {{ $labels.kind }} jobs failed in the last 30 minutes"
+          description: "At least one {{ $labels.kind }} run ended failed. A failed import leaves its organization in import_failed until it is resumed or rolled back. Read the safe error code with `python scripts/org_import.py status` (imports) or the job list (exports). See docs/38_ORGANIZATION_EXPORT_IMPORT.md."
+          runbook: "docs/38_ORGANIZATION_EXPORT_IMPORT.md#troubleshooting"
