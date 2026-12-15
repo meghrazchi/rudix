@@ -1900,6 +1900,19 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Staging and production env files hold `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` while `AUTH_MFA_ENABLED` is true (the default); the API refuses to start otherwise, and `deploy/scripts/check_deploy_env.sh` reports it before the rollout, as an error for production and a warning for staging (`tests/test_check_deploy_env_mfa.py`) (operator, 1.0.0).
 - [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (deferred: operator, 1.0.0 tag).
 
+### Organization export and import access (1.7.0, R17-09)
+
+- [ ] `organization_data:export` and `organization_data:import` are owner-only; custom
+      roles, API keys and service accounts are refused.
+- [ ] Full export needs the `organization_full_export` flag (default off), a fresh
+      re-authentication and the per-organization rate limit
+      (`RATE_LIMIT_PORTABILITY_REQUESTS`).
+- [ ] The owner import API stays off (`ORG_IMPORT_API_ENABLED=false`) unless needed; the
+      operator CLI (`scripts/org_import.py`) is the default path. Owner reports hide member
+      addresses and collision details.
+- [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
+      descriptor or a file; never argv, logs or audit rows.
+
 ## Threat model diagram
 
 ```mermaid

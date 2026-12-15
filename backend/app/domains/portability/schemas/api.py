@@ -73,6 +73,8 @@ class ImportApplyRequest(BaseModel):
     passphrase: Passphrase
     # {"members": {email: new_email | null}, "reassign_to": email}; validated on request.
     mapping: dict[str, Any] | None = None
+    # Existing platform users the import may enrol (never as owner); merged into the mapping.
+    allow_existing: list[str] = Field(default_factory=list, max_length=5000)
     send_set_password_emails: bool = False
 
 

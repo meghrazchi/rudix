@@ -3611,6 +3611,60 @@ Downloads the export artifact or import report for a completed/validated job.
 Cross-organization downloads return `404`, and unavailable or expired artifacts
 return `409`.
 
+### Full organization export and import (1.7.0, R17-09)
+
+Additive routes under `/admin/portability`; the F186 routes and shapes above are unchanged
+(job responses only gain optional fields: `kind`, `stage`, `progress`, `cancel_requested_at`,
+`archive_sha256`, `format_version`, `target_organization_id`; `kind` is `metadata_v1` for F186
+jobs). Errors use `detail: {"code", "message", ...}`; passphrases never appear in responses,
+logs or audit rows.
+
+Access: the owner only. The permissions `organization_data:export` and
+`organization_data:import` are owner-only: custom roles, API keys and service accounts cannot
+hold them and are refused (`403`).
+
+- `POST /exports` with `{"kind": "full", "passphrase", "options"?}` (`options`: `strict`,
+  `freeze`, `include_objects`, `include_vectors`, `include_graph`,
+  `exclude_evaluation_results`, `date_from`, `date_to`, `date_scopes`). Needs the owner, the
+  feature flag `organization_full_export` (default off, `403 feature_disabled`), a fresh
+  re-authentication (`X-Rudix-Reauth` from `POST /auth/reauthenticate`, or the MFA step-up
+  header; `403 reauth_required`) and is rate limited per organization
+  (`RATE_LIMIT_PORTABILITY_REQUESTS`, `429`). The passphrase needs at least
+  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters (`422 passphrase_invalid`). `201` with the
+  job; `409 job_already_running` (with `job_id`) while another job of the organization runs;
+  `503 queue_unavailable` when the task could not be queued.
+- `GET /jobs`, `GET /jobs/{job_id}`: status, `stage` and `progress` of the worker.
+- `GET /exports/{job_id}/download`: proxied archive download (`application/octet-stream`),
+  `Range` supported (`206`, `416` with `Content-Range: bytes */size`). `409` until completed,
+  `410 archive_expired`, `404` for another organization's job. Audited.
+- `POST /jobs/{job_id}/cancel`: sets `cancel_requested_at` for a queued or running job
+  (`202`, `409 job_not_cancellable`).
+
+Import routes exist only while `ORG_IMPORT_API_ENABLED=true` (default false, else `404`) and
+need the owner. The import always creates a NEW organization; its members and owner come from
+the archive (matched by email, adjustable with `mapping`). Existing platform users are
+enrolled only when listed in `allow_existing`, never as owner. The operator CLI
+(`backend/scripts/org_export.py`, `org_import.py`) works without the API.
+
+- `POST /imports/uploads` `{"total_size"}` -> `201` upload status (`job_id`, `received`,
+  `total`, `complete`, `sha256`, `max_chunk_bytes`, `min_part_bytes`).
+- `PUT` or `POST /imports/{job_id}/chunks?offset=N` with a raw `application/octet-stream`
+  body: `409 upload_offset_mismatch` with `expected_offset`; `413 upload_too_large`;
+  `422 upload_chunk_invalid` (parts below `min_part_bytes` except the last).
+- `POST /imports/{job_id}/finalize` `{"total_size", "sha256"}`; a checksum mismatch resets the
+  upload (`422 upload_checksum_mismatch`).
+- `POST /imports/{job_id}/validate` `{"passphrase"}` -> `202` (`409 import_not_validatable`).
+- `GET /imports/{job_id}` -> `{job, upload, report}`. The report is the owner view: no member
+  addresses, no id collision counts, no domain conflict names.
+- `POST /imports/{job_id}/apply` `{"passphrase", "mapping"?, "allow_existing"?,
+  "send_set_password_emails"?}` -> `202`; `409 import_not_applicable` unless the job is
+  validated (or a failed apply with a checkpoint, which resumes); `422 mapping_invalid`.
+
+Audit actions: `organization_data.export.requested`, `.export.downloaded`,
+`.import.upload_started`, `.import.upload_finalized`, `.import.validate_requested`,
+`.import.apply_requested`, `.import.rolled_back`, `.job.cancel_requested`, `.job.failed`
+(actor, sizes, counts, archive checksum, `surface` api or cli; no content).
+
 ### GET `/admin/governance`
 
 Returns organization-scoped governance policy for agent and MCP controls.

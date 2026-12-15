@@ -194,12 +194,14 @@ async def create_import_upload(
     return import_api.status_view(state)
 
 
-@imports_router.api_route(
-    "/{job_id}/chunks",
-    methods=["PUT", "POST"],
-    response_model=ImportUploadStatusResponse,
-    openapi_extra={"requestBody": {"required": True, "content": _OCTET_STREAM}},
-)
+_CHUNK_ROUTE: dict[str, Any] = {
+    "response_model": ImportUploadStatusResponse,
+    "openapi_extra": {"requestBody": {"required": True, "content": _OCTET_STREAM}},
+}
+
+
+@imports_router.post("/{job_id}/chunks", operation_id="append_import_chunk_post", **_CHUNK_ROUTE)
+@imports_router.put("/{job_id}/chunks", operation_id="append_import_chunk_put", **_CHUNK_ROUTE)
 async def append_import_chunk(
     job_id: UUID,
     request: Request,
@@ -316,6 +318,7 @@ async def apply_import(
             actor_user_id=access.user_id(principal),
             job_id=job_id,
             mapping=body.mapping,
+            allow_existing=body.allow_existing,
             send_set_password_emails=body.send_set_password_emails,
             request_id=access.request_id(request),
         )

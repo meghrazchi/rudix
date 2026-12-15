@@ -36,7 +36,7 @@ from app.domains.portability.services.import_.report_view import report_view
 from app.domains.portability.services.import_.schemas import ImportValidationReport
 from app.models.portability import WorkspacePortabilityJob
 
-OWNER_AUDIENCE: Final[str] = "owner"
+OWNER_AUDIENCE: Final = "owner"
 _STATUS_BY_ERROR: Final[dict[type[upload.UploadError], int]] = {
     upload.UploadNotFound: 404,
     upload.UploadClosed: 409,
@@ -211,6 +211,7 @@ async def prepare_apply(
     mapping: dict[str, Any] | None,
     send_set_password_emails: bool,
     request_id: str | None,
+    allow_existing: list[str] | None = None,
 ) -> WorkspacePortabilityJob:
     """Check the job and the mapping, store the apply options and record the request."""
     job = await load_job(session, organization_id, job_id, job_type="import")
@@ -222,8 +223,13 @@ async def prepare_apply(
     if not report.ok or report.route != "archive_v2":
         raise conflict("import_not_applicable", "The archive did not pass validation.")
     try:
+        document = dict(mapping or {})
+        if allow_existing:
+            document["allow_existing"] = [*document.get("allow_existing", []), *allow_existing]
         options = ApplyOptions(
-            mapping=parse_mapping(mapping), send_set_password_emails=send_set_password_emails
+            mapping=parse_mapping(document),
+            send_set_password_emails=send_set_password_emails,
+            audience=OWNER_AUDIENCE,
         )
     except MappingError as exc:
         raise PortabilityApiError(422, "mapping_invalid", str(exc)) from exc
@@ -237,6 +243,7 @@ async def prepare_apply(
         request_id=request_id,
         extra={
             "mapped_members": len(options.mapping.members),
+            "allowed_existing": len(options.mapping.allow_existing),
             "send_set_password_emails": send_set_password_emails,
             "resume": job.status != "validated",
         },
