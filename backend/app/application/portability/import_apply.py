@@ -28,6 +28,7 @@ from sqlalchemy import select, update
 from app.application.portability import import_apply_identity
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_portability import record_volume, track_job
 from app.db.tenant_context import bind_session_tenant
 from app.domains.portability.archive import ArchiveError, ArchiveReader
 from app.domains.portability.services import job_guard, org_lifecycle
@@ -124,12 +125,15 @@ async def _claim(env: ApplyEnv, org: UUID, job_id: UUID) -> tuple[str, Claimed |
         resumed = state.target_org is not None and (
             job.status == "failed" or (job.status == "running" and _is_stale(job))
         )
-        if job.status not in STARTABLE and not resumed:
+        # A worker that died before its first checkpoint left a stale ``running`` job with
+        # nothing loaded yet: it restarts from the beginning (the organization id is stable).
+        stale_start = job.status == "running" and not resumed and _is_stale(job)
+        if job.status not in STARTABLE and not resumed and not stale_start:
             return "skipped", None
         report = ImportValidationReport.model_validate(job.plan_json)
         if not report.ok or report.route != "archive_v2" or report.plan is None:
             return "skipped", None
-        if not resumed and not await _may_start(env):
+        if not (resumed or stale_start) and not await _may_start(env):
             return "busy", None
         try:
             options = options_from_parameters(job.parameters_json)
@@ -224,6 +228,7 @@ class ChangedUpload(Exception):
     """The stored upload no longer matches the checksum that was validated."""
 
 
+@track_job("import_apply")
 async def run_apply_job(
     *,
     organization_id: UUID,
@@ -326,6 +331,8 @@ async def _activate(
         await session.commit()
     summary = await _after_activation(env, run, options)
     summary["verified"] = checked
+    run.control.timer.finish()
+    record_volume("import_apply", rows=sum(summary["rows"].values()))
     await control.update(
         status="completed",
         stage="completed",
