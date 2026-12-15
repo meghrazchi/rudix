@@ -276,7 +276,7 @@ def test_coverage_doc_content() -> None:
     assert "| `documents` | tenant | export |" in text
     assert "`chat_message_id` -> `chat_messages`; `chat_session_id` -> `chat_sessions`" in text
     assert "`allowed_user_ids`: json_refs (`$[*]` -> `users`)" in text
-    assert "—" not in text
+    assert chr(0x2014) not in text
 
 
 def test_generator_script_write_and_check(
