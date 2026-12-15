@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    MembershipVia,
     Policy,
     TableEntry,
     drop,
@@ -12,6 +13,7 @@ from app.domains.portability.registry.model import (
     object_ref,
     redact,
     reissue,
+    target_org,
 )
 
 SPECIAL: tuple[TableEntry, ...] = (
@@ -22,7 +24,17 @@ SPECIAL: tuple[TableEntry, ...] = (
             "password_state": drop("derived from the dropped password"),
             "password_changed_at": drop("derived from the dropped password"),
             "avatar_url": object_ref(),
+            "organization_id": target_org(),
+            "external_auth_id": reissue("bound to the source identity provider"),
+            "scim_external_id": drop("bound to the source identity provider"),
+            "failed_login_attempts": drop("ephemeral lockout state"),
+            "account_locked_at": drop("ephemeral lockout state"),
+            "account_locked_until": drop("ephemeral lockout state"),
+            "email_verified_at": drop("the address is verified again in the new environment"),
         },
+        via=MembershipVia("organization_members", "user_id"),
+        status_override={"provisioned_by": "manual"},
+        note="only members of the exported organization travel; preferences_json is exported",
     ),
     identity("organization_members", users=("user_id",)),
     identity(

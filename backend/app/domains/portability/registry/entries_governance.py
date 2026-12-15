@@ -13,7 +13,11 @@ from app.domains.portability.registry.model import (
 )
 
 GOVERNANCE: tuple[TableEntry, ...] = (
-    tenant("audit_logs", users=("user_id",)),
+    tenant(
+        "audit_logs",
+        users=("user_id",),
+        rules={"metadata": drop("free-form event detail, may hold secrets or auth refs")},
+    ),
     tenant("authorization_conflicts", users=("user_id",)),
     tenant("authorization_decision_logs", users=("user_id",)),
     child(
@@ -75,6 +79,7 @@ GOVERNANCE: tuple[TableEntry, ...] = (
             "secret_fingerprint": redact("credential fingerprint"),
             "secret_last4": redact("credential hint"),
         },
+        status_override={"status": "revoked"},
     ),
     tenant("org_quota_change_log", users=("changed_by_id",)),
     tenant("org_quota_override", users=("created_by_id", "target_user_id")),
@@ -89,10 +94,18 @@ GOVERNANCE: tuple[TableEntry, ...] = (
         },
     ),
     tenant("org_sso_configs", users=("created_by_id", "updated_by_id")),
-    tenant("organization_governance_policies", users=("updated_by_user_id",)),
+    tenant(
+        "organization_governance_policies",
+        users=("updated_by_user_id",),
+        rules={"external_mcp_servers": drop("server URLs and auth refs of the old environment")},
+    ),
     tenant("policy_evaluation_logs", users=("user_id",)),
     tenant("report_events", users=("user_id",)),
     tenant("resource_access_denies", users=("created_by_user_id", "user_id")),
     tenant("resource_access_grants", users=("created_by_user_id", "user_id")),
-    tenant("usage_events", users=("user_id",)),
+    tenant(
+        "usage_events",
+        users=("user_id",),
+        rules={"metadata": drop("free-form detail, may hold provider or auth refs")},
+    ),
 )

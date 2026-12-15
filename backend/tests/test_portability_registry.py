@@ -16,11 +16,15 @@ import app.models  # noqa: F401  (register every model)
 from app.db.base import Base
 from app.db.rls import RLS_IDENTITY_TABLES
 from app.domains.portability.registry import (
+    NON_SECRET_COLUMNS,
+    SECRET_COLUMN_PATTERN,
     ColumnRule,
+    FkEdge,
     Policy,
     RuleKind,
     Scope,
     exported_tables,
+    fk_edges,
     get_entry,
     iter_entries,
     load_order,
@@ -38,13 +42,6 @@ SECRET_KINDS = {RuleKind.DROP, RuleKind.REDACT, RuleKind.REISSUE}
 def _tables() -> dict[str, Table]:
     # An alias key may point at the same table; the table name is what the database sees.
     return {t.name: t for t in Base.metadata.tables.values()}
-
-
-def _fk_edges() -> dict[str, set[str]]:
-    return {
-        name: {fk.column.table.name for c in t.columns for fk in c.foreign_keys}
-        for name, t in _tables().items()
-    }
 
 
 # --- classification gate ---------------------------------------------------------------
@@ -68,7 +65,10 @@ def test_secret_looking_columns_are_ruled() -> None:
     for name, table in _tables().items():
         entry = get_entry(name)
         for column in table.columns:
-            if looks_secret(column.name) and entry.rule_for(column.name).kind not in SECRET_KINDS:
+            if (
+                looks_secret(name, column.name)
+                and entry.rule_for(column.name).kind not in SECRET_KINDS
+            ):
                 offenders.append(f"{name}.{column.name}")
     assert offenders == []
 
@@ -83,14 +83,12 @@ def test_dropped_columns_are_nullable_or_defaulted() -> None:
 
 
 def test_non_secret_allowlist_is_not_stale_or_ruled() -> None:
-    from app.domains.portability.registry import NON_SECRET_COLUMNS
-
-    present = {c.name for t in _tables().values() for c in t.columns}
-    assert NON_SECRET_COLUMNS <= present
-    for entry in iter_entries():
-        for name, rule in entry.columns.items():
-            if name in NON_SECRET_COLUMNS:
-                assert rule.kind not in SECRET_KINDS, f"{entry.table}.{name}"
+    tables = _tables()
+    for table, names in NON_SECRET_COLUMNS.items():
+        assert names <= {c.name for c in tables[table].columns}, table
+        for name in names:
+            assert SECRET_COLUMN_PATTERN.search(name), f"{table}.{name} needs no allowlist"
+            assert get_entry(table).rule_for(name).kind not in SECRET_KINDS, f"{table}.{name}"
 
 
 def test_foreign_keys_target_a_transferable_table() -> None:
@@ -128,7 +126,10 @@ def test_tenant_child_parent_paths_are_valid_fk_chains() -> None:
             assert entry.parent == (), entry.table
             continue
         assert entry.parent, entry.table
-        assert "organization_id" not in tables[entry.table].c, entry.table
+        org = tables[entry.table].c.get("organization_id")
+        if org is not None:  # a nullable org column is not a safe filter: the parent decides
+            assert org.nullable, entry.table
+            assert get_entry(entry.table).rule_for("organization_id").kind is RuleKind.TARGET_ORG
         current = entry.table
         for hop in entry.parent:
             fks = tables[current].c[hop.fk_column].foreign_keys
@@ -208,51 +209,94 @@ def test_rule_for_defaults_to_export_and_constructors() -> None:
 
 
 def test_looks_secret() -> None:
-    assert looks_secret("token_hash")
-    assert looks_secret("hashed_password")
-    assert not looks_secret("token_count")
-    assert not looks_secret("title")
+    assert looks_secret("api_keys", "token_hash")
+    assert looks_secret("users", "hashed_password")
+    assert looks_secret("users", "password_salt")
+    assert looks_secret("x", "session_cookie")
+    assert looks_secret("x", "totp_seed")
+    assert not looks_secret("document_chunks", "token_count")
+    assert not looks_secret("users", "title")
+    # the allowlist is per table: the same column name elsewhere is still a secret
+    assert not looks_secret("document_chunks", "chunk_hash")
+    assert looks_secret("api_keys", "chunk_hash")
 
 
-def test_load_order_for_real_metadata_reports_cycles() -> None:
-    edges = _fk_edges()
-    order, back = load_order(edges)
+EXPECTED_DEFERRED = [
+    ("document_chunks", "parent_chunk_id"),
+    ("documents", "current_version_id"),
+    ("documents", "duplicate_of_document_id"),
+    ("documents", "superseded_by_document_id"),
+]
+
+
+def test_load_order_for_real_metadata_defers_only_nullable_columns() -> None:
+    edges = fk_edges(_tables().values())
+    order, deferred = load_order(edges)
     assert sorted(order) == sorted(exported_tables())
+    assert deferred == EXPECTED_DEFERRED
+    for table, column in deferred:
+        assert _tables()[table].c[column].nullable, (table, column)
+    skipped = set(deferred)
     position = {t: i for i, t in enumerate(order)}
-    back_set = set(back)
-    exported = set(order)
-    for child, parents in edges.items():
-        for parent in parents & exported:
-            if child in exported and (child, parent) not in back_set and parent != child:
-                assert position[parent] < position[child], (child, parent)
-    assert ("documents", "documents") in back_set  # self reference reported
+    for child, fks in edges.items():
+        for fk in fks:
+            if child in position and fk.parent in position and (child, fk.column) not in skipped:
+                assert position[fk.parent] <= position[child], (child, fk)
+                assert fk.parent != child or fk.nullable
+    assert position["documents"] < position["document_versions"]
 
 
 def test_load_order_small_graphs() -> None:
-    order, back = load_order({"b": ["a"], "c": ["b"], "a": []}, ["c", "b", "a"])
+    def e(column: str, parent: str, nullable: bool = False) -> FkEdge:
+        return FkEdge(column, parent, nullable)
+
+    order, deferred = load_order(
+        {"b": [e("a_id", "a")], "c": [e("b_id", "b")], "a": []}, ["c", "b", "a"]
+    )
     assert order == ["a", "b", "c"]
-    assert back == []
-    order, back = load_order({"a": ["b"], "b": ["a"], "c": ["c"]}, ["a", "b", "c"])
-    assert sorted(order) == ["a", "b", "c"]
-    assert back == [("b", "a"), ("c", "c")]
+    assert deferred == []
+    order, deferred = load_order(
+        {"a": [e("b_id", "b")], "b": [e("a_id", "a", True)], "c": [e("self_id", "c", True)]},
+        ["a", "b", "c"],
+    )
+    assert order == ["b", "a", "c"]  # the NOT NULL edge a -> b is honoured
+    assert deferred == [("b", "a_id"), ("c", "self_id")]
     # edges to tables outside the selection are ignored
-    assert load_order({"a": ["zzz"]}, ["a"]) == (["a"], [])
+    assert load_order({"a": [e("z_id", "zzz")]}, ["a"]) == (["a"], [])
+
+
+def test_load_order_rejects_not_null_cycles_and_self_references() -> None:
+    cycle = {"a": [FkEdge("b_id", "b", False)], "b": [FkEdge("a_id", "a", False)]}
+    with pytest.raises(ValueError, match="NOT NULL"):
+        load_order(cycle, ["a", "b"])
+    with pytest.raises(ValueError, match="NOT NULL"):
+        load_order({"a": [FkEdge("a_id", "a", False)]}, ["a"])
 
 
 @pytest.mark.parametrize("seed", range(20))
-def test_load_order_random_dags_respect_dependencies(seed: int) -> None:
+def test_load_order_random_graphs_respect_dependencies(seed: int) -> None:
     rng = random.Random(seed)
     nodes = [f"t{i}" for i in range(rng.randint(2, 25))]
-    edges = {n: [m for m in nodes[:i] if rng.random() < 0.3] for i, n in enumerate(nodes)}
+    edges: dict[str, list[FkEdge]] = {n: [] for n in nodes}
+    for i, n in enumerate(nodes):
+        for m in nodes[:i]:  # NOT NULL edges only point backwards: always acyclic
+            if rng.random() < 0.3:
+                edges[n].append(FkEdge(f"{m}_id", m, False))
+        for m in nodes[i:]:  # nullable edges may point forwards and close cycles
+            if rng.random() < 0.15:
+                edges[n].append(FkEdge(f"{m}_nid", m, True))
     shuffled = nodes[:]
     rng.shuffle(shuffled)
-    order, back = load_order(edges, shuffled)
-    assert back == []
-    position = {t: i for i, t in enumerate(order)}
+    order, deferred = load_order(edges, shuffled)
     assert len(order) == len(nodes)
-    for child, parents in edges.items():
-        for parent in parents:
-            assert position[parent] < position[child]
+    position = {t: i for i, t in enumerate(order)}
+    skipped = set(deferred)
+    for child, fks in edges.items():
+        for fk in fks:
+            if (child, fk.column) in skipped:
+                assert fk.nullable
+            else:
+                assert position[fk.parent] < position[child]
 
 
 # --- generated reference ---------------------------------------------------------------

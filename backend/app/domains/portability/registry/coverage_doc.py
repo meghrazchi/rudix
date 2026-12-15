@@ -35,6 +35,11 @@ def _column_rules(entry: TableEntry) -> str:
     parts = list(others)
     if users:
         parts.append("remap_user: " + ", ".join(f"`{c}`" for c in users))
+    if entry.via is not None:
+        parts.append(f"via: `{entry.via.table}.{entry.via.column}` (members only)")
+    if entry.status_override:
+        values = ", ".join(f"`{c}`={v!r}" for c, v in sorted(entry.status_override.items()))
+        parts.append(f"set after import: {values}")
     return "<br>".join(parts) if parts else "-"
 
 
@@ -50,8 +55,10 @@ def render_coverage() -> str:
         "",
         "How every database table travels in an organization archive (v1.7.0). Columns that are",
         "not listed under column rules are exported as they are. `remap_user` columns are",
-        "translated through the identity map on import. Secret columns are dropped, redacted,",
-        "or reissued; secrets are never exported.",
+        "translated through the identity map on import. `via` limits an identity table to rows",
+        "referenced by the exported organization's members. `set after import` values are forced",
+        "on every imported row whose secret was redacted or reissued. Secret columns are",
+        "dropped, redacted, or reissued; secrets are never exported.",
         "",
         f"Tables: {len(entries)}. By scope: "
         + ", ".join(f"{k} {scopes[k]}" for k in sorted(scopes))

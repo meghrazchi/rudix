@@ -9,6 +9,7 @@ from app.domains.portability.registry.model import (
     json_refs,
     object_ref,
     reissue,
+    target_org,
     tenant,
 )
 
@@ -43,7 +44,17 @@ CONTENT: tuple[TableEntry, ...] = (
     ),
     child("collection_documents", (("collection_id", "collections"),)),
     tenant("collections", users=("owner_id", "review_owner_id")),
-    tenant("document_chunks"),
+    child(
+        "document_chunks",
+        (("document_id", "documents"),),
+        rules={
+            "organization_id": target_org(),
+            "text_search_vector": drop("derived full-text vector, rebuilt on import"),
+            "fts_vector": drop("derived full-text vector, rebuilt on import"),
+            "qdrant_point_id": drop("environment-specific point id, set when vectors load"),
+        },
+        note="organization_id is nullable, so the document is the tenant anchor",
+    ),
     tenant("document_metadata"),
     child("document_pages", (("document_id", "documents"),)),
     tenant("document_processing_stages"),
@@ -60,7 +71,13 @@ CONTENT: tuple[TableEntry, ...] = (
     ),
     tenant("external_item_tombstones"),
     tenant("external_items"),
-    tenant("external_sources"),
+    tenant(
+        "external_sources",
+        rules={
+            "config": drop("provider settings may reference environment-specific auth"),
+            "sync_cursor": drop("provider cursor, the first sync is a full sync"),
+        },
+    ),
     tenant("feedback_review_items", users=("reviewer_id",)),
     tenant("message_feedback", users=("user_id",)),
     tenant("metadata_audit_log", users=("changed_by_id",)),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.domains.portability.registry.model import (
     TableEntry,
+    drop,
     reissue,
     tenant,
 )
@@ -12,7 +13,11 @@ AGENTS: tuple[TableEntry, ...] = (
     tenant("agent_approvals", users=("decided_by_user_id", "requested_by_user_id")),
     tenant("agent_runs", users=("user_id",)),
     tenant("agent_steps", users=("user_id",)),
-    tenant("agent_tool_calls", users=("user_id",)),
+    tenant(
+        "agent_tool_calls",
+        users=("user_id",),
+        rules={"arguments": drop("tool arguments may hold secrets or protected text")},
+    ),
     tenant("agent_tool_policy_overrides", users=("updated_by_user_id",)),
     tenant("agent_trace_retention_policies", users=("updated_by_user_id",)),
     tenant(
