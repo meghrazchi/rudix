@@ -272,3 +272,10 @@ def sha256_file(path: Path) -> str:
         while block := handle.read(_COPY_BYTES):
             digest.update(block)
     return digest.hexdigest()
+
+
+# Public names of the chunk primitives, shared with the organization archive stream
+# (``app/domains/portability/archive/crypto.py``, R17-02). Additive: behaviour is unchanged.
+chunk_nonce = _nonce
+chunk_aad = _aad
+read_exact = _read_exact
