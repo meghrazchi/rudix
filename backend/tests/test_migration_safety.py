@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import textwrap
 from pathlib import Path
@@ -36,6 +37,18 @@ cli = _load_cli()
 from migration_safety import rules  # noqa: E402
 from migration_safety.models import schema_from_sources  # noqa: E402
 from migration_safety.sql import sql_events  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _isolate_from_git_hook_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Git hooks (pre-commit, pre-push) export GIT_DIR, GIT_INDEX_FILE and similar.
+
+    Inherited by the git commands here and in the checker, they would point at the real
+    repository instead of the temporary one (and commit into it).
+    """
+    for key in [key for key in os.environ if key.startswith("GIT_")]:
+        monkeypatch.delenv(key)
+
 
 MODELS = """
 from sqlalchemy import Column, String, Table
