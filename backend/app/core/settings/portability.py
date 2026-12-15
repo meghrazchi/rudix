@@ -77,6 +77,8 @@ class PortabilitySettings(BaseModel):
     feature_enable_organization_full_export: bool = False
     # R17-09: export requests (and import uploads) per organization per rate-limit window.
     rate_limit_portability_requests: int = Field(default=3, ge=1, le=1000)
+    # R17-09: upload chunk requests per organization per window (a large archive has many).
+    rate_limit_portability_chunk_requests: int = Field(default=600, ge=1, le=100_000)
 
     @field_validator("portability_archive_prefix")
     @classmethod

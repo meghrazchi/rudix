@@ -11,6 +11,7 @@ from app.application.portability import org_data_api
 from app.application.portability.org_data_api import PortabilityApiError
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.core.step_up_context import clear_step_up
 from app.db.session import get_db_session
 from app.domains.admin.schemas.portability import (
     WorkspaceExportRequest,
@@ -70,7 +71,20 @@ async def _create_full_export(
     db_session: AsyncSession,
 ) -> PortabilityJobResponse:
     """``kind: "full"``: owner, flag, rate limit and re-authentication, then queue the job."""
-    await access.guard_full_export(request, principal, db_session)
+    marker = await access.guard_full_export(request, principal, db_session, payload)
+    try:
+        return await _run_full_export(payload, request, principal, db_session)
+    finally:
+        if marker is not None:
+            clear_step_up(marker)
+
+
+async def _run_full_export(
+    payload: WorkspaceExportRequest,
+    request: Request,
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+) -> PortabilityJobResponse:
     organization_id = _organization_id(principal)
     actor_user_id = _user_id(principal)
     request_id = _request_id(request)

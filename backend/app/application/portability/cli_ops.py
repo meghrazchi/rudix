@@ -147,11 +147,15 @@ async def _write_archive(storage: Any, key: str, output: Path) -> tuple[str, int
     digest = hashlib.sha256()
     size = 0
     descriptor = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(descriptor, "wb") as sink:
-        async for chunk in opened.chunks:
-            digest.update(chunk)
-            size += len(chunk)
-            sink.write(chunk)
+    try:
+        with os.fdopen(descriptor, "wb") as sink:
+            async for chunk in opened.chunks:
+                digest.update(chunk)
+                size += len(chunk)
+                sink.write(chunk)
+    except BaseException:
+        output.unlink(missing_ok=True)
+        raise
     return digest.hexdigest(), size
 
 

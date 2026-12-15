@@ -63,6 +63,7 @@ imports_router = APIRouter(
 
 _AdminLimit = Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))]
 _UploadLimit = Annotated[None, Depends(access.import_upload_limit)]
+_ChunkLimit = Annotated[None, Depends(access.import_chunk_limit)]
 _OCTET_STREAM = {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
 
 
@@ -106,6 +107,7 @@ async def download_full_export(
     try:
         job = await org_data_api.load_job(db_session, organization_id, job_id, job_type="export")
         key = org_data_api.downloadable_key(job)
+        opened = await archive_storage.open_download(_storage(), key, range_header)
         await org_data_audit.record(
             db_session,
             organization_id=organization_id,
@@ -116,7 +118,6 @@ async def download_full_export(
             extra={"ranged": range_header is not None},
         )
         await db_session.commit()
-        opened = await archive_storage.open_download(_storage(), key, range_header)
     except PortabilityApiError as exc:
         access.raise_api(exc)
     except archive_storage.ArchiveNotFound:
@@ -149,15 +150,13 @@ async def cancel_portability_job(
     db_session: DbSession,
 ) -> JobAcceptedResponse:
     organization_id = access.organization_id(principal)
+    await require_owner_permission(access.EXPORT_PERMISSION)(request, principal, db_session)
     try:
         job = await org_data_api.load_job(db_session, organization_id, job_id)
         if job.job_type == "import":
             if not settings.org_import_api_enabled:
                 raise org_data_api.not_found()
-            permission = access.IMPORT_PERMISSION
-        else:
-            permission = access.EXPORT_PERMISSION
-        await require_owner_permission(permission)(request, principal, db_session)
+            await require_owner_permission(access.IMPORT_PERMISSION)(request, principal, db_session)
         job = await org_data_api.request_cancel(
             db_session,
             organization_id=organization_id,
@@ -206,7 +205,7 @@ async def append_import_chunk(
     job_id: UUID,
     request: Request,
     principal: OwnerImport,
-    _: _AdminLimit,
+    _: _ChunkLimit,
     db_session: DbSession,
     offset: Annotated[int, Query(ge=0, description="Byte offset of this chunk in the archive")],
 ) -> ImportUploadStatusResponse:

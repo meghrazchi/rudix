@@ -3630,7 +3630,11 @@ hold them and are refused (`403`).
   re-authentication (`X-Rudix-Reauth` from `POST /auth/reauthenticate`, or the MFA step-up
   header; `403 reauth_required`) and is rate limited per organization
   (`RATE_LIMIT_PORTABILITY_REQUESTS`, `429`). The passphrase needs at least
-  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters (`422 passphrase_invalid`). `201` with the
+  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters (`422 passphrase_invalid`); the body checks
+  (passphrase, date range) run before the single-use token is consumed, so a `422` never uses
+  it up. The audit rows carry `step_up: true`. Upload chunk requests have their own per
+  organization limit (`RATE_LIMIT_PORTABILITY_CHUNK_REQUESTS`, default 600). Validation
+  errors never echo the passphrase. `201` with the
   job; `409 job_already_running` (with `job_id`) while another job of the organization runs;
   `503 queue_unavailable` when the task could not be queued.
 - `GET /jobs`, `GET /jobs/{job_id}`: status, `stage` and `progress` of the worker.

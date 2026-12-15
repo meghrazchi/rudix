@@ -25,6 +25,8 @@ _HANDLER_MARKER = "_rudix_structured_handler"
 _SENSITIVE_EXACT_KEYS = {
     "access_token",
     "api_token",
+    "passphrase",
+    "passphrase_confirm",
     "password",
     "private_key",
     "refresh_token",
@@ -47,6 +49,7 @@ _SENSITIVE_SUFFIXES = (
     "_api_token",
     "_client_secret",
     "_id_token",
+    "_passphrase",
     "_password",
     "_private_key",
     "_refresh_token",
