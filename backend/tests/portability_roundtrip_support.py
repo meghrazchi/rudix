@@ -65,6 +65,7 @@ async def export_archive(
     *,
     vectors: list[Any] | None = None,
     graph: FakeNeo4j | None = None,
+    passphrase: str = PASSPHRASE,
     **options: Any,
 ) -> bytes:
     deps = make_deps(
@@ -78,7 +79,7 @@ async def export_archive(
     )
     buffer = io.BytesIO()
     await build_archive(
-        buffer, PASSPHRASE, org, opts, deps, ProgressTracker(MemorySink(), flush_every=1)
+        buffer, passphrase, org, opts, deps, ProgressTracker(MemorySink(), flush_every=1)
     )
     return buffer.getvalue()
 
