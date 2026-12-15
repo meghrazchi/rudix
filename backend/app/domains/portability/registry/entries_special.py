@@ -91,7 +91,11 @@ SPECIAL: tuple[TableEntry, ...] = (
     ephemeral("outbox_messages"),
     ephemeral("failed_jobs"),
     ephemeral("failed_job_audit_logs", users=("performed_by_id",)),
-    ephemeral("workspace_portability_jobs", users=("created_by_user_id",)),
+    ephemeral(
+        "workspace_portability_jobs",
+        users=("created_by_user_id",),
+        rules={"archive_object_key": drop("storage address of a job archive, never exported")},
+    ),
     ephemeral(
         "organization_invitations",
         users=("accepted_by_user_id", "invited_by_user_id", "revoked_by_user_id"),

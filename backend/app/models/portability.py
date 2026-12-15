@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +43,11 @@ class WorkspacePortabilityJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "records_failed >= 0",
             name="workspace_portability_jobs_records_failed_non_negative",
         ),
+        CheckConstraint(
+            "kind IN ('metadata_v1', 'full')",
+            name="kind_allowed",
+        ),
+        Index("idx_workspace_portability_jobs_target_org", "target_organization_id"),
         Index("idx_workspace_portability_jobs_org_created", "organization_id", "created_at"),
         Index("idx_workspace_portability_jobs_org_status", "organization_id", "status"),
     )
@@ -85,5 +91,28 @@ class WorkspacePortabilityJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    organization = relationship("Organization", back_populates="portability_jobs")
+    # 1.7.0 (R17-03): full-archive jobs. Rows written before 1.7.0 are ``metadata_v1``.
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="metadata_v1", server_default=text("'metadata_v1'")
+    )
+    stage: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    progress_json: Mapped[dict | None] = mapped_column("progress", JSON, nullable=True)
+    archive_object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    archive_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    format_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    checkpoint_json: Mapped[dict | None] = mapped_column("checkpoint", JSON, nullable=True)
+    cancel_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    target_organization_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    organization = relationship(
+        "Organization",
+        back_populates="portability_jobs",
+        foreign_keys=[organization_id],
+    )
     created_by = relationship("User")

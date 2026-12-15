@@ -86,7 +86,14 @@ CONTENT: tuple[TableEntry, ...] = (
     tenant("org_embedding_generation_documents"),
     tenant("org_embedding_generations", users=("requested_by_id",)),
     tenant("organization_chunking_profiles", users=("created_by_user_id", "updated_by_user_id")),
-    tenant("organizations"),
+    tenant(
+        "organizations",
+        rules={
+            "lifecycle_state": drop(
+                "operational state; the importer sets importing, then active, itself"
+            ),
+        },
+    ),
     child("pipeline_events", (("pipeline_run_id", "pipeline_runs"),)),
     tenant("pipeline_runs"),
     tenant("query_knowledge_gaps"),

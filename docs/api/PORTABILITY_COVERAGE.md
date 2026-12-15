@@ -112,7 +112,7 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `organization_governance_policies` | tenant | export | - | `external_mcp_servers`: drop<br>remap_user: `updated_by_user_id` |
 | `organization_invitations` | ephemeral | skip | - | `token_hash`: reissue<br>remap_user: `accepted_by_user_id`, `invited_by_user_id`, `revoked_by_user_id` |
 | `organization_members` | identity | export | - | remap_user: `user_id` |
-| `organizations` | tenant | export | - | - |
+| `organizations` | tenant | export | - | `lifecycle_state`: drop |
 | `outbox_messages` | ephemeral | skip | - | - |
 | `pipeline_events` | tenant_child | export | `pipeline_run_id` -> `pipeline_runs` | - |
 | `pipeline_runs` | tenant | export | - | - |
@@ -150,6 +150,6 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `verified_answers` | tenant | export | - | remap_user: `approved_by_id`, `created_by_id`, `owner_id` |
 | `webhook_deliveries` | tenant | export | - | `payload`: drop |
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
-| `workspace_portability_jobs` | ephemeral | skip | - | remap_user: `created_by_user_id` |
+| `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
 Exported tables: 116.
