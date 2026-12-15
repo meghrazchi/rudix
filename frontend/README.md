@@ -66,11 +66,11 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/admin` (owner/admin roles only)
   - `/admin/security-center` (owner/admin roles only)
   - `/admin/governance` (owner/admin roles only)
-  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration — Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
   - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
   - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
   - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
-  - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
+  - `/admin/vector-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
   - `/admin/model-keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
 ### Shared Shell and Protection
@@ -165,13 +165,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - resilient fallback rendering for missing backend fields (for example comparison deltas, cost/owner fields, or citation payloads)
   - explicit loading, empty, unavailable-backend, error, and forbidden states with safe request-id rendering
 - Settings page behavior:
-  - four tabs: Profile, Organization, Security, and Billing — navigated via `?tab=<id>` query param, defaulting to `profile`
+  - four tabs: Profile, Organization, Security, and Billing - navigated via `?tab=<id>` query param, defaulting to `profile`
   - Profile tab: display name and email from `/me`, personal preferences from `/me/preferences`, sign-out-all-devices, and account deletion; each action shows an unavailable state when its endpoint is not configured
   - Profile language setting updates the browser locale and links to multilingual help content
   - Organization tab: org profile and workspace defaults from `/organization` and `/organization/settings`, ingestion config from `/organization/ingestion`, team member management from `/team/members*`, chunking profile catalog (admin-only, preview stats without raw chunk text), and danger-zone actions when endpoint URLs are configured
   - Security tab: active sessions from `/security/sessions` with per-session revoke actions; login policy from `/security/login-policy` (owner/admin); security posture from `/security/posture`; recent audit events from `/security/audit-events` (owner/admin); role capability summary
   - Billing tab: plan info, usage, quotas, invoices, and billing contact from `/billing/*`; portal redirect for card/subscription management; restricted to billing admins and owners
-  - each section renders a clear unavailable state when its backend endpoint URL is not configured or returns `501` — tabs remain navigable while backend stubs are in place
+  - each section renders a clear unavailable state when its backend endpoint URL is not configured or returns `501` - tabs remain navigable while backend stubs are in place
   - local fallback for preferences only: when `NEXT_PUBLIC_SETTINGS_PREFERENCES_LOCAL_FALLBACK=true`, personal preferences persist to `localStorage` under key `rudix.settings.preferences.v1` when the remote endpoint is absent or fails; no tokens, session data, or backend-derived private content are stored locally
   - role-based access: all roles can view and edit their own Profile; Organization workspace defaults and team management require admin or owner; Security login policy and audit events require owner or admin; Billing requires billing_admin or owner permissions (`billing:view` / `billing:manage`); danger-zone actions (transfer, archive, delete org) require owner
   - sensitive-value redaction: access tokens are never rendered; refresh sessions are backend-managed via HttpOnly cookies and are shown only as a cookie/status indicator; billing card numbers and CVVs are never displayed; raw chunk text, raw prompts, and retrieved document content are never shown in settings views; backend error strings are not rendered verbatim
@@ -871,22 +871,22 @@ Implementation notes:
 
 ## Settings Dashboard
 
-The `/settings` page provides four tab-scoped management surfaces with progressive backend rollout. Tabs remain fully navigable while some endpoint groups are still unavailable — each section shows a clear unavailable state for any endpoint that is missing or returns `501`.
+The `/settings` page provides four tab-scoped management surfaces with progressive backend rollout. Tabs remain fully navigable while some endpoint groups are still unavailable - each section shows a clear unavailable state for any endpoint that is missing or returns `501`.
 
 ### Tabs and URL navigation
 
 | Tab          | `?tab=` value  | Default                                         |
 | ------------ | -------------- | ----------------------------------------------- |
 | Profile      | `profile`      | yes (fallback when `?tab` is absent or invalid) |
-| Organization | `organization` | —                                               |
-| Security     | `security`     | —                                               |
-| Billing      | `billing`      | —                                               |
+| Organization | `organization` | -                                               |
+| Security     | `security`     | -                                               |
+| Billing      | `billing`      | -                                               |
 
 ### Backend endpoints
 
 Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all endpoints for a given tab are live and tested.
 
-**Profile tab** — `src/lib/api/profile.ts`
+**Profile tab** - `src/lib/api/profile.ts`
 
 | Env var                                  | Default path       | Methods       | Notes                      |
 | ---------------------------------------- | ------------------ | ------------- | -------------------------- |
@@ -895,7 +895,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_PROFILE_SIGN_OUT_ALL_URL`   | `/me/sign-out-all` | `POST`        | Revoke all other sessions  |
 | `NEXT_PUBLIC_PROFILE_DELETE_ACCOUNT_URL` | `/me`              | `DELETE`      | Permanent account deletion |
 
-**Security tab** — `src/lib/api/security.ts`
+**Security tab** - `src/lib/api/security.ts`
 
 | Env var                                        | Default path                    | Methods        | Notes                             |
 | ---------------------------------------------- | ------------------------------- | -------------- | --------------------------------- |
@@ -908,7 +908,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_SECURITY_CHANGE_PASSWORD_URL`     | _(empty)_                       | link           | Optional password-change link     |
 | `NEXT_PUBLIC_SECURITY_AUDIT_EXPORT_URL`        | _(empty)_                       | link           | Optional audit export download    |
 
-**Organization tab** — `src/lib/api/organization.ts`, `src/lib/api/team.ts`
+**Organization tab** - `src/lib/api/organization.ts`, `src/lib/api/team.ts`
 
 | Env var                                            | Default path                    | Methods       | Notes                       |
 | -------------------------------------------------- | ------------------------------- | ------------- | --------------------------- |
@@ -924,7 +924,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_ORGANIZATION_EXPORT_URL`              | _(empty)_                       | `GET`         | Export org data (owner)     |
 | `NEXT_PUBLIC_ORGANIZATION_DELETE_URL`              | _(empty)_                       | `DELETE`      | Delete org (owner)          |
 
-**Billing tab** — `src/lib/api/billing.ts`
+**Billing tab** - `src/lib/api/billing.ts`
 
 | Env var                                  | Default path              | Methods | Notes                                        |
 | ---------------------------------------- | ------------------------- | ------- | -------------------------------------------- |
@@ -948,29 +948,29 @@ Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
 
 | Capability                                               | owner | admin | member    | viewer    |
 | -------------------------------------------------------- | ----- | ----- | --------- | --------- |
-| Profile — view/edit own profile and preferences          | yes   | yes   | yes       | yes       |
-| Profile — sign out all devices                           | yes   | yes   | yes       | yes       |
-| Profile — delete account                                 | yes   | yes   | yes       | yes       |
-| Organization — view org profile                          | yes   | yes   | read-only | read-only |
-| Organization — edit workspace defaults                   | yes   | yes   | no        | no        |
-| Organization — team invite / role / remove               | yes   | yes   | no        | no        |
-| Organization — danger zone (transfer / archive / delete) | yes   | no    | no        | no        |
-| Security — view / revoke own sessions                    | yes   | yes   | yes       | yes       |
-| Security — login policy (view/edit)                      | yes   | yes   | read-only | read-only |
-| Security — security posture                              | yes   | yes   | no        | no        |
-| Security — audit events                                  | yes   | yes   | no        | no        |
-| Billing — view                                           | yes   | yes   | no        | no        |
-| Billing — manage subscription/contact                    | yes   | yes   | no        | no        |
+| Profile - view/edit own profile and preferences          | yes   | yes   | yes       | yes       |
+| Profile - sign out all devices                           | yes   | yes   | yes       | yes       |
+| Profile - delete account                                 | yes   | yes   | yes       | yes       |
+| Organization - view org profile                          | yes   | yes   | read-only | read-only |
+| Organization - edit workspace defaults                   | yes   | yes   | no        | no        |
+| Organization - team invite / role / remove               | yes   | yes   | no        | no        |
+| Organization - danger zone (transfer / archive / delete) | yes   | no    | no        | no        |
+| Security - view / revoke own sessions                    | yes   | yes   | yes       | yes       |
+| Security - login policy (view/edit)                      | yes   | yes   | read-only | read-only |
+| Security - security posture                              | yes   | yes   | no        | no        |
+| Security - audit events                                  | yes   | yes   | no        | no        |
+| Billing - view                                           | yes   | yes   | no        | no        |
+| Billing - manage subscription/contact                    | yes   | yes   | no        | no        |
 
 ### Sensitive-value redaction
 
 - **Auth tokens**: access tokens are never rendered. Refresh sessions are backend-managed via HttpOnly cookies, and the UI only shows a cookie/status indicator.
 - **Passwords**: never exposed; password-change actions use the configurable external link `NEXT_PUBLIC_SECURITY_CHANGE_PASSWORD_URL`.
-- **Billing card data**: card numbers, CVVs, and expiry dates are never displayed — subscription and card management always redirect to an external billing portal session.
+- **Billing card data**: card numbers, CVVs, and expiry dates are never displayed - subscription and card management always redirect to an external billing portal session.
 - **API keys and signing secrets**: never shown in any settings view.
-- **Raw chunk text, prompts, and retrieved document content**: chunking profile sections display stats only (token counts, strategy, reason codes) — never raw text.
+- **Raw chunk text, prompts, and retrieved document content**: chunking profile sections display stats only (token counts, strategy, reason codes) - never raw text.
 - **Backend error messages**: never rendered verbatim; only safe request/trace IDs from `ApiClientError` payloads are exposed.
-- Audit export transmits sanitized metadata only — no raw document text or prompt content.
+- Audit export transmits sanitized metadata only - no raw document text or prompt content.
 
 ### Local fallback for preferences
 
@@ -984,22 +984,22 @@ When `NEXT_PUBLIC_SETTINGS_PREFERENCES_LOCAL_FALLBACK=true` (default in non-prod
 
 Fields covered: `defaultTopK`, `confidenceThreshold`, `rerankEnabled`, `developerMode`, `answerDetailLevel`, `showConfidenceScore`, `expandCitations`, and all `notifications.*` booleans. The RAG profile settings tab also exposes rerank provider/model, timeout, batch size, candidate limits, and fallback behavior controls.
 
-Profile, Organization, Security, and Billing tabs do **not** use local fallback — they show unavailable states when backend endpoints are missing.
+Profile, Organization, Security, and Billing tabs do **not** use local fallback - they show unavailable states when backend endpoints are missing.
 
 ### Rollout notes
 
 The settings tabs support progressive rollout. Leave any endpoint URL empty to show an unavailable state for that section, or point it at a live backend endpoint when ready:
 
 1. Set the relevant `NEXT_PUBLIC_<GROUP>_*_URL` env vars to point at real backend endpoints.
-2. Leave any endpoint URL empty when the backend is not yet implemented — the UI shows an unavailable state instead of an error.
+2. Leave any endpoint URL empty when the backend is not yet implemented - the UI shows an unavailable state instead of an error.
 3. Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after a tab's full endpoint set is live and tested.
 
-The settings E2E spec (`e2e/settings.spec.ts`) verifies unavailable-state behavior, token-flag redaction, and permission-aware tab access against stubs — no real backend is required.
+The settings E2E spec (`e2e/settings.spec.ts`) verifies unavailable-state behavior, token-flag redaction, and permission-aware tab access against stubs - no real backend is required.
 
 ### Testing Settings locally
 
 ```bash
-# 1. Start the dev server — all tabs load; backend sections show unavailable state
+# 1. Start the dev server - all tabs load; backend sections show unavailable state
 npm run dev
 # Navigate to http://localhost:3000/settings
 

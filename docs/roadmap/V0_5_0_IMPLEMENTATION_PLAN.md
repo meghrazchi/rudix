@@ -1,4 +1,4 @@
-# v0.5.0 — Detailed Implementation Plan
+# v0.5.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -166,7 +166,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
 
 ## 5. Steps per item
 
-### R05-01 part 1 — Goldens, extraction, HTTP pipeline (S1)
+### R05-01 part 1 - Goldens, extraction, HTTP pipeline (S1)
 
 1. First commit, before any code moves: `tests/chat_golden_support.py`,
    `tests/test_chat_golden_transcripts.py`, and the fixtures, recorded through the current code
@@ -192,7 +192,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
    (default `false`), otherwise runs the old body unchanged.
 5. Metric `rudix_chat_stage_seconds{stage}`. Docs: backend README, docs/12, CHANGELOG.
 
-### R05-01 part 2 and R05-02 — WebSocket, sessions, binding (S2)
+### R05-01 part 2 and R05-02 - WebSocket, sessions, binding (S2)
 
 1. `transports/ws.py` (`WsEmitter`, one sequence counter for the connection and the run);
    `_run_ws_chat_pipeline` becomes a wrapper that passes `SessionLocal` and `ensure_chat_quota`
@@ -210,7 +210,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
    200 ms stub latency succeed on PostgreSQL; a failure before stage 10 leaves no session row;
    a statement-count baseline for one HTTP question; a WebSocket run under `strict`.
 
-### R05-01 part 3 and strict readiness — Cleanup (S3)
+### R05-01 part 3 and strict readiness - Cleanup (S3)
 
 1. Delete the old bodies of `query_chat` and `_run_ws_chat_pipeline`; `CHAT_PIPELINE_V2=false`
    logs a deprecation warning and is ignored (kept one milestone).
@@ -224,7 +224,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
    under the probe role on PostgreSQL. `deploy/sql/force_rls.sql` and `unforce_rls.sql`
    rendered by `scripts/render_force_rls_sql.py` from `app.db.rls` (test checks they match).
 
-### R05-03 — Token streaming (A1)
+### R05-03 - Token streaming (A1)
 
 `StreamingChatProvider.stream()` for OpenAI and OpenAI-compatible adapters (usage from the last
 chunk), one-chunk fallback; `LLMService.stream_answer()` with the same retry and fallback;
@@ -237,7 +237,7 @@ a `chat.completion.cancelled` usage event (provider usage, else estimates flagge
 `usage_estimated`), no message, no question count. `rudix_chat_ttft_seconds{transport}`,
 dashboard, and alert.
 
-### R05-06 and R05-13 server — Resilience and resume (A2)
+### R05-06 and R05-13 server - Resilience and resume (A2)
 
 Circuit breaker per provider and model (`resilience.py`, `ResilientChatProvider`, open breaker
 skips retries and goes to the fallback provider), stream idle timeout, Redis semaphore per
@@ -247,7 +247,7 @@ message, TTL `CHAT_RESUME_BUFFER_TTL_SECONDS` (300), grace `CHAT_WS_RESUME_GRACE
 0 restores cancel-on-drop), `chat.resume`, `chat.resumed`, `stream_sequence`.
 `CHAT_WS_ALLOW_QUERY_TOKEN` defaults to `false`.
 
-### R05-08, R05-07, R05-09 — Auxiliary stages (B1)
+### R05-08, R05-07, R05-09 - Auxiliary stages (B1)
 
 Auxiliary services take the resolved `chat` profile. Every provider call records into the
 ledger; the usage event stores totals and `metadata.token_ledger`; `QuotaType.tokens` records
@@ -256,7 +256,7 @@ random boundary; the untrusted-context rule in the system message of every call 
 document text; `PromptInjectionGuard.scan_context`; `CHAT_CONTEXT_INJECTION_ACTION`
 (`flag|downrank|drop`, default `downrank`); new F146 cases per auxiliary stage.
 
-### R05-05, R05-04, cache namespaces — Query path (B2)
+### R05-05, R05-04, cache namespaces - Query path (B2)
 
 Query-embedding cache (`query_embedding` namespace, organisation scope, normalised text hash);
 verified-answer stage 4 (exact normalised match, permission and scope checks on every citation,
@@ -268,7 +268,7 @@ batches concurrent (`RERANK_MAX_CONCURRENT_BATCHES`, order-preserving); original
 embedding overlapped with configuration resolution. Statement count of a warm-cache question at
 12 or fewer.
 
-### R05-10 — Chat page split (C1)
+### R05-10 - Chat page split (C1)
 
 `ChatPage.tsx` becomes a route shell; `ChatThread`, `ChatTurnItem`, `ChatComposer` (split),
 `ChatSidebar`, `ScopeControls`, `StreamingMessage`, hooks `useChatSession`, `useChatSettings`,
@@ -276,7 +276,7 @@ embedding overlapped with configuration resolution. Statement count of a warm-ca
 where tests allow. No file over 500 lines; every `vi.mock` path stays valid; the skipped MSW
 submit test is restored.
 
-### R05-11 and R05-13 client — Render and reconnect (C2)
+### R05-11 and R05-13 client - Render and reconnect (C2)
 
 Ref-backed streaming store flushed once per animation frame (`useSyncExternalStore` in
 `StreamingMessage` only), memoised turns, virtualised thread above a threshold, newest-first

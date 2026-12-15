@@ -1,4 +1,4 @@
-# v0.2.0 — Detailed Implementation Plan
+# v0.2.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -65,7 +65,7 @@ merge after R02-01 and R02-12 because all three edit the same region of `chat.py
 
 ## 4. Steps per item
 
-### R02-15 — Minimal Postgres test job
+### R02-15 - Minimal Postgres test job
 
 1. `backend/tests/conftest.py`: add a `pg_session` fixture.
    - Reads `TEST_DATABASE_URL`; `pytest.skip` when unset.
@@ -83,7 +83,7 @@ merge after R02-01 and R02-12 because all three edit the same region of `chat.py
 Verify: the job passes with zero tests collected, then with the tests added by R02-06,
 R02-07, and R02-02.
 
-### R02-04 — Task registration and routing
+### R02-04 - Task registration and routing
 
 1. `backend/app/workers/celery_app.py`:
    - Add `"app.workers.safety_eval_tasks"` to `include`.
@@ -96,7 +96,7 @@ R02-07, and R02-02.
    - Assert every non-`celery.` task name in `celery_app.tasks` has a key in `task_routes`.
    - Assert every `beat_schedule` task name is registered.
 
-### R02-03 — Beat service
+### R02-03 - Beat service
 
 1. `docker-compose.yml`, `deploy/compose/docker-compose.staging.yml`,
    `docker-compose.production.yml`, `docker-compose.integration.yml`: add a `beat` service that
@@ -113,7 +113,7 @@ R02-07, and R02-02.
 Verify locally: `make up`, then `docker compose logs beat` shows
 `Scheduler: Sending due task connector-sync-schedule-poll`.
 
-### R02-13 and R02-14 — Dead code and doc consistency
+### R02-13 and R02-14 - Dead code and doc consistency
 
 1. Delete: `app/domains/admin/services/usage_service.py`,
    `app/domains/auth/services/auth_service.py`,
@@ -130,7 +130,7 @@ Verify locally: `make up`, then `docker compose logs beat` shows
 4. Docs: align the status wording in `docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md`
    (sections 4.4 and 4.5), `README.md:448`, `docs/README.md`, and `docs/CHANGELOG.md`.
 
-### R02-07 — Atomic quota
+### R02-07 - Atomic quota
 
 1. `app/domains/quota/repositories/quota_repository.py`, `increment_usage`: replace the
    read-modify-write with an upsert that works on both dialects used in tests:
@@ -161,7 +161,7 @@ Known limit, left for `0.5.0`: check and record are still separated by the pipel
 burst can overshoot the limit by the number of in-flight requests. Document this in
 `docs/07_API_DESIGN.md` next to the quota section.
 
-### R02-06 — One session per concurrent keyword branch
+### R02-06 - One session per concurrent keyword branch
 
 1. `app/domains/chat/services/parallel_retrieval_optimizer.py`:
    - Add a constructor or call parameter `session_factory` defaulting to `SessionLocal`.
@@ -188,7 +188,7 @@ burst can overshoot the limit by the number of in-flight requests. Document this
 
 Note for `0.5.0`: making graph expansion truly parallel is a performance item, not a fix.
 
-### R02-02 — Document claim and stale reaper
+### R02-02 - Document claim and stale reaper
 
 1. Migration `backend/alembic/versions/<date>_0001_document_processing_claim.py`, revises
    `20260715_0001`. Adds nullable `documents.processing_task_id` (`String(64)`) and
@@ -251,7 +251,7 @@ Note for `0.5.0`: making graph expansion truly parallel is a performance item, n
 
 Rollback: revert the code; the nullable columns are ignored by the previous version.
 
-### R02-05 — Index version isolation
+### R02-05 - Index version isolation
 
 1. Staging check first (read-only): count Qdrant points and `document_chunks` rows whose
    `index_version` starts with `eval-`. Record the counts in the merge request.
@@ -290,7 +290,7 @@ return nothing after the filter is added. Before merging, run
 If more than one non-eval version exists, reindex first or make the filter a list setting
 `DOCUMENT_ACTIVE_INDEX_VERSIONS`.
 
-### R02-01 — Chat transport parity
+### R02-01 - Chat transport parity
 
 New package `backend/app/application/chat/` with three small modules. `chat.py` only loses
 lines in this merge request.
@@ -330,7 +330,7 @@ lines in this merge request.
 
 Rollout: no flag. This closes a gap; a flag would keep the gap available.
 
-### R02-12 — WebSocket rate limiter failure mode
+### R02-12 - WebSocket rate limiter failure mode
 
 1. `chat.py`, `_ws_rate_limit_chat` (line 6034): in both the `redis is None` branch and the
    `except` branch, return `False` when
@@ -340,7 +340,7 @@ Rollout: no flag. This closes a gap; a flag would keep the gap available.
    handling.
 2. Tests: Redis `None` and Redis raising, each under `open` and `closed`.
 
-### R02-10 — WebSocket ticket authentication
+### R02-10 - WebSocket ticket authentication
 
 1. `app/core/config.py`: `chat_ws_ticket_ttl_seconds` (default 30),
    `chat_ws_allow_query_token` (default `True` in this version). `.env.example` too.
@@ -372,7 +372,7 @@ Rollout: no flag. This closes a gap; a flag would keep the gap available.
 7. Docs: `docs/07_API_DESIGN.md` (handshake options, deprecation of `?token=`),
    `frontend/README.md`, security checklist.
 
-### R02-09 — Security headers
+### R02-09 - Security headers
 
 1. `frontend/src/lib/security-headers.ts` (new, unit-testable): builds the header list from
    `NEXT_PUBLIC_API_URL`, the WebSocket origin, and the analytics hosts used by
@@ -397,7 +397,7 @@ Rollout: no flag. This closes a gap; a flag would keep the gap available.
    `frontend/e2e` on `/` and `/login` for header presence.
 5. Enforcement (switch from report-only) is `R03-08`, after a week of clean reports.
 
-### R02-11 — Reject dev auth fallback in production-like builds
+### R02-11 - Reject dev auth fallback in production-like builds
 
 1. `frontend/next.config.ts`, inside the existing `phase-production-build` block after the
    URL loop: when `isProductionLike`, push an error for each of
@@ -409,7 +409,7 @@ Rollout: no flag. This closes a gap; a flag would keep the gap available.
    `.ts` imports from `src/` crash there). Unit-test the function.
 3. `frontend/README.md`: note the three variables are development-only.
 
-### R02-08 — Deployment fixes
+### R02-08 - Deployment fixes
 
 1. `deploy/terraform/variables.tf`: add `infra_services` (string, default
    `"postgres rabbitmq redis minio qdrant"`). `main.tf:11`: use it.

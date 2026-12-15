@@ -1,4 +1,4 @@
-# 01 — Architecture Overview
+# 01 - Architecture Overview
 
 ## Product goal
 

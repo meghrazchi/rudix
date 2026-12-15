@@ -1,4 +1,4 @@
-# 25 — Prometheus and Grafana Observability Plan
+# 25 - Prometheus and Grafana Observability Plan
 
 ## Metadata
 
@@ -178,7 +178,7 @@ PROMETHEUS_PORT=9090
 PROMETHEUS_RETENTION_TIME=15d
 GRAFANA_PORT=3001
 GRAFANA_ADMIN_USER=admin
-# WARNING: change before non-local use — never commit real passwords
+# WARNING: change before non-local use - never commit real passwords
 GRAFANA_ADMIN_PASSWORD=change-me-in-production
 ```
 
@@ -237,11 +237,11 @@ The observability stack provides zero-config defaults for local development whil
 ### 4.7 Phased Implementation
 
 Phases 1-4 are completed and verified for the development overlay; phase 5 is configuration only until staging runs it:
-1. **Phase 1 — Backend Metrics Core & `/metrics` Endpoint** (Completed, development overlay)
-2. **Phase 2 — Domain & Worker Instrumentation** (Completed, development overlay)
-3. **Phase 3 — Compose Stack, Exporters, Dashboards & Alerts** (Completed, development overlay)
-4. **Phase 4 — Verification & CI Validation** (Completed, development overlay)
-5. **Phase 5 — Staging and production rollout** (Implemented as configuration in 0.8.0, R08-09: the deploy overlay, bearer-token scrape configuration, alert routes and Helm ServiceMonitors described in the status note above; a synthetic failure paging the on-call receiver and Prometheus Operator scraping stay staging-only operator checks)
+1. **Phase 1 - Backend Metrics Core & `/metrics` Endpoint** (Completed, development overlay)
+2. **Phase 2 - Domain & Worker Instrumentation** (Completed, development overlay)
+3. **Phase 3 - Compose Stack, Exporters, Dashboards & Alerts** (Completed, development overlay)
+4. **Phase 4 - Verification & CI Validation** (Completed, development overlay)
+5. **Phase 5 - Staging and production rollout** (Implemented as configuration in 0.8.0, R08-09: the deploy overlay, bearer-token scrape configuration, alert routes and Helm ServiceMonitors described in the status note above; a synthetic failure paging the on-call receiver and Prometheus Operator scraping stay staging-only operator checks)
 
 ---
 
@@ -293,7 +293,7 @@ burn-rate alerts (`slo-burn-rate.yml`); see docs/12 "SLO rules and burn-rate ale
 1. **Standalone vs Compose Profile**: Should Prometheus + Grafana live in `infra/observability/docker-compose.yml` (matching `infra/langfuse/docker-compose.yml`) or as a `--profile observability` block in root `docker-compose.yml`?
    - *Recommendation*: Use `infra/observability/docker-compose.yml` with root `Makefile` helpers (`make up-observability`) so exporters and dashboards remain modular and do not bloat the root `docker-compose.yml`.
 2. **Celery Worker Metrics Strategy**: Should worker metrics use an in-process HTTP server per worker container (`WORKER_METRICS_PORT=9808`) or a standalone `danihodovic/celery-exporter` container listening to Celery events?
-   - *Recommendation*: Support both — an in-process Prometheus registry for custom RAG ingestion stage histograms (`rudix_document_indexing_duration_seconds`) plus RabbitMQ native queue metrics.
+   - *Recommendation*: Support both - an in-process Prometheus registry for custom RAG ingestion stage histograms (`rudix_document_indexing_duration_seconds`) plus RabbitMQ native queue metrics.
    - *Decision (0.8.0, R08-09)*: the in-process server per worker container, in multiprocess mode (`PROMETHEUS_MULTIPROC_DIR` prepared by `app/workers/pools.py`), with the same bearer-token check as the API; no separate Celery exporter.
 
 ---

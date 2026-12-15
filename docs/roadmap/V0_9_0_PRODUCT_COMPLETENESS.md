@@ -1,4 +1,4 @@
-# v0.9.0 — Product Completeness
+# v0.9.0 - Product Completeness
 
 ## Metadata
 
@@ -15,7 +15,7 @@ on the retrieval and trust features that are built but off by default.
 
 ## 2. Work items
 
-### R09-01 — Email verification and password reset (L)
+### R09-01 - Email verification and password reset (L)
 
 > **Decision (2026-11-27):** self-serve signup is out of scope. Accounts are created only by
 > workspace administrators (invitations, SCIM, SSO); the frontend `/signup` route redirects
@@ -33,7 +33,7 @@ on the retrieval and trust features that are built but off by default.
 - **Done when:** A Playwright test accepts an invitation, verifies, logs in, resets the
   password, and confirms the old session is rejected.
 
-### R09-02 — Multi-factor authentication (L)
+### R09-02 - Multi-factor authentication (L)
 
 - **Problem:** `mfa_required=False` is hardcoded and no TOTP or WebAuthn code exists.
 - **Change:** TOTP enrolment with recovery codes, challenge on login, step-up for sensitive
@@ -43,7 +43,7 @@ on the retrieval and trust features that are built but off by default.
 - **Done when:** An organisation with `mfa_required` blocks a member without a second factor,
   and recovery codes are single-use.
 
-### R09-03 — Payments (L, needs decision)
+### R09-03 - Payments (L, needs decision)
 
 - **Problem:** Invoices are synthesised from usage cost and the "portal" returns the app's
   own settings URL.
@@ -56,24 +56,24 @@ on the retrieval and trust features that are built but off by default.
 - **Done when:** Provider test-mode covers subscribe, upgrade, cancel, failed payment, and
   webhook replay.
 
-### R09-04 — Collaboration bots admin UI (M)
+### R09-04 - Collaboration bots admin UI (M)
 
 - **Change:** Admin page for Slack and Teams (F261): connect, channel-to-collection mapping,
   allowed scopes, usage, and disconnect. Typed client and translations.
 - **Done when:** A bot can be configured without calling the API by hand.
 
-### R09-05 — Email administration UI (S)
+### R09-05 - Email administration UI (S)
 
 - **Change:** Admin page for the five existing `admin_email` routes: provider status, test
   send, delivery log with filters, template preview.
 
-### R09-06 — Connector catalogue decision (M, needs decision)
+### R09-06 - Connector catalogue decision (M, needs decision)
 
 - **Change:** Either restore the Jira connector (F242, removed in commit `81c856fa`) on the
   provider SDK with the `0.6.0` sync engine, or remove the "coming soon" cards. Do not ship
   placeholders at `1.0.0`.
 
-### R09-07 — Public API documentation and deprecation policy (M)
+### R09-07 - Public API documentation and deprecation policy (M)
 
 - **Change:**
   - Publish curated API reference from the OpenAPI export: tagged, with examples, error
@@ -85,7 +85,7 @@ on the retrieval and trust features that are built but off by default.
   - Generate a typed client from the same OpenAPI document as a first SDK.
 - **Done when:** A new developer can authenticate, upload, and query using only the docs.
 
-### R09-08 — Feature flag graduation (L)
+### R09-08 - Feature flag graduation (L)
 
 - **Change:** For each flag in the master plan section 4.5, in this order:
   1. Run the accuracy and safety gates with the flag on.
@@ -98,14 +98,14 @@ on the retrieval and trust features that are built but off by default.
   per-organisation use, after one release with a deprecation note.
 - **Done when:** Every flag has a recorded decision and gate result.
 
-### R09-09 — Plan-aware cost controls (M)
+### R09-09 - Plan-aware cost controls (M)
 
 - **Change:** With full cost accounting (`R05-07`), expose per-plan limits on optional
   stages (for example, verifier and planner-critic only on plans that include them) through
   the existing RAG profile and quota policies. Show per-stage cost in the usage dashboard.
 - **Done when:** A plan without a stage never incurs its cost.
 
-### R09-10 — Enterprise identity verification (M)
+### R09-10 - Enterprise identity verification (M)
 
 - **Change:** Run SAML SSO (F160) and SCIM (F161) against at least two real identity
   providers in staging. Record the supported matrix and fix what the tests find.

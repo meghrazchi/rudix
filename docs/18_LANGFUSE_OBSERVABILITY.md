@@ -1,4 +1,4 @@
-# 18 — Langfuse LLM Observability
+# 18 - Langfuse LLM Observability
 
 This document covers how to run the self-hosted Langfuse observability stack alongside Rudix, how to configure Rudix to send traces to it, and what the traces contain. It also covers privacy controls, backup, upgrade, and production deployment notes.
 
@@ -8,7 +8,7 @@ This document covers how to run the self-hosted Langfuse observability stack alo
 
 Langfuse is an **optional** open-source LLM observability platform. When enabled, Rudix sends structured traces for every chat/RAG request so you can inspect:
 
-- Prompt and answer content (configurable — can be redacted)
+- Prompt and answer content (configurable - can be redacted)
 - Retrieval, reranking, embedding, and LLM generation latencies
 - Token usage and estimated cost per request
 - Confidence scores, citation counts, not-found signals
@@ -26,7 +26,7 @@ Langfuse is never a hard runtime dependency. When it is disabled or unreachable,
 ```bash
 cd infra/langfuse
 cp .env.example .env
-# Edit .env — fill in LANGFUSE_NEXTAUTH_SECRET and LANGFUSE_SALT
+# Edit .env - fill in LANGFUSE_NEXTAUTH_SECRET and LANGFUSE_SALT
 # Any random 32-char string works for local dev: openssl rand -hex 32
 docker compose up -d
 ```
@@ -72,7 +72,7 @@ After the next chat query you should see a trace appear in the Langfuse UI under
 | `LANGFUSE_ENABLED` | `false` | Master switch. Set to `true` to activate tracing. |
 | `LANGFUSE_BASE_URL` | _(none)_ | Full URL of the Langfuse server, e.g. `http://localhost:3030`. |
 | `LANGFUSE_PUBLIC_KEY` | _(none)_ | Project public key (safe to log). |
-| `LANGFUSE_SECRET_KEY` | _(none)_ | Project secret key — never log or expose in responses. |
+| `LANGFUSE_SECRET_KEY` | _(none)_ | Project secret key - never log or expose in responses. |
 | `LANGFUSE_SAMPLE_RATE` | `1.0` | Fraction of requests to trace (0.0–1.0). Use `0.1` in high-traffic production. |
 | `LANGFUSE_CAPTURE_INPUT_OUTPUT` | `true` | When `false`, question and answer are always redacted regardless of redaction mode. |
 | `LANGFUSE_REDACTION_MODE` | `none` | See [Privacy and redaction](#privacy-and-redaction) below. |
@@ -97,7 +97,7 @@ User IDs are one-way hashed (SHA-256, first 16 hex chars with a `u_` prefix) bef
 | `inputs` | Redacted | Sent as-is | Never sent |
 | `all` | Redacted | Redacted | Never sent |
 
-Chunk text (retrieved document content) is **never** included in traces regardless of the redaction mode — only counts, scores, and metadata are sent.
+Chunk text (retrieved document content) is **never** included in traces regardless of the redaction mode - only counts, scores, and metadata are sent.
 
 ### What is never sent
 
@@ -320,13 +320,13 @@ include:
 
 Langfuse standalone is suitable for a single VM. Keep the following in mind:
 
-- **Put a reverse proxy in front** (nginx, Caddy, Traefik) with TLS. Langfuse stores sensitive trace data — never expose it over plain HTTP on a public interface.
+- **Put a reverse proxy in front** (nginx, Caddy, Traefik) with TLS. Langfuse stores sensitive trace data - never expose it over plain HTTP on a public interface.
 - **Set `NEXTAUTH_URL`** to the public HTTPS URL (e.g. `https://langfuse.internal.yourcompany.com`).
 - **Use strong secrets** for `NEXTAUTH_SECRET` and `SALT` (at least 32 random bytes each).
-- **Firewall the Postgres port** (5432) — it must not be reachable from outside the VM.
+- **Firewall the Postgres port** (5432) - it must not be reachable from outside the VM.
 - **There is no built-in high availability.** Postgres on a single volume is a single point of failure. For HA you need an external managed Postgres (e.g. RDS, Cloud SQL) and multiple Langfuse instances behind a load balancer.
 - **Back up the Postgres volume** on a regular schedule before upgrades.
-- **`TELEMETRY_ENABLED=false`** is already set in the compose file — this prevents usage data being sent to Langfuse Inc.
+- **`TELEMETRY_ENABLED=false`** is already set in the compose file - this prevents usage data being sent to Langfuse Inc.
 
 ---
 
@@ -351,7 +351,7 @@ Sampling is random per request. For deterministic sampling tied to session ID, y
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | No traces in Langfuse | `LANGFUSE_ENABLED=false` or wrong keys | Check `/api/v1/admin/langfuse/status` |
-| `client_initialized: false` in status | Init failed at startup — check API logs for `langfuse.disabled` | Verify keys and `BASE_URL`; restart API |
+| `client_initialized: false` in status | Init failed at startup - check API logs for `langfuse.disabled` | Verify keys and `BASE_URL`; restart API |
 | `reachable: false` in status | Network connectivity issue | Check Docker network (see above); verify Langfuse is running |
 | Traces appear but no spans | SDK version mismatch | Ensure `langfuse>=2.0.0,<4.0.0` is installed |
 | Questions appear as `<redacted:question>` | `LANGFUSE_REDACTION_MODE=inputs` or `all`, or `LANGFUSE_CAPTURE_INPUT_OUTPUT=false` | Adjust redaction settings |

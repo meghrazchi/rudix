@@ -1,4 +1,4 @@
-# 11 — Security and Production Checklist
+# 11 - Security and Production Checklist
 
 ## Reporting safety (F349)
 

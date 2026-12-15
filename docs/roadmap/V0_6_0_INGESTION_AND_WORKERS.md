@@ -1,4 +1,4 @@
-# v0.6.0 — Ingestion and Workers
+# v0.6.0 - Ingestion and Workers
 
 ## Metadata
 
@@ -18,7 +18,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 
 ## 2. Work items
 
-### R06-01 — Staged, resumable ingestion (L)
+### R06-01 - Staged, resumable ingestion (L)
 
 - **Problem:** One 1,500-line coroutine performs every stage in one DB session. Any retry
   repeats OCR and embedding.
@@ -36,13 +36,13 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** Killing the worker during `embed` and redelivering resumes at `embed`, with
   no duplicate chunks, vectors, or usage events. The lifecycle in `AGENTS.md` is preserved.
 
-### R06-02 — Bounded memory for large files (M)
+### R06-02 - Bounded memory for large files (M)
 
 - **Change:** Stream the MinIO object to a temporary file instead of `body.read()`. Process
   PDFs page by page. Embed and upsert in batches as chunks are produced.
 - **Done when:** Worker peak memory for a 500 MB file stays under a configured ceiling.
 
-### R06-03 — Task limits and worker recycling (S)
+### R06-03 - Task limits and worker recycling (S)
 
 - **Change:** Set `soft_time_limit` and `time_limit` per task from settings, plus
   `worker_max_tasks_per_child` and `worker_max_memory_per_child`. Keep each stage shorter
@@ -50,7 +50,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** A task that exceeds its soft limit is recorded in `FailedJob` with a
   timeout code.
 
-### R06-04 — Worker pools per queue (M)
+### R06-04 - Worker pools per queue (M)
 
 - **Change:** Replace the single worker with services `worker-ingest`, `worker-graph`,
   `worker-sync`, `worker-eval`, and `worker-default`, each with `-Q` and `--concurrency` from
@@ -58,7 +58,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** An evaluation run that fills its queue does not delay a user upload in the
   load test.
 
-### R06-05 — Dead-letter queues (S)
+### R06-05 - Dead-letter queues (S)
 
 - **Change:** Declare queues as quorum queues with a dead-letter exchange and a delivery
   limit. A consumer on the dead-letter queue writes a `FailedJob` row. The existing failed
@@ -66,14 +66,14 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** A poison message lands in `FailedJob` after the delivery limit and never
   blocks the queue.
 
-### R06-06 — Embedding throughput and reuse (M)
+### R06-06 - Embedding throughput and reuse (M)
 
 - **Change:** Run embedding batches concurrently with a bounded semaphore and provider
   rate-limit awareness. Add an embedding cache keyed by `(embedding_model, chunk_hash)` so
   reindexing unchanged content does not call the provider.
 - **Done when:** Reindexing an unchanged document makes zero embedding calls.
 
-### R06-07 — Qdrant client and collection tuning (M)
+### R06-07 - Qdrant client and collection tuning (M)
 
 - **Change:**
   - Call `ensure_qdrant_collection()` once at startup and in the migrate job, not on every
@@ -89,7 +89,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** Upsert makes one round trip per batch, and recall on the evaluation set is
   unchanged after tuning.
 
-### R06-08 — Index versions and zero-downtime reindex (L)
+### R06-08 - Index versions and zero-downtime reindex (L)
 
 - **Change:**
   - Collections are named `{base}_{embedding_model_slug}_v{n}` and addressed through an
@@ -101,7 +101,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
   - Admin endpoint and UI show reindex progress.
 - **Done when:** An embedding model change completes on staging with no failed queries.
 
-### R06-09 — Scalable multilingual keyword search (M)
+### R06-09 - Scalable multilingual keyword search (M)
 
 - **Change:**
   - Add `organization_id` to `document_chunks` (additive, backfilled in batches, then
@@ -114,14 +114,14 @@ connector, evaluation, and agent work that cannot starve user uploads.
   and keyword search p95 stays flat as the table grows in the load test.
 - **Flag:** `hybrid_retrieval` and `context_packing` default to on after this item.
 
-### R06-10 — Batched graph writes (M)
+### R06-10 - Batched graph writes (M)
 
 - **Change:** Write entities, aliases, and relations with `UNWIND` batches in one transaction
   per batch. Run extraction LLM calls for chunk groups concurrently with a bound.
 - **Done when:** Graph write round trips per document drop from one per entity to one per
   batch.
 
-### R06-11 — Connector sync at tenant scale (L)
+### R06-11 - Connector sync at tenant scale (L)
 
 - **Change:**
   - Commit per page of items and persist the checkpoint in the same transaction. Dispatch
@@ -134,7 +134,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** A sync of 100,000 items can be cancelled within seconds and resumes from the
   last checkpoint after a worker restart.
 
-### R06-12 — Evaluation isolation (M)
+### R06-12 - Evaluation isolation (M)
 
 - **Change:** Evaluations run on `worker-eval` only, with bounded per-question concurrency,
   and write vectors to a dedicated evaluation collection named by a setting, instead of
@@ -143,7 +143,7 @@ connector, evaluation, and agent work that cannot starve user uploads.
 - **Done when:** A full evaluation run causes no measurable change in chat or ingestion
   latency in the load test.
 
-### R06-13 — Agent runs in workers (L)
+### R06-13 - Agent runs in workers (L)
 
 - **Change:**
   - Run agent steps in a Celery task, with run state persisted after every step.

@@ -1,4 +1,4 @@
-# 08 — Service Implementation Guide
+# 08 - Service Implementation Guide
 
 This file describes backend services and implementation details.
 

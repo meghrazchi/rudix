@@ -1,4 +1,4 @@
-# 09 — Frontend UI Design
+# 09 - Frontend UI Design
 
 Frontend stack:
 
@@ -132,10 +132,10 @@ Answer
 Confidence: 0.87 High
 
 Sources:
-1. employee_policy.pdf — page 4
+1. employee_policy.pdf - page 4
    "Employees are entitled to 20 paid leave days..."
 
-2. hr_handbook.pdf — page 8
+2. hr_handbook.pdf - page 8
    "Leave requests must be approved..."
 ```
 

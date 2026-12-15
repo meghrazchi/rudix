@@ -61,9 +61,9 @@ flowchart TB
   C2 <-->|transport| S2
 
   subgraph Surfaces["MCP server surfaces"]
-    T[Tools — callable actions]
-    R[Resources — readable context URIs]
-    P[Prompts — reusable workflow templates]
+    T[Tools - callable actions]
+    R[Resources - readable context URIs]
+    P[Prompts - reusable workflow templates]
   end
 
   S1 --> Surfaces
@@ -91,19 +91,19 @@ flowchart TB
     HC[Host connector]
   end
 
-  subgraph RudixMCP["Rudix MCP package — backend/app/mcp/"]
-    MAIN[main.py — transport bootstrap]
-    DEP[dependencies.py — FastMCP / HTTP wiring]
-    AUTH[auth.py — bearer principal resolution]
-    POL[policy.py — capability checks]
-    RL[rate_limit.py — per-user/org limits]
-    SRV[server.py — tools + health/ready]
+  subgraph RudixMCP["Rudix MCP package - backend/app/mcp/"]
+    MAIN[main.py - transport bootstrap]
+    DEP[dependencies.py - FastMCP / HTTP wiring]
+    AUTH[auth.py - bearer principal resolution]
+    POL[policy.py - capability checks]
+    RL[rate_limit.py - per-user/org limits]
+    SRV[server.py - tools + health/ready]
     RES[resources.py + resource_runtime.py]
-    PRM[prompts.py — workflow templates]
-    CAT[tool_catalog.py — public ↔ internal names]
+    PRM[prompts.py - workflow templates]
+    CAT[tool_catalog.py - public ↔ internal names]
   end
 
-  subgraph SharedDomain["Shared agent domain — app/domains/agents/"]
+  subgraph SharedDomain["Shared agent domain - app/domains/agents/"]
     REG[ToolRegistry + ToolSpec]
     EXE[AgentToolExecutor]
     DIS[DocumentIntelligenceToolService]
@@ -136,10 +136,10 @@ flowchart TB
 
 Entry points:
 
-- `backend/app/mcp/dependencies.py` — SDK and HTTP integration
-- `backend/app/mcp/auth.py` — authentication
-- `backend/app/mcp/server.py` — tool registration and execution
-- `backend/app/mcp/main.py` — process entry (`python -m app.mcp.main`)
+- `backend/app/mcp/dependencies.py` - SDK and HTTP integration
+- `backend/app/mcp/auth.py` - authentication
+- `backend/app/mcp/server.py` - tool registration and execution
+- `backend/app/mcp/main.py` - process entry (`python -m app.mcp.main`)
 
 Shared contracts (same as API/agent runtime):
 
@@ -366,7 +366,7 @@ Redis failure behavior follows `RATE_LIMIT_REDIS_FAILURE_MODE`.
 
 ### Safety and redaction
 
-Structured `ToolResult` with safe errors only — no raw tokens, secrets, or protected document text in failures.
+Structured `ToolResult` with safe errors only - no raw tokens, secrets, or protected document text in failures.
 When an organization configures `OrgMCPPolicy` via `/api/v1/admin/mcp/policy`, the MCP server runtime enforces per-organization enablement, tool/resource/prompt/role allowlists, chunk/citation redaction and truncation (`redact_document_text`, `max_chunk_chars`), and request/response byte limits (`max_request_bytes`, `max_response_bytes`).
 
 ---

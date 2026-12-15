@@ -1,4 +1,4 @@
-# 35 — Multilingual Documentation, Help Content, and Rollout Playbook
+# 35 - Multilingual Documentation, Help Content, and Rollout Playbook
 
 ## Objective
 

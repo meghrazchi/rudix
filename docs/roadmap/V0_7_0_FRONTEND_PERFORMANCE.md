@@ -1,4 +1,4 @@
-# v0.7.0 — Frontend Performance
+# v0.7.0 - Frontend Performance
 
 ## Metadata
 
@@ -32,7 +32,7 @@ Targets to confirm against the first bundle report (`R07-03`):
 
 ## 3. Work items
 
-### R07-01 — Static marketing pages (M)
+### R07-01 - Static marketing pages (M)
 
 - **Problem:** The root layout reads the locale from cookies, so no public page is
   prerendered.
@@ -42,7 +42,7 @@ Targets to confirm against the first bundle report (`R07-03`):
 - **Done when:** The prerender manifest lists every public route for every locale, and
   canonical and hreflang output is unchanged.
 
-### R07-02 — Split the message catalogue (M)
+### R07-02 - Split the message catalogue (M)
 
 - **Problem:** Each page receives a 340 to 470 KB catalogue (5,961 keys), passed to the
   client provider twice.
@@ -51,7 +51,7 @@ Targets to confirm against the first bundle report (`R07-03`):
   across split files.
 - **Done when:** A public page ships only public namespaces, and the parity test passes.
 
-### R07-03 — Code splitting and bundle budgets (M)
+### R07-03 - Code splitting and bundle budgets (M)
 
 - **Change:**
   - Load with `next/dynamic`: `recharts` charts, `@xyflow/react`, the trust panel, modals,
@@ -64,7 +64,7 @@ Targets to confirm against the first bundle report (`R07-03`):
     `public/next.svg` and `public/vercel.svg`.
 - **Done when:** Budgets in section 2 are enforced in CI.
 
-### R07-04 — Icons, fonts, and images (S)
+### R07-04 - Icons, fonts, and images (S)
 
 - **Change:** Remove the render-blocking Google Fonts Material Symbols stylesheet. Use one
   icon source: either `lucide-react` everywhere or a self-hosted subset of the symbols
@@ -73,7 +73,7 @@ Targets to confirm against the first bundle report (`R07-03`):
 - **Done when:** No third-party font request remains, and the CSP from `R02-09` drops the
   Google Fonts allowance.
 
-### R07-05 — Generated API client everywhere (L)
+### R07-05 - Generated API client everywhere (L)
 
 - **Problem:** 72 of 76 client modules use about 697 hand-written types.
 - **Change:** With the full OpenAPI export from `R03-10`, migrate client modules to the
@@ -83,7 +83,7 @@ Targets to confirm against the first bundle report (`R07-03`):
 - **Done when:** No client module declares a response type by hand, and a backend contract
   change fails the frontend type check.
 
-### R07-06 — Real pagination in lists (M)
+### R07-06 - Real pagination in lists (M)
 
 - **Problem:** About 15 lists hard-code `limit: 200` and silently drop the rest.
 - **Change:** Use `useInfiniteQuery` with the cursor contract from `R04-04`. Virtualise
@@ -91,7 +91,7 @@ Targets to confirm against the first bundle report (`R07-03`):
   server-side search instead of loading everything.
 - **Done when:** No list silently truncates; each shows a count or a "load more" affordance.
 
-### R07-07 — Push instead of polling (L)
+### R07-07 - Push instead of polling (L)
 
 - **Problem:** 28 polling intervals across 15 files. The documents page polls a list plus
   five status requests every 4 seconds, including in background tabs.
@@ -106,14 +106,14 @@ Targets to confirm against the first bundle report (`R07-03`):
 - **Done when:** The documents page makes no periodic requests while the stream is
   connected, and status changes appear within two seconds.
 
-### R07-08 — Route-level boundaries (S)
+### R07-08 - Route-level boundaries (S)
 
 - **Change:** Add `global-error.tsx`, and `error.tsx` and `loading.tsx` for the main route
   segments (chat, documents, collections, admin, settings, reports). Translate the error
   page. Use `SkeletonBlock` (F178) for loading states.
 - **Done when:** A thrown error in an admin page leaves the shell and navigation usable.
 
-### R07-09 — Token storage and server-side route gate (M)
+### R07-09 - Token storage and server-side route gate (M)
 
 - **Problem:** The access token is persisted in `localStorage`. Route protection is entirely
   client-side, so every protected page first paints a "loading session" gate.
@@ -124,7 +124,7 @@ Targets to confirm against the first bundle report (`R07-03`):
 - **Done when:** No token is written to `localStorage`, and a signed-out request for an app
   route redirects without rendering the shell.
 
-### R07-10 — Shrink the remaining large components (L, incremental)
+### R07-10 - Shrink the remaining large components (L, incremental)
 
 - **Change:** Split the 28 files over 1,000 lines, starting with `DocumentDetailPage.tsx`,
   `DocumentsPage.tsx`, `CollectionsPage.tsx`, `ConnectorSetupPage.tsx`, and
@@ -132,7 +132,7 @@ Targets to confirm against the first bundle report (`R07-03`):
   87 ad-hoc query keys with the `queryKeys` factory while touching each file.
 - **Done when:** No component file exceeds 500 lines, with existing tests passing unchanged.
 
-### R07-11 — Field measurement (M, partly needs approval)
+### R07-11 - Field measurement (M, partly needs approval)
 
 - **Change:** Report Core Web Vitals with `useReportWebVitals` to the consent-gated analytics
   endpoint. Replace the hand-rolled Sentry client, which uses a legacy endpoint, with the
@@ -140,7 +140,7 @@ Targets to confirm against the first bundle report (`R07-03`):
   to the current envelope endpoint).
 - **Done when:** LCP, INP, and CLS are visible per route in a dashboard.
 
-### R07-12 — Translation and accessibility coverage (M)
+### R07-12 - Translation and accessibility coverage (M)
 
 - **Change:** Translate the 100 component files that do not use `useTranslations`, starting
   with the trust panel, share and feedback modals, shared answer page, and evaluations.

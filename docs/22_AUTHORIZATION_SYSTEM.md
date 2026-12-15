@@ -1,6 +1,6 @@
 # Authorization System
 
-> **F336** — Authorization regression suite, tenant-isolation tests, documentation, and rollout plan.  
+> **F336** - Authorization regression suite, tenant-isolation tests, documentation, and rollout plan.  
 > Built on top of F330 (policy engine), F331 (schema), F332 (enforcement), F333 (effective-permissions API), F334 (admin UI), and F335 (conflict detection).
 
 ---
@@ -46,7 +46,7 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
  8  collection_allow          → allow (document is in a collection accessible to subject)
  9  connector_acl             → allow/deny (document has a connector; subject must be in ACL)
 10  feature_entitlement       → deny  (feature gate is off for this resource)
-11  role_permission           → allow/deny (base role permission check — last resort)
+11  role_permission           → allow/deny (base role permission check - last resort)
 ```
 
 ---
@@ -57,47 +57,47 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
 
 | Role              | Inherits | Description                                              |
 |-------------------|----------|----------------------------------------------------------|
-| `owner`           | —        | Full access; implicit admin on everything except system denies |
-| `admin`           | —        | Full access; same as owner for resource policy purposes  |
-| `member`          | —        | Standard user; view/upload docs, use chat, list collections |
-| `viewer`          | —        | Read-only; view docs and collections, use basic chat     |
-| `reviewer`        | —        | Can evaluate; view docs, run and view evaluations        |
-| `developer`       | —        | Extended API access; view docs, limited admin reads      |
-| `billing_admin`   | —        | Billing-only; cannot view any documents or collections   |
-| `security_admin`  | —        | Security center access; cannot view documents or collections |
+| `owner`           | -        | Full access; implicit admin on everything except system denies |
+| `admin`           | -        | Full access; same as owner for resource policy purposes  |
+| `member`          | -        | Standard user; view/upload docs, use chat, list collections |
+| `viewer`          | -        | Read-only; view docs and collections, use basic chat     |
+| `reviewer`        | -        | Can evaluate; view docs, run and view evaluations        |
+| `developer`       | -        | Extended API access; view docs, limited admin reads      |
+| `billing_admin`   | -        | Billing-only; cannot view any documents or collections   |
+| `security_admin`  | -        | Security center access; cannot view documents or collections |
 
 ### Permission Grants per Role
 
 | Permission                    | owner | admin | member | viewer | reviewer | developer | billing_admin | security_admin |
 |-------------------------------|:-----:|:-----:|:------:|:------:|:--------:|:---------:|:-------------:|:--------------:|
-| `documents:view`              | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `documents:upload`            | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `documents:delete`            | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `documents:manage`            | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `collections:view`            | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `collections:create`          | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `collections:manage`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `collections:delete`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `chat:use`                    | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `chat:use_collections`        | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `chat:manage_sessions`        | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `evaluations:view`            | ✓     | ✓     | —      | —      | ✓        | ✓         | —             | —              |
-| `evaluations:create`          | ✓     | ✓     | —      | —      | —        | ✓         | —             | —              |
-| `evaluations:manage`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `evaluations:run`             | ✓     | ✓     | —      | —      | ✓        | ✓         | —             | —              |
-| `admin:access`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `audit:view`                  | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `security_center:view`        | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `security_center:configure`   | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `billing:manage`              | ✓     | —     | —      | —      | —        | —         | ✓             | —              |
-| `api_keys:manage`             | ✓     | ✓     | —      | —      | —        | ✓         | —             | —              |
-| `webhooks:manage`             | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `agents:use`                  | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `mcp:manage`                  | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `roles:manage`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `team:manage`                 | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `graph:view`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `graph:manage`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
+| `documents:view`              | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `documents:upload`            | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `documents:delete`            | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `documents:manage`            | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `collections:view`            | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `collections:create`          | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `collections:manage`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `collections:delete`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `chat:use`                    | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `chat:use_collections`        | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `chat:manage_sessions`        | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `evaluations:view`            | ✓     | ✓     | -      | -      | ✓        | ✓         | -             | -              |
+| `evaluations:create`          | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `evaluations:manage`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `evaluations:run`             | ✓     | ✓     | -      | -      | ✓        | ✓         | -             | -              |
+| `admin:access`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `audit:view`                  | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `security_center:view`        | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `security_center:configure`   | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `billing:manage`              | ✓     | -     | -      | -      | -        | -         | ✓             | -              |
+| `api_keys:manage`             | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `webhooks:manage`             | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `agents:use`                  | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `mcp:manage`                  | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `roles:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `team:manage`                 | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `graph:view`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `graph:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
 
 ---
 
@@ -272,9 +272,9 @@ If no adapter is registered for a connector type:
 
 ### Security Requirements for Adapters
 
-1. **Never trust the external item ID alone** — verify the connector belongs to the same org.
+1. **Never trust the external item ID alone** - verify the connector belongs to the same org.
 2. **Map subjects to external identities** using a dedicated identity mapping table (not by email alone).
-3. **Cache conservatively** — invalidate ACL cache on connector config changes, membership changes, and re-sync events.
+3. **Cache conservatively** - invalidate ACL cache on connector config changes, membership changes, and re-sync events.
 4. **Log ACL resolution failures** via `log_authorization_event()` with `event="connector_acl_resolution_error"`.
 5. **Never expose connector tokens or credentials** in authorization responses or log fields.
 
@@ -329,9 +329,9 @@ Both endpoints require: `security_center:configure` permission.
 The `authorization_enforcement` feature flag controls whether policy denials block requests (strict mode) or only log them (soft mode).
 
 ```
-# Enable strict mode (default — recommended for production):
+# Enable strict mode (default - recommended for production):
 PUT /admin/feature-flags/authorization_enforcement
-  Body: { "enabled": true, "reason": "Production deployment — all enforcement active." }
+  Body: { "enabled": true, "reason": "Production deployment - all enforcement active." }
 
 # Disable for canary rollout (log-only mode):
 PUT /admin/feature-flags/authorization_enforcement
@@ -375,7 +375,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 
 ## 8. Rollout Plan
 
-### Phase 0 — Pre-deployment Verification (Day -1)
+### Phase 0 - Pre-deployment Verification (Day -1)
 
 - [ ] Run the full regression suite: `pytest -m authorization_regression -v`
 - [ ] Run the isolation suite: `pytest -m isolation -v`
@@ -383,9 +383,9 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 - [ ] Verify all 4 authorization test files pass: `pytest tests/test_*_f336.py -v`
 - [ ] Verify no test references `utcnow()` (deprecated; use `datetime.now(tz=timezone.utc)`)
 - [ ] Run Playwright E2E: `npx playwright test e2e/authorization.spec.ts`
-- [ ] Review conflict scan on staging org — expected 0 blocking/security_risk conflicts
+- [ ] Review conflict scan on staging org - expected 0 blocking/security_risk conflicts
 
-### Phase 1 — Soft Rollout (Days 1–3, per org)
+### Phase 1 - Soft Rollout (Days 1–3, per org)
 
 1. Set `authorization_enforcement = False` (soft mode) for the pilot org:
    ```
@@ -398,7 +398,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 
 **Success criteria:** Zero unexpected denials after 24 hours of normal usage.
 
-### Phase 2 — Strict Enforcement (Day 4+)
+### Phase 2 - Strict Enforcement (Day 4+)
 
 1. Enable strict mode:
    ```
@@ -408,7 +408,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 3. Watch `events.authorization` for any `authorization_denied` with `matched_rule=role_permission` on paths that should be allowed.
 4. Run conflict scan daily for the first week.
 
-### Phase 3 — Full GA (Day 7+)
+### Phase 3 - Full GA (Day 7+)
 
 - Set `feature_enable_authorization_enforcement = True` in `.env` / deployment config.
 - Remove the per-org override (revert to env default):
@@ -495,7 +495,7 @@ If authorization enforcement causes unexpected access denials for legitimate use
    ```
    PUT /admin/feature-flags/authorization_enforcement  { "enabled": false, "reason": "Rollback: unexpected denials" }
    ```
-2. This switches to soft mode immediately — no deployment required.
+2. This switches to soft mode immediately - no deployment required.
 3. All future requests will log denials but allow access through.
 
 ### Root Cause Investigation
@@ -674,4 +674,4 @@ npx playwright test e2e/authorization.spec.ts --reporter=list
 
 ---
 
-*Last updated: F336 — Authorization regression suite and rollout plan (June 2026)*
+*Last updated: F336 - Authorization regression suite and rollout plan (June 2026)*

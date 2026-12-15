@@ -1,4 +1,4 @@
-# v0.8.0 — Production Infrastructure
+# v0.8.0 - Production Infrastructure
 
 ## Metadata
 
@@ -40,7 +40,7 @@ names a fallback that works on the current Compose deployment.
 
 ## 3. Work items
 
-### R08-01 — Edge: TLS and reverse proxy (M)
+### R08-01 - Edge: TLS and reverse proxy (M)
 
 - **Change:** Put a reverse proxy in front of frontend, API, and MCP. Terminate TLS with
   automated certificates. Stop publishing ports 3000, 8000, 8010, and 8081 on the host.
@@ -48,7 +48,7 @@ names a fallback that works on the current Compose deployment.
   access logs that exclude query strings.
 - **Done when:** Only 80 and 443 are reachable from outside, and an external TLS scan passes.
 
-### R08-02 — Orchestration and replicas (L, needs decision)
+### R08-02 - Orchestration and replicas (L, needs decision)
 
 - **Recommended:** Kubernetes with a Helm chart under `deploy/helm/`: deployments for
   frontend, API, MCP, and each worker pool; one beat replica; a migrate job; readiness and
@@ -58,14 +58,14 @@ names a fallback that works on the current Compose deployment.
   WebSockets with a close code the client treats as "reconnect" (`R05-13`).
 - **Done when:** Killing one API replica during the load test causes no failed chat.
 
-### R08-03 — Stateless API replicas (S)
+### R08-03 - Stateless API replicas (S)
 
 - **Change:** Move `_ws_connection_counts` to Redis with per-replica heartbeat keys so a
   crashed replica's counts expire. Confirm nothing else is process-local: the JWKS cache may
   stay per process; the resume buffer and event stream already use Redis.
 - **Done when:** Connection limits hold across two replicas in a test.
 
-### R08-04 — Postgres: pooling, HA, and recovery (L, needs decision)
+### R08-04 - Postgres: pooling, HA, and recovery (L, needs decision)
 
 - **Change:**
   - Connection pooler in transaction mode (`DB_PGBOUNCER_MODE` from `R04-01`).
@@ -77,7 +77,7 @@ names a fallback that works on the current Compose deployment.
 - **Done when:** A failover drill completes within the recovery-time target, and a
   point-in-time restore to a scratch instance is verified by a script.
 
-### R08-05 — Qdrant, RabbitMQ, Redis, and object storage resilience (L)
+### R08-05 - Qdrant, RabbitMQ, Redis, and object storage resilience (L)
 
 - **Change:**
   - Qdrant: multi-node with replication factor 2 or more, snapshots to object storage.
@@ -89,7 +89,7 @@ names a fallback that works on the current Compose deployment.
 - **Done when:** Losing any single data-store node during the load test loses no
   acknowledged work.
 
-### R08-06 — Backups and restore drills (M)
+### R08-06 - Backups and restore drills (M)
 
 - **Change:** Scheduled, encrypted, off-host backups for Postgres, Qdrant snapshots, object
   storage, and Neo4j where enabled. A restore runbook and a scripted quarterly restore drill
@@ -98,14 +98,14 @@ names a fallback that works on the current Compose deployment.
 - **Done when:** A drill has been run and recorded, and RPO and RTO are measured against the
   master-plan targets.
 
-### R08-07 — Autoscaling (M)
+### R08-07 - Autoscaling (M)
 
 - **Change:** Scale the API on in-flight requests and open streams, not CPU alone. Scale
   each worker pool on its queue depth and oldest-message age. Set minimums so a cold start
   never serves user traffic alone.
 - **Done when:** A burst in the load test scales out and back without errors.
 
-### R08-08 — Zero-downtime deploys and migration policy (M)
+### R08-08 - Zero-downtime deploys and migration policy (M)
 
 - **Change:**
   - Rolling updates with readiness gates.
@@ -118,7 +118,7 @@ names a fallback that works on the current Compose deployment.
     must work against the new schema.
 - **Done when:** A deploy during the load test produces no failed requests.
 
-### R08-09 — Observability in staging and production (M)
+### R08-09 - Observability in staging and production (M)
 
 - **Change:** Deploy the Prometheus, Alertmanager, and Grafana stack from
   `infra/observability/` to staging and production with `METRICS_ENABLED=true` and the
@@ -130,7 +130,7 @@ names a fallback that works on the current Compose deployment.
 - **Done when:** A synthetic failure pages the on-call receiver, and every master-plan
   target has a dashboard panel.
 
-### R08-10 — Distributed tracing (M, needs approval)
+### R08-10 - Distributed tracing (M, needs approval)
 
 - **Change:** OpenTelemetry tracing across frontend proxy, API, Celery tasks (context
   propagated in task headers), Postgres, Redis, Qdrant, and LLM calls. Link trace IDs to the
@@ -138,7 +138,7 @@ names a fallback that works on the current Compose deployment.
   text, prompts, or tokens.
 - **Fallback:** Request-ID correlation in logs plus Langfuse.
 
-### R08-11 — Secrets and configuration (M)
+### R08-11 - Secrets and configuration (M)
 
 - **Change:** Move secrets from a whole-file `.env` GitHub secret to a secret manager with
   per-secret access and rotation. Document rotation for JWT keys, provider keys, and the
@@ -146,14 +146,14 @@ names a fallback that works on the current Compose deployment.
   time so one frontend image is promoted across environments instead of one per environment.
 - **Done when:** Staging and production run the same image digests for every service.
 
-### R08-12 — Environment parity and CDN (S)
+### R08-12 - Environment parity and CDN (S)
 
 - **Change:** Make dev, staging, and production compose or chart values differ only in
   scale and secrets: the same optional services (ClamAV, Neo4j, Matomo) are present or
   explicitly disabled in each. Serve `/_next/static` and public assets through a CDN with
   immutable caching.
 
-### R08-13 — Disaster recovery runbook (S)
+### R08-13 - Disaster recovery runbook (S)
 
 - **Change:** Add `docs/` runbooks for: region or host loss, database corruption, vector
   index loss (rebuild from Postgres chunks and the embedding cache), broker loss, and

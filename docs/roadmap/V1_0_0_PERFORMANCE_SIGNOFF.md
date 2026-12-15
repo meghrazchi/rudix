@@ -1,4 +1,4 @@
-# v1.0.0 — Performance Sign-off (results template)
+# v1.0.0 - Performance Sign-off (results template)
 
 ## Metadata
 

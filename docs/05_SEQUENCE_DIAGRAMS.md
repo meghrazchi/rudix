@@ -1,4 +1,4 @@
-# 05 — Sequence Diagrams
+# 05 - Sequence Diagrams
 
 This document was rewritten from the code for `1.0.0` (R10-06). Each sequence names the files
 it was drawn from. Only behaviour that exists in the code is drawn. The component view is in

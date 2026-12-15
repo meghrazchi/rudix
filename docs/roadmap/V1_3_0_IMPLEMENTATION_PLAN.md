@@ -1,4 +1,4 @@
-# v1.3.0 — Agentic Tool Calling: Implementation Plan
+# v1.3.0 - Agentic Tool Calling: Implementation Plan
 
 ## Metadata
 
@@ -62,7 +62,7 @@ The loop is designed around the cached prefix and small tool results.
 Merge order: R13-01 → R13-02 → R13-03 → R13-04 → R13-05 → R13-06 → R13-07 → R13-08 →
 R13-09 → R13-10.
 
-### R13-01 — Tool-calling loop
+### R13-01 - Tool-calling loop
 
 - `backend/app/domains/agents/services/tool_loop.py`: `AgentToolLoop.run(ctx)`; one iteration
   is: budget check → model call with messages and tools → validate tool calls → execute
@@ -81,7 +81,7 @@ R13-09 → R13-10.
 - Tests: success path, invalid arguments, unknown tool, step limit, token limit, provider
   without tools falls back to `plan`.
 
-### R13-02 — Tool set selection and specifications
+### R13-02 - Tool set selection and specifications
 
 - `backend/app/domains/agents/services/tool_selector.py`: deterministic selection from
   `tool_registry.py` by question class, scope, the principal's roles, surfaces, org-disabled
@@ -101,7 +101,7 @@ R13-09 → R13-10.
   `AGENT_READ_CHUNKS_MAX_TOKENS` (2000). The new tools are API only, so MCP exposure is
   unchanged.
 
-### R13-03 — Compact results, truncation, compaction
+### R13-03 - Compact results, truncation, compaction
 
 - Result shaping per tool in `document_intelligence_tools.py`: summaries with IDs first.
 - Truncation with a continuation handle in `agent_tools.py`, replacing the error on overflow;
@@ -115,7 +115,7 @@ R13-09 → R13-10.
   keep `budget_exceeded`. Truncated pages get a consistent `next_offset` and `has_more`.
   MCP resources keep the executor budget and do not expose the `truncation` block.
 
-### R13-04 — Grounding and final answer
+### R13-04 - Grounding and final answer
 
 - The final answer is produced by the same grounded generation and verification used in chat
   (citation validation, confidence, AI policy post-check), fed only with chunks the run
@@ -138,7 +138,7 @@ R13-09 → R13-10.
   and repair apply to them; their verification and post-check stay on the loop's final
   answer. New run error `final_answer_failed`.
 
-### R13-05 — Guardrails and policy on every step
+### R13-05 - Guardrails and policy on every step
 
 - Verify and fix: `tool_executor.py` applies org tool policy overrides (F173,
   `AgentPolicyService`) for both the agent workspace and chat.
@@ -172,7 +172,7 @@ R13-09 → R13-10.
   is not routed through the loop: it applies the overrides (approval required denies) and
   records only what the pipeline ran.
 
-### R13-06 — Caching for agents
+### R13-06 - Caching for agents
 
 - Run-local memo of read-only tool results keyed by tool and normalized arguments.
 - Cross-run cache for read-only tools with deterministic inputs (`search_documents`,
@@ -182,7 +182,7 @@ R13-09 → R13-10.
 - Provider prompt caching through the static prefix (section 3).
 - Tests: cache respects access changes; side-effect tools are never cached.
 
-### R13-07 — Audit and observability
+### R13-07 - Audit and observability
 
 - One Langfuse trace per run: a span per model call (tokens, cached tokens, cost, stop
   reason) and per tool call (tool, duration, outcome, result size, cache hit), through
@@ -197,7 +197,7 @@ R13-09 → R13-10.
 - Trace replay (F174) shows model decisions and tool results in order, redacted.
 - Activity timeline (F337) events for each step in chat.
 
-### R13-08 — Agent evaluation
+### R13-08 - Agent evaluation
 
 - Dataset type `agent_task`: question, expected tools (set or sequence), required facts,
   required citations, forbidden tools, maximum steps and tokens.
@@ -225,7 +225,7 @@ R13-09 → R13-10.
   smoke set (safety scoring needs no model). The quality gate UI does not list the new
   thresholds yet (API and CI only; R13-09).
 
-### R13-09 — Frontend
+### R13-09 - Frontend
 
 - Agent workspace and chat show the steps taken (tool, purpose, outcome), tokens and cost for
   the run, cache hits, and a clear state when a budget ended the run or approval is pending.
@@ -234,7 +234,7 @@ R13-09 → R13-10.
 - Tests: Vitest for step rendering and budget states; Playwright for an approval pause and
   resume.
 
-### R13-10 — Documentation and rollout
+### R13-10 - Documentation and rollout
 
 - Update `docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md` (loop, selection, token
   design), `docs/12_EVALUATION_AND_MONITORING.md`,

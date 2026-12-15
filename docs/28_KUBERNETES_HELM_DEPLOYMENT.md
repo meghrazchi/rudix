@@ -470,8 +470,8 @@ the `<fullname>-frontend`, `<fullname>-api`, and `<fullname>-mcp` Services by po
 | docproc (`docproc.enabled`, off; 1.5.0) | Deployment, Service, PDB | image entrypoint `rudix-docproc` | `http` 8091, `metrics` 9091 | 2 | 30 s, preStop `sleep 5` |
 
 The frontend gets `envFrom` only the frontend ConfigMap (`runtimeConfig.env`) and, when set,
-`frontend.existingSecret` (empty by default) — since `0.9.0` (D1) never the backend config
-ConfigMap or `secrets.existingSecret` — plus a writable `emptyDir` at `/app/.next/cache`
+`frontend.existingSecret` (empty by default) - since `0.9.0` (D1) never the backend config
+ConfigMap or `secrets.existingSecret` - plus a writable `emptyDir` at `/app/.next/cache`
 because the root filesystem is read-only. Worker pools come from `workers.pools` (`ingest`, `graph`, `sync`,
 `eval`, `default`, as `app/workers/pools.py`); the chart passes each pool's `queues` and
 `concurrency` as `WORKER_POOL_<NAME>_QUEUES` and `WORKER_POOL_<NAME>_CONCURRENCY`, so the

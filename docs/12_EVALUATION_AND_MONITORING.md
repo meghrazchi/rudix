@@ -1,4 +1,4 @@
-# 12 — Evaluation and Monitoring
+# 12 - Evaluation and Monitoring
 
 ## Why evaluation matters
 
@@ -577,7 +577,7 @@ The WebSocket and `POST /chat/query/stream` (SSE) stream the answer as it is gen
 | `rudix_chat_ttft_seconds` | `transport` (`ws`, `sse`) | Pipeline start to the first answer text sent: the first `generation.delta` in `live` mode, the first verified delta in `buffered` mode, or `generation.final` when no delta was sent (blocked or no-evidence answers). One observation per answer; `POST /chat` does not record it. |
 | `rudix_chat_stream_cancelled_total` | `transport` | Answers cancelled before completion (`chat.cancel`, SSE client disconnect). |
 
-- Dashboard: Grafana `06 — Rudix Chat Pipeline`
+- Dashboard: Grafana `06 - Rudix Chat Pipeline`
   (`infra/observability/grafana/dashboards/06-rudix-chat-pipeline.json`) shows TTFT p50/p95 per
   transport, cancellations, `rudix_chat_stage_seconds` p95, `rudix_chat_stage_skipped_total`,
   `rudix_llm_breaker_state`, and `rudix_chat_tokens_total`. The skipped-stage panel stays empty
@@ -1005,7 +1005,7 @@ after `finalize` on its own queue.
   `RudixDeadLetterQueueNotEmpty` (dead-letter depth above 0 for 10 minutes),
   `RudixCeleryQueueWaitHigh` (p95 wait above 300 s for 15 minutes),
   `RudixCeleryQueueDepthGrowing` (more than 100 ready and rising for 15 minutes),
-  `RudixCeleryQueueWithoutConsumers`. Dashboard `07 — Rudix Worker Pools & Queues`.
+  `RudixCeleryQueueWithoutConsumers`. Dashboard `07 - Rudix Worker Pools & Queues`.
 - Logs: `worker.time_limit_exceeds_consumer_timeout` (start-up check),
   `dead_letter.recorded`, `dead_letter.duplicate`, `dead_letter.no_tenant`,
   `dead_letter.malformed`, `dead_letter.persist_failed`, `workers.queue_depth_unavailable`.

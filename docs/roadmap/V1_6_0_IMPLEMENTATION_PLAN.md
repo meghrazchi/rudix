@@ -1,4 +1,4 @@
-# v1.6.0 — UI/UX Redesign: Implementation Plan
+# v1.6.0 - UI/UX Redesign: Implementation Plan
 
 ## Metadata
 
@@ -37,7 +37,7 @@ so the design can be applied without rework.
 R16-01 and R16-02 need no design and can start at any time. R16-03 onward start when the
 design arrives.
 
-### R16-01 — Inventory and findings
+### R16-01 - Inventory and findings
 
 - Generated inventory `docs/roadmap/V1_6_0_UI_INVENTORY.md`: every route under
   `frontend/src/app`, its navigation entry, the roles and permissions that see it, its
@@ -49,7 +49,7 @@ design arrives.
 - Task list per role: the five to ten things each role most often does, used as the
   acceptance test for the new navigation.
 
-### R16-02 — Information architecture proposal
+### R16-02 - Information architecture proposal
 
 A proposal for the owner to accept or change before design work is applied.
 
@@ -74,7 +74,7 @@ A proposal for the owner to accept or change before design work is applied.
 - Deliverable: `docs/roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md` with the navigation tree per
   role and the redirect map from old routes.
 
-### R16-03 — Design intake
+### R16-03 - Design intake
 
 - Map the provided design to tokens (colour, type, spacing, radius, shadow, motion) in the
   Tailwind theme; no hard-coded values in components.
@@ -84,7 +84,7 @@ A proposal for the owner to accept or change before design work is applied.
 - Decide light and dark behaviour and density (comfortable, compact) for data-heavy admin
   pages.
 
-### R16-04 — Shell and navigation
+### R16-04 - Shell and navigation
 
 - Application shell: sidebar or top navigation per the design, workspace switcher, global
   search, help entry, notifications; responsive behaviour from F179.
@@ -95,7 +95,7 @@ A proposal for the owner to accept or change before design work is applied.
   for items needing attention (failed jobs, pending approvals, invalid model key).
 - Tests: navigation per role (unit), protected-route behaviour and redirects (Playwright).
 
-### R16-05 — Shared components and states
+### R16-05 - Shared components and states
 
 - Refactor shared UI under `frontend/src/components` to the tokens: buttons, inputs, selects,
   tables (sorting, pagination, column visibility, bulk actions), cards, tabs, modals and
@@ -107,7 +107,7 @@ A proposal for the owner to accept or change before design work is applied.
 - Storybook is not present; if a component catalogue is wanted, it needs approval as a new
   dev dependency. Otherwise a `/dev/components` route in development builds only.
 
-### R16-06 — Pages, in order
+### R16-06 - Pages, in order
 
 Each page ships on its own, behind a `ui_redesign` flag (org-scoped, F159), with tests, so
 the old and new layouts can be compared and rolled back.
@@ -123,7 +123,7 @@ the old and new layouts can be compared and rolled back.
 6. Public and legal pages only if the design covers them (the public site redesign is tracked
    separately).
 
-### R16-07 — Clarity checks
+### R16-07 - Clarity checks
 
 - Task-based check against R16-01: each role completes its tasks from a cold start; record
   where a task took more than one wrong turn.
@@ -133,7 +133,7 @@ the old and new layouts can be compared and rolled back.
 - Performance check against the `0.7.0` budgets; visual regression snapshots (Playwright) for
   the shell and key pages in light and dark, LTR and RTL.
 
-### R16-08 — Rollout and cleanup
+### R16-08 - Rollout and cleanup
 
 - Enable `ui_redesign` per organization, then by default; keep the old layout one release.
 - Remove the old components and the flag; keep the redirects one further release.

@@ -1,4 +1,4 @@
-# 02 — Production Stack
+# 02 - Production Stack
 
 ## Final stack
 

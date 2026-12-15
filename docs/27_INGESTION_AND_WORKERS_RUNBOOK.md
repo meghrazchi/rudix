@@ -542,7 +542,7 @@ are in [10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md#worker-pools-and-rabb
 - Check a pool: `celery -A app.workers.celery_app:celery_app inspect ping -d ingest@<host>`
   and `inspect active_queues -d ingest@<host>`.
 - Uploads waiting behind something: `rudix_celery_queue_wait_seconds{queue}` p95 per queue
-  (dashboard `07 — Rudix Worker Pools & Queues`). A long wait on one queue with idle others
+  (dashboard `07 - Rudix Worker Pools & Queues`). A long wait on one queue with idle others
   means that pool needs concurrency or replicas, not the others.
 - A queue that no pool lists keeps its messages: `rudix_celery_queue_consumers{queue} == 0`
   with depth above zero raises `RudixCeleryQueueWithoutConsumers`. Fix

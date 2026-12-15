@@ -1,6 +1,6 @@
-# 21 — Enterprise Graph Extraction
+# 21 - Enterprise Graph Extraction
 
-Enterprise Graph Extraction enriches indexed documents with a Neo4j knowledge graph of canonical entities, relationships, and evidence links. The graph layer is entirely optional — all upload, RAG, and chat flows continue to work normally when it is disabled.
+Enterprise Graph Extraction enriches indexed documents with a Neo4j knowledge graph of canonical entities, relationships, and evidence links. The graph layer is entirely optional - all upload, RAG, and chat flows continue to work normally when it is disabled.
 
 ---
 
@@ -635,7 +635,7 @@ Each document carries `graph_extraction_status` and `graph_extraction_run_id` co
 ┌─────────────────────────────────────────────────────────────────┐
 │                    graph_extraction_status                       │
 ├──────────────┬──────────────────────────────────────────────────┤
-│ pending      │ Queued — graph work is next                       │
+│ pending      │ Queued - graph work is next                       │
 │ extracting   │ LLM calls in progress                            │
 │ completed    │ Entities and relations written to Neo4j           │
 │ failed       │ Extraction error (see logs for run_id)           │
@@ -643,18 +643,18 @@ Each document carries `graph_extraction_status` and `graph_extraction_run_id` co
 └──────────────┴──────────────────────────────────────────────────┘
 ```
 
-**Writes** — while `extracting`, graph facts are written in batches (section 3); a rerun
+**Writes** - while `extracting`, graph facts are written in batches (section 3); a rerun
 of the same document writes the same deterministic ids, so it creates no duplicates.
 
-**Re-extraction** — `POST /documents/{document_id}/graph/reindex` clears the previous graph facts for the document (evidence links, aliases, relations derived from it) and queues a fresh extraction. Orphaned entity nodes (no remaining evidence) are pruned automatically.
+**Re-extraction** - `POST /documents/{document_id}/graph/reindex` clears the previous graph facts for the document (evidence links, aliases, relations derived from it) and queues a fresh extraction. Orphaned entity nodes (no remaining evidence) are pruned automatically.
 
-**Re-extraction keeps the document graph (1.4.0, R14-04)** — clearing entity facts removes
+**Re-extraction keeps the document graph (1.4.0, R14-04)** - clearing entity facts removes
 evidence, entity relations and aliases only. Document relations (section 5) start at a
 `Document` or `Folder` node and are never matched by it, so `HAS_CHUNK`, `VERSION_OF`,
 `IN_COLLECTION` and the other document relations survive a reindex; the `graph_relations`
 stage then writes only what changed.
 
-**Delete** — document deletion removes all evidence links and relation edges for that
+**Delete** - document deletion removes all evidence links and relation edges for that
 document, then prunes orphaned entity nodes. Since 1.4.0 (R14-04) it also removes, in one
 write transaction bound to the organization: every document relation touching the
 `Document` node (both directions), the document's `Chunk` nodes, its `ExtractionRun` nodes,
@@ -668,16 +668,16 @@ or `deleted` has no desired relations: it removes what is left and never recreat
 node. A graph failure never blocks the delete: it is logged as stage `delete_graph` with
 the exception class only, and the consistency check (section 8) reports what is left.
 
-**Similarity vectors** — the delete also removes the document's point (regardless of the graph flags; old-size collections after a model change are an R14-10 cleanup item) from the document
+**Similarity vectors** - the delete also removes the document's point (regardless of the graph flags; old-size collections after a model change are an R14-10 cleanup item) from the document
 vector collection (R14-06; best effort, logged as `graph.document_vector.delete_failed`).
 
-**Version change** — a new version (`create_document_version`) queues a relation sync of
+**Version change** - a new version (`create_document_version`) queues a relation sync of
 the document with every builder the relation service runs, so `VERSION_OF` is recomputed;
 the text and similarity builders (R14-05, R14-06) run in the same service, so a version
 change re-derives their relations too. A re-ingest of the new content runs
 `graph_extract` (entity facts) and `graph_relations` again.
 
-**Connector re-sync** — when a connector updates or creates a document, `graph_extraction_status` resets to `pending` so the graph is kept in sync with the source.
+**Connector re-sync** - when a connector updates or creates a document, `graph_extraction_status` resets to `pending` so the graph is kept in sync with the source.
 
 ---
 
@@ -701,7 +701,7 @@ Additional semantic labels (`Person`, `Vendor`, `Customer`, `Product`, `Project`
 
 ### Schema migration
 
-Migrations are stored in `app/domains/graph/schema.py` as `GraphMigration` objects. They are idempotent — every DDL statement uses `IF NOT EXISTS`. The API runs them at startup (`lifespan.py`) only when `GRAPH_MIGRATIONS_ON_STARTUP` allows it: unset means on in development/test and off in staging/production. In staging/production they run in the deploy migrate step (`python scripts/run_graph_migrations.py`, or `make migrate-graph` from `backend/`), which exits non-zero on failure.
+Migrations are stored in `app/domains/graph/schema.py` as `GraphMigration` objects. They are idempotent - every DDL statement uses `IF NOT EXISTS`. The API runs them at startup (`lifespan.py`) only when `GRAPH_MIGRATIONS_ON_STARTUP` allows it: unset means on in development/test and off in staging/production. In staging/production they run in the deploy migrate step (`python scripts/run_graph_migrations.py`, or `make migrate-graph` from `backend/`), which exits non-zero on failure.
 
 Applied migrations are recorded as `__GraphMigration` nodes in Neo4j. Check migration status with:
 
@@ -795,7 +795,7 @@ User question
             └── Merge with Qdrant results (deduplication by chunk_id)
 ```
 
-If Neo4j is unavailable, the GraphRAG stage is skipped and the answer is generated from Qdrant results alone — no error is returned to the user.
+If Neo4j is unavailable, the GraphRAG stage is skipped and the answer is generated from Qdrant results alone - no error is returned to the user.
 
 Since 1.4.0 (R14-07):
 
@@ -1075,7 +1075,7 @@ Common causes:
 ### Migration fails on Community Edition
 
 ```
-Neo4j.ClientError.Schema.EquivalentSchemaRuleAlreadyExists  — or —
+Neo4j.ClientError.Schema.EquivalentSchemaRuleAlreadyExists  - or -
 Neo4j.ClientError.Statement.NotImplemented: NODE KEY is an enterprise feature
 ```
 

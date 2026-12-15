@@ -1,4 +1,4 @@
-# v1.8.0 — Evaluation Runs: Implementation Plan
+# v1.8.0 - Evaluation Runs: Implementation Plan
 
 ## Metadata
 
@@ -72,7 +72,7 @@ evaluations (F146) exist and are kept. This plan rebuilds the run itself.
 Merge order: R18-01 → R18-02 → R18-03 → R18-04 → R18-05 → R18-06 → R18-07 → R18-08 → R18-09
 → R18-10 → R18-11 → R18-12.
 
-### R18-01 — Run data model
+### R18-01 - Run data model
 
 Additive migration with downgrade; existing rows are backfilled, existing columns stay.
 
@@ -98,7 +98,7 @@ Additive migration with downgrade; existing rows are backfilled, existing column
 - Data safety: additive; the backfill is batched and repeatable; downgrade drops only what
   the migration added.
 
-### R18-02 — Orchestration
+### R18-02 - Orchestration
 
 Replaces the single long task. The task name `evaluations.run` stays as the entry point.
 
@@ -124,7 +124,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
 - Tests: kill a worker mid-batch and resume; duplicate delivery; cancel; budget stop; stuck
   run recovery; no duplicate results after any of them.
 
-### R18-03 — Executor interface
+### R18-03 - Executor interface
 
 - Protocol `QuestionExecutor` in `backend/app/domains/evaluations/executors/`: takes a
   question snapshot and a target, returns answer, citations, retrieved and selected chunks,
@@ -136,7 +136,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
   supports one. Option `trials` (default 1) repeats each item to measure variance.
 - Evaluation never writes to user chat sessions and never consumes the chat quota.
 
-### R18-04 — Dataset rules for runs
+### R18-04 - Dataset rules for runs
 
 - A run pins a published dataset version and reads questions from its snapshot. A draft can
   be run only with `allow_draft`; such a run is marked and cannot be used by a gate.
@@ -151,7 +151,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
   inaccessible documents, language fields.
 - Gates read the `test` split; tuning uses `dev`.
 
-### R18-05 — Metrics and statistics
+### R18-05 - Metrics and statistics
 
 - Retrieval, against all expected sources: hit rate, MRR, recall and precision at k, nDCG.
 - Answer: faithfulness (share of claims supported by the selected chunks), correctness
@@ -166,7 +166,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
 - Breakdowns by tag, language, document type, difficulty, and expected behavior.
 - Tests: metric functions against hand-computed cases; aggregates with errored items.
 
-### R18-06 — Judge
+### R18-06 - Judge
 
 - Task profile for the judge, resolved like other task profiles; the run records judge
   provider, model, and prompt version. Same model as the answer model sets a flag on the run.
@@ -182,7 +182,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
   beside the judge score, never over it, and aggregates state which they use.
 - Heuristic scores stay available and are labelled `heuristic` everywhere they appear.
 
-### R18-07 — Comparison, baselines, and gates
+### R18-07 - Comparison, baselines, and gates
 
 - Comparison is paired: same dataset version, same items, scored in both runs. The report
   lists fingerprint differences first.
@@ -195,7 +195,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
   has an error rate above the threshold, or lacks the minimum number of scored items.
   Existing gate definitions keep working.
 
-### R18-08 — Cost, usage, and tracing
+### R18-08 - Cost, usage, and tracing
 
 - Every model call of a run writes a usage event tagged `evaluation` with the run ID, counted
   against the evaluation quota only. Run totals are kept on the run.
@@ -206,7 +206,7 @@ Replaces the single long task. The task name `evaluations.run` stays as the entr
   Alerts for stuck runs and high item error rate.
 - Logs carry IDs, counts, and codes; no question, answer, or document text.
 
-### R18-09 — API
+### R18-09 - API
 
 All additive; existing routes and response fields stay.
 
@@ -227,7 +227,7 @@ All additive; existing routes and response fields stay.
   `evaluations:run`. Cross-organization access returns `404`.
 - CI runners (`accuracy-eval.yml`, `quality-gate.yml`) are updated to read `outcome`.
 
-### R18-10 — Frontend
+### R18-10 - Frontend
 
 - Start dialog: dataset version, targets, executor, judge, trials, estimate, budget.
 - Run page: progress by target, live through a realtime event with polling as fallback,
@@ -241,14 +241,14 @@ All additive; existing routes and response fields stay.
 - Calibration and review screens (D19). Loading, empty, error, forbidden, and rate-limit
   states; role-aware actions; four locales.
 
-### R18-11 — Scheduled runs (D22)
+### R18-11 - Scheduled runs (D22)
 
 - `evaluation_schedules`: dataset, configuration, cron expression, owner, enabled. A periodic
   task starts due runs through the same workflow as the API, with `triggered_by = schedule`
   and the same quotas and budgets.
 - Notification on regression against the reference run.
 
-### R18-12 — Tests, documentation, rollout
+### R18-12 - Tests, documentation, rollout
 
 - Tests: backend unit and integration for every package; isolation (marker `isolation`) for
   runs, items, results, exports, and snippets; a recorded-provider end-to-end run with no

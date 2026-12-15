@@ -1,4 +1,4 @@
-# 07 — API Design
+# 07 - API Design
 
 ## Reports API (F349)
 
@@ -1943,9 +1943,9 @@ When each event is sent:
 - `live` mode: the decoded text of the model's JSON `answer` field streams as it arrives. Output
   that is not a JSON object streams nothing and is sent with `generation.replace`.
 - `buffered` mode (strict grounded verification, an AI response policy with a post-generation
-  rule that can refuse the answer — `citation_mode = "required"`, `min_sources_required`,
+  rule that can refuse the answer - `citation_mode = "required"`, `min_sources_required`,
   `min_confidence_threshold`, `no_answer_behavior = "refuse"`, `stale_source_behavior =
-  "refuse"` — tree search, or `CHAT_STREAM_MODE=buffered`): no delta is sent until citations
+  "refuse"` - tree search, or `CHAT_STREAM_MODE=buffered`): no delta is sent until citations
   are validated; the verified text then goes out as `generation.delta`, followed by
   `generation.final`. Text the policy or verifier would withhold is never streamed.
 - A provider retry or fallback after text was streamed sends `generation.replace` with

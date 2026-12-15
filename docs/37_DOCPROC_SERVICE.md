@@ -1,4 +1,4 @@
-# 37 — Document-processing service (docproc)
+# 37 - Document-processing service (docproc)
 
 Status: implemented in 1.5.0 (`R15-02` to `R15-08`), off by default. With every
 `INGEST_*_ENGINE` setting on `python` (the default) the backend behaves as in 1.0.0 and never

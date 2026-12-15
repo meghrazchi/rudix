@@ -1,4 +1,4 @@
-# v0.2.0 — Correctness and Safety
+# v0.2.0 - Correctness and Safety
 
 ## Metadata
 
@@ -22,7 +22,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 
 ## 3. Work items
 
-### R02-01 — Chat transport parity (L)
+### R02-01 - Chat transport parity (L)
 
 - **Problem:** The WebSocket pipeline has no plan quota check, no usage recording, and no
   per-document citation authorization filter. The HTTP pipeline has all three.
@@ -40,7 +40,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
   the same quota denial, the same usage event count, and the same citation set for a user who
   lacks access to one cited document.
 
-### R02-02 — Idempotent document processing claim (M)
+### R02-02 - Idempotent document processing claim (M)
 
 - **Problem:** `documents.process` returns `skipped` when the status is `processing`, but the
   task itself sets `processing`. A retry or a redelivery after a worker crash therefore skips,
@@ -62,7 +62,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
   stale document exactly once. No duplicate chunks or vectors result.
 - **Rollback:** Columns are nullable and unused by old code.
 
-### R02-03 — Run Celery beat (S)
+### R02-03 - Run Celery beat (S)
 
 - **Problem:** `beat_schedule` is defined but no beat process is started anywhere, so
   connector polling and approval expiry never run.
@@ -72,7 +72,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** The integration smoke in `release.yml` asserts a beat heartbeat metric or log
   line, and `backend/README.md` documents the process.
 
-### R02-04 — Task registration and routing (S)
+### R02-04 - Task registration and routing (S)
 
 - **Problem:** `app.workers.safety_eval_tasks` is missing from the Celery `include` list.
   Four task names have no route and fall to `default`.
@@ -81,7 +81,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** A test imports every module under `app/workers`, collects task names, and
   asserts each is registered on the app and has an explicit route.
 
-### R02-05 — Index version isolation (M)
+### R02-05 - Index version isolation (M)
 
 - **Problem:** Production retrieval never filters on `index_version`. Evaluation chunking
   comparisons re-ingest documents under `eval-` versions into the same collection and table.
@@ -96,7 +96,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** An isolation test ingests the same document under a production and an eval
   version and asserts chat retrieval returns only production chunks.
 
-### R02-06 — One session per concurrent branch (S)
+### R02-06 - One session per concurrent branch (S)
 
 - **Problem:** When a question is decomposed into two or more sub-queries, their keyword
   searches run concurrently on one `AsyncSession`. SQLAlchemy does not allow this, and the
@@ -108,14 +108,14 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** A Postgres-marked test runs hybrid retrieval with three sub-queries and
   asserts zero branch failures.
 
-### R02-07 — Atomic quota accounting (S)
+### R02-07 - Atomic quota accounting (S)
 
 - **Problem:** Quota usage is incremented with read-modify-write in Python.
 - **Change:** Replace with `UPDATE ... SET used = used + :n WHERE ... RETURNING used`. Compare
   the returned value with the limit in the same call.
 - **Done when:** A test fires 50 concurrent increments and the final value equals 50.
 
-### R02-08 — Deployment defects (M)
+### R02-08 - Deployment defects (M)
 
 - **Change:**
   - Make `infra_services` in `deploy/terraform/main.tf` a per-environment variable so
@@ -129,7 +129,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** `terraform validate` passes and the integration compose run starts every
   service the production variable list names.
 
-### R02-09 — Security headers (M)
+### R02-09 - Security headers (M)
 
 - **Change:** Add `headers()` to `frontend/next.config.ts` with HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`, `frame-ancestors`, and a Content Security Policy. Ship the CSP as
@@ -139,7 +139,7 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
   Fonts icon stylesheet until `R07-04` removes it. Use a nonce for the inline JSON-LD script.
 - **Done when:** A Playwright test asserts the headers on a public page and an app page.
 
-### R02-10 — WebSocket ticket authentication (M)
+### R02-10 - WebSocket ticket authentication (M)
 
 - **Problem:** The access token is sent as `?token=` and can reach proxy and access logs.
 - **Change:** Add `POST /api/v1/chat/ws-ticket`, which returns a single-use ticket stored in
@@ -150,33 +150,33 @@ Tag current `main` as `v0.1.0` (`R02-00`, size S).
 - **Done when:** Tests cover ticket reuse rejection, expiry, and cross-organisation rejection.
   `docs/07_API_DESIGN.md` documents both modes and the deprecation.
 
-### R02-11 — Reject dev auth fallback in production builds (S)
+### R02-11 - Reject dev auth fallback in production builds (S)
 
 - **Change:** In the build-time validation in `next.config.ts`, fail the build when
   `NEXT_PUBLIC_AUTH_LOCAL_FALLBACK`, `_LOCAL_PASSWORD`, or `_DEFAULT_ACCESS_TOKEN` is set and
   the deployment environment is staging or production.
 - **Done when:** A unit test of the validation function covers both environments.
 
-### R02-12 — WebSocket rate limiter honours failure mode (S)
+### R02-12 - WebSocket rate limiter honours failure mode (S)
 
 - **Change:** Use the configured fail-open or fail-closed mode in the WebSocket limiter, the
   same as the HTTP dependency.
 - **Done when:** A test with Redis unavailable asserts both modes.
 
-### R02-13 — Remove dead code (S)
+### R02-13 - Remove dead code (S)
 
 - **Change:** Delete the seven stub service files that raise `NotImplementedError`, the
   `if (False and ...)` block in `document_tasks.py`, and the unused `RefreshTokenStore`. Mark
   the two legacy 501 routes `deprecated=True` in OpenAPI; remove them in `1.0.0`.
 - **Done when:** `make lint && make test` pass and no import references remain.
 
-### R02-14 — Documentation consistency (S)
+### R02-14 - Documentation consistency (S)
 
 - **Change:** Make `docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md`, `README.md`, and
   `docs/README.md` agree on what is implemented (a development overlay) and what is planned
   (staging and production rollout).
 
-### R02-15 — Minimal Postgres test job (S)
+### R02-15 - Minimal Postgres test job (S)
 
 - **Problem:** `R02-02`, `R02-06`, and `R02-07` fix concurrency defects that SQLite cannot
   reproduce, and the full Postgres lane is not due until `R03-01`.

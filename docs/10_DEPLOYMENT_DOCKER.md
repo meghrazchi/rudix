@@ -1,4 +1,4 @@
-# 10 — Deployment and Docker
+# 10 - Deployment and Docker
 
 ## Local development architecture
 

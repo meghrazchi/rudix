@@ -1,4 +1,4 @@
-# 06 — Database Schema
+# 06 - Database Schema
 
 PostgreSQL is the source of truth for application state.
 

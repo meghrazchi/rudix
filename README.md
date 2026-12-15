@@ -2,7 +2,7 @@
 
 **Self-hostable Retrieval-Augmented Generation (RAG) platform for AI document Q&A, enterprise knowledge search, and internal AI assistants.**
 
-Upload PDFs, Word documents, and text files, index them into searchable knowledge, and ask natural-language questions — Rudix answers with source-grounded citations, confidence scores, and full audit trails instead of guessing from general model knowledge. Built with **FastAPI** and **Next.js**, backed by **Qdrant** vector search, and works with **OpenAI** or fully local/offline LLMs (**Ollama**, **vLLM**, **LiteLLM**).
+Upload PDFs, Word documents, and text files, index them into searchable knowledge, and ask natural-language questions - Rudix answers with source-grounded citations, confidence scores, and full audit trails instead of guessing from general model knowledge. Built with **FastAPI** and **Next.js**, backed by **Qdrant** vector search, and works with **OpenAI** or fully local/offline LLMs (**Ollama**, **vLLM**, **LiteLLM**).
 
 [![CI](https://github.com/meghrazchi/rudix/actions/workflows/ci.yml/badge.svg)](https://github.com/meghrazchi/rudix/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE.md)
@@ -42,11 +42,11 @@ If you're evaluating a **RAG framework**, an **open-source ChatGPT-for-your-docu
 
 ## Why Rudix
 
-- ✅ **Grounded, cited answers** — every response traces back to the exact document and passage it came from, with confidence scoring to cut down on hallucinations.
-- 🔐 **Self-hostable and organization-scoped** — run it on your own infrastructure with per-organization data isolation, roles, and permission-aware access control.
-- 🧠 **Bring your own model** — OpenAI-compatible out of the box, with first-class support for fully local/offline inference via Ollama, vLLM, or LiteLLM (no cloud dependency required).
-- 📊 **Built-in trust and observability** — confidence calibration, source-conflict detection, audit logs, and usage/cost analytics, not bolted on after the fact.
-- 💬 **Meets people where they work** — native Slack and Microsoft Teams bot interfaces alongside the web app.
+- ✅ **Grounded, cited answers** - every response traces back to the exact document and passage it came from, with confidence scoring to cut down on hallucinations.
+- 🔐 **Self-hostable and organization-scoped** - run it on your own infrastructure with per-organization data isolation, roles, and permission-aware access control.
+- 🧠 **Bring your own model** - OpenAI-compatible out of the box, with first-class support for fully local/offline inference via Ollama, vLLM, or LiteLLM (no cloud dependency required).
+- 📊 **Built-in trust and observability** - confidence calibration, source-conflict detection, audit logs, and usage/cost analytics, not bolted on after the fact.
+- 💬 **Meets people where they work** - native Slack and Microsoft Teams bot interfaces alongside the web app.
 
 ---
 
@@ -407,7 +407,7 @@ For workflow details, see:
 
 ## Local Model Support
 
-Rudix can route generation and embedding through any OpenAI-compatible local server such as Ollama, vLLM, or LiteLLM — no cloud dependency required.
+Rudix can route generation and embedding through any OpenAI-compatible local server such as Ollama, vLLM, or LiteLLM - no cloud dependency required.
 
 ```bash
 # Start Ollama and pull a model
@@ -446,22 +446,22 @@ Detailed documentation is available in the `docs/` directory.
 
 Start here:
 
-- [`docs/README.md`](docs/README.md) — Documentation index
-- [`docs/INSTALL.md`](docs/INSTALL.md) — Installation and configuration
-- [`docs/01_ARCHITECTURE_OVERVIEW.md`](docs/01_ARCHITECTURE_OVERVIEW.md) — System architecture
-- [`docs/02_PRODUCTION_STACK.md`](docs/02_PRODUCTION_STACK.md) — Stack details
-- [`docs/03_RAG_WORKFLOW.md`](docs/03_RAG_WORKFLOW.md) — RAG workflow
-- [`docs/07_API_DESIGN.md`](docs/07_API_DESIGN.md) — API design
-- [`docs/10_DEPLOYMENT_DOCKER.md`](docs/10_DEPLOYMENT_DOCKER.md) — Docker and deployment
-- [`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`](docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md) — Security checklist
-- [`docs/12_EVALUATION_AND_MONITORING.md`](docs/12_EVALUATION_AND_MONITORING.md) — Evaluation and monitoring
-- [`docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md`](docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md) — Agentic architecture and capability model
-- [`docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`](docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md) — GitHub Actions CI and security flow
-- [`docs/15_MCP_SERVER_DEPLOYMENT_MODE.md`](docs/15_MCP_SERVER_DEPLOYMENT_MODE.md) — MCP architecture (Mermaid), tools/resources/prompts, deployment
-- [`docs/18_LANGFUSE_OBSERVABILITY.md`](docs/18_LANGFUSE_OBSERVABILITY.md) — Langfuse LLM observability: traces, redaction, sampling, production setup
-- [`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md) — Local LLM providers: Ollama/vLLM/LiteLLM setup, security, evaluation, runbooks
-- [`docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md`](docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md) — Prometheus and Grafana metrics, dashboards, exporters, and SLO alerts (development overlay and `0.8.0` deploy configuration implemented; staging verification is an operator step)
-- `ci/security/security_gate_allowlist.json` — tracked temporary allowlist for CI severity gate exceptions
+- [`docs/README.md`](docs/README.md) - Documentation index
+- [`docs/INSTALL.md`](docs/INSTALL.md) - Installation and configuration
+- [`docs/01_ARCHITECTURE_OVERVIEW.md`](docs/01_ARCHITECTURE_OVERVIEW.md) - System architecture
+- [`docs/02_PRODUCTION_STACK.md`](docs/02_PRODUCTION_STACK.md) - Stack details
+- [`docs/03_RAG_WORKFLOW.md`](docs/03_RAG_WORKFLOW.md) - RAG workflow
+- [`docs/07_API_DESIGN.md`](docs/07_API_DESIGN.md) - API design
+- [`docs/10_DEPLOYMENT_DOCKER.md`](docs/10_DEPLOYMENT_DOCKER.md) - Docker and deployment
+- [`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`](docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md) - Security checklist
+- [`docs/12_EVALUATION_AND_MONITORING.md`](docs/12_EVALUATION_AND_MONITORING.md) - Evaluation and monitoring
+- [`docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md`](docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md) - Agentic architecture and capability model
+- [`docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`](docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md) - GitHub Actions CI and security flow
+- [`docs/15_MCP_SERVER_DEPLOYMENT_MODE.md`](docs/15_MCP_SERVER_DEPLOYMENT_MODE.md) - MCP architecture (Mermaid), tools/resources/prompts, deployment
+- [`docs/18_LANGFUSE_OBSERVABILITY.md`](docs/18_LANGFUSE_OBSERVABILITY.md) - Langfuse LLM observability: traces, redaction, sampling, production setup
+- [`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md) - Local LLM providers: Ollama/vLLM/LiteLLM setup, security, evaluation, runbooks
+- [`docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md`](docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md) - Prometheus and Grafana metrics, dashboards, exporters, and SLO alerts (development overlay and `0.8.0` deploy configuration implemented; staging verification is an operator step)
+- `ci/security/security_gate_allowlist.json` - tracked temporary allowlist for CI severity gate exceptions
 
 Frontend-specific details are available in:
 
@@ -485,13 +485,13 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`docs/11_SECURITY_AND_PRODUCTION
 Rudix is a self-hostable Retrieval-Augmented Generation (RAG) platform for document Q&A. You upload PDFs, Word documents, and text files, and Rudix answers natural-language questions about them with source citations and confidence scores.
 
 **Is Rudix open source?**
-Yes. The source code is public under the [PolyForm Noncommercial License 1.0.0](#license) — free to use, modify, and self-host for noncommercial purposes. Commercial use requires a separate license.
+Yes. The source code is public under the [PolyForm Noncommercial License 1.0.0](#license) - free to use, modify, and self-host for noncommercial purposes. Commercial use requires a separate license.
 
 **Can Rudix run fully offline / without OpenAI?**
-Yes. Rudix supports fully local, offline inference through any OpenAI-compatible server — Ollama, vLLM, or LiteLLM — for both generation and embeddings, with no cloud dependency required. See [Local Model Support](#local-model-support).
+Yes. Rudix supports fully local, offline inference through any OpenAI-compatible server - Ollama, vLLM, or LiteLLM - for both generation and embeddings, with no cloud dependency required. See [Local Model Support](#local-model-support).
 
 **How is Rudix different from LangChain or LlamaIndex?**
-LangChain and LlamaIndex are libraries/frameworks you build an application on top of. Rudix is a complete, deployable application — backend API, frontend UI, background workers, auth, and infrastructure included — ready to run with `docker compose up`.
+LangChain and LlamaIndex are libraries/frameworks you build an application on top of. Rudix is a complete, deployable application - backend API, frontend UI, background workers, auth, and infrastructure included - ready to run with `docker compose up`.
 
 **Does Rudix support multi-tenant / multi-organization deployments?**
 Yes. Rudix is organization-scoped by design, with per-organization data isolation, role-based access control, and permission-aware document retrieval.
@@ -536,7 +536,7 @@ For contribution guidelines, see:
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)
 - [`docs/CODE_OF_CONDUCT.md`](docs/CODE_OF_CONDUCT.md)
 
-If Rudix is useful to you, consider starring the repository — it helps others discover the project.
+If Rudix is useful to you, consider starring the repository - it helps others discover the project.
 
 ---
 
@@ -546,7 +546,7 @@ This project is licensed under the **PolyForm Noncommercial License 1.0.0**.
 
 Copyright 2026 Behzad Meghrazchi
 
-You may use, copy, modify, and distribute this software for **noncommercial purposes only**. Commercial use — including use by companies, in paid products or services, SaaS/hosted deployments, or for consulting — requires a separate commercial license from the copyright holder.
+You may use, copy, modify, and distribute this software for **noncommercial purposes only**. Commercial use - including use by companies, in paid products or services, SaaS/hosted deployments, or for consulting - requires a separate commercial license from the copyright holder.
 
 For commercial licensing inquiries, contact the project owner.
 

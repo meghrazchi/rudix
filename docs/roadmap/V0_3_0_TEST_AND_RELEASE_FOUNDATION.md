@@ -1,4 +1,4 @@
-# v0.3.0 — Test and Release Foundation
+# v0.3.0 - Test and Release Foundation
 
 ## Metadata
 
@@ -16,7 +16,7 @@ artifact with a version number.
 
 ## 2. Work items
 
-### R03-01 — Postgres test lane (L)
+### R03-01 - Postgres test lane (L)
 
 - **Problem:** All backend tests run on in-memory SQLite with JSONB and TSVECTOR shims. The
   `requires_postgres` and `requires_redis` markers exist but no test uses them. Row-level
@@ -32,7 +32,7 @@ artifact with a version number.
 - **Done when:** At least the isolation, quota, FTS, and claim suites run on Postgres in CI,
   and the job is required for merge.
 
-### R03-02 — Faster and measured test suite (M)
+### R03-02 - Faster and measured test suite (M)
 
 - **Change:**
   - Build the SQLite schema once per session and isolate tests with savepoints instead of
@@ -42,7 +42,7 @@ artifact with a version number.
     Backend in `pyproject.toml`, frontend in `vitest.config.ts`.
 - **Done when:** CI prints coverage for both sides and fails on a decrease.
 
-### R03-03 — Gates that gate (M)
+### R03-03 - Gates that gate (M)
 
 - **Problem:** Playwright, accuracy-eval, and quality-gate workflows run only on manual
   dispatch.
@@ -53,7 +53,7 @@ artifact with a version number.
   - Quality gate (F149): required on `main` before the staging deploy job.
 - **Done when:** Branch protection lists the three checks as required.
 
-### R03-04 — End-to-end against the real backend (M)
+### R03-04 - End-to-end against the real backend (M)
 
 - **Problem:** Playwright runs against `npm run dev` with fake local auth.
 - **Change:** Add a second Playwright project that runs a small critical-path suite against
@@ -62,14 +62,14 @@ artifact with a version number.
   deterministic.
 - **Done when:** The suite runs in the release workflow before the staging deploy.
 
-### R03-05 — Reproducible Python builds (S, needs approval)
+### R03-05 - Reproducible Python builds (S, needs approval)
 
 - **Problem:** The backend image runs `pip install .` from version ranges with no lockfile.
 - **Change:** Generate a hashed lockfile and install from it in the Dockerfile and CI.
   Tool choice is an open decision in the master plan.
 - **Done when:** Two builds of the same commit produce the same installed package set.
 
-### R03-06 — Hardened images (M)
+### R03-06 - Hardened images (M)
 
 - **Change:**
   - Backend: non-root `USER`, `HEALTHCHECK`, base image pinned by digest. Split Tesseract and
@@ -80,7 +80,7 @@ artifact with a version number.
     services, and healthchecks for worker and frontend.
 - **Done when:** Trivy image scan (see `R03-08`) passes and containers run as non-root.
 
-### R03-07 — Versioned release process (M)
+### R03-07 - Versioned release process (M)
 
 - **Change:**
   - Add `scripts/bump_version.py` that sets the version in both manifests.
@@ -96,7 +96,7 @@ artifact with a version number.
 - **Done when:** `v0.3.0` is released by tag, and the production image digest equals the
   staging one.
 
-### R03-08 — Security pipeline (M)
+### R03-08 - Security pipeline (M)
 
 - **Change:** Add secret scanning, `npm audit` at high severity, Trivy scans of the built
   images, and automated dependency update pull requests. Make `pip-audit` fail on high
@@ -104,7 +104,7 @@ artifact with a version number.
   `security.yml`, or delete them. Enforce the CSP from `R02-09`.
 - **Done when:** A seeded test secret in a branch fails CI.
 
-### R03-09 — Load-test harness and first baseline (M, needs approval)
+### R03-09 - Load-test harness and first baseline (M, needs approval)
 
 - **Problem:** There are no load or performance tests, so no target in the master plan is
   measured.
@@ -115,7 +115,7 @@ artifact with a version number.
 - **Done when:** A baseline report is committed under `docs/roadmap/` and the targets in the
   master plan section 4.6 are revised against it.
 
-### R03-10 — OpenAPI contract check (S)
+### R03-10 - OpenAPI contract check (S)
 
 - **Problem:** `frontend/openapi.json` covers 38 paths and CI only checks it against the
   generated types, not against the backend.

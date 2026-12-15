@@ -1,4 +1,4 @@
-# v0.4.0 — Data Layer Performance
+# v0.4.0 - Data Layer Performance
 
 ## Metadata
 
@@ -17,7 +17,7 @@ and bounded table growth.
 
 ## 2. Work items
 
-### R04-01 — Engine and pool configuration (S)
+### R04-01 - Engine and pool configuration (S)
 
 - **Change:** Add settings `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`,
   `DB_STATEMENT_TIMEOUT_MS`, and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`. Apply the two timeouts
@@ -30,7 +30,7 @@ and bounded table growth.
 - **Done when:** Pool gauges (`in_use`, `overflow`, `wait_seconds`) are exported and the
   load test shows no pool timeouts at the target concurrency.
 
-### R04-02 — Index migration (M)
+### R04-02 - Index migration (M)
 
 - **Change:** One migration per table group, each using `CREATE INDEX CONCURRENTLY` outside a
   transaction.
@@ -48,7 +48,7 @@ and bounded table growth.
   explicit exemption.
 - **Rollback:** Drop the indexes; no data change.
 
-### R04-03 — Remove N+1 queries (M)
+### R04-03 - Remove N+1 queries (M)
 
 - **Change:**
   - Message list: load citations for all messages with one `IN` query, or `selectinload`.
@@ -61,7 +61,7 @@ and bounded table growth.
 - **Done when:** Each listed endpoint issues a constant number of queries regardless of page
   size.
 
-### R04-04 — Keyset pagination (M)
+### R04-04 - Keyset pagination (M)
 
 - **Change:** Add an optional `cursor` parameter and a `next_cursor` response field to list
   endpoints over growing tables: chat messages, sessions, documents, notifications, audit
@@ -73,7 +73,7 @@ and bounded table growth.
 - **Done when:** `docs/07_API_DESIGN.md` documents the cursor contract and the load test shows
   flat latency on page 1 and page 500.
 
-### R04-05 — Application cache (L)
+### R04-05 - Application cache (L)
 
 - **Problem:** Redis is used only for rate limiting. Auth context, permissions, feature flags,
   AI policy, RAG profile, model profile, tool policy, and quota policy are read from Postgres
@@ -90,20 +90,20 @@ and bounded table growth.
 - **Done when:** Authenticated request overhead drops from about 4 queries to at most 1 on a
   warm cache, and a test proves a revoked session is rejected on the next request.
 
-### R04-06 — Batched usage writes for API keys and service accounts (S)
+### R04-06 - Batched usage writes for API keys and service accounts (S)
 
 - **Change:** Replace the per-request `last_used` and usage row writes with a Redis counter
   flushed by a beat task every minute.
 - **Done when:** An API-key request issues no write on the request path.
 
-### R04-07 — Atomic rate limiting (S)
+### R04-07 - Atomic rate limiting (S)
 
 - **Change:** Replace `INCR` + `EXPIRE` + `TTL` with one Lua script implementing a sliding
   window. Add an organisation-level aggregate limit next to the per-user one so one tenant
   cannot consume all capacity.
 - **Done when:** One Redis round trip per check, and a test covers the organisation limit.
 
-### R04-08 — Enforce tenant isolation in the database (L)
+### R04-08 - Enforce tenant isolation in the database (L)
 
 - **Problem:** The RLS migration exists but `set_postgres_tenant_context` is never called,
   the policy passes when the setting is NULL, and the ORM guard is not enforced.
@@ -121,7 +121,7 @@ and bounded table growth.
 - **Done when:** The isolation suite (F144) passes on Postgres with `strict`, and a test that
   omits the application filter still returns no cross-tenant rows.
 
-### R04-09 — Partitioning and retention (L)
+### R04-09 - Partitioning and retention (L)
 
 - **Change:**
   - Convert `usage_events`, `audit_logs`, `authorization_decision_logs`,
@@ -134,7 +134,7 @@ and bounded table growth.
   retention task is covered by a test with a frozen clock.
 - **Data safety:** The backfill is resumable and the old table is kept for one release.
 
-### R04-10 — Consistent error envelope (M)
+### R04-10 - Consistent error envelope (M)
 
 - **Change:** Register global handlers for `HTTPException`, `RequestValidationError`, and
   unhandled exceptions that return
@@ -143,7 +143,7 @@ and bounded table growth.
   router, highest traffic first.
 - **Done when:** No response leaks a stack trace, and the frontend error parser reads `code`.
 
-### R04-11 — No blocking calls on the event loop (M)
+### R04-11 - No blocking calls on the event loop (M)
 
 - **Change:**
   - Wrap boto3 object calls in `asyncio.to_thread` behind the storage client factory.
@@ -154,7 +154,7 @@ and bounded table growth.
 - **Done when:** A test with an event-loop lag probe shows no stall above 100 ms during
   upload and retrieval.
 
-### R04-12 — Startup and configuration hygiene (M)
+### R04-12 - Startup and configuration hygiene (M)
 
 - **Change:**
   - Move Neo4j migrations out of lifespan into the migrate job. Optional dependencies must
@@ -163,7 +163,7 @@ and bounded table growth.
     the same environment variable names.
 - **Done when:** No settings file exceeds 500 lines and every existing variable still loads.
 
-### R04-13 — Move persistence out of HTTP handlers (L, incremental)
+### R04-13 - Move persistence out of HTTP handlers (L, incremental)
 
 - **Change:** For the five largest routers after `chat.py` (`documents.py`, `auth.py`,
   `agent_runs.py`, `admin.py`, `evaluations.py`), move queries and commits into application

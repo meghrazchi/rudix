@@ -36,9 +36,9 @@ make up
 - `GET http://localhost:8000/api/v1/health`
 - `GET http://localhost:8000/api/v1/ready`
 - `GET http://localhost:8000/api/v1/configz` (sanitized settings snapshot, controlled by `FEATURE_EXPOSE_CONFIG_SNAPSHOT`)
-- `GET http://localhost:8000/docs` — Swagger UI (auto-generated from route and Pydantic model definitions)
-- `GET http://localhost:8000/redoc` — ReDoc UI
-- `GET http://localhost:8000/openapi.json` — Raw OpenAPI 3.1 schema
+- `GET http://localhost:8000/docs` - Swagger UI (auto-generated from route and Pydantic model definitions)
+- `GET http://localhost:8000/redoc` - ReDoc UI
+- `GET http://localhost:8000/openapi.json` - Raw OpenAPI 3.1 schema
 
 4. Apply database migrations:
 

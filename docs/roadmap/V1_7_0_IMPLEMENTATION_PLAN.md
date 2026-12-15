@@ -1,4 +1,4 @@
-# v1.7.0 — Organization Export and Import: Implementation Plan
+# v1.7.0 - Organization Export and Import: Implementation Plan
 
 ## Metadata
 
@@ -97,7 +97,7 @@ One file, streamed in both directions, never held in memory.
 Merge order: R17-01 → R17-02 → R17-03 → (R17-04, R17-05, R17-06 in parallel) → R17-07 →
 R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 
-### R17-01 — Portability registry
+### R17-01 - Portability registry
 
 - `backend/app/domains/portability/registry.py`: one typed entry per table.
 
@@ -124,7 +124,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   explicitly nullable on import. A new table without an entry fails the build.
 - Generated reference `docs/api/PORTABILITY_COVERAGE.md` from the registry.
 
-### R17-02 — Archive library
+### R17-02 - Archive library
 
 - `backend/app/domains/portability/archive/`: streaming writer and reader, manifest schema
   (Pydantic), checksums, encryption, codec.
@@ -134,7 +134,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Tests: round trip, truncation, tampering, wrong passphrase, oversize entry, path traversal,
   malformed manifest; property-based tests for row encoding.
 
-### R17-03 — Job model and storage
+### R17-03 - Job model and storage
 
 - Additive migration on `workspace_portability_jobs`: `kind` (`metadata_v1`, `full`),
   `stage`, `progress` (JSON, per-stage counts), `archive_object_key`, `archive_sha256`,
@@ -149,7 +149,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - New queue `portability` on the existing Celery workers; one running job per organization;
   settings for size caps, concurrency, and expiry under `backend/app/core/settings/`.
 
-### R17-04 — Export: relational data
+### R17-04 - Export: relational data
 
 - Rows are read in one repeatable-read, read-only transaction with the tenant bound, in
   keyset-paginated batches, from the read replica when one is configured. Snapshot time goes
@@ -160,7 +160,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   history; exclude evaluation results) are recorded in the manifest so the importer knows the
   archive is partial.
 
-### R17-05 — Export: files, vectors, graph
+### R17-05 - Export: files, vectors, graph
 
 - Files: every `documents.storage_object_key` and member avatar is streamed from object
   storage, hashed, and stored once. A missing or mismatching object is a reported warning,
@@ -173,7 +173,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   snapshot time is listed in `report.json`. A "freeze" option sets the organization to
   `read_only` (R17-03) for the export, for migrations that must be exact.
 
-### R17-06 — Import: validation and dry run
+### R17-06 - Import: validation and dry run
 
 - Stages: upload (resumable, chunked) → decrypt and verify checksums → validate → plan →
   report. Nothing is written to tenant tables in this stage.
@@ -185,7 +185,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - The report states what will be created, skipped, re-issued, and re-embedded, and every
   action the owner must take afterwards.
 
-### R17-07 — Import: apply
+### R17-07 - Import: apply
 
 - Creates a new organization with `lifecycle_state = importing` (R17-03), invisible to logins and background
   schedulers until activation.
@@ -208,7 +208,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   graph count, a sample of citations resolving to chunks. Failure leaves the organization in
   `import_failed`; rollback is the existing organization deletion lifecycle (F143).
 
-### R17-08 — Identity mapping
+### R17-08 - Identity mapping
 
 - Members are matched to existing users on the target by normalized email; unmatched users
   are created with `password_state = unset` and no MFA, and receive the set-password email
@@ -220,7 +220,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - No existing user on the target gains a role they did not have, except membership of the
   imported organization as listed in the report.
 
-### R17-09 — Access, API, and CLI
+### R17-09 - Access, API, and CLI
 
 - Permissions `organization_data:export` (owner only by default) and
   `organization_data:import`; custom roles cannot be granted them; service accounts and API
@@ -235,7 +235,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Audit events for request, download, validate, apply, cancel, and failure, with actor,
   sizes, counts, and archive checksum; no content.
 
-### R17-10 — Frontend
+### R17-10 - Frontend
 
 - Extend `AdminWorkspacePortabilityPage`: full export with options and passphrase, progress
   by stage, download, expiry; import wizard (upload, validation report, required follow-up
@@ -244,7 +244,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Post-import checklist for the owner: rotate API keys, reconnect connectors, re-enter model
   keys, re-verify domains, re-enable SSO.
 
-### R17-11 — Tests
+### R17-11 - Tests
 
 - Round trip: seed an organization that touches every exported table, export, import into
   an empty database, export again, and compare the two archives after normalization.
@@ -260,7 +260,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Scale: export and import of a large seeded organization within a fixed memory limit;
   duration recorded as the baseline.
 
-### R17-12 — Documentation and rollout
+### R17-12 - Documentation and rollout
 
 - New document under `docs/` (format specification, compatibility policy, operator runbook,
   what is not transferred), added to `docs/README.md`; updates to `docs/07_API_DESIGN.md`,

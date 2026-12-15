@@ -1,4 +1,4 @@
-# 16 — Connector Platform
+# 16 - Connector Platform
 
 ## Objective
 

@@ -1,4 +1,4 @@
-# 19 — Local LLM Provider Integration
+# 19 - Local LLM Provider Integration
 
 This guide covers how to configure, run, secure, evaluate, and roll out local LLM providers in Rudix across development, staging, and production environments.
 
@@ -27,7 +27,7 @@ Related features: F218 (local adapter), F220 (model profiles), F222 (Compose pro
                │  transient error + feature_enable_provider_fallback=True
                ▼
           ┌─────────────┐
-          │  fallback   │   cloud provider (OpenAI) — NOTE: sends document context externally
+          │  fallback   │   cloud provider (OpenAI) - NOTE: sends document context externally
           └─────────────┘
 ```
 
@@ -36,17 +36,17 @@ Related features: F218 (local adapter), F220 (model profiles), F222 (Compose pro
 | `LLM_DEFAULT_PROVIDER` | What it uses |
 |---|---|
 | `openai` (default) | OpenAI API (`OPENAI_API_KEY` required) |
-| `local` | `LOCAL_LLM_BASE_URL` — any OpenAI-compatible endpoint |
+| `local` | `LOCAL_LLM_BASE_URL` - any OpenAI-compatible endpoint |
 
 | `EMBEDDING_DEFAULT_PROVIDER` | What it uses |
 |---|---|
 | `openai` (default) | OpenAI embeddings API |
-| `local` | `LOCAL_EMBEDDING_BASE_URL` — any `/v1/embeddings`-compatible endpoint |
+| `local` | `LOCAL_EMBEDDING_BASE_URL` - any `/v1/embeddings`-compatible endpoint |
 
 Compatible local providers:
-- **Ollama** — `make up-ollama`, base URL `http://ollama:11434/v1`
-- **vLLM** — `make up-vllm`, base URL `http://vllm:8000/v1`
-- **LiteLLM gateway** — `make up-litellm`, base URL `http://litellm:4000`
+- **Ollama** - `make up-ollama`, base URL `http://ollama:11434/v1`
+- **vLLM** - `make up-vllm`, base URL `http://vllm:8000/v1`
+- **LiteLLM gateway** - `make up-litellm`, base URL `http://litellm:4000`
 - **LocalAI**, **llama.cpp**, any server that implements the OpenAI chat completions API
 
 ### Provider request contract (R11-04)
@@ -465,7 +465,7 @@ make pull-local-model     # pulls OLLAMA_MODEL (default: llama3.2)
 docker compose restart api worker
 ```
 
-The startup probe will log `INFO: local LLM reachable at http://ollama:11434/v1` if the connection succeeds, or `WARNING: local LLM not reachable` if it does not (startup still completes — the probe is non-fatal).
+The startup probe will log `INFO: local LLM reachable at http://ollama:11434/v1` if the connection succeeds, or `WARNING: local LLM not reachable` if it does not (startup still completes - the probe is non-fatal).
 
 ### 4. Enable the feature flag
 
@@ -489,7 +489,7 @@ Without this flag, the model profile UI is hidden from admins and `PUT /model-pr
 | `LOCAL_LLM_PROVIDER_KIND` | `generic` | Provider hint for logging and diagnostics. Use `ollama`, `vllm`, `litellm`, or `generic`. |
 | `LOCAL_LLM_TIMEOUT_SECONDS` | `30` | Request timeout. Increase to 120+ for large models or long prompts. |
 | `LOCAL_LLM_JSON_MODE_ENABLED` | `true` | Set to `false` for providers that do not support `response_format=json_object` (Ollama, LocalAI). |
-| `LOCAL_LLM_API_KEY` | _(empty)_ | API key for gateway authentication. Optional — defaults to `not-required` when unset. Never commit real keys. |
+| `LOCAL_LLM_API_KEY` | _(empty)_ | API key for gateway authentication. Optional - defaults to `not-required` when unset. Never commit real keys. |
 
 ### Embedding provider
 
@@ -548,7 +548,7 @@ Local model services are declared as Docker Compose named profiles. They are **n
 └────────────┴──────────────────┴───────────────────────────────┘
 ```
 
-Local services bind to the **internal Docker network only** — no host ports are exposed by default. If you need to reach Ollama from outside Docker, add a `ports:` entry in `docker-compose.yml` or use `docker compose exec ollama ...` directly.
+Local services bind to the **internal Docker network only** - no host ports are exposed by default. If you need to reach Ollama from outside Docker, add a `ports:` entry in `docker-compose.yml` or use `docker compose exec ollama ...` directly.
 
 ### Useful commands
 
@@ -586,10 +586,10 @@ Model profiles (F220) allow per-task provider and model configuration. They take
 
 | Task type | Default use | Notes |
 |---|---|---|
-| `chat` | Question answering in ChatPage | Most critical — warm path |
+| `chat` | Question answering in ChatPage | Most critical - warm path |
 | `summarization` | Document summary generation | Can tolerate higher latency |
 | `comparison` | Side-by-side run comparison | Requires `json_mode=true` |
-| `embeddings` | Query and ingestion embeddings | Affects vector dimension — see [FAQ](#faq) |
+| `embeddings` | Query and ingestion embeddings | Affects vector dimension - see [FAQ](#faq) |
 | `evaluations` | RAGAS evaluation scoring | Requires `json_mode=true` |
 | `agentic` | Agent run generation | Experimental |
 
@@ -631,7 +631,7 @@ When a model profile is set with `fallback_provider_key`, and `FEATURE_ENABLE_PR
 
 - Fallback triggers on **transient errors only**: timeout, service unavailable, quota exceeded, internal server error.
 - **Permanent errors do not fall back** (e.g. invalid API key, model not found, 400 Bad Request).
-- Fallback uses the fallback provider's own configured model — not the primary's model name.
+- Fallback uses the fallback provider's own configured model - not the primary's model name.
 - When fallback is used, a warning banner is shown to the user in ChatPage.
 - The `fallback_used`, `fallback_from`, and `fallback_to` fields appear in the debug panel (admin only) and in Langfuse traces.
 
@@ -651,7 +651,7 @@ Or use governance controls (see [Security and privacy](#security-and-privacy)) t
 
 ### Cloud fallback is a privacy boundary
 
-When `FEATURE_ENABLE_PROVIDER_FALLBACK=true` and a cloud provider is configured as fallback, the full RAG prompt — including retrieved private document chunks — is sent to the cloud provider on fallback. **This must be explicitly approved before enabling in production.**
+When `FEATURE_ENABLE_PROVIDER_FALLBACK=true` and a cloud provider is configured as fallback, the full RAG prompt - including retrieved private document chunks - is sent to the cloud provider on fallback. **This must be explicitly approved before enabling in production.**
 
 The governance settings (admin only, at `PATCH /api/v1/admin/governance`) require acknowledgment (`cloud_fallback_warning_acknowledged: true`) before the flag can be saved.
 
@@ -671,10 +671,10 @@ All governance settings are available in the admin UI under **Settings → Provi
 
 Local model endpoints and their logs are sensitive production infrastructure:
 
-- Run local model services **inside the internal Docker network** — do not bind host ports in production.
+- Run local model services **inside the internal Docker network** - do not bind host ports in production.
 - Model logs may contain prompt text and retrieved document context. Restrict access to these logs as you would any production secret.
 - Rotate `LITELLM_MASTER_KEY` before sharing configuration with team members. Never commit real keys.
-- If `LOCAL_LLM_API_KEY` is required by your gateway, inject it as an env var — never store it in source control.
+- If `LOCAL_LLM_API_KEY` is required by your gateway, inject it as an env var - never store it in source control.
 - Treat `VLLM_HF_TOKEN` as a secret; it grants access to gated HuggingFace repositories.
 
 ### Test-only stub provider
@@ -707,7 +707,7 @@ GET /api/v1/admin/model-diagnostics
 Authorization: Bearer <admin token>
 ```
 
-The test-connection probe is rate-limited and only sends safe, static payloads — no document content or user prompts are used.
+The test-connection probe is rate-limited and only sends safe, static payloads - no document content or user prompts are used.
 
 ---
 
@@ -739,7 +739,7 @@ Before promoting a local model to default, run the benchmark suites to compare q
 | `timeout_rate` | ≤ 0.10 |
 | `fallback_frequency` | ≤ 0.15 |
 
-The cloud baseline profile is **never** evaluated against release gates — only local and fallback profiles are checked.
+The cloud baseline profile is **never** evaluated against release gates - only local and fallback profiles are checked.
 
 ### Running benchmarks
 
@@ -795,33 +795,33 @@ SLO suggestion triggers:
 
 Follow this sequence when introducing local models to an environment.
 
-### Phase 1 — Read-only diagnostics
+### Phase 1 - Read-only diagnostics
 
 - [ ] Start the local model container (`make up-ollama` / `make up-vllm` / `make up-litellm`)
 - [ ] Pull a model (`make pull-local-model`)
 - [ ] Verify startup probe in API logs: `INFO: local LLM reachable`
 - [ ] Open `/admin/model-diagnostics` and run **Test connection** for the local provider
 - [ ] Confirm provider card shows correct model name and response latency
-- [ ] Review governance settings at `/admin/settings` → Provider Security — confirm `local_only_mode` and `cloud_fallback_allowed` match your policy
+- [ ] Review governance settings at `/admin/settings` → Provider Security - confirm `local_only_mode` and `cloud_fallback_allowed` match your policy
 
-### Phase 2 — Run evaluations
+### Phase 2 - Run evaluations
 
 - [ ] Ensure `FEATURE_ENABLE_LOCAL_LLM_PROFILES=true` in `.env`
 - [ ] Set `local` profile for the `chat` task type via model profiles API or admin UI
 - [ ] Trigger benchmark suites: `make benchmark-local-model`
-- [ ] Review the Model Profile Comparison panel — verify all release gates pass
+- [ ] Review the Model Profile Comparison panel - verify all release gates pass
 - [ ] Pay special attention to `invalid_json_rate` (set `LOCAL_LLM_JSON_MODE_ENABLED=false` for Ollama if non-zero)
-- [ ] Check `timeout_rate` — increase `LOCAL_LLM_TIMEOUT_SECONDS` if needed
+- [ ] Check `timeout_rate` - increase `LOCAL_LLM_TIMEOUT_SECONDS` if needed
 
-### Phase 3 — Enable for internal org
+### Phase 3 - Enable for internal org
 
 - [ ] In the admin UI, set `admin_only_model_selection=true` so only admins can switch profiles
 - [ ] Create or update the `chat` model profile for your internal org with `provider_type=local`
-- [ ] Run a set of representative chat queries through the UI — observe confidence scores and citations
+- [ ] Run a set of representative chat queries through the UI - observe confidence scores and citations
 - [ ] Watch `/admin/provider-observability` for latency and error rates
 - [ ] Check Langfuse (if enabled) for fallback_used flags and provider spans
 
-### Phase 4 — Monitor and validate
+### Phase 4 - Monitor and validate
 
 - [ ] Monitor for 24 hours (or a representative traffic sample) using the observability dashboard
 - [ ] Confirm error rate < 5%, timeout rate < 2%, fallback frequency < 10% (or 0% if `FEATURE_ENABLE_PROVIDER_FALLBACK=false`)
@@ -829,7 +829,7 @@ Follow this sequence when introducing local models to an environment.
 - [ ] Review any SLO suggestions that appear on provider cards
 - [ ] Verify model logs are not accessible from outside the Docker network
 
-### Phase 5 — Promote to default
+### Phase 5 - Promote to default
 
 - [ ] Set `LLM_DEFAULT_PROVIDER=local` in production `.env`
 - [ ] Restart API and worker with `docker compose restart api worker`
@@ -846,8 +846,8 @@ Follow this sequence when introducing local models to an environment.
 **Symptoms:** API returns 503 or chat returns an error banner. Startup log shows `WARNING: local LLM not reachable`. Provider health card shows `unavailable`.
 
 **Steps:**
-1. Check container status: `make ps` — verify the local model service is running.
-2. Check logs: `make logs-local-llm` — look for OOM kills, port conflicts, or model load errors.
+1. Check container status: `make ps` - verify the local model service is running.
+2. Check logs: `make logs-local-llm` - look for OOM kills, port conflicts, or model load errors.
 3. Test connectivity from inside the API container:
    ```bash
    docker compose exec api curl -sf http://ollama:11434/v1/models
@@ -863,7 +863,7 @@ Follow this sequence when introducing local models to an environment.
 **Steps:**
 1. Check model size vs. available memory. Quantized models (e.g. `llama3.2:3b` instead of `llama3.2:70b`) are significantly faster.
 2. Increase `LOCAL_LLM_TIMEOUT_SECONDS` in `.env` (max 300) and restart API.
-3. Check if GPU pass-through is configured for vLLM — CPU inference is 10–50x slower than GPU.
+3. Check if GPU pass-through is configured for vLLM - CPU inference is 10–50x slower than GPU.
 4. For Ollama, pull a smaller variant: set `OLLAMA_MODEL=llama3.2:1b` and `make pull-local-model`.
 5. If using LiteLLM, check the gateway logs for upstream latency (`make logs-local-llm`).
 6. Consider increasing `context_window` in the model profile if long prompts are being truncated and retried.
@@ -873,11 +873,11 @@ Follow this sequence when introducing local models to an environment.
 **Symptoms:** Evaluation metrics show high `invalid_json_rate`. Answer parsing errors in API logs. Citations missing from some answers.
 
 **Steps:**
-1. Set `LOCAL_LLM_JSON_MODE_ENABLED=false` in `.env`. Ollama and many local providers do not support `response_format=json_object`. Rudix's prompt already requests JSON output — the API-level parameter is not needed.
+1. Set `LOCAL_LLM_JSON_MODE_ENABLED=false` in `.env`. Ollama and many local providers do not support `response_format=json_object`. Rudix's prompt already requests JSON output - the API-level parameter is not needed.
 2. Restart API: `docker compose restart api`.
 3. Re-run the `qa_basic` and `citation_strictness` benchmark suites to verify the rate drops.
 4. If rate remains high, consider switching to a model with stronger instruction following (e.g. `llama3.2` over smaller variants, or `mistral-7b-instruct`).
-5. For the `evaluations` and `comparison` task types, `json_mode=true` is **required** by policy — these tasks always need a model that supports structured output. Keep a cloud or capable local model for these tasks if your primary model does not support it.
+5. For the `evaluations` and `comparison` task types, `json_mode=true` is **required** by policy - these tasks always need a model that supports structured output. Keep a cloud or capable local model for these tasks if your primary model does not support it.
 
 ### Embedding dimension mismatch
 
@@ -887,7 +887,7 @@ Follow this sequence when introducing local models to an environment.
 
 **Steps:**
 1. Identify the old and new embedding dimensions by checking `LOCAL_EMBEDDING_MODEL` before and after the change.
-2. **Do not mix models** — all documents in a collection must use the same embedding dimension.
+2. **Do not mix models** - all documents in a collection must use the same embedding dimension.
 3. To switch embedding models safely:
    a. Delete the existing Qdrant collection (or rename it).
    b. Re-index all documents: trigger a full reindex via the admin API or worker task.
@@ -903,7 +903,7 @@ Follow this sequence when introducing local models to an environment.
 1. This is the expected behavior when fallback is intentionally disabled for privacy.
 2. To restore service, either:
    - Fix the local provider (see [Provider unavailable](#provider-unavailable) runbook), or
-   - Temporarily set `LLM_DEFAULT_PROVIDER=openai` and restart (this routes all requests to cloud — review privacy implications first), or
+   - Temporarily set `LLM_DEFAULT_PROVIDER=openai` and restart (this routes all requests to cloud - review privacy implications first), or
    - Enable fallback: set `FEATURE_ENABLE_PROVIDER_FALLBACK=true`, acknowledge the cloud fallback warning in governance settings, and restart.
 3. If `local_only_mode=true` in governance, fallback cannot be enabled without an admin governance change. Contact your security team before changing this setting in production.
 
@@ -916,7 +916,7 @@ Follow this sequence when introducing local models to an environment.
 2. Trigger a full reindex from the admin worker task or via the admin API. This re-embeds all existing document chunks using the current model.
 3. Monitor the reindex task in the failed jobs dashboard (`/admin/failed-jobs`) for errors.
 4. After reindex completes, run the `qa_basic` benchmark suite to confirm retrieval hit rate recovers.
-5. Avoid changing embedding models on a live production system during peak hours — schedule reindex during low-traffic windows.
+5. Avoid changing embedding models on a live production system during peak hours - schedule reindex during low-traffic windows.
 
 ---
 
@@ -924,7 +924,7 @@ Follow this sequence when introducing local models to an environment.
 
 ### What is the difference between local generation and local embeddings?
 
-**Local generation** (`LLM_DEFAULT_PROVIDER=local`) routes the final answer-generation step to a local model. This is what users interact with directly — the quality and style of answers changes when you switch generation models.
+**Local generation** (`LLM_DEFAULT_PROVIDER=local`) routes the final answer-generation step to a local model. This is what users interact with directly - the quality and style of answers changes when you switch generation models.
 
 **Local embeddings** (`EMBEDDING_DEFAULT_PROVIDER=local`) routes the embedding step to a local model. This affects how documents and queries are represented as vectors. Switching embedding models requires a full reindex of all documents because existing vectors in Qdrant become incompatible.
 
@@ -932,13 +932,13 @@ You can run generation locally and embeddings on OpenAI (or vice versa). The two
 
 ### What happens to existing vectors if I change the embedding model?
 
-Existing Qdrant vectors become invalid because the new model produces embeddings in a different dimensional space. Cosine similarity comparisons between old and new vectors are meaningless, so retrieval will degrade silently — documents indexed with the old model will not match queries embedded with the new model.
+Existing Qdrant vectors become invalid because the new model produces embeddings in a different dimensional space. Cosine similarity comparisons between old and new vectors are meaningless, so retrieval will degrade silently - documents indexed with the old model will not match queries embedded with the new model.
 
 Always plan a full reindex when switching embedding models. The reindex process re-embeds every document chunk using the new model. Do not enable the new embedding model in production until the reindex is complete.
 
 ### Does cloud fallback transmit private document content to an external provider?
 
-Yes. When cloud fallback triggers, the full RAG prompt is sent to the cloud provider. This prompt includes the retrieved document chunks — the private content you chose to keep on-premises.
+Yes. When cloud fallback triggers, the full RAG prompt is sent to the cloud provider. This prompt includes the retrieved document chunks - the private content you chose to keep on-premises.
 
 Before enabling `FEATURE_ENABLE_PROVIDER_FALLBACK=true` with a cloud fallback key:
 - Review your data privacy requirements and legal obligations.
@@ -966,7 +966,7 @@ For production use, GPU-based inference is strongly recommended. For vLLM, uncom
 
 ### Can I use a remote OpenAI-compatible API that is not running on this server?
 
-Yes. Set `LOCAL_LLM_BASE_URL` to any reachable OpenAI-compatible endpoint — it does not have to be on the same host. The `local` provider kind is a naming convention, not a network locality constraint.
+Yes. Set `LOCAL_LLM_BASE_URL` to any reachable OpenAI-compatible endpoint - it does not have to be on the same host. The `local` provider kind is a naming convention, not a network locality constraint.
 
 For example, to use a privately hosted vLLM cluster:
 
@@ -978,4 +978,4 @@ LOCAL_LLM_MODEL=meta-llama/Llama-3.1-8B-Instruct
 LOCAL_LLM_PROVIDER_KIND=vllm
 ```
 
-Treat the `LOCAL_LLM_API_KEY` as a production secret — rotate it regularly and never commit it to version control.
+Treat the `LOCAL_LLM_API_KEY` as a production secret - rotate it regularly and never commit it to version control.

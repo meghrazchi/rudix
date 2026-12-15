@@ -262,4 +262,5 @@ Frontend:
 - Do not remove tests or weaken security checks to make tests pass.
 - Do not hard-code secrets, organization IDs, user IDs, model names, service URLs, or environment-specific values.
 - Do not fabricate citations, metrics, or confidence values.
+- Do not use em dashes in code comments, translations, UI copy, or documentation; use regular hyphens (` - `), commas, colons, or parentheses instead.
 - When unsure about intended behavior, look for docs/tests first; if still unclear, state the assumption before coding.

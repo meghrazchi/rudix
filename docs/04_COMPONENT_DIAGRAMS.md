@@ -1,4 +1,4 @@
-# 04 — Component Diagrams
+# 04 - Component Diagrams
 
 This document was rewritten from the code for `1.0.0` (R10-06). Every diagram names the files
 it was drawn from. Only components that exist in the repository are drawn. Optional components

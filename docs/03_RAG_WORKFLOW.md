@@ -1,4 +1,4 @@
-# 03 — RAG Workflow
+# 03 - RAG Workflow
 
 This file describes the full Retrieval-Augmented Generation workflow.
 
@@ -6,7 +6,7 @@ This file describes the full Retrieval-Augmented Generation workflow.
 
 ```mermaid
 flowchart TD
-    subgraph Ingestion["Ingestion Pipeline — Offline / On Upload"]
+    subgraph Ingestion["Ingestion Pipeline - Offline / On Upload"]
         A[Upload PDF / TXT / DOCX]
         B[Validate File Type and Size]
         C[ClamAV Malware Scan]
@@ -21,7 +21,7 @@ flowchart TD
         L[Store Vectors in Qdrant]
     end
 
-    subgraph Query["Query Pipeline — Real Time"]
+    subgraph Query["Query Pipeline - Real Time"]
         K[User Query]
         L[Auth and Permission Check]
         M[Embed Query]

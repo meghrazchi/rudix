@@ -1,4 +1,4 @@
-# v0.4.0 — Detailed Implementation Plan
+# v0.4.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -141,7 +141,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
 
 ## 5. Steps per item
 
-### R04-02 — Indexes (A1)
+### R04-02 - Indexes (A1)
 
 1. Three migrations (section 3). Each: on PostgreSQL, inside
    `op.get_context().autocommit_block()`, `SET statement_timeout = 0`, drop the index only if
@@ -164,7 +164,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
    API key by hash, auth session by ID) under `SET LOCAL enable_seqscan = off` show no
    `Seq Scan` on the target table.
 
-### R04-01 and R04-08 — Engine, pool, and tenant RLS (A2)
+### R04-01 and R04-08 - Engine, pool, and tenant RLS (A2)
 
 1. Settings: `DB_POOL_SIZE` (5), `DB_MAX_OVERFLOW` (10), `DB_POOL_TIMEOUT` (30 s),
    `DB_STATEMENT_TIMEOUT_MS` (0 = off), `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` (0),
@@ -193,7 +193,7 @@ Every task re-reads a shared file immediately before editing it, edits only its 
    every `organization_id` table is in a list; soft-mode logging on SQLite; F144 suite with the
    ORM guard on; pool timeout counter; `in_transaction()` is false during the fake network call.
 
-### R04-09 — Retention and partition tooling (A3)
+### R04-09 - Retention and partition tooling (A3)
 
 Settings `RETENTION_<TABLE>_DAYS` for the five tables (unset = keep, minimum 7, audit minimum
 30), `RETENTION_DELETE_BATCH_SIZE`, `RETENTION_MAX_BATCHES_PER_RUN`. Migration
@@ -205,7 +205,7 @@ on tables in `pg_partitioned_table`, creates next month's partition, drops expir
 `backfill --batch-size`, `swap`, `verify`) is tested against a scratch table on Postgres,
 including a resumed backfill and pruning visible in `EXPLAIN`.
 
-### R04-03 and R04-04 — N+1 and keyset pagination (B1)
+### R04-03 and R04-04 - N+1 and keyset pagination (B1)
 
 Batched repository methods for citations, chunk counts, collection counts, connection counts,
 question counts, and `ensure_document_ids_access`; `create_citations_bulk` (client-side IDs, one
@@ -216,7 +216,7 @@ session with `stream_results`, with the limit in SQL. Tests: equal statement cou
 rows, cursor walk equals offset walk (both dialects), tampered cursor gives 400, cross-org
 cursor returns nothing, streamed export equals the old bytes.
 
-### R04-13 and R04-11 — Handlers and event loop (B2)
+### R04-13 and R04-11 - Handlers and event loop (B2)
 
 `documents.py` and `admin.py` lose every `select(` and `.commit(` to repositories and
 `app/application/*` workflows with no behaviour change. `app/clients/object_storage.py`
@@ -226,7 +226,7 @@ nine `.delay()` sites, `to_thread` retrieval in `embed_and_retrieve`, `GZipMiddl
 Tests: lag probe under 100 ms with a 300 ms blocking fake during upload, download, and
 retrieval, and a control test that the probe detects an unwrapped call.
 
-### R04-10 and R04-12 — Errors, startup, configuration (C1)
+### R04-10 and R04-12 - Errors, startup, configuration (C1)
 
 `app/core/errors.py` handlers for `HTTPException`, `RequestValidationError`, and `Exception`
 returning `{"error": {"code", "message", "request_id", "details"}, "detail": <unchanged>}`;
@@ -236,7 +236,7 @@ dependency init cannot abort boot; graph migrations run only when `GRAPH_MIGRATI
 `make migrate-graph`, and the deploy script. Config split into `app/core/settings/*.py`, each
 under 500 lines, with `app.core.config` re-exporting the same names.
 
-### R04-07 and R04-06 — Rate limiting and usage writes (D1)
+### R04-07 and R04-06 - Rate limiting and usage writes (D1)
 
 One Lua sliding-window script (Redis `TIME`, hash-tagged keys, user and organisation counters,
 check before increment) behind `app/rate_limit/sliding_window.py`, used by all five limiters;
@@ -245,7 +245,7 @@ check before increment) behind `app/rate_limit/sliding_window.py`, used by all f
 (every `USAGE_TOUCH_FLUSH_INTERVAL_SECONDS`, 60) pops atomically and writes a max-guarded
 `UPDATE`, re-buffering on database failure. Redis down: the touch is dropped and counted.
 
-### R04-05 — Application cache (D2)
+### R04-05 - Application cache (D2)
 
 `app/core/cache.py` (`get_or_load`, Pydantic `TypeAdapter`, in-process single-flight, versioned
 keys `rudix:{env}:org:{org}:v{n}:{ns}:{id}` and `rudix:{env}:user:{user}:v{n}:{ns}:{id}`,

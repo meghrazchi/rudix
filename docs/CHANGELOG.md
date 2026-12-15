@@ -235,7 +235,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 - Code-scanning findings: configured SAML IdP certificates are parsed in linear time with a 64 KiB / 16-certificate cap (larger values are refused as `saml_certificate_invalid`), browser storage of the sign-out reason and settings preferences holds only allowlisted literals and booleans, e2e mock backends mint tokens with `node:crypto`, and tests compare URL hostnames exactly.
 
-## [2026-06-02] — F210 Adaptive hybrid chunking
+## [2026-06-02] - F210 Adaptive hybrid chunking
 
 ### Added
 

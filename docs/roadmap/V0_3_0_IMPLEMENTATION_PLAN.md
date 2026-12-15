@@ -1,4 +1,4 @@
-# v0.3.0 — Detailed Implementation Plan
+# v0.3.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -117,7 +117,7 @@ Every task re-reads a shared file immediately before editing it and edits only i
 
 ## 5. Steps per item
 
-### R03-01 — Postgres test lane (A1)
+### R03-01 - Postgres test lane (A1)
 
 1. `tests/conftest.py`: session-scoped sync fixture `pg_migrated_url` runs
    `sys.executable -m alembic upgrade head` in a subprocess from `backend/` with
@@ -136,7 +136,7 @@ Every task re-reads a shared file immediately before editing it and edits only i
    filter, Postgres 16 and Redis 7 services, `make -C backend test-postgres`.
 5. Done when: the four suites run on Postgres in the new job. Making it required is manual.
 
-### R03-02 — Faster and measured suite (A2)
+### R03-02 - Faster and measured suite (A2)
 
 1. Measure `make test` wall time twice before any change.
 2. Schema once: a session-scoped template SQLite file built with `create_all`, copied per test
@@ -147,7 +147,7 @@ Every task re-reads a shared file immediately before editing it and edits only i
 4. Coverage: measure, then set `fail_under` (backend) and `coverage.thresholds` (Vitest) to the
    measured figures rounded down to one decimal.
 
-### R03-03 and R03-10 — Gates and OpenAPI contract (B1)
+### R03-03 and R03-10 - Gates and OpenAPI contract (B1)
 
 1. Playwright on all PRs and `main`, with a `changes` job; `Frontend Playwright` runs only when
    `frontend/` changed (a skipped job satisfies a required check).
@@ -167,7 +167,7 @@ Every task re-reads a shared file immediately before editing it and edits only i
    `openapi-contract.yml`. `api:update-schema` runs Prettier on `openapi.json`. Commit the full
    export and the regenerated `schema.d.ts`, and fix type errors in its four consumers.
 
-### R03-08 and R03-07 — Security pipeline and release (B2)
+### R03-08 and R03-07 - Security pipeline and release (B2)
 
 1. `secret-scan.yml` (gitleaks CLI, pinned version and checksum, `.gitleaks.toml` allowlisting
    only the known placeholders); `npm audit --omit=dev --audit-level=high` blocking, full audit
@@ -188,31 +188,31 @@ Every task re-reads a shared file immediately before editing it and edits only i
    configuration; new `deploy/scripts/rollback.sh <environment> <version>` with the database
    downgrade policy.
 
-### R03-09 — Load harness (C1)
+### R03-09 - Load harness (C1)
 
 `ci/load/` Locust package with five scenarios, `collect_metrics.py`, and `README.md`.
 `app/core/db_metrics.py` adds `rudix_db_queries_per_request` and pool gauges.
 `docs/roadmap/V0_3_0_LOAD_BASELINE.md` is marked "not yet measured".
 
-### R03-05 — uv lockfile (C2)
+### R03-05 - uv lockfile (C2)
 
 `backend/uv.lock` (hashes), the Makefile through uv, and the Dockerfile builder using
 `uv sync --frozen --no-dev --no-editable`. Two builds produce identical `pip freeze` output.
 
-### R03-06 — Hardened images (C3)
+### R03-06 - Hardened images (C3)
 
 Digest-pinned bases, `api` and `worker` targets, non-root, `HEALTHCHECK`, standalone frontend
 running `node server.js`, compose limits, `stop_grace_period`, log rotation, and worker and
 frontend healthchecks.
 
-### D1 — Next.js patch and 0.2.0 follow-ups
+### D1 - Next.js patch and 0.2.0 follow-ups
 
 `next` and `eslint-config-next` upgraded to the latest `16.x` patch, plus `npm audit fix` without
 `--force`. CSP: the contact submit origin in `connect-src`, a known-provider captcha host map, and
 `NEXT_PUBLIC_CSP_ENFORCE` (default `false`). The scope inventory filters its first chunks through
 `filter_chunks_by_cite_access` on both transports.
 
-### R03-04 — Integration e2e (D2)
+### R03-04 - Integration e2e (D2)
 
 LLM stub and overlay (contract 1), `playwright.integration.config.ts`,
 `e2e-integration/critical-path.spec.ts` (skipped unless `RUDIX_E2E_INTEGRATION=1`), and the

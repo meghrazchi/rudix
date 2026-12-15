@@ -1,4 +1,4 @@
-# Post-1.0 Roadmap — Overview (`1.1.0` to `1.8.0`)
+# Post-1.0 Roadmap - Overview (`1.1.0` to `1.8.0`)
 
 ## Metadata
 
@@ -30,11 +30,11 @@ still has to take.
 | `1.1.0` | Organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only, per-org tracing | [V1_1_0](./V1_1_0_IMPLEMENTATION_PLAN.md) | — |
 | `1.2.0` | Token efficiency and answer accuracy for chat | [V1_2_0](./V1_2_0_IMPLEMENTATION_PLAN.md) | `1.1.0` provider protocol (R11-04) for provider prompt caching |
 | `1.3.0` | Agentic tool calling with guardrails, audit, observability, evaluation | [V1_3_0](./V1_3_0_IMPLEMENTATION_PLAN.md) | `1.1.0` (messages and tools in the protocol), `1.2.0` (caches, utility profile, eval on the real pipeline) |
-| `1.4.0` | Document relationship graph in Neo4j | [V1_4_0](./V1_4_0_IMPLEMENTATION_PLAN.md) | — (the agent tool in R14-09 needs `1.3.0`) |
+| `1.4.0` | Document relationship graph in Neo4j | [V1_4_0](./V1_4_0_IMPLEMENTATION_PLAN.md) | - (the agent tool in R14-09 needs `1.3.0`) |
 | `1.5.0` | Rust document-processing service | [V1_5_0](./V1_5_0_IMPLEMENTATION_PLAN.md) | A recorded ingestion baseline (R15-01) |
 | `1.6.0` | UI/UX redesign: navigation, admin clarity | [V1_6_0](./V1_6_0_IMPLEMENTATION_PLAN.md) | The owner's design |
-| `1.7.0` | Full organization export and import between instances, with archive backward compatibility | [V1_7_0](./V1_7_0_IMPLEMENTATION_PLAN.md) | — (covers whatever tables exist when it ships) |
-| `1.8.0` | Evaluation runs: resumable execution, pinned datasets, trustworthy metrics, judge calibration, comparison with significance | [V1_8_0](./V1_8_0_IMPLEMENTATION_PLAN.md) | — (R12-11 and R13-08 plug into its executor interface) |
+| `1.7.0` | Full organization export and import between instances, with archive backward compatibility | [V1_7_0](./V1_7_0_IMPLEMENTATION_PLAN.md) | - (covers whatever tables exist when it ships) |
+| `1.8.0` | Evaluation runs: resumable execution, pinned datasets, trustworthy metrics, judge calibration, comparison with significance | [V1_8_0](./V1_8_0_IMPLEMENTATION_PLAN.md) | - (R12-11 and R13-08 plug into its executor interface) |
 
 Recommended order: `1.1.0`, then `1.2.0` (its measurement package R12-01 can start alongside
 `1.1.0`), then `1.3.0`, `1.4.0`, `1.5.0`. `1.6.0` starts when the design arrives; its

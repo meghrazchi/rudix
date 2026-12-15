@@ -1,4 +1,4 @@
-# 34 — Chunking Observability, Rollout Controls, and Runbook
+# 34 - Chunking Observability, Rollout Controls, and Runbook
 
 This document covers how to monitor and debug the configurable chunking pipeline, how to safely roll out new strategies, and how to recover from chunking failures in production.
 
@@ -117,13 +117,13 @@ The default remains `token_recursive` until the evaluation gate described below 
 
 ## Rollout plan: `token_recursive` → `adaptive_hybrid`
 
-### Phase 1 — Evaluation baseline (staging)
+### Phase 1 - Evaluation baseline (staging)
 
 1. Ensure all existing documents are indexed with `token_recursive`.
 2. Run the evaluation pipeline on a representative question set; record `retrieval_precision`, `answer_faithfulness`, and `citation_accuracy` as baseline metrics.
 3. Merge baseline scores into the evaluation dashboard.
 
-### Phase 2 — Shadow indexing (staging)
+### Phase 2 - Shadow indexing (staging)
 
 1. Set `FEATURE_ENABLE_ADAPTIVE_CHUNKING=true` and `FEATURE_ENABLE_CHUNKING_PROFILES=true` in staging.
 2. Create a test org chunking profile with `strategy=adaptive_hybrid`.
@@ -135,7 +135,7 @@ The default remains `token_recursive` until the evaluation gate described below 
    - `citation_accuracy` ≥ baseline − 1 pp
    - No regression in existing upload, chat, or citation tests
 
-### Phase 3 — Production rollout
+### Phase 3 - Production rollout
 
 1. After evaluation gates pass, set in production:
    - `FEATURE_ENABLE_ADAPTIVE_CHUNKING=true`
@@ -148,12 +148,12 @@ The default remains `token_recursive` until the evaluation gate described below 
 
 ## Admin runbook
 
-### Failed chunking — `document.chunking.failed`
+### Failed chunking - `document.chunking.failed`
 
 1. Find the affected document in the pipeline explorer.  The `chunk` node will show `failed` status.
 2. Check `error_code`:
-   - `EMPTY_CHUNK_SET` — document extracted no chunks. Usually caused by an empty or non-parseable file. Ask the user to re-upload. No re-index needed.
-   - `TEXT_EXTRACTION_FAILED` — extraction stage failed before chunking. Check the `extract` node logs.
+   - `EMPTY_CHUNK_SET` - document extracted no chunks. Usually caused by an empty or non-parseable file. Ask the user to re-upload. No re-index needed.
+   - `TEXT_EXTRACTION_FAILED` - extraction stage failed before chunking. Check the `extract` node logs.
 3. If the document should be re-processed, trigger a re-index from the admin panel or via the API: `POST /api/v1/admin/documents/{id}/reindex`.
 4. If the document is stuck in `processing`, retry with `force: true` to re-queue the job without changing delete/quarantine protections.
 
@@ -177,7 +177,7 @@ curl -X POST /api/v1/admin/documents/backfill \
 
 The backfill task dispatches idempotent `documents.reindex` jobs for every indexed document in the org. Monitor progress in the pipeline explorer. Existing chat and citation functionality continues to work against the old chunks until each document is re-indexed.
 
-### Emergency fallback — revert `adaptive_hybrid` to `token_recursive`
+### Emergency fallback - revert `adaptive_hybrid` to `token_recursive`
 
 1. Set `FEATURE_ENABLE_ADAPTIVE_CHUNKING=false` and `CHUNKING_STRATEGY=token_recursive` in the environment.
 2. Restart workers (Celery) to pick up the new default.
@@ -191,7 +191,7 @@ No migration is required. The `chunking_strategy` field on each document record 
 
 When determining the chunking strategy for a document:
 
-1. **Inline profile config** passed directly to the task (`chunking_profile_config` kwarg) — highest priority.
+1. **Inline profile config** passed directly to the task (`chunking_profile_config` kwarg) - highest priority.
 2. **Organisation default profile** (from `organization_chunking_profiles` table with `is_default=true`).
 3. **System default** from `CHUNKING_STRATEGY` environment variable (defaults to `token_recursive`).
 
