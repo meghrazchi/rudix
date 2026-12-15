@@ -14,6 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.application.portability import import_validate as iv
+from app.core.config import settings
 from app.domains.portability.services import job_guard
 from app.domains.portability.services.import_ import upload
 from app.domains.portability.services.import_.compat import load_target_schema
@@ -27,6 +28,11 @@ from tests.portability_import_support import (
     scanner,
     target_db,
 )
+
+
+@pytest.fixture(autouse=True)
+def small_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "portability_upload_min_part_bytes", 1)
 
 
 @pytest.fixture
@@ -47,6 +53,7 @@ def make_env(
         storage_client=store,
         limits=fast_limits(),
         schema=load_target_schema(),
+        bypass_check=lambda: True,
     )
 
 

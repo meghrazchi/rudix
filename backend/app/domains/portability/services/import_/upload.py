@@ -127,11 +127,19 @@ async def create_import_job(
     """Claim the job slot and add an import job at stage ``upload`` (no target organization).
 
     ``organization_id`` is the organization the request acts for; the imported organization
-    is created later by the apply step. Raises ``JobAlreadyRunning`` and ``UploadTooLarge``.
+    is created later by the apply step. ``total_size`` is required (the keyword stays optional
+    for compatibility); an organization has at most one open upload, so an abandoned one
+    (stale, not blocking) is closed here and purged by retention. Raises ``JobAlreadyRunning``,
+    ``UploadChunkInvalid`` and ``UploadTooLarge``.
     """
-    if total_size is not None and (total_size <= 0 or total_size > _max_upload()):
+    if total_size is None:
+        raise UploadChunkInvalid("The size of the archive must be declared.")
+    if total_size <= 0 or total_size > _max_upload():
         raise UploadTooLarge("The archive is larger than this instance accepts.")
+    if -(-total_size // settings.portability_upload_max_chunk_bytes) > _max_parts():
+        raise UploadTooLarge("The archive needs more parts than this instance accepts.")
     await job_guard.claim_job_slot(session, organization_id)
+    await _close_open_uploads(session, organization_id)
     job = WorkspacePortabilityJob(
         organization_id=organization_id,
         created_by_user_id=user_id,
@@ -151,6 +159,42 @@ async def create_import_job(
 
 def _max_upload() -> int:
     return int(settings.portability_max_upload_bytes)
+
+
+def _max_parts() -> int:
+    return int(settings.portability_upload_max_parts)
+
+
+async def _close_open_uploads(session: AsyncSession, organization_id: UUID) -> None:
+    """Close earlier uploads of the organization that never reached validation.
+
+    Only stale ones are left at this point (a fresh one made ``claim_job_slot`` refuse). Each
+    is marked failed with an immediate expiry, so retention deletes its parts.
+    """
+    open_jobs = (
+        (
+            await session.execute(
+                select(WorkspacePortabilityJob)
+                .where(
+                    WorkspacePortabilityJob.organization_id == organization_id,
+                    WorkspacePortabilityJob.job_type == "import",
+                    WorkspacePortabilityJob.kind == job_guard.FULL_KIND,
+                    WorkspacePortabilityJob.status == "queued",
+                    WorkspacePortabilityJob.stage == STAGE_UPLOAD,
+                )
+                .with_for_update()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    now = datetime.now(UTC)
+    for old in open_jobs:
+        old.status = "failed"
+        old.stage = "cancelled"
+        old.error_message = "The upload was replaced by a newer one."
+        old.expires_at = now
+        old.updated_at = now
 
 
 async def _load(
@@ -206,8 +250,17 @@ async def append_chunk(
     limit = _max_upload() if status.total is None else min(_max_upload(), status.total)
     if offset + len(data) > limit:
         raise UploadTooLarge("The upload is larger than declared or allowed.")
+    last = status.total is not None and offset + len(data) == status.total
+    smallest = min(
+        settings.portability_upload_min_part_bytes, settings.portability_upload_max_chunk_bytes
+    )
+    if len(data) < smallest and not last:
+        raise UploadChunkInvalid("The chunk is smaller than the minimum part size.")
+    parts = int((job.progress_json or {}).get("upload", {}).get("parts", 0))
+    if parts >= _max_parts():
+        raise UploadTooLarge("The upload has more parts than allowed.")
     await _put(client, part_key(organization_id, job_id, offset), data)
-    _store(job, received=offset + len(data))
+    _store(job, received=offset + len(data), parts=parts + 1)
     await session.flush()
     return _status(job)
 

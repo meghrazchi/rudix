@@ -64,6 +64,10 @@ class PortabilitySettings(BaseModel):
     # validation reads into memory for the malware scan (bigger ones are reported unscanned).
     portability_upload_max_chunk_bytes: int = Field(default=64 * 1024**2, ge=4096, le=512 * 1024**2)
     portability_scan_max_object_bytes: int = Field(default=256 * 1024**2, ge=1024, le=2**31)
+    # R17-06: smallest part of a resumable upload (the last part may be smaller) and the most
+    # parts one upload may have; they bound the number of stored objects per upload.
+    portability_upload_min_part_bytes: int = Field(default=1024**2, ge=1, le=512 * 1024**2)
+    portability_upload_max_parts: int = Field(default=10_000, ge=1, le=1_000_000)
     # R17-06: size cap of the identity preview list in the import plan.
     portability_plan_sample_size: int = Field(default=200, ge=0, le=5000)
 

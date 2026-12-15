@@ -61,6 +61,7 @@ async def check_organization(
             )
         )
         plan.domain_conflicts.extend(sorted({r[0] for r in rows}))
+    plan.domain_conflict_count = len(plan.domain_conflicts)
     if plan.domain_conflicts:
         issues.add(
             "warning",

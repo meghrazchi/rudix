@@ -29,6 +29,7 @@ async def purge_expired(
 ) -> dict[str, int]:
     """Delete the objects of expired jobs, at most one batch; the caller commits."""
     moment = now or datetime.now(UTC)
+    stale_cutoff = moment - timedelta(seconds=settings.portability_job_stale_seconds)
     fallback_cutoff = moment - timedelta(days=settings.portability_archive_expiry_days)
     jobs = (
         (
@@ -42,6 +43,12 @@ async def purge_expired(
                         and_(
                             WorkspacePortabilityJob.status == "queued",
                             WorkspacePortabilityJob.stage == "upload",
+                        ),
+                        # An import validation whose worker died holds the upload parts.
+                        and_(
+                            WorkspacePortabilityJob.job_type == "import",
+                            WorkspacePortabilityJob.status == "running",
+                            WorkspacePortabilityJob.updated_at <= stale_cutoff,
                         ),
                     ),
                     or_(

@@ -94,6 +94,7 @@ class OrganizationPlan(_Model):
     suggested_slug: str | None = None
     domains: list[str] = Field(default_factory=list)
     domain_conflicts: list[str] = Field(default_factory=list)
+    domain_conflict_count: int = 0
 
 
 class SkippedRows(_Model):

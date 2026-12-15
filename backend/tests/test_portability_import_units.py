@@ -26,6 +26,11 @@ from app.models.user import User
 from tests.portability_import_support import FakeStore
 
 
+@pytest.fixture(autouse=True)
+def small_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "portability_upload_min_part_bytes", 1)
+
+
 async def test_reference_checks(db_session: AsyncSession) -> None:
     provider = ConnectorProvider(key=f"p-{uuid4().hex[:6]}", display_name="P")
     db_session.add(provider)

@@ -16,6 +16,11 @@ from app.models.organization import Organization
 from tests.portability_import_support import FakeStore
 
 
+@pytest.fixture(autouse=True)
+def small_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "portability_upload_min_part_bytes", 1)
+
+
 @pytest.fixture
 async def org(db_session: AsyncSession) -> UUID:
     organization = Organization(name="O", slug=f"o-{uuid4().hex[:6]}")
@@ -26,7 +31,7 @@ async def org(db_session: AsyncSession) -> UUID:
 
 async def new_job(session: AsyncSession, org: UUID, total: int | None = None) -> UUID:
     job = await upload.create_import_job(
-        session, organization_id=org, user_id=None, total_size=total
+        session, organization_id=org, user_id=None, total_size=total or 100_000
     )
     await session.commit()
     return job.id
@@ -57,7 +62,7 @@ async def test_create_job_is_an_import_at_the_upload_stage(
 async def test_one_active_job_per_organization(db_session: AsyncSession, org: UUID) -> None:
     await new_job(db_session, org)
     with pytest.raises(job_guard.JobAlreadyRunning):
-        await upload.create_import_job(db_session, organization_id=org, user_id=None)
+        await upload.create_import_job(db_session, organization_id=org, user_id=None, total_size=10)
 
 
 @pytest.mark.parametrize("total", [0, -1, 2**60])
@@ -136,12 +141,12 @@ async def test_invalid_oversize_and_storage_failures(
         )
 
 
-async def test_upload_limit_without_declared_total(
+async def test_upload_limit_is_the_smaller_of_declared_and_allowed(
     db_session: AsyncSession, org: UUID, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "portability_max_upload_bytes", 1024)
     store = FakeStore()
-    job = await new_job(db_session, org)
+    job = await new_job(db_session, org, 1024)
     await send(db_session, store, org, job, 0, b"x" * 1000)
     with pytest.raises(upload.UploadTooLarge):
         await send(db_session, store, org, job, 1000, b"x" * 100)
@@ -172,7 +177,7 @@ async def test_finalize_checks(db_session: AsyncSession, org: UUID) -> None:
 
 async def test_finalize_detects_missing_or_extra_parts(db_session: AsyncSession, org: UUID) -> None:
     store = FakeStore()
-    job = await new_job(db_session, org)
+    job = await new_job(db_session, org, 20)
     await send(db_session, store, org, job, 0, b"a" * 10)
     await send(db_session, store, org, job, 10, b"b" * 10)
     del store.objects[upload.part_key(org, job, 0)]  # a part vanished

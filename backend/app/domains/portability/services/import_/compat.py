@@ -15,6 +15,7 @@ from typing import Final
 
 from app.domains.portability.archive.manifest import FORMAT_VERSION, check_format_version
 from app.domains.portability.services.import_.schemas import Issue
+from app.domains.portability.upcasters import BASELINE_REVISION
 
 _SAFE_TEXT = re.compile(r"[A-Za-z0-9_.+-]{1,64}")
 BACKEND_DIR: Final[Path] = Path(__file__).resolve().parents[5]
@@ -47,8 +48,27 @@ def _safe(value: str) -> str:
 
 
 def check_head(manifest_head: str, source_version: str, target: TargetSchema) -> Issue | None:
-    """An error when the archive was written at a revision newer than, or foreign to, the target."""
+    """An error when the archive was written at a revision newer than, older than the baseline
+    of, or foreign to, the target.
+
+    The chain is linear (``script.walk_revisions`` from the single head); a branched history
+    would need a different position check. Archives older than ``BASELINE_REVISION`` predate
+    the exported schema the upcasters start from and are refused.
+    """
     if manifest_head in target.chain:
+        baseline = BASELINE_REVISION
+        if baseline in target.chain and target.chain.index(manifest_head) < target.chain.index(
+            baseline
+        ):
+            return Issue(
+                code="archive_older_than_supported",
+                severity="error",
+                message=(
+                    "The archive was exported by a Rudix release that is too old to import "
+                    f"(schema {_safe(manifest_head)}). Upgrade the source instance, export "
+                    "again, and validate the new archive."
+                ),
+            )
         return None
     return Issue(
         code="archive_newer_than_target",

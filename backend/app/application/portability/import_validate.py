@@ -14,7 +14,7 @@ import asyncio
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final, cast
 from uuid import UUID
@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.portability.export_progress import JobProgressSink, JobSessionFactory
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.enums import RlsEnforcement
 from app.db.base import Base
 from app.db.tenant_context import bind_session_tenant
 from app.domains.portability.archive import ArchiveLimits
@@ -49,12 +50,33 @@ MESSAGE_CANCELLED: Final[str] = "The validation was cancelled."
 MESSAGE_UPLOAD: Final[str] = "The uploaded file is incomplete or damaged. Upload it again."
 MESSAGE_ENVELOPE: Final[str] = "The validation request expired before it started. Start it again."
 MESSAGE_FAILED: Final[str] = "The validation failed. Ask an operator to check the worker logs."
+MESSAGE_NO_BYPASS: Final[str] = (
+    "The instance has no cross-tenant database role configured, so an import cannot be "
+    "checked safely. Ask an operator to set DATABASE_MAINTENANCE_URL."
+)
 MESSAGE_INVALID: Final[str] = "The archive did not pass validation."
 STARTABLE_STATUSES: Final[tuple[str, ...]] = ("queued", "validation_failed", "validated")
 
 
 class ImportCancelled(Exception):
     """``cancel_requested_at`` was set on the job."""
+
+
+class MaintenanceUnavailable(Exception):
+    """Strict row-level security is on and no ``BYPASSRLS`` session is configured."""
+
+
+def maintenance_bypasses_rls() -> bool:
+    """Whether cross-tenant checks (id collisions, slug, domains, identities) see every row.
+
+    ``maintenance_session`` falls back to the tenant-bound application role when
+    ``DATABASE_MAINTENANCE_URL`` is unset; under strict RLS that session sees no foreign row,
+    so the checks would report "no collision" and the apply would fail on a primary key.
+    """
+    return (
+        settings.effective_rls_enforcement != RlsEnforcement.strict
+        or settings.database_maintenance_url is not None
+    )
 
 
 @dataclass(slots=True)
@@ -66,6 +88,7 @@ class ValidationEnv:
     storage_client: Any
     limits: ArchiveLimits
     schema: TargetSchema
+    bypass_check: Callable[[], bool] = maintenance_bypasses_rls
 
 
 def default_env() -> ValidationEnv:
@@ -95,28 +118,58 @@ async def _update(env: ValidationEnv, org: UUID, job_id: UUID, **values: Any) ->
         await session.commit()
 
 
+async def _may_start(env: ValidationEnv) -> bool:
+    """The instance-wide cap counts every organization's jobs: not on a tenant-bound session."""
+    async with env.read_factory() as session:
+        return await job_guard.may_start(cast(AsyncSession, session))
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _startable(job: WorkspacePortabilityJob, now: datetime) -> bool:
+    """A job that is waiting, finished, or ``running`` but silent for the stale window.
+
+    A running job whose worker died (no ``updated_at`` write for ``portability_job_stale_seconds``)
+    may be taken over; a live one touches ``updated_at`` at every stage and checkpoint.
+    """
+    if job.status in STARTABLE_STATUSES:
+        return True
+    stale = now - timedelta(seconds=settings.portability_job_stale_seconds)
+    return job.status == "running" and _aware(job.updated_at) <= stale
+
+
 async def _claim(env: ValidationEnv, org: UUID, job_id: UUID) -> tuple[str, dict[str, Any]]:
-    """Returns ``(outcome, upload_state)``: started, busy or skipped."""
+    """Returns ``(outcome, upload_state)``: started, busy or skipped.
+
+    The row is locked (``SELECT ... FOR UPDATE``) until the commit, so a second delivery of the
+    same task waits, then sees ``running`` with a fresh ``updated_at`` and skips.
+    """
     async with env.session_factory() as session:
         bind_session_tenant(session, org)
         job = (
             await session.execute(
-                select(WorkspacePortabilityJob).where(
+                select(WorkspacePortabilityJob)
+                .where(
                     WorkspacePortabilityJob.id == job_id,
                     WorkspacePortabilityJob.organization_id == org,
                     WorkspacePortabilityJob.job_type == "import",
                     WorkspacePortabilityJob.kind == job_guard.FULL_KIND,
                 )
+                .with_for_update()
             )
         ).scalar_one_or_none()
         state = dict((job.progress_json or {}).get("upload") or {}) if job else {}
-        if job is None or job.status not in STARTABLE_STATUSES or not state.get("complete"):
+        now = datetime.now(UTC)
+        if job is None or not _startable(job, now) or not state.get("complete"):
             return "skipped", {}
-        if not await job_guard.may_start(session):
+        if not await _may_start(env):
             return "busy", {}
         job.status = "running"
         job.stage = "verifying"
-        job.started_at = datetime.now(UTC)
+        job.started_at = now
+        job.updated_at = now
         job.cancel_requested_at = None
         job.error_message = None
         job.plan_json = None
@@ -192,6 +245,9 @@ async def run_validation_job(
     except ImportCancelled:
         await _fail(env, organization_id, job_id, MESSAGE_CANCELLED, "cancelled")
         return "failed"
+    except MaintenanceUnavailable:
+        await _fail(env, organization_id, job_id, MESSAGE_NO_BYPASS, "failed")
+        return "validation_failed"
     except upload.UploadError:
         await _fail(env, organization_id, job_id, MESSAGE_UPLOAD, "failed")
         return "validation_failed"
@@ -214,6 +270,8 @@ async def _validate(
 ) -> ImportValidationReport:
     if await asyncio.to_thread(is_legacy_artifact, path):
         return _legacy_report()
+    if not env.bypass_check():
+        raise MaintenanceUnavailable
     bridge = LoopBridge(asyncio.get_running_loop())
     cancel = JobProgressSink(env.session_factory, org, job_id)
 

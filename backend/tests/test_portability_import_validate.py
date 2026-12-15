@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.domains.portability.archive.manifest import EmbeddingInfo
 from app.domains.portability.services.import_.schemas import ImportValidationReport
 from app.domains.portability.services.import_.validator import validate_archive
+from app.domains.portability.upcasters import BASELINE_REVISION
 from app.models.org_domain_verification import OrgDomainVerification
 from tests.portability_archive_support import PASSPHRASE, build_archive
 from tests.portability_export_support import World, seed_world
@@ -248,7 +249,10 @@ async def test_embedding_reuse_and_reeembed_decisions(archive: bytes, target: As
 
 
 async def test_embedding_none_when_there_is_nothing_to_embed(target: AsyncSession) -> None:
-    report = await run(rewrite_archive(build_archive(tables={"documents": []})), target)
+    report = await run(
+        rewrite_archive(build_archive(tables={"documents": []}), alembic_head=BASELINE_REVISION),
+        target,
+    )
     # an archive without chunks and vectors has no embedding work
     assert report.plan is not None and report.plan.embedding.decision == "none"
     assert TARGET_EMBEDDING.model == report.plan.embedding.target.model  # type: ignore[union-attr]
