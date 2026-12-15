@@ -107,3 +107,82 @@ def make_validation_deps(
         target_embedding=target_embedding,
         scanner_service=scan or scanner(),
     )
+
+
+class FakeStore:
+    """The boto3 calls of the upload service, backed by a dict (page size 2 to test paging)."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.fail_put = False
+
+    def put_object(self, *, Bucket: str, Key: str, Body: bytes) -> None:
+        if self.fail_put:
+            raise ConnectionError("down")
+        self.objects[Key] = bytes(Body)
+
+    def head_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
+        if Key not in self.objects:
+            raise KeyError(Key)
+        return {"ContentLength": len(self.objects[Key])}
+
+    def get_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
+        return {"Body": io.BytesIO(self.objects[Key])}
+
+    def delete_object(self, *, Bucket: str, Key: str) -> None:
+        self.objects.pop(Key, None)
+
+    def list_objects_v2(self, **kwargs: Any) -> dict[str, Any]:
+        keys = sorted(k for k in self.objects if k.startswith(kwargs["Prefix"]))
+        start = int(kwargs.get("ContinuationToken") or 0)
+        page = keys[start : start + 2]
+        more = start + 2 < len(keys)
+        out: dict[str, Any] = {
+            "Contents": [{"Key": k, "Size": len(self.objects[k])} for k in page],
+            "IsTruncated": more,
+        }
+        if more:
+            out["NextContinuationToken"] = str(start + 2)
+        return out
+
+
+def rewrite_archive(
+    data: bytes,
+    *,
+    edit: Callable[[dict[str, list[dict[str, Any]]]], None] | None = None,
+    revisions: dict[str, str] | None = None,
+    extra_objects: list[bytes] | None = None,
+    vectors: list[dict[str, Any]] | None = None,
+    **meta: Any,
+) -> bytes:
+    """Read an archive and write it again with edited rows, revisions, or manifest fields."""
+    from app.domains.portability.archive import ArchiveReader, ArchiveWriter, Report
+    from app.domains.portability.archive.manifest import ManifestMeta
+
+    reader = ArchiveReader(io.BytesIO(data), PASSPHRASE, fast_limits())
+    manifest = reader.verify()
+    tables: dict[str, list[dict[str, Any]]] = {}
+    revs: dict[str, str | None] = {}
+    objects: list[bytes] = []
+    for member in reader.walk():
+        if member.kind == "table":
+            from app.domains.portability.archive.encoding import iter_ndjson
+
+            tables[member.key] = list(iter_ndjson(member.stream, 8 * 1024 * 1024))
+            revs[member.key] = manifest.file_map()[member.path].alembic_revision
+        elif member.kind == "object":
+            objects.append(member.stream.read())
+    if edit is not None:
+        edit(tables)
+    sink = io.BytesIO()
+    with ArchiveWriter(sink, PASSPHRASE, fast_limits()) as writer:
+        for name, rows in tables.items():
+            override = (revisions or {}).get(name)
+            writer.add_table(name, rows, alembic_revision=override or revs.get(name))
+        for blob in [*objects, *(extra_objects or [])]:
+            writer.add_object([blob])
+        if vectors is not None:
+            writer.add_vectors("legacy", vectors)
+        values = {**{k: getattr(manifest, k) for k in ManifestMeta.model_fields}, **meta}
+        writer.finish(ManifestMeta(**values), Report())
+    return sink.getvalue()

@@ -36,7 +36,14 @@ async def purge_expired(
                 select(WorkspacePortabilityJob)
                 .where(
                     WorkspacePortabilityJob.kind == "full",
-                    WorkspacePortabilityJob.status.in_(TERMINAL_STATUSES),
+                    or_(
+                        WorkspacePortabilityJob.status.in_(TERMINAL_STATUSES),
+                        # An import upload that was abandoned (never validated) holds parts.
+                        and_(
+                            WorkspacePortabilityJob.status == "queued",
+                            WorkspacePortabilityJob.stage == "upload",
+                        ),
+                    ),
                     or_(
                         and_(
                             WorkspacePortabilityJob.expires_at.is_not(None),

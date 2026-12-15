@@ -98,6 +98,8 @@ class ForeignKeySink(RowSink):
             self._pending[key][(table, edge.column)].add(value)
 
     def _miss(self, table: str, edge: Edge, count: int, *, absent: bool = False) -> None:
+        if count <= 0:
+            return
         if edge.to_user:
             self.unmapped_users += count
         elif absent and get_entry(edge.parent).policy is not Policy.EXPORT:

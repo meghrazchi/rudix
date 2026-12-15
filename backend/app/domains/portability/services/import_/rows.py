@@ -9,7 +9,7 @@ the apply step always overwrites it.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -71,10 +71,6 @@ class TableNormalizer:
             self.missing_columns |= missing
             self.required_missing |= {n for n in missing if _is_required(self.table, n)}
         return decode_row(known, self.plan.kinds)
-
-    def normalize_all(self, rows: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
-        for raw in rows:
-            yield self.normalize(raw)
 
 
 def _is_required(table: Table, name: str) -> bool:

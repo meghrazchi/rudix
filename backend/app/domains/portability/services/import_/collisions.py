@@ -42,10 +42,9 @@ class CollisionSink(RowSink):
         if key is None:
             return
         ids = [row[key] for row in batch if row.get(key) is not None]
-        if ids:
-            found = self._run(self._existing(self._tables[table], key, ids))
-            if found:
-                self.counts[table] = self.counts.get(table, 0) + found
+        found = self._run(self._existing(self._tables[table], key, ids))
+        if found:
+            self.counts[table] = self.counts.get(table, 0) + found
 
     async def _existing(self, table: Table, key: str, ids: list[Any]) -> int:
         column = table.columns[key]

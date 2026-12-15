@@ -113,7 +113,7 @@ async def check_references(
             select(ConnectorProvider.id).where(ConnectorProvider.id.in_(batch))
         )
         existing |= {r[0] for r in rows}
-    missing = sum(n for p, n in facts.provider_ids.items() if p not in existing)
+    missing = sum(n for p, n in facts.provider_ids.items() if p is not None and p not in existing)
     if missing:
         issues.add(
             "error",

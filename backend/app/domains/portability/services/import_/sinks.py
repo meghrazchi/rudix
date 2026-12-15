@@ -53,13 +53,13 @@ class RowSink:
     """Base class: override what you need."""
 
     def rows(self, table: str, batch: list[dict[str, Any]]) -> None:
-        return None
+        """A batch of decoded rows of ``table``."""
 
     def end_table(self, table: str) -> None:
-        return None
+        """All rows of ``table`` were delivered."""
 
     def finish(self) -> None:
-        return None
+        """The archive walk is over."""
 
 
 @dataclass(slots=True)
