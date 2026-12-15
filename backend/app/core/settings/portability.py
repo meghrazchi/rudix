@@ -71,6 +71,13 @@ class PortabilitySettings(BaseModel):
     # R17-06: size cap of the identity preview list in the import plan.
     portability_plan_sample_size: int = Field(default=200, ge=0, le=5000)
 
+    # R17-09: the owner import API is off by default (the operator CLI always works); the
+    # full export is gated by the F159 flag ``organization_full_export``.
+    org_import_api_enabled: bool = False
+    feature_enable_organization_full_export: bool = False
+    # R17-09: export requests (and import uploads) per organization per rate-limit window.
+    rate_limit_portability_requests: int = Field(default=3, ge=1, le=1000)
+
     @field_validator("portability_archive_prefix")
     @classmethod
     def _validate_archive_prefix(cls, value: str) -> str:

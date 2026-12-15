@@ -82,6 +82,10 @@ class PermissionType(StrEnum):
     model_credentials_view = "model_credentials:view"
     model_credentials_manage = "model_credentials:manage"
 
+    # Organization data portability (owner-only, never delegable; R17-09)
+    organization_data_export = "organization_data:export"
+    organization_data_import = "organization_data:import"
+
 
 # Permissions held by the built-in ``owner`` role alone. Custom roles, their base roles,
 # API keys, and service accounts can never carry them (R11-03).
@@ -89,6 +93,8 @@ OWNER_ONLY_PERMISSIONS: frozenset[str] = frozenset(
     {
         PermissionType.model_credentials_view.value,
         PermissionType.model_credentials_manage.value,
+        PermissionType.organization_data_export.value,
+        PermissionType.organization_data_import.value,
     }
 )
 
@@ -353,6 +359,17 @@ PERMISSION_CATALOG: list[dict[str, str]] = [
         "category": "model_credentials",
         "description": "Add, rotate, verify, and remove model provider keys (owner only)",
     },
+    # Organization data portability (owner-only)
+    {
+        "permission": PermissionType.organization_data_export,
+        "category": "organization_data",
+        "description": "Export the full organization archive (owner only)",
+    },
+    {
+        "permission": PermissionType.organization_data_import,
+        "category": "organization_data",
+        "description": "Import an organization archive into a new organization (owner only)",
+    },
 ]
 
 
@@ -542,6 +559,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.graph_audit_logs_view,
             PermissionType.model_credentials_view,
             PermissionType.model_credentials_manage,
+            PermissionType.organization_data_export,
+            PermissionType.organization_data_import,
         }
     ),
 }

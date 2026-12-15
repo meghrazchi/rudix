@@ -38,6 +38,8 @@ FeatureFlagName = Literal[
     "chat_tool_orchestration",
     # 1.1.0 (R11-07): organization-owned model keys in provider resolution.
     "org_model_credentials",
+    # 1.7.0 (R17-09): full organization export (kind "full") on the portability API.
+    "organization_full_export",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -70,6 +72,7 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "planner_critic_refiner",
     "chat_tool_orchestration",
     "org_model_credentials",
+    "organization_full_export",
 )
 
 
