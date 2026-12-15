@@ -16,8 +16,9 @@ Adds:
 
 Data-safety notes:
 - Additive. On PostgreSQL 11+ a column with a constant default is added without a table
-  rewrite; the CHECK constraint is added NOT VALID and validated afterwards, so the long
-  scan runs without blocking writes. Every statement runs after ``SET LOCAL lock_timeout``.
+  rewrite; the CHECK constraint is added NOT VALID and then validated in the same transaction,
+  so the table is locked for the validation scan. This is acceptable because ``organizations``
+  is small (one row per tenant). Every statement runs after ``SET LOCAL lock_timeout``.
 - Existing organizations are ``active`` and existing jobs are ``metadata_v1``; nothing
   changes behaviour until a 1.7.0 import or read-only switch writes another value.
 

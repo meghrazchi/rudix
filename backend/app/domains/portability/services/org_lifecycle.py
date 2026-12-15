@@ -33,7 +33,10 @@ IMPORTING_CODE = "organization_importing"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # Portability routes stay writable in every state: an owner must be able to start an export
 # of a read-only organization and to release the read-only state.
-EXEMPT_PATH = re.compile(r"/admin/portability(?:/|$)")
+# Session management (login, logout, MFA, password, sign-out-all) never touches organization
+# data, so it stays available. Anchored at the start with the real API prefix.
+_API_PREFIX = r"(?:/api(?:/v\d+)?)?"
+EXEMPT_PATH = re.compile(rf"^{_API_PREFIX}(?:/admin/portability(?:/|$)|/auth/|/me/sign-out-all/?$)")
 
 # state -> states it may move to
 ALLOWED_TRANSITIONS: dict[State, frozenset[State]] = {
@@ -85,11 +88,15 @@ def write_block_for(state: object, method: str, path: str) -> WriteBlocked | Non
     resolved = coerce_state(state)
     if resolved == State.active or method.upper() in SAFE_METHODS:
         return None
-    if EXEMPT_PATH.search(path):
+    if EXEMPT_PATH.match(path):
         return None
     if resolved == State.read_only:
+        # Chat and search POSTs are blocked too: they persist messages and usage records.
         return WriteBlocked(
-            403, READ_ONLY_CODE, "This organization is read-only. Changes are not allowed."
+            403,
+            READ_ONLY_CODE,
+            "This organization is read-only. Changes are not allowed, including new chat "
+            "questions and searches that are saved.",
         )
     return WriteBlocked(
         409,
@@ -115,6 +122,14 @@ async def get_state(session: AsyncSession, organization_id: UUID) -> State | Non
         )
     ).scalar_one_or_none()
     return None if value is None else coerce_state(value)
+
+
+async def is_active(session: AsyncSession, organization_id: UUID) -> bool:
+    """Whether a long-lived connection (WebSocket) may act in the organization.
+
+    A missing organization counts as not active; unknown stored values fail safe.
+    """
+    return await get_state(session, organization_id) == State.active
 
 
 async def list_active_organization_ids(session: AsyncSession) -> list[UUID]:
@@ -190,7 +205,7 @@ async def enforce_request(
     session: AsyncSession, organization_id: UUID, *, method: str, path: str
 ) -> WriteBlocked | None:
     """Look up the state only for requests that could be blocked (one query, writes only)."""
-    if method.upper() in SAFE_METHODS or EXEMPT_PATH.search(path):
+    if method.upper() in SAFE_METHODS or EXEMPT_PATH.match(path):
         return None
     state = await get_state(session, organization_id)
     if state is None:

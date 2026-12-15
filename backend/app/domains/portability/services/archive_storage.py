@@ -151,7 +151,13 @@ async def open_download(
     kwargs: dict[str, Any] = {"Bucket": target, "Key": key}
     if selected is not None:
         kwargs["Range"] = f"bytes={selected.start}-{selected.end}"
-    stored = await object_storage.get_object(client, **kwargs)
+    try:
+        stored = await object_storage.get_object(client, **kwargs)
+    except Exception as exc:
+        # The object can be purged between the HEAD and the GET.
+        if _is_missing(exc):
+            raise ArchiveNotFound from exc
+        raise
     return ArchiveDownload(
         status_code=200 if selected is None else 206,
         headers=download_headers(size, selected),

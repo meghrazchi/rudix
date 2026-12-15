@@ -1,6 +1,7 @@
 """Expired archive and upload cleanup (1.7.0, R17-03).
 
-Selects ``full`` jobs past ``expires_at`` that are not queued or running, deletes every object
+Selects ``full`` jobs past ``expires_at`` (or, without one, not updated for the retention
+period) that are not queued or running, deletes every object
 under the job prefix, clears the archive reference, and marks the job ``expired``. Idempotent:
 deleting an object that is gone succeeds, and a job already ``expired`` is not selected again.
 Cross-tenant by design (run it with a maintenance session).
@@ -8,10 +9,10 @@ Cross-tenant by design (run it with a maintenance session).
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -28,6 +29,7 @@ async def purge_expired(
 ) -> dict[str, int]:
     """Delete the objects of expired jobs, at most one batch; the caller commits."""
     moment = now or datetime.now(UTC)
+    fallback_cutoff = moment - timedelta(days=settings.portability_archive_expiry_days)
     jobs = (
         (
             await session.execute(
@@ -35,10 +37,20 @@ async def purge_expired(
                 .where(
                     WorkspacePortabilityJob.kind == "full",
                     WorkspacePortabilityJob.status.in_(TERMINAL_STATUSES),
-                    WorkspacePortabilityJob.expires_at.is_not(None),
-                    WorkspacePortabilityJob.expires_at <= moment,
+                    or_(
+                        and_(
+                            WorkspacePortabilityJob.expires_at.is_not(None),
+                            WorkspacePortabilityJob.expires_at <= moment,
+                        ),
+                        # A job that ended without an expiry (for example a failed job that
+                        # still holds an upload) is purged after the normal retention period.
+                        and_(
+                            WorkspacePortabilityJob.expires_at.is_(None),
+                            WorkspacePortabilityJob.updated_at <= fallback_cutoff,
+                        ),
+                    ),
                 )
-                .order_by(WorkspacePortabilityJob.expires_at)
+                .order_by(WorkspacePortabilityJob.updated_at)
                 .limit(settings.portability_retention_batch_size)
             )
         )

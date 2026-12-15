@@ -212,9 +212,18 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 for every organization), `importing`, `import_failed` or `read_only`. Login and organization
 switching never offer `importing` or `import_failed` organizations. In a `read_only` organization
 every write (any method but GET, HEAD and OPTIONS) answers `403 organization_read_only`; while an
-organization is `importing` or `import_failed` writes answer `409 organization_importing`. Reads and
-the `/admin/portability/*` routes are unaffected. Schedulers (retention purge, connector sync poll)
-skip organizations that are not `active`.
+organization is `importing` or `import_failed` writes answer `409 organization_importing`. Reads,
+the `/admin/portability/*` routes and session management (`/auth/*`, `/me/sign-out-all`: login,
+logout, MFA, password) are unaffected; exemptions are matched from the start of the path with the
+optional `/api[/vN]` prefix. Decision: POSTs that look like reads (chat query, saved search) stay
+blocked in `read_only`, because they persist messages and usage records; the error message says so.
+The chat WebSocket refuses the handshake (close code `4403`) and SCIM write methods answer
+`403` (read-only) or `409` (importing) in the SCIM error schema, so no write path bypasses the
+gate. MFA challenges for an organization that is `importing` or `import_failed` are rejected like
+an expired token. Schedulers (retention purge, connector sync poll) skip organizations that are
+not `active`. A running full job that has not been updated for `PORTABILITY_JOB_STALE_SECONDS` no
+longer counts against the per-organization or the instance-wide limit; ended jobs without an
+expiry are purged after `PORTABILITY_ARCHIVE_EXPIRY_DAYS`.
 
 **Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
 that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except

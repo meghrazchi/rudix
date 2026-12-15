@@ -69,8 +69,13 @@ async def claim_job_slot(
         raise JobAlreadyRunning(existing)
 
 
-async def count_running_jobs(session: AsyncSession) -> int:
-    """Running full jobs across the instance, for the global concurrency cap."""
+async def count_running_jobs(session: AsyncSession, *, now: datetime | None = None) -> int:
+    """Running full jobs across the instance, for the global concurrency cap.
+
+    A job not updated within the stale window (crashed worker) is not counted. Workers must
+    touch ``updated_at`` whenever they write progress or a checkpoint.
+    """
+    cutoff = (now or datetime.now(UTC)) - timedelta(seconds=settings.portability_job_stale_seconds)
     return int(
         (
             await session.execute(
@@ -79,12 +84,13 @@ async def count_running_jobs(session: AsyncSession) -> int:
                 .where(
                     WorkspacePortabilityJob.kind == FULL_KIND,
                     WorkspacePortabilityJob.status == "running",
+                    WorkspacePortabilityJob.updated_at > cutoff,
                 )
             )
         ).scalar_one()
     )
 
 
-async def may_start(session: AsyncSession) -> bool:
+async def may_start(session: AsyncSession, *, now: datetime | None = None) -> bool:
     """Whether the instance-wide cap ``PORTABILITY_MAX_CONCURRENT_JOBS`` leaves room."""
-    return await count_running_jobs(session) < settings.portability_max_concurrent_jobs
+    return await count_running_jobs(session, now=now) < settings.portability_max_concurrent_jobs

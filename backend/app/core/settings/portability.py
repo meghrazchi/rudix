@@ -60,6 +60,13 @@ class PortabilitySettings(BaseModel):
     # R17-04: rows per keyset batch of the relational export.
     portability_export_batch_size: int = Field(default=1000, ge=10, le=100_000)
 
+    @field_validator("portability_archive_prefix")
+    @classmethod
+    def _validate_archive_prefix(cls, value: str) -> str:
+        if any(part in {"", ".", ".."} for part in value.split("/")):
+            raise ValueError("PORTABILITY_ARCHIVE_PREFIX must not contain '.' or '..' segments")
+        return value
+
     @field_validator("celery_queue_portability")
     @classmethod
     def _validate_portability_queue(cls, value: str) -> str:
