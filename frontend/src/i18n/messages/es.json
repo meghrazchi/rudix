@@ -9053,6 +9053,246 @@
     },
     "values": {
       "unavailable": "No disponible"
+    },
+    "full": {
+      "title": "Exportación completa de la organización",
+      "description": "Cree un archivo cifrado de toda esta organización para trasladarla a otra instancia de Rudix o conservarlo como copia de seguridad. Solo el propietario puede exportar, y el archivo solo se puede abrir con la frase de contraseña que elija.",
+      "ownerOnly": "Solo propietario",
+      "reauthDescription": "Exportar la organización requiere confirmar de nuevo su contraseña.",
+      "requestId": "ID de solicitud: {id}",
+      "notTransferred": {
+        "title": "Qué no se incluye en el archivo",
+        "secrets": "Secretos y credenciales de cualquier tipo, contraseñas, factores de verificación en dos pasos y sesiones.",
+        "billing": "Estado de la suscripción de facturación, configuración de la instancia e indicadores definidos por el entorno.",
+        "caches": "Cachés, colas, trazas en sistemas externos y métricas.",
+        "others": "Datos de otras organizaciones, incluidas las pertenencias de sus usuarios en otros lugares."
+      },
+      "form": {
+        "options": "Opciones de exportación",
+        "option": {
+          "includeObjects": {
+            "label": "Incluir archivos subidos",
+            "hint": "Documentos originales y otros archivos almacenados."
+          },
+          "includeVectors": {
+            "label": "Incluir vectores de búsqueda",
+            "hint": "Se reutilizan al importar si el modelo de embeddings coincide; si no, se reconstruyen."
+          },
+          "includeGraph": {
+            "label": "Incluir el grafo de conocimiento",
+            "hint": "Entidades y relaciones extraídas de los documentos."
+          },
+          "excludeEvaluationResults": {
+            "label": "Excluir resultados de evaluación",
+            "hint": "Conserva los conjuntos de evaluación pero omite los resultados de las ejecuciones."
+          },
+          "strict": {
+            "label": "Modo estricto",
+            "hint": "La exportación falla en lugar de omitir un elemento que no se puede leer."
+          },
+          "freeze": {
+            "label": "Congelar cambios durante la exportación",
+            "hint": "Pausa las escrituras para obtener una instantánea coherente. Úselo solo en exportaciones cortas."
+          }
+        },
+        "dateRange": "Rango de fechas (opcional)",
+        "dateRangeHint": "Limita los historiales con fecha al período elegido. El resto de los datos se exporta siempre completo.",
+        "dateFrom": "Desde",
+        "dateTo": "Hasta",
+        "scope": {
+          "chat": "Historial de chat",
+          "usage": "Registros de uso",
+          "audit": "Registros de auditoría"
+        },
+        "passphraseWarning": "La frase de contraseña no se puede recuperar. Si la pierde, el archivo no se podrá abrir nunca y nadie en Rudix puede ayudarle. Guárdela en un gestor de contraseñas.",
+        "passphrase": "Frase de contraseña",
+        "passphraseConfirm": "Confirmar frase de contraseña",
+        "understood": "Entiendo que una frase de contraseña perdida no se puede recuperar.",
+        "submit": "Confirmar contraseña y exportar",
+        "submitting": "Iniciando la exportación...",
+        "errors": {
+          "passphraseShort": "Use al menos {min} caracteres.",
+          "passphraseLong": "La frase de contraseña es demasiado larga.",
+          "passphraseMismatch": "Las frases de contraseña no coinciden.",
+          "understoodRequired": "Confirme que lo entiende antes de exportar.",
+          "dateRange": "La fecha final no puede ser anterior a la inicial.",
+          "dateScopes": "Elija al menos un tipo de historial para el rango de fechas."
+        }
+      },
+      "states": {
+        "loadingTitle": "Cargando exportaciones",
+        "loadingDescription": "Obteniendo la última exportación de la organización.",
+        "errorTitle": "No se pudieron cargar las exportaciones",
+        "empty": "Todavía no se ha solicitado ninguna exportación completa de la organización."
+      },
+      "stages": {
+        "queued": "En cola",
+        "starting": "Iniciando",
+        "tables": "Exportando datos",
+        "objects": "Exportando archivos",
+        "vectors": "Exportando vectores",
+        "graph": "Exportando el grafo de conocimiento",
+        "finalize": "Finalizando el archivo",
+        "uploading": "Almacenando el archivo",
+        "completed": "Completada",
+        "failed": "Fallida",
+        "cancelled": "Cancelada",
+        "loading": "Cargando datos",
+        "verifying": "Verificando",
+        "verifying_import": "Verificando la importación",
+        "creating_organization": "Creando la organización",
+        "applying": "Importando",
+        "rolled_back": "Revertido",
+        "upload": "Subiendo",
+        "validation_failed": "Validación fallida",
+        "unknown": "En curso"
+      },
+      "job": {
+        "title": "Última exportación completa",
+        "created": "Solicitada el {date}",
+        "status": {
+          "queued": "En cola",
+          "running": "En ejecución",
+          "validated": "Validada",
+          "completed": "Completada",
+          "failed": "Fallida",
+          "validation_failed": "Validación fallida",
+          "expired": "Caducada"
+        },
+        "stage": "Fase: {stage}",
+        "progress": "Progreso de la exportación",
+        "counters": "Tablas {tables}, filas {rows}, archivos {objects}, {bytes}",
+        "cancel": "Cancelar exportación",
+        "cancelling": "Cancelando...",
+        "download": "Descargar archivo",
+        "downloading": "Descargando...",
+        "expires": "Disponible hasta el {date}",
+        "unknown": "desconocido",
+        "expired": "El archivo ha caducado. Solicite una nueva exportación.",
+        "cancelDownload": "Cancelar descarga",
+        "downloadProgress": "Progreso de la descarga",
+        "downloadedOf": "{received} de {total} descargados",
+        "downloaded": "{received} descargados",
+        "cliNote": "Este navegador no puede guardar archivos grandes directamente. Para archivos muy grandes, usa la herramienta de línea de comandos del operador para exportar."
+      },
+      "errors": {
+        "generic": "Algo salió mal. Inténtelo de nuevo.",
+        "rateLimited": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
+        "forbidden": "No tiene permiso para esta acción.",
+        "notFound": "No se encontró este elemento.",
+        "feature_disabled": "La exportación completa de la organización no está habilitada para esta organización.",
+        "reauth_required": "Confirme su contraseña para continuar.",
+        "passphrase_invalid": "La frase de contraseña es demasiado corta o no se acepta.",
+        "date_range_invalid": "El rango de fechas no es válido.",
+        "job_already_running": "Ya hay otra exportación o importación en curso. Espere a que termine.",
+        "queue_unavailable": "La cola de trabajos no está disponible ahora. Inténtelo de nuevo en breve.",
+        "archive_not_available": "El archivo todavía no está listo.",
+        "archive_expired": "El archivo ha caducado. Solicite una nueva exportación.",
+        "storage_unavailable": "El almacenamiento no está disponible ahora. Inténtelo de nuevo en breve.",
+        "job_not_cancellable": "Este trabajo ya no se puede cancelar.",
+        "upload_offset_mismatch": "La subida perdió la sincronización. Elija el archivo de nuevo para reanudarla.",
+        "upload_too_large": "El archivo supera el tamaño permitido.",
+        "upload_chunk_invalid": "Se rechazó una parte de la subida. Elija el archivo de nuevo para reanudarla.",
+        "upload_closed": "Esta subida ya está cerrada.",
+        "upload_checksum_mismatch": "El archivo subido no coincide con su suma de verificación. Súbalo de nuevo.",
+        "import_not_validatable": "Esta importación no se puede validar en su estado actual.",
+        "import_not_applicable": "Esta importación no se puede aplicar en su estado actual.",
+        "mapping_invalid": "El archivo de asignación de miembros no es válido.",
+        "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+        "conflict": "Este archivo está ocupado con otra acción. Inténtalo de nuevo en breve.",
+        "rangeInvalid": "No se pudo continuar la descarga. Vuelve a iniciarla.",
+        "jobFailed": "El trabajo no se completó. No se conservó nada."
+      },
+      "import": {
+        "title": "Importar un archivo de organización",
+        "description": "Suba un archivo creado con una exportación completa. La importación siempre crea una organización nueva, y no se crea nada hasta que la aplique tras la validación.",
+        "loadingTitle": "Cargando importación",
+        "loadingDescription": "Comprobando si hay una importación en curso.",
+        "errorTitle": "No se pudo cargar la importación",
+        "uploadDescription": "Elija el archivo. Los archivos grandes se envían por partes, y una subida interrumpida se puede reanudar eligiendo de nuevo el mismo archivo.",
+        "resume": "Una subida anterior se interrumpió en {received}. Elija el mismo archivo para continuar.",
+        "archiveFile": "Archivo",
+        "emptyFile": "El archivo seleccionado está vacío.",
+        "phase": {
+          "hashing": "Comprobando el archivo",
+          "uploading": "Subiendo",
+          "finalizing": "Finalizando la subida"
+        },
+        "resumeUpload": "Reanudar subida",
+        "startUpload": "Subir archivo",
+        "cancelUpload": "Cancelar subida",
+        "validateDescription": "El archivo está subido. Introduzca su frase de contraseña para comprobarlo. Todavía no se crea nada.",
+        "passphrase": "Frase de contraseña del archivo",
+        "passphraseRequired": "Introduzca la frase de contraseña.",
+        "validate": "Validar archivo",
+        "validating": "Iniciando la validación...",
+        "validatingNow": "Validando el archivo. Puede tardar unos minutos.",
+        "applyingNow": "Importando a una nueva organización. Puede tardar unos minutos.",
+        "cancel": "Cancelar",
+        "cancelling": "Cancelando...",
+        "startOver": "Empezar de nuevo",
+        "done": "La importación ha finalizado.",
+        "targetOrganization": "ID de la nueva organización: {id}",
+        "importAnother": "Importar otro archivo",
+        "failedGeneric": "La importación no se completó. No se conservó nada.",
+        "report": {
+          "ok": "El archivo superó la validación.",
+          "failed": "El archivo no superó la validación.",
+          "unknown": "Desconocido",
+          "formatVersion": "Versión del formato",
+          "exportedAt": "Exportado el",
+          "totalRows": "Total de filas",
+          "partial": "Archivo parcial",
+          "yes": "Sí",
+          "no": "No",
+          "idMode": "Identificadores",
+          "idModes": {
+            "preserve": "Se conservan como se exportaron",
+            "remap": "Reasignados"
+          },
+          "embedding": "Vectores de búsqueda",
+          "embeddingDecisions": {
+            "reuse": "Reutilizados",
+            "re_embed": "Reconstruidos",
+            "none": "No incluidos"
+          },
+          "identities": "Miembros",
+          "identityCounts": "{total} en el archivo, {matched} coinciden, {created} nuevos",
+          "organization": "Organización",
+          "slugConflict": "La dirección \"{slug}\" ya está en uso.",
+          "slugConflictSuggested": "La dirección \"{slug}\" ya está en uso. Dirección sugerida: {suggested}.",
+          "errors": "Errores",
+          "warnings": "Advertencias",
+          "infos": "Notas",
+          "followUps": "Acciones necesarias tras la importación",
+          "tables": "Tablas ({count})",
+          "table": "Tabla",
+          "rowsInArchive": "En el archivo",
+          "toCreate": "Por crear"
+        },
+        "apply": {
+          "description": "Aplique el archivo para crear una nueva organización. Introduzca la frase de contraseña de nuevo para confirmar.",
+          "passphrase": "Frase de contraseña del archivo",
+          "passphraseRequired": "Introduzca la frase de contraseña.",
+          "mappingFile": "Archivo de asignación de miembros (opcional)",
+          "mappingHint": "Un archivo JSON que asigna los miembros del archivo a nuevos correos electrónicos e indica quién recibe el contenido reasignado.",
+          "mappingInvalid": "El archivo de asignación no es un JSON válido en el formato esperado.",
+          "allowExisting": "Cuentas existentes que añadir (opcional)",
+          "allowExistingHint": "Correos de personas que ya tienen cuenta en esta instancia, separados por espacios, comas o saltos de línea.",
+          "emailsInvalid": "Uno de los correos electrónicos no es válido.",
+          "sendEmails": "Enviar correos para establecer la contraseña a los miembros nuevos",
+          "apply": "Importar a una nueva organización",
+          "applying": "Iniciando la importación..."
+        },
+        "checklist": {
+          "title": "Tras la importación, complete estos pasos",
+          "rotateKeys": "Cree nuevas claves de API. Las claves importadas están revocadas.",
+          "reconnectConnectors": "Vuelva a conectar los conectores e inicie sesión de nuevo en cada fuente.",
+          "reenterModelKeys": "Introduzca de nuevo las claves de sus proveedores de modelos.",
+          "reverifyDomains": "Verifique de nuevo sus dominios.",
+          "reenableSso": "Configure de nuevo el inicio de sesión único y actívelo."
+        }
+      }
     }
   },
   "reports": {

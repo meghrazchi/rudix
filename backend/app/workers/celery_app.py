@@ -76,6 +76,9 @@ INCLUDE: list[str] = [
     "app.workers.chat_history_tasks",
     # 1.4.0 (R14-03): document relation sync after changes outside ingestion.
     "app.workers.graph_relation_tasks",
+    # 1.7.0 (R17-03): organization archive jobs and retention.
+    "app.workers.portability_tasks",
+    "app.workers.portability_import_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -149,6 +152,11 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "billing.purge_webhook_events": _route(settings.celery_task_default_queue),
     # anchor: v100-D2
     "ops.status_page.probe": _route(settings.celery_task_default_queue),
+    # 1.7.0 (R17-03)
+    "portability.archives.purge_expired": _route(settings.celery_task_default_queue),
+    "portability.export.run": _route(settings.celery_queue_portability),
+    "portability.import.validate": _route(settings.celery_queue_portability),
+    "portability.import.apply": _route(settings.celery_queue_portability),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -235,6 +243,11 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "billing-purge-webhook-events": {
         "task": "billing.purge_webhook_events",
         "schedule": crontab(hour=3, minute=40),
+    },
+    # 1.7.0 (R17-03): delete expired organization archives and uploads.
+    "portability-archives-purge-expired": {
+        "task": "portability.archives.purge_expired",
+        "schedule": settings.portability_retention_interval_seconds,
     },
     # R14-06: re-queues documents whose relation sync failed; a no-op while the graph is off.
     "documents-graph-relations-repair": {

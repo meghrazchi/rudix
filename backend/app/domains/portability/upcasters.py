@@ -1,0 +1,89 @@
+"""Row upcasters: bring rows written at an older schema revision up to the target (R17-06).
+
+Every Alembic migration newer than ``BASELINE_REVISION`` that alters an exported table must
+register here, next to the schema change, either
+
+- ``@upcaster(revision, table)`` on a function that maps one JSON-encoded row (the dict as it
+  is stored in the archive) from the schema BEFORE that revision to the schema AFTER it, or
+- ``no_change(revision, table, note)`` when the change needs no row rewrite (for example a new
+  nullable column: the importer fills a missing column with the model default).
+
+``tests/test_portability_upcasters.py`` scans the migrations and fails CI for a revision that
+touches an exported table and is in neither form. A table file records the revision it was
+written at; ``steps_for`` returns the upcasters of every later revision up to the target head,
+in migration order. Upcasters work on the encoded row and must be pure and deterministic.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Final
+
+BASELINE_REVISION: Final[str] = "20261215_0001"
+
+EncodedRow = dict[str, Any]
+RowFn = Callable[[EncodedRow], EncodedRow]
+
+
+@dataclass(frozen=True, slots=True)
+class Upcaster:
+    """``fn`` is None for a "no change needed" marker (``note`` says why)."""
+
+    fn: RowFn | None
+    note: str = ""
+
+
+# revision -> table -> upcaster
+UPCASTERS: dict[str, dict[str, Upcaster]] = {}
+
+
+def upcaster(revision: str, table: str, note: str = "") -> Callable[[RowFn], RowFn]:
+    """Register a row upcaster for ``table`` at ``revision``."""
+
+    def register(fn: RowFn) -> RowFn:
+        _add(revision, table, Upcaster(fn, note))
+        return fn
+
+    return register
+
+
+def no_change(revision: str, table: str, note: str) -> None:
+    """Mark that the migration ``revision`` changed ``table`` without needing a row rewrite."""
+    if not note.strip():
+        raise ValueError("a no-change marker needs a note")
+    _add(revision, table, Upcaster(None, note))
+
+
+def _add(revision: str, table: str, entry: Upcaster) -> None:
+    tables = UPCASTERS.setdefault(revision, {})
+    if table in tables:
+        raise ValueError("duplicate upcaster registration")
+    tables[table] = entry
+
+
+def steps_for(
+    table: str,
+    written: str,
+    chain: Sequence[str],
+    registry: dict[str, dict[str, Upcaster]] | None = None,
+) -> list[RowFn]:
+    """Row functions to apply to rows of ``table`` written at revision ``written``.
+
+    ``chain`` lists the target's revisions from the oldest to the head. Raises ``ValueError``
+    when ``written`` is not in the chain (the caller reports an unknown revision).
+    """
+    source = UPCASTERS if registry is None else registry
+    position = list(chain).index(written)
+    steps: list[RowFn] = []
+    for revision in chain[position + 1 :]:
+        entry = source.get(revision, {}).get(table)
+        if entry is not None and entry.fn is not None:
+            steps.append(entry.fn)
+    return steps
+
+
+def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
+    for step in steps:
+        row = step(dict(row))
+    return row

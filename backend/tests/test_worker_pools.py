@@ -51,6 +51,7 @@ def test_five_pools_with_default_queues() -> None:
         "documents.processing",
         "documents.deletion",
         "documents.reindex",
+        "portability",
     )
     assert specs["graph"].queues == ("documents.graph",)
     assert specs["sync"].queues == ("connectors.sync",)

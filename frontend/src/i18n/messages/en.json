@@ -8926,6 +8926,246 @@
     },
     "values": {
       "unavailable": "N/A"
+    },
+    "full": {
+      "title": "Full organization export",
+      "description": "Create an encrypted archive of this whole organization to move it to another Rudix instance or keep as a backup. Only the owner can export, and the archive can only be opened with the passphrase you choose.",
+      "ownerOnly": "Owner only",
+      "reauthDescription": "Exporting the organization needs a fresh confirmation of your password.",
+      "requestId": "Request ID: {id}",
+      "notTransferred": {
+        "title": "What is not included in the archive",
+        "secrets": "Secrets and credentials of any kind, passwords, two-step verification factors, and sessions.",
+        "billing": "Billing subscription state, instance configuration, and flags set by the environment.",
+        "caches": "Caches, queues, traces in external systems, and metrics.",
+        "others": "Data of other organizations, including memberships of your users elsewhere."
+      },
+      "form": {
+        "options": "Export options",
+        "option": {
+          "includeObjects": {
+            "label": "Include uploaded files",
+            "hint": "Original documents and other stored files."
+          },
+          "includeVectors": {
+            "label": "Include search vectors",
+            "hint": "Reused on import when the embedding model matches, otherwise rebuilt."
+          },
+          "includeGraph": {
+            "label": "Include the knowledge graph",
+            "hint": "Entities and relationships extracted from documents."
+          },
+          "excludeEvaluationResults": {
+            "label": "Exclude evaluation results",
+            "hint": "Keeps evaluation datasets but leaves out run results."
+          },
+          "strict": {
+            "label": "Strict mode",
+            "hint": "Fail the export instead of skipping an item that cannot be read."
+          },
+          "freeze": {
+            "label": "Freeze changes while exporting",
+            "hint": "Pauses writes for a consistent snapshot. Use for short exports only."
+          }
+        },
+        "dateRange": "Date range (optional)",
+        "dateRangeHint": "Limits time-based history to the selected period. Other data is always exported in full.",
+        "dateFrom": "From",
+        "dateTo": "To",
+        "scope": {
+          "chat": "Chat history",
+          "usage": "Usage records",
+          "audit": "Audit logs"
+        },
+        "passphraseWarning": "The passphrase cannot be recovered. If you lose it, the archive can never be opened, and nobody at Rudix can help. Store it in a password manager.",
+        "passphrase": "Passphrase",
+        "passphraseConfirm": "Confirm passphrase",
+        "understood": "I understand that a lost passphrase cannot be recovered.",
+        "submit": "Confirm password and export",
+        "submitting": "Starting export...",
+        "errors": {
+          "passphraseShort": "Use at least {min} characters.",
+          "passphraseLong": "The passphrase is too long.",
+          "passphraseMismatch": "The passphrases do not match.",
+          "understoodRequired": "Confirm that you understand this before exporting.",
+          "dateRange": "The end date must not be before the start date.",
+          "dateScopes": "Choose at least one history type for the date range."
+        }
+      },
+      "states": {
+        "loadingTitle": "Loading exports",
+        "loadingDescription": "Fetching the latest organization export.",
+        "errorTitle": "Unable to load exports",
+        "empty": "No full organization export has been requested yet."
+      },
+      "stages": {
+        "queued": "Queued",
+        "starting": "Starting",
+        "tables": "Exporting data",
+        "objects": "Exporting files",
+        "vectors": "Exporting vectors",
+        "graph": "Exporting the knowledge graph",
+        "finalize": "Finishing the archive",
+        "uploading": "Storing the archive",
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "loading": "Loading data",
+        "verifying": "Verifying",
+        "verifying_import": "Verifying the import",
+        "creating_organization": "Creating the organization",
+        "applying": "Importing",
+        "rolled_back": "Rolled back",
+        "upload": "Uploading",
+        "validation_failed": "Validation failed",
+        "unknown": "In progress"
+      },
+      "job": {
+        "title": "Latest full export",
+        "created": "Requested {date}",
+        "status": {
+          "queued": "Queued",
+          "running": "Running",
+          "validated": "Validated",
+          "completed": "Completed",
+          "failed": "Failed",
+          "validation_failed": "Validation failed",
+          "expired": "Expired"
+        },
+        "stage": "Stage: {stage}",
+        "progress": "Export progress",
+        "counters": "Tables {tables}, rows {rows}, files {objects}, {bytes}",
+        "cancel": "Cancel export",
+        "cancelling": "Cancelling...",
+        "download": "Download archive",
+        "downloading": "Downloading...",
+        "expires": "Available until {date}",
+        "unknown": "unknown",
+        "expired": "The archive has expired. Request a new export.",
+        "cancelDownload": "Cancel download",
+        "downloadProgress": "Download progress",
+        "downloadedOf": "Downloaded {received} of {total}",
+        "downloaded": "Downloaded {received}",
+        "cliNote": "This browser cannot save large files directly. For very large archives, use the operator command line tool to export."
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "rateLimited": "Too many requests. Wait a moment and try again.",
+        "forbidden": "You do not have permission for this action.",
+        "notFound": "This item was not found.",
+        "feature_disabled": "Full organization export is not enabled for this organization.",
+        "reauth_required": "Confirm your password to continue.",
+        "passphrase_invalid": "The passphrase is too short or not accepted.",
+        "date_range_invalid": "The date range is not valid.",
+        "job_already_running": "Another export or import is already running. Wait for it to finish.",
+        "queue_unavailable": "The job queue is unavailable right now. Try again shortly.",
+        "archive_not_available": "The archive is not ready yet.",
+        "archive_expired": "The archive has expired. Request a new export.",
+        "storage_unavailable": "Storage is unavailable right now. Try again shortly.",
+        "job_not_cancellable": "This job can no longer be cancelled.",
+        "upload_offset_mismatch": "The upload got out of sync. Choose the file again to resume.",
+        "upload_too_large": "The archive is larger than the allowed size.",
+        "upload_chunk_invalid": "A part of the upload was rejected. Choose the file again to resume.",
+        "upload_closed": "This upload is already closed.",
+        "upload_checksum_mismatch": "The uploaded file does not match its checksum. Upload it again.",
+        "import_not_validatable": "This import cannot be validated in its current state.",
+        "import_not_applicable": "This import cannot be applied in its current state.",
+        "mapping_invalid": "The member mapping file is not valid.",
+        "unauthorized": "Your session expired. Sign in again.",
+        "conflict": "This archive is busy with another action. Try again shortly.",
+        "rangeInvalid": "The download could not be continued. Start it again.",
+        "jobFailed": "The job did not complete. Nothing was kept."
+      },
+      "import": {
+        "title": "Import an organization archive",
+        "description": "Upload an archive created by a full export. The import always creates a new organization, and nothing is created until you apply it after validation.",
+        "loadingTitle": "Loading import",
+        "loadingDescription": "Checking for an import in progress.",
+        "errorTitle": "Unable to load the import",
+        "uploadDescription": "Choose the archive file. Large files are sent in parts and an interrupted upload can be resumed by choosing the same file again.",
+        "resume": "An earlier upload was interrupted at {received}. Choose the same file to continue.",
+        "archiveFile": "Archive file",
+        "emptyFile": "The selected file is empty.",
+        "phase": {
+          "hashing": "Checking the file",
+          "uploading": "Uploading",
+          "finalizing": "Finishing the upload"
+        },
+        "resumeUpload": "Resume upload",
+        "startUpload": "Upload archive",
+        "cancelUpload": "Cancel upload",
+        "validateDescription": "The archive is uploaded. Enter its passphrase to check it. Nothing is created yet.",
+        "passphrase": "Archive passphrase",
+        "passphraseRequired": "Enter the passphrase.",
+        "validate": "Validate archive",
+        "validating": "Starting validation...",
+        "validatingNow": "Validating the archive. This can take a few minutes.",
+        "applyingNow": "Importing into a new organization. This can take a few minutes.",
+        "cancel": "Cancel",
+        "cancelling": "Cancelling...",
+        "startOver": "Start over",
+        "done": "The import is complete.",
+        "targetOrganization": "New organization ID: {id}",
+        "importAnother": "Import another archive",
+        "failedGeneric": "The import did not complete. Nothing was kept.",
+        "report": {
+          "ok": "The archive passed validation.",
+          "failed": "The archive did not pass validation.",
+          "unknown": "Unknown",
+          "formatVersion": "Format version",
+          "exportedAt": "Exported at",
+          "totalRows": "Total rows",
+          "partial": "Partial archive",
+          "yes": "Yes",
+          "no": "No",
+          "idMode": "Identifiers",
+          "idModes": {
+            "preserve": "Kept as exported",
+            "remap": "Reassigned"
+          },
+          "embedding": "Search vectors",
+          "embeddingDecisions": {
+            "reuse": "Reused",
+            "re_embed": "Rebuilt",
+            "none": "Not included"
+          },
+          "identities": "Members",
+          "identityCounts": "{total} in archive, {matched} matched, {created} new",
+          "organization": "Organization",
+          "slugConflict": "The address \"{slug}\" is already taken.",
+          "slugConflictSuggested": "The address \"{slug}\" is already taken. Suggested address: {suggested}.",
+          "errors": "Errors",
+          "warnings": "Warnings",
+          "infos": "Notes",
+          "followUps": "Actions needed after the import",
+          "tables": "Tables ({count})",
+          "table": "Table",
+          "rowsInArchive": "In archive",
+          "toCreate": "To create"
+        },
+        "apply": {
+          "description": "Apply the archive to create a new organization. Enter the passphrase again to confirm.",
+          "passphrase": "Archive passphrase",
+          "passphraseRequired": "Enter the passphrase.",
+          "mappingFile": "Member mapping file (optional)",
+          "mappingHint": "A JSON file that maps archive members to new email addresses and names who receives reassigned content.",
+          "mappingInvalid": "The mapping file is not valid JSON in the expected format.",
+          "allowExisting": "Existing accounts to add (optional)",
+          "allowExistingHint": "Email addresses of people who already have an account on this instance, separated by spaces, commas, or new lines.",
+          "emailsInvalid": "One of the email addresses is not valid.",
+          "sendEmails": "Send set-password emails to new members",
+          "apply": "Import into a new organization",
+          "applying": "Starting import..."
+        },
+        "checklist": {
+          "title": "After the import, finish these steps",
+          "rotateKeys": "Create new API keys. Imported keys are revoked.",
+          "reconnectConnectors": "Reconnect connectors and sign in to each source again.",
+          "reenterModelKeys": "Enter your model provider keys again.",
+          "reverifyDomains": "Verify your domains again.",
+          "reenableSso": "Set up single sign-on again and enable it."
+        }
+      }
     }
   },
   "reports": {

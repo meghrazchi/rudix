@@ -19457,7 +19457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspacePortabilityJobResponse"
+                  "$ref": "#/components/schemas/PortabilityJobResponse"
                 }
               }
             }
@@ -19496,7 +19496,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspacePortabilityJobResponse"
+                  "$ref": "#/components/schemas/PortabilityJobResponse"
                 }
               }
             }
@@ -19550,7 +19550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspacePortabilityJobListResponse"
+                  "$ref": "#/components/schemas/PortabilityJobListResponse"
                 }
               }
             }
@@ -19591,7 +19591,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspacePortabilityJobResponse"
+                  "$ref": "#/components/schemas/PortabilityJobResponse"
                 }
               }
             }
@@ -19632,6 +19632,440 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/exports/{job_id}/download": {
+      "get": {
+        "tags": ["admin-portability"],
+        "summary": "Download Full Export",
+        "operationId": "download_full_export_api_v1_admin_portability_exports__job_id__download_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/jobs/{job_id}/cancel": {
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Cancel Portability Job",
+        "operationId": "cancel_portability_job_api_v1_admin_portability_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/uploads": {
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Create Import Upload",
+        "operationId": "create_import_upload_api_v1_admin_portability_imports_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportUploadCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUploadStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/{job_id}/chunks": {
+      "put": {
+        "tags": ["admin-portability"],
+        "summary": "Append Import Chunk",
+        "operationId": "append_import_chunk_put",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Byte offset of this chunk in the archive",
+              "title": "Offset"
+            },
+            "description": "Byte offset of this chunk in the archive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUploadStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Append Import Chunk",
+        "operationId": "append_import_chunk_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Byte offset of this chunk in the archive",
+              "title": "Offset"
+            },
+            "description": "Byte offset of this chunk in the archive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUploadStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/{job_id}/finalize": {
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Finalize Import Upload",
+        "operationId": "finalize_import_upload_api_v1_admin_portability_imports__job_id__finalize_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportUploadFinalizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUploadStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/{job_id}/validate": {
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Validate Import",
+        "operationId": "validate_import_api_v1_admin_portability_imports__job_id__validate_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportValidateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/{job_id}": {
+      "get": {
+        "tags": ["admin-portability"],
+        "summary": "Get Import",
+        "operationId": "get_import_api_v1_admin_portability_imports__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/portability/imports/{job_id}/apply": {
+      "post": {
+        "tags": ["admin-portability"],
+        "summary": "Apply Import",
+        "operationId": "apply_import_api_v1_admin_portability_imports__job_id__apply_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportApplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAcceptedResponse"
+                }
               }
             }
           },
@@ -33957,6 +34391,85 @@
         "title": "ApproveVariantRequest",
         "description": "Promote a variant's RAG profile to the org default after experiment approval."
       },
+      "ArchiveSummary": {
+        "properties": {
+          "format_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Version"
+          },
+          "source_app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source App Version"
+          },
+          "alembic_head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alembic Head"
+          },
+          "exported_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exported At"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial",
+            "default": false
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "default": 0
+          },
+          "ciphertext_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciphertext Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ArchiveSummary"
+      },
       "AuditEventItem": {
         "properties": {
           "id": {
@@ -39571,6 +40084,24 @@
         "required": ["ticket", "expires_in"],
         "title": "ChatWsTicketResponse",
         "description": "Single-use handshake ticket for ``/chat/ws?ticket=`` (R02-10)."
+      },
+      "CheckResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["passed", "warning", "failed", "skipped"],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "status"],
+        "title": "CheckResult"
       },
       "CheckoutSessionRequest": {
         "properties": {
@@ -48921,6 +49452,79 @@
         "required": ["items"],
         "title": "EmailTemplateListResponse"
       },
+      "EmbeddingInfo": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "vector_size": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 1.0,
+            "title": "Vector Size"
+          },
+          "distance": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Distance"
+          }
+        },
+        "type": "object",
+        "required": ["model", "vector_size", "distance"],
+        "title": "EmbeddingInfo"
+      },
+      "EmbeddingPlan": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["reuse", "re_embed", "none"],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason"
+          },
+          "archive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmbeddingInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmbeddingInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vector_points": {
+            "type": "integer",
+            "title": "Vector Points",
+            "default": 0
+          },
+          "chunks_to_embed": {
+            "type": "integer",
+            "title": "Chunks To Embed",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["decision", "reason"],
+        "title": "EmbeddingPlan"
+      },
       "EntityAliasItem": {
         "properties": {
           "alias_id": {
@@ -52027,6 +52631,36 @@
         "required": ["document_ids"],
         "title": "FilterDocumentsResponse"
       },
+      "FollowUp": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 48,
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Message"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "message"],
+        "title": "FollowUp",
+        "description": "An action the owner must take after the import (the importer cannot do it)."
+      },
       "ForceFullResyncResponse": {
         "properties": {
           "sync_run_id": {
@@ -52131,6 +52765,77 @@
         ],
         "title": "FreshnessThresholdsResponse",
         "description": "Current org freshness policy thresholds (defaults shown when no row exists)."
+      },
+      "FullExportOptions": {
+        "properties": {
+          "strict": {
+            "type": "boolean",
+            "title": "Strict",
+            "default": false
+          },
+          "freeze": {
+            "type": "boolean",
+            "title": "Freeze",
+            "default": false
+          },
+          "include_objects": {
+            "type": "boolean",
+            "title": "Include Objects",
+            "default": true
+          },
+          "include_vectors": {
+            "type": "boolean",
+            "title": "Include Vectors",
+            "default": true
+          },
+          "include_graph": {
+            "type": "boolean",
+            "title": "Include Graph",
+            "default": true
+          },
+          "exclude_evaluation_results": {
+            "type": "boolean",
+            "title": "Exclude Evaluation Results",
+            "default": false
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "date_scopes": {
+            "items": {
+              "type": "string",
+              "enum": ["chat", "usage", "audit"]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Date Scopes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FullExportOptions",
+        "description": "Options of ``kind: \"full\"``; the defaults give the complete archive."
       },
       "GateCheckResult": {
         "properties": {
@@ -53975,6 +54680,23 @@
         ],
         "title": "GraphObservabilitySnapshot"
       },
+      "GraphPlan": {
+        "properties": {
+          "nodes": {
+            "type": "integer",
+            "title": "Nodes",
+            "default": 0
+          },
+          "relationships": {
+            "type": "integer",
+            "title": "Relationships",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GraphPlan"
+      },
       "GraphQueryMetrics": {
         "properties": {
           "graphrag_queries": {
@@ -54532,6 +55254,104 @@
         "required": ["status", "timestamp"],
         "title": "HealthResponse"
       },
+      "IdentityEntry": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Email"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["matched", "to_create"],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["email", "status"],
+        "title": "IdentityEntry"
+      },
+      "IdentityPlan": {
+        "properties": {
+          "users_in_archive": {
+            "type": "integer",
+            "title": "Users In Archive",
+            "default": 0
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched",
+            "default": 0
+          },
+          "to_create": {
+            "type": "integer",
+            "title": "To Create",
+            "default": 0
+          },
+          "id_conflicts": {
+            "type": "integer",
+            "title": "Id Conflicts",
+            "default": 0
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityEntry"
+            },
+            "type": "array",
+            "title": "Sample"
+          },
+          "sample_truncated": {
+            "type": "boolean",
+            "title": "Sample Truncated",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IdentityPlan"
+      },
+      "ImportApplyRequest": {
+        "properties": {
+          "passphrase": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Passphrase",
+            "writeOnly": true
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping"
+          },
+          "allow_existing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Allow Existing"
+          },
+          "send_set_password_emails": {
+            "type": "boolean",
+            "title": "Send Set Password Emails",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["passphrase"],
+        "title": "ImportApplyRequest"
+      },
       "ImportCasesRequest": {
         "properties": {
           "format": {
@@ -54577,6 +55397,298 @@
         "type": "object",
         "required": ["imported", "skipped_duplicates", "validation_errors"],
         "title": "ImportCasesResponse"
+      },
+      "ImportJobResponse": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/PortabilityJobResponse"
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportUploadStatusResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportValidationReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["job"],
+        "title": "ImportJobResponse",
+        "description": "An import job for its owner: status, upload state and the owner view of the report."
+      },
+      "ImportPlan": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          },
+          "format_version": {
+            "type": "string",
+            "title": "Format Version"
+          },
+          "source_alembic_head": {
+            "type": "string",
+            "title": "Source Alembic Head"
+          },
+          "target_alembic_head": {
+            "type": "string",
+            "title": "Target Alembic Head"
+          },
+          "id_mode": {
+            "type": "string",
+            "enum": ["preserve", "remap"],
+            "title": "Id Mode"
+          },
+          "id_collisions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Id Collisions"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationPlan"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TablePlan"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "unknown_tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Tables"
+          },
+          "skipped_rows": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedRows"
+            },
+            "type": "array",
+            "title": "Skipped Rows"
+          },
+          "objects": {
+            "$ref": "#/components/schemas/ObjectsPlan"
+          },
+          "embedding": {
+            "$ref": "#/components/schemas/EmbeddingPlan"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphPlan"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityPlan"
+          },
+          "unmapped_user_references": {
+            "type": "integer",
+            "title": "Unmapped User References",
+            "default": 0
+          },
+          "follow_ups": {
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            },
+            "type": "array",
+            "title": "Follow Ups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "format_version",
+          "source_alembic_head",
+          "target_alembic_head",
+          "id_mode",
+          "embedding"
+        ],
+        "title": "ImportPlan"
+      },
+      "ImportUploadCreateRequest": {
+        "properties": {
+          "total_size": {
+            "type": "integer",
+            "maximum": 1125899906842624.0,
+            "minimum": 1.0,
+            "title": "Total Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["total_size"],
+        "title": "ImportUploadCreateRequest"
+      },
+      "ImportUploadFinalizeRequest": {
+        "properties": {
+          "total_size": {
+            "type": "integer",
+            "maximum": 1125899906842624.0,
+            "minimum": 1.0,
+            "title": "Total Size"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["total_size", "sha256"],
+        "title": "ImportUploadFinalizeRequest"
+      },
+      "ImportUploadStatusResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "max_chunk_bytes": {
+            "type": "integer",
+            "title": "Max Chunk Bytes"
+          },
+          "min_part_bytes": {
+            "type": "integer",
+            "title": "Min Part Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "received",
+          "total",
+          "complete",
+          "sha256",
+          "max_chunk_bytes",
+          "min_part_bytes"
+        ],
+        "title": "ImportUploadStatusResponse"
+      },
+      "ImportValidateRequest": {
+        "properties": {
+          "passphrase": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Passphrase",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["passphrase"],
+        "title": "ImportValidateRequest"
+      },
+      "ImportValidationReport": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "route": {
+            "type": "string",
+            "enum": ["archive_v2", "legacy_v1"],
+            "title": "Route",
+            "default": "archive_v2"
+          },
+          "archive": {
+            "$ref": "#/components/schemas/ArchiveSummary"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "infos": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Infos"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["ok"],
+        "title": "ImportValidationReport"
       },
       "IncidentDetail": {
         "properties": {
@@ -55107,6 +56219,74 @@
         "type": "string",
         "enum": ["paid", "open", "void", "uncollectible"],
         "title": "InvoiceStatus"
+      },
+      "Issue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["error", "warning", "info"],
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "severity", "message"],
+        "title": "Issue"
+      },
+      "JobAcceptedResponse": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/PortabilityJobResponse"
+          }
+        },
+        "type": "object",
+        "required": ["job"],
+        "title": "JobAcceptedResponse"
       },
       "KnowledgeGapListResponse": {
         "properties": {
@@ -58502,6 +59682,38 @@
         "required": ["state", "authorization_url", "expires_at", "scopes"],
         "title": "OAuthConnectResponse"
       },
+      "ObjectsPlan": {
+        "properties": {
+          "in_archive": {
+            "type": "integer",
+            "title": "In Archive",
+            "default": 0
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "default": 0
+          },
+          "scanned": {
+            "type": "integer",
+            "title": "Scanned",
+            "default": 0
+          },
+          "unscanned": {
+            "type": "integer",
+            "title": "Unscanned",
+            "default": 0
+          },
+          "unavailable_references": {
+            "type": "integer",
+            "title": "Unavailable References",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectsPlan"
+      },
       "ObservabilityEffectiveSettings": {
         "properties": {
           "redaction_mode": {
@@ -59924,6 +61136,70 @@
         },
         "type": "object",
         "title": "OrganizationPatch"
+      },
+      "OrganizationPlan": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "slug_conflict": {
+            "type": "boolean",
+            "title": "Slug Conflict",
+            "default": false
+          },
+          "suggested_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Slug"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains"
+          },
+          "domain_conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domain Conflicts"
+          },
+          "domain_conflict_count": {
+            "type": "integer",
+            "title": "Domain Conflict Count",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrganizationPlan"
       },
       "OrganizationProfile": {
         "properties": {
@@ -61548,6 +62824,291 @@
           "disclaimer_position"
         ],
         "title": "PolicyPreviewResponse"
+      },
+      "PortabilityJobListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortabilityJobResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "title": "PortabilityJobListResponse"
+      },
+      "PortabilityJobResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "organization_id": {
+            "type": "string",
+            "title": "Organization Id"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id"
+          },
+          "job_type": {
+            "type": "string",
+            "enum": ["export", "import"],
+            "title": "Job Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "validated",
+              "completed",
+              "failed",
+              "validation_failed",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "requested_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requested Sections"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "artifact_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Filename"
+          },
+          "artifact_mime_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Mime Type"
+          },
+          "artifact_size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Size Bytes"
+          },
+          "validation_errors": {
+            "items": {
+              "$ref": "#/components/schemas/PortabilityValidationIssue"
+            },
+            "type": "array",
+            "title": "Validation Errors"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PortabilityWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "records_processed": {
+            "type": "integer",
+            "title": "Records Processed"
+          },
+          "records_failed": {
+            "type": "integer",
+            "title": "Records Failed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "download_available": {
+            "type": "boolean",
+            "title": "Download Available"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["metadata_v1", "full"],
+            "title": "Kind",
+            "default": "metadata_v1"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "cancel_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Requested At"
+          },
+          "archive_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Sha256"
+          },
+          "format_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Version"
+          },
+          "target_organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Organization Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "organization_id",
+          "job_type",
+          "status",
+          "requested_sections",
+          "parameters",
+          "records_processed",
+          "records_failed",
+          "created_at",
+          "updated_at",
+          "download_available"
+        ],
+        "title": "PortabilityJobResponse",
+        "description": "The F186 job view plus the full-archive fields (empty for metadata jobs)."
       },
       "PortabilityValidationIssue": {
         "properties": {
@@ -70227,6 +71788,27 @@
         ],
         "title": "SimulateAccessResponse"
       },
+      "SkippedRows": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["table", "reason", "count"],
+        "title": "SkippedRows"
+      },
       "SloSuggestion": {
         "properties": {
           "metric": {
@@ -71613,6 +73195,68 @@
         "type": "object",
         "required": ["items", "total"],
         "title": "SyncRunsListResponse"
+      },
+      "TablePlan": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "rows_in_archive": {
+            "type": "integer",
+            "title": "Rows In Archive"
+          },
+          "to_create": {
+            "type": "integer",
+            "title": "To Create"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "reissued_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reissued Columns"
+          },
+          "status_override": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Status Override"
+          },
+          "skipped_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Columns"
+          },
+          "defaulted_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Defaulted Columns"
+          },
+          "upcast_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upcast From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["table", "rows_in_archive", "to_create"],
+        "title": "TablePlan"
       },
       "TableWarningItem": {
         "properties": {
@@ -78051,6 +79695,36 @@
             "minimum": 1.0,
             "title": "Max Rows Per Section",
             "default": 5000
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["metadata_v1", "full"],
+            "title": "Kind",
+            "default": "metadata_v1"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FullExportOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passphrase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passphrase"
           }
         },
         "type": "object",
@@ -78071,216 +79745,6 @@
         },
         "type": "object",
         "title": "WorkspaceImportRequest"
-      },
-      "WorkspacePortabilityJobListResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/WorkspacePortabilityJobResponse"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          }
-        },
-        "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "title": "WorkspacePortabilityJobListResponse"
-      },
-      "WorkspacePortabilityJobResponse": {
-        "properties": {
-          "job_id": {
-            "type": "string",
-            "title": "Job Id"
-          },
-          "organization_id": {
-            "type": "string",
-            "title": "Organization Id"
-          },
-          "created_by_user_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By User Id"
-          },
-          "job_type": {
-            "type": "string",
-            "enum": ["export", "import"],
-            "title": "Job Type"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "running",
-              "validated",
-              "completed",
-              "failed",
-              "validation_failed",
-              "expired"
-            ],
-            "title": "Status"
-          },
-          "requested_sections": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Requested Sections"
-          },
-          "parameters": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Parameters"
-          },
-          "artifact_filename": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Artifact Filename"
-          },
-          "artifact_mime_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Artifact Mime Type"
-          },
-          "artifact_size_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Artifact Size Bytes"
-          },
-          "validation_errors": {
-            "items": {
-              "$ref": "#/components/schemas/PortabilityValidationIssue"
-            },
-            "type": "array",
-            "title": "Validation Errors"
-          },
-          "warnings": {
-            "items": {
-              "$ref": "#/components/schemas/PortabilityWarning"
-            },
-            "type": "array",
-            "title": "Warnings"
-          },
-          "error_message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error Message"
-          },
-          "records_processed": {
-            "type": "integer",
-            "title": "Records Processed"
-          },
-          "records_failed": {
-            "type": "integer",
-            "title": "Records Failed"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "completed_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completed At"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "download_available": {
-            "type": "boolean",
-            "title": "Download Available"
-          }
-        },
-        "type": "object",
-        "required": [
-          "job_id",
-          "organization_id",
-          "job_type",
-          "status",
-          "requested_sections",
-          "parameters",
-          "records_processed",
-          "records_failed",
-          "created_at",
-          "updated_at",
-          "download_available"
-        ],
-        "title": "WorkspacePortabilityJobResponse"
       },
       "app__domains__permissions__schemas__conflicts__TraceStep": {
         "properties": {

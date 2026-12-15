@@ -62,6 +62,7 @@ def _declarations_0_5_0(config: Settings) -> tuple[Queue, ...]:
         "email",
         config.celery_queue_documents_embedding,
         config.celery_queue_documents_graph,
+        config.celery_queue_portability,  # 1.7.0 (R17-03)
     ]
     return tuple(Queue(name, routing_key=name) for name in dict.fromkeys(names))
 

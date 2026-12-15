@@ -1560,6 +1560,39 @@ invoices exactly as before. `stripe` turns on one adapter behind the provider-ne
   `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
   adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
 
+## Organization export and import (1.7.0)
+
+Full organization archives (documents, files, chunks, vectors, graph, history) move between
+instances through an encrypted archive. Format, compatibility policy, runbook, and
+troubleshooting: `docs/38_ORGANIZATION_EXPORT_IMPORT.md`. Code lives in
+`app/domains/portability/` (registry, archive, services), `app/application/portability/`
+(workflows, CLI operations), and the Celery tasks `portability.export.run`,
+`portability.import.validate`, `portability.import.apply` on the `portability` queue
+(consumed by the ingest worker pool).
+
+```bash
+# Operator CLI (works with the owner API off); passphrase never on the command line
+python scripts/org_export.py --organization-id <uuid> --output /secure/org.rxa \
+  --passphrase-env ARCHIVE_PASSPHRASE
+python scripts/org_import.py validate --organization-id <uuid> --archive org.rxa \
+  --passphrase-env ARCHIVE_PASSPHRASE
+python scripts/org_import.py apply --organization-id <uuid> --job-id <job> \
+  --passphrase-env ARCHIVE_PASSPHRASE [--mapping members.json] [--owner EMAIL]
+python scripts/org_import.py resume|rollback|status --organization-id <uuid> --job-id <job>
+```
+
+- Settings (`app/core/settings/portability.py`, all in `.env.example`):
+  `FEATURE_ENABLE_ORGANIZATION_FULL_EXPORT` and `ORG_IMPORT_API_ENABLED` (both default
+  false), `RATE_LIMIT_PORTABILITY_REQUESTS`, `RATE_LIMIT_PORTABILITY_CHUNK_REQUESTS`, the
+  `PORTABILITY_*` caps, scrypt cost, upload, retention, and job limits, and
+  `CELERY_QUEUE_PORTABILITY`.
+- Import validation and apply need `DATABASE_MAINTENANCE_URL` when RLS is strict.
+- Archive upgrades: a migration that alters an exported table needs an upcaster or a
+  `no_change` marker in `app/domains/portability/upcasters.py`; a new table needs a registry
+  entry (`tests/test_portability_registry.py`, `tests/test_portability_upcasters.py`).
+- Metrics `rudix_portability_*` and the alert `RudixPortabilityJobsFailing`:
+  `docs/12_EVALUATION_AND_MONITORING.md`.
+
 ## Prometheus & Grafana Observability
 
 - Enable application metrics with `METRICS_ENABLED=true` in `.env`.

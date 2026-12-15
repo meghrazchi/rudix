@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+
+from app.domains.portability.schemas.export_options import ExportKind, FullExportOptions
 
 WorkspaceExportSection = Literal[
     "collections",
@@ -56,6 +58,12 @@ class WorkspaceExportRequest(BaseModel):
     from_date: date | None = Field(default=None, alias="from")
     to_date: date | None = Field(default=None, alias="to")
     max_rows_per_section: int = Field(default=5000, ge=1, le=10000)
+    # 1.7.0 (R17-09): ``kind: "full"`` builds an encrypted archive of the whole organization
+    # (owner only, fresh re-authentication, ``organization_full_export`` flag). The F186
+    # fields above are ignored for it; the default keeps the F186 behaviour.
+    kind: ExportKind = "metadata_v1"
+    options: FullExportOptions | None = None
+    passphrase: SecretStr | None = Field(default=None, max_length=1024)
 
     @field_validator("sections")
     @classmethod

@@ -37,7 +37,9 @@ pytestmark = [pytest.mark.asyncio]
 # R12-02 (1.2.0): +1 without Redis for the organisation's ``utility`` model profile read.
 # R12-03 (1.2.0): +1 without Redis for the organisation's ``rerank`` model profile read (both
 # are cached per organisation; the warm budget below is unchanged). Measured: 53.
-GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 53
+# R17-03 (1.7.0): +1 for the organization lifecycle state read that refuses writes in a
+# read-only or importing organization (non-GET requests only). Measured: 54.
+GROUNDED_HTTP_QUESTION_STATEMENT_BASELINE = 54
 # R05-05 (B2), exit criterion "12 or fewer statements per chat request": with warm caches
 # (Redis up, a second identical question, a login-shaped token whose subject is the user
 # id) the configuration reads, the auth principal snapshot, and the quota policy reads are

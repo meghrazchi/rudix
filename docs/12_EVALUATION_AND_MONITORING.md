@@ -2029,3 +2029,21 @@ review task or convert linked bad-answer feedback into an evaluation case.
 - Reranking.
 
 Reviewers can triage, assign, resolve, and convert accepted feedback into evaluation cases while redacted diagnostics keep sensitive context out of the broad review flow.
+
+### Organization export and import (1.7.0, R17-12)
+
+Series from `backend/app/core/metrics_portability.py`, exported by the worker that runs the
+job (ingest pool, queue `portability`). A run started by the CLI scripts happens in the CLI
+process and is not scraped. Labels are fixed names, never organization, job, or archive data.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_portability_jobs_total` | `kind`, `outcome` | Runs that started: `kind` is `export`, `import_validate`, or `import_apply`; `outcome` is `completed`, `failed`, or `cancelled` (a task cancelled by the worker). `busy` and `skipped` runs are not counted |
+| `rudix_portability_stage_duration_seconds` | `kind`, `stage` | Histogram of one stage (export `starting`, `tables`, `objects`, `vectors`, `graph`, `finalize`, `uploading`; validation and apply stage names as in `docs/38_ORGANIZATION_EXPORT_IMPORT.md`); stage `total` is the whole run |
+| `rudix_portability_bytes_total` | `kind` | Stored file bytes put into an export, or archive bytes validated by an import validation (apply does not count bytes) |
+| `rudix_portability_rows_total` | `kind` | Rows exported, validated, or applied |
+
+Alert `RudixPortabilityJobsFailing` (`infra/observability/prometheus/rules/portability.yml`,
+promtool test `infra/observability/prometheus/tests/portability.test.yml`): warning when any
+run of a kind ended `failed` within 30 minutes. A failed import leaves its organization
+`import_failed`; resume or roll it back (`docs/38_ORGANIZATION_EXPORT_IMPORT.md`).

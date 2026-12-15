@@ -79,6 +79,7 @@ from app.core.settings.model_credentials import (
     validate_model_credentials,
 )
 from app.core.settings.observability import ObservabilitySettings
+from app.core.settings.portability import PortabilitySettings
 from app.core.settings.rag import (
     RagSettings,
     validate_rag_thresholds,
@@ -162,6 +163,8 @@ class Settings(
     # Product completeness (0.9.0): A1-A3 and B1-B2 fill these.
     AccountSecuritySettings,
     BillingSettings,
+    # 1.7.0 (R17-02): organization archive limits.
+    PortabilitySettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(

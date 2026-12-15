@@ -192,7 +192,7 @@ async def create_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    config = await authenticate_scim(authorization, db_session)
+    config = await authenticate_scim(authorization, db_session, method="POST")
     scim_id = payload.externalId or payload.userName
     try:
         user = await _scim_service.provision_user(
@@ -241,7 +241,7 @@ async def replace_user(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
-    config = await authenticate_scim(authorization, db_session)
+    config = await authenticate_scim(authorization, db_session, method="PUT")
     user = await _load_user(db_session, config, scim_id, "replace")
     was_active = user.is_active
     try:
@@ -283,7 +283,7 @@ async def patch_user(
     authorization: Annotated[str | None, Header()] = None,
 ) -> JSONResponse:
     """RFC 7644 PATCH: add, replace, remove on the supported User paths."""
-    config = await authenticate_scim(authorization, db_session)
+    config = await authenticate_scim(authorization, db_session, method="PATCH")
     user = await _load_user(db_session, config, scim_id, "patch")
     try:
         changes = interpret_patch(payload.Operations)
@@ -335,7 +335,7 @@ async def delete_user(
     authorization: Annotated[str | None, Header()] = None,
 ) -> Response:
     """SCIM DELETE: deactivates the user, removes the membership, revokes sessions."""
-    config = await authenticate_scim(authorization, db_session)
+    config = await authenticate_scim(authorization, db_session, method="DELETE")
     user = await _load_user(db_session, config, scim_id, "delete")
     await _scim_service.deprovision_user(db_session, user=user, config=config)
     await _audit(

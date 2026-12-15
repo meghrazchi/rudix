@@ -6,6 +6,12 @@ import { AdminWorkspacePortabilityPage } from "@/components/admin/AdminWorkspace
 
 const createImport = vi.hoisted(() => vi.fn());
 
+// The full export and import sections have their own tests; loading them here only adds
+// unexecuted copies of those modules to the coverage merge.
+vi.mock("@/components/admin/portability/PortabilitySectionsLazy", () => ({
+  FullExportSection: () => null,
+  OrgImportWizard: () => null,
+}));
 vi.mock("@/lib/use-auth-session", () => ({
   useAuthSession: () => ({
     state: { status: "authenticated", session: { role: "admin" } },

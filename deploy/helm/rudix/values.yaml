@@ -399,6 +399,7 @@ workers:
         - documents.processing
         - documents.deletion
         - documents.reindex
+        - portability
       resources: {}
     graph:
       enabled: true

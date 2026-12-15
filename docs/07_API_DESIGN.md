@@ -208,6 +208,23 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 | `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
 | `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
 
+**Organization lifecycle** (1.7.0, R17-03): `organizations.lifecycle_state` is `active` (the default
+for every organization), `importing`, `import_failed` or `read_only`. Login and organization
+switching never offer `importing` or `import_failed` organizations. In a `read_only` organization
+every write (any method but GET, HEAD and OPTIONS) answers `403 organization_read_only`; while an
+organization is `importing` or `import_failed` writes answer `409 organization_importing`. Reads,
+the `/admin/portability/*` routes and session management (`/auth/*`, `/me/sign-out-all`: login,
+logout, MFA, password) are unaffected; exemptions are matched from the start of the path with the
+optional `/api[/vN]` prefix. Decision: POSTs that look like reads (chat query, saved search) stay
+blocked in `read_only`, because they persist messages and usage records; the error message says so.
+The chat WebSocket refuses the handshake (close code `4403`) and SCIM write methods answer
+`403` (read-only) or `409` (importing) in the SCIM error schema, so no write path bypasses the
+gate. MFA challenges for an organization that is `importing` or `import_failed` are rejected like
+an expired token. Schedulers (retention purge, connector sync poll) skip organizations that are
+not `active`. A running full job that has not been updated for `PORTABILITY_JOB_STALE_SECONDS` no
+longer counts against the per-organization or the instance-wide limit; ended jobs without an
+expiry are purged after `PORTABILITY_ARCHIVE_EXPIRY_DAYS`.
+
 **Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
 that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except
 `/auth/mfa/*`, `/auth/session`, `/auth/logout`, `/auth/logout-all` once the grace period ended,
@@ -3593,6 +3610,69 @@ Returns one organization-scoped portability job.
 Downloads the export artifact or import report for a completed/validated job.
 Cross-organization downloads return `404`, and unavailable or expired artifacts
 return `409`.
+
+### Full organization export and import (1.7.0, R17-09)
+
+Additive routes under `/admin/portability`; the F186 routes and shapes above are unchanged
+(job responses only gain optional fields: `kind`, `stage`, `progress`, `cancel_requested_at`,
+`archive_sha256`, `format_version`, `target_organization_id`; `kind` is `metadata_v1` for F186
+jobs). Errors use `detail: {"code", "message", ...}`; passphrases never appear in responses,
+logs or audit rows.
+
+Access: the owner only. The permissions `organization_data:export` and
+`organization_data:import` are owner-only: custom roles, API keys and service accounts cannot
+hold them and are refused (`403`).
+
+- `POST /exports` with `{"kind": "full", "passphrase", "options"?}` (`options`: `strict`,
+  `freeze`, `include_objects`, `include_vectors`, `include_graph`,
+  `exclude_evaluation_results`, `date_from`, `date_to`, `date_scopes`). Needs the owner, the
+  feature flag `organization_full_export` (default off, `403 feature_disabled`), a fresh
+  re-authentication (`X-Rudix-Reauth` from `POST /auth/reauthenticate`, or the MFA step-up
+  header; `403 reauth_required`) and is rate limited per organization
+  (`RATE_LIMIT_PORTABILITY_REQUESTS`, `429`). The passphrase needs at least
+  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters (`422 passphrase_invalid`); the body checks
+  (passphrase, date range) run before the single-use token is consumed, so a `422` never uses
+  it up. The audit rows carry `step_up: true`. Upload chunk requests have their own per
+  organization limit (`RATE_LIMIT_PORTABILITY_CHUNK_REQUESTS`, default 600). Validation
+  errors never echo the passphrase. `201` with the
+  job; `409 job_already_running` (with `job_id`) while another job of the organization runs;
+  `503 queue_unavailable` when the task could not be queued.
+- `GET /jobs`, `GET /jobs/{job_id}`: status, `stage` and `progress` of the worker.
+- `GET /exports/{job_id}/download`: proxied archive download (`application/octet-stream`),
+  `Range` supported (`206`, `416` with `Content-Range: bytes */size`). `409` until completed,
+  `410 archive_expired`, `404` for another organization's job. Audited.
+- `POST /jobs/{job_id}/cancel`: sets `cancel_requested_at` for a queued or running job
+  (`202`, `409 job_not_cancellable`).
+
+Import routes exist only while `ORG_IMPORT_API_ENABLED=true` (default false, else `404`) and
+need the owner. The import always creates a NEW organization; its members and owner come from
+the archive (matched by email, adjustable with `mapping`). Existing platform users are
+enrolled only when listed in `allow_existing`, never as owner. The operator CLI
+(`backend/scripts/org_export.py`, `org_import.py`) works without the API.
+
+- `POST /imports/uploads` `{"total_size"}` -> `201` upload status (`job_id`, `received`,
+  `total`, `complete`, `sha256`, `max_chunk_bytes`, `min_part_bytes`).
+- `PUT` or `POST /imports/{job_id}/chunks?offset=N` with a raw `application/octet-stream`
+  body: `409 upload_offset_mismatch` with `expected_offset`; `413 upload_too_large`;
+  `422 upload_chunk_invalid` (parts below `min_part_bytes` except the last).
+- `POST /imports/{job_id}/finalize` `{"total_size", "sha256"}`; a checksum mismatch resets the
+  upload (`422 upload_checksum_mismatch`).
+- `POST /imports/{job_id}/validate` `{"passphrase"}` -> `202` (`409 import_not_validatable`).
+- `GET /imports/{job_id}` -> `{job, upload, report}`. The report is the owner view: no member
+  addresses, no id collision counts, no domain conflict names.
+- `POST /imports/{job_id}/apply` `{"passphrase", "mapping"?, "allow_existing"?,
+  "send_set_password_emails"?}` -> `202`; `409 import_not_applicable` unless the job is
+  validated (or a failed apply with a checkpoint, which resumes); `422 mapping_invalid`.
+
+Job views gain `download_available` (a completed, unexpired full export) and
+`parameters.apply` (`send_set_password_emails`, `mapped_members`) for import jobs. Archive
+format, the operator CLI, and troubleshooting by error code are in
+`docs/38_ORGANIZATION_EXPORT_IMPORT.md`.
+
+Audit actions: `organization_data.export.requested`, `.export.downloaded`,
+`.import.upload_started`, `.import.upload_finalized`, `.import.validate_requested`,
+`.import.apply_requested`, `.import.rolled_back`, `.job.cancel_requested`, `.job.failed`
+(actor, sizes, counts, archive checksum, `surface` api or cli; no content).
 
 ### GET `/admin/governance`
 

@@ -27,6 +27,7 @@ from app.db.replica import reporting_session
 from app.db.session import get_db_session
 from app.db.tenant_context import apply_tenant_context, bind_session_tenant
 from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.portability.services import org_lifecycle as lifecycle
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.document import Document
 from app.models.enums import ConnectorConnectionStatus, OrganizationRole
@@ -242,8 +243,34 @@ async def get_current_principal(
         enforce_guard=settings.effective_rls_enforcement == RlsEnforcement.strict,
     )
     await apply_tenant_context(db_session)
+    await _enforce_organization_lifecycle(request, principal, db_session)
     request.state.auth_principal = principal
     return principal
+
+
+async def _enforce_organization_lifecycle(
+    request: Request,
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+) -> None:
+    """Refuse writes in an organization that is read-only or being imported (1.7.0, R17-03).
+
+    Reads and ``active`` organizations are untouched; the lookup runs only for writes.
+    """
+    if principal.organization_id is None or request.method.upper() in lifecycle.SAFE_METHODS:
+        return
+    try:
+        organization_id = UUID(principal.organization_id)
+    except ValueError:
+        return
+    blocked = await lifecycle.enforce_request(
+        db_session, organization_id, method=request.method, path=request.url.path
+    )
+    if blocked is not None:
+        raise HTTPException(
+            status_code=blocked.status_code,
+            detail={"code": blocked.code, "message": blocked.message},
+        )
 
 
 async def get_reporting_db_session(

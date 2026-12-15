@@ -340,6 +340,9 @@ async def chat_websocket(
             method=auth_result.method,
             failure=auth_result.failure,
         )
+        if auth_result.failure == "organization_unavailable":
+            await websocket.close(code=4403, reason="Organization is read-only or importing")
+            return
         reason = (
             "Missing auth credentials"
             if auth_result.failure == "missing_credentials"

@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-588 routes: 21 public, 234 internal, 333 admin.
+597 routes: 21 public, 234 internal, 342 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -181,9 +181,18 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/admin/permissions/role-matrix` | admin | permissions |  |
 | PATCH | `/api/v1/admin/permissions/role-matrix/{role_name}` | admin | permissions |  |
 | POST | `/api/v1/admin/portability/exports` | admin | admin-portability |  |
+| GET | `/api/v1/admin/portability/exports/{job_id}/download` | admin | admin-portability |  |
 | POST | `/api/v1/admin/portability/imports` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/imports/uploads` | admin | admin-portability |  |
+| GET | `/api/v1/admin/portability/imports/{job_id}` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/imports/{job_id}/apply` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/imports/{job_id}/chunks` | admin | admin-portability |  |
+| PUT | `/api/v1/admin/portability/imports/{job_id}/chunks` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/imports/{job_id}/finalize` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/imports/{job_id}/validate` | admin | admin-portability |  |
 | GET | `/api/v1/admin/portability/jobs` | admin | admin-portability |  |
 | GET | `/api/v1/admin/portability/jobs/{job_id}` | admin | admin-portability |  |
+| POST | `/api/v1/admin/portability/jobs/{job_id}/cancel` | admin | admin-portability |  |
 | GET | `/api/v1/admin/portability/jobs/{job_id}/download` | admin | admin-portability |  |
 | GET | `/api/v1/admin/provider-observability` | admin | admin-provider-observability |  |
 | GET | `/api/v1/admin/query-analytics/export` | admin | query-analytics |  |

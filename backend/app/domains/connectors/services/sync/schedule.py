@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_connector_sync_deferred
 from app.domains.connectors.services.sync.common import next_run_due, schedule_interval_minutes
+from app.domains.portability.services.org_lifecycle import organization_is_active_clause
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun
 from app.models.enums import ConnectorSyncJobStatus, ConnectorSyncRunStatus
 
@@ -77,6 +78,8 @@ def due_jobs_statement(now: datetime, *, limit: int, postgres: bool) -> Any:
         select(*columns)
         .where(
             ConnectorSyncJob.status == ConnectorSyncJobStatus.active.value,
+            # 1.7.0 (R17-03): no syncs for organizations that are importing or read-only.
+            organization_is_active_clause(ConnectorSyncJob.organization_id),
             or_(ConnectorSyncJob.next_run_at.is_(None), ConnectorSyncJob.next_run_at <= now),
             no_active_run,
             *under_cap,

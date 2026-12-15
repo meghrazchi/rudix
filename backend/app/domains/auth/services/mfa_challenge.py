@@ -24,6 +24,7 @@ from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.services import lockout, one_time_tokens
 from app.domains.auth.services.mfa_service import EnrolmentStart, MfaError, MfaService
 from app.domains.auth.services.session_issuer import IssuedSession, issue_session
+from app.domains.portability.services import org_lifecycle
 from app.interfaces.http.auth_common import _password_hasher, _record_auth_audit
 from app.models.auth_one_time_token import AuthOneTimeToken
 from app.models.organization_member import OrganizationMember
@@ -66,7 +67,12 @@ async def load_challenge(
     if user is None or not user.is_active:
         raise invalid_token_error()
     membership = next(
-        (m for m in user.memberships if m.organization_id == token.organization_id), None
+        (
+            m
+            for m in org_lifecycle.selectable_memberships(user.memberships)
+            if m.organization_id == token.organization_id
+        ),
+        None,
     )
     if membership is None:
         raise invalid_token_error()
