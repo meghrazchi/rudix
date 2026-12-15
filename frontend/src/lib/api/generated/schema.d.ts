@@ -5791,6 +5791,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/portability/exports/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Full Export */
+        get: operations["download_full_export_api_v1_admin_portability_exports__job_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Portability Job */
+        post: operations["cancel_portability_job_api_v1_admin_portability_jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Import Upload */
+        post: operations["create_import_upload_api_v1_admin_portability_imports_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/{job_id}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Append Import Chunk */
+        put: operations["append_import_chunk_put"];
+        /** Append Import Chunk */
+        post: operations["append_import_chunk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/{job_id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize Import Upload */
+        post: operations["finalize_import_upload_api_v1_admin_portability_imports__job_id__finalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/{job_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Import */
+        post: operations["validate_import_api_v1_admin_portability_imports__job_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_api_v1_admin_portability_imports__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/portability/imports/{job_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Import */
+        post: operations["apply_import_api_v1_admin_portability_imports__job_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/permissions/conflicts": {
         parameters: {
             query?: never;
@@ -10454,6 +10591,31 @@ export interface components {
              */
             set_as_default_profile: boolean;
         };
+        /** ArchiveSummary */
+        ArchiveSummary: {
+            /** Format Version */
+            format_version?: string | null;
+            /** Source App Version */
+            source_app_version?: string | null;
+            /** Alembic Head */
+            alembic_head?: string | null;
+            /** Exported At */
+            exported_at?: string | null;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+            /** Features */
+            features?: string[];
+            /**
+             * Total Rows
+             * @default 0
+             */
+            total_rows: number;
+            /** Ciphertext Sha256 */
+            ciphertext_sha256?: string | null;
+        };
         /** AuditEventItem */
         AuditEventItem: {
             /** Id */
@@ -12528,6 +12690,16 @@ export interface components {
             ticket: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** CheckResult */
+        CheckResult: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "warning" | "failed" | "skipped";
         };
         /** CheckoutSessionRequest */
         CheckoutSessionRequest: {
@@ -15535,6 +15707,37 @@ export interface components {
             /** Items */
             items: components["schemas"]["EmailTemplateItem"][];
         };
+        /** EmbeddingInfo */
+        EmbeddingInfo: {
+            /** Model */
+            model: string;
+            /** Vector Size */
+            vector_size: number;
+            /** Distance */
+            distance: string;
+        };
+        /** EmbeddingPlan */
+        EmbeddingPlan: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reuse" | "re_embed" | "none";
+            /** Reason */
+            reason: string;
+            archive?: components["schemas"]["EmbeddingInfo"] | null;
+            target?: components["schemas"]["EmbeddingInfo"] | null;
+            /**
+             * Vector Points
+             * @default 0
+             */
+            vector_points: number;
+            /**
+             * Chunks To Embed
+             * @default 0
+             */
+            chunks_to_embed: number;
+        };
         /** EntityAliasItem */
         EntityAliasItem: {
             /** Alias Id */
@@ -16504,6 +16707,18 @@ export interface components {
             /** Document Ids */
             document_ids: string[];
         };
+        /**
+         * FollowUp
+         * @description An action the owner must take after the import (the importer cannot do it).
+         */
+        FollowUp: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Count */
+            count?: number | null;
+        };
         /** ForceFullResyncResponse */
         ForceFullResyncResponse: {
             /** Sync Run Id */
@@ -16537,6 +16752,48 @@ export interface components {
             label: string | null;
             /** Updated At */
             updated_at: string | null;
+        };
+        /**
+         * FullExportOptions
+         * @description Options of ``kind: "full"``; the defaults give the complete archive.
+         */
+        FullExportOptions: {
+            /**
+             * Strict
+             * @default false
+             */
+            strict: boolean;
+            /**
+             * Freeze
+             * @default false
+             */
+            freeze: boolean;
+            /**
+             * Include Objects
+             * @default true
+             */
+            include_objects: boolean;
+            /**
+             * Include Vectors
+             * @default true
+             */
+            include_vectors: boolean;
+            /**
+             * Include Graph
+             * @default true
+             */
+            include_graph: boolean;
+            /**
+             * Exclude Evaluation Results
+             * @default false
+             */
+            exclude_evaluation_results: boolean;
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /** Date Scopes */
+            date_scopes?: ("chat" | "usage" | "audit")[];
         };
         /** GateCheckResult */
         GateCheckResult: {
@@ -17128,6 +17385,19 @@ export interface components {
             /** Trends */
             trends: components["schemas"]["GraphTrendPoint"][];
         };
+        /** GraphPlan */
+        GraphPlan: {
+            /**
+             * Nodes
+             * @default 0
+             */
+            nodes: number;
+            /**
+             * Relationships
+             * @default 0
+             */
+            relationships: number;
+        };
         /** GraphQueryMetrics */
         GraphQueryMetrics: {
             /** Graphrag Queries */
@@ -17336,6 +17606,65 @@ export interface components {
             /** Failed Dependencies */
             failed_dependencies?: string[];
         };
+        /** IdentityEntry */
+        IdentityEntry: {
+            /** Email */
+            email: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "matched" | "to_create";
+        };
+        /** IdentityPlan */
+        IdentityPlan: {
+            /**
+             * Users In Archive
+             * @default 0
+             */
+            users_in_archive: number;
+            /**
+             * Matched
+             * @default 0
+             */
+            matched: number;
+            /**
+             * To Create
+             * @default 0
+             */
+            to_create: number;
+            /**
+             * Id Conflicts
+             * @default 0
+             */
+            id_conflicts: number;
+            /** Sample */
+            sample?: components["schemas"]["IdentityEntry"][];
+            /**
+             * Sample Truncated
+             * @default false
+             */
+            sample_truncated: boolean;
+        };
+        /** ImportApplyRequest */
+        ImportApplyRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             */
+            passphrase: string;
+            /** Mapping */
+            mapping?: {
+                [key: string]: unknown;
+            } | null;
+            /** Allow Existing */
+            allow_existing?: string[];
+            /**
+             * Send Set Password Emails
+             * @default false
+             */
+            send_set_password_emails: boolean;
+        };
         /** ImportCasesRequest */
         ImportCasesRequest: {
             /**
@@ -17360,6 +17689,119 @@ export interface components {
             skipped_duplicates: number;
             /** Validation Errors */
             validation_errors: string[];
+        };
+        /**
+         * ImportJobResponse
+         * @description An import job for its owner: status, upload state and the owner view of the report.
+         */
+        ImportJobResponse: {
+            job: components["schemas"]["PortabilityJobResponse"];
+            upload?: components["schemas"]["ImportUploadStatusResponse"] | null;
+            report?: components["schemas"]["ImportValidationReport"] | null;
+        };
+        /** ImportPlan */
+        ImportPlan: {
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Format Version */
+            format_version: string;
+            /** Source Alembic Head */
+            source_alembic_head: string;
+            /** Target Alembic Head */
+            target_alembic_head: string;
+            /**
+             * Id Mode
+             * @enum {string}
+             */
+            id_mode: "preserve" | "remap";
+            /** Id Collisions */
+            id_collisions?: {
+                [key: string]: number;
+            };
+            organization?: components["schemas"]["OrganizationPlan"];
+            /** Tables */
+            tables?: components["schemas"]["TablePlan"][];
+            /** Unknown Tables */
+            unknown_tables?: string[];
+            /** Skipped Rows */
+            skipped_rows?: components["schemas"]["SkippedRows"][];
+            objects?: components["schemas"]["ObjectsPlan"];
+            embedding: components["schemas"]["EmbeddingPlan"];
+            graph?: components["schemas"]["GraphPlan"];
+            identity?: components["schemas"]["IdentityPlan"];
+            /**
+             * Unmapped User References
+             * @default 0
+             */
+            unmapped_user_references: number;
+            /** Follow Ups */
+            follow_ups?: components["schemas"]["FollowUp"][];
+        };
+        /** ImportUploadCreateRequest */
+        ImportUploadCreateRequest: {
+            /** Total Size */
+            total_size: number;
+        };
+        /** ImportUploadFinalizeRequest */
+        ImportUploadFinalizeRequest: {
+            /** Total Size */
+            total_size: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** ImportUploadStatusResponse */
+        ImportUploadStatusResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Received */
+            received: number;
+            /** Total */
+            total: number | null;
+            /** Complete */
+            complete: boolean;
+            /** Sha256 */
+            sha256: string | null;
+            /** Max Chunk Bytes */
+            max_chunk_bytes: number;
+            /** Min Part Bytes */
+            min_part_bytes: number;
+        };
+        /** ImportValidateRequest */
+        ImportValidateRequest: {
+            /**
+             * Passphrase
+             * Format: password
+             */
+            passphrase: string;
+        };
+        /** ImportValidationReport */
+        ImportValidationReport: {
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Route
+             * @default archive_v2
+             * @enum {string}
+             */
+            route: "archive_v2" | "legacy_v1";
+            archive?: components["schemas"]["ArchiveSummary"];
+            /** Errors */
+            errors?: components["schemas"]["Issue"][];
+            /** Warnings */
+            warnings?: components["schemas"]["Issue"][];
+            /** Infos */
+            infos?: components["schemas"]["Issue"][];
+            /** Checks */
+            checks?: components["schemas"]["CheckResult"][];
+            plan?: components["schemas"]["ImportPlan"] | null;
         };
         /** IncidentDetail */
         IncidentDetail: {
@@ -17584,6 +18026,28 @@ export interface components {
          * @enum {string}
          */
         InvoiceStatus: "paid" | "open" | "void" | "uncollectible";
+        /** Issue */
+        Issue: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+            /** Message */
+            message: string;
+            /** Table */
+            table?: string | null;
+            /** Column */
+            column?: string | null;
+            /** Count */
+            count?: number | null;
+        };
+        /** JobAcceptedResponse */
+        JobAcceptedResponse: {
+            job: components["schemas"]["PortabilityJobResponse"];
+        };
         /** KnowledgeGapListResponse */
         KnowledgeGapListResponse: {
             /** Items */
@@ -18745,6 +19209,34 @@ export interface components {
             /** Scopes */
             scopes: string[];
         };
+        /** ObjectsPlan */
+        ObjectsPlan: {
+            /**
+             * In Archive
+             * @default 0
+             */
+            in_archive: number;
+            /**
+             * Bytes
+             * @default 0
+             */
+            bytes: number;
+            /**
+             * Scanned
+             * @default 0
+             */
+            scanned: number;
+            /**
+             * Unscanned
+             * @default 0
+             */
+            unscanned: number;
+            /**
+             * Unavailable References
+             * @default 0
+             */
+            unavailable_references: number;
+        };
         /** ObservabilityEffectiveSettings */
         ObservabilityEffectiveSettings: {
             /**
@@ -19219,6 +19711,29 @@ export interface components {
             name?: string | null;
             /** Slug */
             slug?: string | null;
+        };
+        /** OrganizationPlan */
+        OrganizationPlan: {
+            /** Name */
+            name?: string | null;
+            /** Slug */
+            slug?: string | null;
+            /**
+             * Slug Conflict
+             * @default false
+             */
+            slug_conflict: boolean;
+            /** Suggested Slug */
+            suggested_slug?: string | null;
+            /** Domains */
+            domains?: string[];
+            /** Domain Conflicts */
+            domain_conflicts?: string[];
+            /**
+             * Domain Conflict Count
+             * @default 0
+             */
+            domain_conflict_count: number;
         };
         /** OrganizationProfile */
         OrganizationProfile: {
@@ -19814,6 +20329,99 @@ export interface components {
              * @enum {string}
              */
             disclaimer_position: "prepend" | "append";
+        };
+        /** PortabilityJobListResponse */
+        PortabilityJobListResponse: {
+            /** Items */
+            items: components["schemas"]["PortabilityJobResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * PortabilityJobResponse
+         * @description The F186 job view plus the full-archive fields (empty for metadata jobs).
+         */
+        PortabilityJobResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Created By User Id */
+            created_by_user_id?: string | null;
+            /**
+             * Job Type
+             * @enum {string}
+             */
+            job_type: "export" | "import";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "validated" | "completed" | "failed" | "validation_failed" | "expired";
+            /** Requested Sections */
+            requested_sections: string[];
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Artifact Filename */
+            artifact_filename?: string | null;
+            /** Artifact Mime Type */
+            artifact_mime_type?: string | null;
+            /** Artifact Size Bytes */
+            artifact_size_bytes?: number | null;
+            /** Validation Errors */
+            validation_errors?: components["schemas"]["PortabilityValidationIssue"][];
+            /** Warnings */
+            warnings?: components["schemas"]["PortabilityWarning"][];
+            /** Error Message */
+            error_message?: string | null;
+            /** Records Processed */
+            records_processed: number;
+            /** Records Failed */
+            records_failed: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Download Available */
+            download_available: boolean;
+            /**
+             * Kind
+             * @default metadata_v1
+             * @enum {string}
+             */
+            kind: "metadata_v1" | "full";
+            /** Stage */
+            stage?: string | null;
+            /** Progress */
+            progress?: {
+                [key: string]: unknown;
+            } | null;
+            /** Cancel Requested At */
+            cancel_requested_at?: string | null;
+            /** Archive Sha256 */
+            archive_sha256?: string | null;
+            /** Format Version */
+            format_version?: string | null;
+            /** Target Organization Id */
+            target_organization_id?: string | null;
         };
         /** PortabilityValidationIssue */
         PortabilityValidationIssue: {
@@ -23145,6 +23753,15 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** SkippedRows */
+        SkippedRows: {
+            /** Table */
+            table: string;
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+        };
         /** SloSuggestion */
         SloSuggestion: {
             /** Metric */
@@ -23725,6 +24342,32 @@ export interface components {
             items: components["schemas"]["SyncRunResponse"][];
             /** Total */
             total: number;
+        };
+        /** TablePlan */
+        TablePlan: {
+            /** Table */
+            table: string;
+            /** Rows In Archive */
+            rows_in_archive: number;
+            /** To Create */
+            to_create: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /** Reissued Columns */
+            reissued_columns?: string[];
+            /** Status Override */
+            status_override?: {
+                [key: string]: unknown;
+            };
+            /** Skipped Columns */
+            skipped_columns?: string[];
+            /** Defaulted Columns */
+            defaulted_columns?: string[];
+            /** Upcast From */
+            upcast_from?: string | null;
         };
         /** TableWarningItem */
         TableWarningItem: {
@@ -25871,6 +26514,15 @@ export interface components {
              * @default 5000
              */
             max_rows_per_section: number;
+            /**
+             * Kind
+             * @default metadata_v1
+             * @enum {string}
+             */
+            kind: "metadata_v1" | "full";
+            options?: components["schemas"]["FullExportOptions"] | null;
+            /** Passphrase */
+            passphrase?: string | null;
         };
         /** WorkspaceImportRequest */
         WorkspaceImportRequest: {
@@ -25883,76 +26535,6 @@ export interface components {
              * @default false
              */
             apply: boolean;
-        };
-        /** WorkspacePortabilityJobListResponse */
-        WorkspacePortabilityJobListResponse: {
-            /** Items */
-            items: components["schemas"]["WorkspacePortabilityJobResponse"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** WorkspacePortabilityJobResponse */
-        WorkspacePortabilityJobResponse: {
-            /** Job Id */
-            job_id: string;
-            /** Organization Id */
-            organization_id: string;
-            /** Created By User Id */
-            created_by_user_id?: string | null;
-            /**
-             * Job Type
-             * @enum {string}
-             */
-            job_type: "export" | "import";
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "queued" | "running" | "validated" | "completed" | "failed" | "validation_failed" | "expired";
-            /** Requested Sections */
-            requested_sections: string[];
-            /** Parameters */
-            parameters: {
-                [key: string]: unknown;
-            };
-            /** Artifact Filename */
-            artifact_filename?: string | null;
-            /** Artifact Mime Type */
-            artifact_mime_type?: string | null;
-            /** Artifact Size Bytes */
-            artifact_size_bytes?: number | null;
-            /** Validation Errors */
-            validation_errors?: components["schemas"]["PortabilityValidationIssue"][];
-            /** Warnings */
-            warnings?: components["schemas"]["PortabilityWarning"][];
-            /** Error Message */
-            error_message?: string | null;
-            /** Records Processed */
-            records_processed: number;
-            /** Records Failed */
-            records_failed: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Started At */
-            started_at?: string | null;
-            /** Completed At */
-            completed_at?: string | null;
-            /** Expires At */
-            expires_at?: string | null;
-            /** Download Available */
-            download_available: boolean;
         };
         /** TraceStep */
         app__domains__permissions__schemas__conflicts__TraceStep: {
@@ -38026,7 +38608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspacePortabilityJobResponse"];
+                    "application/json": components["schemas"]["PortabilityJobResponse"];
                 };
             };
             /** @description Validation Error */
@@ -38059,7 +38641,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspacePortabilityJobResponse"];
+                    "application/json": components["schemas"]["PortabilityJobResponse"];
                 };
             };
             /** @description Validation Error */
@@ -38091,7 +38673,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspacePortabilityJobListResponse"];
+                    "application/json": components["schemas"]["PortabilityJobListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -38122,7 +38704,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspacePortabilityJobResponse"];
+                    "application/json": components["schemas"]["PortabilityJobResponse"];
                 };
             };
             /** @description Validation Error */
@@ -38154,6 +38736,311 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_full_export_api_v1_admin_portability_exports__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_portability_job_api_v1_admin_portability_jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_import_upload_api_v1_admin_portability_imports_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportUploadCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportUploadStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    append_import_chunk_put: {
+        parameters: {
+            query: {
+                /** @description Byte offset of this chunk in the archive */
+                offset: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportUploadStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    append_import_chunk_post: {
+        parameters: {
+            query: {
+                /** @description Byte offset of this chunk in the archive */
+                offset: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportUploadStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finalize_import_upload_api_v1_admin_portability_imports__job_id__finalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportUploadFinalizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportUploadStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_import_api_v1_admin_portability_imports__job_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_v1_admin_portability_imports__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_import_api_v1_admin_portability_imports__job_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { components } from "@/lib/api/generated/schema";
+
 import { isApiClientError } from "@/lib/api/errors";
 import { REAUTH_HEADER } from "@/lib/api/model-credentials";
 import { apiRequest } from "@/lib/api/request";
@@ -29,19 +31,11 @@ const BASE = "/admin/portability";
 const IMPORTS = `${BASE}/imports`;
 const NO_RETRY = { retry: false, authRetry: "never" } as const;
 
+type Schemas = components["schemas"];
+
 export type FullExportRequest = {
   passphrase: string;
-  options: {
-    strict: boolean;
-    freeze: boolean;
-    include_objects: boolean;
-    include_vectors: boolean;
-    include_graph: boolean;
-    exclude_evaluation_results: boolean;
-    date_from: string | null;
-    date_to: string | null;
-    date_scopes: string[];
-  };
+  options: Schemas["FullExportOptions"];
 };
 
 export function buildFullExportRequest(
@@ -199,12 +193,11 @@ export async function validateImport(
   return jobAcceptedSchema.parse(data).job;
 }
 
-export type ImportApplyRequest = {
-  passphrase: string;
-  mapping?: Record<string, unknown> | null;
-  allow_existing?: string[];
-  send_set_password_emails?: boolean;
-};
+export type ImportApplyRequest = Omit<
+  Schemas["ImportApplyRequest"],
+  "send_set_password_emails"
+> &
+  Partial<Pick<Schemas["ImportApplyRequest"], "send_set_password_emails">>;
 
 export async function applyImport(
   jobId: string,
