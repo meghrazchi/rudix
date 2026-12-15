@@ -4,8 +4,10 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { FullExportSection } from "@/components/admin/portability/FullExportSection";
-import { OrgImportWizard } from "@/components/admin/portability/OrgImportWizard";
+import {
+  FullExportSection,
+  OrgImportWizard,
+} from "@/components/admin/portability/PortabilitySectionsLazy";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
