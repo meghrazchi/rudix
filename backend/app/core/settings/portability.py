@@ -55,6 +55,10 @@ class PortabilitySettings(BaseModel):
     portability_download_chunk_bytes: int = Field(default=1024 * 1024, ge=4096, le=64 * 1024**2)
     # Largest accepted upload of an archive to import (default 50 GiB, as the archive cap).
     portability_max_upload_bytes: int = Field(default=50 * 1024**3, ge=1024, le=2**50)
+    # R17-04: how long the sealed passphrase of a queued export job stays valid.
+    portability_passphrase_envelope_seconds: int = Field(default=3600, ge=60, le=86400)
+    # R17-04: rows per keyset batch of the relational export.
+    portability_export_batch_size: int = Field(default=1000, ge=10, le=100_000)
 
     @field_validator("celery_queue_portability")
     @classmethod

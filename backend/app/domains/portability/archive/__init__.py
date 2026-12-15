@@ -30,6 +30,7 @@ from app.domains.portability.archive.manifest import (
     ManifestMeta,
     ManifestOptions,
     Report,
+    ReportChange,
     ReportExclusion,
     file_list_checksum,
 )
@@ -58,6 +59,7 @@ __all__ = [
     "ManifestMeta",
     "ManifestOptions",
     "Report",
+    "ReportChange",
     "ReportExclusion",
     "ValueKind",
     "decode_row",

@@ -82,11 +82,25 @@ class ReportExclusion(_Model):
     reason: str = Field(min_length=1, max_length=512)
 
 
+class ReportChange(_Model):
+    """A row that changed after the snapshot, so the files, vectors or graph may be newer."""
+
+    table: str = Field(min_length=1, max_length=128)
+    id: str = Field(min_length=1, max_length=64)
+    change: Literal["created", "updated"]
+
+
 class Report(_Model):
-    """``report.json``: what was left out and why, plus warnings."""
+    """``report.json``: what was left out and why, plus warnings.
+
+    ``changed_after_snapshot`` is an additive 2.0 field (R17-05): rows created or updated
+    between the database snapshot and the end of the export (capped; ``changes_truncated``).
+    """
 
     excluded: list[ReportExclusion] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    changed_after_snapshot: list[ReportChange] = Field(default_factory=list)
+    changes_truncated: bool = False
 
 
 def file_list_checksum(files: Iterable[FileEntry]) -> str:
