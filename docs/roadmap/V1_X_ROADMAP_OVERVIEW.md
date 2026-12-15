@@ -1,10 +1,10 @@
-# Post-1.0 Roadmap — Overview (`1.1.0` to `1.8.0`)
+# Post-1.0 Roadmap - Overview (`1.1.0` to `1.9.0`)
 
 ## Metadata
 
 - `Owner`: Rudix maintainers
 - `Status`: Planned (nothing in this roadmap is implemented)
-- `Last Updated`: 2026-12-03
+- `Last Updated`: 2026-12-15
 - `Baseline`: `develop` at `852dcb93` (`1.0.0` version strings, not tagged)
 - `Related Docs`: [01_EXECUTION_PLAN.md](./01_EXECUTION_PLAN.md),
   [V1_1_0_IMPLEMENTATION_PLAN.md](./V1_1_0_IMPLEMENTATION_PLAN.md),
@@ -14,11 +14,12 @@
   [V1_5_0_IMPLEMENTATION_PLAN.md](./V1_5_0_IMPLEMENTATION_PLAN.md),
   [V1_6_0_IMPLEMENTATION_PLAN.md](./V1_6_0_IMPLEMENTATION_PLAN.md),
   [V1_7_0_IMPLEMENTATION_PLAN.md](./V1_7_0_IMPLEMENTATION_PLAN.md),
-  [V1_8_0_IMPLEMENTATION_PLAN.md](./V1_8_0_IMPLEMENTATION_PLAN.md)
+  [V1_8_0_IMPLEMENTATION_PLAN.md](./V1_8_0_IMPLEMENTATION_PLAN.md),
+  [V1_9_0_IMPLEMENTATION_PLAN.md](./V1_9_0_IMPLEMENTATION_PLAN.md)
 
 ## 1. Purpose
 
-Eight releases after `1.0.0`. Each has its own implementation plan with work packages, files,
+Nine releases after `1.0.0`. Each has its own implementation plan with work packages, files,
 schema, API contracts, tests, rollout, and exit criteria. This file holds what is shared:
 the release map, the order, the rules every package follows, and the decisions the owner
 still has to take.
@@ -35,6 +36,7 @@ still has to take.
 | `1.6.0` | UI/UX redesign: navigation, admin clarity | [V1_6_0](./V1_6_0_IMPLEMENTATION_PLAN.md) | The owner's design |
 | `1.7.0` | Full organization export and import between instances, with archive backward compatibility | [V1_7_0](./V1_7_0_IMPLEMENTATION_PLAN.md) | — (covers whatever tables exist when it ships) |
 | `1.8.0` | Evaluation runs: resumable execution, pinned datasets, trustworthy metrics, judge calibration, comparison with significance | [V1_8_0](./V1_8_0_IMPLEMENTATION_PLAN.md) | — (R12-11 and R13-08 plug into its executor interface) |
+| `1.9.0` | AI Protect: detection of risky assistant and agent activity, security issues with threat timelines, agent insights, sensitive content protection, checks before content leaves Rudix | [V1_9_0](./V1_9_0_IMPLEMENTATION_PLAN.md) | `1.3.0` (tool calls, approvals), `1.2.0` utility profile (R12-02); navigation from `1.6.0`; registry from `1.7.0` when merged |
 
 Recommended order: `1.1.0`, then `1.2.0` (its measurement package R12-01 can start alongside
 `1.1.0`), then `1.3.0`, `1.4.0`, `1.5.0`. `1.6.0` starts when the design arrives; its
@@ -43,6 +45,29 @@ earlier; once its registry (R17-01) is merged, every later package that adds a t
 column must classify it there. `1.8.0` also has no dependency; its reliability packages (R18-01 to
 R18-04) are recommended before `1.2.0` starts measuring (decision D17), because R12-01, the
 `1.2.0` gates, and every later release's measurements read evaluation runs.
+
+`1.9.0` comes after `1.3.0` is in production use, because it watches agent activity. Its
+detection packages run in record-only mode first (D24).
+
+### Proposed after `1.9.0` (no plan yet)
+
+These came from a product comparison and are not planned or scheduled. Each needs its own plan
+before work starts.
+
+- Model routing by task type and complexity across the configured providers, chosen from
+  evaluation results, with the answering model shown to the user.
+- Connectors for Slack, Jira, Salesforce, Zendesk, and GitHub, after confirming how the
+  current connectors carry source permissions.
+- People and systems in the graph (from SCIM and document authors), with a People page and
+  "who knows about X".
+- Opt-in personal memory and ranking from each user's feedback.
+- A home screen with one entry for ask, search, and create, scheduled recurring chats, and
+  voice input (with the `1.6.0` design).
+- Agent and bot templates per department (Sales, Support, Engineering, HR, Marketing,
+  Finance, Legal, IT).
+- Value analytics: estimated time saved, computed from minutes-per-task figures the admin
+  sets, always labelled as an estimate.
+- People and calendar context for third-party agents through the existing MCP server and SDK.
 
 ## 3. What the code looks like today (verified on the baseline)
 
@@ -115,6 +140,15 @@ The plans assume the recommended option. Each plan lists the fallback.
 | D20 | Statistics | Standard library bootstrap and paired tests; no new dependency | R18-05 |
 | D21 | Chunk text in run results | Shown only to users who can open the document | R18-09 |
 | D22 | In-app scheduled runs | Per dataset, off by default | R18-11 |
+| D23 | How data is assigned to a customer, team, or project | Scope labels on collections and connector sources, optionally from a metadata field | R19-01 |
+| D24 | Inline enforcement | `record` by default; `require_approval` and `block` only for side-effect tool calls and outbound deliveries | R19-07 |
+| D25 | Topic detection method | Embedding similarity with confidence bands; utility model confirms the medium band | R19-05 |
+| D26 | Prompt and answer text in an issue | Never copied; read live with `ai_security:view_content`, every view audited | R19-04 |
+| D27 | Who is named in an issue | Pseudonymous in lists; name shown on opening, audited | R19-04 |
+| D28 | Inline check failure | Fail closed for `block` on outbound deliveries, fail open with an event elsewhere | R19-07 |
+| D29 | Retention | Activity events 90 days, issues and findings 1 year, configurable per organization | R19-02 |
+| D30 | MCP exposure of AI Protect | None in `1.9.0` | R19-09 |
+| D31 | Matched values in findings | Never stored; detector, count, confidence, location only | R19-06 |
 
 ## 6. Cross-release contracts
 
@@ -131,6 +165,9 @@ Later releases build on these; a package that changes one updates every plan tha
 | `QuestionExecutor` protocol, run fingerprint, and run summary shape | R18-01, R18-03 | R12-01, R12-11, R13-08, R14-10 |
 | `DocumentRelation` edge model and `GraphRelationService` | R14-02 | R13 tool `get_related_documents` (R14-09) |
 | Portability registry (table and column classification) and archive `format_version` | R17-01, R17-02 | Every later package that changes the schema |
+| `ai_activity_events` shape (content-free, one per action) | R19-02 | R19-03, R19-08, and any later feature that emits assistant or agent activity |
+| `OutboundContentGuard` (one checkpoint before content leaves Rudix) | R19-07 | Every later exit point (new bot, connector write, share type) |
+| Content detector framework (`content_detectors`) | R19-05 | R19-06, R19-07, AI response policies |
 
 ## 7. Out of scope
 
