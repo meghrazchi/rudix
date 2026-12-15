@@ -69,7 +69,7 @@ Number 33 is not used.
 - [roadmap/V1_0_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_0_0_IMPLEMENTATION_PLAN.md) - Decisions taken (removals and what is kept), nine work packages in five chains, two migrations, shared-file anchors, contracts, operator steps, and operator-only exit criteria for `1.0.0`
 - [roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md](./roadmap/V1_0_0_PERFORMANCE_SIGNOFF.md) - Performance sign-off results template for `1.0.0`: section 4.6 targets, 24-hour soak, failure injection (not yet measured)
 - [roadmap/V1_0_0_RELEASE_READINESS.md](./roadmap/V1_0_0_RELEASE_READINESS.md) - Release-readiness checklist for `1.0.0`: every exit criterion with its evidence or `operator: not yet done`
-- [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) - Planned post-`1.0.0` releases (`1.1.0` to `1.6.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
+- [roadmap/V1_X_ROADMAP_OVERVIEW.md](./roadmap/V1_X_ROADMAP_OVERVIEW.md) - Planned post-`1.0.0` releases (`1.1.0` to `1.9.0`): release map, order, shared rules, cross-release contracts, and open owner decisions
 - [roadmap/V1_1_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_1_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.1.0-org-model-keys` (pending merge to `develop`): organization-owned model keys (OpenAI, Anthropic, Gemini), owner-only access, per-organization tracing and cost
 - [roadmap/V1_2_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_2_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.2.0-token-efficiency` (pending merge to `develop`; defaults unchanged pending measured gates): token efficiency and answer accuracy for chat (measurement, reranker, prompt caching, caches, evaluation gates)
 - [roadmap/V1_2_0_TOKEN_BASELINE.md](./roadmap/V1_2_0_TOKEN_BASELINE.md) - Token and cost per chat stage, recorded by `backend/scripts/token_baseline_report.py` (not recorded yet)
@@ -88,6 +88,7 @@ Number 33 is not used.
 - [roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) - Generated inventory of every route with navigation entry, roles, permissions and flags (R16-01); regenerate with `npm run inventory:routes`
 - [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) - Per-role walkthrough findings (from code) and task lists per role (R16-01)
 - [roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md](./roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md) - PROPOSAL (not accepted, not implemented): user and admin navigation groups, per-role tree, settings model, naming rules, redirect map (R16-02)
+- [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Planned: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
 
 ## Setup and Operations
 
