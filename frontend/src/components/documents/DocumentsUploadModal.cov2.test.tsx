@@ -285,7 +285,7 @@ describe("DocumentsUploadModal", () => {
     expect(screen.getByText("Queue (2 active)")).toBeInTheDocument();
     expect(screen.getByText("3/7 done")).toBeInTheDocument();
     expect(screen.getByText("queued for indexing")).toBeInTheDocument();
-    expect(screen.getByText("duplicate — queued")).toBeInTheDocument();
+    expect(screen.getByText("duplicate - queued")).toBeInTheDocument();
     expect(screen.getByText("Uploading…")).toBeInTheDocument();
     expect(
       screen.getByText(/Accepted \(Trace ID: req-1\)/),

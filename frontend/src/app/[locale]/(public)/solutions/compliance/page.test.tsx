@@ -27,7 +27,6 @@ describe("Compliance solution page (/solutions/compliance)", () => {
     expect(
       screen.getByRole("heading", { name: "Find audit evidence faster." }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Solution: Compliance")).toBeInTheDocument();
   });
 
   it("renders the hero compliance engine mockup with example sources", () => {

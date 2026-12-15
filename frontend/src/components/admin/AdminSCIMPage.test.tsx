@@ -192,7 +192,7 @@ describe("AdminSCIMPage", () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "Save your SCIM bearer token — it will not be shown again.",
+          "Save your SCIM bearer token - it will not be shown again.",
         ),
       ).toBeDefined();
       expect(screen.getByText("a".repeat(64))).toBeDefined();
@@ -248,7 +248,7 @@ describe("AdminSCIMPage", () => {
     await waitFor(() => {
       expect(
         screen.queryByText(
-          "Save your SCIM bearer token — it will not be shown again.",
+          "Save your SCIM bearer token - it will not be shown again.",
         ),
       ).toBeNull();
     });

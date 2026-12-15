@@ -31,7 +31,6 @@ describe("HR solution page (/solutions/hr)", () => {
         name: "HR answers from your actual policies.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Enterprise HR Solutions")).toBeInTheDocument();
   });
 
   it("renders the problem section with three pain-point cards", () => {
@@ -154,7 +153,7 @@ describe("HR solution page (/solutions/hr)", () => {
   });
 });
 
-describe("Generic solution detail page — other slugs still work", () => {
+describe("Generic solution detail page - other slugs still work", () => {
   it("renders the Compliance solution without HR-specific sections", () => {
     const solution = getSolutionAudienceBySlug("compliance");
     render(<SolutionDetailPage solution={solution!} />);

@@ -31,13 +31,9 @@ export function ContactHeroSection() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--site-accent-soft),transparent)]"
       />
       <div className="rudix-site-rise relative mx-auto max-w-3xl text-center">
-        <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
-          <span className="bg-site-accent h-1.5 w-1.5 rounded-full" />
-          {t("hero.badge")}
-        </p>
         <h1
           id="contact-hero-title"
-          className="text-site-ink mt-6 text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
+          className="text-site-ink text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
         >
           {t("hero.heading")}
         </h1>

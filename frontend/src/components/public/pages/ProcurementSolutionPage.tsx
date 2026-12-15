@@ -47,7 +47,7 @@ const STEPS: readonly {
   { key: "04", pattern: "crosshair" },
 ];
 
-/** Procurement solution page — Vendor Evaluation & Comparison layout. */
+/** Procurement solution page - Vendor Evaluation & Comparison layout. */
 export function ProcurementSolutionPage() {
   const tp = useTranslations("public");
   const t = useTranslations("public.procurement");

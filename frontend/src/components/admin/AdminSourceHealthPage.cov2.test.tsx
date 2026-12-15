@@ -256,7 +256,7 @@ describe("AdminSourceHealthPage cov2", () => {
         expect.objectContaining({ page: 2 }),
       ),
     );
-    expect(screen.getByText("60 total — page 2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("60 total - page 2 of 3")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Prev" }));
     await waitFor(() =>
       expect(m.list).toHaveBeenLastCalledWith(
@@ -475,8 +475,8 @@ describe("AdminSourceHealthPage cov2", () => {
     await screen.findByText("Parse crashed");
     expect(m.detail).toHaveBeenCalledWith("file", "doc-1");
     expect(screen.getByText("w1")).toBeInTheDocument();
-    expect(screen.getByText("Page 3 — confidence 50%")).toBeInTheDocument();
-    expect(screen.getByText("Page — — confidence —%")).toBeInTheDocument();
+    expect(screen.getByText("Page 3 - confidence 50%")).toBeInTheDocument();
+    expect(screen.getByText("Page — - confidence —%")).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "Close" })[1]);
     expect(screen.queryByRole("dialog")).toBeNull();
 

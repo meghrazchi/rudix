@@ -77,17 +77,17 @@ export function PublicHeader({ links }: PublicHeaderProps) {
           <div className="flex items-center gap-8">
             <PublicActionLink
               href={links.home}
-              className="flex items-center gap-2 rounded-md"
+              className="flex items-center gap-2.5 rounded-md"
               ariaLabel={a11y("homeLink")}
             >
               <Image
                 src="/brand/rudix-mark.svg"
                 alt={a11y("logoAlt")}
-                width={24}
-                height={24}
-                className="h-6 w-6"
+                width={32}
+                height={32}
+                className="h-8 w-8"
               />
-              <span className="text-site-ink text-[15px] font-semibold tracking-tight">
+              <span className="text-site-ink text-xl font-bold tracking-tight">
                 Rudix
               </span>
             </PublicActionLink>

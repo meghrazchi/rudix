@@ -181,14 +181,14 @@ describe("AdminApiKeysPage", () => {
       expect(screen.getByText(/No active API keys/i)).toBeInTheDocument(),
     );
     await userEvent.click(screen.getByRole("button", { name: /Create key/i }));
-    expect(screen.getByLabelText(/Documents — read/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Chat — write/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Documents - read/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Chat - write/i)).toBeInTheDocument();
     // 1.0.0 (v100-A2): collection scopes for the public collection operations.
-    expect(screen.getByLabelText(/Collections — read/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Collections — write/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Collections - read/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Collections - write/i)).toBeInTheDocument();
     // The opt-in CI scope of the evaluation bootstrap.
     expect(
-      screen.getByLabelText(/Evaluations — manage sets and gates \(CI\)/i),
+      screen.getByLabelText(/Evaluations - manage sets and gates \(CI\)/i),
     ).toBeInTheDocument();
   });
 

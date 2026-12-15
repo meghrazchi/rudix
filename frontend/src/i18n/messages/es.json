@@ -25,7 +25,7 @@
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
-    "empty": "You're all caught up — no notifications yet.",
+    "empty": "You're all caught up - no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
     "paginationRange": "{start}–{end} of {total}",
@@ -1601,13 +1601,13 @@
         "expenseCitation": "Expense Política, §2",
         "notCoveredQ": "¿Qué ocurre si mi pregunta no está cubierta en el manual?",
         "notCoveredA": "Rudix se sacar a la luz un low-confidence or not-found respuesta y suggest contacting RR. HH. directamente. calidad de las respuestas es tracked para que brechas de cobertura puede ser addressed en el próxima actualización de políticas.",
-        "notCoveredCitation": "Sin fuente directa — confianza baja indicada"
+        "notCoveredCitation": "Sin fuente directa - confianza baja indicada"
       },
       "security": {
         "heading": "Diseñado para la sensibilidad de datos de RR. HH.",
         "description": "RR. HH. documentos contain sensibles empleado information. Rudix es diseñado con role-aware acceso, datos gobernanza, y limpiar límites between what Rudix respuestas y what tu RR. HH. equipo owns.",
         "encryptionFeature": "Cifrado de extremo a extremo en reposo y en tránsito",
-        "roleAccessFeature": "Acceso por rol — los empleados solo ven su contenido",
+        "roleAccessFeature": "Acceso por rol - los empleados solo ven su contenido",
         "auditLogFeature": "Registro de auditoría completo para cada consulta y acción de documento",
         "usageNote": "Uso note: Rudix hace no hacer decisiones laborales or determinaciones legales. La gobernanza de datos sensibles permanece en tu organización.",
         "codeSample": "POST /api/v1/documents/upload\n  Authorization: Bearer $TOKEN\n  Content-Type: multipart/form-data\n\n# Response\n{\n  \"document_id\": \"doc_hr_24f9...\",\n  \"status\": \"uploaded\",\n  \"queue_status\": \"queued\"\n}"
@@ -1663,7 +1663,7 @@
       },
       "citations": {
         "heading": "Confía en la fuente.",
-        "description": "Cada responder desde Rudix includes específicas fragmentos de fuente, nombres de documentos, y números de página. Podemos nunca hallucinate términos — podemos solo recuperar facts.",
+        "description": "Cada responder desde Rudix includes específicas fragmentos de fuente, nombres de documentos, y números de página. Podemos nunca hallucinate términos - podemos solo recuperar facts.",
         "deepLinkingLabel": "Enlaces profundos:",
         "deepLinkingDetail": "Haz clic en una cita a ir directamente al paragraph en el documento original.",
         "auditTrailsLabel": "Trazas de auditoría:",
@@ -1731,7 +1731,7 @@
       },
       "trust": {
         "heading": "Diseñado para confianza de nivel empresarial.",
-        "description": "Cumplimiento isn't solo sobre finding datos — lo's sobre verifying lo securely y maintaining un rastro perfecto.",
+        "description": "Cumplimiento isn't solo sobre finding datos - lo's sobre verifying lo securely y maintaining un rastro perfecto.",
         "auditRefsTitle": "Referencias de fuentes aptas para auditoría",
         "auditRefsBody": "Cada responder includes enlaces profundos al página y párrafo exactos del fuente documento.",
         "permFilterTitle": "Recuperación filtrada por permisos",
@@ -1833,7 +1833,7 @@
         "description": "Da soporte equipos instant acceso a respuestas desde documentación de producto, guías de solución de problemas, FAQ, runbooks, y notas de lanzamiento.",
         "primaryCta": "Habla con nosotros sobre soporte",
         "secondaryCta": "Contacto",
-        "workspaceLabel": "Espacio de trabajo de soporte — Activo",
+        "workspaceLabel": "Espacio de trabajo de soporte - Activo",
         "workspaceQuestion": "¿Cómo escalo un incidente P1 según el SLA?",
         "workspaceSource": "# Fuente: Escalation_Playbook_v4.pdf",
         "workspaceStep1": "1. Confirma la recepción en un plazo de 15 minutos a través del canal de guardia...",
@@ -1853,7 +1853,7 @@
         "heading": "El conocimiento de soporte suele estar disperso.",
         "description": "La información aislada provoca resoluciones más lentas y el desgaste de los agentes.",
         "toolFatigueTitle": "Fatiga de herramientas",
-        "toolFatigueBody": "Los agentes buscan en demasiadas herramientas —Confluence, Notion y Slack— y pierden un tiempo valioso buscando respuestas en lugar de ayudar a los clientes.",
+        "toolFatigueBody": "Los agentes buscan en demasiadas herramientas -Confluence, Notion y Slack- y pierden un tiempo valioso buscando respuestas en lugar de ayudar a los clientes.",
         "slowOnboardingTitle": "Incorporación lenta",
         "slowOnboardingBody": "Los nuevos agentes necesitan una incorporación más rápida para alcanzar su plena productividad. Actualmente, la formación requiere semanas acompañando al personal sénior.",
         "inconsistentDataTitle": "Datos incoherentes",
@@ -2177,7 +2177,7 @@
       "hero": {
         "badge": "Portal de conocimiento para clientes",
         "heading": "Da a tus clientes respuestas instantáneas desde tu documentación aprobada.",
-        "description": "Deploy un Q&A de IA con alcance definido layer a lo largo de tu documentos orientados un clientes. Reduce preguntas repetitivas de soporte, accelerate incorporación, y da clientes respaldado por citas respuestas — sin sobrecargar un tu equipo.",
+        "description": "Deploy un Q&A de IA con alcance definido layer a lo largo de tu documentos orientados un clientes. Reduce preguntas repetitivas de soporte, accelerate incorporación, y da clientes respaldado por citas respuestas - sin sobrecargar un tu equipo.",
         "primaryCta": "Empezar gratis",
         "secondaryCta": "Solicitar demo",
         "mockPanelLabel": "Preguntas y respuestas del portal",
@@ -2715,20 +2715,20 @@
       "readOnly": "Tu rol puede ver documentos, pero no subir archivos.",
       "detailsToggle": "Detalles de carga (opcional)",
       "collectionLabel": "Colección",
-      "collectionNone": "— Sin colección —",
+      "collectionNone": "- Sin colección -",
       "tagsLabel": "Etiquetas",
       "tagsHint": "(separadas por comas)",
       "sourceLabel": "Fuente",
       "languageLabel": "Idioma",
-      "languageAuto": "— Detectar automáticamente —",
+      "languageAuto": "- Detectar automáticamente -",
       "retentionLabel": "Clase de retención",
-      "retentionDefault": "— Predeterminado —",
+      "retentionDefault": "- Predeterminado -",
       "notesLabel": "Notas",
       "queueTitle": "Cola ({active} activos)",
       "queueProgress": "{done}/{total} completados",
       "cancelAll": "Cancelar todo",
       "queuedForIndexing": "en cola para indexación",
-      "duplicateQueued": "duplicado — en cola",
+      "duplicateQueued": "duplicado - en cola",
       "uploading": "Subiendo…",
       "retentionClass": {
         "standard": "Estándar",
@@ -2862,16 +2862,16 @@
       "nativePages": "Páginas nativas",
       "ocrPages": "Páginas OCR",
       "ocrDuration": "Duración OCR",
-      "nativeTextNote": "Este documento contiene suficiente texto nativo — se omitió OCR.",
+      "nativeTextNote": "Este documento contiene suficiente texto nativo - se omitió OCR.",
       "ocrWarnings": "Advertencias",
       "languageOverride": "Sobrescritura de idioma",
       "avgConfidence": "Confianza media",
       "languagesUsed": "Idiomas usados",
       "pagesFailed": "{count} página falló OCR",
       "pagesFailedPlural": "{count} páginas fallaron OCR",
-      "lowConfidence": "Confianza OCR baja — considera reindexar con el paquete de idioma correcto.",
+      "lowConfidence": "Confianza OCR baja - considera reindexar con el paquete de idioma correcto.",
       "setOcrLanguage": "Establecer idioma OCR",
-      "clearOverride": "— borrar sobrescritura —",
+      "clearOverride": "- borrar sobrescritura -",
       "save": "Guardar",
       "saving": "Guardando…",
       "cancel": "Cancelar",
@@ -3337,7 +3337,7 @@
       "rerankLabel": "Reordenar",
       "agenticLabel": "Agéntico",
       "contextButton": "Contexto ({count})",
-      "contextAriaLabel": "Contexto ({label}) — clic para ver o cambiar",
+      "contextAriaLabel": "Contexto ({label}) - clic para ver o cambiar",
       "placeholder": "Escribe un mensaje o usa '/' para comandos…",
       "disclaimer": "La IA puede cometer errores. Verifica la información importante con las citas proporcionadas.",
       "agenticDisabled": "El modo agéntico está deshabilitado para este despliegue.",
@@ -4586,7 +4586,7 @@
         "question": "Pregunta",
         "expectedAnswer": "Respuesta esperada",
         "difficulty": "Dificultad",
-        "none": "— ninguna —",
+        "none": "- ninguna -",
         "easy": "Fácil",
         "medium": "Media",
         "hard": "Difícil",
@@ -4648,8 +4648,8 @@
       "policyDescAdminOnly": "Solo los propietarios y administradores de la organización pueden acceder a esta colección.",
       "policyDescSelectedRoles": "Solo los miembros con los roles especificados pueden acceder a esta colección.",
       "policyDescSelectedMembers": "Solo los miembros listados explícitamente pueden acceder a esta colección.",
-      "policyOptOrgWide": "En toda la organización — todos los miembros",
-      "policyOptAdminOnlyFull": "Solo administración — propietarios y administradores",
+      "policyOptOrgWide": "En toda la organización - todos los miembros",
+      "policyOptAdminOnlyFull": "Solo administración - propietarios y administradores",
       "metricTotalCollections": "Colecciones totales",
       "metricVisibleDocs": "Docs visibles",
       "metricIndexedDocs": "Docs indexados",
@@ -4669,18 +4669,18 @@
       "adminsAlwaysHaveAccess": "Los propietarios y administradores siempre tienen acceso.",
       "roleMember": "Miembro",
       "roleViewer": "Visualizador",
-      "noRolesSelected": "No hay roles seleccionados — solo los administradores tendrán acceso.",
+      "noRolesSelected": "No hay roles seleccionados - solo los administradores tendrán acceso.",
       "membersWithAccess": "Miembros con acceso",
       "loadingMembers": "Cargando miembros…",
       "noEligibleMembersTitle": "No hay miembros aptos.",
       "noEligibleMembersDesc": "Todos los miembros son administradores que ya tienen acceso.",
-      "noMembersSelected": "No hay miembros seleccionados — solo los administradores tendrán acceso.",
+      "noMembersSelected": "No hay miembros seleccionados - solo los administradores tendrán acceso.",
       "statusOrgWide": "Todos los miembros de la organización tienen acceso actualmente.",
       "statusAdminOnly": "Solo los propietarios y administradores tienen acceso.",
       "statusGrantedToRoles": "Concedido a: administradores, {roles}.",
       "statusOnlyAdmins": "Solo los administradores tienen acceso.",
       "statusMembersGranted": "{count, plural, one {# miembro con acceso concedido explícitamente.} other {# miembros con acceso concedido explícitamente.}}",
-      "statusNoMembersGranted": "Ningún miembro concedido explícitamente — solo los administradores tienen acceso.",
+      "statusNoMembersGranted": "Ningún miembro concedido explícitamente - solo los administradores tienen acceso.",
       "discard": "Descartar",
       "saving": "Guardando…",
       "savePolicy": "Guardar política",
@@ -4920,11 +4920,11 @@
         "processing": "Processing…",
         "starting": "Starting {trigger} sync (v{version})…",
         "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete — {upserted} upserted, {deleted} deleted.",
+        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
         "unknownError": "Sync failed with an unknown error.",
         "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned — {indexed} indexed so far…",
-        "seen": "{seen} items seen — {indexed} indexed…"
+        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
+        "seen": "{seen} items seen - {indexed} indexed…"
       },
       "actions": {
         "more": "More actions",
@@ -5084,7 +5084,7 @@
         "broadTitle": "Broad permission scope detected",
         "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
         "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication — no OAuth scopes are requested.",
+        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
         "syncDirection": "Sync direction",
         "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
         "retention": "Retention",
@@ -5095,10 +5095,10 @@
         "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
         "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access — Rudix only needs read-only scopes.",
+          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
           "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
           "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access — confirm this is the minimum required scope."
+          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
         }
       },
       "fields": {
@@ -5195,7 +5195,7 @@
       },
       "confluenceGuide": {
         "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an app",
@@ -5265,7 +5265,7 @@
       },
       "googleDriveGuide": {
         "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create a project",
@@ -5289,7 +5289,7 @@
       },
       "notionGuide": {
         "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite — create a public OAuth integration before connecting",
+        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
         "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an integration",
@@ -5305,7 +5305,7 @@
       },
       "microsoftGuide": {
         "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite — create an Azure app registration before connecting",
+        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
         "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
         "open": "open the",
         "azurePortal": "Azure portal",
@@ -5451,7 +5451,7 @@
       "signOutAllDevicesDescription": "Revoca todas las sesiones activas y cierra sesión en todas partes.",
       "deleteAccount": "Eliminar cuenta personal",
       "deleteAccountDescription": "Elimina permanentemente tu cuenta y los datos asociados.",
-      "notAvailable": "No disponible — controlado por despliegue.",
+      "notAvailable": "No disponible - controlado por despliegue.",
       "signOutEverywhere": "Cerrar sesión en todas partes",
       "unavailable": "No disponible",
       "expertMode": "Modo experto",
@@ -5525,7 +5525,7 @@
       "title": "Organización",
       "deploymentControlled": "Controlado por el despliegue",
       "unavailable": "No disponible",
-      "notAvailableMsg": "No disponible — controlado por el despliegue.",
+      "notAvailableMsg": "No disponible - controlado por el despliegue.",
       "discard": "Descartar",
       "saving": "Guardando…",
       "notAvailable": "No disponible",
@@ -5551,7 +5551,7 @@
         "save": "Guardar perfil",
         "saveAriaLabel": "Guardar perfil de organización",
         "saved": "Perfil de organización guardado.",
-        "unavailable": "La configuración de perfil extendida (slug, dominios, correo de soporte) no está disponible — controlada por el despliegue.",
+        "unavailable": "La configuración de perfil extendida (slug, dominios, correo de soporte) no está disponible - controlada por el despliegue.",
         "loading": "Cargando perfil de organización...",
         "copyOrgIdAriaLabel": "Copiar ID de organización",
         "copied": "¡Copiado!",
@@ -5576,7 +5576,7 @@
         "save": "Guardar valores predeterminados del espacio de trabajo",
         "saveAriaLabel": "Guardar valores predeterminados del espacio de trabajo",
         "saved": "Valores predeterminados del espacio de trabajo guardados.",
-        "unavailable": "Los valores predeterminados del espacio de trabajo no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los valores predeterminados del espacio de trabajo no están disponibles - controlados por el despliegue.",
         "restrictedTitle": "Valores predeterminados del espacio de trabajo restringidos",
         "restrictedDesc": "Los valores predeterminados del espacio de trabajo solo pueden ser vistos y editados por roles de propietario/administrador.",
         "loading": "Cargando valores predeterminados del espacio de trabajo...",
@@ -5603,7 +5603,7 @@
         "save": "Guardar valores predeterminados de ingesta",
         "saveAriaLabel": "Guardar valores predeterminados de ingesta",
         "saved": "Valores predeterminados de ingesta guardados.",
-        "unavailable": "Los valores predeterminados de ingesta no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los valores predeterminados de ingesta no están disponibles - controlados por el despliegue.",
         "restrictedTitle": "Valores predeterminados de ingesta restringidos",
         "restrictedDesc": "Los valores predeterminados de ingesta solo pueden ser editados por roles de propietario/administrador.",
         "loading": "Cargando valores predeterminados de ingesta...",
@@ -5657,7 +5657,7 @@
       "title": "Seguridad",
       "deploymentControlled": "Controlado por el despliegue",
       "unavailable": "No disponible",
-      "notAvailableMsg": "No disponible — controlado por el despliegue.",
+      "notAvailableMsg": "No disponible - controlado por el despliegue.",
       "backToDashboard": "Volver al panel",
       "saving": "Guardando…",
       "active": "Activo",
@@ -5694,7 +5694,7 @@
         "revokingAll": "Revocando todas…",
         "revoked": "Sesión revocada.",
         "allRevoked": "Todas las otras sesiones revocadas.",
-        "unavailable": "La gestión de sesiones no está disponible — controlada por el despliegue.",
+        "unavailable": "La gestión de sesiones no está disponible - controlada por el despliegue.",
         "restrictedTitle": "Sesiones restringidas",
         "restrictedDesc": "No tiene permiso para ver las sesiones activas.",
         "loading": "Cargando sesiones...",
@@ -5717,7 +5717,7 @@
         "requireMFADesc": "Aplicar TOTP o clave de hardware para todos los miembros.",
         "savePolicy": "Guardar política",
         "saved": "Política de inicio de sesión guardada.",
-        "unavailable": "La configuración de política de inicio de sesión no está disponible — controlada por el despliegue.",
+        "unavailable": "La configuración de política de inicio de sesión no está disponible - controlada por el despliegue.",
         "restrictedTitle": "Política de inicio de sesión restringida",
         "restrictedDesc": "La política de inicio de sesión solo puede ser vista y editada por roles de propietario/administrador.",
         "loading": "Cargando política de inicio de sesión...",
@@ -5810,13 +5810,13 @@
         "toolPolicy": "Política de herramientas/MCP",
         "toolPolicyDetail": "Aplica lista de permitidos para llamadas de herramientas agénticas y MCP.",
         "loading": "Cargando postura de seguridad...",
-        "defaultNote": "Los datos de postura en vivo no están disponibles — controlados por el despliegue. Mostrando configuración predeterminada.",
+        "defaultNote": "Los datos de postura en vivo no están disponibles - controlados por el despliegue. Mostrando configuración predeterminada.",
         "lastAudit": "Última auditoría: {time}"
       },
       "audit": {
         "title": "Registro de auditoría",
         "noEvents": "No hay eventos de seguridad recientes.",
-        "unavailable": "El registro de auditoría no está disponible — controlado por el despliegue.",
+        "unavailable": "El registro de auditoría no está disponible - controlado por el despliegue.",
         "restricted": "El acceso al registro de auditoría está restringido a roles de propietario/administrador.",
         "loading": "Cargando eventos de auditoría...",
         "openAuditLogs": "Abrir registros de auditoría",
@@ -5840,13 +5840,13 @@
         "monthlyQuestions": "Preguntas mensuales",
         "storage": "Almacenamiento",
         "manageSubscription": "Gestionar suscripción",
-        "manageAriaLabel": "Gestionar suscripción — abre el portal de facturación",
+        "manageAriaLabel": "Gestionar suscripción - abre el portal de facturación",
         "upgradePlan": "Mejorar plan",
         "downgradePlan": "Reducir plan",
         "cancelHint": "Para cancelar su plan, use el portal de facturación de arriba.",
         "secureNote": "Gestionado de forma segura por su proveedor de facturación",
         "noPortalUrl": "No hay URL de portal de facturación configurada para este despliegue. Contacte a su administrador si necesita cambiar de plan.",
-        "unavailable": "Los detalles del plan no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los detalles del plan no están disponibles - controlados por el despliegue.",
         "openBillingPortal": "Abrir portal de facturación",
         "loading": "Cargando información del plan...",
         "statusActive": "Activo",
@@ -5887,7 +5887,7 @@
         "avgConfidence": "Confianza promedio",
         "estLlmCost": "Costo LLM estimado",
         "llmCostNote": "* Los valores de costo LLM son solo estimaciones",
-        "unavailable": "Los datos de uso no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los datos de uso no están disponibles - controlados por el despliegue.",
         "loading": "Cargando datos de uso...",
         "restrictedTitle": "Datos de uso restringidos",
         "restrictedDesc": "No tiene permiso para ver los datos de uso.",
@@ -5899,7 +5899,7 @@
       },
       "quotas": {
         "title": "Cuota y límites",
-        "unavailable": "Los datos de cuota no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los datos de cuota no están disponibles - controlados por el despliegue.",
         "loading": "Cargando datos de cuota...",
         "noData": "No hay datos de cuota disponibles."
       },
@@ -5911,7 +5911,7 @@
         "status": "Estado",
         "action": "Acción",
         "noInvoices": "No se encontraron facturas.",
-        "unavailable": "El historial de facturas no está disponible — controlado por el despliegue.",
+        "unavailable": "El historial de facturas no está disponible - controlado por el despliegue.",
         "loading": "Cargando facturas...",
         "download": "Descargar",
         "downloadAriaLabel": "Descargar factura {id}",
@@ -5949,7 +5949,7 @@
         "paymentMethodDefault": "Gestionado de forma segura en el portal de facturación",
         "addressDefault": "No proporcionado",
         "note": "Los detalles de pago se gestionan en el portal de facturación. No se muestran datos de pago sin procesar en Rudix.",
-        "unavailable": "Los detalles de contacto de facturación no están disponibles — controlados por el despliegue.",
+        "unavailable": "Los detalles de contacto de facturación no están disponibles - controlados por el despliegue.",
         "loading": "Cargando contacto de facturación..."
       },
       "payments": {
@@ -6019,7 +6019,7 @@
     "allComplete": "¡Todos los pasos completados!",
     "collapseChecklist": "Contraer lista",
     "dismissChecklist": "Cerrar la lista (volver a abrir desde Ayuda)",
-    "dismissTitle": "Cerrar — volver a abrir desde Ayuda",
+    "dismissTitle": "Cerrar - volver a abrir desde Ayuda",
     "setupProgress": "Configuración completada al {progress}%",
     "setupSteps": "Pasos de configuración",
     "complete": "(completado)",
@@ -7226,7 +7226,7 @@
     "copyKey": "Copiar clave",
     "copied": "¡Copiada!",
     "created": {
-      "title": "Clave API creada — cópiela ahora",
+      "title": "Clave API creada - cópiela ahora",
       "description": "Esta es la única vez que se muestra la clave completa. Guárdela en un lugar seguro."
     },
     "prefix": "Prefijo",
@@ -7248,16 +7248,16 @@
     "saveChanges": "Guardar cambios",
     "cancel": "Cancelar",
     "scopeLabels": {
-      "documentsRead": "Documentos — lectura",
-      "documentsWrite": "Documentos — escritura",
-      "collectionsRead": "Colecciones — lectura",
-      "collectionsWrite": "Colecciones — escritura",
-      "chatWrite": "Chat — escritura",
-      "evaluationsRun": "Evaluaciones — ejecutar",
-      "evaluationsManage": "Evaluaciones — gestionar conjuntos y puertas (CI)",
-      "qualityGatesRun": "Puertas de calidad — ejecutar (CI)",
-      "webhooksManage": "Webhooks — gestionar",
-      "connectorsManage": "Conectores — gestionar"
+      "documentsRead": "Documentos - lectura",
+      "documentsWrite": "Documentos - escritura",
+      "collectionsRead": "Colecciones - lectura",
+      "collectionsWrite": "Colecciones - escritura",
+      "chatWrite": "Chat - escritura",
+      "evaluationsRun": "Evaluaciones - ejecutar",
+      "evaluationsManage": "Evaluaciones - gestionar conjuntos y puertas (CI)",
+      "qualityGatesRun": "Puertas de calidad - ejecutar (CI)",
+      "webhooksManage": "Webhooks - gestionar",
+      "connectorsManage": "Conectores - gestionar"
     },
     "statuses": {
       "active": "Activa",
@@ -7452,32 +7452,32 @@
     "presets": {
       "audit_evidence_pack": {
         "label": "Paquete de evidencias",
-        "description": "Fuente de conocimiento — Paquete de evidencias",
+        "description": "Fuente de conocimiento - Paquete de evidencias",
         "objective": "Objetivo: Paquete de evidencias"
       },
       "policy_comparison": {
         "label": "Comparación de políticas",
-        "description": "Fuente de conocimiento — Comparación de políticas",
+        "description": "Fuente de conocimiento - Comparación de políticas",
         "objective": "Objetivo: Comparación de políticas"
       },
       "contract_obligation_analysis": {
         "label": "Análisis contractual",
-        "description": "Fuente de conocimiento — Análisis contractual",
+        "description": "Fuente de conocimiento - Análisis contractual",
         "objective": "Objetivo: Análisis contractual"
       },
       "onboarding_faq_preparation": {
         "label": "Preguntas de incorporación",
-        "description": "Fuente de conocimiento — Preguntas de incorporación",
+        "description": "Fuente de conocimiento - Preguntas de incorporación",
         "objective": "Objetivo: Preguntas de incorporación"
       },
       "connector_content_summarization": {
         "label": "Resumen de conectores",
-        "description": "Fuente de conocimiento — Resumen de conectores",
+        "description": "Fuente de conocimiento - Resumen de conectores",
         "objective": "Objetivo: Resumen de conectores"
       },
       "low_confidence_answer_investigation": {
         "label": "Revisión de confianza",
-        "description": "Fuente de conocimiento — Revisión de confianza",
+        "description": "Fuente de conocimiento - Revisión de confianza",
         "objective": "Objetivo: Revisión de confianza"
       }
     },
@@ -7896,7 +7896,7 @@
       "resourceType": "Tipo de recurso",
       "action": "Acción",
       "resourceId": "ID del recurso",
-      "resourceIdOptional": "(opcional — carga la ACL real)",
+      "resourceIdOptional": "(opcional - carga la ACL real)",
       "resourceIdPlaceholder": "UUID del recurso específico",
       "resourceIdHelp": "Si se indica, el simulador carga las concesiones, denegaciones y pertenencias reales de este recurso.",
       "simulate": "Simular",
@@ -8424,7 +8424,7 @@
     },
     "values": {
       "yes": "Sí",
-      "notIdempotent": "No — no idempotente"
+      "notIdempotent": "No - no idempotente"
     },
     "states": {
       "loadingDetail": "Cargando detalle del trabajo…",
@@ -8450,7 +8450,7 @@
       "selectAll": "Seleccionar todos en la página"
     },
     "pagination": {
-      "summary": "{total} en total — página {page} de {totalPages}"
+      "summary": "{total} en total - página {page} de {totalPages}"
     }
   },
   "adminSourceHealth": {
@@ -8556,11 +8556,11 @@
       "errorMessage": "Mensaje de error",
       "extractionWarnings": "Avisos de extracción",
       "tableWarnings": "Avisos de extracción de tablas",
-      "tableWarningLine": "Página {page} — confianza {confidence}%",
+      "tableWarningLine": "Página {page} - confianza {confidence}%",
       "noIssues": "No hay detalles de error registrados para esta fuente."
     },
     "pagination": {
-      "summary": "{total} en total — página {page} de {totalPages}"
+      "summary": "{total} en total - página {page} de {totalPages}"
     }
   },
   "adminPermissionsAccess": {
@@ -8646,7 +8646,7 @@
       "next": "Sig."
     },
     "pagination": {
-      "summary": "{total} en total — página {page} de {totalPages}"
+      "summary": "{total} en total - página {page} de {totalPages}"
     }
   },
   "adminUsageAdoption": {
@@ -8741,7 +8741,7 @@
       "next": "Siguiente"
     },
     "pagination": {
-      "summary": "{total} en total — página {page} de {totalPages}"
+      "summary": "{total} en total - página {page} de {totalPages}"
     }
   },
   "adminStatus": {
@@ -8844,7 +8844,7 @@
       "allSeverities": "Todas las gravedades"
     },
     "pagination": {
-      "summary": "{total} en total — página {page} de {totalPages}"
+      "summary": "{total} en total - página {page} de {totalPages}"
     }
   },
   "adminQuotas": {
@@ -8921,7 +8921,7 @@
       "ok": "Correcto"
     },
     "edit": {
-      "title": "Editar límite — {quotaType}",
+      "title": "Editar límite - {quotaType}",
       "softLimitWarn": "Límite flexible (aviso)",
       "noSoftLimit": "Sin límite flexible",
       "hardLimitBlock": "Límite estricto (bloqueo)",

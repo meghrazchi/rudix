@@ -231,7 +231,7 @@ describe("QualityGatePanel", () => {
       }),
     );
     expect(
-      await screen.findByText("Gate run completed — see results below."),
+      await screen.findByText("Gate run completed - see results below."),
     ).toBeInTheDocument();
   });
 

@@ -28,7 +28,6 @@ describe("Research solution page (/solutions/research)", () => {
         name: "Extract insights from technical PDFs and reports.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Analyst Intelligence")).toBeInTheDocument();
   });
 
   it("renders the hero image and both CTAs", () => {

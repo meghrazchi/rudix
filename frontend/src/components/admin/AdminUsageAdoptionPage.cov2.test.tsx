@@ -257,7 +257,7 @@ describe("AdminUsageAdoptionPage cov2", () => {
       ),
     );
     expect(
-      await screen.findByText("60 total — page 2 of 3"),
+      await screen.findByText("60 total - page 2 of 3"),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Prev" }));
     await waitFor(() =>

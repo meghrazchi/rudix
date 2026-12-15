@@ -11,16 +11,15 @@ describe("Subprocessors page", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the legal review notice", () => {
+  it("does not render a draft legal review notice or placeholders", () => {
     render(<SubprocessorsRoute />);
-    expect(screen.getByRole("note")).toHaveTextContent(
-      /pending.*legal review/i,
-    );
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.queryByText(/LEGAL REVIEW REQUIRED/i)).toBeNull();
   });
 
   it("shows version and effective date metadata", () => {
     render(<SubprocessorsRoute />);
-    expect(screen.getByText(/version 0\.1/i)).toBeInTheDocument();
+    expect(screen.getByText(/version 1\.0/i)).toBeInTheDocument();
     expect(screen.getByText(/effective/i)).toBeInTheDocument();
   });
 

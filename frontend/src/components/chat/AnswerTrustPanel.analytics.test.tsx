@@ -241,7 +241,7 @@ function renderPanel(
   return render(<AnswerTrustPanel {...props} />);
 }
 
-describe("AnswerTrustPanel analytics — F317", () => {
+describe("AnswerTrustPanel analytics - F317", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -316,7 +316,7 @@ describe("AnswerTrustPanel analytics — F317", () => {
     });
     mockTrack.mockClear();
     const warningText = screen.getByText(
-      /Low confidence — validate this answer/i,
+      /Low confidence - validate this answer/i,
     );
     if (warningText) {
       fireEvent.click(warningText);

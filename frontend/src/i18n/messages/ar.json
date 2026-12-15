@@ -25,7 +25,7 @@
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
-    "empty": "You're all caught up — no notifications yet.",
+    "empty": "You're all caught up - no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
     "paginationRange": "{start}–{end} of {total}",
@@ -1595,13 +1595,13 @@
         "expenseCitation": "سياسة المصروفات، §2",
         "notCoveredQ": "ماذا يحدث إذا لم يتناول الدليل سؤالي؟",
         "notCoveredA": "ستعرض Rudix إجابة منخفضة الثقة أو تفيد بعدم العثور على نتيجة، وتقترح التواصل مباشرة مع الموارد البشرية. وتُتبع جودة الإجابات لمعالجة فجوات التغطية في تحديث السياسة التالي.",
-        "notCoveredCitation": "لا يوجد مصدر مباشر — تم توضيح انخفاض الثقة"
+        "notCoveredCitation": "لا يوجد مصدر مباشر - تم توضيح انخفاض الثقة"
       },
       "security": {
         "heading": "مصمم لحساسية بيانات الموارد البشرية",
         "description": "تحتوي مستندات الموارد البشرية على معلومات حساسة للموظفين. صُممت Rudix بوصول يراعي الأدوار وحوكمة للبيانات وحدود واضحة بين ما تجيب عنه Rudix وما يظل من مسؤولية فريق الموارد البشرية.",
         "encryptionFeature": "تشفير من طرف إلى طرف أثناء التخزين والنقل",
-        "roleAccessFeature": "وصول محدد حسب الدور — لا يرى الموظفون إلا المحتوى المصرح لهم به",
+        "roleAccessFeature": "وصول محدد حسب الدور - لا يرى الموظفون إلا المحتوى المصرح لهم به",
         "auditLogFeature": "سجل تدقيق كامل لكل استعلام وإجراء على المستندات",
         "codeSample": "POST /api/v1/documents/upload\n  Authorization: Bearer $TOKEN\n  Content-Type: multipart/form-data\n\n# Response\n{\n  \"document_id\": \"doc_hr_24f9...\",\n  \"status\": \"uploaded\",\n  \"queue_status\": \"queued\"\n}",
         "usageNote": "ملاحظة استخدام: لا تتخذ Rudix قرارات توظيف ولا تصدر أحكامًا قانونية. تظل حوكمة البيانات الحساسة مسؤولية مؤسستك."
@@ -1827,7 +1827,7 @@
         "description": "امنح فرق الدعم وصولًا فوريًا إلى الإجابات من وثائق المنتج وأدلة استكشاف الأخطاء والأسئلة الشائعة وأدلة التشغيل وملاحظات الإصدار.",
         "primaryCta": "تحدث إلينا عن الدعم",
         "secondaryCta": "التواصل",
-        "workspaceLabel": "مساحة عمل الدعم — نشطة",
+        "workspaceLabel": "مساحة عمل الدعم - نشطة",
         "workspaceQuestion": "كيف أصعّد حادثة P1 وفق اتفاقية مستوى الخدمة؟",
         "workspaceSource": "# المصدر: Escalation_Playbook_v4.pdf",
         "workspaceStep1": "1. تأكيد الاستلام خلال 15 دقيقة عبر قناة المناوبة...",
@@ -2709,20 +2709,20 @@
       "readOnly": "يمكن لدورك عرض المستندات، لكنه لا يستطيع رفع الملفات.",
       "detailsToggle": "تفاصيل الرفع (اختيارية)",
       "collectionLabel": "المجموعة",
-      "collectionNone": "— بلا مجموعة —",
+      "collectionNone": "- بلا مجموعة -",
       "tagsLabel": "الوسوم",
       "tagsHint": "(مفصولة بفواصل)",
       "sourceLabel": "المصدر",
       "languageLabel": "اللغة",
-      "languageAuto": "— اكتشاف تلقائي —",
+      "languageAuto": "- اكتشاف تلقائي -",
       "retentionLabel": "فئة الاحتفاظ",
-      "retentionDefault": "— الافتراضي —",
+      "retentionDefault": "- الافتراضي -",
       "notesLabel": "ملاحظات",
       "queueTitle": "قائمة الانتظار ({active} نشط)",
       "queueProgress": "اكتمل {done}/{total}",
       "cancelAll": "إلغاء الكل",
       "queuedForIndexing": "أُضيف إلى قائمة انتظار الفهرسة",
-      "duplicateQueued": "مكرر — أُضيف إلى قائمة الانتظار",
+      "duplicateQueued": "مكرر - أُضيف إلى قائمة الانتظار",
       "uploading": "جارٍ الرفع…",
       "retentionClass": {
         "standard": "قياسي",
@@ -2863,9 +2863,9 @@
       "languagesUsed": "اللغات المستخدمة",
       "pagesFailed": "فشل OCR في {count} صفحة",
       "pagesFailedPlural": "فشل OCR لـ{count} صفحات",
-      "lowConfidence": "ثقة OCR منخفضة — يُنصح بإعادة الفهرسة باستخدام حزمة اللغة الصحيحة.",
+      "lowConfidence": "ثقة OCR منخفضة - يُنصح بإعادة الفهرسة باستخدام حزمة اللغة الصحيحة.",
       "setOcrLanguage": "تعيين لغة OCR",
-      "clearOverride": "— مسح التجاوز —",
+      "clearOverride": "- مسح التجاوز -",
       "save": "حفظ",
       "saving": "جارٍ الحفظ…",
       "cancel": "إلغاء",
@@ -3331,7 +3331,7 @@
       "rerankLabel": "إعادة الترتيب",
       "agenticLabel": "وكيلي",
       "contextButton": "السياق ({count})",
-      "contextAriaLabel": "السياق ({label}) — انقر للعرض أو التغيير",
+      "contextAriaLabel": "السياق ({label}) - انقر للعرض أو التغيير",
       "placeholder": "اكتب رسالة أو استخدم '/' للأوامر...",
       "disclaimer": "قد يخطئ الذكاء الاصطناعي. تحقق من المعلومات المهمة باستخدام الاستشهادات المقدمة.",
       "agenticDisabled": "الوضع الوكيلي معطل لهذا النشر.",
@@ -3503,20 +3503,20 @@
         "rerankOff": "كانت إعادة الترتيب متوقفة"
       },
       "warn": {
-        "lowConfidence": "ثقة منخفضة — تحقق من هذه الإجابة مقابل المصادر المذكورة.",
-        "citationFailed": "فشل التحقق من الاستشهادات — تعذر التحقق من بعضها.",
-        "verificationFailed": "فشل التحقق من الإجابة — قد لا تكون الادعاءات مستندة بالكامل.",
+        "lowConfidence": "ثقة منخفضة - تحقق من هذه الإجابة مقابل المصادر المذكورة.",
+        "citationFailed": "فشل التحقق من الاستشهادات - تعذر التحقق من بعضها.",
+        "verificationFailed": "فشل التحقق من الإجابة - قد لا تكون الادعاءات مستندة بالكامل.",
         "sourcesStale": "قد يكون مصدر واحد أو أكثر قديمًا أو غير مراجع.",
         "allExcluded": "تم استبعاد جميع المصادر الموثوقة. تستخدم الإجابة محتوى متوقفًا أو منتهي الصلاحية.",
         "citedStale": "مصدر واحد أو أكثر من المصادر المذكورة قديم أو منتهي الصلاحية.",
         "citedPending": "مصدر واحد أو أكثر من المصادر المذكورة قيد المراجعة.",
         "citedDeprecated": "مصدر واحد أو أكثر من المصادر المذكورة متوقف أو مؤرشف.",
-        "citedOcr": "مصدر واحد أو أكثر لديه ثقة منخفضة في OCR — قد تقل دقة النص.",
-        "tableLow": "جدول واحد أو أكثر لديه ثقة استخراج منخفضة — قد تكون بيانات الجدول غير دقيقة.",
-        "extractionPoor": "مستند مصدر واحد أو أكثر لديه جودة استخراج ضعيفة — قد تكون تغطية النص غير مكتملة.",
-        "processingIncomplete": "مستند مصدر واحد أو أكثر لديه معالجة غير مكتملة أو فاشلة — قد يكون المحتوى ناقصًا.",
+        "citedOcr": "مصدر واحد أو أكثر لديه ثقة منخفضة في OCR - قد تقل دقة النص.",
+        "tableLow": "جدول واحد أو أكثر لديه ثقة استخراج منخفضة - قد تكون بيانات الجدول غير دقيقة.",
+        "extractionPoor": "مستند مصدر واحد أو أكثر لديه جودة استخراج ضعيفة - قد تكون تغطية النص غير مكتملة.",
+        "processingIncomplete": "مستند مصدر واحد أو أكثر لديه معالجة غير مكتملة أو فاشلة - قد يكون المحتوى ناقصًا.",
         "removedClaims": "تمت إزالة {count} ادعاء(ات) غير مدعومة من الإجابة.",
-        "weakSupport": "دعم الاستشهادات ضعيف — راجع الادعاءات المرتبطة.",
+        "weakSupport": "دعم الاستشهادات ضعيف - راجع الادعاءات المرتبطة.",
         "unsupportedClaims": "{unsupported}/{total} ادعاء(ات) غير مدعومة بالاستشهادات.",
         "conflictSummary": "تعارض بين المصادر: {summary}",
         "conflictDefault": "تختلف المصادر في ادعاء واحد أو أكثر. فضّل المصدر المحدد.",
@@ -3585,7 +3585,7 @@
         "pairs": "{count, plural, one {زوج متعارض #} other {# أزواج متعارضة}}",
         "sourcesInConflict": "المصادر المتعارضة",
         "preferredCount": "عدد المصادر المفضلة",
-        "noPreferred": "تعذر تحديد مصدر مفضل — تعامل مع جميع المصادر بالحذر نفسه.",
+        "noPreferred": "تعذر تحديد مصدر مفضل - تعامل مع جميع المصادر بالحذر نفسه.",
         "level": {
           "full": "اتفاق كامل",
           "partial": "اتفاق جزئي",
@@ -3633,8 +3633,8 @@
         "highRisk": "مراجعة عالية المخاطر",
         "criticSeverity": "شدة النقد",
         "refiner": "المحسّن",
-        "refinerRevised": "تم التطبيق — تمت مراجعة الإجابة",
-        "refinerNoChange": "تم التطبيق — بلا تغييرات",
+        "refinerRevised": "تم التطبيق - تمت مراجعة الإجابة",
+        "refinerNoChange": "تم التطبيق - بلا تغييرات",
         "claimsRemoved": "الادعاءات المحذوفة",
         "criticWarnings": "تحذيرات النقد",
         "strategies": {
@@ -3905,7 +3905,7 @@
       "answerModal": {
         "title": "مشاركة الإجابة",
         "description": "أنشئ رابطًا خاضعًا للأذونات لهذه الجولة من الأسئلة والأجوبة.",
-        "notice": "يجب أن يكون المشاهدون أعضاءً مسجّلي الدخول في مؤسستك. تعرض الاستشهادات نص المقتطف فقط — لا يتم الكشف عن معرّفات المستندات.",
+        "notice": "يجب أن يكون المشاهدون أعضاءً مسجّلي الدخول في مؤسستك. تعرض الاستشهادات نص المقتطف فقط - لا يتم الكشف عن معرّفات المستندات.",
         "access": "الوصول",
         "userIds": "معرّفات المستخدمين (مفصولة بفواصل أو مسافات)",
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
@@ -4124,7 +4124,7 @@
       "coverageWarning": "تغطية غير كافية (أقل من 5 أسئلة) لـ: <strong>{languages}</strong>. أضف مزيدًا من الحالات لتصبح هذه المقاييس موثوقة إحصائيًا.",
       "lowBadge": "منخفض",
       "lowBadgeAria": "تغطية غير كافية",
-      "lowBadgeTitle": "أقل من 5 أسئلة — قد لا تكون المقاييس موثوقة",
+      "lowBadgeTitle": "أقل من 5 أسئلة - قد لا تكون المقاييس موثوقة",
       "loadingCoverage": "جارٍ تحميل تغطية اللغات…",
       "coverageFailed": "فشل تحميل تغطية اللغات.",
       "noLabels": "لا يحمل أي سؤال تسمية <code>question_language</code> بعد. عيّن حقل اللغة عند إنشاء الأسئلة أو استيرادها لتمكين تتبع التغطية.",
@@ -4327,7 +4327,7 @@
       "triggering": "جارٍ التشغيل…",
       "runBenchmark": "تشغيل القياس",
       "title": "مقارنة ملفات النماذج",
-      "description": "خط الأساس السحابي مقابل الملف المحلي مقابل التراجع — مقاييس الجودة وتوصيات بوابة الإصدار.",
+      "description": "خط الأساس السحابي مقابل الملف المحلي مقابل التراجع - مقاييس الجودة وتوصيات بوابة الإصدار.",
       "refreshing": "جارٍ التحديث…",
       "refresh": "تحديث",
       "loadingReport": "جارٍ تحميل تقرير المقارنة…",
@@ -4388,7 +4388,7 @@
       "create": {
         "title": "تجربة A/B جديدة",
         "name": "الاسم *",
-        "namePlaceholder": "مثال: الموجّه v2 مقابل v3 — الدقة",
+        "namePlaceholder": "مثال: الموجّه v2 مقابل v3 - الدقة",
         "description": "الوصف",
         "setId": "معرّف مجموعة التقييم *",
         "setIdPlaceholder": "UUID لمجموعة بيانات التقييم",
@@ -4414,7 +4414,7 @@
         "run": "تشغيل التجربة",
         "variants": "المتغيرات ({count})",
         "addVariantToggle": "+ إضافة متغير",
-        "noVariants": "لا توجد متغيرات بعد — أضف متغيرين على الأقل للمقارنة.",
+        "noVariants": "لا توجد متغيرات بعد - أضف متغيرين على الأقل للمقارنة.",
         "latestRun": "آخر تشغيل",
         "finalizing": "جارٍ الإنهاء…",
         "finalize": "إنهاء ومقارنة",
@@ -4513,10 +4513,10 @@
       "configuredThresholds": "العتبات المهيأة",
       "triggerRun": "تشغيل البوابة",
       "evalRunPlaceholder": "معرّف تشغيل التقييم (UUID)",
-      "safetyRunPlaceholder": "معرّف تشغيل تقييم الأمان (UUID) — اختياري",
+      "safetyRunPlaceholder": "معرّف تشغيل تقييم الأمان (UUID) - اختياري",
       "running": "جارٍ التشغيل…",
       "runGate": "تشغيل البوابة",
-      "runCompleted": "اكتمل تشغيل البوابة — راجع النتائج أدناه.",
+      "runCompleted": "اكتمل تشغيل البوابة - راجع النتائج أدناه.",
       "runHistory": "سجل التشغيل",
       "loadingRuns": "جارٍ تحميل التشغيلات…",
       "noRuns": "لا توجد تشغيلات بعد",
@@ -4561,7 +4561,7 @@
         "published": "منشور"
       },
       "validating": "جارٍ التحقق من مجموعة البيانات…",
-      "valid": "مجموعة البيانات صالحة — لم يتم العثور على مشكلات.",
+      "valid": "مجموعة البيانات صالحة - لم يتم العثور على مشكلات.",
       "issuesFound": "{count, plural, one {تم العثور على مشكلة تحقق #} other {تم العثور على # مشكلات تحقق}}",
       "moreIssues": "+{count, plural, one {مشكلة أخرى #} other {# مشكلات أخرى}}",
       "loadingVersions": "جارٍ تحميل الإصدارات…",
@@ -4580,7 +4580,7 @@
         "question": "السؤال",
         "expectedAnswer": "الإجابة المتوقعة",
         "difficulty": "الصعوبة",
-        "none": "— لا شيء —",
+        "none": "- لا شيء -",
         "easy": "سهل",
         "medium": "متوسط",
         "hard": "صعب",
@@ -4642,8 +4642,8 @@
       "policyDescAdminOnly": "لا يمكن الوصول إلى هذه المجموعة إلا لمالكي المؤسسة ومسؤوليها.",
       "policyDescSelectedRoles": "لا يمكن الوصول إلى هذه المجموعة إلا للأعضاء الذين يحملون الأدوار المحددة.",
       "policyDescSelectedMembers": "لا يمكن الوصول إلى هذه المجموعة إلا للأعضاء المدرجين صراحة.",
-      "policyOptOrgWide": "على مستوى المؤسسة — جميع الأعضاء",
-      "policyOptAdminOnlyFull": "للمسؤولين فقط — المالكون والمسؤولون",
+      "policyOptOrgWide": "على مستوى المؤسسة - جميع الأعضاء",
+      "policyOptAdminOnlyFull": "للمسؤولين فقط - المالكون والمسؤولون",
       "metricTotalCollections": "إجمالي المجموعات",
       "metricVisibleDocs": "المستندات المرئية",
       "metricIndexedDocs": "المستندات المفهرسة",
@@ -4663,18 +4663,18 @@
       "adminsAlwaysHaveAccess": "يملك المالكون والمسؤولون الوصول دائمًا.",
       "roleMember": "عضو",
       "roleViewer": "مشاهد",
-      "noRolesSelected": "لم يتم تحديد أدوار — سيتمكن المسؤولون فقط من الوصول.",
+      "noRolesSelected": "لم يتم تحديد أدوار - سيتمكن المسؤولون فقط من الوصول.",
       "membersWithAccess": "الأعضاء الذين يملكون الوصول",
       "loadingMembers": "جارٍ تحميل الأعضاء…",
       "noEligibleMembersTitle": "لا يوجد أعضاء مؤهلون.",
       "noEligibleMembersDesc": "جميع الأعضاء مسؤولون ويملكون الوصول بالفعل.",
-      "noMembersSelected": "لم يتم تحديد أعضاء — سيتمكن المسؤولون فقط من الوصول.",
+      "noMembersSelected": "لم يتم تحديد أعضاء - سيتمكن المسؤولون فقط من الوصول.",
       "statusOrgWide": "يملك جميع أعضاء المؤسسة الوصول حاليًا.",
       "statusAdminOnly": "لا يملك الوصول إلا المالكون والمسؤولون.",
       "statusGrantedToRoles": "ممنوح إلى: المسؤولين و{roles}.",
       "statusOnlyAdmins": "لا يملك الوصول إلا المسؤولون.",
       "statusMembersGranted": "{count, plural, one {تم منح عضو واحد الوصول صراحة.} other {تم منح # أعضاء الوصول صراحة.}}",
-      "statusNoMembersGranted": "لم يُمنح أي عضو الوصول صراحة — يملك المسؤولون فقط الوصول.",
+      "statusNoMembersGranted": "لم يُمنح أي عضو الوصول صراحة - يملك المسؤولون فقط الوصول.",
       "discard": "تجاهل",
       "saving": "جارٍ الحفظ…",
       "savePolicy": "حفظ السياسة",
@@ -4914,11 +4914,11 @@
         "processing": "Processing…",
         "starting": "Starting {trigger} sync (v{version})…",
         "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete — {upserted} upserted, {deleted} deleted.",
+        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
         "unknownError": "Sync failed with an unknown error.",
         "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned — {indexed} indexed so far…",
-        "seen": "{seen} items seen — {indexed} indexed…"
+        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
+        "seen": "{seen} items seen - {indexed} indexed…"
       },
       "actions": {
         "more": "More actions",
@@ -5078,7 +5078,7 @@
         "broadTitle": "Broad permission scope detected",
         "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
         "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication — no OAuth scopes are requested.",
+        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
         "syncDirection": "Sync direction",
         "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
         "retention": "Retention",
@@ -5089,10 +5089,10 @@
         "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
         "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access — Rudix only needs read-only scopes.",
+          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
           "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
           "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access — confirm this is the minimum required scope."
+          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
         }
       },
       "fields": {
@@ -5189,7 +5189,7 @@
       },
       "confluenceGuide": {
         "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an app",
@@ -5259,7 +5259,7 @@
       },
       "googleDriveGuide": {
         "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create a project",
@@ -5283,7 +5283,7 @@
       },
       "notionGuide": {
         "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite — create a public OAuth integration before connecting",
+        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
         "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an integration",
@@ -5299,7 +5299,7 @@
       },
       "microsoftGuide": {
         "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite — create an Azure app registration before connecting",
+        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
         "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
         "open": "open the",
         "azurePortal": "Azure portal",
@@ -5445,7 +5445,7 @@
       "signOutAllDevicesDescription": "إلغاء جميع الجلسات النشطة وتسجيل الخروج من كل مكان.",
       "deleteAccount": "حذف الحساب الشخصي",
       "deleteAccountDescription": "إزالة حسابك والبيانات المرتبطة به نهائيًا.",
-      "notAvailable": "غير متاح — يتحكم به النشر.",
+      "notAvailable": "غير متاح - يتحكم به النشر.",
       "signOutEverywhere": "تسجيل الخروج من كل مكان",
       "unavailable": "غير متاح",
       "expertMode": "الوضع المتقدم",
@@ -5519,7 +5519,7 @@
       "title": "المؤسسة",
       "deploymentControlled": "يتحكم به النشر",
       "unavailable": "غير متاح",
-      "notAvailableMsg": "غير متاح — يتحكم به النشر.",
+      "notAvailableMsg": "غير متاح - يتحكم به النشر.",
       "discard": "تجاهل",
       "saving": "جارٍ الحفظ…",
       "notAvailable": "غير متاح",
@@ -5545,7 +5545,7 @@
         "save": "حفظ الملف الشخصي",
         "saveAriaLabel": "حفظ ملف المؤسسة",
         "saved": "تم حفظ ملف المؤسسة.",
-        "unavailable": "إعدادات الملف الموسعة (الاسم المختصر والنطاقات وبريد الدعم) غير متاحة — يتحكم بها النشر.",
+        "unavailable": "إعدادات الملف الموسعة (الاسم المختصر والنطاقات وبريد الدعم) غير متاحة - يتحكم بها النشر.",
         "loading": "جارٍ تحميل ملف المؤسسة...",
         "copyOrgIdAriaLabel": "نسخ معرّف المؤسسة",
         "copied": "تم النسخ!",
@@ -5570,7 +5570,7 @@
         "save": "حفظ إعدادات مساحة العمل الافتراضية",
         "saveAriaLabel": "حفظ إعدادات مساحة العمل الافتراضية",
         "saved": "تم حفظ إعدادات مساحة العمل الافتراضية.",
-        "unavailable": "إعدادات مساحة العمل الافتراضية غير متاحة — يتحكم بها النشر.",
+        "unavailable": "إعدادات مساحة العمل الافتراضية غير متاحة - يتحكم بها النشر.",
         "restrictedTitle": "إعدادات مساحة العمل الافتراضية مقيّدة",
         "restrictedDesc": "لا يمكن عرض إعدادات مساحة العمل الافتراضية وتعديلها إلا لأدوار المالك والمسؤول.",
         "loading": "جارٍ تحميل إعدادات مساحة العمل الافتراضية...",
@@ -5597,7 +5597,7 @@
         "save": "حفظ إعدادات الإدخال الافتراضية",
         "saveAriaLabel": "حفظ إعدادات الإدخال الافتراضية",
         "saved": "تم حفظ إعدادات الإدخال الافتراضية.",
-        "unavailable": "إعدادات الإدخال الافتراضية غير متاحة — يتحكم بها النشر.",
+        "unavailable": "إعدادات الإدخال الافتراضية غير متاحة - يتحكم بها النشر.",
         "restrictedTitle": "إعدادات الإدخال الافتراضية مقيّدة",
         "restrictedDesc": "لا يمكن تعديل إعدادات الإدخال الافتراضية إلا لأدوار المالك والمسؤول.",
         "loading": "جارٍ تحميل إعدادات الإدخال الافتراضية...",
@@ -5651,7 +5651,7 @@
       "title": "الأمان",
       "deploymentControlled": "يتحكم به النشر",
       "unavailable": "غير متاح",
-      "notAvailableMsg": "غير متاح — يتحكم به النشر.",
+      "notAvailableMsg": "غير متاح - يتحكم به النشر.",
       "backToDashboard": "العودة إلى لوحة المعلومات",
       "saving": "جارٍ الحفظ…",
       "active": "نشط",
@@ -5688,7 +5688,7 @@
         "revokingAll": "جارٍ إلغاء الكل…",
         "revoked": "تم إلغاء الجلسة.",
         "allRevoked": "تم إلغاء جميع الجلسات الأخرى.",
-        "unavailable": "إدارة الجلسات غير متاحة — يتحكم بها النشر.",
+        "unavailable": "إدارة الجلسات غير متاحة - يتحكم بها النشر.",
         "restrictedTitle": "الجلسات مقيّدة",
         "restrictedDesc": "لا تملك صلاحية عرض الجلسات النشطة.",
         "loading": "جارٍ تحميل الجلسات...",
@@ -5711,7 +5711,7 @@
         "requireMFADesc": "فرض TOTP أو مفتاح أمان مادي على جميع الأعضاء.",
         "savePolicy": "حفظ السياسة",
         "saved": "تم حفظ سياسة تسجيل الدخول.",
-        "unavailable": "إعدادات سياسة تسجيل الدخول غير متاحة — يتحكم بها النشر.",
+        "unavailable": "إعدادات سياسة تسجيل الدخول غير متاحة - يتحكم بها النشر.",
         "restrictedTitle": "سياسة تسجيل الدخول مقيّدة",
         "restrictedDesc": "لا يمكن عرض سياسة تسجيل الدخول وتعديلها إلا لأدوار المالك والمسؤول.",
         "loading": "جارٍ تحميل سياسة تسجيل الدخول...",
@@ -5834,7 +5834,7 @@
         "monthlyQuestions": "الأسئلة الشهرية",
         "storage": "مساحة التخزين",
         "manageSubscription": "إدارة الاشتراك",
-        "manageAriaLabel": "إدارة الاشتراك — تفتح بوابة الفوترة",
+        "manageAriaLabel": "إدارة الاشتراك - تفتح بوابة الفوترة",
         "upgradePlan": "ترقية الخطة",
         "downgradePlan": "تخفيض الخطة",
         "cancelHint": "لإلغاء خطتك، استخدم بوابة الفوترة أعلاه.",
@@ -6013,7 +6013,7 @@
     "allComplete": "اكتملت جميع الخطوات!",
     "collapseChecklist": "طي القائمة",
     "dismissChecklist": "إغلاق القائمة (يمكن فتحها مجددًا من المساعدة)",
-    "dismissTitle": "إغلاق — فتح مجددًا من المساعدة",
+    "dismissTitle": "إغلاق - فتح مجددًا من المساعدة",
     "setupProgress": "اكتمل الإعداد بنسبة {progress}%",
     "setupSteps": "خطوات الإعداد",
     "complete": "(مكتمل)",
@@ -7220,7 +7220,7 @@
     "copyKey": "نسخ المفتاح",
     "copied": "تم النسخ!",
     "created": {
-      "title": "تم إنشاء مفتاح API — انسخه الآن",
+      "title": "تم إنشاء مفتاح API - انسخه الآن",
       "description": "هذه هي المرة الوحيدة التي يظهر فيها المفتاح كاملاً. احفظه في مكان آمن."
     },
     "prefix": "البادئة",
@@ -7242,16 +7242,16 @@
     "saveChanges": "حفظ التغييرات",
     "cancel": "إلغاء",
     "scopeLabels": {
-      "documentsRead": "المستندات — قراءة",
-      "documentsWrite": "المستندات — كتابة",
-      "collectionsRead": "المجموعات — قراءة",
-      "collectionsWrite": "المجموعات — كتابة",
-      "chatWrite": "الدردشة — كتابة",
-      "evaluationsRun": "التقييمات — تشغيل",
-      "evaluationsManage": "التقييمات — إدارة المجموعات والبوابات (CI)",
-      "qualityGatesRun": "بوابات الجودة — تشغيل (CI)",
-      "webhooksManage": "خطافات الويب — إدارة",
-      "connectorsManage": "الموصلات — إدارة"
+      "documentsRead": "المستندات - قراءة",
+      "documentsWrite": "المستندات - كتابة",
+      "collectionsRead": "المجموعات - قراءة",
+      "collectionsWrite": "المجموعات - كتابة",
+      "chatWrite": "الدردشة - كتابة",
+      "evaluationsRun": "التقييمات - تشغيل",
+      "evaluationsManage": "التقييمات - إدارة المجموعات والبوابات (CI)",
+      "qualityGatesRun": "بوابات الجودة - تشغيل (CI)",
+      "webhooksManage": "خطافات الويب - إدارة",
+      "connectorsManage": "الموصلات - إدارة"
     },
     "statuses": {
       "active": "نشط",
@@ -7446,32 +7446,32 @@
     "presets": {
       "audit_evidence_pack": {
         "label": "حزمة أدلة التدقيق",
-        "description": "مصدر المعرفة — حزمة أدلة التدقيق",
+        "description": "مصدر المعرفة - حزمة أدلة التدقيق",
         "objective": "الهدف: حزمة أدلة التدقيق"
       },
       "policy_comparison": {
         "label": "مقارنة السياسات",
-        "description": "مصدر المعرفة — مقارنة السياسات",
+        "description": "مصدر المعرفة - مقارنة السياسات",
         "objective": "الهدف: مقارنة السياسات"
       },
       "contract_obligation_analysis": {
         "label": "تحليل العقود",
-        "description": "مصدر المعرفة — تحليل العقود",
+        "description": "مصدر المعرفة - تحليل العقود",
         "objective": "الهدف: تحليل العقود"
       },
       "onboarding_faq_preparation": {
         "label": "أسئلة الإعداد الشائعة",
-        "description": "مصدر المعرفة — أسئلة الإعداد الشائعة",
+        "description": "مصدر المعرفة - أسئلة الإعداد الشائعة",
         "objective": "الهدف: أسئلة الإعداد الشائعة"
       },
       "connector_content_summarization": {
         "label": "ملخص الموصل",
-        "description": "مصدر المعرفة — ملخص الموصل",
+        "description": "مصدر المعرفة - ملخص الموصل",
         "objective": "الهدف: ملخص الموصل"
       },
       "low_confidence_answer_investigation": {
         "label": "مراجعة الثقة",
-        "description": "مصدر المعرفة — مراجعة الثقة",
+        "description": "مصدر المعرفة - مراجعة الثقة",
         "objective": "الهدف: مراجعة الثقة"
       }
     },
@@ -7797,7 +7797,7 @@
       "dismiss": "رفض",
       "scanning": "جارٍ الفحص…",
       "runScan": "تشغيل الفحص",
-      "scanComplete": "اكتمل الفحص — تم اكتشاف {detected} تعارضًا، منها {created} جديد.",
+      "scanComplete": "اكتمل الفحص - تم اكتشاف {detected} تعارضًا، منها {created} جديد.",
       "empty": "لا توجد تعارضات تطابق عوامل التصفية الحالية.",
       "runAScan": "شغّل فحصًا",
       "emptySuffix": "لاكتشاف تعارضات جديدة."
@@ -7890,7 +7890,7 @@
       "resourceType": "نوع المورد",
       "action": "الإجراء",
       "resourceId": "معرّف المورد",
-      "resourceIdOptional": "(اختياري — يحمّل ACL الحقيقية)",
+      "resourceIdOptional": "(اختياري - يحمّل ACL الحقيقية)",
       "resourceIdPlaceholder": "UUID للمورد المحدد",
       "resourceIdHelp": "عند توفيره، تحمّل المحاكاة عمليات المنح والرفض وعضويات المجموعات الحقيقية لهذا المورد.",
       "simulate": "محاكاة",
@@ -8027,7 +8027,7 @@
       "cancel": "إلغاء"
     },
     "token": {
-      "saveWarning": "احفظ رمز Bearer الخاص بـ SCIM — لن يظهر مرة أخرى.",
+      "saveWarning": "احفظ رمز Bearer الخاص بـ SCIM - لن يظهر مرة أخرى.",
       "instructions": "الصق الرمز بصفته Bearer Token في إعدادات SCIM لدى موفر الهوية.",
       "dismiss": "حفظته، إغلاق"
     },
@@ -8418,7 +8418,7 @@
     },
     "values": {
       "yes": "نعم",
-      "notIdempotent": "لا — غير متكرر بأمان"
+      "notIdempotent": "لا - غير متكرر بأمان"
     },
     "states": {
       "loadingDetail": "جارٍ تحميل تفاصيل المهمة…",
@@ -8444,7 +8444,7 @@
       "selectAll": "تحديد الكل في الصفحة"
     },
     "pagination": {
-      "summary": "الإجمالي {total} — الصفحة {page} من {totalPages}"
+      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
     }
   },
   "adminSourceHealth": {
@@ -8550,11 +8550,11 @@
       "errorMessage": "رسالة الخطأ",
       "extractionWarnings": "تحذيرات الاستخراج",
       "tableWarnings": "تحذيرات استخراج الجداول",
-      "tableWarningLine": "صفحة {page} — الثقة {confidence}%",
+      "tableWarningLine": "صفحة {page} - الثقة {confidence}%",
       "noIssues": "لا توجد تفاصيل أخطاء مسجلة لهذا المصدر."
     },
     "pagination": {
-      "summary": "الإجمالي {total} — صفحة {page} من {totalPages}"
+      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
     }
   },
   "adminPermissionsAccess": {
@@ -8640,14 +8640,14 @@
       "next": "التالي"
     },
     "pagination": {
-      "summary": "الإجمالي {total} — صفحة {page} من {totalPages}"
+      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
     }
   },
   "adminUsageAdoption": {
     "header": {
       "eyebrow": "إدارة Rudix",
       "title": "الاستخدام والتبني",
-      "description": "تعرّف على كيفية تبني الفرق لـ Rudix — الاستخدام النشط، قمع التفعيل، وتفاعل كل مستخدم — وتصرّف حيث يتعثر الأشخاص."
+      "description": "تعرّف على كيفية تبني الفرق لـ Rudix - الاستخدام النشط، قمع التفعيل، وتفاعل كل مستخدم - وتصرّف حيث يتعثر الأشخاص."
     },
     "access": {
       "restrictedTitle": "الوصول الإداري مقيّد",
@@ -8735,7 +8735,7 @@
       "next": "التالي"
     },
     "pagination": {
-      "summary": "الإجمالي {total} — صفحة {page} من {totalPages}"
+      "summary": "الإجمالي {total} - صفحة {page} من {totalPages}"
     }
   },
   "adminStatus": {
@@ -8838,7 +8838,7 @@
       "allSeverities": "كل مستويات الخطورة"
     },
     "pagination": {
-      "summary": "الإجمالي {total} — الصفحة {page} من {totalPages}"
+      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
     }
   },
   "adminQuotas": {
@@ -8881,7 +8881,7 @@
     "header": {
       "title": "الحصص وحدود المعدل",
       "description": "أدر حدود الرفع والدردشة والرموز والتخزين وواجهة API في مؤسستك.",
-      "overage": "تم اكتشاف تجاوز — تم تخطي حد واحد أو أكثر."
+      "overage": "تم اكتشاف تجاوز - تم تخطي حد واحد أو أكثر."
     },
     "actions": {
       "resetDefaults": "إعادة إلى الافتراضي",
@@ -8915,7 +8915,7 @@
       "ok": "سليم"
     },
     "edit": {
-      "title": "تعديل الحد — {quotaType}",
+      "title": "تعديل الحد - {quotaType}",
       "softLimitWarn": "الحد المرن (تحذير)",
       "noSoftLimit": "بلا حد مرن",
       "hardLimitBlock": "الحد الصارم (حظر)",

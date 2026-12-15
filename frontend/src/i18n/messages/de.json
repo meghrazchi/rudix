@@ -25,7 +25,7 @@
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
-    "empty": "You're all caught up — no notifications yet.",
+    "empty": "You're all caught up - no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
     "paginationRange": "{start}–{end} of {total}",
@@ -694,7 +694,7 @@
       },
       "solutions": {
         "title": "KI-Dokumenten-Q&A-Lösungen für jedes Team",
-        "description": "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
+        "description": "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams - HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
       },
       "hr": {
         "title": "KI-Antworten zu HR-Richtlinien und Handbüchern",
@@ -1569,7 +1569,7 @@
       },
       "documentSources": {
         "heading": "Unterstützte Dokumentquellen",
-        "description": "Ob 200-seitiges Handbuch oder einseitiges Memo — Rudix verarbeitet jede Nuance Ihres organisatorischen Wissens.",
+        "description": "Ob 200-seitiges Handbuch oder einseitiges Memo - Rudix verarbeitet jede Nuance Ihres organisatorischen Wissens.",
         "handbook": "Mitarbeiterhandbuch",
         "benefits": "Leistungsregistrierungsleitfaden",
         "leavePolicy": "Urlaubs- und Freizeitrichtlinien",
@@ -1601,13 +1601,13 @@
         "expenseCitation": "Spesenrichtlinie, §2",
         "notCoveredQ": "Was passiert, wenn meine Frage nicht im Handbuch behandelt wird?",
         "notCoveredA": "Rudix gibt eine Antwort mit geringer Sicherheit oder eine Nicht-gefunden-Antwort zurück und empfiehlt, direkt die HR zu kontaktieren. Die Antwortqualität wird verfolgt, sodass Abdeckungslücken beim nächsten Richtlinienupdate behoben werden können.",
-        "notCoveredCitation": "Keine direkte Quelle — geringe Sicherheit angegeben"
+        "notCoveredCitation": "Keine direkte Quelle - geringe Sicherheit angegeben"
       },
       "security": {
         "heading": "Entwickelt für die Sensibilität von HR-Daten",
         "description": "HR-Dokumente enthalten sensible Mitarbeiterinformationen. Rudix wurde mit rollenbasiertem Zugang, Datenverwaltung und klaren Grenzen zwischen dem, was Rudix beantwortet, und dem, was Ihr HR-Team verantwortet, entwickelt.",
         "encryptionFeature": "Ende-zu-Ende-Verschlüsselung im Ruhezustand und bei Übertragung",
-        "roleAccessFeature": "Rollenspezifischer Zugang — Mitarbeiter sehen nur ihre Inhalte",
+        "roleAccessFeature": "Rollenspezifischer Zugang - Mitarbeiter sehen nur ihre Inhalte",
         "auditLogFeature": "Vollständiges Prüfprotokoll für jede Anfrage und Dokumentenaktion",
         "usageNote": "Nutzungshinweis: Rudix trifft keine Beschäftigungsentscheidungen oder rechtlichen Feststellungen. Die Governance sensibler Daten verbleibt bei Ihrer Organisation.",
         "codeSample": "POST /api/v1/documents/upload\n  Authorization: Bearer $TOKEN\n  Content-Type: multipart/form-data\n\n# Response\n{\n  \"document_id\": \"doc_hr_24f9...\",\n  \"status\": \"uploaded\",\n  \"queue_status\": \"queued\"\n}"
@@ -1656,14 +1656,14 @@
       "questions": {
         "sectionLabel": "Anwendungsfälle",
         "heading": "Alles aus Ihren Daten abfragen.",
-        "description": "Von einfachen Nachschlägen bis zu komplexen Risikoanalysen — Rudix liefert sofortige Klarheit.",
+        "description": "Von einfachen Nachschlägen bis zu komplexen Risikoanalysen - Rudix liefert sofortige Klarheit.",
         "q1": "Wie lang ist die Kündigungsfrist?",
         "q2": "Verlängert sich dieser Vertrag automatisch?",
         "q3": "Gibt es eine Haftungsbegrenzungsklausel?"
       },
       "citations": {
         "heading": "Der Quelle vertrauen.",
-        "description": "Jede Antwort von Rudix enthält spezifische Quelltextausschnitte, Dokumentnamen und Seitenzahlen. Wir halluzinieren keine Bedingungen — wir rufen nur Fakten ab.",
+        "description": "Jede Antwort von Rudix enthält spezifische Quelltextausschnitte, Dokumentnamen und Seitenzahlen. Wir halluzinieren keine Bedingungen - wir rufen nur Fakten ab.",
         "deepLinkingLabel": "Deep Linking:",
         "deepLinkingDetail": "Klicken Sie auf eine Quellenangabe, um direkt zum Absatz im Originaldokument zu springen.",
         "auditTrailsLabel": "Prüfpfade:",
@@ -1731,7 +1731,7 @@
       },
       "trust": {
         "heading": "Entwickelt für Enterprise-Grade-Vertrauen.",
-        "description": "Compliance geht nicht nur darum, Daten zu finden — sondern sie sicher zu verifizieren und einen lückenlosen Pfad zu bewahren.",
+        "description": "Compliance geht nicht nur darum, Daten zu finden - sondern sie sicher zu verifizieren und einen lückenlosen Pfad zu bewahren.",
         "auditRefsTitle": "Prüffreundliche Quellenreferenzen",
         "auditRefsBody": "Jede Antwort enthält Deep-Links zur genauen Seite und zum Absatz des Quelldokuments.",
         "permFilterTitle": "Berechtigungsgefilterter Abruf",
@@ -1833,7 +1833,7 @@
         "description": "Geben Sie Support-Teams sofortigen Zugang zu Antworten aus Produktdokumentation, Fehlerbehebungsleitfäden, FAQs, Runbooks und Release-Notizen.",
         "primaryCta": "Sprechen Sie uns zum Support an",
         "secondaryCta": "Kontakt",
-        "workspaceLabel": "Support-Arbeitsbereich — Aktiv",
+        "workspaceLabel": "Support-Arbeitsbereich - Aktiv",
         "workspaceQuestion": "Wie eskaliere ich einen P1-Vorfall gemäß SLA?",
         "workspaceSource": "# Quelle: Escalation_Playbook_v4.pdf",
         "workspaceStep1": "1. Innerhalb von 15 Minuten über den Bereitschaftskanal bestätigen...",
@@ -2177,7 +2177,7 @@
       "hero": {
         "badge": "Kunden-Wissensportal",
         "heading": "Kunden sofortige Antworten aus Ihrer freigegebenen Dokumentation geben.",
-        "description": "Stellen Sie eine bereichsspezifische KI-Q&A-Schicht über Ihren kundenseitigen Dokumenten bereit. Reduzieren Sie wiederkehrende Support-Fragen, beschleunigen Sie das Onboarding und geben Sie Kunden quellengestützte Antworten — ohne Ihr Team zu überlasten.",
+        "description": "Stellen Sie eine bereichsspezifische KI-Q&A-Schicht über Ihren kundenseitigen Dokumenten bereit. Reduzieren Sie wiederkehrende Support-Fragen, beschleunigen Sie das Onboarding und geben Sie Kunden quellengestützte Antworten - ohne Ihr Team zu überlasten.",
         "primaryCta": "Kostenlos starten",
         "secondaryCta": "Demo anfragen",
         "mockPanelLabel": "Portal-Q&A",
@@ -2715,20 +2715,20 @@
       "readOnly": "Ihre Rolle erlaubt nur das Anzeigen von Dokumenten, nicht das Hochladen.",
       "detailsToggle": "Upload-Details (optional)",
       "collectionLabel": "Sammlung",
-      "collectionNone": "— Keine Sammlung —",
+      "collectionNone": "- Keine Sammlung -",
       "tagsLabel": "Tags",
       "tagsHint": "(kommagetrennt)",
       "sourceLabel": "Quelle",
       "languageLabel": "Sprache",
-      "languageAuto": "— Automatisch erkennen —",
+      "languageAuto": "- Automatisch erkennen -",
       "retentionLabel": "Aufbewahrungsklasse",
-      "retentionDefault": "— Standard —",
+      "retentionDefault": "- Standard -",
       "notesLabel": "Notizen",
       "queueTitle": "Warteschlange ({active} aktiv)",
       "queueProgress": "{done}/{total} erledigt",
       "cancelAll": "Alle abbrechen",
       "queuedForIndexing": "zur Indizierung eingereiht",
-      "duplicateQueued": "Duplikat — eingereiht",
+      "duplicateQueued": "Duplikat - eingereiht",
       "uploading": "Wird hochgeladen…",
       "retentionClass": {
         "standard": "Standard",
@@ -2862,16 +2862,16 @@
       "nativePages": "Native Seiten",
       "ocrPages": "OCR-Seiten",
       "ocrDuration": "OCR-Dauer",
-      "nativeTextNote": "Dieses Dokument enthält ausreichend nativen Text — OCR wurde übersprungen.",
+      "nativeTextNote": "Dieses Dokument enthält ausreichend nativen Text - OCR wurde übersprungen.",
       "ocrWarnings": "Warnungen",
       "languageOverride": "Sprachüberschreibung",
       "avgConfidence": "Durchschn. Konfidenz",
       "languagesUsed": "Verwendete Sprachen",
       "pagesFailed": "{count} Seite OCR fehlgeschlagen",
       "pagesFailedPlural": "{count} Seiten OCR fehlgeschlagen",
-      "lowConfidence": "Geringe OCR-Konfidenz — Bitte mit dem korrekten Sprachpaket neu indizieren.",
+      "lowConfidence": "Geringe OCR-Konfidenz - Bitte mit dem korrekten Sprachpaket neu indizieren.",
       "setOcrLanguage": "OCR-Sprache festlegen",
-      "clearOverride": "— Überschreibung aufheben —",
+      "clearOverride": "- Überschreibung aufheben -",
       "save": "Speichern",
       "saving": "Wird gespeichert…",
       "cancel": "Abbrechen",
@@ -3314,7 +3314,7 @@
       "rerankLabel": "Neuordnung",
       "agenticLabel": "Agentisch",
       "contextButton": "Kontext ({count})",
-      "contextAriaLabel": "Kontext ({label}) — zum Anzeigen oder Ändern klicken",
+      "contextAriaLabel": "Kontext ({label}) - zum Anzeigen oder Ändern klicken",
       "placeholder": "Nachricht eingeben oder '/' für Befehle verwenden…",
       "disclaimer": "KI kann Fehler machen. Prüfen Sie wichtige Informationen anhand der bereitgestellten Zitate.",
       "agenticDisabled": "Agentischer Modus ist für dieses Deployment deaktiviert.",
@@ -3509,20 +3509,20 @@
         "rerankOff": "Neubewertung war aus"
       },
       "warn": {
-        "lowConfidence": "Geringe Sicherheit — prüfen Sie diese Antwort anhand der zitierten Quellen.",
-        "citationFailed": "Zitatprüfung fehlgeschlagen — einige Zitate konnten nicht verifiziert werden.",
-        "verificationFailed": "Antwortprüfung fehlgeschlagen — Aussagen sind möglicherweise nicht vollständig belegt.",
+        "lowConfidence": "Geringe Sicherheit - prüfen Sie diese Antwort anhand der zitierten Quellen.",
+        "citationFailed": "Zitatprüfung fehlgeschlagen - einige Zitate konnten nicht verifiziert werden.",
+        "verificationFailed": "Antwortprüfung fehlgeschlagen - Aussagen sind möglicherweise nicht vollständig belegt.",
         "sourcesStale": "Mindestens eine Quelle ist möglicherweise veraltet oder ungeprüft.",
         "allExcluded": "Alle vertrauenswürdigen Quellen wurden ausgeschlossen. Die Antwort nutzt veraltete oder abgelaufene Inhalte.",
         "citedStale": "Mindestens eine zitierte Quelle ist veraltet oder abgelaufen.",
         "citedPending": "Mindestens eine zitierte Quelle wartet auf Prüfung.",
         "citedDeprecated": "Mindestens eine zitierte Quelle ist veraltet oder archiviert.",
-        "citedOcr": "Bei mindestens einer Quelle ist die OCR-Sicherheit gering — die Textgenauigkeit kann eingeschränkt sein.",
-        "tableLow": "Mindestens eine zitierte Tabelle hat geringe Extraktionssicherheit — Tabellendaten sind möglicherweise ungenau.",
-        "extractionPoor": "Bei mindestens einem Quelldokument ist die Extraktionsqualität schlecht — die Textabdeckung ist möglicherweise unvollständig.",
-        "processingIncomplete": "Bei mindestens einem Quelldokument ist die Verarbeitung unvollständig oder fehlgeschlagen — Inhalte fehlen möglicherweise.",
+        "citedOcr": "Bei mindestens einer Quelle ist die OCR-Sicherheit gering - die Textgenauigkeit kann eingeschränkt sein.",
+        "tableLow": "Mindestens eine zitierte Tabelle hat geringe Extraktionssicherheit - Tabellendaten sind möglicherweise ungenau.",
+        "extractionPoor": "Bei mindestens einem Quelldokument ist die Extraktionsqualität schlecht - die Textabdeckung ist möglicherweise unvollständig.",
+        "processingIncomplete": "Bei mindestens einem Quelldokument ist die Verarbeitung unvollständig oder fehlgeschlagen - Inhalte fehlen möglicherweise.",
         "removedClaims": "{count} nicht belegte Aussage(n) wurden aus der Antwort entfernt.",
-        "weakSupport": "Die Belegung durch Zitate ist schwach — prüfen Sie die zugeordneten Aussagen.",
+        "weakSupport": "Die Belegung durch Zitate ist schwach - prüfen Sie die zugeordneten Aussagen.",
         "unsupportedClaims": "{unsupported}/{total} Aussage(n) sind nicht durch Zitate belegt.",
         "conflictSummary": "Quellenkonflikt: {summary}",
         "conflictDefault": "Die Quellen widersprechen sich bei mindestens einer Aussage. Bevorzugen Sie die markierte Quelle.",
@@ -3591,7 +3591,7 @@
         "pairs": "{count, plural, one {# Konfliktpaar} other {# Konfliktpaare}}",
         "sourcesInConflict": "Widersprüchliche Quellen",
         "preferredCount": "Anzahl bevorzugter Quellen",
-        "noPreferred": "Es konnte keine bevorzugte Quelle bestimmt werden — behandeln Sie alle Quellen mit gleicher Vorsicht.",
+        "noPreferred": "Es konnte keine bevorzugte Quelle bestimmt werden - behandeln Sie alle Quellen mit gleicher Vorsicht.",
         "level": {
           "full": "Volle Übereinstimmung",
           "partial": "Teilweise Übereinstimmung",
@@ -3639,8 +3639,8 @@
         "highRisk": "Prüfung bei hohem Risiko",
         "criticSeverity": "Schweregrad der Kritik",
         "refiner": "Überarbeitung",
-        "refinerRevised": "Angewendet — Antwort überarbeitet",
-        "refinerNoChange": "Angewendet — keine Änderungen",
+        "refinerRevised": "Angewendet - Antwort überarbeitet",
+        "refinerNoChange": "Angewendet - keine Änderungen",
         "claimsRemoved": "Entfernte Aussagen",
         "criticWarnings": "Warnungen der Kritik",
         "strategies": {
@@ -3911,7 +3911,7 @@
       "answerModal": {
         "title": "Antwort teilen",
         "description": "Erstellen Sie einen berechtigungsgesteuerten Link zu diesem Frage-Antwort-Austausch.",
-        "notice": "Betrachter müssen angemeldete Mitglieder Ihrer Organisation sein. Zitate zeigen nur Auszugstext — zugrunde liegende Dokument-IDs werden nicht offengelegt.",
+        "notice": "Betrachter müssen angemeldete Mitglieder Ihrer Organisation sein. Zitate zeigen nur Auszugstext - zugrunde liegende Dokument-IDs werden nicht offengelegt.",
         "access": "Zugriff",
         "userIds": "Benutzer-IDs (durch Komma oder Leerzeichen getrennt)",
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
@@ -4130,7 +4130,7 @@
       "coverageWarning": "Unzureichende Abdeckung (<5 Fragen) für: <strong>{languages}</strong>. Fügen Sie weitere Fälle hinzu, damit diese Metriken statistisch belastbar sind.",
       "lowBadge": "niedrig",
       "lowBadgeAria": "unzureichende Abdeckung",
-      "lowBadgeTitle": "Weniger als 5 Fragen — Metriken sind möglicherweise nicht belastbar",
+      "lowBadgeTitle": "Weniger als 5 Fragen - Metriken sind möglicherweise nicht belastbar",
       "loadingCoverage": "Sprachabdeckung wird geladen …",
       "coverageFailed": "Sprachabdeckung konnte nicht geladen werden.",
       "noLabels": "Noch keine Frage hat ein <code>question_language</code>-Label. Setzen Sie das Sprachfeld beim Erstellen oder Importieren von Fragen, um die Abdeckung zu verfolgen.",
@@ -4333,7 +4333,7 @@
       "triggering": "Wird gestartet …",
       "runBenchmark": "Benchmark ausführen",
       "title": "Vergleich der Modellprofile",
-      "description": "Cloud-Basislinie vs. lokales Profil vs. Rückfall — Qualitätsmetriken und Release-Gate-Empfehlungen.",
+      "description": "Cloud-Basislinie vs. lokales Profil vs. Rückfall - Qualitätsmetriken und Release-Gate-Empfehlungen.",
       "refreshing": "Wird aktualisiert …",
       "refresh": "Aktualisieren",
       "loadingReport": "Vergleichsbericht wird geladen …",
@@ -4394,7 +4394,7 @@
       "create": {
         "title": "Neues A/B-Experiment",
         "name": "Name *",
-        "namePlaceholder": "z. B. Prompt v2 vs. v3 — Treue",
+        "namePlaceholder": "z. B. Prompt v2 vs. v3 - Treue",
         "description": "Beschreibung",
         "setId": "ID des Evaluierungssatzes *",
         "setIdPlaceholder": "UUID des Evaluierungsdatensatzes",
@@ -4420,7 +4420,7 @@
         "run": "Experiment ausführen",
         "variants": "Varianten ({count})",
         "addVariantToggle": "+ Variante hinzufügen",
-        "noVariants": "Noch keine Varianten — fügen Sie mindestens zwei zum Vergleich hinzu.",
+        "noVariants": "Noch keine Varianten - fügen Sie mindestens zwei zum Vergleich hinzu.",
         "latestRun": "Letzter Lauf",
         "finalizing": "Wird abgeschlossen …",
         "finalize": "Abschließen & vergleichen",
@@ -4519,10 +4519,10 @@
       "configuredThresholds": "Konfigurierte Schwellenwerte",
       "triggerRun": "Gate-Lauf auslösen",
       "evalRunPlaceholder": "Evaluierungslauf-ID (UUID)",
-      "safetyRunPlaceholder": "Sicherheitsevaluierungslauf-ID (UUID) — optional",
+      "safetyRunPlaceholder": "Sicherheitsevaluierungslauf-ID (UUID) - optional",
       "running": "Läuft …",
       "runGate": "Gate ausführen",
-      "runCompleted": "Gate-Lauf abgeschlossen — Ergebnisse siehe unten.",
+      "runCompleted": "Gate-Lauf abgeschlossen - Ergebnisse siehe unten.",
       "runHistory": "Laufverlauf",
       "loadingRuns": "Läufe werden geladen …",
       "noRuns": "Noch keine Läufe",
@@ -4567,7 +4567,7 @@
         "published": "veröffentlicht"
       },
       "validating": "Datensatz wird geprüft …",
-      "valid": "Datensatz ist gültig — keine Probleme gefunden.",
+      "valid": "Datensatz ist gültig - keine Probleme gefunden.",
       "issuesFound": "{count, plural, one {# Validierungsproblem} other {# Validierungsprobleme}} gefunden",
       "moreIssues": "+{count, plural, one {# weiteres Problem} other {# weitere Probleme}}",
       "loadingVersions": "Versionen werden geladen …",
@@ -4586,7 +4586,7 @@
         "question": "Frage",
         "expectedAnswer": "Erwartete Antwort",
         "difficulty": "Schwierigkeit",
-        "none": "— keine —",
+        "none": "- keine -",
         "easy": "Leicht",
         "medium": "Mittel",
         "hard": "Schwer",
@@ -4648,8 +4648,8 @@
       "policyDescAdminOnly": "Nur Organisations-Owner und Admins können auf diese Sammlung zugreifen.",
       "policyDescSelectedRoles": "Nur Mitglieder mit den angegebenen Rollen können auf diese Sammlung zugreifen.",
       "policyDescSelectedMembers": "Nur explizit aufgeführte Mitglieder können auf diese Sammlung zugreifen.",
-      "policyOptOrgWide": "Organisationsweit — alle Mitglieder",
-      "policyOptAdminOnlyFull": "Nur Admins — Owner und Admins",
+      "policyOptOrgWide": "Organisationsweit - alle Mitglieder",
+      "policyOptAdminOnlyFull": "Nur Admins - Owner und Admins",
       "metricTotalCollections": "Sammlungen gesamt",
       "metricVisibleDocs": "Sichtbare Dokumente",
       "metricIndexedDocs": "Indizierte Dokumente",
@@ -4669,18 +4669,18 @@
       "adminsAlwaysHaveAccess": "Owner und Admins haben immer Zugriff.",
       "roleMember": "Mitglied",
       "roleViewer": "Betrachter",
-      "noRolesSelected": "Keine Rollen ausgewählt — nur Admins haben Zugriff.",
+      "noRolesSelected": "Keine Rollen ausgewählt - nur Admins haben Zugriff.",
       "membersWithAccess": "Mitglieder mit Zugriff",
       "loadingMembers": "Mitglieder werden geladen…",
       "noEligibleMembersTitle": "Keine berechtigten Mitglieder.",
       "noEligibleMembersDesc": "Alle Mitglieder sind Admins mit bestehendem Zugriff.",
-      "noMembersSelected": "Keine Mitglieder ausgewählt — nur Admins haben Zugriff.",
+      "noMembersSelected": "Keine Mitglieder ausgewählt - nur Admins haben Zugriff.",
       "statusOrgWide": "Alle Organisationsmitglieder haben derzeit Zugriff.",
       "statusAdminOnly": "Nur Owner und Admins haben Zugriff.",
       "statusGrantedToRoles": "Gewährt für: Admins, {roles}.",
       "statusOnlyAdmins": "Nur Admins haben Zugriff.",
       "statusMembersGranted": "{count, plural, one {# Mitglied explizit berechtigt.} other {# Mitglieder explizit berechtigt.}}",
-      "statusNoMembersGranted": "Keine Mitglieder explizit berechtigt — nur Admins haben Zugriff.",
+      "statusNoMembersGranted": "Keine Mitglieder explizit berechtigt - nur Admins haben Zugriff.",
       "discard": "Verwerfen",
       "saving": "Speichern…",
       "savePolicy": "Richtlinie speichern",
@@ -4920,11 +4920,11 @@
         "processing": "Processing…",
         "starting": "Starting {trigger} sync (v{version})…",
         "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete — {upserted} upserted, {deleted} deleted.",
+        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
         "unknownError": "Sync failed with an unknown error.",
         "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned — {indexed} indexed so far…",
-        "seen": "{seen} items seen — {indexed} indexed…"
+        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
+        "seen": "{seen} items seen - {indexed} indexed…"
       },
       "actions": {
         "more": "More actions",
@@ -5084,7 +5084,7 @@
         "broadTitle": "Broad permission scope detected",
         "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
         "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication — no OAuth scopes are requested.",
+        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
         "syncDirection": "Sync direction",
         "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
         "retention": "Retention",
@@ -5095,10 +5095,10 @@
         "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
         "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access — Rudix only needs read-only scopes.",
+          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
           "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
           "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access — confirm this is the minimum required scope."
+          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
         }
       },
       "fields": {
@@ -5195,7 +5195,7 @@
       },
       "confluenceGuide": {
         "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an app",
@@ -5265,7 +5265,7 @@
       },
       "googleDriveGuide": {
         "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create a project",
@@ -5289,7 +5289,7 @@
       },
       "notionGuide": {
         "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite — create a public OAuth integration before connecting",
+        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
         "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an integration",
@@ -5305,7 +5305,7 @@
       },
       "microsoftGuide": {
         "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite — create an Azure app registration before connecting",
+        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
         "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
         "open": "open the",
         "azurePortal": "Azure portal",
@@ -5451,7 +5451,7 @@
       "signOutAllDevicesDescription": "Alle aktiven Sitzungen widerrufen und überall abmelden.",
       "deleteAccount": "Persönliches Konto löschen",
       "deleteAccountDescription": "Ihr Konto und die zugehörigen Daten dauerhaft entfernen.",
-      "notAvailable": "Nicht verfügbar — wird durch das Deployment gesteuert.",
+      "notAvailable": "Nicht verfügbar - wird durch das Deployment gesteuert.",
       "signOutEverywhere": "Überall abmelden",
       "unavailable": "Nicht verfügbar",
       "expertMode": "Expertenmodus",
@@ -5525,7 +5525,7 @@
       "title": "Organisation",
       "deploymentControlled": "Deployment-gesteuert",
       "unavailable": "Nicht verfügbar",
-      "notAvailableMsg": "Nicht verfügbar — deployment-gesteuert.",
+      "notAvailableMsg": "Nicht verfügbar - deployment-gesteuert.",
       "discard": "Verwerfen",
       "saving": "Wird gespeichert…",
       "notAvailable": "Nicht verfügbar",
@@ -5551,7 +5551,7 @@
         "save": "Profil speichern",
         "saveAriaLabel": "Organisationsprofil speichern",
         "saved": "Organisationsprofil gespeichert.",
-        "unavailable": "Erweiterte Profileinstellungen (Slug, Domains, Support-E-Mail) sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Erweiterte Profileinstellungen (Slug, Domains, Support-E-Mail) sind nicht verfügbar - deployment-gesteuert.",
         "loading": "Organisationsprofil wird geladen...",
         "copyOrgIdAriaLabel": "Organisations-ID kopieren",
         "copied": "Kopiert!",
@@ -5576,7 +5576,7 @@
         "save": "Arbeitsbereich-Standardwerte speichern",
         "saveAriaLabel": "Arbeitsbereich-Standardwerte speichern",
         "saved": "Arbeitsbereich-Standardwerte gespeichert.",
-        "unavailable": "Arbeitsbereich-Standardwerte sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Arbeitsbereich-Standardwerte sind nicht verfügbar - deployment-gesteuert.",
         "restrictedTitle": "Arbeitsbereich-Standardwerte eingeschränkt",
         "restrictedDesc": "Arbeitsbereich-Standardwerte können nur von Eigentümer-/Admin-Rollen angezeigt und bearbeitet werden.",
         "loading": "Arbeitsbereich-Standardwerte werden geladen...",
@@ -5603,7 +5603,7 @@
         "save": "Erfassungs-Standardwerte speichern",
         "saveAriaLabel": "Erfassungs-Standardwerte speichern",
         "saved": "Erfassungs-Standardwerte gespeichert.",
-        "unavailable": "Erfassungs-Standardwerte sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Erfassungs-Standardwerte sind nicht verfügbar - deployment-gesteuert.",
         "restrictedTitle": "Erfassungs-Standardwerte eingeschränkt",
         "restrictedDesc": "Erfassungs-Standardwerte können nur von Eigentümer-/Admin-Rollen bearbeitet werden.",
         "loading": "Erfassungs-Standardwerte werden geladen...",
@@ -5657,7 +5657,7 @@
       "title": "Sicherheit",
       "deploymentControlled": "Deployment-gesteuert",
       "unavailable": "Nicht verfügbar",
-      "notAvailableMsg": "Nicht verfügbar — deployment-gesteuert.",
+      "notAvailableMsg": "Nicht verfügbar - deployment-gesteuert.",
       "backToDashboard": "Zurück zum Dashboard",
       "saving": "Wird gespeichert…",
       "active": "Aktiv",
@@ -5694,7 +5694,7 @@
         "revokingAll": "Alle werden widerrufen…",
         "revoked": "Sitzung widerrufen.",
         "allRevoked": "Alle anderen Sitzungen widerrufen.",
-        "unavailable": "Sitzungsverwaltung ist nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Sitzungsverwaltung ist nicht verfügbar - deployment-gesteuert.",
         "restrictedTitle": "Sitzungen eingeschränkt",
         "restrictedDesc": "Sie haben keine Berechtigung, aktive Sitzungen anzuzeigen.",
         "loading": "Sitzungen werden geladen...",
@@ -5717,7 +5717,7 @@
         "requireMFADesc": "TOTP oder Hardware-Schlüssel für alle Mitglieder erzwingen.",
         "savePolicy": "Richtlinie speichern",
         "saved": "Anmeldungsrichtlinie gespeichert.",
-        "unavailable": "Anmeldungsrichtlinieneinstellungen sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Anmeldungsrichtlinieneinstellungen sind nicht verfügbar - deployment-gesteuert.",
         "restrictedTitle": "Anmeldungsrichtlinie eingeschränkt",
         "restrictedDesc": "Die Anmeldungsrichtlinie kann nur von Eigentümer-/Admin-Rollen angezeigt und bearbeitet werden.",
         "loading": "Anmeldungsrichtlinie wird geladen...",
@@ -5810,13 +5810,13 @@
         "toolPolicy": "Tool/MCP-Richtlinie",
         "toolPolicyDetail": "Erzwingt eine Allowlist für agentische Tool- und MCP-Aufrufe.",
         "loading": "Sicherheitsstatus wird geladen...",
-        "defaultNote": "Live-Statusdaten sind nicht verfügbar — deployment-gesteuert. Standardkonfiguration wird angezeigt.",
+        "defaultNote": "Live-Statusdaten sind nicht verfügbar - deployment-gesteuert. Standardkonfiguration wird angezeigt.",
         "lastAudit": "Letzte Prüfung: {time}"
       },
       "audit": {
         "title": "Audit-Protokoll",
         "noEvents": "Keine aktuellen Sicherheitsereignisse.",
-        "unavailable": "Audit-Protokoll ist nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Audit-Protokoll ist nicht verfügbar - deployment-gesteuert.",
         "restricted": "Audit-Protokollzugriff ist auf Eigentümer-/Admin-Rollen beschränkt.",
         "loading": "Audit-Ereignisse werden geladen...",
         "openAuditLogs": "Audit-Protokolle öffnen",
@@ -5840,13 +5840,13 @@
         "monthlyQuestions": "Monatliche Fragen",
         "storage": "Speicher",
         "manageSubscription": "Abonnement verwalten",
-        "manageAriaLabel": "Abonnement verwalten — öffnet das Abrechnungsportal",
+        "manageAriaLabel": "Abonnement verwalten - öffnet das Abrechnungsportal",
         "upgradePlan": "Plan upgraden",
         "downgradePlan": "Plan downgraden",
         "cancelHint": "Um Ihren Plan zu kündigen, verwenden Sie das obige Abrechnungsportal.",
         "secureNote": "Sicher von Ihrem Abrechnungsanbieter verwaltet",
         "noPortalUrl": "Für dieses Deployment ist keine Abrechnungsportal-URL konfiguriert. Kontaktieren Sie Ihren Administrator, wenn Sie Pläne ändern möchten.",
-        "unavailable": "Plandetails sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Plandetails sind nicht verfügbar - deployment-gesteuert.",
         "openBillingPortal": "Abrechnungsportal öffnen",
         "loading": "Planinformationen werden geladen...",
         "statusActive": "Aktiv",
@@ -5887,7 +5887,7 @@
         "avgConfidence": "Durchschn. Konfidenz",
         "estLlmCost": "Gesch. LLM-Kosten",
         "llmCostNote": "* LLM-Kostenwerte sind nur Schätzungen",
-        "unavailable": "Nutzungsdaten sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Nutzungsdaten sind nicht verfügbar - deployment-gesteuert.",
         "loading": "Nutzungsdaten werden geladen...",
         "restrictedTitle": "Nutzungsdaten eingeschränkt",
         "restrictedDesc": "Sie haben keine Berechtigung, Nutzungsdaten anzuzeigen.",
@@ -5899,7 +5899,7 @@
       },
       "quotas": {
         "title": "Kontingent & Limits",
-        "unavailable": "Kontingensdaten sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Kontingensdaten sind nicht verfügbar - deployment-gesteuert.",
         "loading": "Kontingentdaten werden geladen...",
         "noData": "Keine Kontingentdaten verfügbar."
       },
@@ -5911,7 +5911,7 @@
         "status": "Status",
         "action": "Aktion",
         "noInvoices": "Keine Rechnungen gefunden.",
-        "unavailable": "Rechnungsverlauf ist nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Rechnungsverlauf ist nicht verfügbar - deployment-gesteuert.",
         "loading": "Rechnungen werden geladen...",
         "download": "Herunterladen",
         "downloadAriaLabel": "Rechnung {id} herunterladen",
@@ -5949,7 +5949,7 @@
         "paymentMethodDefault": "Sicher im Abrechnungsportal verwaltet",
         "addressDefault": "Nicht angegeben",
         "note": "Zahlungsdetails werden im Abrechnungsportal verwaltet. In Rudix werden keine Rohdaten angezeigt.",
-        "unavailable": "Abrechnungskontaktdaten sind nicht verfügbar — deployment-gesteuert.",
+        "unavailable": "Abrechnungskontaktdaten sind nicht verfügbar - deployment-gesteuert.",
         "loading": "Abrechnungskontakt wird geladen..."
       },
       "payments": {
@@ -6019,7 +6019,7 @@
     "allComplete": "Alle Schritte abgeschlossen!",
     "collapseChecklist": "Checkliste einklappen",
     "dismissChecklist": "Checkliste schließen (über Hilfe erneut öffnen)",
-    "dismissTitle": "Schließen — über Hilfe erneut öffnen",
+    "dismissTitle": "Schließen - über Hilfe erneut öffnen",
     "setupProgress": "Einrichtung zu {progress} % abgeschlossen",
     "setupSteps": "Einrichtungsschritte",
     "complete": "(abgeschlossen)",
@@ -7226,7 +7226,7 @@
     "copyKey": "Schlüssel kopieren",
     "copied": "Kopiert!",
     "created": {
-      "title": "API-Schlüssel erstellt — jetzt kopieren",
+      "title": "API-Schlüssel erstellt - jetzt kopieren",
       "description": "Der vollständige Schlüssel wird nur jetzt angezeigt. Bewahren Sie ihn sicher auf."
     },
     "prefix": "Präfix",
@@ -7248,16 +7248,16 @@
     "saveChanges": "Änderungen speichern",
     "cancel": "Abbrechen",
     "scopeLabels": {
-      "documentsRead": "Dokumente — lesen",
-      "documentsWrite": "Dokumente — schreiben",
-      "collectionsRead": "Sammlungen — lesen",
-      "collectionsWrite": "Sammlungen — schreiben",
-      "chatWrite": "Chat — schreiben",
-      "evaluationsRun": "Evaluierungen — ausführen",
-      "evaluationsManage": "Evaluierungen — Sets und Gates verwalten (CI)",
-      "qualityGatesRun": "Quality Gates — ausführen (CI)",
-      "webhooksManage": "Webhooks — verwalten",
-      "connectorsManage": "Konnektoren — verwalten"
+      "documentsRead": "Dokumente - lesen",
+      "documentsWrite": "Dokumente - schreiben",
+      "collectionsRead": "Sammlungen - lesen",
+      "collectionsWrite": "Sammlungen - schreiben",
+      "chatWrite": "Chat - schreiben",
+      "evaluationsRun": "Evaluierungen - ausführen",
+      "evaluationsManage": "Evaluierungen - Sets und Gates verwalten (CI)",
+      "qualityGatesRun": "Quality Gates - ausführen (CI)",
+      "webhooksManage": "Webhooks - verwalten",
+      "connectorsManage": "Konnektoren - verwalten"
     },
     "statuses": {
       "active": "Aktiv",
@@ -7452,32 +7452,32 @@
     "presets": {
       "audit_evidence_pack": {
         "label": "Audit-Nachweispaket",
-        "description": "Wissensquelle — Audit-Nachweispaket",
+        "description": "Wissensquelle - Audit-Nachweispaket",
         "objective": "Ziel: Audit-Nachweispaket"
       },
       "policy_comparison": {
         "label": "Richtlinienvergleich",
-        "description": "Wissensquelle — Richtlinienvergleich",
+        "description": "Wissensquelle - Richtlinienvergleich",
         "objective": "Ziel: Richtlinienvergleich"
       },
       "contract_obligation_analysis": {
         "label": "Vertragsanalyse",
-        "description": "Wissensquelle — Vertragsanalyse",
+        "description": "Wissensquelle - Vertragsanalyse",
         "objective": "Ziel: Vertragsanalyse"
       },
       "onboarding_faq_preparation": {
         "label": "Onboarding-FAQ",
-        "description": "Wissensquelle — Onboarding-FAQ",
+        "description": "Wissensquelle - Onboarding-FAQ",
         "objective": "Ziel: Onboarding-FAQ"
       },
       "connector_content_summarization": {
         "label": "Konnektorübersicht",
-        "description": "Wissensquelle — Konnektorübersicht",
+        "description": "Wissensquelle - Konnektorübersicht",
         "objective": "Ziel: Konnektorübersicht"
       },
       "low_confidence_answer_investigation": {
         "label": "Vertrauensprüfung",
-        "description": "Wissensquelle — Vertrauensprüfung",
+        "description": "Wissensquelle - Vertrauensprüfung",
         "objective": "Ziel: Vertrauensprüfung"
       }
     },
@@ -7803,7 +7803,7 @@
       "dismiss": "Verwerfen",
       "scanning": "Wird geprüft…",
       "runScan": "Prüfung starten",
-      "scanComplete": "Prüfung abgeschlossen — {detected} Konflikte erkannt, {created} neu.",
+      "scanComplete": "Prüfung abgeschlossen - {detected} Konflikte erkannt, {created} neu.",
       "empty": "Keine Konflikte entsprechen den aktuellen Filtern.",
       "runAScan": "Prüfung starten",
       "emptySuffix": "um neue Konflikte zu erkennen."
@@ -7896,7 +7896,7 @@
       "resourceType": "Ressourcentyp",
       "action": "Aktion",
       "resourceId": "Ressourcen-ID",
-      "resourceIdOptional": "(optional — lädt echte ACL)",
+      "resourceIdOptional": "(optional - lädt echte ACL)",
       "resourceIdPlaceholder": "UUID der konkreten Ressource",
       "resourceIdHelp": "Falls angegeben, lädt die Simulation echte Freigaben, Sperren und Sammlungsmitgliedschaften dieser Ressource.",
       "simulate": "Simulieren",
@@ -8033,7 +8033,7 @@
       "cancel": "Abbrechen"
     },
     "token": {
-      "saveWarning": "Speichern Sie Ihr SCIM-Bearer-Token — es wird nicht erneut angezeigt.",
+      "saveWarning": "Speichern Sie Ihr SCIM-Bearer-Token - es wird nicht erneut angezeigt.",
       "instructions": "Fügen Sie dieses Token als Bearer-Token in die SCIM-Konfiguration Ihres Identitätsanbieters ein.",
       "dismiss": "Ich habe es gespeichert, schließen"
     },
@@ -8424,7 +8424,7 @@
     },
     "values": {
       "yes": "Ja",
-      "notIdempotent": "Nein — nicht idempotent"
+      "notIdempotent": "Nein - nicht idempotent"
     },
     "states": {
       "loadingDetail": "Auftragsdetails werden geladen…",
@@ -8450,7 +8450,7 @@
       "selectAll": "Alle auf dieser Seite auswählen"
     },
     "pagination": {
-      "summary": "{total} insgesamt — Seite {page} von {totalPages}"
+      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
     }
   },
   "adminSourceHealth": {
@@ -8556,11 +8556,11 @@
       "errorMessage": "Fehlermeldung",
       "extractionWarnings": "Extraktionswarnungen",
       "tableWarnings": "Tabellenextraktions-Warnungen",
-      "tableWarningLine": "Seite {page} — Konfidenz {confidence}%",
+      "tableWarningLine": "Seite {page} - Konfidenz {confidence}%",
       "noIssues": "Für diese Quelle sind keine Fehlerdetails erfasst."
     },
     "pagination": {
-      "summary": "{total} insgesamt — Seite {page} von {totalPages}"
+      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
     }
   },
   "adminPermissionsAccess": {
@@ -8646,7 +8646,7 @@
       "next": "Weiter"
     },
     "pagination": {
-      "summary": "{total} insgesamt — Seite {page} von {totalPages}"
+      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
     }
   },
   "adminUsageAdoption": {
@@ -8741,7 +8741,7 @@
       "next": "Weiter"
     },
     "pagination": {
-      "summary": "{total} insgesamt — Seite {page} von {totalPages}"
+      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
     }
   },
   "adminStatus": {
@@ -8844,7 +8844,7 @@
       "allSeverities": "Alle Schweregrade"
     },
     "pagination": {
-      "summary": "{total} insgesamt — Seite {page} von {totalPages}"
+      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
     }
   },
   "adminQuotas": {
@@ -8887,7 +8887,7 @@
     "header": {
       "title": "Kontingente und Ratenlimits",
       "description": "Verwalten Sie Upload-, Chat-, Token-, Speicher- und API-Limits Ihrer Organisation.",
-      "overage": "Überschreitung erkannt — mindestens ein Limit wurde überschritten."
+      "overage": "Überschreitung erkannt - mindestens ein Limit wurde überschritten."
     },
     "actions": {
       "resetDefaults": "Auf Standard zurücksetzen",
@@ -8921,7 +8921,7 @@
       "ok": "OK"
     },
     "edit": {
-      "title": "Limit bearbeiten — {quotaType}",
+      "title": "Limit bearbeiten - {quotaType}",
       "softLimitWarn": "Weiches Limit (Warnung)",
       "noSoftLimit": "Kein weiches Limit",
       "hardLimitBlock": "Hartes Limit (Blockierung)",

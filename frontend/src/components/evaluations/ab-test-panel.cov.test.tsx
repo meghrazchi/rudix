@@ -174,7 +174,7 @@ describe("AbTestPanel coverage", () => {
     await openExperiment();
     expect(screen.getByText("About it")).toBeInTheDocument();
     expect(
-      screen.getByText("No variants yet — add at least two to compare."),
+      screen.getByText("No variants yet - add at least two to compare."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Run Experiment" }),

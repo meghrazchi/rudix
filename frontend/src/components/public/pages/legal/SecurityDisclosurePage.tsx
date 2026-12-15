@@ -4,8 +4,8 @@ export function SecurityDisclosurePage() {
   return (
     <LegalPageLayout
       title="Security Disclosure Policy"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Our Commitment",
@@ -27,8 +27,7 @@ export function SecurityDisclosurePage() {
                 <a href="mailto:security@rudix.ai" className="underline">
                   security@rudix.ai
                 </a>
-                . [LEGAL REVIEW REQUIRED: verify contact address and add PGP key
-                if applicable.]
+                .
               </p>
               <p>Your report should include:</p>
               <ul className="ml-4 list-disc space-y-1">
@@ -106,8 +105,7 @@ export function SecurityDisclosurePage() {
               We will acknowledge receipt of your report within 2 business days.
               We aim to provide an initial assessment within 5 business days and
               a remediation timeline within 10 business days. We will keep you
-              informed of progress. [LEGAL REVIEW REQUIRED: confirm response
-              timelines.]
+              informed of progress throughout triage and remediation.
             </p>
           ),
         },
@@ -137,7 +135,7 @@ export function SecurityDisclosurePage() {
               <p>
                 Researchers who follow these guidelines and disclose in good
                 faith will not face legal action from Rudix for their research
-                activities. [LEGAL REVIEW REQUIRED]
+                activities.
               </p>
             </>
           ),
@@ -149,7 +147,6 @@ export function SecurityDisclosurePage() {
               We maintain a security acknowledgment page for researchers who
               responsibly disclose valid vulnerabilities. If you would like to
               be credited, include your preferred name or handle in your report.
-              [LEGAL REVIEW REQUIRED: confirm recognition program details.]
             </p>
           ),
         },

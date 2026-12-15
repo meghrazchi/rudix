@@ -295,7 +295,7 @@ describe("buildTrustWarnings branches", () => {
       } as never,
     });
     expect(weak).toEqual([
-      "Citation support is weak — review the mapped claims.",
+      "Citation support is weak - review the mapped claims.",
     ]);
   });
 

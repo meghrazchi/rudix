@@ -28,9 +28,6 @@ describe("Internal Knowledge solution page (/solutions/internal-knowledge)", () 
         name: /Your team's knowledge, instantly accessible\./i,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Internal Knowledge Assistant"),
-    ).toBeInTheDocument();
   });
 
   it("renders the hero chat mockup with citation", () => {

@@ -52,7 +52,7 @@ describe("PlannerCriticSection", () => {
     expect(screen.getByText("High-risk review")).toBeInTheDocument();
     expect(screen.getByText("Yes")).toBeInTheDocument();
     expect(screen.getAllByText("medium")[0]).toHaveClass("text-[#d97706]");
-    expect(screen.getByText("Applied — answer revised")).toBeInTheDocument();
+    expect(screen.getByText("Applied - answer revised")).toBeInTheDocument();
     expect(screen.getByText("Claims removed")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("Critic warnings")).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe("PlannerCriticSection", () => {
     );
     expect(screen.getByText("custom_plan")).toBeInTheDocument();
     expect(screen.getByText("weird")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("Applied — no changes")).toBeInTheDocument();
+    expect(screen.getByText("Applied - no changes")).toBeInTheDocument();
     expect(screen.queryByText("Critic warnings")).not.toBeInTheDocument();
     expect(screen.queryByText("High-risk review")).not.toBeInTheDocument();
   });

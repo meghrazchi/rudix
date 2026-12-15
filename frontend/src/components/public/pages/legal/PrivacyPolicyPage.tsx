@@ -6,8 +6,8 @@ export function PrivacyPolicyPage() {
   return (
     <LegalPageLayout
       title="Privacy Policy"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Overview",
@@ -193,8 +193,7 @@ export function PrivacyPolicyPage() {
               <a href="mailto:privacy@rudix.ai" className="underline">
                 privacy@rudix.ai
               </a>
-              . [LEGAL REVIEW REQUIRED: verify contact address before
-              publication.]
+              .
             </p>
           ),
         },

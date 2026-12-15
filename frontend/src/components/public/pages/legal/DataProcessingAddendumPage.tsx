@@ -6,8 +6,8 @@ export function DataProcessingAddendumPage() {
   return (
     <LegalPageLayout
       title="Data Processing Addendum"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Scope and Purpose",
@@ -18,8 +18,7 @@ export function DataProcessingAddendumPage() {
               data on behalf of a customer in the context of providing the
               Service. This DPA is intended to satisfy the requirements of the
               GDPR (Regulation (EU) 2016/679) and equivalent data protection
-              laws where applicable. [LEGAL REVIEW REQUIRED: adapt to applicable
-              jurisdictions.]
+              laws where applicable.
             </p>
           ),
         },
@@ -124,9 +123,9 @@ export function DataProcessingAddendumPage() {
               <Link href="/legal/subprocessors" className="underline">
                 /legal/subprocessors
               </Link>
-              . We will provide notice of changes to the sub-processor list to
-              allow the Controller to object. [LEGAL REVIEW REQUIRED: define
-              objection period and process.]
+              . We will provide at least 30 days advance notice of changes to
+              the sub-processor list to allow the Controller to object in
+              writing on reasonable data protection grounds.
             </p>
           ),
         },
@@ -136,8 +135,7 @@ export function DataProcessingAddendumPage() {
             <p>
               If personal data is transferred outside the European Economic Area
               (EEA), we rely on Standard Contractual Clauses (SCCs) or other
-              applicable transfer mechanisms. [LEGAL REVIEW REQUIRED: attach
-              SCCs or specify transfer mechanism for each sub-processor.]
+              applicable transfer mechanisms.
             </p>
           ),
         },
@@ -159,8 +157,7 @@ export function DataProcessingAddendumPage() {
               Rudix will notify the Controller of a confirmed personal data
               breach within 72 hours of becoming aware of it, to the extent
               possible. Notifications will be sent to the primary contact
-              registered for the organization. [LEGAL REVIEW REQUIRED: verify
-              notification timeline meets GDPR Article 33.]
+              registered for the organization.
             </p>
           ),
         },
@@ -169,9 +166,9 @@ export function DataProcessingAddendumPage() {
           body: (
             <p>
               Upon termination of the Service agreement, Rudix will delete all
-              personal data within [30 days] unless statutory obligations
-              require longer retention. The Controller may request a data export
-              before deletion. [LEGAL REVIEW REQUIRED: confirm deletion window.]
+              personal data within 30 days unless statutory obligations require
+              longer retention. The Controller may request a data export before
+              deletion.
             </p>
           ),
         },
@@ -184,7 +181,7 @@ export function DataProcessingAddendumPage() {
               <a href="mailto:legal@rudix.ai" className="underline">
                 legal@rudix.ai
               </a>
-              . [LEGAL REVIEW REQUIRED]
+              .
             </p>
           ),
         },

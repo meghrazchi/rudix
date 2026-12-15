@@ -25,7 +25,7 @@
     "loading": "Loading notifications…",
     "loadError": "Notifications could not be loaded.",
     "retry": "Retry",
-    "empty": "You're all caught up — no notifications yet.",
+    "empty": "You're all caught up - no notifications yet.",
     "newer": "← Newer",
     "older": "Older →",
     "paginationRange": "{start}–{end} of {total}",
@@ -567,7 +567,7 @@
       },
       "solutions": {
         "title": "AI Document Q&A Solutions for Every Team",
-        "description": "Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
+        "description": "Explore citation-backed AI document Q&A for 12 enterprise teams - HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
       },
       "hr": {
         "title": "HR Policy and Handbook Answers with AI",
@@ -595,7 +595,7 @@
       },
       "operations": {
         "title": "Runbook and Process Answers for Operations",
-        "description": "Runbook answers when your team needs them — instant retrieval for incident response and process guidance."
+        "description": "Runbook answers when your team needs them - instant retrieval for incident response and process guidance."
       },
       "procurement": {
         "title": "AI Review of Vendor and Procurement Documents",
@@ -1474,13 +1474,13 @@
         "expenseCitation": "Expense Policy, §2",
         "notCoveredQ": "What happens if my question is not covered in the handbook?",
         "notCoveredA": "Rudix will surface a low-confidence or not-found response and suggest contacting HR directly. Answer quality is tracked so coverage gaps can be addressed in the next policy update.",
-        "notCoveredCitation": "No direct source — low confidence indicated"
+        "notCoveredCitation": "No direct source - low confidence indicated"
       },
       "security": {
         "heading": "Built for HR data sensitivity",
         "description": "HR documents contain sensitive employee information. Rudix is built with role-aware access, data governance, and clear boundaries between what Rudix answers and what your HR team owns.",
         "encryptionFeature": "End-to-end encryption at rest and in transit",
-        "roleAccessFeature": "Role-scoped access — employees only see their content",
+        "roleAccessFeature": "Role-scoped access - employees only see their content",
         "auditLogFeature": "Complete audit log for every query and document action",
         "codeSample": "POST /api/v1/documents/upload\n  Authorization: Bearer $TOKEN\n  Content-Type: multipart/form-data\n\n# Response\n{\n  \"document_id\": \"doc_hr_24f9...\",\n  \"status\": \"uploaded\",\n  \"queue_status\": \"queued\"\n}",
         "usageNote": "Usage note: Rudix does not make employment decisions or legal determinations. Sensitive data governance remains with your organization."
@@ -1536,7 +1536,7 @@
       },
       "citations": {
         "heading": "Trust the source.",
-        "description": "Every answer from Rudix includes specific source snippets, document names, and page numbers. We never hallucinate terms — we only retrieve facts.",
+        "description": "Every answer from Rudix includes specific source snippets, document names, and page numbers. We never hallucinate terms - we only retrieve facts.",
         "viewerLabel": "Contract_Viewer_v2",
         "snippetLabel1": "Snippet from: MSA_Enterprise_Final.pdf",
         "snippetBody1": "…either party may terminate this Agreement upon ninety (90) days prior written notice if the other party materially breaches any term…",
@@ -1604,7 +1604,7 @@
       },
       "trust": {
         "heading": "Built for enterprise-grade trust.",
-        "description": "Compliance isn't just about finding data — it's about verifying it securely and maintaining a perfect trail.",
+        "description": "Compliance isn't just about finding data - it's about verifying it securely and maintaining a perfect trail.",
         "auditRefsTitle": "Audit-friendly source references",
         "auditRefsBody": "Every answer includes deep-links to the exact page and paragraph of the source document.",
         "permFilterTitle": "Permission-filtered retrieval",
@@ -1706,7 +1706,7 @@
         "description": "Give support teams instant access to answers from product documentation, troubleshooting guides, FAQs, runbooks, and release notes.",
         "primaryCta": "Speak to us about support",
         "secondaryCta": "Contact",
-        "workspaceLabel": "Support Workspace — Active",
+        "workspaceLabel": "Support Workspace - Active",
         "workspaceQuestion": "How do I escalate a P1 incident under the SLA?",
         "workspaceSource": "# Source: Escalation_Playbook_v4.pdf",
         "workspaceStep1": "1. Acknowledge within 15 minutes via on-call channel...",
@@ -1720,7 +1720,7 @@
         "heading": "Support knowledge is often scattered.",
         "description": "Siloed information leads to slower resolutions and agent burnout.",
         "toolFatigueTitle": "Tool Fatigue",
-        "toolFatigueBody": "Agents search across too many tools — Confluence, Notion, and Slack — and lose valuable time hunting for answers instead of helping customers.",
+        "toolFatigueBody": "Agents search across too many tools - Confluence, Notion, and Slack - and lose valuable time hunting for answers instead of helping customers.",
         "slowOnboardingTitle": "Slow Onboarding",
         "slowOnboardingBody": "New agents need faster onboarding to reach full productivity. Currently, training takes weeks of shadowing senior staff.",
         "inconsistentDataTitle": "Inconsistent Data",
@@ -1968,7 +1968,7 @@
         "description": "Give procurement teams instant, cited answers from vendor documentation and compliance files.",
         "primaryCta": "Schedule a Demo",
         "secondaryCta": "Get Started Free",
-        "disclaimer": "Rudix surfaces answers for review — it does not replace legal or procurement approval workflows."
+        "disclaimer": "Rudix surfaces answers for review - it does not replace legal or procurement approval workflows."
       },
       "heroImageAlt": "Procurement analytics dashboard showing vendor evaluation data"
     },
@@ -2050,7 +2050,7 @@
       "hero": {
         "badge": "Client Knowledge Portal",
         "heading": "Give clients instant answers from your approved documentation.",
-        "description": "Deploy a scoped AI Q&A layer over your client-facing docs. Reduce repetitive support questions, accelerate onboarding, and give customers citation-backed answers — without overloading your team.",
+        "description": "Deploy a scoped AI Q&A layer over your client-facing docs. Reduce repetitive support questions, accelerate onboarding, and give customers citation-backed answers - without overloading your team.",
         "primaryCta": "Start Free Trial",
         "secondaryCta": "Request Demo",
         "mockPanelLabel": "Portal Q&A",
@@ -2065,7 +2065,7 @@
         "heading": "The Client Knowledge Gap",
         "description": "Customers expect fast, accurate answers. Without a trusted knowledge layer, your support and account teams absorb the cost.",
         "repeatedQuestionsTitle": "Repeated client questions",
-        "repeatedQuestionsBody": "Support and account teams field the same onboarding and implementation questions daily — questions already answered in your documentation.",
+        "repeatedQuestionsBody": "Support and account teams field the same onboarding and implementation questions daily - questions already answered in your documentation.",
         "scatteredDocsTitle": "Scattered onboarding docs",
         "scatteredDocsBody": "Customers can't find what they need across PDFs, wikis, and portals, slowing implementation timelines and frustrating new accounts.",
         "handoffsTitle": "Slow implementation handoffs",
@@ -2073,7 +2073,7 @@
       },
       "documentSources": {
         "heading": "Approved sources, scoped access.",
-        "description": "Rudix indexes only the documents you approve for client visibility. Every answer cites the exact source so customers and your team can verify every response — with no content surfaced from outside your approved documentation set.",
+        "description": "Rudix indexes only the documents you approve for client visibility. Every answer cites the exact source so customers and your team can verify every response - with no content surfaced from outside your approved documentation set.",
         "onboardingGuides": "Onboarding Guides",
         "apiDocumentation": "API Documentation",
         "implementationGuides": "Implementation Guides",
@@ -2087,13 +2087,13 @@
       },
       "workflow": {
         "heading": "From document approval to client Q&A",
-        "description": "A controlled workflow that puts your team in charge of what clients can ask — and what answers they receive.",
+        "description": "A controlled workflow that puts your team in charge of what clients can ask - and what answers they receive.",
         "step01Label": "Step 01",
         "step01Title": "Approve Client-Facing Docs",
-        "step01Body": "Your team selects and uploads the documentation clients are allowed to query — onboarding guides, implementation docs, product manuals, and support knowledge. Nothing outside the approved set is ever surfaced.",
+        "step01Body": "Your team selects and uploads the documentation clients are allowed to query - onboarding guides, implementation docs, product manuals, and support knowledge. Nothing outside the approved set is ever surfaced.",
         "step02Label": "Step 02",
         "step02Title": "Index & Scope Access",
-        "step02Body": "Rudix semantically indexes approved content and applies access boundaries — different customer segments can query different document sets without overlap.",
+        "step02Body": "Rudix semantically indexes approved content and applies access boundaries - different customer segments can query different document sets without overlap.",
         "step03Label": "Step 03",
         "step03Title": "Expose Q&A",
         "step03Body": "Let clients ask plain-language questions and receive grounded answers sourced only from your approved documentation.",
@@ -2107,7 +2107,7 @@
         "customerOnboardingTitle": "Customer Onboarding",
         "customerOnboardingBody": "New customers self-serve setup and configuration questions, reducing time-to-value and cutting onboarding call volume.",
         "implementationDocsTitle": "Implementation Docs",
-        "implementationDocsBody": "Technical buyers and integration teams query configuration guides with cited answers — no waiting for an SE to respond.",
+        "implementationDocsBody": "Technical buyers and integration teams query configuration guides with cited answers - no waiting for an SE to respond.",
         "partnerEnablementTitle": "Partner Enablement",
         "partnerEnablementBody": "Channel and solution partners get accurate product answers without direct access to your internal knowledge base.",
         "supportKnowledgeTitle": "Support Knowledge",
@@ -2139,7 +2139,7 @@
         "description": "Give clients instant, cited answers from your approved documentation library.",
         "primaryCta": "Schedule a Demo",
         "secondaryCta": "Get Started Free",
-        "disclaimer": "Rudix surfaces answers from approved documents — it does not replace a full external client portal or manage client identity and access."
+        "disclaimer": "Rudix surfaces answers from approved documents - it does not replace a full external client portal or manage client identity and access."
       }
     },
     "a11y": {
@@ -2173,7 +2173,7 @@
       },
       "problems": {
         "heading": "Why risk and audit reviews stall before sign-off",
-        "description": "Control evidence lives across spreadsheets, PDFs, and regional folders — turning routine audit readiness into weeks of manual chasing.",
+        "description": "Control evidence lives across spreadsheets, PDFs, and regional folders - turning routine audit readiness into weeks of manual chasing.",
         "evidenceGapsTitle": "Scattered Control Evidence",
         "evidenceGapsBody": "SOC 2, ISO 27001, and internal audit artifacts are split across subsidiaries, making cross-entity checks slow and error-prone.",
         "exceptionDriftTitle": "Untracked Policy Exceptions",
@@ -2223,7 +2223,7 @@
       "hero": {
         "badge": "Customer Success Intelligence",
         "heading": "Instant account context for every renewal and QBR.",
-        "description": "Help CSMs surface onboarding playbooks, custom SLA terms, renewal commitments, and account history in seconds — grounded in your real customer documents.",
+        "description": "Help CSMs surface onboarding playbooks, custom SLA terms, renewal commitments, and account history in seconds - grounded in your real customer documents.",
         "primaryCta": "Speak to us about Customer Success",
         "secondaryCta": "Explore Solutions",
         "queryExample": "What custom uptime SLA and renewal notice period apply to Acme Corp?",
@@ -2536,7 +2536,7 @@
       "bulkDeleteErrors": "{count} errors",
       "reindexRequested": "Re-index requested for {documentId}. Queue status: {status}.",
       "onboardingTitle": "New to Rudix?",
-      "onboardingDescription": "Follow the Getting Started checklist to upload your first document, wait for indexing, and ask your first question — all in a few minutes.",
+      "onboardingDescription": "Follow the Getting Started checklist to upload your first document, wait for indexing, and ask your first question - all in a few minutes.",
       "onboardingAction": "Open Getting Started",
       "goToChat": "Go to Chat",
       "selectAll": "Select all",
@@ -2588,20 +2588,20 @@
       "readOnly": "Your role can view documents but cannot upload files.",
       "detailsToggle": "Upload details (optional)",
       "collectionLabel": "Collection",
-      "collectionNone": "— No collection —",
+      "collectionNone": "- No collection -",
       "tagsLabel": "Tags",
       "tagsHint": "(comma-separated)",
       "sourceLabel": "Source",
       "languageLabel": "Language",
-      "languageAuto": "— Detect automatically —",
+      "languageAuto": "- Detect automatically -",
       "retentionLabel": "Retention class",
-      "retentionDefault": "— Default —",
+      "retentionDefault": "- Default -",
       "notesLabel": "Notes",
       "queueTitle": "Queue ({active} active)",
       "queueProgress": "{done}/{total} done",
       "cancelAll": "Cancel all",
       "queuedForIndexing": "queued for indexing",
-      "duplicateQueued": "duplicate — queued",
+      "duplicateQueued": "duplicate - queued",
       "uploading": "Uploading…",
       "retentionClass": {
         "standard": "Standard",
@@ -2735,16 +2735,16 @@
       "nativePages": "Native pages",
       "ocrPages": "OCR pages",
       "ocrDuration": "OCR duration",
-      "nativeTextNote": "This document contains sufficient native text — OCR was skipped.",
+      "nativeTextNote": "This document contains sufficient native text - OCR was skipped.",
       "ocrWarnings": "Warnings",
       "languageOverride": "Language override",
       "avgConfidence": "Avg confidence",
       "languagesUsed": "Languages used",
       "pagesFailed": "{count} page failed OCR",
       "pagesFailedPlural": "{count} pages failed OCR",
-      "lowConfidence": "Low OCR confidence — consider re-indexing with the correct language pack.",
+      "lowConfidence": "Low OCR confidence - consider re-indexing with the correct language pack.",
       "setOcrLanguage": "Set OCR language",
-      "clearOverride": "— clear override —",
+      "clearOverride": "- clear override -",
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",
@@ -3210,7 +3210,7 @@
       "rerankLabel": "Rerank",
       "agenticLabel": "Agentic",
       "contextButton": "Context ({count})",
-      "contextAriaLabel": "Context ({label}) — click to view or change",
+      "contextAriaLabel": "Context ({label}) - click to view or change",
       "placeholder": "Type a message or use '/' for commands...",
       "disclaimer": "AI can make mistakes. Verify important information using the provided citations.",
       "agenticDisabled": "Agentic Mode is disabled for this deployment.",
@@ -3382,20 +3382,20 @@
         "rerankOff": "reranking was off"
       },
       "warn": {
-        "lowConfidence": "Low confidence — validate this answer against cited sources.",
-        "citationFailed": "Citation validation failed — some citations could not be verified.",
-        "verificationFailed": "Answer verification failed — claims may not be fully grounded.",
+        "lowConfidence": "Low confidence - validate this answer against cited sources.",
+        "citationFailed": "Citation validation failed - some citations could not be verified.",
+        "verificationFailed": "Answer verification failed - claims may not be fully grounded.",
         "sourcesStale": "One or more sources may be stale or unreviewed.",
         "allExcluded": "All trusted sources were excluded. The answer uses deprecated or expired content.",
         "citedStale": "One or more cited sources are stale or expired.",
         "citedPending": "One or more cited sources are pending review.",
         "citedDeprecated": "One or more cited sources are deprecated or archived.",
-        "citedOcr": "One or more sources have low OCR confidence — text accuracy may be reduced.",
-        "tableLow": "One or more cited tables have low extraction confidence — table data may be inaccurate.",
-        "extractionPoor": "One or more source documents have poor extraction quality — text coverage may be incomplete.",
-        "processingIncomplete": "One or more source documents have incomplete or failed processing — content may be missing.",
+        "citedOcr": "One or more sources have low OCR confidence - text accuracy may be reduced.",
+        "tableLow": "One or more cited tables have low extraction confidence - table data may be inaccurate.",
+        "extractionPoor": "One or more source documents have poor extraction quality - text coverage may be incomplete.",
+        "processingIncomplete": "One or more source documents have incomplete or failed processing - content may be missing.",
         "removedClaims": "{count} unsupported claim(s) were removed from the answer.",
-        "weakSupport": "Citation support is weak — review the mapped claims.",
+        "weakSupport": "Citation support is weak - review the mapped claims.",
         "unsupportedClaims": "{unsupported}/{total} claim(s) are not supported by citations.",
         "conflictSummary": "Source conflict: {summary}",
         "conflictDefault": "Sources disagree on one or more claims. Prefer the marked source.",
@@ -3464,7 +3464,7 @@
         "pairs": "{count, plural, one {# conflict pair} other {# conflict pairs}}",
         "sourcesInConflict": "Sources in conflict",
         "preferredCount": "Preferred source count",
-        "noPreferred": "No preferred source could be determined — treat all sources with equal caution.",
+        "noPreferred": "No preferred source could be determined - treat all sources with equal caution.",
         "level": {
           "full": "Full agreement",
           "partial": "Partial agreement",
@@ -3512,8 +3512,8 @@
         "highRisk": "High-risk review",
         "criticSeverity": "Critic severity",
         "refiner": "Refiner",
-        "refinerRevised": "Applied — answer revised",
-        "refinerNoChange": "Applied — no changes",
+        "refinerRevised": "Applied - answer revised",
+        "refinerNoChange": "Applied - no changes",
         "claimsRemoved": "Claims removed",
         "criticWarnings": "Critic warnings",
         "strategies": {
@@ -3784,7 +3784,7 @@
       "answerModal": {
         "title": "Share answer",
         "description": "Create a permission-controlled link to this Q&A turn.",
-        "notice": "Viewers must be signed-in members of your organization. Citations show excerpt text only — underlying document IDs are not exposed.",
+        "notice": "Viewers must be signed-in members of your organization. Citations show excerpt text only - underlying document IDs are not exposed.",
         "access": "Access",
         "userIds": "User IDs (comma or space separated)",
         "userIdsPlaceholder": "uuid-1, uuid-2, ...",
@@ -4003,7 +4003,7 @@
       "coverageWarning": "Insufficient coverage (<5 questions) for: <strong>{languages}</strong>. Add more cases to make these metrics statistically reliable.",
       "lowBadge": "low",
       "lowBadgeAria": "insufficient coverage",
-      "lowBadgeTitle": "Fewer than 5 questions — metrics may not be reliable",
+      "lowBadgeTitle": "Fewer than 5 questions - metrics may not be reliable",
       "loadingCoverage": "Loading language coverage…",
       "coverageFailed": "Failed to load language coverage.",
       "noLabels": "No questions have a <code>question_language</code> label yet. Set the language field when creating or importing questions to enable coverage tracking.",
@@ -4206,7 +4206,7 @@
       "triggering": "Triggering…",
       "runBenchmark": "Run benchmark",
       "title": "Model profile comparison",
-      "description": "Cloud baseline vs local profile vs fallback — quality metrics and release-gate recommendations.",
+      "description": "Cloud baseline vs local profile vs fallback - quality metrics and release-gate recommendations.",
       "refreshing": "Refreshing…",
       "refresh": "Refresh",
       "loadingReport": "Loading comparison report…",
@@ -4267,7 +4267,7 @@
       "create": {
         "title": "New A/B Experiment",
         "name": "Name *",
-        "namePlaceholder": "e.g. Prompt v2 vs v3 — faithfulness",
+        "namePlaceholder": "e.g. Prompt v2 vs v3 - faithfulness",
         "description": "Description",
         "setId": "Evaluation Set ID *",
         "setIdPlaceholder": "UUID of evaluation dataset",
@@ -4293,7 +4293,7 @@
         "run": "Run Experiment",
         "variants": "Variants ({count})",
         "addVariantToggle": "+ Add variant",
-        "noVariants": "No variants yet — add at least two to compare.",
+        "noVariants": "No variants yet - add at least two to compare.",
         "latestRun": "Latest Run",
         "finalizing": "Finalizing…",
         "finalize": "Finalize & compare",
@@ -4392,10 +4392,10 @@
       "configuredThresholds": "Configured thresholds",
       "triggerRun": "Trigger gate run",
       "evalRunPlaceholder": "Evaluation run ID (UUID)",
-      "safetyRunPlaceholder": "Safety eval run ID (UUID) — optional",
+      "safetyRunPlaceholder": "Safety eval run ID (UUID) - optional",
       "running": "Running…",
       "runGate": "Run gate",
-      "runCompleted": "Gate run completed — see results below.",
+      "runCompleted": "Gate run completed - see results below.",
       "runHistory": "Run history",
       "loadingRuns": "Loading runs…",
       "noRuns": "No runs yet",
@@ -4440,7 +4440,7 @@
         "published": "published"
       },
       "validating": "Validating dataset…",
-      "valid": "Dataset is valid — no issues found.",
+      "valid": "Dataset is valid - no issues found.",
       "issuesFound": "{count, plural, one {# validation issue} other {# validation issues}} found",
       "moreIssues": "+{count, plural, one {# more issue} other {# more issues}}",
       "loadingVersions": "Loading versions…",
@@ -4459,7 +4459,7 @@
         "question": "Question",
         "expectedAnswer": "Expected answer",
         "difficulty": "Difficulty",
-        "none": "— none —",
+        "none": "- none -",
         "easy": "Easy",
         "medium": "Medium",
         "hard": "Hard",
@@ -4521,8 +4521,8 @@
       "policyDescAdminOnly": "Only organization owners and admins can access this collection.",
       "policyDescSelectedRoles": "Only members with the specified roles can access this collection.",
       "policyDescSelectedMembers": "Only explicitly listed members can access this collection.",
-      "policyOptOrgWide": "Org-wide — all members",
-      "policyOptAdminOnlyFull": "Admin-only — owners and admins",
+      "policyOptOrgWide": "Org-wide - all members",
+      "policyOptAdminOnlyFull": "Admin-only - owners and admins",
       "metricTotalCollections": "Total Collections",
       "metricVisibleDocs": "Visible Docs",
       "metricIndexedDocs": "Indexed Docs",
@@ -4542,18 +4542,18 @@
       "adminsAlwaysHaveAccess": "Owners and admins always have access.",
       "roleMember": "Member",
       "roleViewer": "Viewer",
-      "noRolesSelected": "No roles selected — only admins will have access.",
+      "noRolesSelected": "No roles selected - only admins will have access.",
       "membersWithAccess": "Members with access",
       "loadingMembers": "Loading members…",
       "noEligibleMembersTitle": "No eligible members.",
       "noEligibleMembersDesc": "All members are admins who already have access.",
-      "noMembersSelected": "No members selected — only admins will have access.",
+      "noMembersSelected": "No members selected - only admins will have access.",
       "statusOrgWide": "All organization members currently have access.",
       "statusAdminOnly": "Only owners and admins have access.",
       "statusGrantedToRoles": "Granted to: admins, {roles}.",
       "statusOnlyAdmins": "Only admins have access.",
       "statusMembersGranted": "{count, plural, one {# member explicitly granted access.} other {# members explicitly granted access.}}",
-      "statusNoMembersGranted": "No members explicitly granted — only admins have access.",
+      "statusNoMembersGranted": "No members explicitly granted - only admins have access.",
       "discard": "Discard",
       "saving": "Saving…",
       "savePolicy": "Save policy",
@@ -4793,11 +4793,11 @@
         "processing": "Processing…",
         "starting": "Starting {trigger} sync (v{version})…",
         "discovered": "{count} items discovered, indexing…",
-        "complete": "Sync complete — {upserted} upserted, {deleted} deleted.",
+        "complete": "Sync complete - {upserted} upserted, {deleted} deleted.",
         "unknownError": "Sync failed with an unknown error.",
         "cancelled": "Sync was cancelled.",
-        "scanned": "+{delta} items scanned — {indexed} indexed so far…",
-        "seen": "{seen} items seen — {indexed} indexed…"
+        "scanned": "+{delta} items scanned - {indexed} indexed so far…",
+        "seen": "{seen} items seen - {indexed} indexed…"
       },
       "actions": {
         "more": "More actions",
@@ -4957,7 +4957,7 @@
         "broadTitle": "Broad permission scope detected",
         "broadDescription": "The selected configuration grants broad access. Review each warning below and narrow the scope where possible before confirming.",
         "requestedScopes": "Requested OAuth scopes",
-        "noOAuthScopes": "This provider uses API token authentication — no OAuth scopes are requested.",
+        "noOAuthScopes": "This provider uses API token authentication - no OAuth scopes are requested.",
         "syncDirection": "Sync direction",
         "syncDescription": "Read-only. Rudix never writes, edits, or deletes content in the connected source.",
         "retention": "Retention",
@@ -4968,10 +4968,10 @@
         "confirmBroad": "I understand this connector requests broad access and accept responsibility for the scope configured above.",
         "confirmNormal": "I understand what data this connector will access and confirm it is appropriate for indexing.",
         "risks": {
-          "write_permission": "'{scope}' grants write or delete access — Rudix only needs read-only scopes.",
+          "write_permission": "'{scope}' grants write or delete access - Rudix only needs read-only scopes.",
           "admin_scope": "'{scope}' grants admin-level access beyond what indexing requires.",
           "org_wide_access": "'{scope}' grants access to your entire organisation with no source filter. Consider restricting to specific folders or sites.",
-          "broad_read": "'{scope}' appears to grant broad read access — confirm this is the minimum required scope."
+          "broad_read": "'{scope}' appears to grant broad read access - confirm this is the minimum required scope."
         }
       },
       "fields": {
@@ -5068,7 +5068,7 @@
       },
       "confluenceGuide": {
         "title": "Atlassian app setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Confluence through an OAuth 2.0 (3LO) app that you own in the Atlassian Developer Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an app",
@@ -5138,7 +5138,7 @@
       },
       "googleDriveGuide": {
         "title": "Google Cloud project setup required",
-        "subtitle": "One-time prerequisite — create an OAuth app before connecting",
+        "subtitle": "One-time prerequisite - create an OAuth app before connecting",
         "introduction": "Rudix connects to Google Drive through an OAuth 2.0 app you own in Google Cloud Console. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create a project",
@@ -5162,7 +5162,7 @@
       },
       "notionGuide": {
         "title": "Notion integration setup required",
-        "subtitle": "One-time prerequisite — create a public OAuth integration before connecting",
+        "subtitle": "One-time prerequisite - create a public OAuth integration before connecting",
         "introduction": "Rudix connects to Notion through a public OAuth 2.0 integration you own in the Notion developer portal. Complete these steps once, then return here to connect.",
         "open": "open",
         "step1Title": "Create an integration",
@@ -5178,7 +5178,7 @@
       },
       "microsoftGuide": {
         "title": "Microsoft 365 tenant setup required",
-        "subtitle": "One-time prerequisite — create an Azure app registration before connecting",
+        "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
         "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
         "open": "open the",
         "azurePortal": "Azure portal",
@@ -5324,7 +5324,7 @@
       "signOutAllDevicesDescription": "Revoke all active sessions and sign out everywhere.",
       "deleteAccount": "Delete personal account",
       "deleteAccountDescription": "Permanently remove your account and associated data.",
-      "notAvailable": "Not available — deployment-controlled.",
+      "notAvailable": "Not available - deployment-controlled.",
       "signOutEverywhere": "Sign out everywhere",
       "unavailable": "Unavailable",
       "expertMode": "Expert Mode",
@@ -5398,7 +5398,7 @@
       "title": "Organization",
       "deploymentControlled": "Deployment-controlled",
       "unavailable": "Unavailable",
-      "notAvailableMsg": "Not available — deployment-controlled.",
+      "notAvailableMsg": "Not available - deployment-controlled.",
       "discard": "Discard",
       "saving": "Saving…",
       "notAvailable": "Not available",
@@ -5424,7 +5424,7 @@
         "save": "Save profile",
         "saveAriaLabel": "Save organization profile",
         "saved": "Organization profile saved.",
-        "unavailable": "Extended profile settings (slug, domains, support email) are not available — deployment-controlled.",
+        "unavailable": "Extended profile settings (slug, domains, support email) are not available - deployment-controlled.",
         "loading": "Loading organization profile...",
         "copyOrgIdAriaLabel": "Copy organization ID",
         "copied": "Copied!",
@@ -5449,7 +5449,7 @@
         "save": "Save workspace defaults",
         "saveAriaLabel": "Save workspace defaults",
         "saved": "Workspace defaults saved.",
-        "unavailable": "Workspace defaults are not available — deployment-controlled.",
+        "unavailable": "Workspace defaults are not available - deployment-controlled.",
         "restrictedTitle": "Workspace defaults restricted",
         "restrictedDesc": "Workspace defaults can only be viewed and edited by owner/admin roles.",
         "loading": "Loading workspace defaults...",
@@ -5476,7 +5476,7 @@
         "save": "Save ingestion defaults",
         "saveAriaLabel": "Save ingestion defaults",
         "saved": "Ingestion defaults saved.",
-        "unavailable": "Ingestion defaults are not available — deployment-controlled.",
+        "unavailable": "Ingestion defaults are not available - deployment-controlled.",
         "restrictedTitle": "Ingestion defaults restricted",
         "restrictedDesc": "Ingestion defaults can only be edited by owner/admin roles.",
         "loading": "Loading ingestion defaults...",
@@ -5530,7 +5530,7 @@
       "title": "Security",
       "deploymentControlled": "Deployment-controlled",
       "unavailable": "Unavailable",
-      "notAvailableMsg": "Not available — deployment-controlled.",
+      "notAvailableMsg": "Not available - deployment-controlled.",
       "backToDashboard": "Back to dashboard",
       "saving": "Saving…",
       "active": "Active",
@@ -5567,7 +5567,7 @@
         "revokingAll": "Revoking all…",
         "revoked": "Session revoked.",
         "allRevoked": "All other sessions revoked.",
-        "unavailable": "Session management is not available — deployment-controlled.",
+        "unavailable": "Session management is not available - deployment-controlled.",
         "restrictedTitle": "Sessions restricted",
         "restrictedDesc": "You do not have permission to view active sessions.",
         "loading": "Loading sessions...",
@@ -5590,7 +5590,7 @@
         "requireMFADesc": "Enforce TOTP or hardware key for all members.",
         "savePolicy": "Save policy",
         "saved": "Login policy saved.",
-        "unavailable": "Login policy settings are not available — deployment-controlled.",
+        "unavailable": "Login policy settings are not available - deployment-controlled.",
         "restrictedTitle": "Login policy restricted",
         "restrictedDesc": "Login policy can only be viewed and edited by owner/admin roles.",
         "loading": "Loading login policy...",
@@ -5683,13 +5683,13 @@
         "toolPolicy": "Tool/MCP Policy",
         "toolPolicyDetail": "Enforces allow-list for agentic tool and MCP calls.",
         "loading": "Loading posture...",
-        "defaultNote": "Live posture data is not available — deployment-controlled. Showing default configuration.",
+        "defaultNote": "Live posture data is not available - deployment-controlled. Showing default configuration.",
         "lastAudit": "Last audit: {time}"
       },
       "audit": {
         "title": "Audit Log",
         "noEvents": "No recent security events.",
-        "unavailable": "Audit log is not available — deployment-controlled.",
+        "unavailable": "Audit log is not available - deployment-controlled.",
         "restricted": "Audit log access is restricted to owner/admin roles.",
         "loading": "Loading audit events...",
         "openAuditLogs": "Open audit logs",
@@ -5713,13 +5713,13 @@
         "monthlyQuestions": "Monthly questions",
         "storage": "Storage",
         "manageSubscription": "Manage Subscription",
-        "manageAriaLabel": "Manage subscription — opens billing portal",
+        "manageAriaLabel": "Manage subscription - opens billing portal",
         "upgradePlan": "Upgrade plan",
         "downgradePlan": "Downgrade plan",
         "cancelHint": "To cancel your plan, use the billing portal above.",
         "secureNote": "Handled securely by your billing provider",
         "noPortalUrl": "No billing portal URL is configured for this deployment. Contact your administrator if you need to change plans.",
-        "unavailable": "Plan details are not available — deployment-controlled.",
+        "unavailable": "Plan details are not available - deployment-controlled.",
         "openBillingPortal": "Open billing portal",
         "loading": "Loading plan info...",
         "statusActive": "Active",
@@ -5760,7 +5760,7 @@
         "avgConfidence": "Avg Confidence",
         "estLlmCost": "Est. LLM Cost",
         "llmCostNote": "* LLM cost values are estimates only",
-        "unavailable": "Usage data is not available — deployment-controlled.",
+        "unavailable": "Usage data is not available - deployment-controlled.",
         "loading": "Loading usage data...",
         "restrictedTitle": "Usage data restricted",
         "restrictedDesc": "You do not have permission to view usage data.",
@@ -5772,7 +5772,7 @@
       },
       "quotas": {
         "title": "Quota & Limits",
-        "unavailable": "Quota data is not available — deployment-controlled.",
+        "unavailable": "Quota data is not available - deployment-controlled.",
         "loading": "Loading quota data...",
         "noData": "No quota data available."
       },
@@ -5784,7 +5784,7 @@
         "status": "Status",
         "action": "Action",
         "noInvoices": "No invoices found.",
-        "unavailable": "Invoice history is not available — deployment-controlled.",
+        "unavailable": "Invoice history is not available - deployment-controlled.",
         "loading": "Loading invoices...",
         "download": "Download",
         "downloadAriaLabel": "Download invoice {id}",
@@ -5822,7 +5822,7 @@
         "paymentMethodDefault": "Managed securely in the billing portal",
         "addressDefault": "Not provided",
         "note": "Payment details are managed in the billing portal. No raw payment data is displayed in Rudix.",
-        "unavailable": "Billing contact details are not available — deployment-controlled.",
+        "unavailable": "Billing contact details are not available - deployment-controlled.",
         "loading": "Loading billing contact..."
       },
       "payments": {
@@ -5892,7 +5892,7 @@
     "allComplete": "All steps complete!",
     "collapseChecklist": "Collapse checklist",
     "dismissChecklist": "Dismiss getting started checklist (reopen from Help menu)",
-    "dismissTitle": "Dismiss — reopen from Help menu",
+    "dismissTitle": "Dismiss - reopen from Help menu",
     "setupProgress": "Setup {progress}% complete",
     "setupSteps": "Setup steps",
     "complete": "(complete)",
@@ -7099,7 +7099,7 @@
     "copyKey": "Copy key",
     "copied": "Copied!",
     "created": {
-      "title": "API key created — copy it now",
+      "title": "API key created - copy it now",
       "description": "This is the only time the full key is shown. Store it somewhere safe."
     },
     "prefix": "Prefix",
@@ -7121,16 +7121,16 @@
     "saveChanges": "Save changes",
     "cancel": "Cancel",
     "scopeLabels": {
-      "documentsRead": "Documents — read",
-      "documentsWrite": "Documents — write",
-      "collectionsRead": "Collections — read",
-      "collectionsWrite": "Collections — write",
-      "chatWrite": "Chat — write",
-      "evaluationsRun": "Evaluations — run",
-      "evaluationsManage": "Evaluations — manage sets and gates (CI)",
-      "qualityGatesRun": "Quality gates — run (CI)",
-      "webhooksManage": "Webhooks — manage",
-      "connectorsManage": "Connectors — manage"
+      "documentsRead": "Documents - read",
+      "documentsWrite": "Documents - write",
+      "collectionsRead": "Collections - read",
+      "collectionsWrite": "Collections - write",
+      "chatWrite": "Chat - write",
+      "evaluationsRun": "Evaluations - run",
+      "evaluationsManage": "Evaluations - manage sets and gates (CI)",
+      "qualityGatesRun": "Quality gates - run (CI)",
+      "webhooksManage": "Webhooks - manage",
+      "connectorsManage": "Connectors - manage"
     },
     "statuses": {
       "active": "Active",
@@ -7676,13 +7676,13 @@
       "dismiss": "Dismiss",
       "scanning": "Scanning…",
       "runScan": "Run scan",
-      "scanComplete": "Scan complete — {detected} conflicts detected, {created} new.",
+      "scanComplete": "Scan complete - {detected} conflicts detected, {created} new.",
       "empty": "No conflicts match the current filters.",
       "runAScan": "Run a scan",
       "emptySuffix": "to detect new conflicts."
     },
     "debugger": {
-      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned — no resource content is exposed.",
+      "description": "Simulate the policy engine for any user in your organization to see exactly why access is allowed or denied. Only structural access metadata is returned - no resource content is exposed.",
       "checkAccess": "Check access",
       "subjectUserId": "Subject user ID",
       "subjectPlaceholder": "UUID of the user to check",
@@ -7703,7 +7703,7 @@
   "adminAccessDebugger": {
     "eyebrow": "Admin · Security",
     "title": "Access Debugger",
-    "description": "Simulate the authorization policy engine to see exactly why a user can or cannot access a resource. Only structural access metadata is returned — no resource content is exposed. Every simulation is audit-logged.",
+    "description": "Simulate the authorization policy engine to see exactly why a user can or cannot access a resource. Only structural access metadata is returned - no resource content is exposed. Every simulation is audit-logged.",
     "securityNoteLabel": "Security note:",
     "securityNote": "This tool simulates production authorization logic using real database metadata, including grants, denies, ACLs, and collection memberships. Results match backend enforcement. All simulations are tenant-scoped and audit-logged.",
     "showLess": "Show less",
@@ -7769,7 +7769,7 @@
       "resourceType": "Resource type",
       "action": "Action",
       "resourceId": "Resource ID",
-      "resourceIdOptional": "(optional — loads real ACL)",
+      "resourceIdOptional": "(optional - loads real ACL)",
       "resourceIdPlaceholder": "UUID of the specific resource",
       "resourceIdHelp": "When provided, the simulator loads the real grants, denies, and collection memberships for this resource.",
       "simulate": "Simulate",
@@ -7906,7 +7906,7 @@
       "cancel": "Cancel"
     },
     "token": {
-      "saveWarning": "Save your SCIM bearer token — it will not be shown again.",
+      "saveWarning": "Save your SCIM bearer token - it will not be shown again.",
       "instructions": "Paste this token into your identity provider's SCIM configuration as the Bearer Token.",
       "dismiss": "I've saved it, dismiss"
     },
@@ -8297,7 +8297,7 @@
     },
     "values": {
       "yes": "Yes",
-      "notIdempotent": "No — non-idempotent"
+      "notIdempotent": "No - non-idempotent"
     },
     "states": {
       "loadingDetail": "Loading job detail…",
@@ -8311,7 +8311,7 @@
     "header": {
       "eyebrow": "Rudix Admin",
       "title": "Failed jobs",
-      "description": "Inspect and safely retry failed background jobs — extraction, chunking, indexing, evaluation, and deletion tasks."
+      "description": "Inspect and safely retry failed background jobs - extraction, chunking, indexing, evaluation, and deletion tasks."
     },
     "filters": {
       "allTypes": "All types",
@@ -8323,7 +8323,7 @@
       "selectAll": "Select all on page"
     },
     "pagination": {
-      "summary": "{total} total — page {page} of {totalPages}"
+      "summary": "{total} total - page {page} of {totalPages}"
     }
   },
   "adminSourceHealth": {
@@ -8429,11 +8429,11 @@
       "errorMessage": "Error message",
       "extractionWarnings": "Extraction warnings",
       "tableWarnings": "Table extraction warnings",
-      "tableWarningLine": "Page {page} — confidence {confidence}%",
+      "tableWarningLine": "Page {page} - confidence {confidence}%",
       "noIssues": "No error details recorded for this source."
     },
     "pagination": {
-      "summary": "{total} total — page {page} of {totalPages}"
+      "summary": "{total} total - page {page} of {totalPages}"
     }
   },
   "adminPermissionsAccess": {
@@ -8519,14 +8519,14 @@
       "next": "Next"
     },
     "pagination": {
-      "summary": "{total} total — page {page} of {totalPages}"
+      "summary": "{total} total - page {page} of {totalPages}"
     }
   },
   "adminUsageAdoption": {
     "header": {
       "eyebrow": "Rudix Admin",
       "title": "Usage & adoption",
-      "description": "See how teams are adopting Rudix — active usage, the activation funnel, and per-user engagement — and act on where people get stuck."
+      "description": "See how teams are adopting Rudix - active usage, the activation funnel, and per-user engagement - and act on where people get stuck."
     },
     "access": {
       "restrictedTitle": "Admin access restricted",
@@ -8614,7 +8614,7 @@
       "next": "Next"
     },
     "pagination": {
-      "summary": "{total} total — page {page} of {totalPages}"
+      "summary": "{total} total - page {page} of {totalPages}"
     }
   },
   "adminStatus": {
@@ -8717,7 +8717,7 @@
       "allSeverities": "All severities"
     },
     "pagination": {
-      "summary": "{total} total — page {page} of {totalPages}"
+      "summary": "{total} total - page {page} of {totalPages}"
     }
   },
   "adminQuotas": {
@@ -8760,7 +8760,7 @@
     "header": {
       "title": "Quotas & Rate Limits",
       "description": "Manage upload, chat, token, storage, and API limits for your organization.",
-      "overage": "Overage detected — one or more limits exceeded."
+      "overage": "Overage detected - one or more limits exceeded."
     },
     "actions": {
       "resetDefaults": "Reset to defaults",
@@ -8794,7 +8794,7 @@
       "ok": "OK"
     },
     "edit": {
-      "title": "Edit limit — {quotaType}",
+      "title": "Edit limit - {quotaType}",
       "softLimitWarn": "Soft limit (warn)",
       "noSoftLimit": "No soft limit",
       "hardLimitBlock": "Hard limit (block)",

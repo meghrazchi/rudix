@@ -394,7 +394,7 @@ describe("site building blocks", () => {
 
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/start");
-    expect(container.querySelectorAll("p")).toHaveLength(2);
+    expect(container.querySelectorAll("p")).toHaveLength(1);
   });
 
   it("renders a card footer", () => {

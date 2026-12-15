@@ -35,7 +35,7 @@ describe("AdminApiKeysPage scope labels", () => {
     );
 
     expect(
-      screen.getByRole("checkbox", { name: "Documents — read" }),
+      screen.getByRole("checkbox", { name: "Documents - read" }),
     ).toBeInTheDocument();
     const unknown = screen.getByRole("checkbox", { name: "reports:export" });
     await userEvent.click(unknown);

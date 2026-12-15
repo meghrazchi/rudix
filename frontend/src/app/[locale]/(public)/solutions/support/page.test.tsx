@@ -28,7 +28,6 @@ describe("Support solution page (/solutions/support)", () => {
         name: "Help support agents answer faster.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Support Solutions")).toBeInTheDocument();
   });
 
   it("renders the problem section with three pain-point cards", () => {

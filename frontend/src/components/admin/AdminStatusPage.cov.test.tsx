@@ -156,7 +156,7 @@ describe("AdminStatusPage (coverage)", () => {
       page_size: 25,
     });
     renderPage();
-    expect(await screen.findByText("60 total — page 1 of 3")).toBeVisible();
+    expect(await screen.findByText("60 total - page 1 of 3")).toBeVisible();
     expect(screen.getByRole("button", { name: /Prev/ })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
     await waitFor(() =>

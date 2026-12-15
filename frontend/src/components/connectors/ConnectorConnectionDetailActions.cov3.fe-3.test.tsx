@@ -172,12 +172,12 @@ describe("ConnectorConnectionDetailPage live log", () => {
 
     pushRunDetail(client, makeRun({ items_seen: 20, items_upserted: 10 }));
     expect(
-      await screen.findByText("+8 items scanned — 10 indexed so far…"),
+      await screen.findByText("+8 items scanned - 10 indexed so far…"),
     ).toBeInTheDocument();
 
     pushRunDetail(client, makeRun({ items_seen: 5, items_upserted: 11 }));
     expect(
-      await screen.findByText("5 items seen — 11 indexed…"),
+      await screen.findByText("5 items seen - 11 indexed…"),
     ).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
       }),
     );
     expect(
-      await screen.findByText("Sync complete — 12 upserted, 1 deleted."),
+      await screen.findByText("Sync complete - 12 upserted, 1 deleted."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Processing…")).not.toBeInTheDocument();
   });
@@ -254,7 +254,7 @@ describe("ConnectorConnectionDetailPage live log", () => {
       total: 1,
     });
     expect(
-      await screen.findByText("Sync complete — 4 upserted, 0 deleted."),
+      await screen.findByText("Sync complete - 4 upserted, 0 deleted."),
     ).toBeInTheDocument();
   });
 

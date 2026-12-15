@@ -117,7 +117,7 @@ describe("DatasetBuilderPanel coverage", () => {
     expect(screen.getByText("Validating dataset…")).toBeInTheDocument();
     expect(screen.getByText("Loading versions…")).toBeInTheDocument();
     expect(
-      await screen.findByText("Dataset is valid — no issues found."),
+      await screen.findByText("Dataset is valid - no issues found."),
     ).toBeInTheDocument();
     expect(
       await screen.findByText(/No published versions yet/),

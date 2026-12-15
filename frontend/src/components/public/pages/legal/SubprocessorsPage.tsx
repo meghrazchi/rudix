@@ -24,7 +24,7 @@ const SUBPROCESSORS: SubprocessorEntry[] = [
   {
     name: "Qdrant Cloud (self-hosted option available)",
     purpose: "Vector storage for document embeddings",
-    location: "Configurable — defaults to self-hosted",
+    location: "Configurable - defaults to self-hosted",
   },
   {
     name: "MinIO (self-hosted)",
@@ -57,8 +57,8 @@ export function SubprocessorsPage() {
   return (
     <LegalPageLayout
       title="Subprocessors"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "Overview",
@@ -70,8 +70,7 @@ export function SubprocessorsPage() {
               Rudix. Cloud-hosted AI providers receive document chunks as part
               of inference requests. We will update this list when
               sub-processors are added or removed and notify affected
-              organization administrators. [LEGAL REVIEW REQUIRED: confirm list
-              accuracy before publication.]
+              organization administrators.
             </p>
           ),
         },
@@ -127,12 +126,12 @@ export function SubprocessorsPage() {
           heading: "Requesting Notification of Changes",
           body: (
             <p>
-              If you have executed a DPA with Rudix and wish to receive advance
-              notice of sub-processor changes, contact us at{" "}
+              If you have executed a DPA with Rudix and wish to receive 30 days
+              advance notice of sub-processor changes, contact us at{" "}
               <a href="mailto:legal@rudix.ai" className="underline">
                 legal@rudix.ai
               </a>
-              . [LEGAL REVIEW REQUIRED: define the notification period.]
+              .
             </p>
           ),
         },

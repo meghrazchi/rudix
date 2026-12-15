@@ -28,9 +28,6 @@ describe("Operations solution page (/solutions/operations)", () => {
         name: "Runbook answers when your team needs them.",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Operations & Incident Response"),
-    ).toBeInTheDocument();
   });
 
   it("renders the hero CTAs for demo and documentation", () => {

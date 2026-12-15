@@ -54,7 +54,7 @@ const TRUST_ROWS = [
   { key: "accessControls", icon: "admin_panel_settings" },
 ] as const;
 
-/** Legal solution page — Clause Verification & Contract Corpus layout. */
+/** Legal solution page - Clause Verification & Contract Corpus layout. */
 export function LegalSolutionPage() {
   const tp = useTranslations("public");
   const t = useTranslations("public.legal");

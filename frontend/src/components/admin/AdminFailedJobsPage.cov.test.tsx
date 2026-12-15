@@ -152,12 +152,12 @@ describe("AdminFailedJobsPage coverage", () => {
     api.listFailedJobs.mockResolvedValue(list([job("j1")], 60));
     renderPage();
     expect(
-      await screen.findByText("60 total — page 1 of 3"),
+      await screen.findByText("60 total - page 1 of 3"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Prev/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(
-      await screen.findByText("60 total — page 2 of 3"),
+      await screen.findByText("60 total - page 2 of 3"),
     ).toBeInTheDocument();
     expect(api.listFailedJobs).toHaveBeenLastCalledWith({
       page: 2,
@@ -165,7 +165,7 @@ describe("AdminFailedJobsPage coverage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Prev/ }));
     expect(
-      await screen.findByText("60 total — page 1 of 3"),
+      await screen.findByText("60 total - page 1 of 3"),
     ).toBeInTheDocument();
   });
 
@@ -258,7 +258,7 @@ describe("AdminFailedJobsPage coverage", () => {
     renderPage();
     await screen.findByText("app.tasks.j1");
     fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
-    await screen.findByText("No — non-idempotent");
+    await screen.findByText("No - non-idempotent");
     expect(screen.getByText("custom_type")).toBeInTheDocument();
     expect(screen.getByText("Resolved")).toBeInTheDocument();
     for (const name of ["Retry", "Cancel", "Mark resolved"]) {

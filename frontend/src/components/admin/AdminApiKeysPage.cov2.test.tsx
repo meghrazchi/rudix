@@ -172,11 +172,11 @@ describe("AdminApiKeysPage cov2", () => {
       " New ",
     );
     await user.type(screen.getByPlaceholderText("Optional description"), " d ");
-    const docs = screen.getByRole("checkbox", { name: "Documents — read" });
+    const docs = screen.getByRole("checkbox", { name: "Documents - read" });
     await user.click(docs);
     await user.click(docs);
     await user.click(docs);
-    await user.click(screen.getByRole("checkbox", { name: "Chat — write" }));
+    await user.click(screen.getByRole("checkbox", { name: "Chat - write" }));
     m.create.mockRejectedValueOnce(apiError(409));
     await user.click(screen.getByRole("button", { name: "Create key" }));
     expect(await screen.findByText("user-409")).toBeInTheDocument();

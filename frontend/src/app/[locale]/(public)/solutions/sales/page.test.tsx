@@ -28,7 +28,6 @@ describe("Sales solution page (/solutions/sales)", () => {
         name: /Win deals with cited product intelligence\./i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Sales Enablement Engine")).toBeInTheDocument();
   });
 
   it("renders the hero query mockup with citation badges", () => {

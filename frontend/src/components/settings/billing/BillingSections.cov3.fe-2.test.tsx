@@ -123,21 +123,21 @@ describe.each([
     mock: mockApi.getBillingUsageSummary,
     ui: (c: BillingCapabilities) => <UsageSummarySection capabilities={c} />,
     loading: "Loading usage data...",
-    unavailable: "Usage data is not available — deployment-controlled.",
+    unavailable: "Usage data is not available - deployment-controlled.",
   },
   {
     name: "QuotaSection",
     mock: mockApi.getBillingQuotas,
     ui: (c: BillingCapabilities) => <QuotaSection capabilities={c} />,
     loading: "Loading quota data...",
-    unavailable: "Quota data is not available — deployment-controlled.",
+    unavailable: "Quota data is not available - deployment-controlled.",
   },
   {
     name: "InvoiceSection",
     mock: mockApi.getInvoices,
     ui: (c: BillingCapabilities) => <InvoiceSection capabilities={c} />,
     loading: "Loading invoices...",
-    unavailable: "Invoice history is not available — deployment-controlled.",
+    unavailable: "Invoice history is not available - deployment-controlled.",
   },
   {
     name: "BillingContactSection",
@@ -147,7 +147,7 @@ describe.each([
     ),
     loading: "Loading billing contact...",
     unavailable:
-      "Billing contact details are not available — deployment-controlled.",
+      "Billing contact details are not available - deployment-controlled.",
   },
 ])("$name request states", ({ mock, ui, loading, unavailable }) => {
   it("does not request when unavailable", () => {

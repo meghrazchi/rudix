@@ -45,7 +45,7 @@ const SOURCES = [
   { key: "recovery", icon: "settings_backup_restore" },
 ] as const;
 
-/** Operations solution page — Runbook Command & Incident Pipeline layout. */
+/** Operations solution page - Runbook Command & Incident Pipeline layout. */
 export function OperationsSolutionPage() {
   const tp = useTranslations("public");
   const t = useTranslations("public.operations");

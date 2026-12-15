@@ -6,8 +6,8 @@ export function AcceptableUsePolicyPage() {
   return (
     <LegalPageLayout
       title="Acceptable Use Policy"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Purpose",
@@ -131,7 +131,7 @@ export function AcceptableUsePolicyPage() {
               <a href="mailto:abuse@rudix.ai" className="underline">
                 abuse@rudix.ai
               </a>
-              . [LEGAL REVIEW REQUIRED: verify contact address.]
+              .
             </p>
           ),
         },

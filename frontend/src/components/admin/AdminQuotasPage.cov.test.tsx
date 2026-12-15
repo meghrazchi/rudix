@@ -229,7 +229,7 @@ describe("AdminQuotasPage coverage", () => {
     renderPage();
     await screen.findByText("Quotas & Rate Limits");
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
-    expect(screen.getByText("Edit limit — Uploads")).toBeInTheDocument();
+    expect(screen.getByText("Edit limit - Uploads")).toBeInTheDocument();
     const soft = screen.getByPlaceholderText("No soft limit");
     const hard = screen.getByPlaceholderText("No hard limit");
     expect(soft).toHaveValue(50);
@@ -250,7 +250,7 @@ describe("AdminQuotasPage coverage", () => {
     });
     await waitFor(() =>
       expect(
-        screen.queryByText("Edit limit — Uploads"),
+        screen.queryByText("Edit limit - Uploads"),
       ).not.toBeInTheDocument(),
     );
   });

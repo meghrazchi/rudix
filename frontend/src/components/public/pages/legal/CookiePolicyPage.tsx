@@ -4,8 +4,8 @@ export function CookiePolicyPage() {
   return (
     <LegalPageLayout
       title="Cookie Policy"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Cookies We Use",
@@ -38,12 +38,12 @@ export function CookiePolicyPage() {
               </p>
               <p>
                 <strong>Functional (optional).</strong> Your selected display
-                language (English, German, French, or Spanish) is stored in
-                localStorage under the key <code>rudix_lang</code>. Your last
-                selected chat scope setting is also stored in localStorage.
-                These preferences contain no personal data. If you decline this
-                category your language and scope selections will not persist
-                across page loads.
+                language (English, German, French, Spanish, Arabic, or Persian)
+                is stored in localStorage under the key <code>rudix_lang</code>.
+                Your last selected chat scope setting is also stored in
+                localStorage. These preferences contain no personal data. If you
+                decline this category your language and scope selections will
+                not persist across page loads.
               </p>
               <p>
                 <strong>Analytics (optional).</strong> When analytics are
@@ -71,15 +71,15 @@ export function CookiePolicyPage() {
               </p>
               <ul className="list-disc space-y-1 pl-5">
                 <li>
-                  <strong>Accept all</strong> — enable Functional and Analytics
+                  <strong>Accept all</strong> - enable Functional and Analytics
                   cookies in addition to the required Necessary cookies.
                 </li>
                 <li>
-                  <strong>Reject non-essential</strong> — use only the Necessary
+                  <strong>Reject non-essential</strong> - use only the Necessary
                   cookies required to run the service.
                 </li>
                 <li>
-                  <strong>Customize</strong> — open the preferences panel and
+                  <strong>Customize</strong> - open the preferences panel and
                   toggle each optional category individually.
                 </li>
               </ul>
@@ -102,7 +102,7 @@ export function CookiePolicyPage() {
                 localStorage (or the <code>rudix.consent.v1</code> key
                 specifically). The consent banner will reappear on your next
                 visit. You can also delete all browser cookies for this site
-                through your browser&rsquo;s privacy settings — deleting the
+                through your browser&rsquo;s privacy settings - deleting the
                 authentication cookie will sign you out of the application.
               </p>
             </>

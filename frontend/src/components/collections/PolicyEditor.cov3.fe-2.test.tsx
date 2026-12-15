@@ -114,7 +114,7 @@ describe("PolicyEditor status line", () => {
     [
       "selected_members",
       [],
-      "No members explicitly granted — only admins have access.",
+      "No members explicitly granted - only admins have access.",
     ],
     [
       "selected_members",
@@ -163,7 +163,7 @@ describe("PolicyEditor editing", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No roles selected — only admins will have access."),
+      screen.getByText("No roles selected - only admins will have access."),
     ).toBeInTheDocument();
 
     const memberBox = screen.getByRole("checkbox", { name: "Member" });
@@ -235,7 +235,7 @@ describe("PolicyEditor editing", () => {
     expect(screen.queryByText("Person 3")).not.toBeInTheDocument();
     expect(screen.queryByText("Person 4")).not.toBeInTheDocument();
     expect(
-      screen.getByText("No members selected — only admins will have access."),
+      screen.getByText("No members selected - only admins will have access."),
     ).toBeInTheDocument();
 
     const fifth = screen.getByRole("checkbox", { name: /Person 5/ });

@@ -135,7 +135,7 @@ describe("ConnectorConnectionDetailPage live log updates", () => {
 
     await pushRun(client, { items_seen: 5, items_upserted: 2 });
     expect(
-      screen.getByText(/\+5 items scanned — 2 indexed so far/),
+      screen.getByText(/\+5 items scanned - 2 indexed so far/),
     ).toBeInTheDocument();
 
     // queued -> running is not a terminal state, so nothing is logged
