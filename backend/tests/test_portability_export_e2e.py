@@ -366,3 +366,40 @@ async def test_unknown_org_exports_empty_archive(db_session: AsyncSession, world
     data, result = await export(uuid4(), make_deps(db_session, FakeS3()))
     assert result.row_counts["documents"] == 0
     assert open_archive(data).manifest.file_map()
+
+
+async def test_vectors_and_graph_page_through_results(
+    db_session: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.domains.portability.services.export import graph, vectors
+
+    monkeypatch.setattr(vectors, "PAGE_SIZE", 1)
+    monkeypatch.setattr(graph, "PAGE_SIZE", 2)
+    org = str(world.org_a)
+    points = [(f"p{i}", [float(i)], {"organization_id": org}) for i in range(2)]
+    nodes = [{"id": f"n{i}", "labels": ["A"], "properties": {}} for i in range(3)]
+    deps = make_deps(db_session, storage_for(world), FakeQdrant(points), FakeNeo4j(nodes, []))
+    data, result = await export(world.org_a, deps)
+    reader = open_archive(data)
+    assert [r["id"] for r in reader.iter_vector_rows("legacy")] == ["p0", "p1"]
+    assert [n["id"] for n in reader.iter_graph_nodes()] == ["n0", "n1", "n2"]
+    # two points and two chunks of the world: no difference is reported
+    assert not any("differ by" in w for w in reader.report.warnings)
+    assert result.vector_points == 2
+
+
+@pytest.mark.parametrize("stage", ["vectors", "graph"])
+async def test_cancel_inside_vector_and_graph_stages(
+    db_session: AsyncSession, world: World, stage: str
+) -> None:
+    from tests.portability_export_support import StageCancelSink
+
+    org = str(world.org_a)
+    deps = make_deps(
+        db_session,
+        storage_for(world),
+        FakeQdrant([("p", [1.0], {"organization_id": org})]),
+        FakeNeo4j([{"id": "n", "labels": ["A"], "properties": {}}], []),
+    )
+    with pytest.raises(ExportCancelled):
+        await export(world.org_a, deps, sink=StageCancelSink(stage))

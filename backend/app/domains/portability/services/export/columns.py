@@ -30,6 +30,7 @@ from sqlalchemy import (
     LargeBinary,
     Numeric,
     SmallInteger,
+    String,
     Table,
     Time,
     Uuid,
@@ -60,15 +61,13 @@ def column_kind(column: Column[Any]) -> ValueKind:
     ctype = column.type
     if isinstance(ctype, Float):
         return "float"
-    if isinstance(ctype, SAEnum):
-        return "str"
     if isinstance(ctype, _INT_TYPES):
         return "int"
     for sa_type, kind in _KIND_BY_TYPE:
         if isinstance(ctype, sa_type):
             return kind
     # TSVECTOR, ARRAY, and anything else: JSON-native passthrough (or dropped by a rule).
-    return "str" if getattr(ctype, "python_type", None) is str else "json"
+    return "str" if isinstance(ctype, String | SAEnum) else "json"
 
 
 @dataclass(frozen=True, slots=True)

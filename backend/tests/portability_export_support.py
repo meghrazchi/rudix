@@ -274,3 +274,24 @@ class MemorySink:
     async def cancel_requested(self) -> bool:
         self.checks += 1
         return self.cancel_after is not None and self.checks > self.cancel_after
+
+
+class StageCancelSink(MemorySink):
+    """Requests cancellation on the second cancel check after entering ``stage``."""
+
+    def __init__(self, stage: str) -> None:
+        super().__init__()
+        self.target = stage
+        self.stage = ""
+        self.count = 0
+
+    async def publish(self, stage: str, progress: dict[str, Any]) -> None:
+        await super().publish(stage, progress)
+        if stage != self.stage:
+            self.stage, self.count = stage, 0
+
+    async def cancel_requested(self) -> bool:
+        if self.stage != self.target:
+            return False
+        self.count += 1
+        return self.count > 1

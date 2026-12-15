@@ -175,13 +175,22 @@ def _failure(exc: Exception) -> tuple[str, str]:
         return "strict_failed", MESSAGE_STRICT
     if isinstance(exc, ArchiveError):
         return "archive_failed", MESSAGE_ARCHIVE
+    if isinstance(exc, ArchiveUploadError):
+        return "upload_failed", MESSAGE_UPLOAD
     return "failed", MESSAGE_FAILED
+
+
+class ArchiveUploadError(Exception):
+    """The finished archive could not be stored (the cause is logged by type only)."""
 
 
 async def _upload(client: Any, path: str, key: str) -> None:
     if client is None:
-        raise OSError("object storage is not available")
-    await asyncio.to_thread(client.upload_file, path, settings.minio_bucket, key)
+        raise ArchiveUploadError("object storage is not available")
+    try:
+        await asyncio.to_thread(client.upload_file, path, settings.minio_bucket, key)
+    except Exception as exc:
+        raise ArchiveUploadError("upload failed") from exc
 
 
 async def run_export_job(
