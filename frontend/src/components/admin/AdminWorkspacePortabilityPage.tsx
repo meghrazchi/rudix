@@ -4,6 +4,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { FullExportSection } from "@/components/admin/portability/FullExportSection";
+import { OrgImportWizard } from "@/components/admin/portability/OrgImportWizard";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -311,6 +313,9 @@ export function AdminWorkspacePortabilityPage() {
             </button>
           </form>
         </section>
+
+        <FullExportSection />
+        <OrgImportWizard />
 
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">

@@ -148,7 +148,13 @@ const server = setupServer(
       upload: STATUS(10),
       report: {
         ok: true,
-        plan: { id_mode: "preserve", embedding: { decision: "reuse" } },
+        archive: {},
+        plan: {
+          organization: {},
+          id_mode: "preserve",
+          embedding: { decision: "reuse" },
+          identity: { users_in_archive: 1 },
+        },
       },
     }),
   ),

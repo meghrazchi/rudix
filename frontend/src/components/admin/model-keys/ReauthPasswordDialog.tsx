@@ -25,8 +25,10 @@ function failureKey(error: unknown): string {
 /** Asks for the account password and returns a single-use re-auth token. */
 export function ReauthPasswordDialog({
   onDone,
+  description,
 }: {
   onDone: (token: string | null) => void;
+  description?: string;
 }) {
   const t = useTranslations("adminModelKeys.reauth");
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -63,7 +65,9 @@ export function ReauthPasswordDialog({
         <h2 id="model-keys-reauth-title" className="text-lg font-semibold">
           {t("title")}
         </h2>
-        <p className="mt-1 mb-4 text-sm text-[#464555]">{t("description")}</p>
+        <p className="mt-1 mb-4 text-sm text-[#464555]">
+          {description ?? t("description")}
+        </p>
         <form
           onSubmit={(event) => void submit(event)}
           className="space-y-4"

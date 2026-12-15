@@ -9053,6 +9053,228 @@
     },
     "values": {
       "unavailable": "Indisponible"
+    },
+    "full": {
+      "title": "Export complet de l'organisation",
+      "description": "Créez une archive chiffrée de toute cette organisation pour la transférer vers une autre instance Rudix ou la conserver comme sauvegarde. Seul le propriétaire peut exporter, et l'archive ne peut être ouverte qu'avec la phrase secrète que vous choisissez.",
+      "ownerOnly": "Propriétaire uniquement",
+      "reauthDescription": "L'export de l'organisation nécessite une nouvelle confirmation de votre mot de passe.",
+      "requestId": "ID de requête : {id}",
+      "notTransferred": {
+        "title": "Ce qui n'est pas inclus dans l'archive",
+        "secrets": "Secrets et identifiants de toute nature, mots de passe, facteurs de vérification en deux étapes et sessions.",
+        "billing": "État de l'abonnement de facturation, configuration de l'instance et indicateurs définis par l'environnement.",
+        "caches": "Caches, files d'attente, traces dans des systèmes externes et métriques.",
+        "others": "Données d'autres organisations, y compris les appartenances de vos utilisateurs ailleurs."
+      },
+      "form": {
+        "options": "Options d'export",
+        "option": {
+          "includeObjects": {
+            "label": "Inclure les fichiers téléversés",
+            "hint": "Documents d'origine et autres fichiers stockés."
+          },
+          "includeVectors": {
+            "label": "Inclure les vecteurs de recherche",
+            "hint": "Réutilisés à l'import si le modèle d'embedding correspond, sinon reconstruits."
+          },
+          "includeGraph": {
+            "label": "Inclure le graphe de connaissances",
+            "hint": "Entités et relations extraites des documents."
+          },
+          "excludeEvaluationResults": {
+            "label": "Exclure les résultats d'évaluation",
+            "hint": "Conserve les jeux d'évaluation mais omet les résultats des exécutions."
+          },
+          "strict": {
+            "label": "Mode strict",
+            "hint": "L'export échoue au lieu d'ignorer un élément illisible."
+          },
+          "freeze": {
+            "label": "Figer les modifications pendant l'export",
+            "hint": "Suspend les écritures pour obtenir un état cohérent. À réserver aux exports courts."
+          }
+        },
+        "dateRange": "Période (facultatif)",
+        "dateRangeHint": "Limite les historiques datés à la période choisie. Les autres données sont toujours exportées en entier.",
+        "dateFrom": "Du",
+        "dateTo": "Au",
+        "scope": {
+          "chat": "Historique des conversations",
+          "usage": "Données d'utilisation",
+          "audit": "Journaux d'audit"
+        },
+        "passphraseWarning": "La phrase secrète ne peut pas être récupérée. Si vous la perdez, l'archive ne pourra jamais être ouverte et personne chez Rudix ne pourra vous aider. Conservez-la dans un gestionnaire de mots de passe.",
+        "passphrase": "Phrase secrète",
+        "passphraseConfirm": "Confirmer la phrase secrète",
+        "understood": "Je comprends qu'une phrase secrète perdue ne peut pas être récupérée.",
+        "submit": "Confirmer le mot de passe et exporter",
+        "submitting": "Démarrage de l'export...",
+        "errors": {
+          "passphraseShort": "Utilisez au moins {min} caractères.",
+          "passphraseLong": "La phrase secrète est trop longue.",
+          "passphraseMismatch": "Les phrases secrètes ne correspondent pas.",
+          "understoodRequired": "Confirmez que vous l'avez compris avant d'exporter.",
+          "dateRange": "La date de fin ne peut pas précéder la date de début.",
+          "dateScopes": "Choisissez au moins un type d'historique pour la période."
+        }
+      },
+      "states": {
+        "loadingTitle": "Chargement des exports",
+        "loadingDescription": "Récupération du dernier export de l'organisation.",
+        "errorTitle": "Impossible de charger les exports",
+        "empty": "Aucun export complet de l'organisation n'a encore été demandé."
+      },
+      "stages": {
+        "queued": "En attente",
+        "starting": "Démarrage",
+        "tables": "Export des données",
+        "objects": "Export des fichiers",
+        "vectors": "Export des vecteurs",
+        "graph": "Export du graphe de connaissances",
+        "finalize": "Finalisation de l'archive",
+        "uploading": "Stockage de l'archive",
+        "completed": "Terminé",
+        "failed": "Échec",
+        "cancelled": "Annulé"
+      },
+      "job": {
+        "title": "Dernier export complet",
+        "created": "Demandé le {date}",
+        "status": {
+          "queued": "En attente",
+          "running": "En cours",
+          "validated": "Validé",
+          "completed": "Terminé",
+          "failed": "Échec",
+          "validation_failed": "Échec de la validation",
+          "expired": "Expiré"
+        },
+        "stage": "Étape : {stage}",
+        "progress": "Progression de l'export",
+        "counters": "Tables {tables}, lignes {rows}, fichiers {objects}, {bytes}",
+        "cancel": "Annuler l'export",
+        "cancelling": "Annulation...",
+        "download": "Télécharger l'archive",
+        "downloading": "Téléchargement...",
+        "expires": "Disponible jusqu'au {date}",
+        "unknown": "inconnu",
+        "expired": "L'archive a expiré. Demandez un nouvel export."
+      },
+      "errors": {
+        "generic": "Une erreur s'est produite. Réessayez.",
+        "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
+        "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+        "notFound": "Cet élément est introuvable.",
+        "feature_disabled": "L'export complet de l'organisation n'est pas activé pour cette organisation.",
+        "reauth_required": "Confirmez votre mot de passe pour continuer.",
+        "passphrase_invalid": "La phrase secrète est trop courte ou n'est pas acceptée.",
+        "date_range_invalid": "La période n'est pas valide.",
+        "job_already_running": "Un autre export ou import est déjà en cours. Attendez qu'il se termine.",
+        "queue_unavailable": "La file des tâches est indisponible pour le moment. Réessayez dans un instant.",
+        "archive_not_available": "L'archive n'est pas encore prête.",
+        "archive_expired": "L'archive a expiré. Demandez un nouvel export.",
+        "storage_unavailable": "Le stockage est indisponible pour le moment. Réessayez dans un instant.",
+        "job_not_cancellable": "Cette tâche ne peut plus être annulée.",
+        "upload_offset_mismatch": "Le téléversement s'est désynchronisé. Choisissez à nouveau le fichier pour le reprendre.",
+        "upload_too_large": "L'archive dépasse la taille autorisée.",
+        "upload_chunk_invalid": "Une partie du téléversement a été refusée. Choisissez à nouveau le fichier pour le reprendre.",
+        "upload_closed": "Ce téléversement est déjà clos.",
+        "upload_checksum_mismatch": "Le fichier téléversé ne correspond pas à sa somme de contrôle. Téléversez-le à nouveau.",
+        "import_not_validatable": "Cet import ne peut pas être validé dans son état actuel.",
+        "import_not_applicable": "Cet import ne peut pas être appliqué dans son état actuel.",
+        "mapping_invalid": "Le fichier de correspondance des membres n'est pas valide."
+      },
+      "import": {
+        "title": "Importer une archive d'organisation",
+        "description": "Téléversez une archive créée par un export complet. L'import crée toujours une nouvelle organisation, et rien n'est créé tant que vous ne l'appliquez pas après la validation.",
+        "loadingTitle": "Chargement de l'import",
+        "loadingDescription": "Recherche d'un import en cours.",
+        "errorTitle": "Impossible de charger l'import",
+        "uploadDescription": "Choisissez le fichier d'archive. Les gros fichiers sont envoyés par parties, et un téléversement interrompu peut être repris en choisissant à nouveau le même fichier.",
+        "resume": "Un téléversement précédent a été interrompu à {received}. Choisissez le même fichier pour continuer.",
+        "archiveFile": "Fichier d'archive",
+        "emptyFile": "Le fichier sélectionné est vide.",
+        "phase": {
+          "hashing": "Vérification du fichier",
+          "uploading": "Téléversement",
+          "finalizing": "Finalisation du téléversement"
+        },
+        "resumeUpload": "Reprendre le téléversement",
+        "startUpload": "Téléverser l'archive",
+        "cancelUpload": "Annuler le téléversement",
+        "validateDescription": "L'archive est téléversée. Saisissez sa phrase secrète pour la vérifier. Rien n'est encore créé.",
+        "passphrase": "Phrase secrète de l'archive",
+        "passphraseRequired": "Saisissez la phrase secrète.",
+        "validate": "Valider l'archive",
+        "validating": "Démarrage de la validation...",
+        "validatingNow": "Validation de l'archive en cours. Cela peut prendre quelques minutes.",
+        "applyingNow": "Import vers une nouvelle organisation en cours. Cela peut prendre quelques minutes.",
+        "cancel": "Annuler",
+        "cancelling": "Annulation...",
+        "startOver": "Recommencer",
+        "done": "L'import est terminé.",
+        "targetOrganization": "ID de la nouvelle organisation : {id}",
+        "importAnother": "Importer une autre archive",
+        "failedGeneric": "L'import ne s'est pas terminé. Rien n'a été conservé.",
+        "report": {
+          "ok": "L'archive a réussi la validation.",
+          "failed": "L'archive n'a pas réussi la validation.",
+          "unknown": "Inconnu",
+          "formatVersion": "Version du format",
+          "exportedAt": "Exporté le",
+          "totalRows": "Nombre total de lignes",
+          "partial": "Archive partielle",
+          "yes": "Oui",
+          "no": "Non",
+          "idMode": "Identifiants",
+          "idModes": {
+            "preserve": "Conservés comme exportés",
+            "remap": "Réattribués"
+          },
+          "embedding": "Vecteurs de recherche",
+          "embeddingDecisions": {
+            "reuse": "Réutilisés",
+            "re_embed": "Reconstruits",
+            "none": "Non inclus"
+          },
+          "identities": "Membres",
+          "identityCounts": "{total} dans l'archive, {matched} correspondants, {created} nouveaux",
+          "organization": "Organisation",
+          "slugConflict": "L'adresse \"{slug}\" est déjà prise.",
+          "slugConflictSuggested": "L'adresse \"{slug}\" est déjà prise. Adresse suggérée : {suggested}.",
+          "errors": "Erreurs",
+          "warnings": "Avertissements",
+          "infos": "Remarques",
+          "followUps": "Actions nécessaires après l'import",
+          "tables": "Tables ({count})",
+          "table": "Table",
+          "rowsInArchive": "Dans l'archive",
+          "toCreate": "À créer"
+        },
+        "apply": {
+          "description": "Appliquez l'archive pour créer une nouvelle organisation. Saisissez à nouveau la phrase secrète pour confirmer.",
+          "passphrase": "Phrase secrète de l'archive",
+          "passphraseRequired": "Saisissez la phrase secrète.",
+          "mappingFile": "Fichier de correspondance des membres (facultatif)",
+          "mappingHint": "Un fichier JSON qui associe les membres de l'archive à de nouvelles adresses e-mail et indique qui reçoit le contenu réattribué.",
+          "mappingInvalid": "Le fichier de correspondance n'est pas un JSON valide au format attendu.",
+          "allowExisting": "Comptes existants à ajouter (facultatif)",
+          "allowExistingHint": "Adresses e-mail de personnes ayant déjà un compte sur cette instance, séparées par des espaces, des virgules ou des retours à la ligne.",
+          "emailsInvalid": "Une des adresses e-mail n'est pas valide.",
+          "sendEmails": "Envoyer aux nouveaux membres un e-mail pour définir leur mot de passe",
+          "apply": "Importer dans une nouvelle organisation",
+          "applying": "Démarrage de l'import..."
+        },
+        "checklist": {
+          "title": "Après l'import, terminez ces étapes",
+          "rotateKeys": "Créez de nouvelles clés d'API. Les clés importées sont révoquées.",
+          "reconnectConnectors": "Reconnectez les connecteurs et reconnectez-vous à chaque source.",
+          "reenterModelKeys": "Saisissez à nouveau les clés de vos fournisseurs de modèles.",
+          "reverifyDomains": "Vérifiez à nouveau vos domaines.",
+          "reenableSso": "Reconfigurez l'authentification unique et activez-la."
+        }
+      }
     }
   },
   "reports": {

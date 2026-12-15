@@ -97,10 +97,11 @@ export const importMappingSchema = z.object({
 });
 export type ImportMapping = z.infer<typeof importMappingSchema>;
 
-const nullableString = z
-  .string()
-  .nullish()
-  .transform((v) => v ?? null);
+function orNull<T>(value: T | null | undefined): T | null {
+  return value ?? null;
+}
+
+const nullableString = z.string().nullish().transform(orNull);
 
 export const portabilityIssueSchema = z.object({
   section: z.string().optional().default(""),
@@ -116,19 +117,13 @@ export const portabilityJobSchema = z.object({
   status: z.string(),
   kind: z.string().optional().default("metadata_v1"),
   stage: nullableString,
-  progress: z
-    .record(z.string(), z.unknown())
-    .nullish()
-    .transform((v) => v ?? null),
+  progress: z.record(z.string(), z.unknown()).nullish().transform(orNull),
   cancel_requested_at: nullableString,
   archive_sha256: nullableString,
   format_version: nullableString,
   target_organization_id: nullableString,
   artifact_filename: nullableString,
-  artifact_size_bytes: z
-    .number()
-    .nullish()
-    .transform((v) => v ?? null),
+  artifact_size_bytes: z.number().nullish().transform(orNull),
   error_message: nullableString,
   created_at: z.string(),
   expires_at: nullableString,
@@ -167,20 +162,14 @@ const reportIssueSchema = z.object({
   message: z.string(),
   table: nullableString,
   column: nullableString,
-  count: z
-    .number()
-    .nullish()
-    .transform((v) => v ?? null),
+  count: z.number().nullish().transform(orNull),
 });
 export type ImportReportIssue = z.infer<typeof reportIssueSchema>;
 
 const followUpSchema = z.object({
   code: z.string(),
   message: z.string(),
-  count: z
-    .number()
-    .nullish()
-    .transform((v) => v ?? null),
+  count: z.number().nullish().transform(orNull),
 });
 export type ImportFollowUp = z.infer<typeof followUpSchema>;
 
@@ -208,14 +197,7 @@ const identityPlanSchema = z.object({
 
 const importPlanSchema = z.object({
   id_mode: z.enum(["preserve", "remap"]),
-  organization: organizationPlanSchema.default({
-    name: null,
-    slug: null,
-    slug_conflict: false,
-    suggested_slug: null,
-    domains: [],
-    domain_conflict_count: 0,
-  }),
+  organization: organizationPlanSchema,
   tables: z
     .array(
       z.object({
@@ -226,39 +208,28 @@ const importPlanSchema = z.object({
     )
     .default([]),
   embedding: embeddingPlanSchema,
-  identity: identityPlanSchema.default({
-    users_in_archive: 0,
-    matched: 0,
-    to_create: 0,
-  }),
+  identity: identityPlanSchema,
   follow_ups: z.array(followUpSchema).default([]),
 });
 
 export const importReportSchema = z.object({
   ok: z.boolean(),
-  archive: z
-    .object({
-      format_version: nullableString,
-      exported_at: nullableString,
-      total_rows: z.number().default(0),
-      partial: z.boolean().default(false),
-    })
-    .default({
-      format_version: null,
-      exported_at: null,
-      total_rows: 0,
-      partial: false,
-    }),
+  archive: z.object({
+    format_version: nullableString,
+    exported_at: nullableString,
+    total_rows: z.number().default(0),
+    partial: z.boolean().default(false),
+  }),
   errors: z.array(reportIssueSchema).default([]),
   warnings: z.array(reportIssueSchema).default([]),
   infos: z.array(reportIssueSchema).default([]),
-  plan: importPlanSchema.nullish().transform((v) => v ?? null),
+  plan: importPlanSchema.nullish().transform(orNull),
 });
 export type ImportReport = z.infer<typeof importReportSchema>;
 
 export const importJobViewSchema = z.object({
   job: portabilityJobSchema,
-  upload: uploadStatusSchema.nullish().transform((v) => v ?? null),
-  report: importReportSchema.nullish().transform((v) => v ?? null),
+  upload: uploadStatusSchema.nullish().transform(orNull),
+  report: importReportSchema.nullish().transform(orNull),
 });
 export type ImportJobView = z.infer<typeof importJobViewSchema>;

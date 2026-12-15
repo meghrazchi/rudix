@@ -182,6 +182,8 @@ export const ROLE_PERMISSIONS: RolePermissionMap = {
     "graph:audit_logs:view",
     "model_credentials:view",
     "model_credentials:manage",
+    "organization_data:export",
+    "organization_data:import",
   ]),
 };
 
