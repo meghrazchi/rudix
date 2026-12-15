@@ -45,6 +45,7 @@ MESSAGE_STRICT: Final[str] = (
 )
 MESSAGE_ARCHIVE: Final[str] = "The archive could not be written."
 MESSAGE_UPLOAD: Final[str] = "The archive could not be stored."
+MESSAGE_ENVELOPE: Final[str] = "The export request expired before it started. Start it again."
 MESSAGE_FAILED: Final[str] = "The export failed. Ask an operator to check the worker logs."
 
 
@@ -287,3 +288,14 @@ async def _fail(
         )
     except Exception as exc:
         _logger.error("portability.export.fail_update_failed", error_type=type(exc).__name__)
+
+
+async def fail_unopened_job(
+    organization_id: UUID, job_id: UUID, *, session_factory: JobSessionFactory | None = None
+) -> None:
+    """The passphrase envelope was invalid or expired: fail the queued job with a safe note."""
+    if session_factory is None:
+        from app.db.session import SessionLocal
+
+        session_factory = SessionLocal
+    await _fail(session_factory, organization_id, job_id, MESSAGE_ENVELOPE, "envelope")

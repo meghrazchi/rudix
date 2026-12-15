@@ -163,7 +163,8 @@ def write_objects(
             counts["unsafe"] += 1
         else:
             _store_ref(writer, bridge, client, ref, done, counts)
-            bridge.run(tracker.batch(objects=1, nbytes=ref.size or 0))
+            stored = ref.status == "stored"
+            bridge.run(tracker.batch(objects=int(stored), nbytes=ref.size or 0))
         if ref.status in _PROBLEMS and reported < MAX_DETAIL_WARNINGS:
             reported += 1
             findings.warnings.append(

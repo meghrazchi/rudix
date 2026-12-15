@@ -8,6 +8,7 @@ on the default queue. Export and import job tasks (later packages) run on the
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from app.clients.minio_client import get_minio_client
 from app.core.logging import get_logger
@@ -37,3 +38,59 @@ async def _purge_async() -> dict[str, Any]:
 def purge_expired_archives(self: RudixTask) -> dict[str, Any]:
     """Delete expired archives and uploaded import files."""
     return run_async(_purge_async())
+
+
+# ---- R17-04: full organization export --------------------------------------------------
+
+BUSY_RETRY_SECONDS = 60
+BUSY_MAX_RETRIES = 30
+
+
+async def _export_async(organization_id: str, job_id: str, passphrase_envelope: str) -> str:
+    from app.application.portability.export_job import run_export_job
+    from app.domains.portability.services.export.passphrase import (
+        PassphraseEnvelopeError,
+        open_passphrase,
+    )
+
+    try:
+        passphrase = open_passphrase(passphrase_envelope)
+    except PassphraseEnvelopeError:
+        from app.application.portability.export_job import fail_unopened_job
+
+        await fail_unopened_job(UUID(organization_id), UUID(job_id))
+        return "failed"
+    return await run_export_job(
+        organization_id=UUID(organization_id), job_id=UUID(job_id), passphrase=passphrase
+    )
+
+
+@celery_app.task(
+    name="portability.export.run",
+    bind=True,
+    base=RudixTask,
+    ignore_result=True,
+    autoretry_for=(),
+)
+def run_export(
+    self: RudixTask, *, organization_id: str, job_id: str, passphrase_envelope: str
+) -> str:
+    """Build one organization archive. The sealed passphrase is the only secret argument."""
+    outcome = run_async(_export_async(organization_id, job_id, passphrase_envelope))
+    if outcome == "busy":
+        # The instance-wide job cap is reached: try again shortly (the envelope expires).
+        raise self.retry(countdown=BUSY_RETRY_SECONDS, max_retries=BUSY_MAX_RETRIES)
+    return outcome
+
+
+def enqueue_export(*, organization_id: UUID, job_id: UUID, passphrase: str) -> None:
+    """Send the export task with a sealed passphrase (called after the job row is committed)."""
+    from app.domains.portability.services.export.passphrase import seal_passphrase
+
+    run_export.apply_async(
+        kwargs={
+            "organization_id": str(organization_id),
+            "job_id": str(job_id),
+            "passphrase_envelope": seal_passphrase(passphrase),
+        }
+    )

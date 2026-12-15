@@ -153,6 +153,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "ops.status_page.probe": _route(settings.celery_task_default_queue),
     # 1.7.0 (R17-03)
     "portability.archives.purge_expired": _route(settings.celery_task_default_queue),
+    "portability.export.run": _route(settings.celery_queue_portability),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {

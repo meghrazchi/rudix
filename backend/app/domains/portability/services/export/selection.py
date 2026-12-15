@@ -3,8 +3,9 @@
 Every statement is derived from the registry, never from client input:
 
 - ``tenant`` tables: ``organization_id = :org`` (``organizations`` itself: ``id = :org``);
-- ``tenant_child`` tables: each registry parent hop must lead to a selected parent row, so
-  a child is selected through its parent join path and never by a list of IDs;
+- ``tenant_child`` tables: the first registry parent hop must lead to a selected parent row
+  (the parent's own scope is applied recursively), so a child is selected through its parent
+  join path and never by a list of IDs;
 - ``identity`` tables: members only, through the registry ``via`` membership table;
 - optional date range and result exclusions from ``ExportOptions``.
 
@@ -18,7 +19,7 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Table, and_, literal, or_, select, tuple_
+from sqlalchemy import ColumnElement, Table, and_, literal, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.portability.registry import Scope, get_entry
@@ -93,19 +94,21 @@ def _child_clause(
     options: ExportOptions,
     depth: int,
 ) -> ColumnElement[bool]:
+    """A child row belongs to the organization when its first parent does.
+
+    The registry ``parent`` tuple is a chain (child -> parent -> grandparent ...) ending at a
+    table with an organization column. Each parent is itself a registry table, so selecting
+    through the first hop and recursing on the parent's own scope walks the whole chain
+    (including any history filter on an intermediate table).
+    """
     if not hops:
         raise SelectionError(f"child table {table.name} has no parent path")
-    linked: list[ColumnElement[bool]] = []
-    present: list[ColumnElement[bool]] = []
-    for hop in hops:
-        parent = tables[hop.parent_table]
-        parent_rows = select(_single_pk(parent)).where(
-            scope_predicate(hop.parent_table, organization_id, tables, options, _depth=depth + 1)
-        )
-        fk = table.c[hop.fk_column]
-        linked.append(or_(fk.is_(None), fk.in_(parent_rows)))
-        present.append(fk.is_not(None))
-    return and_(*linked, or_(*present))
+    hop = hops[0]
+    parent = tables[hop.parent_table]
+    parent_rows = select(_single_pk(parent)).where(
+        scope_predicate(hop.parent_table, organization_id, tables, options, _depth=depth + 1)
+    )
+    return table.c[hop.fk_column].in_(parent_rows)  # type: ignore[no-any-return]
 
 
 def _after(columns: Sequence[Any], last: Sequence[Any]) -> ColumnElement[bool]:
