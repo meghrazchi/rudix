@@ -156,8 +156,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "946609881954206017f9f3ff373a3acb0d93e1e05e4d5714c3f953b9c68721b9",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "690b159f1fb1c2a36ebfd9ebad5030ef4a8a9a350a082f7f3b21e0bba437b966",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/ar/forbidden": {
     "title": "Rudix",
@@ -221,8 +221,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "84f425fc8ef6e8dd837a529e6b77f0421a2acb9b7602c3d53b636faaf0504707",
-    "mainStructureSha256": "079613471939c4f4077779803eaed24258a257f96bca986be338d207156d9c3f"
+    "mainTextSha256": "725c671bd158d7f2525147bd972995ea5ffb33db0bf0550b9ce9bf0c7665bed7",
+    "mainStructureSha256": "93ac61dd562e7b3d7a3f5f96a7cd50c2b5c81c8dad2d85cf649adc4b275226cb"
   },
   "/ar/legal/cookies": {
     "title": "سياسة ملفات تعريف الارتباط | Rudix",
@@ -270,8 +270,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "3cc16d87b845b7126bc3f82fd1f6315c466bc60e2b05656c04fd93a68c5edfee",
-    "mainStructureSha256": "f4ee81840a59ad4f9f69ccf3fd9eda36b032ef6e7cf41635503cafc39eccfe91"
+    "mainTextSha256": "fddc2453d9fdec3df6429c94ae40391de58ace60af249b8bcc30ad16b1acebc0",
+    "mainStructureSha256": "2b1388572cea68d5858d844c2fc3ab3486ffed87ca629881ccd388126ca0b25d"
   },
   "/ar/legal/dpa": {
     "title": "ملحق معالجة البيانات | Rudix",
@@ -319,8 +319,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "9c80fbedff9ee3b7cef13b4e7b001344836c9819461c6fa9fcc0c1410b01c7b3",
-    "mainStructureSha256": "fc3bd8d9605c9f6b9162fe24205f5df7d0c720807701e77af9c4b3d2d86158eb"
+    "mainTextSha256": "039c76690c620030c4087d76b8758c64f2a4fc307790cd5ff545538abe43e32b",
+    "mainStructureSha256": "d1ec09af44b538a54bf9efb82e0ea5417f4d355e6963b9e7c882d58d9e4d7732"
   },
   "/ar/legal/privacy": {
     "title": "سياسة الخصوصية | Rudix",
@@ -368,8 +368,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "b9468c2903be692d777a8e00194089edb736ce14e94d588f94702e4a03b6b3c6",
-    "mainStructureSha256": "b0d7408b468cf5f68f16b98a943c27665bd65a7a97413176e6e53e07d51622c5"
+    "mainTextSha256": "cd5e84948863ec19c05b470764c91691fbed143d1be3500c2c706d71e802b68a",
+    "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/ar/legal/security-disclosure": {
     "title": "سياسة الإفصاح الأمني | Rudix",
@@ -417,8 +417,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "3546e6d91e5e2368489a4be3725ce7f959ce038ed4145964533154a54201a6f9",
-    "mainStructureSha256": "1ba11aea3d5069adfdb137493e63ed69a35525afdc6a4c31c41aa84674dc94fa"
+    "mainTextSha256": "984d4c5745c391044c8e92a43c66cd75e031d468ec89c14107179da22ad23175",
+    "mainStructureSha256": "d3eeb87070a62229a9ceca23b147594dc2ad52659d7548fdf2e7d3262e464424"
   },
   "/ar/legal/subprocessors": {
     "title": "المعالِجون الفرعيون | Rudix",
@@ -466,8 +466,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "1b622e35f2ce134ba7c99459158bf04461f17b4680897818fc2bf49156dd3615",
-    "mainStructureSha256": "e007abf3cbcfe3398ace9b4cfadbd59c3e767a531d56bd6632ce41a333f7b1d6"
+    "mainTextSha256": "8bff548ea85f774d62d27d2bf3a1addc8e4da265ceb0119912caff0c7e98946d",
+    "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/ar/legal/terms": {
     "title": "شروط الخدمة | Rudix",
@@ -515,8 +515,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "f9e94137be4ffb3d0ce0926beeacdb5400e2ff9e85a50f7d0c19204beb371df2",
-    "mainStructureSha256": "6e6e40d258e6fdb13adb4dae5bd5d959e12b76d3f11fb3128096ac1504ccfa52"
+    "mainTextSha256": "ef358ddef10ac66dc95c5a4b94eaa231cb1a9d83aa4b377ee211c2940acfa0c3",
+    "mainStructureSha256": "ffcf94e1d7648065365f4b660c6a370970c2a71ed16d5f04387438f4918d5ca7"
   },
   "/ar/login": {
     "title": "Rudix",
@@ -642,8 +642,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "1922dae15930eb1391dbfad3563de4b30800d3a8ba6a9dd71c0031976a7bd448",
-    "mainStructureSha256": "052b68b540d40bf964c821492c52d9fa7e26c01cdbb57b8c8a73850488605d82"
+    "mainTextSha256": "b6f069c6d474363bdc697c7a4884890b0f7353914a98460de4058ec5226733d0",
+    "mainStructureSha256": "158acf07757c1e5959afee354c3547e8fc5d0fd69698640603bfb0df422a3f47"
   },
   "/ar/security": {
     "title": "الأمان والثقة لذكاء المستندات الخاص | Rudix",
@@ -743,8 +743,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "843e9df221cc8335de4386a391c63f8dbe98698276d43d349c75ab38c52a9e6b",
-    "mainStructureSha256": "f8c20d2678a42a5680cdd8a2d1a38f05bc97c5e056d67fb34f234a4d50f1bad2"
+    "mainTextSha256": "0f1c5fe5ca70a5e72a3e1bc64d99747d250df43525c6ae3479c1b552d7d12134",
+    "mainStructureSha256": "544d2092101b8640fc2a46fe3e1cb66c0ad1aaa4e74ff783fdceb0a1ef23da27"
   },
   "/ar/solutions/client-portal": {
     "title": "بوابة العملاء: إجابات من المستندات المعتمدة | Rudix",
@@ -796,8 +796,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "1d4adbf686a995266cc28c40d7bfb4293ffed9488434098964975f8c2de612a2",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "060c89607913cd4a308c66360894f0eb1e1f3d575a6e35311626686573a3950a",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/ar/solutions/compliance": {
     "title": "أدلة الامتثال ومستندات التدقيق | Rudix",
@@ -846,8 +846,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "4a5b38acadfec74fc7d18d110ebb3cb2a0d5321398ad065d576109b815879b8a",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "432a55019ee72d1c88481f50ce1c0b5f6bc673b8db9ee4e74d07be9ab6c266e8",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/ar/solutions/customer-success": {
     "title": "مساعد المعرفة لنجاح العملاء | Rudix",
@@ -896,8 +896,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "f406c3fc21849a3f2445a76e04e23e97c71e467c2cb5053e1faca518dbd757b2",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "b85ab0feb9de81f2eb9da209d34fbb39055c956a3c8bda4b6118f579d5a0f768",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/ar/solutions/hr": {
     "title": "إجابات ذكية حول سياسات وأدلة الموارد البشرية | Rudix",
@@ -949,8 +949,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "31556c2809b59e4fe01c43fa21d7a072b3107af1d5ab63b20ee038e4e3a048e9",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "7e05c2af33782e7cbf6c8073189509199bb8a06a074812e86907abcf70755249",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/ar/solutions/internal-knowledge": {
     "title": "بحث في المعرفة الداخلية مع إجابات موثقة | Rudix",
@@ -1002,8 +1002,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "420a9847532a7f3464dd6d95ae7f6a02df484e54f4f8b696ec49500cbd824562",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "46a98d9375e0a6549e583934a855bb44570bec0cca146c126c8c6920c718a015",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/ar/solutions/legal": {
     "title": "بحث ذكي في العقود والمستندات القانونية | Rudix",
@@ -1055,8 +1055,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "06744d7a0ab07214d5f0c2d80f3e9770d6bb490ac6e2cfc0524ba8b9090d7cfb",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "e045f8855c87a7231aaf33c650796480712b69d5d97fa462c8aa145bcecbdb1c",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/ar/solutions/operations": {
     "title": "إجابات أدلة التشغيل والإجراءات لفرق العمليات | Rudix",
@@ -1108,8 +1108,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "04564cf90ead0a2f391c9ef9909d9c96244e09b8ecac640118c0ba8923836d17",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "9c3832682dffde1e92156412245e192f1c055235dff594df2d14252c17e16c3f",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/ar/solutions/procurement": {
     "title": "مراجعة ذكية لمستندات الموردين والمشتريات | Rudix",
@@ -1161,8 +1161,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "9f83bf18097585fa57247c94d964ac45397ce0cafe2acf013d0224157835e47e",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "e3d392fe4f2d4e8d8dbf16b7f0bb10ea78a7b7918d125d94c23bbaf1cfc503be",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/ar/solutions/research": {
     "title": "مساعد بحث ذكي للمستندات التقنية | Rudix",
@@ -1211,8 +1211,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "35bc690e6c96e06a91602dd29ad91dcd03c409c61922822962bd9d8358e54849",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "2a78d3ab51f24da0b1f382fe3696efe061c1c9cbde5868565482ff3910df3872",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/ar/solutions/risk-audit": {
     "title": "مساعد أدلة المخاطر والتدقيق | Rudix",
@@ -1261,8 +1261,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "85da301398e15e400bb6c44e5e013f7ecf84cc2cd10e2cb7de99dd0bf05b959a",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "f58d4e250cfe545b566ee1c1d14734d5e9eb65fe0f90582e182b84b5dbf59792",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/ar/solutions/sales": {
     "title": "إجابات موثقة عن المنتج لفرق المبيعات | Rudix",
@@ -1311,8 +1311,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "1fa1d653796ae7ec762fa8a31d2af478f6d223455ea1b230b4a6056ec4572925",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "fa9a07c628b79370050d25bafcf2d054c84ab8c0c87b982f569c27fde7e4d670",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/ar/solutions/support": {
     "title": "إجابات دعم أسرع من وثائقك | Rudix",
@@ -1361,8 +1361,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "00afdb1bb8aad395adaad7106002375e41cfa09804f8fe0a6f98568ee5aeda17",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "79fa86f063862c6406e8bb40f600de93655e3db40eb1d376137a5d731b4f472c",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/ar/status": {
     "title": "حالة الخدمة وسجل الحوادث | Rudix",
@@ -1410,8 +1410,8 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "6dc9f38ce2e97b275873c39abba8a77904a74f5dba406008dcb6c80a63b8afd8",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "564fed4d6265e6cdd481535c8f1e933e0bf1253dcdafafe53f03e828dd9c4829",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   },
   "/de": {
     "title": "KI-Dokumenten-Q&A mit belegten Antworten | Rudix",
@@ -1561,8 +1561,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "8188250ff9dc71b1b5093368d4d49aad3546ebb0fd951e999f29578334c65c87",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "9327af5504eb02bb20496b2e7f228ae68a00feb5acdbd7351e61879ee0da5106",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/de/forbidden": {
     "title": "Rudix",
@@ -1626,8 +1626,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "550e6761276c21848628ebb769635258f85f7512eb3c0220313f70d847ebd0e3",
-    "mainStructureSha256": "079613471939c4f4077779803eaed24258a257f96bca986be338d207156d9c3f"
+    "mainTextSha256": "18683a333ff35ef142114ecf3520ca1b3cd9c16c6e56e501d419521c57eefdf8",
+    "mainStructureSha256": "93ac61dd562e7b3d7a3f5f96a7cd50c2b5c81c8dad2d85cf649adc4b275226cb"
   },
   "/de/legal/cookies": {
     "title": "Cookie-Richtlinie | Rudix",
@@ -1675,8 +1675,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "8a90b08037bb73b075c89e99efdec8edd60f6cc64a2e17d63005bd38139ba3ba",
-    "mainStructureSha256": "f4ee81840a59ad4f9f69ccf3fd9eda36b032ef6e7cf41635503cafc39eccfe91"
+    "mainTextSha256": "4af98c910798a9a4c977270a12e586000d321553e736e977835b14556b8cd4c7",
+    "mainStructureSha256": "2b1388572cea68d5858d844c2fc3ab3486ffed87ca629881ccd388126ca0b25d"
   },
   "/de/legal/dpa": {
     "title": "Auftragsverarbeitungsvertrag | Rudix",
@@ -1724,8 +1724,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "381133767f7c9de643ce545b36cca5543b6b268cc6c955c39aee0c0a04a81b8a",
-    "mainStructureSha256": "fc3bd8d9605c9f6b9162fe24205f5df7d0c720807701e77af9c4b3d2d86158eb"
+    "mainTextSha256": "6bd11e61839378b33b3b29c23d9a662091ebb5d0acdfe6c1a584b6b14151d2d2",
+    "mainStructureSha256": "d1ec09af44b538a54bf9efb82e0ea5417f4d355e6963b9e7c882d58d9e4d7732"
   },
   "/de/legal/privacy": {
     "title": "Datenschutzrichtlinie | Rudix",
@@ -1773,8 +1773,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "bde4450073472563555ba632619295e1591af78b50a4da066f8da3cacb48d806",
-    "mainStructureSha256": "b0d7408b468cf5f68f16b98a943c27665bd65a7a97413176e6e53e07d51622c5"
+    "mainTextSha256": "f772ee378cc4f2c70a8f987e32dd8f76b0df367d00c6874f40b1081ea4f63170",
+    "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/de/legal/security-disclosure": {
     "title": "Sicherheitsoffenlegung | Rudix",
@@ -1822,8 +1822,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "0b2ab4eb6abd82740953430b2e280ba6e8777cff22efc0eb9df06f66da6ccda3",
-    "mainStructureSha256": "1ba11aea3d5069adfdb137493e63ed69a35525afdc6a4c31c41aa84674dc94fa"
+    "mainTextSha256": "e382856ab86b977314aa94b3b4cd3739fda675d00ad4f1ad066a546f09bbacb7",
+    "mainStructureSha256": "d3eeb87070a62229a9ceca23b147594dc2ad52659d7548fdf2e7d3262e464424"
   },
   "/de/legal/subprocessors": {
     "title": "Unterauftragsverarbeiter | Rudix",
@@ -1871,8 +1871,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "eedec1eeed2a4fbdb2778613686a54d4f7064b3ce51620cbd5b5e7358b9c54ce",
-    "mainStructureSha256": "e007abf3cbcfe3398ace9b4cfadbd59c3e767a531d56bd6632ce41a333f7b1d6"
+    "mainTextSha256": "a22c37794d92dfa03eb2698e94792259e23f5dc8d63970b65c28ca4053c3e0f1",
+    "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/de/legal/terms": {
     "title": "Nutzungsbedingungen | Rudix",
@@ -1920,8 +1920,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "434eba93830b61721112a9245c36d241ec64f362d62225d6e702d42d2174ed5e",
-    "mainStructureSha256": "6e6e40d258e6fdb13adb4dae5bd5d959e12b76d3f11fb3128096ac1504ccfa52"
+    "mainTextSha256": "53fb673cc6060967d03c3f210cdad81170c4f4bfc7c3a1f65585e3a5a699844e",
+    "mainStructureSha256": "ffcf94e1d7648065365f4b660c6a370970c2a71ed16d5f04387438f4918d5ca7"
   },
   "/de/login": {
     "title": "Rudix",
@@ -2047,8 +2047,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "570dbfeab4591841f19a19613118daa17197f1fb48602be8be91f6449109f245",
-    "mainStructureSha256": "052b68b540d40bf964c821492c52d9fa7e26c01cdbb57b8c8a73850488605d82"
+    "mainTextSha256": "a6e337b0e4ee66cfc64b05de8043de85aed8ea501b6c139fb991b6839f2f354a",
+    "mainStructureSha256": "158acf07757c1e5959afee354c3547e8fc5d0fd69698640603bfb0df422a3f47"
   },
   "/de/security": {
     "title": "Sicherheit und Vertrauen für private Dokumenten-KI | Rudix",
@@ -2111,7 +2111,7 @@
   },
   "/de/solutions": {
     "title": "KI-Dokumenten-Q&A-Lösungen für jedes Team | Rudix",
-    "description": "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb.",
+    "description": "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams - HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb.",
     "robots": "index, follow",
     "canonical": "http://localhost:3000/de/solutions",
     "alternates": [
@@ -2127,7 +2127,7 @@
       ["og:title", "KI-Dokumenten-Q&A-Lösungen für jedes Team | Rudix"],
       [
         "og:description",
-        "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
+        "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams - HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
       ],
       ["og:url", "http://localhost:3000/de/solutions"],
       ["og:site_name", "Rudix"],
@@ -2149,19 +2149,19 @@
       ["twitter:title", "KI-Dokumenten-Q&A-Lösungen für jedes Team | Rudix"],
       [
         "twitter:description",
-        "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
+        "Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams - HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb."
       ],
       ["twitter:image", "http://localhost:3000/images/pipeline-rag-sample.png"]
     ],
     "jsonLd": [
       "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Organization\",\"@id\":\"http://localhost:3000/#organization\",\"name\":\"Rudix\",\"url\":\"http://localhost:3000\",\"logo\":\"http://localhost:3000/brand/rudix-mark.svg\",\"description\":\"Rudix is an AI document Q&A platform that gives every team secure, permission-aware answers with citations to the exact source.\"},{\"@type\":\"WebSite\",\"@id\":\"http://localhost:3000/#website\",\"name\":\"Rudix\",\"url\":\"http://localhost:3000\",\"publisher\":{\"@id\":\"http://localhost:3000/#organization\"},\"inLanguage\":[\"en-US\",\"de-DE\",\"es-ES\",\"fr-FR\",\"ar\",\"fa\"]},{\"@type\":\"SoftwareApplication\",\"@id\":\"http://localhost:3000/#software\",\"name\":\"Rudix\",\"applicationCategory\":\"BusinessApplication\",\"operatingSystem\":\"Web, Self-Hosted\",\"url\":\"http://localhost:3000\",\"description\":\"Rudix is an AI document Q&A platform that gives every team secure, permission-aware answers with citations to the exact source.\",\"publisher\":{\"@id\":\"http://localhost:3000/#organization\"}}]}",
-      "{\"@context\":\"https://schema.org\",\"@type\":\"CollectionPage\",\"@id\":\"http://localhost:3000/de/solutions#collection\",\"url\":\"http://localhost:3000/de/solutions\",\"name\":\"KI-Dokumenten-Q&A-Lösungen für jedes Team\",\"description\":\"Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams — HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb.\",\"isPartOf\":{\"@id\":\"http://localhost:3000/#website\"},\"mainEntity\":{\"@type\":\"ItemList\",\"numberOfItems\":12,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Internes Wissen\",\"description\":\"Zentralisieren Sie Wikis, Handbücher und Teamdokumentation für ein sofortiges Onboarding.\",\"url\":\"http://localhost:3000/de/solutions/internal-knowledge\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Personal (HR)\",\"description\":\"Automatisieren Sie Richtlinienanfragen und Leistungsklärungen mit hochpräzisem Retrieval.\",\"url\":\"http://localhost:3000/de/solutions/hr\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Betrieb\",\"description\":\"Überwachen Sie Lieferkettenunterlagen und betriebliche SOPs mit semantischer Suche.\",\"url\":\"http://localhost:3000/de/solutions/operations\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Forschung\",\"description\":\"Verdichten Sie komplexe Whitepapers und Labordaten zu umsetzbaren F&E-Erkenntnissen.\",\"url\":\"http://localhost:3000/de/solutions/research\"},{\"@type\":\"ListItem\",\"position\":5,\"name\":\"Recht\",\"description\":\"Extrahieren Sie Klauseln und analysieren Sie Vertragsabweichungen in umfangreichen Repositories.\",\"url\":\"http://localhost:3000/de/solutions/legal\"},{\"@type\":\"ListItem\",\"position\":6,\"name\":\"Compliance\",\"description\":\"Prüfen Sie regulatorische Einreichungen und stellen Sie die Einhaltung internationaler Standards sicher.\",\"url\":\"http://localhost:3000/de/solutions/compliance\"},{\"@type\":\"ListItem\",\"position\":7,\"name\":\"Beschaffung\",\"description\":\"Optimieren Sie Lieferantenbewertungen und RFP-Antwortextraktionen durch RAG-Pipelines.\",\"url\":\"http://localhost:3000/de/solutions/procurement\"},{\"@type\":\"ListItem\",\"position\":8,\"name\":\"Risiko & Audit\",\"description\":\"Verfolgen Sie Kontrollnachweise, Richtlinienausnahmen und Audit-Bereitschaft über alle Einheiten hinweg.\",\"url\":\"http://localhost:3000/de/solutions/risk-audit\"},{\"@type\":\"ListItem\",\"position\":9,\"name\":\"Vertrieb\",\"description\":\"Versorgen Sie Account Manager mit Wettbewerbsinformationen und Fallstudien in Echtzeit.\",\"url\":\"http://localhost:3000/de/solutions/sales\"},{\"@type\":\"ListItem\",\"position\":10,\"name\":\"Support\",\"description\":\"Statten Sie Agenten mit Echtzeitzugriff auf technische Handbücher und Lösungshistorien aus.\",\"url\":\"http://localhost:3000/de/solutions/support\"},{\"@type\":\"ListItem\",\"position\":11,\"name\":\"Kundenportal\",\"description\":\"Bieten Sie Kunden direkten KI-gestützten Zugriff auf ihre Projektdokumentation.\",\"url\":\"http://localhost:3000/de/solutions/client-portal\"},{\"@type\":\"ListItem\",\"position\":12,\"name\":\"Customer Success\",\"description\":\"Finden Sie Onboarding-Playbooks, Verlängerungsbedingungen und Kontohistorien in Sekunden.\",\"url\":\"http://localhost:3000/de/solutions/customer-success\"}]}}",
+      "{\"@context\":\"https://schema.org\",\"@type\":\"CollectionPage\",\"@id\":\"http://localhost:3000/de/solutions#collection\",\"url\":\"http://localhost:3000/de/solutions\",\"name\":\"KI-Dokumenten-Q&A-Lösungen für jedes Team\",\"description\":\"Entdecken Sie KI-Dokumenten-Q&A mit Quellenangaben für 12 Unternehmensteams - HR, Recht, Compliance, Risiko & Audit, Support, Vertrieb, Customer Success und Betrieb.\",\"isPartOf\":{\"@id\":\"http://localhost:3000/#website\"},\"mainEntity\":{\"@type\":\"ItemList\",\"numberOfItems\":12,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Internes Wissen\",\"description\":\"Zentralisieren Sie Wikis, Handbücher und Teamdokumentation für ein sofortiges Onboarding.\",\"url\":\"http://localhost:3000/de/solutions/internal-knowledge\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Personal (HR)\",\"description\":\"Automatisieren Sie Richtlinienanfragen und Leistungsklärungen mit hochpräzisem Retrieval.\",\"url\":\"http://localhost:3000/de/solutions/hr\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Betrieb\",\"description\":\"Überwachen Sie Lieferkettenunterlagen und betriebliche SOPs mit semantischer Suche.\",\"url\":\"http://localhost:3000/de/solutions/operations\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Forschung\",\"description\":\"Verdichten Sie komplexe Whitepapers und Labordaten zu umsetzbaren F&E-Erkenntnissen.\",\"url\":\"http://localhost:3000/de/solutions/research\"},{\"@type\":\"ListItem\",\"position\":5,\"name\":\"Recht\",\"description\":\"Extrahieren Sie Klauseln und analysieren Sie Vertragsabweichungen in umfangreichen Repositories.\",\"url\":\"http://localhost:3000/de/solutions/legal\"},{\"@type\":\"ListItem\",\"position\":6,\"name\":\"Compliance\",\"description\":\"Prüfen Sie regulatorische Einreichungen und stellen Sie die Einhaltung internationaler Standards sicher.\",\"url\":\"http://localhost:3000/de/solutions/compliance\"},{\"@type\":\"ListItem\",\"position\":7,\"name\":\"Beschaffung\",\"description\":\"Optimieren Sie Lieferantenbewertungen und RFP-Antwortextraktionen durch RAG-Pipelines.\",\"url\":\"http://localhost:3000/de/solutions/procurement\"},{\"@type\":\"ListItem\",\"position\":8,\"name\":\"Risiko & Audit\",\"description\":\"Verfolgen Sie Kontrollnachweise, Richtlinienausnahmen und Audit-Bereitschaft über alle Einheiten hinweg.\",\"url\":\"http://localhost:3000/de/solutions/risk-audit\"},{\"@type\":\"ListItem\",\"position\":9,\"name\":\"Vertrieb\",\"description\":\"Versorgen Sie Account Manager mit Wettbewerbsinformationen und Fallstudien in Echtzeit.\",\"url\":\"http://localhost:3000/de/solutions/sales\"},{\"@type\":\"ListItem\",\"position\":10,\"name\":\"Support\",\"description\":\"Statten Sie Agenten mit Echtzeitzugriff auf technische Handbücher und Lösungshistorien aus.\",\"url\":\"http://localhost:3000/de/solutions/support\"},{\"@type\":\"ListItem\",\"position\":11,\"name\":\"Kundenportal\",\"description\":\"Bieten Sie Kunden direkten KI-gestützten Zugriff auf ihre Projektdokumentation.\",\"url\":\"http://localhost:3000/de/solutions/client-portal\"},{\"@type\":\"ListItem\",\"position\":12,\"name\":\"Customer Success\",\"description\":\"Finden Sie Onboarding-Playbooks, Verlängerungsbedingungen und Kontohistorien in Sekunden.\",\"url\":\"http://localhost:3000/de/solutions/customer-success\"}]}}",
       "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Startseite\",\"item\":\"http://localhost:3000/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Lösungen\"}]}"
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "ea68752995907340124971756dfb1175b48f24548eff048149d42d53e46cad13",
-    "mainStructureSha256": "f8c20d2678a42a5680cdd8a2d1a38f05bc97c5e056d67fb34f234a4d50f1bad2"
+    "mainTextSha256": "22a1b14bd5307e505da2e4a7c1794f0841efcce9b17fb2f595296e18a77abe26",
+    "mainStructureSha256": "544d2092101b8640fc2a46fe3e1cb66c0ad1aaa4e74ff783fdceb0a1ef23da27"
   },
   "/de/solutions/client-portal": {
     "title": "Kundenportal-Q&A aus freigegebenen Dokumenten | Rudix",
@@ -2216,8 +2216,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "ff2d574b551cf2065c98c3afa04cc05e28a1e87ad25332662d252b8572726c39",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "f37a1fcb0a5812e4ac88b776032f2249645acda2a803eb508cb4e224563f102c",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/de/solutions/compliance": {
     "title": "Compliance-Nachweise und Audit-Dokumente finden | Rudix",
@@ -2272,8 +2272,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "9e13925ff8d01b93f5dbcec44afc08bf9bd0ec76de6449c59eb912f7c2c96df1",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "600352ee7751cf43ae711eeb212c002d813370b1ec5404dc2f55135c6fba17dd",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/de/solutions/customer-success": {
     "title": "KI-Wissensassistent für Customer Success | Rudix",
@@ -2325,8 +2325,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "3eba9f3c20d6857a7748884152acb0b2a6a319dbc4bfd74356f58afa026314ad",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "bd76d32b8b92ef9577759d342a2da3cb05114ea0a176146131380a39b0e98fc9",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/de/solutions/hr": {
     "title": "KI-Antworten zu HR-Richtlinien und Handbüchern | Rudix",
@@ -2381,8 +2381,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "1c73b0b4d1670acf485fc3732ed4e093d82fcdb0c2bbb40fd537b3c5513d298b",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "46a0d51b757af4e5da772e47f369aba1a70df60f4ad360968531e9072e1ccd84",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/de/solutions/internal-knowledge": {
     "title": "Interne Wissenssuche mit belegten Antworten | Rudix",
@@ -2434,8 +2434,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "0f887d345c4d21fee11506d2fda0de31853c517fe75ff30edeebca2c67056de4",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "d1bc10c82aaef13adf0c70b5e2bd594e16beb9c2f81c044b9a6e527b96986f60",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/de/solutions/legal": {
     "title": "KI-Suche für Verträge und Rechtsdokumente | Rudix",
@@ -2487,8 +2487,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "d57459897515d112dfe8fd21a9429451d08fc837bc06d2bb6840918f99089e61",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "323488e065367323191e4e974169f047a343d3cc158cc32d6481cf930f634d93",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/de/solutions/operations": {
     "title": "Runbook- und Prozessantworten für den Betrieb | Rudix",
@@ -2543,8 +2543,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "1d34def4e75998a2732d617aa43c5817aa4040a7d8cf145704b361a8d92b84b2",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "be63dc387a8bb01ecc17c961e1e05d32f4cc63c92dfdd6ae0b111d417b998c36",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/de/solutions/procurement": {
     "title": "KI-Prüfung von Beschaffungsdokumenten | Rudix",
@@ -2593,8 +2593,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "0a3ae1ff2b51137603313b584486261cbe9c0d11df398e64933e0e0fd66a3a6f",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "476c08451ad8c67821b2a5749c4b0c0866d16c5b868db345cca9ddbf44778452",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/de/solutions/research": {
     "title": "KI-Rechercheassistent für technische Dokumente | Rudix",
@@ -2649,8 +2649,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "686e684e832a2706d580ef318f0fdca429e2399ec4960db48f3c48bb7a596b39",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "fb941061565306fd80ce261becefd4045ec408ee828ac9cbb4d14b6b2d9da53a",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/de/solutions/risk-audit": {
     "title": "KI-Assistent für Risiko & Audit | Rudix",
@@ -2699,8 +2699,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "f0207a43e0961279624dc3afdfd46c280e0d19bc8390ab8ffcffebb3041a806c",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "956c8c788a321a163b18e48cac62cb82cd0dcc8ff3c465f1dc72288a0bc30acb",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/de/solutions/sales": {
     "title": "Belegte Produktantworten für Vertriebsteams | Rudix",
@@ -2752,8 +2752,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "1c52046f919c9f3345e45b6469b88241ec88cba0fd07ddd8210639ed4abc7382",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "c2d0ac7bc18496996efc95625b6e81fa03bd9df08b52eef4900901dc5478f04e",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/de/solutions/support": {
     "title": "Schnellere Support-Antworten aus Ihrer Dokumentation | Rudix",
@@ -2811,8 +2811,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "ed253d2caee9a29e5e9c60412d39f3f59109d646bf440f88bbc1dcb577b76848",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "43faba74485bcfa78136b9a522e1555c262532a8ecbcfc289ab9fb97d3e56ccd",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/de/status": {
     "title": "Dienststatus und Vorfallverlauf | Rudix",
@@ -2860,8 +2860,8 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "09e6b84bb719f0db7f1ad437f2b4805a13596f0b7b0d2f1e9c5e6d78dc828f6c",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "f0a1e50df98717ddfef7e635b9664e6e952ea7b5d363a4012a16b01a2c132ab1",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   },
   "/en": {
     "title": "AI Document Q&A with Cited Answers | Rudix",
@@ -3008,8 +3008,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "8ca3246174c94daedfcb047cfffec7e9c301ccd3d3de3a673b6b6ed177f0fdd0",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "dab7acb270164e2d15f587367d6b32e3f6933f2bf4d6fd30987ddcc3d9067d8f",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/en/forbidden": {
     "title": "Rudix",
@@ -3073,8 +3073,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "f36ac163d7cbb39072dda8fb5a41165ff23c19d3f242fbbdff8f61c0b65825af",
-    "mainStructureSha256": "2979e25233657d3189870e5c7f83d5fec05f8e465530c43154b12a1a58382ac6"
+    "mainTextSha256": "9597d638b4a50a14da04f1f43ed5aacb6af68f4c02fe52250ea22ddadfc8797d",
+    "mainStructureSha256": "d35d1cd590fdf15931967bea105d179270c7a4cd882f57207b97bf888ca3bd35"
   },
   "/en/legal/cookies": {
     "title": "Cookie Policy | Rudix",
@@ -3122,8 +3122,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "715c692d7033482dea26927fcc068a392ecae3c3445000cfd546daec1400306c",
-    "mainStructureSha256": "e4c5fcb62360aaeff0405ff6be3f6d5711842fa2fb536f2ee309d5fe497ed4ca"
+    "mainTextSha256": "82a9617e3f78d27cb4d237043fb789689daba0ab7534ef62d7424a7a2c55ed72",
+    "mainStructureSha256": "7bf57ccd892ee4edc8750fd0665f53dfeb7e319dc1d98457ae67f426624663a2"
   },
   "/en/legal/dpa": {
     "title": "Data Processing Addendum | Rudix",
@@ -3171,8 +3171,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "c90040e118cbb66080aa3cf4ecc053a6a392dc26656b55ef3bd0001efa4cf1d8",
-    "mainStructureSha256": "42ff7ac2708f2bcdce70023b9d7593fee4841ecbbadccec9fec09e15d5b807b1"
+    "mainTextSha256": "94f1ed198c003361688f4cacb7dc20dbc478c09b8d369bfffc1ad2f83abaedd1",
+    "mainStructureSha256": "49ab0432303474ebecaf99d3c0bcae9ba2006dc61f63b659d348a389fd7a02a1"
   },
   "/en/legal/privacy": {
     "title": "Privacy Policy | Rudix",
@@ -3220,8 +3220,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "34206553ad7dae690fbbefcd7fe00f70adfc6733952d72eb60cc81c43bc77617",
-    "mainStructureSha256": "232204c021c5ed7e72c587a4fff2b2ca071339375c147776f72c837bfc46fee1"
+    "mainTextSha256": "c4170babd49169f97550a0d38f23af90c34f878bfa53d6bb2c17a861c67ddb5b",
+    "mainStructureSha256": "34052a37ed9a5f3ce82c904cd989a7a353029c4aae9d614a22b8ec6e1799e65b"
   },
   "/en/legal/security-disclosure": {
     "title": "Security Disclosure Policy | Rudix",
@@ -3269,8 +3269,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "ec5c3af8e6320ac7b54d97d730881c561770e36e43b0105dd58fcef4a9543a42",
-    "mainStructureSha256": "df88540459796cbd738d337c69b7b6faff57e6a0d4a9228b04a54369f82487d1"
+    "mainTextSha256": "3404cf1bcb1eb44bfadb1ba61ac3635e523b59b0220e7e9222c5cd4fdd93c112",
+    "mainStructureSha256": "eb3e19cfa4b3ba649ded957515b279092380ac8a3550a291c522795fc2be991e"
   },
   "/en/legal/subprocessors": {
     "title": "Subprocessors | Rudix",
@@ -3318,8 +3318,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "24174b5faa1c429b288543d14e579a52398f22802bb22cda4ccf1743d0856746",
-    "mainStructureSha256": "be67f2d506b6accf6393d194e3c635565780974430bc01d5761483d01b45bb13"
+    "mainTextSha256": "0db73344f8ab541394c1fdd84197f051b04c0f0d524761f64d92047261357c2a",
+    "mainStructureSha256": "c1c247eb1937a9304568cd1781d01b54133ca658a37b9f09af107e52a69c3fd2"
   },
   "/en/legal/terms": {
     "title": "Terms of Service | Rudix",
@@ -3367,8 +3367,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "89cbe164abc320b5ba50455418d41505069fd867db922f563d4c47fca6af5d58",
-    "mainStructureSha256": "3cc927378d2ebfe308368b032c8a2fba63f95779b6291f8804ed46a9b4910fda"
+    "mainTextSha256": "c1132c345fc7346db7c1425f0a7f4e7bc2e541fa000529fa401b085a924cbb30",
+    "mainStructureSha256": "3be24dfc911ab11c719db8e2a5f53c60056f0152d69a488f6d1d0f8a0303a631"
   },
   "/en/login": {
     "title": "Rudix",
@@ -3494,8 +3494,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "aaf7e64015d00a9dbd7587872aec1e58fabdd640b37503bf330fbd5b7f67e64c",
-    "mainStructureSha256": "052b68b540d40bf964c821492c52d9fa7e26c01cdbb57b8c8a73850488605d82"
+    "mainTextSha256": "d0c8b40280277e0aa630e58ce5d0a9415ac170adad03b4e7bd39c6f81c968d8f",
+    "mainStructureSha256": "158acf07757c1e5959afee354c3547e8fc5d0fd69698640603bfb0df422a3f47"
   },
   "/en/security": {
     "title": "Security and Trust for Private Document AI | Rudix",
@@ -3552,7 +3552,7 @@
   },
   "/en/solutions": {
     "title": "AI Document Q&A Solutions for Every Team | Rudix",
-    "description": "Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations.",
+    "description": "Explore citation-backed AI document Q&A for 12 enterprise teams - HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations.",
     "robots": "index, follow",
     "canonical": "http://localhost:3000/en/solutions",
     "alternates": [
@@ -3568,7 +3568,7 @@
       ["og:title", "AI Document Q&A Solutions for Every Team | Rudix"],
       [
         "og:description",
-        "Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
+        "Explore citation-backed AI document Q&A for 12 enterprise teams - HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
       ],
       ["og:url", "http://localhost:3000/en/solutions"],
       ["og:site_name", "Rudix"],
@@ -3590,19 +3590,19 @@
       ["twitter:title", "AI Document Q&A Solutions for Every Team | Rudix"],
       [
         "twitter:description",
-        "Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
+        "Explore citation-backed AI document Q&A for 12 enterprise teams - HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations."
       ],
       ["twitter:image", "http://localhost:3000/images/pipeline-rag-sample.png"]
     ],
     "jsonLd": [
       "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Organization\",\"@id\":\"http://localhost:3000/#organization\",\"name\":\"Rudix\",\"url\":\"http://localhost:3000\",\"logo\":\"http://localhost:3000/brand/rudix-mark.svg\",\"description\":\"Rudix is an AI document Q&A platform that gives every team secure, permission-aware answers with citations to the exact source.\"},{\"@type\":\"WebSite\",\"@id\":\"http://localhost:3000/#website\",\"name\":\"Rudix\",\"url\":\"http://localhost:3000\",\"publisher\":{\"@id\":\"http://localhost:3000/#organization\"},\"inLanguage\":[\"en-US\",\"de-DE\",\"es-ES\",\"fr-FR\",\"ar\",\"fa\"]},{\"@type\":\"SoftwareApplication\",\"@id\":\"http://localhost:3000/#software\",\"name\":\"Rudix\",\"applicationCategory\":\"BusinessApplication\",\"operatingSystem\":\"Web, Self-Hosted\",\"url\":\"http://localhost:3000\",\"description\":\"Rudix is an AI document Q&A platform that gives every team secure, permission-aware answers with citations to the exact source.\",\"publisher\":{\"@id\":\"http://localhost:3000/#organization\"}}]}",
-      "{\"@context\":\"https://schema.org\",\"@type\":\"CollectionPage\",\"@id\":\"http://localhost:3000/en/solutions#collection\",\"url\":\"http://localhost:3000/en/solutions\",\"name\":\"AI Document Q&A Solutions for Every Team\",\"description\":\"Explore citation-backed AI document Q&A for 12 enterprise teams — HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations.\",\"isPartOf\":{\"@id\":\"http://localhost:3000/#website\"},\"mainEntity\":{\"@type\":\"ItemList\",\"numberOfItems\":12,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Internal Knowledge\",\"description\":\"Centralize wikis, handbooks, and team documentation for instant employee onboarding.\",\"url\":\"http://localhost:3000/en/solutions/internal-knowledge\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"HR\",\"description\":\"Automate policy queries and benefit clarifications with high-precision retrieval.\",\"url\":\"http://localhost:3000/en/solutions/hr\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Operations\",\"description\":\"Monitor supply chain documentation and operational SOPs with semantic search.\",\"url\":\"http://localhost:3000/en/solutions/operations\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Research\",\"description\":\"Synthesize complex whitepapers and lab data into actionable R&D insights.\",\"url\":\"http://localhost:3000/en/solutions/research\"},{\"@type\":\"ListItem\",\"position\":5,\"name\":\"Legal\",\"description\":\"Rapidly extract clauses and analyze contract variances across massive repositories.\",\"url\":\"http://localhost:3000/en/solutions/legal\"},{\"@type\":\"ListItem\",\"position\":6,\"name\":\"Compliance\",\"description\":\"Audit regulatory filings and ensure adherence to international standards instantly.\",\"url\":\"http://localhost:3000/en/solutions/compliance\"},{\"@type\":\"ListItem\",\"position\":7,\"name\":\"Procurement\",\"description\":\"Streamline vendor evaluations and RFP response extraction through RAG pipelines.\",\"url\":\"http://localhost:3000/en/solutions/procurement\"},{\"@type\":\"ListItem\",\"position\":8,\"name\":\"Risk & Audit\",\"description\":\"Track control evidence, policy exceptions, and audit readiness across entities.\",\"url\":\"http://localhost:3000/en/solutions/risk-audit\"},{\"@type\":\"ListItem\",\"position\":9,\"name\":\"Sales\",\"description\":\"Arm account executives with competitive intel and case studies during live calls.\",\"url\":\"http://localhost:3000/en/solutions/sales\"},{\"@type\":\"ListItem\",\"position\":10,\"name\":\"Support\",\"description\":\"Empower agents with real-time access to technical manuals and resolution histories.\",\"url\":\"http://localhost:3000/en/solutions/support\"},{\"@type\":\"ListItem\",\"position\":11,\"name\":\"Client Portal\",\"description\":\"Provide customers with direct, AI-powered access to their project documentation.\",\"url\":\"http://localhost:3000/en/solutions/client-portal\"},{\"@type\":\"ListItem\",\"position\":12,\"name\":\"Customer Success\",\"description\":\"Surface onboarding playbooks, renewal terms, and account history in seconds.\",\"url\":\"http://localhost:3000/en/solutions/customer-success\"}]}}",
+      "{\"@context\":\"https://schema.org\",\"@type\":\"CollectionPage\",\"@id\":\"http://localhost:3000/en/solutions#collection\",\"url\":\"http://localhost:3000/en/solutions\",\"name\":\"AI Document Q&A Solutions for Every Team\",\"description\":\"Explore citation-backed AI document Q&A for 12 enterprise teams - HR, Legal, Compliance, Risk & Audit, Support, Sales, Customer Success, and Operations.\",\"isPartOf\":{\"@id\":\"http://localhost:3000/#website\"},\"mainEntity\":{\"@type\":\"ItemList\",\"numberOfItems\":12,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Internal Knowledge\",\"description\":\"Centralize wikis, handbooks, and team documentation for instant employee onboarding.\",\"url\":\"http://localhost:3000/en/solutions/internal-knowledge\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"HR\",\"description\":\"Automate policy queries and benefit clarifications with high-precision retrieval.\",\"url\":\"http://localhost:3000/en/solutions/hr\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Operations\",\"description\":\"Monitor supply chain documentation and operational SOPs with semantic search.\",\"url\":\"http://localhost:3000/en/solutions/operations\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Research\",\"description\":\"Synthesize complex whitepapers and lab data into actionable R&D insights.\",\"url\":\"http://localhost:3000/en/solutions/research\"},{\"@type\":\"ListItem\",\"position\":5,\"name\":\"Legal\",\"description\":\"Rapidly extract clauses and analyze contract variances across massive repositories.\",\"url\":\"http://localhost:3000/en/solutions/legal\"},{\"@type\":\"ListItem\",\"position\":6,\"name\":\"Compliance\",\"description\":\"Audit regulatory filings and ensure adherence to international standards instantly.\",\"url\":\"http://localhost:3000/en/solutions/compliance\"},{\"@type\":\"ListItem\",\"position\":7,\"name\":\"Procurement\",\"description\":\"Streamline vendor evaluations and RFP response extraction through RAG pipelines.\",\"url\":\"http://localhost:3000/en/solutions/procurement\"},{\"@type\":\"ListItem\",\"position\":8,\"name\":\"Risk & Audit\",\"description\":\"Track control evidence, policy exceptions, and audit readiness across entities.\",\"url\":\"http://localhost:3000/en/solutions/risk-audit\"},{\"@type\":\"ListItem\",\"position\":9,\"name\":\"Sales\",\"description\":\"Arm account executives with competitive intel and case studies during live calls.\",\"url\":\"http://localhost:3000/en/solutions/sales\"},{\"@type\":\"ListItem\",\"position\":10,\"name\":\"Support\",\"description\":\"Empower agents with real-time access to technical manuals and resolution histories.\",\"url\":\"http://localhost:3000/en/solutions/support\"},{\"@type\":\"ListItem\",\"position\":11,\"name\":\"Client Portal\",\"description\":\"Provide customers with direct, AI-powered access to their project documentation.\",\"url\":\"http://localhost:3000/en/solutions/client-portal\"},{\"@type\":\"ListItem\",\"position\":12,\"name\":\"Customer Success\",\"description\":\"Surface onboarding playbooks, renewal terms, and account history in seconds.\",\"url\":\"http://localhost:3000/en/solutions/customer-success\"}]}}",
       "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"http://localhost:3000/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Solutions\"}]}"
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "16a1ba436822800e9340f13ad79091520d0ccd33e456f21f21d866bfb54e1a59",
-    "mainStructureSha256": "f8c20d2678a42a5680cdd8a2d1a38f05bc97c5e056d67fb34f234a4d50f1bad2"
+    "mainTextSha256": "fa370baeb334fe26b01488cf5e84783a625224a2746fdc11aa24289d1d96f98b",
+    "mainStructureSha256": "544d2092101b8640fc2a46fe3e1cb66c0ad1aaa4e74ff783fdceb0a1ef23da27"
   },
   "/en/solutions/client-portal": {
     "title": "Client Portal Q&A From Approved Documents | Rudix",
@@ -3654,8 +3654,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "5cdc08bee3d00b93d72b7d53ed0f1795691ee232743e1e018826b5348ea07f90",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "c4b84d41ef75113eb9c7c2d1185d2d4310372b500ac10283b7c4a3eb51826208",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/en/solutions/compliance": {
     "title": "Compliance Evidence and Audit Document Search | Rudix",
@@ -3710,8 +3710,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "c63031c38ab72ba56c15e68aac72cbde21eaa43ed0da0202ce884c9391a9db5a",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "b75db6cdd2a20aba0565e814d765b741dae115769d5669db51103594cffbe1b6",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/en/solutions/customer-success": {
     "title": "Customer Success Knowledge Assistant | Rudix",
@@ -3760,8 +3760,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "0e94fd3e2e7188efa1ba969d1de223df8d11bf8033d249bdb7aeebde2ecd9c86",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "7508441512a25d21e1bd9dc667c5ec3d1da2953e1b44b5c17a7d846e50556c90",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/en/solutions/hr": {
     "title": "HR Policy and Handbook Answers with AI | Rudix",
@@ -3813,8 +3813,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "137f25ef0f4146ad647c5cf9e4c33d9ca34982fc3cedf7026ede93fb3d50e0da",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "138b2db98c3895f04dc219635812b2095be88db450fbce0738d9376deae1ba28",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/en/solutions/internal-knowledge": {
     "title": "Internal Knowledge Search with Cited Answers | Rudix",
@@ -3866,8 +3866,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "1cbce6075609a5942561ad02a2abba6fc816a67a17609671859176e990dd2113",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "d401399e88b2e7c2684d40212639ae1cbcef61f2cf8f6aa9466f992e5cb0fa78",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/en/solutions/legal": {
     "title": "AI Search for Contracts and Legal Documents | Rudix",
@@ -3919,12 +3919,12 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "5801b432abab6996b6b404573a9ba9d560de36160a737b7d3afaa7ac4fdef8a1",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "da883644aefd0faafd9d1c65887f2e81effaec0a5027741adc81460877fd2d0f",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/en/solutions/operations": {
     "title": "Runbook and Process Answers for Operations | Rudix",
-    "description": "Runbook answers when your team needs them — instant retrieval for incident response and process guidance.",
+    "description": "Runbook answers when your team needs them - instant retrieval for incident response and process guidance.",
     "robots": "index, follow",
     "canonical": "http://localhost:3000/en/solutions/operations",
     "alternates": [
@@ -3940,7 +3940,7 @@
       ["og:title", "Runbook and Process Answers for Operations | Rudix"],
       [
         "og:description",
-        "Runbook answers when your team needs them — instant retrieval for incident response and process guidance."
+        "Runbook answers when your team needs them - instant retrieval for incident response and process guidance."
       ],
       ["og:url", "http://localhost:3000/en/solutions/operations"],
       ["og:site_name", "Rudix"],
@@ -3962,7 +3962,7 @@
       ["twitter:title", "Runbook and Process Answers for Operations | Rudix"],
       [
         "twitter:description",
-        "Runbook answers when your team needs them — instant retrieval for incident response and process guidance."
+        "Runbook answers when your team needs them - instant retrieval for incident response and process guidance."
       ],
       ["twitter:image", "http://localhost:3000/images/pipeline-rag-sample.png"]
     ],
@@ -3972,8 +3972,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "43f0fcf47175418c1cf7d6be6245670976e2644a4addb6f69b06099e66bb8cdb",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "fdafa5581db20425a870c29108031fbaba4296d63bb3cc2b60156e8238fe25ae",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/en/solutions/procurement": {
     "title": "AI Review of Vendor and Procurement Documents | Rudix",
@@ -4028,8 +4028,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "b249c44ebb5162d3053e6b82235ab811fa62d5ff590b2af680a40dfb3b0c2c6b",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "414d537c0576c9549209223f4f3f191228019be527f12334e245371c2b1f4a8e",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/en/solutions/research": {
     "title": "AI Research Assistant for Technical Documents | Rudix",
@@ -4084,8 +4084,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "008df8c0ff8bcf04bcc979ce62a9624bca287de4a0d71e9e53a7f0135639fa5e",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "90f2391c25dd626eb4e4c9f7df1edf17e1279b0c45fc69cf12b68764810069d1",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/en/solutions/risk-audit": {
     "title": "Risk & Audit Evidence Assistant | Rudix",
@@ -4134,8 +4134,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "f81db5a1a2e6384d5b5046c62db62c999b2c3f63d06860ca591d6d3f3254f73c",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "9ccb51e545173c80f5d8b250223915211cb0b4f3668de78e2c9c8faaec121930",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/en/solutions/sales": {
     "title": "Cited Product Answers for Sales Teams | Rudix",
@@ -4184,8 +4184,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "3cef2f4c5e8f0e60475117763910f9dcd68dfb1dcb3fc9074022e9e21b7b0408",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "13253d75fc947f0a0c08f80c15df111145694ea5a2d1a1cd713887775409bf4c",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/en/solutions/support": {
     "title": "Faster Support Answers From Your Documentation | Rudix",
@@ -4240,8 +4240,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "dbf832ed719ba071ef6e1f1cb4bcea81892e1ba7466d29862419aa3887849fa5",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "3663fff8a7f6844ccd9138d6b909be37a1fab36fb428b1e3a985e17902a3b3c8",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/en/status": {
     "title": "Service Status and Incident History | Rudix",
@@ -4289,8 +4289,8 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "e883c78354134514be4da95c8cf4d8abd459e55f89e4323322e8007260d75c4a",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "145372494e3aba6582048ea1aa41ea1a61666365407fa0cc9f48020ce626af26",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   },
   "/es": {
     "title": "IA para tus documentos con respuestas citadas | Rudix",
@@ -4449,8 +4449,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "04bf6443f1f5a1b67a2f6ff77b7183bb2c0afeeb19afc11ecd8455340d0ec414",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "edd5c947d5e7375c78d30220c6487bf798e2e57392da1b7c24af855e1c3fe4fc",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/es/forbidden": {
     "title": "Rudix",
@@ -4514,8 +4514,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "910137ed69f91c313b4944e3bc25270bdbea11af60b27591824d27a1731119d7",
-    "mainStructureSha256": "079613471939c4f4077779803eaed24258a257f96bca986be338d207156d9c3f"
+    "mainTextSha256": "5e5b0ae6ce875a279af872fdeb7bc98f17341a66c36e3ed49411ba05c29ea018",
+    "mainStructureSha256": "93ac61dd562e7b3d7a3f5f96a7cd50c2b5c81c8dad2d85cf649adc4b275226cb"
   },
   "/es/legal/cookies": {
     "title": "Política de cookies | Rudix",
@@ -4563,8 +4563,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "a842f373da1f237dd04934e9b148c2746fb56caa90a601575ab678eda07da4ca",
-    "mainStructureSha256": "f4ee81840a59ad4f9f69ccf3fd9eda36b032ef6e7cf41635503cafc39eccfe91"
+    "mainTextSha256": "e2e0f0a5d3957db8988947b20c12b2cf04abe05be0712b8d388cae6d240c2473",
+    "mainStructureSha256": "2b1388572cea68d5858d844c2fc3ab3486ffed87ca629881ccd388126ca0b25d"
   },
   "/es/legal/dpa": {
     "title": "Adenda de tratamiento de datos | Rudix",
@@ -4612,8 +4612,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "c1a424f0e30ff2f01f5f5c86a73f119f57cec2756e5f54d13f45a6b575445a7e",
-    "mainStructureSha256": "fc3bd8d9605c9f6b9162fe24205f5df7d0c720807701e77af9c4b3d2d86158eb"
+    "mainTextSha256": "37995e4ac66ec9e474112b93fb06853eea85617a205c5f28039ba7c140014478",
+    "mainStructureSha256": "d1ec09af44b538a54bf9efb82e0ea5417f4d355e6963b9e7c882d58d9e4d7732"
   },
   "/es/legal/privacy": {
     "title": "Política de privacidad | Rudix",
@@ -4661,8 +4661,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "df63dda7c04db1efc059469b3497ca46105ea19881006bf2165260014b905f04",
-    "mainStructureSha256": "b0d7408b468cf5f68f16b98a943c27665bd65a7a97413176e6e53e07d51622c5"
+    "mainTextSha256": "9500d492a05318bf736aa58c2b80c115145a21f703d364a557b66cd045c533c2",
+    "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/es/legal/security-disclosure": {
     "title": "Política de divulgación de seguridad | Rudix",
@@ -4710,8 +4710,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "0ef456c322d9b96d2420850eb0e95f22b369973a5b4115bba5b1048430051535",
-    "mainStructureSha256": "1ba11aea3d5069adfdb137493e63ed69a35525afdc6a4c31c41aa84674dc94fa"
+    "mainTextSha256": "257d861f65ae6ecc818f5cf0af052445b190643409cecd393ace8d1b19b04f1d",
+    "mainStructureSha256": "d3eeb87070a62229a9ceca23b147594dc2ad52659d7548fdf2e7d3262e464424"
   },
   "/es/legal/subprocessors": {
     "title": "Subencargados | Rudix",
@@ -4759,8 +4759,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "52fc0fb6deba285494d96a34ea6770ce3d34a9ae0e075bfa5f5205922347aec6",
-    "mainStructureSha256": "e007abf3cbcfe3398ace9b4cfadbd59c3e767a531d56bd6632ce41a333f7b1d6"
+    "mainTextSha256": "23ad91cbe764d48ff7e91e24070b5e233d973bc56a15bbf9bf4827f9f0b3aeee",
+    "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/es/legal/terms": {
     "title": "Términos del servicio | Rudix",
@@ -4808,8 +4808,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "343e482aa602a0969c61a953737bd3a0e44341eddb640db940b23bd5ba153ae3",
-    "mainStructureSha256": "6e6e40d258e6fdb13adb4dae5bd5d959e12b76d3f11fb3128096ac1504ccfa52"
+    "mainTextSha256": "06b6135fe013bf81f19cc83319bed7a1e8fd0a766d298f8ed85db63182e14c0e",
+    "mainStructureSha256": "ffcf94e1d7648065365f4b660c6a370970c2a71ed16d5f04387438f4918d5ca7"
   },
   "/es/login": {
     "title": "Rudix",
@@ -4935,8 +4935,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "69a68e53c86fb4beff16f17df018e383b6ea706c4570461fa6982a55e4960a18",
-    "mainStructureSha256": "6cb1bada7d7f0597bfdf9568c5204c6e73808247ef5044123446bd9ddf83ae4d"
+    "mainTextSha256": "9ce9f24f582d1a954376f6bac2c49e2edce51504a5a3e09ad58d356b304e0243",
+    "mainStructureSha256": "e60e94fa57105f0215a22e1ab033956a9206493c5cc09bbcc3ba7d2c1656427f"
   },
   "/es/security": {
     "title": "Seguridad y confianza para IA documental privada | Rudix",
@@ -5045,8 +5045,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "8a937d93934701cdc55315d9beceec8887060adc3640e04be02a7b1920bf6a29",
-    "mainStructureSha256": "f8c20d2678a42a5680cdd8a2d1a38f05bc97c5e056d67fb34f234a4d50f1bad2"
+    "mainTextSha256": "5587fb867c3a2d2f65c2770edd358850eab266d0b2015371b14b789bdc4e5cae",
+    "mainStructureSha256": "544d2092101b8640fc2a46fe3e1cb66c0ad1aaa4e74ff783fdceb0a1ef23da27"
   },
   "/es/solutions/client-portal": {
     "title": "Portal de clientes con IA sobre documentos aprobados | Rudix",
@@ -5104,8 +5104,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "463accc8acba223294d10afe91c0344df9632bd0847901ae0b01df8d9da94949",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "e976220f434c31be4e3051f2d2f79da364f0e80d73cceee1059b073f873f5ade",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/es/solutions/compliance": {
     "title": "Evidencias de cumplimiento y documentos de auditoría | Rudix",
@@ -5163,8 +5163,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "ab183d9f035e736e21830e7292c1a649890c27d41301de59e2f916efb48fc3fe",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "4e653d9d0cbd3be13e46aaf854165bcb1986c10486d61d9ed3cf4175073eca6d",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/es/solutions/customer-success": {
     "title": "Asistente de Conocimiento para Éxito del Cliente | Rudix",
@@ -5219,8 +5219,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "936683737f763ec50522906c90257dc00daeebe7c1140174a98e54ce68782bb4",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "d8a8e34643e8a1332c14bb4f54eba11be37c3bda9ca6449c9a3d1ea50a7208eb",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/es/solutions/hr": {
     "title": "IA para políticas y manuales de RR. HH. | Rudix",
@@ -5272,8 +5272,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "502d1bf2bce9d5c4df66c189969da96f3ff59c5eb005856cae17361cbc7b87a2",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "3a1aef792e4852004664f4ba78923167857d91779e81ffbcf8ccfe7c0f2fda55",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/es/solutions/internal-knowledge": {
     "title": "Conocimiento interno con respuestas citadas | Rudix",
@@ -5325,8 +5325,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "4824f82581dc74d4cb3e702a5e71fcc014b03533271762efbb839a8b6a502883",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "5c9fb7e3eb417195ca14e4674a2a7cabad5430884718fe559558bc2c2b220107",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/es/solutions/legal": {
     "title": "Búsqueda con IA en contratos y documentos legales | Rudix",
@@ -5381,8 +5381,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "4971ffc2381e622c03279ae1d2408b72289bc01c0a1aad05646c075954ee3cfe",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "3ad628964b56510b8d966891305b4b8e454b96dc482d7b544b71329422a015f8",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/es/solutions/operations": {
     "title": "Respuestas de runbooks y procesos para operaciones | Rudix",
@@ -5440,8 +5440,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "1a5bf5932bdcee5b41b3dfe6230ee10fd46ae02b613a7c45005b186ced529f8b",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "bb7bb71fe13e95df94082998419ff124fb38a95db42dcd8ed5c03e9bd19a1e6e",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/es/solutions/procurement": {
     "title": "Revisión con IA de documentos de proveedores | Rudix",
@@ -5493,8 +5493,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "bed56121689251299aad37068a9562b744b52866e80fc770dd0a5ea3e0b36de5",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "742a635842a327394332956c2af323e2c5a088b18b70328cea5dc59f61025461",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/es/solutions/research": {
     "title": "IA de investigación para documentos técnicos | Rudix",
@@ -5546,8 +5546,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "a65b6a6ca1437bea509e2d39c1ef4913d317ea944dbb226d44ed0fccd283f3f0",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "e0f979f5dc8767849bced2b82b19bbfe2053fb6431b380c386ea7b169dbf13f8",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/es/solutions/risk-audit": {
     "title": "Asistente de Evidencias para Riesgo y Auditoría | Rudix",
@@ -5602,8 +5602,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "2423f24089f7d84888bfcc227d5194f2d11b91942dc72d452a0fb90f0e14d216",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "c8853e8c4dc220da71f72a553c7371471ac2c2436d0c8bf5ee113ff7130b7ca2",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/es/solutions/sales": {
     "title": "Respuestas citadas para equipos de ventas | Rudix",
@@ -5655,8 +5655,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "cc0dca36829e1494a88bb1e77482d153bbd3970e1915fdc4a973a966da8a8584",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "38531fd379a7c9153c454e14c6dcd7ea8a7ff661e06336cf934b89c08256942a",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/es/solutions/support": {
     "title": "Soporte más rápido desde tu documentación | Rudix",
@@ -5708,8 +5708,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "71332277d3cb05fb951dd45f0e396c12dca3449fc71dbf22a4e731045f6fe5a2",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "9e7597431baea077ecac178cb2895bc0a0fe407832bbfbf84c3b93c2d5ec87a0",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/es/status": {
     "title": "Estado del servicio e historial de incidentes | Rudix",
@@ -5763,8 +5763,8 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "7f5752033441bbb6e4fb5c84b54424900cf17f6224a5b5b799fd424d5570cfec",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "08c098dd6ef7263551ba28b6a270325bcb0089bfb63c87eacc3f4616d45de705",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   },
   "/fa": {
     "title": "پرسش‌وپاسخ هوشمند اسناد با ارجاع به منبع | Rudix",
@@ -5914,8 +5914,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "821ad6247f49bd04b9b4624d9db80343b9d8028574c13a976a2cca5cf79b90c9",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "bbd47117d934b9bd285df67796062117fd3f186b72554832dfc5975a38b3e0d9",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/fa/forbidden": {
     "title": "Rudix",
@@ -5979,8 +5979,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "738e2d78ca68382af9011891a04b7fe71aa547f8b5df58284128a0103e413653",
-    "mainStructureSha256": "079613471939c4f4077779803eaed24258a257f96bca986be338d207156d9c3f"
+    "mainTextSha256": "141117e049d373297d6c27f12f247cbfc9a9770d8eccfb8e6fa9d974d241392d",
+    "mainStructureSha256": "93ac61dd562e7b3d7a3f5f96a7cd50c2b5c81c8dad2d85cf649adc4b275226cb"
   },
   "/fa/legal/cookies": {
     "title": "سیاست کوکی‌ها | Rudix",
@@ -6028,8 +6028,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "a63095ceaa09537e33291e8a2f7f05f8e79239fb8fe92d74291ba83d9850d830",
-    "mainStructureSha256": "f4ee81840a59ad4f9f69ccf3fd9eda36b032ef6e7cf41635503cafc39eccfe91"
+    "mainTextSha256": "9e2efe38856992d3ec5587a537f58aca85f6127747cf9bd41fdba50575f5e5fb",
+    "mainStructureSha256": "2b1388572cea68d5858d844c2fc3ab3486ffed87ca629881ccd388126ca0b25d"
   },
   "/fa/legal/dpa": {
     "title": "الحاقیه پردازش داده‌ها | Rudix",
@@ -6077,8 +6077,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "7675475f33e084ca3c509c573ebdff42ee7be88d9537e1216e60bdc308891609",
-    "mainStructureSha256": "fc3bd8d9605c9f6b9162fe24205f5df7d0c720807701e77af9c4b3d2d86158eb"
+    "mainTextSha256": "306682c5041118334eedfed2355985dd5754a4272f972cc026af0d74ed053a6e",
+    "mainStructureSha256": "d1ec09af44b538a54bf9efb82e0ea5417f4d355e6963b9e7c882d58d9e4d7732"
   },
   "/fa/legal/privacy": {
     "title": "سیاست حفظ حریم خصوصی | Rudix",
@@ -6126,8 +6126,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "7b2db4b8de2e4d361e32345574b62770e9479ee9b09b69dad1d65f85438e4610",
-    "mainStructureSha256": "b0d7408b468cf5f68f16b98a943c27665bd65a7a97413176e6e53e07d51622c5"
+    "mainTextSha256": "dd28b6bd849d215cd2b6456ea6f3fda96b3c84f9cb0108b9cbac09e7fab0d4bc",
+    "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/fa/legal/security-disclosure": {
     "title": "سیاست افشای امنیتی | Rudix",
@@ -6175,8 +6175,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "22ae061484ac623cd1ea4ff2f9884ef8e5e8948b598026db462399c47d3fa16c",
-    "mainStructureSha256": "1ba11aea3d5069adfdb137493e63ed69a35525afdc6a4c31c41aa84674dc94fa"
+    "mainTextSha256": "3389ed5a3ef388234f9484073042ee69114416a3f4aab883a7346f9054737405",
+    "mainStructureSha256": "d3eeb87070a62229a9ceca23b147594dc2ad52659d7548fdf2e7d3262e464424"
   },
   "/fa/legal/subprocessors": {
     "title": "پردازش‌گران فرعی | Rudix",
@@ -6224,8 +6224,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "ed802b7c1f84908bd0a4829fd0d0e5969ca06f0db288579eeaf6564d4143f3be",
-    "mainStructureSha256": "e007abf3cbcfe3398ace9b4cfadbd59c3e767a531d56bd6632ce41a333f7b1d6"
+    "mainTextSha256": "fd7fc37192cd7033fa178554f1000f2d003c7803b656e8645b171ca3a4608477",
+    "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/fa/legal/terms": {
     "title": "شرایط استفاده از خدمات | Rudix",
@@ -6273,8 +6273,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "b8123e2dc9f17350a2b0b6865a5fd0e096c362d9672512ab287edf640d535194",
-    "mainStructureSha256": "6e6e40d258e6fdb13adb4dae5bd5d959e12b76d3f11fb3128096ac1504ccfa52"
+    "mainTextSha256": "559c1397cde4b750170f2df3a25f6783e8a925b483931485a0dd0eb83c80e1ca",
+    "mainStructureSha256": "ffcf94e1d7648065365f4b660c6a370970c2a71ed16d5f04387438f4918d5ca7"
   },
   "/fa/login": {
     "title": "Rudix",
@@ -6394,8 +6394,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "992752c84af822d3be82a31aa17f22af6d2a457c2a572df6707d44e3cc53097c",
-    "mainStructureSha256": "052b68b540d40bf964c821492c52d9fa7e26c01cdbb57b8c8a73850488605d82"
+    "mainTextSha256": "43846b695d70422ccdddf9c11ff196debb6f3cc7eecc19e57902d0209544498b",
+    "mainStructureSha256": "158acf07757c1e5959afee354c3547e8fc5d0fd69698640603bfb0df422a3f47"
   },
   "/fa/security": {
     "title": "امنیت و اعتماد برای هوش مصنوعی اسناد خصوصی | Rudix",
@@ -6501,8 +6501,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "bb478719be5ece6e7635b21f52d414839d846dd6cb49fe3d4e87f557d638b034",
-    "mainStructureSha256": "5f6ec1d8f7db2605ca276907735e819aff0d547d21e946a919a2423cea814e01"
+    "mainTextSha256": "c68ae057b6e8a9d61c76b6d457c1f0a727976e67074b3ec10e2cf8ebd2c3714b",
+    "mainStructureSha256": "ab125a5ec44062b3a37328a1e6dccd21b4b0c3677cbd5aabe27832b3061db1b4"
   },
   "/fa/solutions/client-portal": {
     "title": "پورتال مشتریان: پاسخ از اسناد تأییدشده | Rudix",
@@ -6554,8 +6554,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "945fa5cbe43f4d6b9f9734de74d69a573b3f1f80071df51e70f6d79d60191204",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "1bab254cda01c51f7c09bbfed957ed44e4872b03da9e96c4398885ddae5c13ab",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/fa/solutions/compliance": {
     "title": "شواهد انطباق و اسناد حسابرسی | Rudix",
@@ -6604,8 +6604,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "0b02737d41ffdd3df03c7917fef499eb3b74d1f8698d865856e163c6483684c4",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "8118ceb64b35b7bd2feef97923c2dd803da2bcdbfddd6cb7fb3a5c161f389e86",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/fa/solutions/customer-success": {
     "title": "دستیار دانش موفقیت مشتری | Rudix",
@@ -6654,8 +6654,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "cea7f660f69cd701f2d27de3d84b0bc8037fde2cd2ca06ed7dbdfcb963a301ec",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "e801f285e0e5936c61f848df47906279f86d026833f863a7014826cee51b1243",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/fa/solutions/hr": {
     "title": "پاسخ هوشمند به سیاست‌ها و راهنماهای منابع انسانی | Rudix",
@@ -6710,8 +6710,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "a2c14260622d943dbe89fd01ac37f617c537543d801b602b3d5b51e65a4e6870",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "1740b470488682c6b9f8534e9c0fa23be89a4ee94e756c34a644cd1a287d77b4",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/fa/solutions/internal-knowledge": {
     "title": "جست‌وجوی دانش داخلی با پاسخ‌های مستند | Rudix",
@@ -6760,8 +6760,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "fca1e353e98a37a6cb39849450ecc552ec628e8f46e5605597ea8cdfc1c146a4",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "35563da6bf73a2d3a3f04012a61e3738896b1a2a50df829e82a8c23687a34b61",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/fa/solutions/legal": {
     "title": "جست‌وجوی هوشمند در قراردادها و اسناد حقوقی | Rudix",
@@ -6813,8 +6813,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "6d221e57b471f394d30a7015e699b415e3b51fc5594ae8373848097c429a2354",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "83096df751287a9acd4800712f4cd68418f15369c1415d870a43b35cd6729104",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/fa/solutions/operations": {
     "title": "پاسخ‌های دستورالعمل و فرایند برای تیم عملیات | Rudix",
@@ -6866,8 +6866,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "a447e1c18b1d26f503e5064e182eae93c9cfbb0033269385dd8212c942258aa0",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "3784af54e7bd767217844dac381fd6f3efbb0063f353716ff7d358eb2f44de1f",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/fa/solutions/procurement": {
     "title": "بررسی هوشمند اسناد تأمین‌کنندگان و خرید | Rudix",
@@ -6919,8 +6919,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "e34629c3f295c85533718bf3023e0a5355e75cb197f0d57a8989005900adcbea",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "8fd4fd63c0bd76ad411cac8a43f7298eb9f8523799c6ac05c7e48c792fde031f",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/fa/solutions/research": {
     "title": "دستیار پژوهشی هوشمند برای اسناد فنی | Rudix",
@@ -6969,8 +6969,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "11830f3215de7b49c698013581be15ba9874be8b9dae34761d178b79f9f802b2",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "b102760c5defa642261baf8d0789d90ad2bde766add4e08bf4cbd5ee7d75e4b5",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/fa/solutions/risk-audit": {
     "title": "دستیار شواهد ریسک و حسابرسی | Rudix",
@@ -7019,8 +7019,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "e13a639b565e5ea975f58e82704e461f7147da025d6cc28af85e7869c180253f",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "c7b5b41fd0299f255adf41fe7bbe74107b4fb57be4653ee1071e1c5009d1a557",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/fa/solutions/sales": {
     "title": "پاسخ‌های مستند محصول برای تیم‌های فروش | Rudix",
@@ -7072,8 +7072,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "835da66302995ba770a48da9ab34a28cffabc0f99a485b907731f859b9c9ed32",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "3bd7e99612ab168336f669a048f2427975d1614a1502248c058613f2b4220579",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/fa/solutions/support": {
     "title": "پاسخ‌های سریع‌تر پشتیبانی از مستندات شما | Rudix",
@@ -7125,8 +7125,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "45b03809dcf6ddc0ccd17d4bce8735c2a29b4a8b73b4fcf414566caddfcac186",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "3e20446a3cf9cb27b3669c57dfe1e400386ba0bf37e7617372942e17ff7d457b",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/fa/status": {
     "title": "وضعیت سرویس و تاریخچه رخدادها | Rudix",
@@ -7174,8 +7174,8 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "fd050032adf0452a2d43edb77eaa09cfc70079e0582e530d9a692e2fa666d15a",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "b4b9a57577b386600e3c59ef5ace56c09d47d7351c4096d34494b62124c5e81d",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   },
   "/fr": {
     "title": "IA documentaire avec réponses sourcées | Rudix",
@@ -7340,8 +7340,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "6f14e71dbcd99d38e55855c08aea8988f2aae6a68c4f416a9596d9099c2cf145",
-    "mainStructureSha256": "ce18e04dfc7a93d4ed594d0acf8e2878be1693cf735122a65f8d7834e4caa704"
+    "mainTextSha256": "57e0749ece6cfcf42e5faf2dbef7e325d43ab08ce1326d50a5eb9a5c6db16168",
+    "mainStructureSha256": "65f9b99f26be9978fd428d2f1551c66c50bf01cc79a57c68dc72e5d2f1791d6e"
   },
   "/fr/forbidden": {
     "title": "Rudix",
@@ -7405,8 +7405,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "e5035f3f76f132c22e4c39e8383f8a11fe319d393e18669978e1640e7476ce6d",
-    "mainStructureSha256": "079613471939c4f4077779803eaed24258a257f96bca986be338d207156d9c3f"
+    "mainTextSha256": "7096c553ddabd4572d34e69dbde0b70e775bd8c4f4fcd999ec5a7c99655a4338",
+    "mainStructureSha256": "93ac61dd562e7b3d7a3f5f96a7cd50c2b5c81c8dad2d85cf649adc4b275226cb"
   },
   "/fr/legal/cookies": {
     "title": "Politique de cookies | Rudix",
@@ -7454,8 +7454,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "3afa3805d2562252c5f1f3bd16246df815ccd485a4eb3a05d23622f156e23db2",
-    "mainStructureSha256": "f4ee81840a59ad4f9f69ccf3fd9eda36b032ef6e7cf41635503cafc39eccfe91"
+    "mainTextSha256": "70adf0743e39a59d16aaf7e40b8822c55fa717e74a48ceba138d439826eab29c",
+    "mainStructureSha256": "2b1388572cea68d5858d844c2fc3ab3486ffed87ca629881ccd388126ca0b25d"
   },
   "/fr/legal/dpa": {
     "title": "Avenant relatif au traitement des données | Rudix",
@@ -7506,8 +7506,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "53a7b4da778de15cd49e7d5a66564aa118f145b288c8e99dbf716b4d8c24343b",
-    "mainStructureSha256": "fc3bd8d9605c9f6b9162fe24205f5df7d0c720807701e77af9c4b3d2d86158eb"
+    "mainTextSha256": "fea7490d62be32524ae457b1454d6d2010fee04a0abc16d147e61649adcce513",
+    "mainStructureSha256": "d1ec09af44b538a54bf9efb82e0ea5417f4d355e6963b9e7c882d58d9e4d7732"
   },
   "/fr/legal/privacy": {
     "title": "Politique de confidentialité | Rudix",
@@ -7555,8 +7555,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "7eaea875e4850c0f8515444131ee8b5de6a30cf82a4e8d798bed8fddce5652eb",
-    "mainStructureSha256": "b0d7408b468cf5f68f16b98a943c27665bd65a7a97413176e6e53e07d51622c5"
+    "mainTextSha256": "8b426b7eb75f1049caa10e24291d97aefd8fe7b015cc4a93e92ab3ed2194da1c",
+    "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/fr/legal/security-disclosure": {
     "title": "Politique de divulgation de sécurité | Rudix",
@@ -7604,8 +7604,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "5e61a02606ca9b6629cbc1b60bd3fa11e2f6add6e51a9adfcafecd7ce7d2c7e0",
-    "mainStructureSha256": "1ba11aea3d5069adfdb137493e63ed69a35525afdc6a4c31c41aa84674dc94fa"
+    "mainTextSha256": "4f5fcf04f5c4071c40f28970a2190ecb517aa8513e6854c649a49a677bbad382",
+    "mainStructureSha256": "d3eeb87070a62229a9ceca23b147594dc2ad52659d7548fdf2e7d3262e464424"
   },
   "/fr/legal/subprocessors": {
     "title": "Sous-traitants ultérieurs | Rudix",
@@ -7653,8 +7653,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "c75d91b23653373d82550095bb9b27a352541140aa4481b13d5f894b9b9c3c34",
-    "mainStructureSha256": "e007abf3cbcfe3398ace9b4cfadbd59c3e767a531d56bd6632ce41a333f7b1d6"
+    "mainTextSha256": "8732f2207e9149f62b212394bf14a31d9ab618908dd1323f5229d89891d4db13",
+    "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/fr/legal/terms": {
     "title": "Conditions d’utilisation | Rudix",
@@ -7702,8 +7702,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "0acd786bc49567acd17512ac9d1a4d3e6a03207dfc92ba3e8d961dcd2afdf3f1",
-    "mainStructureSha256": "6e6e40d258e6fdb13adb4dae5bd5d959e12b76d3f11fb3128096ac1504ccfa52"
+    "mainTextSha256": "b71896daf985b6804bb3cdce492cd8ac60b1eb84cd40a987762c97f6403bd892",
+    "mainStructureSha256": "ffcf94e1d7648065365f4b660c6a370970c2a71ed16d5f04387438f4918d5ca7"
   },
   "/fr/login": {
     "title": "Rudix",
@@ -7823,8 +7823,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "34a3738efb0f0ec6d27c1da7fe284c3e50fa2a6cc56db1823a07aa94bb53b03b",
-    "mainStructureSha256": "6cb1bada7d7f0597bfdf9568c5204c6e73808247ef5044123446bd9ddf83ae4d"
+    "mainTextSha256": "27391132531f6231e77a7af921dd7657badd0cdb057c7691037fcbdfd10494aa",
+    "mainStructureSha256": "e60e94fa57105f0215a22e1ab033956a9206493c5cc09bbcc3ba7d2c1656427f"
   },
   "/fr/security": {
     "title": "Sécurité et confiance pour l’IA documentaire privée | Rudix",
@@ -7939,8 +7939,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "9e77052b940ead6dcc2f1cdb984c29ff1af3150fd8ff67c28a4eaaded630b7ef",
-    "mainStructureSha256": "5f6ec1d8f7db2605ca276907735e819aff0d547d21e946a919a2423cea814e01"
+    "mainTextSha256": "4174f90e264648a17473efe6bc27a46fd5be6bd1aec317e0755451e1d30e7bfa",
+    "mainStructureSha256": "ab125a5ec44062b3a37328a1e6dccd21b4b0c3677cbd5aabe27832b3061db1b4"
   },
   "/fr/solutions/client-portal": {
     "title": "Portail client IA sur documents approuvés | Rudix",
@@ -7992,8 +7992,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "17638dbabe2df9075d99c689188a72b2df27e3e26d7f7bbbfa2d57414ae67163",
-    "mainStructureSha256": "231f03102383e5743dd8e03bde540349a73e382f0846919cd5a371d432d227e8"
+    "mainTextSha256": "14687f425298e9af9f8d6ab1d5b47fa4d392b983f4af5d9999545304343eb7cf",
+    "mainStructureSha256": "5990f57743a787ec93aeefa9c4bc819c1d29c43b14273426410653b14032b6f3"
   },
   "/fr/solutions/compliance": {
     "title": "Preuves de conformité et documents d’audit | Rudix",
@@ -8045,8 +8045,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "d5b117a86113dca498ac7641e38e02cb1405dda5203533a66d59aca7d1193a43",
-    "mainStructureSha256": "8c8be818d28f02c15397d9f5be2f1d28cc1c2973989f484ff42d7e395560bc70"
+    "mainTextSha256": "86c27fb93cd0ade88290c2d72e4d1d3cb2b37d01b65a0beb9e7ae2023ae727eb",
+    "mainStructureSha256": "c3d46fcce4deae07c8a84ea34f0c9e8dce026acc7c9ee6747a55879ce3ba458c"
   },
   "/fr/solutions/customer-success": {
     "title": "Assistant de Connaissances pour Customer Success | Rudix",
@@ -8101,8 +8101,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "5896599e521ae1641b86176977912a79fcbe4e573d492bc318b8a504c7cc70de",
-    "mainStructureSha256": "f6a0c2b51a5de17e066ace4dfaf07b8a9e8a0ec0fd8dcbe3514397311a8e24b5"
+    "mainTextSha256": "a80c8a5fd88284e77be41c39b974abca4ca97cabc0ec4eaf4fa01479ba971b6c",
+    "mainStructureSha256": "b1dbef7c928d91beb0f7edc60c7e5a8eb9851ab7643be41ce9bba388e71ceb3b"
   },
   "/fr/solutions/hr": {
     "title": "Réponses IA sur les politiques et manuels RH | Rudix",
@@ -8154,8 +8154,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "7e662ef079820ee9817c1239fba63412b2062a14dd512b7777e6abe7bf5e2a51",
-    "mainStructureSha256": "c7830176b7d5dd620b78516cac474b63f18be62915aea339dcf3f5987367f5b8"
+    "mainTextSha256": "212578b39a7c60ac508ce3046aad1f364acdbb80576571ed2fa6cb120a6898c8",
+    "mainStructureSha256": "851b4288a7af0c8a6989d244885bf6254f5f3b3bb0fbfed49705efb070967f63"
   },
   "/fr/solutions/internal-knowledge": {
     "title": "Recherche de connaissances internes sourcées | Rudix",
@@ -8207,8 +8207,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "f009c37588b275c0b72060480f4418f6cf9969169fec71ee3ce61771b97dd997",
-    "mainStructureSha256": "9cc694b2ebd29185035fb88f006217a4c2eed021509d64518543607e9c67ccdb"
+    "mainTextSha256": "7adb7d540fee4aa352907f6a18e876dd92dc1be0a49d80bae30963245344884e",
+    "mainStructureSha256": "b641cb47a160f1febf285a60087a946985b04d5535437b5ba8151280fe39225d"
   },
   "/fr/solutions/legal": {
     "title": "Recherche IA pour contrats et documents juridiques | Rudix",
@@ -8266,12 +8266,12 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "62c2294ac7a315d77cf7556a0e71635700d545d4525e75a0ed22e66a9a455a15",
-    "mainStructureSha256": "cf0a8b192617456fc966d30a9aad7d9139f777fcd35b9225ace07ae934825c76"
+    "mainTextSha256": "127b30c715d0d5409c883e9bac79b4177ea5133f693a8c5958b4a9ae38bd25ac",
+    "mainStructureSha256": "37ca398ecf0e86254a7a3e41070a399be4d11da67e5834dcc773849efff88670"
   },
   "/fr/solutions/operations": {
     "title": "Réponses runbooks et procédures pour les opérations | Rudix",
-    "description": "Des réponses de runbook lorsque votre équipe en a besoin — récupération instantanée pour la réponse aux incidents et les processus.",
+    "description": "Des réponses de runbook lorsque votre équipe en a besoin - récupération instantanée pour la réponse aux incidents et les processus.",
     "robots": "index, follow",
     "canonical": "http://localhost:3000/fr/solutions/operations",
     "alternates": [
@@ -8290,7 +8290,7 @@
       ],
       [
         "og:description",
-        "Des réponses de runbook lorsque votre équipe en a besoin — récupération instantanée pour la réponse aux incidents et les processus."
+        "Des réponses de runbook lorsque votre équipe en a besoin - récupération instantanée pour la réponse aux incidents et les processus."
       ],
       ["og:url", "http://localhost:3000/fr/solutions/operations"],
       ["og:site_name", "Rudix"],
@@ -8315,7 +8315,7 @@
       ],
       [
         "twitter:description",
-        "Des réponses de runbook lorsque votre équipe en a besoin — récupération instantanée pour la réponse aux incidents et les processus."
+        "Des réponses de runbook lorsque votre équipe en a besoin - récupération instantanée pour la réponse aux incidents et les processus."
       ],
       ["twitter:image", "http://localhost:3000/images/pipeline-rag-sample.png"]
     ],
@@ -8325,8 +8325,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "045fc89472a7c60c5941437a425e9f677a7bc7a6796df90dada1673c9028c4d4",
-    "mainStructureSha256": "1a88f7547081aa19ccb37e60fe382395ef41643368a8e17adaf70e104f867409"
+    "mainTextSha256": "be7c56d5a144c5f83c8a59d36c4acb7c025ac3b25417326c9146f74bd995aae4",
+    "mainStructureSha256": "17abf4eb2549e806f918bc65f8229b944ca58fb71018da7a88e9aa2b67270e3e"
   },
   "/fr/solutions/procurement": {
     "title": "Analyse IA des documents fournisseurs et achats | Rudix",
@@ -8381,8 +8381,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "e4030aba09717e535281214691109650e52662b90286a31790c00551c7ad3024",
-    "mainStructureSha256": "8cf506914ff6c1c51665a3a98f7a1ea6566a32278f4b32aa3ff7b5f25efad8e4"
+    "mainTextSha256": "951c99754d25f16c9818ee2d868dc5b1a5e4464f8ef4b1f82728a3238256066e",
+    "mainStructureSha256": "1b5b3b5a5935f94b2f8f384be2270c74fa55361b0c411cf739dbf998103b8e61"
   },
   "/fr/solutions/research": {
     "title": "Assistant de recherche IA pour documents techniques | Rudix",
@@ -8440,8 +8440,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "e41da691a0b50fd7cf3ae1c4a22fd0a0388532ec0906b6edd4e1ef89b98dbf13",
-    "mainStructureSha256": "a2b2a91182fe8d79d1a16d64882abcffdda00f6724b767b6f00c4405df23b011"
+    "mainTextSha256": "166cfc543a68e2d1c9c8eaaef4f3943b274b435f537954df1747b46bccd70590",
+    "mainStructureSha256": "97f4d551e12b0924037d187dc17c4f8768754ba80a352e581431814e4db2f69d"
   },
   "/fr/solutions/risk-audit": {
     "title": "Assistant de Preuves pour Risques & Audit | Rudix",
@@ -8493,8 +8493,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "82b849ca081ed1e88a4bd17976482b27d7d8032bd6e4f78c4e20cf0be8961758",
-    "mainStructureSha256": "9ab58b5cf8f8e5eba92f200a6dd2213806f92b0098a0a08c2e8e4ed36e8806f9"
+    "mainTextSha256": "f379fcde5b26c0f98da074bf250cdcf6c0980777f640ea35a33223ebf398c9a6",
+    "mainStructureSha256": "71a4c4bfc568f73035279dceb642fc3041e6cec2374550b7e07faf56b8518020"
   },
   "/fr/solutions/sales": {
     "title": "Réponses sourcées pour les équipes commerciales | Rudix",
@@ -8549,8 +8549,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "70bc051a745d2f42de8bfa37f401ec8b5a51bfeaaaad180580ce26e4c13be150",
-    "mainStructureSha256": "e5a0eb0bb434a83b4a4dabbc033fa5a750c6eb583194efb271b7d3090639e240"
+    "mainTextSha256": "83ecff8a96180ca568749d9c074e841fc03a54d94f5ae613acbc61905fc02189",
+    "mainStructureSha256": "24ee39ab977cde684b24ed4aa349bf26fd7dfb2162cddce40f9d9f13ee8cb714"
   },
   "/fr/solutions/support": {
     "title": "Support plus rapide grâce à votre documentation | Rudix",
@@ -8605,8 +8605,8 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "4d5a4d8ae487c8dee29df409e92cd1426a621bc609026f76d528c1677e633051",
-    "mainStructureSha256": "6175b0e48e52aed2218b07a2d2ecd311fc8527755de819dcd138e916be105d30"
+    "mainTextSha256": "43ff09f75ffc089ffd1d3927a7293d8d8cc3715f3e415699e17111b67236b640",
+    "mainStructureSha256": "28b367560b020e15fad411504f3763da0fded0770d784a5afbcb3cc5bd8c91d8"
   },
   "/fr/status": {
     "title": "État du service et historique des incidents | Rudix",
@@ -8657,7 +8657,7 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "7b2d068e8e751b35a1bcc33918ea190cb638518a4a4ddcaa5283ec7275b8df2b",
-    "mainStructureSha256": "74897cd2fda681a3c154294cdd5778785c9262fa3f7193f21f7f0290c7fd69df"
+    "mainTextSha256": "45a60d89d49bfe6ce022bea1a79456e192e54661574ce12a10e941926575c6eb",
+    "mainStructureSha256": "4b9e8316aa6bce247026c7bb924c9b22292fa3665030ab33aad344b9206b7a23"
   }
 }

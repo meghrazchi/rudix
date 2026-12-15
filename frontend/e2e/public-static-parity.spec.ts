@@ -15,6 +15,10 @@ import { buildLocalizedPublicPath } from "../src/lib/public-site/seo";
  * PUBLIC_PARITY_UPDATE=1 and is never re-recorded in 0.7.0: a change that
  * alters it has changed what a public page shows (metadata, SEO tags or DOM),
  * not only how it renders.
+ *
+ * Re-recorded for v1.0 (December 2026) after the public site redesign and the
+ * em-dash removal from public copy changed the page text, structure and
+ * descriptions on purpose.
  */
 
 const BASELINE_PATH = path.join(
