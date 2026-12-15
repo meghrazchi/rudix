@@ -6,7 +6,7 @@ input. Defaults are generous for real workspaces and still bounded.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class PortabilitySettings(BaseModel):
@@ -34,3 +34,34 @@ class PortabilitySettings(BaseModel):
     portability_scrypt_max_cost: int = Field(default=2**22, ge=2**10, le=2**28)
     # Minimum passphrase length when writing an archive.
     portability_min_passphrase_length: int = Field(default=12, ge=8, le=1024)
+
+    # R17-03: Celery queue of export and import jobs (consumed by the ingest worker pool).
+    celery_queue_portability: str = Field(default="portability", min_length=1, max_length=64)
+    # R17-03: job storage, retention, and concurrency. Archives live under one private prefix of
+    # the MinIO bucket (never public URLs) and are served only through the backend.
+    portability_archive_prefix: str = Field(
+        default="portability", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"
+    )
+    # How long a finished archive or an uploaded import file is kept (F186 used 7 days).
+    portability_archive_expiry_days: int = Field(default=7, ge=1, le=365)
+    # Beat interval of the retention task that deletes expired archives and uploads.
+    portability_retention_interval_seconds: int = Field(default=3600, ge=60, le=86400)
+    portability_retention_batch_size: int = Field(default=100, ge=1, le=1000)
+    # Jobs running at once across the instance (worker pool concurrency); one per organization.
+    portability_max_concurrent_jobs: int = Field(default=2, ge=1, le=64)
+    # A queued or running job not updated for this long no longer blocks its organization.
+    portability_job_stale_seconds: int = Field(default=6 * 3600, ge=300, le=7 * 86400)
+    # Size of one chunk streamed to the client by the download helper.
+    portability_download_chunk_bytes: int = Field(default=1024 * 1024, ge=4096, le=64 * 1024**2)
+    # Largest accepted upload of an archive to import (default 50 GiB, as the archive cap).
+    portability_max_upload_bytes: int = Field(default=50 * 1024**3, ge=1024, le=2**50)
+
+    @field_validator("celery_queue_portability")
+    @classmethod
+    def _validate_portability_queue(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned or not cleaned.replace(".", "").replace("-", "").replace("_", "").isalnum():
+            raise ValueError(
+                "CELERY_QUEUE_PORTABILITY may contain only letters, numbers, '.', '-', '_'"
+            )
+        return cleaned

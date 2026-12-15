@@ -319,7 +319,7 @@ async def test_get_current_principal_binds_and_applies_context(
     monkeypatch.setattr(dependencies, "apply_tenant_context", apply_spy)
     session = MagicMock()
     session.info = {}
-    request = SimpleNamespace(state=SimpleNamespace())
+    request = SimpleNamespace(state=SimpleNamespace(), method="GET")
 
     result = await dependencies.get_current_principal(request, session)  # type: ignore[arg-type]
 

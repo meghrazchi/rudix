@@ -10,7 +10,7 @@ so compose files need no knowledge of queue names: they come from settings. Pool
 =========  =================================================  ==========================
 Pool       Queues (defaults from CELERY_QUEUE_*)              Load
 =========  =================================================  ==========================
-ingest     documents.processing, .deletion, .reindex          CPU-bound (OCR, parsing)
+ingest     documents.processing, .deletion, .reindex, portability  CPU-bound (OCR, parsing)
 graph      documents.graph                                    I/O-bound (LLM, Neo4j)
 sync       connectors.sync                                    I/O-bound (provider APIs)
 eval       evaluations                                        mixed, isolated
@@ -81,6 +81,7 @@ def default_pool_queues(config: Settings) -> dict[str, list[str]]:
             config.celery_queue_documents_embedding,
             config.celery_queue_documents_deletion,
             config.celery_queue_documents_reindex,
+            config.celery_queue_portability,
         ],
         "graph": [config.celery_queue_documents_graph],
         "sync": [config.celery_queue_connector_sync],

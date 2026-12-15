@@ -248,7 +248,7 @@ container keeps consuming every queue with the previous image.
 
 | Service | Queues (default) | Load | Default concurrency |
 |---|---|---|---|
-| `worker-ingest` | `documents.processing` (also embed, index, finalize), `documents.deletion`, `documents.reindex` | **CPU-bound**: PDF parsing, OCR (Tesseract), chunking; memory peaks on large files | 2 |
+| `worker-ingest` | `documents.processing` (also embed, index, finalize), `documents.deletion`, `documents.reindex`, `portability` (organization export and import) | **CPU-bound**: PDF parsing, OCR (Tesseract), chunking; memory peaks on large files | 2 |
 | `worker-graph` | `documents.graph` | **I/O-bound**: LLM entity and relation extraction, Neo4j writes | 2 |
 | `worker-sync` | `connectors.sync` | **I/O-bound**: provider API pages, rate-limit waits | 2 |
 | `worker-eval` | `evaluations` (also `safety_evals.run`) | Mixed (LLM calls plus re-ingest); isolated so a full evaluation queue never takes the slots that uploads need | 1 |

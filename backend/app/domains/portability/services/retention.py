@@ -1,0 +1,59 @@
+"""Expired archive and upload cleanup (1.7.0, R17-03).
+
+Selects ``full`` jobs past ``expires_at`` that are not queued or running, deletes every object
+under the job prefix, clears the archive reference, and marks the job ``expired``. Idempotent:
+deleting an object that is gone succeeds, and a job already ``expired`` is not selected again.
+Cross-tenant by design (run it with a maintenance session).
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.logging import get_logger
+from app.domains.portability.services import archive_storage
+from app.models.portability import WorkspacePortabilityJob
+
+_logger = get_logger("portability.retention")
+TERMINAL_STATUSES = ("completed", "failed", "validated", "validation_failed")
+
+
+async def purge_expired(
+    session: AsyncSession, client: Any, *, now: datetime | None = None
+) -> dict[str, int]:
+    """Delete the objects of expired jobs, at most one batch; the caller commits."""
+    moment = now or datetime.now(UTC)
+    jobs = (
+        (
+            await session.execute(
+                select(WorkspacePortabilityJob)
+                .where(
+                    WorkspacePortabilityJob.kind == "full",
+                    WorkspacePortabilityJob.status.in_(TERMINAL_STATUSES),
+                    WorkspacePortabilityJob.expires_at.is_not(None),
+                    WorkspacePortabilityJob.expires_at <= moment,
+                )
+                .order_by(WorkspacePortabilityJob.expires_at)
+                .limit(settings.portability_retention_batch_size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    expired = deleted = failed = 0
+    for job in jobs:
+        try:
+            deleted += await archive_storage.delete_job_objects(client, job.organization_id, job.id)
+        except Exception as exc:
+            failed += 1
+            _logger.warning("portability.retention.delete_failed", error_type=type(exc).__name__)
+            continue
+        job.archive_object_key = None
+        job.status = "expired"
+        expired += 1
+    return {"expired": expired, "objects_deleted": deleted, "failed": failed}

@@ -49,6 +49,7 @@ from app.domains.auth.services.session_issuer import (
     issue_session,
     set_refresh_cookie,
 )
+from app.domains.portability.services import org_lifecycle
 from app.interfaces.http.auth_common import (
     _DUMMY_PASSWORD_HASH,
     _enforce_auth_rate_limit,
@@ -151,14 +152,17 @@ def _select_active_membership(
     *,
     organization_id: str | None,
 ) -> OrganizationMember:
-    if not user.memberships:
+    # 1.7.0 (R17-03): organizations that are importing or failed to import are never offered
+    # at login or by the workspace switcher.
+    memberships = org_lifecycle.selectable_memberships(user.memberships)
+    if not memberships:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No organization membership found for principal",
         )
 
     if organization_id is not None:
-        for membership in user.memberships:
+        for membership in memberships:
             if str(membership.organization_id) == organization_id:
                 return membership
         raise HTTPException(
@@ -166,11 +170,11 @@ def _select_active_membership(
             detail="Cross-organization access is not allowed",
         )
 
-    for membership in user.memberships:
+    for membership in memberships:
         if membership.organization_id == user.organization_id:
             return membership
 
-    return user.memberships[0]
+    return memberships[0]
 
 
 _set_refresh_cookie = set_refresh_cookie

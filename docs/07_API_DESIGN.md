@@ -208,6 +208,14 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 | `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
 | `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
 
+**Organization lifecycle** (1.7.0, R17-03): `organizations.lifecycle_state` is `active` (the default
+for every organization), `importing`, `import_failed` or `read_only`. Login and organization
+switching never offer `importing` or `import_failed` organizations. In a `read_only` organization
+every write (any method but GET, HEAD and OPTIONS) answers `403 organization_read_only`; while an
+organization is `importing` or `import_failed` writes answer `409 organization_importing`. Reads and
+the `/admin/portability/*` routes are unaffected. Schedulers (retention purge, connector sync poll)
+skip organizations that are not `active`.
+
 **Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
 that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except
 `/auth/mfa/*`, `/auth/session`, `/auth/logout`, `/auth/logout-all` once the grace period ended,
