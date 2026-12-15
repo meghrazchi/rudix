@@ -122,7 +122,7 @@ function resolveApiBaseUrl(apiBaseUrl?: string): string {
   return resolved.replace(/\/$/, "");
 }
 
-function toAbsoluteUrl(path: string, apiBaseUrl?: string): string {
+export function toAbsoluteUrl(path: string, apiBaseUrl?: string): string {
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
@@ -414,7 +414,7 @@ function persistSessionWithRefreshState(session: AuthenticatedSession): void {
   scheduleProactiveRefresh(session);
 }
 
-function resolveResponseRequestId(response: Response): string | null {
+export function resolveResponseRequestId(response: Response): string | null {
   return (
     response.headers.get("x-request-id") ?? response.headers.get("X-Request-ID")
   );
@@ -527,7 +527,7 @@ function captureApiFailure(params: {
   });
 }
 
-async function parseJsonOrText(response: Response): Promise<unknown> {
+export async function parseJsonOrText(response: Response): Promise<unknown> {
   const rawBody = await response.text();
   if (!rawBody) {
     return null;
@@ -612,7 +612,10 @@ function retryDelay(baseDelayMs: number, attempt: number): number {
   return Math.min(baseDelayMs * 2 ** Math.max(0, attempt - 1), 2_000);
 }
 
-function buildHeaders(options: ApiRequestOptions, method: string): Headers {
+export function buildHeaders(
+  options: ApiRequestOptions,
+  method: string,
+): Headers {
   const headers = new Headers(options.headers);
 
   if (!headers.has("Accept")) {

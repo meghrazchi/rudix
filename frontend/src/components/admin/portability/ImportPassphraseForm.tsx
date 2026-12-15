@@ -23,8 +23,11 @@ export function ImportPassphraseForm({
     defaultValues: { passphrase: "" },
   });
   const submit = form.handleSubmit(async (values) => {
-    await onSubmit(values);
-    form.reset({ passphrase: "" });
+    try {
+      await onSubmit(values);
+    } finally {
+      form.reset({ passphrase: "" });
+    }
   });
   return (
     <form

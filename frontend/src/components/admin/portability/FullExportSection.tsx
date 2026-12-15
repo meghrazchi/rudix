@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -8,7 +8,10 @@ import { FullExportForm } from "@/components/admin/portability/FullExportForm";
 import { FullExportJobPanel } from "@/components/admin/portability/FullExportJobPanel";
 import { NotTransferredList } from "@/components/admin/portability/NotTransferredList";
 import { PortabilityErrorAlert } from "@/components/admin/portability/errors";
-import { triggerBlobDownload } from "@/components/admin/portability/download";
+import {
+  saveArchive,
+  supportsStreamingSave,
+} from "@/components/admin/portability/saveArchive";
 import {
   orgJobsKey,
   useOrgJobs,
@@ -24,8 +27,8 @@ import {
   buildFullExportRequest,
   cancelPortabilityJob,
   createFullExport,
-  downloadFullExport,
 } from "@/lib/api/org-portability";
+import type { StreamProgress } from "@/lib/api/request-stream";
 import { useFeatureFlags } from "@/lib/use-feature-flags";
 import type { ExportFormValues } from "@/lib/schemas/org-portability";
 
@@ -43,7 +46,12 @@ function FullExportBody() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: orgJobsKey() });
 
+  const abortRef = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<StreamProgress | null>(null);
+
+  // The mutation carries the passphrase: keep no variables in the cache.
   const create = useMutation({
+    gcTime: 0,
     mutationFn: (values: ExportFormValues) =>
       reauth.runWithReauth((token) =>
         createFullExport(buildFullExportRequest(values), token),
@@ -57,12 +65,21 @@ function FullExportBody() {
     },
   });
   const download = useMutation({
-    mutationFn: async (jobId: string) => ({
-      jobId,
-      blob: await downloadFullExport(jobId),
-    }),
-    onSuccess: ({ jobId, blob }) =>
-      triggerBlobDownload(blob, `rudix-organization-${jobId}.rudix`),
+    mutationFn: async (jobId: string) => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setProgress(null);
+      try {
+        return await saveArchive(jobId, `rudix-organization-${jobId}.rudix`, {
+          signal: controller.signal,
+          onProgress: setProgress,
+        });
+      } finally {
+        abortRef.current = null;
+        setProgress(null);
+      }
+    },
+    onSuccess: () => setActionError(null),
     onError: setActionError,
   });
   const cancel = useMutation({
@@ -97,10 +114,13 @@ function FullExportBody() {
         <FullExportForm
           pending={create.isPending}
           onSubmit={(values) =>
-            create.mutateAsync(values).then(
-              () => true,
-              () => false,
-            )
+            create
+              .mutateAsync(values)
+              .then(
+                () => true,
+                () => false,
+              )
+              .finally(() => create.reset())
           }
         />
 
@@ -120,6 +140,9 @@ function FullExportBody() {
             job={latest}
             downloading={download.isPending}
             cancelling={cancel.isPending}
+            progress={progress}
+            streamingSupported={supportsStreamingSave()}
+            onCancelDownload={() => abortRef.current?.abort()}
             onDownload={() => download.mutate(latest.job_id)}
             onCancel={() => cancel.mutate(latest.job_id)}
           />

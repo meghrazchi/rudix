@@ -9,7 +9,11 @@ import { ImportChecklist } from "@/components/admin/portability/ImportChecklist"
 import { ImportPassphraseForm } from "@/components/admin/portability/ImportPassphraseForm";
 import { ImportReportView } from "@/components/admin/portability/ImportReportView";
 import { ImportUploadStep } from "@/components/admin/portability/ImportUploadStep";
-import { PortabilityErrorAlert } from "@/components/admin/portability/errors";
+import {
+  PortabilityErrorAlert,
+  jobFailureKey,
+  stageKey,
+} from "@/components/admin/portability/errors";
 import {
   importStep,
   isOpenImport,
@@ -36,6 +40,7 @@ const IN_PROGRESS = new Set(["validating", "applying"]);
 
 function WizardBody() {
   const t = useTranslations("adminPortability.full.import");
+  const ft = useTranslations("adminPortability.full");
   const queryClient = useQueryClient();
   const jobs = useOrgJobs(true);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -69,13 +74,16 @@ function WizardBody() {
     ]);
   };
 
+  // These carry passphrases: keep no variables in the mutation cache.
   const validate = useMutation({
+    gcTime: 0,
     mutationFn: ({ passphrase }: { passphrase: string }) =>
       validateImport(jobId as string, passphrase),
     onSuccess: refresh,
     onError: setActionError,
   });
   const apply = useMutation({
+    gcTime: 0,
     mutationFn: (body: Parameters<typeof applyImport>[1]) =>
       applyImport(jobId as string, body),
     onSuccess: refresh,
@@ -140,7 +148,10 @@ function WizardBody() {
             <ImportPassphraseForm
               pending={validate.isPending}
               onSubmit={async (values) => {
-                await validate.mutateAsync(values).catch(() => undefined);
+                await validate
+                  .mutateAsync(values)
+                  .catch(() => undefined)
+                  .finally(() => validate.reset());
               }}
             />
           ) : (
@@ -157,7 +168,9 @@ function WizardBody() {
         <div className="space-y-3" aria-live="polite">
           <p className="text-sm text-slate-700">
             {step === "validating" ? t("validatingNow") : t("applyingNow")}
-            {job.stage ? ` (${job.stage})` : ""}
+            {job.stage
+              ? ` (${ft(`stages.${stageKey(job.stage) ?? "unknown"}`)})`
+              : ""}
           </p>
           <button
             type="button"
@@ -178,14 +191,20 @@ function WizardBody() {
             <ImportApplyForm
               pending={apply.isPending}
               onSubmit={async (request) => {
-                await apply.mutateAsync(request).catch(() => undefined);
+                await apply
+                  .mutateAsync(request)
+                  .catch(() => undefined)
+                  .finally(() => apply.reset());
               }}
             />
           ) : (
             <ImportPassphraseForm
               pending={validate.isPending}
               onSubmit={async (values) => {
-                await validate.mutateAsync(values).catch(() => undefined);
+                await validate
+                  .mutateAsync(values)
+                  .catch(() => undefined)
+                  .finally(() => validate.reset());
               }}
             />
           )}
@@ -227,7 +246,9 @@ function WizardBody() {
           role="alert"
           className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
         >
-          {job.error_message ?? t("failedGeneric")}
+          {job.error_message
+            ? ft(`errors.${jobFailureKey(job.error_message)}`)
+            : t("failedGeneric")}
         </p>
         <button
           type="button"

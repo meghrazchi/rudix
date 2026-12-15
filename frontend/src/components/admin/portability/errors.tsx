@@ -31,10 +31,46 @@ export function portabilityErrorKey(error: unknown): string {
   if (!isApiClientError(error)) return "generic";
   if (error.status === 429) return "rateLimited";
   if (KNOWN_CODES.has(error.code)) return error.code;
+  if (error.status === 401) return "unauthorized";
+  if (error.status === 409) return "conflict";
+  if (error.status === 410) return "archive_expired";
+  if (error.status === 416) return "rangeInvalid";
   if (error.status === 403) return "forbidden";
   if (error.status === 404) return "notFound";
   if (error.status === 503) return "queue_unavailable";
   return "generic";
+}
+
+/** Key under `errors` for a failed job; the server text itself is never shown. */
+export function jobFailureKey(message: string | null): string {
+  return message && KNOWN_CODES.has(message) ? message : "jobFailed";
+}
+
+const KNOWN_STAGES = new Set([
+  "queued",
+  "starting",
+  "tables",
+  "objects",
+  "vectors",
+  "graph",
+  "finalize",
+  "uploading",
+  "loading",
+  "verifying",
+  "verifying_import",
+  "creating_organization",
+  "applying",
+  "rolled_back",
+  "completed",
+  "failed",
+  "cancelled",
+  "upload",
+  "validation_failed",
+]);
+
+/** Key under `stages` for a job stage, or null when it is not known. */
+export function stageKey(stage: string): string | null {
+  return KNOWN_STAGES.has(stage) ? stage : null;
 }
 
 export function PortabilityErrorAlert({ error }: { error: unknown }) {

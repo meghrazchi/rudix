@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   PortabilityErrorAlert,
+  jobFailureKey,
+  stageKey,
   portabilityErrorKey,
 } from "@/components/admin/portability/errors";
 import {
@@ -28,6 +30,10 @@ describe("portabilityErrorKey", () => {
     [apiError(404, "other"), "notFound"],
     [apiError(503, "other"), "queue_unavailable"],
     [apiError(500, "other"), "generic"],
+    [apiError(401, "other"), "unauthorized"],
+    [apiError(409, "other"), "conflict"],
+    [apiError(410, "other"), "archive_expired"],
+    [apiError(416, "other"), "rangeInvalid"],
     [new Error("x"), "generic"],
   ])("maps %#", (error, key) => {
     expect(portabilityErrorKey(error)).toBe(key);
@@ -39,6 +45,16 @@ describe("portabilityErrorKey", () => {
       "Something went wrong. Try again.",
     );
     expect(screen.queryByText(/Request ID/)).not.toBeInTheDocument();
+  });
+});
+
+describe("job failure and stage keys", () => {
+  it("never uses server text", () => {
+    expect(jobFailureKey("archive_expired")).toBe("archive_expired");
+    expect(jobFailureKey("Disk /var/x failed")).toBe("jobFailed");
+    expect(jobFailureKey(null)).toBe("jobFailed");
+    expect(stageKey("tables")).toBe("tables");
+    expect(stageKey("<b>")).toBeNull();
   });
 });
 

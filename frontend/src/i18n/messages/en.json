@@ -9009,7 +9009,16 @@
         "uploading": "Storing the archive",
         "completed": "Completed",
         "failed": "Failed",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "loading": "Loading data",
+        "verifying": "Verifying",
+        "verifying_import": "Verifying the import",
+        "creating_organization": "Creating the organization",
+        "applying": "Importing",
+        "rolled_back": "Rolled back",
+        "upload": "Uploading",
+        "validation_failed": "Validation failed",
+        "unknown": "In progress"
       },
       "job": {
         "title": "Latest full export",
@@ -9032,7 +9041,12 @@
         "downloading": "Downloading...",
         "expires": "Available until {date}",
         "unknown": "unknown",
-        "expired": "The archive has expired. Request a new export."
+        "expired": "The archive has expired. Request a new export.",
+        "cancelDownload": "Cancel download",
+        "downloadProgress": "Download progress",
+        "downloadedOf": "Downloaded {received} of {total}",
+        "downloaded": "Downloaded {received}",
+        "cliNote": "This browser cannot save large files directly. For very large archives, use the operator command line tool to export."
       },
       "errors": {
         "generic": "Something went wrong. Try again.",
@@ -9056,7 +9070,11 @@
         "upload_checksum_mismatch": "The uploaded file does not match its checksum. Upload it again.",
         "import_not_validatable": "This import cannot be validated in its current state.",
         "import_not_applicable": "This import cannot be applied in its current state.",
-        "mapping_invalid": "The member mapping file is not valid."
+        "mapping_invalid": "The member mapping file is not valid.",
+        "unauthorized": "Your session expired. Sign in again.",
+        "conflict": "This archive is busy with another action. Try again shortly.",
+        "rangeInvalid": "The download could not be continued. Start it again.",
+        "jobFailed": "The job did not complete. Nothing was kept."
       },
       "import": {
         "title": "Import an organization archive",

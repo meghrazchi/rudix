@@ -21,6 +21,7 @@ import {
   createFullExport,
   createImportUpload,
   downloadFullExport,
+  downloadFullExportToSink,
   finalizeImportUpload,
   getImportJob,
   getOrgPortabilityJob,
@@ -204,6 +205,32 @@ describe("org portability client", () => {
     expect(seen[1]!.headers.get("x-rudix-reauth")).toBeNull();
     expect((await cancelPortabilityJob("j1")).job_id).toBe("j1");
     expect(await (await downloadFullExport("j1")).text()).toBe("abc");
+  });
+
+  it("streams a download into a sink and maps failures", async () => {
+    const chunks: string[] = [];
+    const sink = {
+      createWritable: async () => ({
+        write: async (chunk: Uint8Array) => {
+          chunks.push(new TextDecoder().decode(chunk));
+        },
+        close: async () => undefined,
+        abort: async () => undefined,
+      }),
+    };
+    expect(await downloadFullExportToSink("j1", sink)).toBe(3);
+    expect(chunks.join("")).toBe("abc");
+    server.use(
+      http.get(`${P}/exports/j1/download`, () =>
+        HttpResponse.json(
+          { error: { code: "archive_expired" } },
+          { status: 410 },
+        ),
+      ),
+    );
+    await expect(downloadFullExportToSink("j1", sink)).rejects.toMatchObject({
+      status: 410,
+    });
   });
 
   it("covers the import endpoints", async () => {

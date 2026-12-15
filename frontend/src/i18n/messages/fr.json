@@ -9136,7 +9136,16 @@
         "uploading": "Stockage de l'archive",
         "completed": "Terminé",
         "failed": "Échec",
-        "cancelled": "Annulé"
+        "cancelled": "Annulé",
+        "loading": "Chargement des données",
+        "verifying": "Vérification",
+        "verifying_import": "Vérification de l'import",
+        "creating_organization": "Création de l'organisation",
+        "applying": "Import en cours",
+        "rolled_back": "Annulé",
+        "upload": "Envoi en cours",
+        "validation_failed": "Échec de la validation",
+        "unknown": "En cours"
       },
       "job": {
         "title": "Dernier export complet",
@@ -9159,7 +9168,12 @@
         "downloading": "Téléchargement...",
         "expires": "Disponible jusqu'au {date}",
         "unknown": "inconnu",
-        "expired": "L'archive a expiré. Demandez un nouvel export."
+        "expired": "L'archive a expiré. Demandez un nouvel export.",
+        "cancelDownload": "Annuler le téléchargement",
+        "downloadProgress": "Progression du téléchargement",
+        "downloadedOf": "{received} sur {total} téléchargés",
+        "downloaded": "{received} téléchargés",
+        "cliNote": "Ce navigateur ne peut pas enregistrer directement les fichiers volumineux. Pour les très grandes archives, utilisez l'outil en ligne de commande de l'opérateur pour exporter."
       },
       "errors": {
         "generic": "Une erreur s'est produite. Réessayez.",
@@ -9183,7 +9197,11 @@
         "upload_checksum_mismatch": "Le fichier téléversé ne correspond pas à sa somme de contrôle. Téléversez-le à nouveau.",
         "import_not_validatable": "Cet import ne peut pas être validé dans son état actuel.",
         "import_not_applicable": "Cet import ne peut pas être appliqué dans son état actuel.",
-        "mapping_invalid": "Le fichier de correspondance des membres n'est pas valide."
+        "mapping_invalid": "Le fichier de correspondance des membres n'est pas valide.",
+        "unauthorized": "Votre session a expiré. Reconnectez-vous.",
+        "conflict": "Cette archive est occupée par une autre action. Réessayez dans un instant.",
+        "rangeInvalid": "Le téléchargement n'a pas pu être poursuivi. Relancez-le.",
+        "jobFailed": "La tâche ne s'est pas terminée. Rien n'a été conservé."
       },
       "import": {
         "title": "Importer une archive d'organisation",

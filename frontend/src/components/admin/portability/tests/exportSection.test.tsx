@@ -201,7 +201,7 @@ describe("form", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Passphrase")).toHaveValue(PASS);
+    expect(screen.getByLabelText("Passphrase")).toHaveValue("");
   });
 
   it.each([
@@ -247,7 +247,7 @@ describe("job panel", () => {
     );
   });
 
-  it("falls back to the raw stage and disables cancel once requested", async () => {
+  it("falls back to a generic stage label and disables cancel once requested", async () => {
     api.listOrgPortabilityJobs.mockResolvedValue(
       jobList(
         makeJob({
@@ -258,7 +258,7 @@ describe("job panel", () => {
       ),
     );
     renderSection();
-    expect(await screen.findByText("Stage: mystery")).toBeInTheDocument();
+    expect(await screen.findByText("Stage: In progress")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Cancelling..." }),
     ).toBeDisabled();
@@ -330,8 +330,9 @@ describe("job panel", () => {
     );
     renderSection();
     expect(
-      await screen.findByText("Export failed safely."),
+      await screen.findByText("The job did not complete. Nothing was kept."),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Export failed safely.")).toBeNull();
   });
 
   it("shows loading and error states for the job list", async () => {

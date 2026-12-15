@@ -9136,7 +9136,16 @@
         "uploading": "Almacenando el archivo",
         "completed": "Completada",
         "failed": "Fallida",
-        "cancelled": "Cancelada"
+        "cancelled": "Cancelada",
+        "loading": "Cargando datos",
+        "verifying": "Verificando",
+        "verifying_import": "Verificando la importación",
+        "creating_organization": "Creando la organización",
+        "applying": "Importando",
+        "rolled_back": "Revertido",
+        "upload": "Subiendo",
+        "validation_failed": "Validación fallida",
+        "unknown": "En curso"
       },
       "job": {
         "title": "Última exportación completa",
@@ -9159,7 +9168,12 @@
         "downloading": "Descargando...",
         "expires": "Disponible hasta el {date}",
         "unknown": "desconocido",
-        "expired": "El archivo ha caducado. Solicite una nueva exportación."
+        "expired": "El archivo ha caducado. Solicite una nueva exportación.",
+        "cancelDownload": "Cancelar descarga",
+        "downloadProgress": "Progreso de la descarga",
+        "downloadedOf": "{received} de {total} descargados",
+        "downloaded": "{received} descargados",
+        "cliNote": "Este navegador no puede guardar archivos grandes directamente. Para archivos muy grandes, usa la herramienta de línea de comandos del operador para exportar."
       },
       "errors": {
         "generic": "Algo salió mal. Inténtelo de nuevo.",
@@ -9183,7 +9197,11 @@
         "upload_checksum_mismatch": "El archivo subido no coincide con su suma de verificación. Súbalo de nuevo.",
         "import_not_validatable": "Esta importación no se puede validar en su estado actual.",
         "import_not_applicable": "Esta importación no se puede aplicar en su estado actual.",
-        "mapping_invalid": "El archivo de asignación de miembros no es válido."
+        "mapping_invalid": "El archivo de asignación de miembros no es válido.",
+        "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+        "conflict": "Este archivo está ocupado con otra acción. Inténtalo de nuevo en breve.",
+        "rangeInvalid": "No se pudo continuar la descarga. Vuelve a iniciarla.",
+        "jobFailed": "El trabajo no se completó. No se conservó nada."
       },
       "import": {
         "title": "Importar un archivo de organización",

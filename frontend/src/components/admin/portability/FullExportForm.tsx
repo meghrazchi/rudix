@@ -41,7 +41,18 @@ export function FullExportForm({
   const errors = form.formState.errors;
 
   const submit = form.handleSubmit(async (values) => {
-    if (await onSubmit(values)) form.reset(EXPORT_FORM_DEFAULTS);
+    let ok = false;
+    try {
+      ok = await onSubmit(values);
+    } finally {
+      if (ok) {
+        form.reset(EXPORT_FORM_DEFAULTS);
+      } else {
+        // Never keep a passphrase in form state after a failed submit.
+        form.resetField("passphrase", { defaultValue: "" });
+        form.resetField("passphraseConfirm", { defaultValue: "" });
+      }
+    }
   });
 
   function fieldError(name: keyof ExportFormValues) {

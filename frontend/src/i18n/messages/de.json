@@ -9136,7 +9136,16 @@
         "uploading": "Archiv wird gespeichert",
         "completed": "Abgeschlossen",
         "failed": "Fehlgeschlagen",
-        "cancelled": "Abgebrochen"
+        "cancelled": "Abgebrochen",
+        "loading": "Daten werden geladen",
+        "verifying": "Wird geprüft",
+        "verifying_import": "Import wird geprüft",
+        "creating_organization": "Organisation wird erstellt",
+        "applying": "Import läuft",
+        "rolled_back": "Zurückgesetzt",
+        "upload": "Wird hochgeladen",
+        "validation_failed": "Validierung fehlgeschlagen",
+        "unknown": "In Bearbeitung"
       },
       "job": {
         "title": "Letzter vollständiger Export",
@@ -9159,7 +9168,12 @@
         "downloading": "Wird heruntergeladen...",
         "expires": "Verfügbar bis {date}",
         "unknown": "unbekannt",
-        "expired": "Das Archiv ist abgelaufen. Fordern Sie einen neuen Export an."
+        "expired": "Das Archiv ist abgelaufen. Fordern Sie einen neuen Export an.",
+        "cancelDownload": "Download abbrechen",
+        "downloadProgress": "Download-Fortschritt",
+        "downloadedOf": "{received} von {total} heruntergeladen",
+        "downloaded": "{received} heruntergeladen",
+        "cliNote": "Dieser Browser kann große Dateien nicht direkt speichern. Nutzen Sie für sehr große Archive das Kommandozeilenwerkzeug des Betreibers für den Export."
       },
       "errors": {
         "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
@@ -9183,7 +9197,11 @@
         "upload_checksum_mismatch": "Die hochgeladene Datei stimmt nicht mit ihrer Prüfsumme überein. Laden Sie sie erneut hoch.",
         "import_not_validatable": "Dieser Import kann im aktuellen Zustand nicht validiert werden.",
         "import_not_applicable": "Dieser Import kann im aktuellen Zustand nicht angewendet werden.",
-        "mapping_invalid": "Die Datei zur Mitgliederzuordnung ist ungültig."
+        "mapping_invalid": "Die Datei zur Mitgliederzuordnung ist ungültig.",
+        "unauthorized": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+        "conflict": "Dieses Archiv ist gerade mit einer anderen Aktion beschäftigt. Versuchen Sie es gleich erneut.",
+        "rangeInvalid": "Der Download konnte nicht fortgesetzt werden. Starten Sie ihn erneut.",
+        "jobFailed": "Der Auftrag wurde nicht abgeschlossen. Es wurde nichts übernommen."
       },
       "import": {
         "title": "Organisationsarchiv importieren",

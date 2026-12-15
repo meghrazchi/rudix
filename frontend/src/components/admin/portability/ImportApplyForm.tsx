@@ -57,13 +57,16 @@ export function ImportApplyForm({
         return;
       }
     }
-    await onSubmit({
-      passphrase: values.passphrase,
-      mapping,
-      allow_existing: parseEmailList(values.allowExisting),
-      send_set_password_emails: values.sendSetPasswordEmails,
-    });
-    form.reset();
+    try {
+      await onSubmit({
+        passphrase: values.passphrase,
+        mapping,
+        allow_existing: parseEmailList(values.allowExisting),
+        send_set_password_emails: values.sendSetPasswordEmails,
+      });
+    } finally {
+      form.reset();
+    }
   });
 
   return (

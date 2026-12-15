@@ -4,6 +4,11 @@ import { isApiClientError } from "@/lib/api/errors";
 import { REAUTH_HEADER } from "@/lib/api/model-credentials";
 import { apiRequest } from "@/lib/api/request";
 import {
+  apiStreamToSink,
+  type StreamProgress,
+  type StreamSink,
+} from "@/lib/api/request-stream";
+import {
   importJobViewSchema,
   jobAcceptedSchema,
   portabilityJobListSchema,
@@ -97,6 +102,22 @@ export async function downloadFullExport(jobId: string): Promise<Blob> {
       responseType: "blob",
       retry: false,
     },
+  );
+}
+
+/** Streams the archive into a save-file handle; never buffered in memory. */
+export async function downloadFullExportToSink(
+  jobId: string,
+  sink: StreamSink,
+  options: {
+    signal?: AbortSignal;
+    onProgress?: (progress: StreamProgress) => void;
+  } = {},
+): Promise<number> {
+  return apiStreamToSink(
+    `${BASE}/exports/${encodeURIComponent(jobId)}/download`,
+    sink,
+    options,
   );
 }
 
