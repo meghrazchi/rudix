@@ -3664,6 +3664,11 @@ enrolled only when listed in `allow_existing`, never as owner. The operator CLI
   "send_set_password_emails"?}` -> `202`; `409 import_not_applicable` unless the job is
   validated (or a failed apply with a checkpoint, which resumes); `422 mapping_invalid`.
 
+Job views gain `download_available` (a completed, unexpired full export) and
+`parameters.apply` (`send_set_password_emails`, `mapped_members`) for import jobs. Archive
+format, the operator CLI, and troubleshooting by error code are in
+`docs/38_ORGANIZATION_EXPORT_IMPORT.md`.
+
 Audit actions: `organization_data.export.requested`, `.export.downloaded`,
 `.import.upload_started`, `.import.upload_finalized`, `.import.validate_requested`,
 `.import.apply_requested`, `.import.rolled_back`, `.job.cancel_requested`, `.job.failed`

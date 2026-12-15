@@ -43,6 +43,7 @@ Number 33 is not used.
 35. [35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md](./35_MULTILINGUAL_DOCUMENTATION_HELP_ROLLOUT.md) - Multilingual UI locales, language-aware RAG, OCR guidance, support playbook, and QA checklist (moved from `23_`)
 36. [36_ORGANIZATION_MODEL_KEYS.md](./36_ORGANIZATION_MODEL_KEYS.md) - Organization-owned model keys: architecture, threat model, key-ring rotation runbook, operator settings, and rollout
 37. [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md) - Rust document-processing service (1.5.0): architecture, API, security, limits, operations, and parity method
+38. [38_ORGANIZATION_EXPORT_IMPORT.md](./38_ORGANIZATION_EXPORT_IMPORT.md) - Organization export and import (1.7.0): archive format, compatibility policy, operator runbook, what is and is not transferred, identity rules, security
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
@@ -85,6 +86,7 @@ Number 33 is not used.
 - [roadmap/V1_5_0_ROLLOUT.md](./roadmap/V1_5_0_ROLLOUT.md) - Rollout of the docproc stage engines (R15-08): order, shadow and rust soaks, Prometheus gates, worker pool sizing, KEDA autoscaling, image deployment and rollback
 - [roadmap/V1_5_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_5_0_IMPLEMENTATION_PLAN.md) - Planned: Rust document-processing service (OCR, PDF extraction, chunking), parity method, rollout
 - [roadmap/V1_6_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_6_0_IMPLEMENTATION_PLAN.md) - Planned: UI/UX redesign (inventory, information architecture, page-by-page delivery)
+- [roadmap/V1_7_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_7_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.7.0-org-portability` (pending merge to `develop`; full export flag and import API off by default): organization export and import between instances, with implementation notes
 - [roadmap/V1_6_0_UI_INVENTORY.md](./roadmap/V1_6_0_UI_INVENTORY.md) - Generated inventory of every route with navigation entry, roles, permissions and flags (R16-01); regenerate with `npm run inventory:routes`
 - [roadmap/V1_6_0_UI_FINDINGS.md](./roadmap/V1_6_0_UI_FINDINGS.md) - Per-role walkthrough findings (from code) and task lists per role (R16-01)
 - [roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md](./roadmap/V1_6_0_INFORMATION_ARCHITECTURE.md) - PROPOSAL (not accepted, not implemented): user and admin navigation groups, per-role tree, settings model, naming rules, redirect map (R16-02)
