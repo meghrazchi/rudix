@@ -99,7 +99,7 @@ async def attach_files(session: AsyncSession, seeded: Seeded) -> None:
         )
         row["storage_object_key"] = key
     avatar = f"avatars/{user}/face.png"
-    seeded.storage[avatar] = b"\x89PNG-face"
+    seeded.storage[avatar] = f"PNG-{user}".encode()
     await session.execute(
         update(tables["users"]).where(tables["users"].c.id == user).values(avatar_url=avatar)
     )
