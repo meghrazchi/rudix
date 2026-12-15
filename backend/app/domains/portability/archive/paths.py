@@ -13,9 +13,9 @@ GRAPH_NODES_PATH: Final[str] = "graph/nodes.ndjson"
 GRAPH_RELATIONSHIPS_PATH: Final[str] = "graph/relationships.ndjson"
 MAX_NAME_BYTES: Final[int] = 100
 
-_TABLE_RE = re.compile(r"^tables/([a-z][a-z0-9_]{0,62})\.ndjson$")
-_OBJECT_RE = re.compile(r"^objects/([0-9a-f]{64})$")
-_VECTORS_RE = re.compile(r"^vectors/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\.ndjson$")
+_TABLE_RE = re.compile(r"tables/([a-z][a-z0-9_]{0,62})\.ndjson")
+_OBJECT_RE = re.compile(r"objects/([0-9a-f]{64})")
+_VECTORS_RE = re.compile(r"vectors/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\.ndjson")
 
 
 def table_path(table: str) -> str:
@@ -47,7 +47,7 @@ def classify_path(path: str) -> tuple[str, str]:
         not path
         or path.startswith("/")
         or "\\" in path
-        or "\x00" in path
+        or any(ord(c) < 0x20 or ord(c) == 0x7F for c in path)
         or any(part in ("", ".", "..") for part in segments)
     ):
         raise ArchiveUnsafeEntryError("archive member path is not allowed", code="archive_bad_path")
@@ -60,7 +60,7 @@ def classify_path(path: str) -> tuple[str, str]:
     if path == GRAPH_RELATIONSHIPS_PATH:
         return "graph_relationships", ""
     for kind, pattern in (("table", _TABLE_RE), ("object", _OBJECT_RE), ("vectors", _VECTORS_RE)):
-        match = pattern.match(path)
+        match = pattern.fullmatch(path)
         if match:
             return kind, match.group(1)
     raise ArchiveUnsafeEntryError(

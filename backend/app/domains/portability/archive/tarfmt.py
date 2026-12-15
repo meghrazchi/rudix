@@ -69,13 +69,16 @@ def parse_header(block: bytes) -> TarHeader | None:
         raise ArchiveUnsafeEntryError(
             "archive contains a non-regular member", code="archive_unsafe_entry"
         )
+    if block[257:263] != b"ustar\x00" or block[263:265] != b"00":
+        raise ArchiveFormatError("unsupported tar header format", code="archive_tar_invalid")
     if any(block[157:257]) or any(block[345:500]):
         raise ArchiveUnsafeEntryError(
             "archive member uses an unsupported header field", code="archive_unsafe_entry"
         )
-    try:
-        name = block[0:100].split(b"\x00", 1)[0].decode("ascii")
-    except UnicodeDecodeError as exc:
-        raise ArchiveFormatError("malformed tar header", code="archive_tar_invalid") from exc
+    name_field = block[0:100]
+    raw_name, _, tail = name_field.partition(b"\x00")
+    if any(tail) or any(c < 0x20 or c >= 0x7F for c in raw_name):
+        raise ArchiveFormatError("malformed tar header", code="archive_tar_invalid")
+    name = raw_name.decode("ascii")
     size = int.from_bytes(block[125:136], "big") if block[124] & 0x80 else _octal(block[124:136])
     return TarHeader(name=name, size=size)

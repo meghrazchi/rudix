@@ -15,7 +15,6 @@ Usage::
 from __future__ import annotations
 
 import hashlib
-import json
 import tempfile
 from collections.abc import Iterable, Mapping
 from contextlib import suppress
@@ -25,7 +24,7 @@ from typing import IO, Any, BinaryIO, Final
 from app.domains.portability.archive import paths
 from app.domains.portability.archive.codec import CODEC_GZIP, open_compressor
 from app.domains.portability.archive.crypto import EncryptingSink, StreamResult, new_cipher
-from app.domains.portability.archive.encoding import dumps_row
+from app.domains.portability.archive.encoding import dump_json_document, dumps_row, encode_value
 from app.domains.portability.archive.errors import (
     ArchiveFormatError,
     ArchiveLimitError,
@@ -183,7 +182,7 @@ class ArchiveWriter:
         return sha256 in self._objects
 
     def _add_json(self, path: str, kind: FileKind, payload: Mapping[str, Any]) -> None:
-        data = json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False).encode("utf-8")
+        data = dump_json_document(payload)
         with tempfile.SpooledTemporaryFile(max_size=SPOOL_MEMORY_BYTES) as spool:
             spool.write(data)
             self._add(path, kind, spool, len(data), hashlib.sha256(data).hexdigest())
@@ -191,12 +190,12 @@ class ArchiveWriter:
     def finish(self, meta: ManifestMeta, report: Report) -> Manifest:
         """Write the report and then the manifest (last), seal the stream, return the manifest."""
         self._ensure_open()
+        # pydantic would silently turn NaN into null; refuse it instead.
+        encode_value(meta.options.filters)
         self._add_json(paths.REPORT_PATH, "report", report.model_dump(mode="json"))
         files = sorted(self._entries.values(), key=lambda entry: entry.path)
         manifest = Manifest(**dict(meta), files=files, file_list_sha256=file_list_checksum(files))
-        data = json.dumps(
-            manifest.model_dump(mode="json"), sort_keys=True, indent=2, ensure_ascii=False
-        ).encode("utf-8")
+        data = dump_json_document(manifest.model_dump(mode="json"))
         self._gz.write(build_header(paths.MANIFEST_PATH, len(data)))
         self._gz.write(data + b"\x00" * padding(len(data)))
         self._gz.write(b"\x00" * (2 * BLOCK))

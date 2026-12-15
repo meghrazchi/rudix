@@ -12,7 +12,8 @@ Header (all big endian)::
 
 The key is ``scrypt(NFKC(passphrase), salt)``. The scrypt parameters live in the header so
 an archive stays readable after the default cost changes; the reader refuses parameters
-above the configured ceiling so a hostile header cannot force a huge memory allocation.
+above the configured memory and CPU ceilings (checked before any derivation, and also when
+writing, so a writer never emits an archive its own reader refuses).
 The passphrase and the derived key never appear in an error or a repr.
 """
 
@@ -60,7 +61,6 @@ HEADER_BYTES: Final[int] = _HEADER.size
 MAX_SCRYPT_R: Final[int] = 32
 MAX_SCRYPT_P: Final[int] = 16
 MIN_SCRYPT_LOG2N: Final[int] = 10
-MAX_SCRYPT_MEMORY_BYTES: Final[int] = 1024**3
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +91,19 @@ def _derive_key(passphrase: str, salt: bytes, n: int, r: int, p: int) -> BackupK
     return BackupKey(material)
 
 
+def _check_kdf(n: int, r: int, p: int, limits: ArchiveLimits) -> None:
+    """Refuse scrypt parameters outside the configured ceilings (before any derivation)."""
+    if (
+        n < 1 << MIN_SCRYPT_LOG2N
+        or n & (n - 1)
+        or n > limits.scrypt_max_n
+        or not (1 <= r <= MAX_SCRYPT_R and 1 <= p <= MAX_SCRYPT_P)
+        or 128 * n * r > limits.scrypt_max_memory_bytes
+        or n * r * p > limits.scrypt_max_cost
+    ):
+        raise ArchiveFormatError("key derivation parameters refused", code="archive_kdf_invalid")
+
+
 def new_cipher(
     passphrase: str, limits: ArchiveLimits, *, codec: str, chunk_size: int = DEFAULT_CHUNK_SIZE
 ) -> ArchiveCipher:
@@ -100,8 +113,7 @@ def new_cipher(
     if not 1 <= chunk_size <= MAX_CHUNK_SIZE:
         raise ArchiveFormatError("chunk size out of range")
     n, r, p = limits.scrypt_n, limits.scrypt_r, limits.scrypt_p
-    if n & (n - 1) or n < 1 << MIN_SCRYPT_LOG2N:
-        raise ArchiveFormatError("scrypt N must be a power of two", code="archive_kdf_invalid")
+    _check_kdf(n, r, p, limits)
     salt, nonce = os.urandom(SALT_BYTES), os.urandom(NONCE_BYTES)
     header = _HEADER.pack(
         MAGIC,
@@ -132,13 +144,10 @@ def open_cipher(src: BinaryIO, passphrase: str, limits: ArchiveLimits) -> Archiv
     if not 1 <= chunk_size <= MAX_CHUNK_SIZE:
         raise ArchiveFormatError("chunk size out of range")
     codec = parse_codec_field(codec_raw)
-    if not MIN_SCRYPT_LOG2N <= log2n < 63 or (1 << log2n) > limits.scrypt_max_n:
+    if log2n >= 63:
         raise ArchiveFormatError("key derivation parameters refused", code="archive_kdf_invalid")
     n = 1 << log2n
-    if not (1 <= r <= MAX_SCRYPT_R and 1 <= p <= MAX_SCRYPT_P) or 128 * n * r > (
-        MAX_SCRYPT_MEMORY_BYTES
-    ):
-        raise ArchiveFormatError("key derivation parameters refused", code="archive_kdf_invalid")
+    _check_kdf(n, r, p, limits)
     return ArchiveCipher(header, chunk_size, codec, nonce, _derive_key(passphrase, salt, n, r, p))
 
 

@@ -19,7 +19,7 @@ from app.domains.portability.archive.errors import ArchiveFormatError, ArchiveVe
 
 FORMAT_VERSION: Final[str] = "2.0"
 SUPPORTED_MAJOR: Final[int] = 2
-_VERSION_RE = re.compile(r"^(\d{1,4})\.(\d{1,4})$")
+_VERSION_RE = re.compile(r"(\d{1,4})\.(\d{1,4})")
 
 FileKind = Literal["table", "object", "vectors", "graph_nodes", "graph_relationships", "report"]
 _HEX64 = r"^[0-9a-f]{64}$"
@@ -99,7 +99,7 @@ def file_list_checksum(files: Iterable[FileEntry]) -> str:
 
 def check_format_version(version: str) -> tuple[int, int]:
     """Return ``(major, minor)``; refuse a major this build cannot read."""
-    match = _VERSION_RE.match(version)
+    match = _VERSION_RE.fullmatch(version)
     if match is None:
         raise ArchiveFormatError("invalid format version", code="archive_manifest_invalid")
     major, minor = int(match.group(1)), int(match.group(2))

@@ -97,8 +97,12 @@ def file_entry(path: str, data: bytes, kind: str, rows: int | None = None) -> Fi
     import hashlib
 
     return FileEntry(
-        path=path, kind=kind, sha256=hashlib.sha256(data).hexdigest(), size=len(data), rows=rows
-    )  # type: ignore[arg-type]
+        path=path,
+        kind=kind,  # type: ignore[arg-type]
+        sha256=hashlib.sha256(data).hexdigest(),
+        size=len(data),
+        rows=rows,
+    )
 
 
 def manifest_bytes(files: list[FileEntry], **overrides: Any) -> bytes:

@@ -18,9 +18,10 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import math
 from collections.abc import Iterator, Mapping
 from datetime import UTC, date, datetime, time
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from enum import Enum
 from typing import IO, Any, Final, Literal
 from uuid import UUID
@@ -40,7 +41,10 @@ VALUE_KINDS: Final[frozenset[str]] = frozenset(
 
 
 def format_datetime(value: datetime) -> str:
-    aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    try:
+        aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    except OverflowError as exc:
+        raise ArchiveEncodingError("datetime is out of range") from exc
     return aware.isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
@@ -100,6 +104,15 @@ def dumps_row(row: Mapping[str, Any]) -> bytes:
         raise ArchiveEncodingError("row cannot be encoded") from exc
 
 
+def dump_json_document(payload: Mapping[str, Any]) -> bytes:
+    """Pretty, sorted JSON for manifest and report; refuses NaN and Infinity."""
+    try:
+        text = json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+        return text.encode("utf-8")
+    except (UnicodeEncodeError, ValueError, TypeError, RecursionError) as exc:
+        raise ArchiveEncodingError("document cannot be encoded") from exc
+
+
 def _bad(kind: str) -> ArchiveEncodingError:
     return ArchiveEncodingError(f"invalid {kind} value")
 
@@ -113,7 +126,7 @@ def _decode_scalar(value: Any, kind: str) -> Any:
             return value
     elif kind == "float":
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return float(value)
+            return _finite_float(value)
     elif kind == "bool":
         if isinstance(value, bool):
             return value
@@ -122,6 +135,16 @@ def _decode_scalar(value: Any, kind: str) -> Any:
     elif isinstance(value, str):
         return _decode_text(value, kind)
     raise _bad(kind)
+
+
+def _finite_float(value: int | float) -> float:
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise _bad("float") from exc
+    if not math.isfinite(number):
+        raise _bad("float")
+    return number
 
 
 def _decode_text(value: str, kind: str) -> Any:
@@ -143,7 +166,7 @@ def _decode_text(value: str, kind: str) -> Any:
                 raise _bad(kind)
             return number
         return base64.b64decode(value, validate=True)  # kind == "bytes"
-    except (ValueError, InvalidOperation, binascii.Error) as exc:
+    except (ValueError, ArithmeticError, binascii.Error) as exc:
         raise _bad(kind) from exc
 
 
@@ -174,12 +197,20 @@ def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def _parse_float(text: str) -> float:
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError("non finite number")
+    return number
+
+
 def loads_strict(data: bytes) -> Any:
     """Parse JSON refusing NaN, Infinity, duplicate keys, bad UTF-8, and absurd nesting."""
     try:
         return json.loads(
             data.decode("utf-8"),
             parse_constant=_reject_constant,
+            parse_float=_parse_float,
             object_pairs_hook=_reject_duplicates,
         )
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:

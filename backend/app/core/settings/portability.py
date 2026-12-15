@@ -24,9 +24,13 @@ class PortabilitySettings(BaseModel):
     portability_max_compression_ratio: int = Field(default=200, ge=2, le=100_000)
     # scrypt cost parameters: N must be a power of two. The values are stored in the header
     # at write time; the reader refuses values above the *_max caps to bound memory use.
-    portability_scrypt_n: int = Field(default=2**15, ge=2**10, le=2**20)
+    portability_scrypt_n: int = Field(default=2**17, ge=2**14, le=2**20)
     portability_scrypt_r: int = Field(default=8, ge=1, le=32)
     portability_scrypt_p: int = Field(default=1, ge=1, le=16)
-    portability_scrypt_max_n: int = Field(default=2**20, ge=2**10, le=2**22)
+    portability_scrypt_max_n: int = Field(default=2**18, ge=2**10, le=2**22)
+    # Reader ceilings on a header's scrypt cost, checked BEFORE any key derivation: memory
+    # (128 * N * r bytes, default 256 MiB) and CPU work (N * r * p, default 2**22).
+    portability_scrypt_max_memory_bytes: int = Field(default=256 * 1024**2, ge=2**20, le=2**32)
+    portability_scrypt_max_cost: int = Field(default=2**22, ge=2**10, le=2**28)
     # Minimum passphrase length when writing an archive.
     portability_min_passphrase_length: int = Field(default=12, ge=8, le=1024)

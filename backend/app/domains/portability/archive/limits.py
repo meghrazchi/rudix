@@ -20,6 +20,8 @@ class ArchiveLimits:
     scrypt_r: int
     scrypt_p: int
     scrypt_max_n: int
+    scrypt_max_memory_bytes: int
+    scrypt_max_cost: int
     min_passphrase_length: int
 
     @classmethod
@@ -34,6 +36,8 @@ class ArchiveLimits:
             scrypt_r=source.portability_scrypt_r,
             scrypt_p=source.portability_scrypt_p,
             scrypt_max_n=source.portability_scrypt_max_n,
+            scrypt_max_memory_bytes=source.portability_scrypt_max_memory_bytes,
+            scrypt_max_cost=source.portability_scrypt_max_cost,
             min_passphrase_length=source.portability_min_passphrase_length,
         )
 

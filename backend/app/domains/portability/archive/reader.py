@@ -50,6 +50,8 @@ from app.domains.portability.archive.tarfmt import BLOCK, padding, parse_header
 
 MAX_META_BYTES: Final[int] = 64 * 1024 * 1024
 RATIO_FLOOR_BYTES: Final[int] = 1024 * 1024
+# Decompressor read-ahead lag allowance for the per entry ratio window.
+RATIO_SLACK_BYTES: Final[int] = 64 * 1024
 _NDJSON_KINDS: Final[frozenset[str]] = frozenset(
     {"table", "vectors", "graph_nodes", "graph_relationships"}
 )
@@ -63,6 +65,13 @@ class _TarSource:
         self._dec = dec
         self._limits = limits
         self.total = 0
+        self._entry_total = 0
+        self._entry_out = 0
+
+    def begin_entry(self) -> None:
+        """Start a per entry ratio window (a big honest entry must not dilute a bomb)."""
+        self._entry_total = self.total
+        self._entry_out = self._dec.bytes_out
 
     def read(self, size: int) -> bytes:
         try:
@@ -75,7 +84,13 @@ class _TarSource:
         if self.total > self._limits.max_archive_bytes:
             raise ArchiveLimitError("archive is too large", code="archive_too_large")
         ratio = self._limits.max_compression_ratio
-        if self.total > RATIO_FLOOR_BYTES and self.total > ratio * max(self._dec.bytes_out, 1):
+        entry_in = self._dec.bytes_out - self._entry_out + RATIO_SLACK_BYTES
+        if (
+            self.total > RATIO_FLOOR_BYTES and self.total > ratio * max(self._dec.bytes_out, 1)
+        ) or (
+            self.total - self._entry_total > RATIO_FLOOR_BYTES
+            and self.total - self._entry_total > ratio * entry_in
+        ):
             raise ArchiveLimitError(
                 "compression ratio is too high", code="archive_compression_ratio"
             )
@@ -160,6 +175,7 @@ class ArchiveReader:
         self._observed: dict[str, tuple[str, int]] = {}
         self._rows: dict[str, int] = {}
         self._cipher: ArchiveCipher | None = None
+        self._shared_busy = False
 
     @property
     def manifest(self) -> Manifest:
@@ -185,8 +201,18 @@ class ArchiveReader:
             with handle:
                 yield handle
         else:
-            self._source.seek(0)
-            yield self._source
+            # A caller supplied handle has ONE position: a second concurrent walk would
+            # seek it under the first. Refuse instead of reading interleaved garbage.
+            if self._shared_busy:
+                raise ArchiveFormatError(
+                    "another walk is active on this source", code="archive_walk_active"
+                )
+            self._shared_busy = True
+            try:
+                self._source.seek(0)
+                yield self._source
+            finally:
+                self._shared_busy = False
 
     # ----- pass machinery -------------------------------------------------------------
 
@@ -205,6 +231,7 @@ class ArchiveReader:
         seen: set[str] = set()
         manifest_seen = False
         while True:
+            tar.begin_entry()
             header = parse_header(tar.read_exact(BLOCK))
             if header is None:
                 break
@@ -312,11 +339,17 @@ class ArchiveReader:
                 raise ArchiveIntegrityError(
                     "archive entry checksum mismatch", code="archive_checksum_mismatch"
                 )
-            if entry.kind == "object" and path != paths.object_path(sha):
+            kind, key = paths.classify_path(path)
+            if entry.kind != kind:
+                raise ArchiveFormatError(
+                    "manifest entry kind does not match its path", code="archive_manifest_invalid"
+                )
+            if kind == "object" and key != sha:
                 raise ArchiveIntegrityError(
                     "object content does not match its address", code="archive_checksum_mismatch"
                 )
-            if path in self._rows and entry.rows != self._rows[path]:
+            expected_rows = self._rows[path] if kind in _NDJSON_KINDS else None
+            if entry.rows != expected_rows:
                 raise ArchiveIntegrityError(
                     "archive row count mismatch", code="archive_checksum_mismatch"
                 )
