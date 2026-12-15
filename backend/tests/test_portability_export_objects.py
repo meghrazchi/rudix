@@ -47,6 +47,46 @@ async def test_unsafe_keys_are_refused(db_session: AsyncSession, world: World, k
     assert not any(key in w for w in warnings)
 
 
+async def test_keys_outside_the_exporting_orgs_prefixes_are_refused(
+    db_session: AsyncSession, world: World
+) -> None:
+    """A forged row must not make the export read another tenant's (or another user's) file."""
+    forged = [
+        (world.doc_a1, f"uploads/{world.org_b}/{world.user_b}/other.pdf"),
+        (world.doc_a2, f"connectors/{world.org_b}/x.pdf"),
+        (world.doc_a_missing, "avatars/someone/face.png"),
+    ]
+    for doc, key in forged:
+        await set_key(db_session, doc, key)
+    storage = FakeS3({**world.storage, **{key: b"other tenant" for _, key in forged}})
+    data, _ = await export(world.org_a, make_deps(db_session, storage))
+    refs = await refs_of(data)
+    assert [refs[str(doc)]["status"] for doc, _ in forged] == ["unsafe_key"] * 3
+
+
+async def test_avatar_keys_must_sit_under_the_users_own_prefix(
+    db_session: AsyncSession, world: World
+) -> None:
+    other = f"avatars/{world.user_b}/face.png"
+    await db_session.execute(
+        update(User).where(User.id == world.user_shared).values(avatar_url=other)
+    )
+    await db_session.commit()
+    storage = FakeS3({**world.storage, other: b"not yours"})
+    data, _ = await export(world.org_a, make_deps(db_session, storage))
+    assert (await refs_of(data))[str(world.user_shared)]["status"] == "unsafe_key"
+
+
+@pytest.mark.parametrize("base", ["uploads", "connectors", "sample"])
+async def test_every_real_document_prefix_is_accepted(
+    db_session: AsyncSession, world: World, base: str
+) -> None:
+    key = f"{base}/{world.org_a}/file.pdf"
+    await set_key(db_session, world.doc_a1, key)
+    data, _ = await export(world.org_a, make_deps(db_session, FakeS3({key: b"ok"})))
+    assert (await refs_of(data))[str(world.doc_a1)]["status"] == "stored"
+
+
 async def test_portability_prefix_keys_are_refused(db_session: AsyncSession, world: World) -> None:
     key = f"portability/{world.org_a}/{world.doc_a1}/archive.rxa"
     await set_key(db_session, world.doc_a1, key)
@@ -75,7 +115,7 @@ async def test_empty_keys_are_not_references(db_session: AsyncSession, world: Wo
 
 async def test_unreadable_object_is_a_problem(db_session: AsyncSession, world: World) -> None:
     storage = FakeS3(world.storage)
-    storage.fail_keys.add("orgs/a/one.pdf")
+    storage.fail_keys.add(world.key_a("one.pdf"))
     deps = make_deps(db_session, storage)
     data, _ = await export(world.org_a, deps)
     assert (await refs_of(data))[str(world.doc_a1)]["status"] == "unreadable"
@@ -87,7 +127,7 @@ async def test_unreadable_object_is_a_problem(db_session: AsyncSession, world: W
 async def test_checksum_mismatch_is_reported_but_the_file_is_kept(
     db_session: AsyncSession, world: World
 ) -> None:
-    storage = FakeS3({**world.storage, "orgs/a/one.pdf": b"different bytes now"})
+    storage = FakeS3({**world.storage, world.key_a("one.pdf"): b"different bytes now"})
     data, _ = await export(world.org_a, make_deps(db_session, storage))
     assert (await refs_of(data))[str(world.doc_a1)]["status"] == "stored"
     assert any("do not match the checksum" in w for w in open_archive(data).report.warnings)
@@ -135,7 +175,7 @@ async def test_changes_use_the_app_session_when_no_factory_is_given(
 
 
 async def test_shared_key_is_read_once(db_session: AsyncSession, world: World) -> None:
-    await set_key(db_session, world.doc_a2, "orgs/a/one.pdf")
+    await set_key(db_session, world.doc_a2, world.key_a("one.pdf"))
     reads: list[str] = []
 
     class Counting(FakeS3):
@@ -146,4 +186,4 @@ async def test_shared_key_is_read_once(db_session: AsyncSession, world: World) -
     data, _ = await export(world.org_a, make_deps(db_session, Counting(world.storage)))
     refs = await refs_of(data)
     assert refs[str(world.doc_a1)]["sha256"] == refs[str(world.doc_a2)]["sha256"]
-    assert reads.count("orgs/a/one.pdf") == 1
+    assert reads.count(world.key_a("one.pdf")) == 1

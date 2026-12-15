@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
 import io
-from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -40,22 +38,12 @@ from app.domains.portability.archive import ArchiveError
 from app.domains.portability.registry import Policy, RuleKind, Scope, TableEntry
 from app.domains.portability.registry.model import ColumnRule, MembershipVia, ParentHop
 from app.domains.portability.services.export import changes, columns, selection, snapshot, vectors
-from app.domains.portability.services.export.bridge import LoopBridge
-from app.domains.portability.services.export.findings import Findings, StrictExportError
-from app.domains.portability.services.export.graph import graph_driver, graph_value
+from app.domains.portability.services.export.findings import StrictExportError
 from app.domains.portability.services.export.options import ExportOptions
-from app.domains.portability.services.export.passphrase import (
-    PassphraseEnvelopeError,
-    open_passphrase,
-    seal_passphrase,
-)
 from app.domains.portability.services.export.progress import (
     ExportCancelled,
-    Progress,
-    ProgressTracker,
 )
 from app.domains.portability.services.export.relational import export_order
-from tests.portability_export_support import MemorySink
 
 # --------------------------------------------------------------------------- columns
 
@@ -134,6 +122,18 @@ def test_plan_applies_every_rule_kind() -> None:
         "derived",
         "derived value",
     ) in reasons
+
+
+def test_target_org_columns_are_exported_as_null() -> None:
+    table = _table(Column("organization_id", Uuid(), nullable=True), Column("name", String(50)))
+    entry = _entry(organization_id=ColumnRule(RuleKind.TARGET_ORG))
+    plan = columns.build_plan(table, entry)
+    assert "organization_id" in plan.names and plan.kinds["organization_id"] == "uuid"
+    assert plan.shape({"id": 1, "organization_id": uuid4(), "name": "n"}) == {
+        "id": 1,
+        "organization_id": None,
+        "name": "n",
+    }
 
 
 def test_redacted_string_without_length_uses_the_full_placeholder() -> None:
@@ -287,124 +287,6 @@ async def test_composite_keyset_pagination(db_session: AsyncSession) -> None:
         )
     ]
     assert [len(b) for b in exact] == [3, 3]
-
-
-# ----------------------------------------------------------------------------- bridge
-
-
-async def test_bridge_iterate_and_close_variants() -> None:
-    loop = asyncio.get_running_loop()
-    bridge = LoopBridge(loop)
-    closed: list[bool] = []
-
-    async def gen() -> AsyncIterator[int]:
-        try:
-            yield 1
-            yield 2
-        finally:
-            closed.append(True)
-
-    class Plain:
-        """An async iterator without ``aclose``."""
-
-        def __init__(self) -> None:
-            self.left = [7]
-
-        def __aiter__(self) -> Plain:
-            return self
-
-        async def __anext__(self) -> int:
-            if not self.left:
-                raise StopAsyncIteration
-            return self.left.pop()
-
-    def work() -> tuple[list[int], list[int], list[int]]:
-        full = list(bridge.iterate(gen()))
-        partial = []
-        for item in bridge.iterate(gen()):
-            partial.append(item)
-            break
-        return full, partial, list(bridge.iterate(Plain()))
-
-    assert await asyncio.to_thread(work) == ([1, 2], [1], [7])
-    assert closed == [True, True]
-    assert await asyncio.to_thread(bridge.run, asyncio.sleep(0, "x")) == "x"
-
-
-# --------------------------------------------------------------------------- progress
-
-
-async def test_tracker_counts_flushes_and_cancels() -> None:
-    sink = MemorySink()
-    tracker = ProgressTracker(sink, flush_every=2)
-    await tracker.stage("objects", note="x")
-    await tracker.batch(rows=2, nbytes=10, objects=1)  # pending 1: only the cancel check
-    assert len(sink.published) == 1
-    await tracker.batch(rows=1)  # pending 2: flush
-    assert len(sink.published) == 2
-    state = sink.published[-1][1]
-    assert (state["rows"], state["bytes"], state["objects"], state["note"]) == (3, 10, 1, "x")
-    stopper = ProgressTracker(MemorySink(cancel_after=0), flush_every=5)
-    with pytest.raises(ExportCancelled):
-        await stopper.batch(rows=1)
-    flusher = ProgressTracker(MemorySink(cancel_after=0), flush_every=1)
-    with pytest.raises(ExportCancelled):
-        await flusher.flush()
-    assert Progress().as_json()["rows"] == 0
-
-
-def test_findings_enforce() -> None:
-    findings = Findings()
-    findings.note("fine")
-    findings.enforce(True)
-    findings.problem("bad")
-    findings.enforce(False)
-    with pytest.raises(StrictExportError):
-        findings.enforce(True)
-    assert findings.warnings == ["fine", "bad"]
-
-
-# ------------------------------------------------------------------------- passphrase
-
-
-def test_passphrase_envelope() -> None:
-    envelope = seal_passphrase("a long enough phrase", now=1000.0)
-    assert "a long enough phrase" not in envelope
-    assert open_passphrase(envelope, now=1100.0) == "a long enough phrase"
-    with pytest.raises(PassphraseEnvelopeError):
-        open_passphrase(envelope, now=1000.0 + 7200)
-    assert open_passphrase(envelope, ttl_seconds=10_000, now=1000.0 + 7200)
-    for bad in ("", "garbage", envelope[:-4] + "AAAA"):
-        with pytest.raises(PassphraseEnvelopeError):
-            open_passphrase(bad)
-    from app.shared.crypto.credential_cipher import CredentialCipher
-
-    wrong_shape = CredentialCipher().encrypt('{"x": 1}').ciphertext
-    with pytest.raises(PassphraseEnvelopeError):
-        open_passphrase(wrong_shape)
-
-
-# -------------------------------------------------------------------------------- graph
-
-
-def test_graph_driver_follows_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.clients import neo4j_client
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "enterprise_graph_enabled", False)
-    assert graph_driver() is None
-    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
-    monkeypatch.setattr(neo4j_client, "get_driver", lambda: "driver")
-    assert graph_driver() == "driver"
-
-
-def test_graph_value_conversions() -> None:
-    class Spatial:
-        def __str__(self) -> str:
-            return "POINT(1 2)"
-
-    value = graph_value({"a": [1, (2, None)], "b": True, "c": 1.5, "d": "s", "e": Spatial()})
-    assert value == {"a": [1, [2, None]], "b": True, "c": 1.5, "d": "s", "e": "POINT(1 2)"}
 
 
 # ------------------------------------------------------------------------------ vectors

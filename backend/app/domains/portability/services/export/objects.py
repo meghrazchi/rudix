@@ -34,6 +34,9 @@ REFS_TABLE: Final[str] = "portability_object_refs"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _URL_PREFIXES: Final[tuple[str, ...]] = ("http://", "https://", "data:")
 _logger = get_logger("portability.export")
+# Key layouts: uploads/<org>/<user>/..., connectors/<org>/..., sample/<org>/..., avatars/<user>/...
+DOCUMENT_PREFIXES: Final[tuple[str, ...]] = ("uploads", "connectors", "sample")
+AVATAR_PREFIX: Final[str] = "avatars"
 MAX_DETAIL_WARNINGS: Final[int] = 100
 _PROBLEMS: Final[dict[str, str]] = {
     "missing": "is missing",
@@ -109,12 +112,25 @@ def _is_missing(exc: Exception) -> bool:
     return code in {"404", "NoSuchKey", "NotFound"}
 
 
-def _unsafe(key: str, organization_id: UUID) -> bool:
+def _allowed_prefixes(ref: ObjectRef, organization_id: UUID) -> tuple[str, ...]:
+    """Where the upload, connector, sample and avatar code really put this kind of object."""
+    if ref.table == "users":
+        return (f"{AVATAR_PREFIX}/{ref.row_id}/",)
+    return tuple(f"{base}/{organization_id}/" for base in DOCUMENT_PREFIXES)
+
+
+def _unsafe(ref: ObjectRef, organization_id: UUID) -> bool:
+    """Refuse traversal, the portability prefix, and keys outside this organization's prefixes.
+
+    A database row is not trusted to name another tenant's (or an archive's) object.
+    """
+    key = ref.key
     return (
         key.startswith("/")
         or "\\" in key
         or ".." in key.split("/")
         or archive_storage.is_portability_key(key, organization_id)
+        or not key.startswith(_allowed_prefixes(ref, organization_id))
     )
 
 
@@ -158,7 +174,7 @@ def write_objects(
             ref.status = "external"
         elif client is None:
             ref.status = "unavailable"
-        elif _unsafe(ref.key, organization_id):
+        elif _unsafe(ref, organization_id):
             ref.status = "unsafe_key"
             counts["unsafe"] += 1
         else:

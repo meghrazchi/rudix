@@ -102,18 +102,14 @@ async def build_archive(
     tracker: ProgressTracker,
 ) -> ExportResult:
     source = await resolve_source(organization_id) if options.include_vectors else None
-    loop = asyncio.get_running_loop()
-    return await asyncio.to_thread(
-        _write,
-        LoopBridge(loop),
-        sink,
-        passphrase,
-        organization_id,
-        options,
-        deps,
-        tracker,
-        source,
-    )
+    bridge = LoopBridge(asyncio.get_running_loop())
+    try:
+        return await asyncio.to_thread(
+            _write, bridge, sink, passphrase, organization_id, options, deps, tracker, source
+        )
+    except asyncio.CancelledError:
+        bridge.close()  # the writer thread must not wait on a loop that stopped caring
+        raise
 
 
 def _write(

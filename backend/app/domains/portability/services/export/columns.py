@@ -5,7 +5,8 @@ Rules (see ``registry.model.RuleKind``):
 - ``drop`` and ``reissue``: the column is omitted from every row. The importer generates a
   fresh value for ``reissue`` columns and rebuilds derived ``drop`` columns itself.
 - ``redact``: the value is replaced by a fixed placeholder (the column is NOT NULL).
-- ``export``, ``remap_user``, ``object_ref``, ``json_refs``, ``target_org``: kept as read;
+- ``target_org``: exported as null (the importer sets the new organization).
+- ``export``, ``remap_user``, ``object_ref``, ``json_refs``: kept as read;
   the importer rewrites them (R17-07, R17-08). It never trusts an organization id from here.
 
 A column that looks secret by name but carries no rule is omitted as well (defence in depth;
@@ -77,10 +78,12 @@ class ColumnPlan:
     kinds: Mapping[str, ValueKind]
     redacted: Mapping[str, Any]  # column -> placeholder
     omitted: Mapping[str, str]  # column -> reason (never exported)
+    nulled: frozenset[str] = frozenset()  # exported as null (the importer sets the new org)
 
     def shape(self, row: Mapping[str, Any]) -> dict[str, Any]:
         """The exported form of a database row (placeholders applied, omitted keys gone)."""
         out = {name: row[name] for name in self.names}
+        out.update(dict.fromkeys(self.nulled))
         out.update(self.redacted)
         return out
 
@@ -108,12 +111,19 @@ def build_plan(table: Table, entry: TableEntry) -> ColumnPlan:
     kinds: dict[str, ValueKind] = {}
     redacted: dict[str, Any] = {}
     omitted: dict[str, str] = {}
+    nulled: set[str] = set()
     for column in table.columns:
         rule = entry.rule_for(column.name)
         if rule.kind in _OMITTED:
             omitted[column.name] = rule.reason or rule.kind.value
         elif rule.kind is RuleKind.REDACT:
             redacted[column.name] = _placeholder(column)
+            kinds[column.name] = column_kind(column)
+        elif rule.kind is RuleKind.TARGET_ORG:
+            # The source organization id (a multi-org user's home org may be another tenant's)
+            # is never exported; the importer sets the new organization.
+            nulled.add(column.name)
+            names.append(column.name)
             kinds[column.name] = column_kind(column)
         elif rule.kind is RuleKind.EXPORT and looks_secret(entry.table, column.name):
             omitted[column.name] = "secret-looking column without a review, omitted"
@@ -126,4 +136,5 @@ def build_plan(table: Table, entry: TableEntry) -> ColumnPlan:
         kinds=kinds,
         redacted=redacted,
         omitted=omitted,
+        nulled=frozenset(nulled),
     )

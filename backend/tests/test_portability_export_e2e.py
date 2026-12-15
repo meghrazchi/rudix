@@ -91,6 +91,24 @@ async def test_export_only_org_a_rows(db_session: AsyncSession, world: World) ->
     assert {m["organization_id"] for m in members} == {str(world.org_a)}
 
 
+async def test_users_home_organization_is_not_exported(
+    db_session: AsyncSession, world: World
+) -> None:
+    """A multi-org user's home org may be another tenant's: the column is exported as null."""
+    from sqlalchemy import update
+
+    from app.models.user import User
+
+    await db_session.execute(
+        update(User).where(User.id == world.user_shared).values(organization_id=world.org_b)
+    )
+    await db_session.commit()
+    data, _ = await export(world.org_a, make_deps(db_session, storage_for(world)))
+    users = list(open_archive(data).iter_table_rows("users"))
+    assert users and all(u["organization_id"] is None for u in users)
+    assert str(world.org_b) not in str(users)
+
+
 async def test_secrets_are_not_in_the_archive(db_session: AsyncSession, world: World) -> None:
     data, _ = await export(world.org_a, make_deps(db_session, storage_for(world)))
     reader = open_archive(data)
@@ -115,14 +133,14 @@ async def test_objects_deduplicated_and_mapped(db_session: AsyncSession, world: 
     refs = {(r["table"], r["row_id"]): r for r in reader.iter_table_rows(REFS_TABLE)}
     assert refs[("documents", str(world.doc_a1))]["sha256"] == sha(CONTENT_A)
     assert refs[("documents", str(world.doc_a2))]["sha256"] == sha(CONTENT_A)
-    assert refs[("documents", str(world.doc_a1))]["key"] == "orgs/a/one.pdf"
+    assert refs[("documents", str(world.doc_a1))]["key"] == world.key_a("one.pdf")
     missing = refs[("documents", str(world.doc_a_missing))]
     assert missing["status"] == "missing" and missing["sha256"] is None
     avatar = refs[("users", str(world.user_shared))]
     assert avatar["column"] == "avatar_url" and avatar["status"] == "stored"
     warnings = reader.report.warnings
     assert any(str(world.doc_a_missing) in w and "missing" in w for w in warnings)
-    assert all("orgs/a" not in w for w in warnings)  # never a storage key
+    assert all("uploads/" not in w for w in warnings)  # never a storage key
     assert result.warnings == warnings
 
 
@@ -136,7 +154,7 @@ async def test_strict_passes_when_everything_is_readable(
     db_session: AsyncSession, world: World
 ) -> None:
     storage = storage_for(world)
-    storage.objects["orgs/a/gone.pdf"] = b"now present"
+    storage.objects[world.key_a("gone.pdf")] = b"now present"
     _, result = await export(
         world.org_a,
         make_deps(db_session, storage),

@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from celery.exceptions import MaxRetriesExceededError
+
 from app.clients.minio_client import get_minio_client
 from app.core.logging import get_logger
 from app.db.session import maintenance_session
@@ -65,6 +67,12 @@ async def _export_async(organization_id: str, job_id: str, passphrase_envelope: 
     )
 
 
+async def _fail_busy(organization_id: str, job_id: str) -> None:
+    from app.application.portability.export_job import MESSAGE_BUSY, fail_job
+
+    await fail_job(UUID(organization_id), UUID(job_id), MESSAGE_BUSY, "busy")
+
+
 @celery_app.task(
     name="portability.export.run",
     bind=True,
@@ -79,7 +87,12 @@ def run_export(
     outcome = run_async(_export_async(organization_id, job_id, passphrase_envelope))
     if outcome == "busy":
         # The instance-wide job cap is reached: try again shortly (the envelope expires).
-        raise self.retry(countdown=BUSY_RETRY_SECONDS, max_retries=BUSY_MAX_RETRIES)
+        try:
+            raise self.retry(countdown=BUSY_RETRY_SECONDS, max_retries=BUSY_MAX_RETRIES)
+        except MaxRetriesExceededError:
+            # Never leave the job queued forever: say so, so the owner can start it again.
+            run_async(_fail_busy(organization_id, job_id))
+            return "failed"
     return outcome
 
 

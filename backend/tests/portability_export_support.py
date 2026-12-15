@@ -138,6 +138,14 @@ class World:
     chunk_ids_a: list[UUID] = field(default_factory=list)
     storage: dict[str, bytes] = field(default_factory=dict)
 
+    def key_a(self, name: str) -> str:
+        return key_in(self.org_a, self.user_a, name)
+
+
+def key_in(org: UUID, user: UUID, name: str) -> str:
+    """An upload key in the layout the upload workflow really writes."""
+    return f"uploads/{org}/{user}/{name}"
+
 
 async def _document(
     session: AsyncSession, org: UUID, user: UUID, name: str, key: str, content: bytes | None
@@ -173,25 +181,27 @@ async def seed_world(session: AsyncSession) -> World:
                 hashed_password=SECRET_HASH,
             )
         )
-    users[0].avatar_url = "avatars/shared/face.png"
     session.add_all(users)
     await session.flush()
+    users[0].avatar_url = f"avatars/{users[0].id}/face.png"
     shared, user_a, user_b = (u.id for u in users)
     for org, user in ((org_a, shared), (org_b, shared), (org_a, user_a), (org_b, user_b)):
         session.add(
             OrganizationMember(organization_id=org, user_id=user, role=OrganizationRole.owner.value)
         )
     await session.flush()
+    key_a = lambda name: key_in(org_a, user_a, name)  # noqa: E731
+    key_b = key_in(org_b, user_b, "other.pdf")
     storage = {
-        "orgs/a/one.pdf": CONTENT_A,
-        "orgs/a/two.pdf": CONTENT_A,  # same bytes as one.pdf: stored once
-        "orgs/b/other.pdf": CONTENT_B,
-        "avatars/shared/face.png": b"\x89PNG-face",
+        key_a("one.pdf"): CONTENT_A,
+        key_a("two.pdf"): CONTENT_A,  # same bytes as one.pdf: stored once
+        key_b: CONTENT_B,
+        users[0].avatar_url: b"\x89PNG-face",
     }
-    doc_a1 = await _document(session, org_a, shared, "one.pdf", "orgs/a/one.pdf", CONTENT_A)
-    doc_a2 = await _document(session, org_a, user_a, "two.pdf", "orgs/a/two.pdf", CONTENT_A)
-    doc_missing = await _document(session, org_a, user_a, "gone.pdf", "orgs/a/gone.pdf", None)
-    doc_b = await _document(session, org_b, user_b, "other.pdf", "orgs/b/other.pdf", CONTENT_B)
+    doc_a1 = await _document(session, org_a, shared, "one.pdf", key_a("one.pdf"), CONTENT_A)
+    doc_a2 = await _document(session, org_a, user_a, "two.pdf", key_a("two.pdf"), CONTENT_A)
+    doc_missing = await _document(session, org_a, user_a, "gone.pdf", key_a("gone.pdf"), None)
+    doc_b = await _document(session, org_b, user_b, "other.pdf", key_b, CONTENT_B)
     chunks = []
     for document_id, index in ((doc_a1, 0), (doc_a1, 1), (doc_b, 0)):
         chunks.append(

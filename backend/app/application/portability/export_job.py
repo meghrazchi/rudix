@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import tempfile
 from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
 from typing import Any, BinaryIO, Final, cast
 from uuid import UUID
@@ -38,6 +39,7 @@ from app.models.portability import WorkspacePortabilityJob
 _logger = get_logger("portability.export")
 
 DepsFactory = Callable[[ExportOptions], ExportDeps]
+MaintenanceFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 MESSAGE_CANCELLED: Final[str] = "The export was cancelled."
 MESSAGE_STRICT: Final[str] = (
@@ -46,6 +48,9 @@ MESSAGE_STRICT: Final[str] = (
 MESSAGE_ARCHIVE: Final[str] = "The archive could not be written."
 MESSAGE_UPLOAD: Final[str] = "The archive could not be stored."
 MESSAGE_ENVELOPE: Final[str] = "The export request expired before it started. Start it again."
+MESSAGE_BUSY: Final[str] = (
+    "The server was too busy to start the export. Wait a little and start it again."
+)
 MESSAGE_FAILED: Final[str] = "The export failed. Ask an operator to check the worker logs."
 
 
@@ -119,8 +124,24 @@ async def _update(
         await session.commit()
 
 
+def _maintenance() -> AbstractAsyncContextManager[AsyncSession]:
+    from app.db import session as db_session_module
+
+    return db_session_module.maintenance_session()
+
+
+async def _may_start(maintenance: MaintenanceFactory) -> bool:
+    """The instance-wide cap. Counts every organization's jobs, so it must not be tenant-bound
+    (``workspace_portability_jobs`` is row-level secured; a tenant session sees only its own)."""
+    async with maintenance() as session:
+        return await job_guard.may_start(session)
+
+
 async def _claim(
-    factory: JobSessionFactory, organization_id: UUID, job_id: UUID
+    factory: JobSessionFactory,
+    organization_id: UUID,
+    job_id: UUID,
+    maintenance: MaintenanceFactory = _maintenance,
 ) -> tuple[str, ExportOptions | None]:
     """Move queued -> running. Returns ``(outcome, options)``: started, busy or skipped."""
     from app.domains.portability.services.export.options import options_from_parameters
@@ -137,7 +158,7 @@ async def _claim(
         ).scalar_one_or_none()
         if job is None or job.status != "queued" or job.kind != job_guard.FULL_KIND:
             return "skipped", None
-        if not await job_guard.may_start(session):
+        if not await _may_start(maintenance):
             return "busy", None
         job.status = "running"
         job.stage = "starting"
@@ -200,13 +221,16 @@ async def run_export_job(
     passphrase: str,
     session_factory: JobSessionFactory | None = None,
     deps_factory: DepsFactory = default_deps,
+    maintenance_factory: MaintenanceFactory | None = None,
 ) -> str:
     """Run one export. Returns ``completed``, ``failed``, ``busy`` or ``skipped``."""
     if session_factory is None:
         from app.db.session import SessionLocal
 
         session_factory = SessionLocal
-    outcome, options = await _claim(session_factory, organization_id, job_id)
+    outcome, options = await _claim(
+        session_factory, organization_id, job_id, maintenance_factory or _maintenance
+    )
     if options is None:
         return outcome
     frozen = False
@@ -230,6 +254,13 @@ async def run_export_job(
             await _upload(client, sink.name, key)
         await _complete(session_factory, organization_id, job_id, key, result, tracker)
         return "completed"
+    except asyncio.CancelledError:
+        # The task was cancelled (worker shutdown or revoke): leave no running job and no archive.
+        _logger.warning("portability.export.failed", reason="cancelled", error_type="Cancelled")
+        if uploaded and client is not None:
+            await _discard(client, key)
+        await _fail(session_factory, organization_id, job_id, MESSAGE_CANCELLED, "cancelled")
+        raise
     except Exception as exc:
         code, message = _failure(exc)
         _logger.warning("portability.export.failed", reason=code, error_type=type(exc).__name__)
@@ -308,3 +339,19 @@ async def fail_unopened_job(
 
         session_factory = SessionLocal
     await _fail(session_factory, organization_id, job_id, MESSAGE_ENVELOPE, "envelope")
+
+
+async def fail_job(
+    organization_id: UUID,
+    job_id: UUID,
+    message: str,
+    code: str,
+    *,
+    session_factory: JobSessionFactory | None = None,
+) -> None:
+    """Fail a job that never started (queued) with a fixed safe message."""
+    if session_factory is None:
+        from app.db.session import SessionLocal
+
+        session_factory = SessionLocal
+    await _fail(session_factory, organization_id, job_id, message, code)

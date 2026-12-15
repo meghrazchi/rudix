@@ -28,6 +28,12 @@ async def world(db_session: AsyncSession) -> World:
     return await seed_world(db_session)
 
 
+@pytest.fixture(autouse=True)
+def test_maintenance(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The global-cap count uses a maintenance session; tests point it at the test database."""
+    monkeypatch.setattr(ej, "_maintenance", lambda: factory_for(db_session)())
+
+
 def factory_for(session: AsyncSession) -> Any:
     return async_sessionmaker(bind=session.bind, class_=AsyncSession, expire_on_commit=False)
 
@@ -83,7 +89,7 @@ async def test_job_completes_and_uploads(db_session: AsyncSession, world: World)
     assert (job.kind, job.job_type, job.status) == ("full", "export", "queued")
     assert PASSPHRASE not in str(job.parameters_json)
     storage = FakeS3(world.storage)
-    storage.objects["orgs/a/gone.pdf"] = b"present"
+    storage.objects[world.key_a("gone.pdf")] = b"present"
     assert await run(db_session, world, job, storage) == "completed"
     row = await reload(db_session, job.id)
     key = archive_storage.archive_object_key(world.org_a, job.id)
@@ -133,7 +139,7 @@ async def test_strict_failure_is_safe_and_uploads_nothing(
     assert await run(db_session, world, job, storage) == "failed"
     row = await reload(db_session, job.id)
     assert row.error_message == ej.MESSAGE_STRICT and row.status == "failed"
-    assert "orgs/a" not in (row.error_message or "")
+    assert "uploads/" not in (row.error_message or "")
     assert storage.uploads == {}
 
 
@@ -214,7 +220,7 @@ async def test_freeze_is_released_after_success(db_session: AsyncSession, world:
         ExportOptions(freeze=True, include_vectors=False, include_graph=False),
     )
     storage = Spy(world.storage)
-    storage.objects["orgs/a/gone.pdf"] = b"present"
+    storage.objects[world.key_a("gone.pdf")] = b"present"
     assert await run(db_session, world, job, storage) == "completed"
     assert seen and await state_of(db_session, world.org_a) == "active"
 
@@ -257,7 +263,7 @@ async def test_freeze_leaves_an_already_read_only_org_alone(
         db_session, world, ExportOptions(freeze=True, include_vectors=False, include_graph=False)
     )
     storage = FakeS3(world.storage)
-    storage.objects["orgs/a/gone.pdf"] = b"present"
+    storage.objects[world.key_a("gone.pdf")] = b"present"
     assert await run(db_session, world, job, storage) == "completed"
     assert await state_of(db_session, world.org_a) == "read_only"
 
