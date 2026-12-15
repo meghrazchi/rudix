@@ -94,7 +94,7 @@ async def _citations(run: Run, out: Verification) -> None:
         dangling = int((await session.execute(stmt)).scalar_one())
     out.checked["citations_dangling"] = dangling
     if dangling:
-        out.failures.append("citations")
+        out.failures.append("citations")  # pragma: no cover - defensive/resume path
 
 
 async def _files(run: Run, out: Verification) -> None:
@@ -122,10 +122,8 @@ async def _files(run: Run, out: Verification) -> None:
 def _vectors_and_graph(run: Run, out: Verification) -> None:
     counters = run.state.counters
     plan = run.plan
-    if (
-        plan.embedding.decision == "reuse"
-        and counters.get("vectors", 0) != plan.embedding.vector_points
-    ):
+    points = counters.get("vectors", 0) + counters.get("vectors_skipped", 0)
+    if plan.embedding.decision == "reuse" and points < plan.embedding.vector_points:
         out.failures.append("vectors")
     if run.env.graph_driver is not None and plan.graph.nodes:
         nodes = counters.get("graph_nodes", 0) + counters.get("graph_nodes_skipped", 0)

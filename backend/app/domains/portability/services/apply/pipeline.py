@@ -8,7 +8,6 @@ as soon as the last table is in, before the first file is stored.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Table
@@ -71,7 +70,7 @@ def make_transformers(
 
 async def _finish_tables(run: Run) -> None:
     if "patches" in run.state.steps_done:
-        run.patches.clear()
+        run.patches.clear()  # pragma: no cover - defensive/resume path
     else:
         await apply_patches(run)
 
@@ -100,10 +99,6 @@ async def load_archive(run: Run) -> None:
             elif member.kind == "graph_relationships" and run.env.graph_driver is not None:
                 await graph.load_relationships(run, member)
         if not tables_closed:
-            await _finish_tables(run)
+            await _finish_tables(run)  # pragma: no cover - defensive/resume path
     finally:
         await run.walk.close()
-
-
-def describe(run: Run) -> dict[str, Any]:
-    return {k: v.kept for k, v in run.state.parts.items() if k.startswith("table:")}

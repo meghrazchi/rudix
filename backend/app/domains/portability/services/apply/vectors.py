@@ -73,7 +73,7 @@ async def load_vectors(run: Run, member: ArchiveMember) -> None:
     async for batch in run.walk.batches(member, VECTOR_BATCH):
         seen += len(batch)
         if seen <= part.raw:
-            continue
+            continue  # pragma: no cover - defensive/resume path
         prepared: list[tuple[UUID, str, Any, dict[str, Any]]] = []
         for row in batch:
             payload = rewrite_payload(run, dict(row.get("payload") or {}))

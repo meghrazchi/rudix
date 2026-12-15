@@ -136,6 +136,7 @@ def apply_env(
         "delete_points": rec.delete_points,
         "graph_driver": graph,
         "enqueue": rec.enqueue,
+        "bypass_check": lambda: True,
     }
     values.update(overrides)
     return ApplyEnv(**values)
@@ -168,6 +169,7 @@ async def export_world(
     *,
     vectors: list[tuple[Any, Any, dict[str, Any]]] | None = None,
     graph: FakeNeo4j | None = None,
+    objects: bool = True,
 ) -> bytes:
     deps = make_deps(
         source,
@@ -175,7 +177,11 @@ async def export_world(
         FakeQdrant(vectors) if vectors is not None else None,
         graph,
     )
-    options = ExportOptions(include_vectors=vectors is not None, include_graph=graph is not None)
+    options = ExportOptions(
+        include_vectors=vectors is not None,
+        include_graph=graph is not None,
+        include_objects=objects,
+    )
     buffer = io.BytesIO()
     await build_archive(
         buffer, PASSPHRASE, world.org_a, options, deps, ProgressTracker(MemorySink(), flush_every=1)
@@ -241,3 +247,67 @@ async def job_row(target: AsyncSession, job_id: UUID) -> WorkspacePortabilityJob
         )
     ).scalar_one()
     return row
+
+
+async def put(session: AsyncSession, table: str, **values: Any) -> None:
+    """Insert one row with Core (Python-side defaults apply)."""
+    from sqlalchemy import insert
+
+    await session.execute(insert(Base.metadata.tables[table]).values(**values))
+
+
+async def seed_extras(session: AsyncSession, world: World) -> dict[str, Any]:
+    """Rows of organization A that exercise overrides, skips, cycles and JSON references."""
+    from datetime import UTC, datetime
+
+    from app.domains.admin.services.feature_flag_service import _SETTINGS_ATTR
+    from app.models.document import Document, DocumentChunk
+    from app.models.enums import NotificationEventType
+    from app.models.permissions import PermissionType
+
+    org = world.org_a
+    now = datetime.now(UTC)
+    message = (
+        await session.execute(
+            select(Base.metadata.tables["chat_messages"].c.id)
+            .join(
+                Base.metadata.tables["chat_sessions"],
+                Base.metadata.tables["chat_sessions"].c.id
+                == Base.metadata.tables["chat_messages"].c.chat_session_id,
+            )
+            .where(Base.metadata.tables["chat_sessions"].c.organization_id == org)
+        )
+    ).scalar_one()
+    role = uuid4()
+    share = uuid4()
+    await put(session, "org_sso_configs", organization_id=org, domain="a.example", enabled=True,
+              sp_entity_id="sp", sp_acs_url="acs")  # fmt: skip
+    await put(session, "org_scim_configs", organization_id=org, enabled=True,
+              token_hash="SCIM-SECRET-HASH", token_hint="abcd")  # fmt: skip
+    await put(session, "org_domain_verifications", organization_id=org, domain="a.example",
+              status="verified", verification_token="DNS-TOKEN-A", verified_at=now)  # fmt: skip
+    await put(session, "webhooks", organization_id=org, name="hook", url="https://x.example/h",
+              secret_prefix="whsec_ab", secret_hash="WEBHOOK-SECRET-HASH", status="active")  # fmt: skip
+    await put(session, "answer_shares", id=share, organization_id=org, chat_message_id=message,
+              shared_by_user_id=world.user_shared, token="SHARE-TOKEN-A",
+              allowed_user_ids=[str(world.user_a)])  # fmt: skip
+    await put(session, "custom_roles", id=role, organization_id=org, name="auditor")
+    for permission in (next(iter(PermissionType)).value, "bogus.permission"):
+        await put(session, "custom_role_permissions", custom_role_id=role, permission=permission)
+    for flag in (next(iter(_SETTINGS_ATTR)), "bogus_flag"):
+        await put(session, "org_feature_flag_overrides", organization_id=org, flag_name=flag,
+                  enabled=True)  # fmt: skip
+    await put(session, "audit_logs", organization_id=org, user_id=world.user_a, action="doc.read",
+              resource_type="document")  # fmt: skip
+    await put(session, "usage_events", organization_id=org, user_id=world.user_a,
+              event_type="chat.query")  # fmt: skip
+    await put(session, "notifications", organization_id=org, user_id=world.user_a,
+              event_type=next(iter(NotificationEventType)).value, title="t")  # fmt: skip
+    chunk = await session.get(DocumentChunk, world.chunk_ids_a[1])
+    assert chunk is not None
+    chunk.parent_chunk_id = world.chunk_ids_a[0]
+    duplicate = await session.get(Document, world.doc_a2)
+    assert duplicate is not None
+    duplicate.duplicate_of_document_id = world.doc_a1
+    await session.commit()
+    return {"share": share, "role": role, "message": message}

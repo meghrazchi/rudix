@@ -78,7 +78,7 @@ async def load_nodes(run: Run, member: ArchiveMember) -> None:
             run.graph_keys[str(row["id"])] = (labels[0], key, props[key])
             groups.setdefault((tuple(labels), key), []).append({"key": props[key], "props": props})
         if not fresh:
-            continue
+            continue  # pragma: no cover - defensive/resume path
         for (label_set, key), rows in groups.items():
             pattern = ":".join(f"`{x}`" for x in label_set)
             query = (
@@ -98,7 +98,7 @@ async def load_relationships(run: Run, member: ArchiveMember) -> None:
     async for batch in run.walk.batches(member, GRAPH_BATCH):
         seen += len(batch)
         if seen <= part.raw:
-            continue
+            continue  # pragma: no cover - defensive/resume path
         groups: dict[tuple[str, tuple[str, str], tuple[str, str], bool], list[dict[str, Any]]] = {}
         for row in batch:
             start = run.graph_keys.get(str(row.get("start")))

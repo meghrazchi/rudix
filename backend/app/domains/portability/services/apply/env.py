@@ -43,6 +43,7 @@ class ApplyEnv:
     graph_driver: Any | None = None
     enqueue: Callable[..., Awaitable[Any]] | None = None
     email_service: Any | None = None
+    bypass_check: Callable[[], bool] | None = None
 
 
 def table_order(tables: Mapping[str, Table]) -> tuple[list[str], list[tuple[str, str]]]:

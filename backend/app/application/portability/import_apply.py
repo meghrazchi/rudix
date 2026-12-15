@@ -67,6 +67,10 @@ MESSAGE_UPLOAD: Final[str] = "The uploaded file changed since it was validated. 
 MESSAGE_ARCHIVE: Final[str] = "The archive could not be read. Check the passphrase."
 MESSAGE_ENVELOPE: Final[str] = "The import request expired before it started. Start it again."
 MESSAGE_VERIFY: Final[str] = "The imported data did not pass verification. Roll the import back."
+MESSAGE_NO_BYPASS: Final[str] = (
+    "The instance has no cross-tenant database role configured, so an import cannot be "
+    "applied safely. Ask an operator to set DATABASE_MAINTENANCE_URL."
+)
 MESSAGE_FAILED: Final[str] = "The import failed. Ask an operator to check the worker logs."
 MESSAGE_MAPPING: Final[str] = "The member mapping cannot be applied."
 STARTABLE: Final[tuple[str, ...]] = ("validated",)
@@ -132,6 +136,12 @@ async def _claim(env: ApplyEnv, org: UUID, job_id: UUID) -> tuple[str, Claimed |
     return ("resumed" if resumed else "started"), claimed
 
 
+def _maintenance_bypasses_rls() -> bool:
+    from app.application.portability.import_validate import maintenance_bypasses_rls
+
+    return maintenance_bypasses_rls()
+
+
 async def _may_start(env: ApplyEnv) -> bool:
     async with env.read_factory() as session:
         return await job_guard.may_start(session)
@@ -147,12 +157,14 @@ async def _create_organization(
         if found is not None:
             return
         slug = plan.organization.slug or f"import-{run_org.hex[:8]}"
-        taken = (await session.execute(select(table.c.id).where(table.c.slug == slug))).first()
-        if taken is not None:
-            slug = plan.organization.suggested_slug or f"{slug[:240]}-{uuid4().hex[:6]}"
-            clash = (await session.execute(select(table.c.id).where(table.c.slug == slug))).first()
-            if clash is not None:
-                slug = f"{slug[:240]}-{uuid4().hex[:6]}"
+        candidates = [slug, plan.organization.suggested_slug or f"{slug[:240]}-{uuid4().hex[:6]}"]
+        for candidate in candidates:
+            clash = select(table.c.id).where(table.c.slug == candidate)
+            if (await session.execute(clash)).first() is None:
+                slug = candidate
+                break
+        else:
+            slug = f"{slug[:240]}-{uuid4().hex[:6]}"
         values = {
             "id": run_org,
             "name": plan.organization.name or row.get("name") or "Imported organization",
@@ -263,6 +275,9 @@ async def run_apply_job(
     if claimed is None:
         return outcome
     control = Control(env.session_factory, organization_id, job_id)
+    check = env.bypass_check or _maintenance_bypasses_rls
+    if not check():
+        return await _fail(env, control, claimed.state, None, MESSAGE_NO_BYPASS, "failed")
     new_org = organization_id_for(job_id)
     state = claimed.state
     try:
