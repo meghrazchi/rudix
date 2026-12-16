@@ -56,6 +56,14 @@ class EvaluationRunSettings(BaseModel):
     # uses base + n) and the most trials one item may be repeated.
     evaluation_seed: int = Field(default=20260101, ge=0, le=2_000_000_000)
     evaluation_max_trials: int = Field(default=10, ge=1, le=100)
+    # R18-05: the cut-off of the retrieval metrics at k, the bootstrap confidence intervals
+    # (resamples, level, fixed seed recorded in the summary), and the word overlap above which
+    # an answer sentence counts as supported by the selected chunks (heuristic faithfulness).
+    evaluation_metrics_k: int = Field(default=5, ge=1, le=100)
+    evaluation_bootstrap_resamples: int = Field(default=1000, ge=100, le=20_000)
+    evaluation_confidence_level: float = Field(default=0.95, ge=0.5, le=0.999)
+    evaluation_bootstrap_seed: int = Field(default=1801, ge=0, le=2_000_000_000)
+    evaluation_claim_support_threshold: float = Field(default=0.6, gt=0.0, le=1.0)
 
 
 def validate_evaluation_lease(settings: Any) -> None:

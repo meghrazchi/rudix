@@ -37,6 +37,7 @@ from app.workers.evaluation.engine.errors import (
 )
 from app.workers.evaluation.engine.finalize_metrics import metrics_of
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
+from app.workers.evaluation.engine.metric_report import target_report
 from app.workers.evaluation.engine.stops import StopReason
 from app.workers.evaluation.engine.targets import is_agent_run
 from app.workers.evaluation.engine.trials import trials_summary
@@ -148,6 +149,15 @@ async def build_summary(
                 failure_count=errored,
             )
             question_scores = _question_scores(mine)
+            report = target_report(
+                ctx.questions,
+                ctx.reference_missing_ids,
+                documents_by_id,
+                mine,
+                trials=ctx.run_config.trials,
+            )
+            if report is not None:
+                summary["metric_report"] = report
         target_summaries.append(summary)
         scores[target.label] = question_scores
         if index == 0:
