@@ -173,7 +173,10 @@ class RunItemRepository:
             )
             for row in rows
         ]
-        claimed.sort(key=lambda item: (item.trial, str(item.id)))
+        # RETURNING has no order: keep the plan order the ids were picked in (R18-03: a
+        # sequential scripted run, and trial 0 before trial 1, rely on it).
+        position = {item_id: index for index, item_id in enumerate(ids)}
+        claimed.sort(key=lambda item: position[item.id])
         return claimed
 
     async def bump_attempt(

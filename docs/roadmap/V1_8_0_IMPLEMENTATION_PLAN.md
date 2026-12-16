@@ -469,3 +469,44 @@ Second review follow-up:
 - The PostgreSQL tests (`requires_postgres`) for these fixes still need a CI run (Docker was
   unavailable here); the SQLite tests cover each scenario with the existing seams.
 
+### R18-03 - Executor interface
+
+Built: `app/domains/evaluations/executors/` (`types`, `base`, `errors`, `registry`,
+`legacy_rag`, `chat_pipeline`, `agent_task`), `app/workers/evaluation/runners.py` (thin
+facade-reading calls), `app/core/generation_determinism.py`, engine modules `identity`
+(fingerprint), `targets`, `agent_summary`, `trials`, `finalize_metrics`; run repository method
+`set_identity`. Docs: `12_EVALUATION_AND_MONITORING.md` (Question executors, trials and run
+fingerprint).
+
+Checked against the code: releases 1.2.0 and 1.3.0 already have the chat pipeline path
+(`pipeline_question.py`) and the agent-task path (`agent_task.py`); both are wrapped, no new
+runner was written. Providers have no seed field and temperature is already 0.0 everywhere;
+the caches expose `bypass_result_caches`.
+
+Decisions:
+
+- `compute` (raises, no settings) and `execute` (typed result, evaluation settings) per
+  executor. The single task engine calls `compute`, so flag-off results are identical; only
+  engine v2 pins caches, temperature and seed.
+- Error classification moved to the executor package; `engine/errors.py` re-exports it. A
+  generic error with a cause is classified by its cause, so `llm_generation_failed` over a
+  transient provider error is now retried on v2 (it was permanent before).
+- Seed: new optional `ChatCompletionRequest.seed`, taken from the evaluation scope, sent only
+  by the OpenAI platform adapter (not local servers or custom base URLs, which may reject
+  unknown parameters). Seed is `EVALUATION_SEED + trial` so trials differ only by it.
+- `cache_mode: warm` stays an explicit opt-in (R12-11); it is part of the fingerprint's
+  retrieval settings hash.
+- Executor per run: agent dataset -> `agent_task`, chat principal -> `chat_pipeline`, else
+  `legacy_rag`. A re-ingested comparison target keeps `legacy_rag` per item. A config
+  `executor` sets the pipeline of a question-answer set; a mismatch with the dataset type
+  fails the run as invalid configuration.
+- Agent-task datasets on v2: one synthetic target (`agent_task`), no corpus or index. Items
+  use `ExecutorFailure` codes (`invalid_agent_task`, `agent_run_failed`); the process-wide
+  `agent_runtime_mode` override is applied by the same helper as v1.
+- Trials: 0-based `trial` column, items per trial in the plan, `engine_state.trials`, summary
+  `run.trials`. Target summaries count items (questions x trials).
+- Fingerprint fields still null: `judge_prompt_version` (R18-05), `rag_profile_version`
+  (resolved per question inside the chat pipeline). Dataset version is the latest published
+  version number until R18-04 pins snapshots.
+- Not done: a seed for Gemini and local adapters; API exposure of `trials` and `executor`
+  (R18-09). PostgreSQL-only tests were not added (nothing new needs them).

@@ -1314,6 +1314,53 @@ model, so the smoke covers it fully. No agent success, token, or cost figure has
 measured on a live model yet; set `agent_tokens_per_task_max` on the nightly gate from a
 measured run, never from an estimate.
 
+### Question executors, trials and run fingerprint (1.8.0, R18-03)
+
+Every run answers its questions through one interface, `QuestionExecutor`
+(`app/domains/evaluations/executors/`). It takes a question snapshot and a target and returns
+the answer, citations, retrieved and selected chunks, a token ledger, timings, and a typed
+error: a safe code (never exception text) and whether a retry may help. Run engine v2 retries
+transient errors (rate limit, timeout, overload, a provider failure behind
+`llm_generation_failed`) and records the others on the item.
+
+| Executor | Used for | Code |
+|---|---|---|
+| `legacy_rag` | `pipeline: legacy` (default), and comparison targets with a re-ingested index | the worker's own retrieve, rerank, generate path (`question.py`), unchanged |
+| `chat_pipeline` | `pipeline: chat` (R12-11) | `ChatPipeline` in the evaluation transport |
+| `agent_task` | agent-task datasets (R13-08) | `AgentRuntime` in the agent evaluation transport |
+
+The single task engine (flag off) calls the same `compute` step of each executor, so its
+results are unchanged. Agent-task datasets now run on engine v2 too (one target without an
+index, no corpus preparation; the summary is rebuilt from the stored items and has the same
+`agent_*` keys).
+
+Settings of an item on engine v2: result caches bypassed (the `cold` mode of R12-11; a
+`warm` run keeps its explicit opt-in), temperature 0, and a seed of
+`EVALUATION_SEED + trial` where the provider supports one. Today that is the OpenAI platform
+API (`ProviderCapabilities.supports_seed`); local, custom-endpoint, Anthropic and Gemini
+adapters ignore it. The settings are a context scope (`app/core/generation_determinism.py`),
+so chat requests served by the same process are unaffected.
+
+Trials: config `trials` (default 1, at most `EVALUATION_MAX_TRIALS`) repeats each item; the
+plan creates one run item per trial, each with its own result row. The summary states the
+spread under `run.trials` (`score_stddev`: mean per-question standard deviation of the score
+across trials). Per-question scores in comparisons are the mean over trials. The API fields
+`trials` and `executor` come with R18-09; today they are read from the run config.
+
+Identity: the plan step writes `evaluation_runs.executor`, `fingerprint` (typed
+`RunFingerprint`) and `config_hash` (its SHA-256). Known today: application version, dataset
+version (latest published version when there is one), executor, prompt template version,
+chunking profile version, answer, rerank, judge and embedding models, index generation, and a
+hash of the retrieval settings (top_k, rerank, pipeline, cache mode, document selection,
+setting overrides, temperature, base seed). Unknown today and stored as null: judge prompt
+version (R18-05) and RAG profile version (the chat pipeline resolves it per question). Trials
+do not change the hash.
+
+Evaluation never writes a user chat session and never uses the chat question quota: the chat
+pipeline runs in the evaluation transport (no persist stage, no quota hook), the agent loop
+stores agent runs only, and the legacy path calls the retrieval and model services directly.
+Tests cover each executor.
+
 ### Bundle budgets (R07-03)
 
 CI (`frontend` job, step "Check bundle budgets") runs `node scripts/check-bundle-budgets.mjs`

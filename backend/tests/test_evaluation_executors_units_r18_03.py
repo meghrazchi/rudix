@@ -311,3 +311,22 @@ def test_snapshot_copies_what_the_run_measures() -> None:
 
 def replace_metadata(question: Any) -> Any:
     return SimpleNamespace(**{**question.__dict__, "metadata_json": None})
+
+
+def test_agent_score_is_read_defensively_from_stored_details() -> None:
+    from app.workers.evaluation.engine.agent_summary import score_of
+
+    assert score_of(None) is None
+    assert score_of({"agent_score": "x"}) is None
+    assert score_of({"agent_score": {"unknown_field": 1}}) is None
+
+
+def test_fingerprint_integers_come_from_numbers_or_digit_strings_only() -> None:
+    from app.workers.evaluation.engine.identity import _int_or_none
+
+    assert _int_or_none(True) is None
+    assert _int_or_none(0) is None
+    assert _int_or_none(3) == 3
+    assert _int_or_none(" 4 ") == 4
+    assert _int_or_none("v1") is None
+    assert _int_or_none(None) is None
