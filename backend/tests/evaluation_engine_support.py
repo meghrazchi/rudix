@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -14,11 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import settings
 from app.domains.chat.services.query_retrieval_service import RetrievedCandidate
 from app.models.evaluation import EvaluationRun
+from app.models.organization_member import OrganizationMember
+from app.models.user import User
 from app.workers import evaluation_tasks
 from app.workers.evaluation.engine import dispatch as engine_dispatch
 from tests.test_evaluation_worker import FakeLLMService, _seed_evaluation_run
 
-__all__ = ["Env", "make_env", "seed"]
+__all__ = ["Env", "add_launcher", "make_env", "seed"]
 
 
 class ScriptedRetrieval:
@@ -68,6 +70,23 @@ async def seed(
     run.config = {**run.config, "allow_draft": True, **(config or {})}
     await db_session.commit()
     return run_id, org_id, doc_id, chunk_id
+
+
+async def add_launcher(
+    db_session: AsyncSession, org_id: UUID, *, role: str = "admin", active: bool = True
+) -> str:
+    """A user of the organization that can launch runs (R18-04); returns its id as text."""
+    user = User(
+        organization_id=org_id,
+        external_auth_id=f"launcher-{uuid4().hex[:8]}",
+        email=f"launcher-{uuid4().hex[:8]}@example.com",
+        is_active=active,
+    )
+    db_session.add(user)
+    await db_session.flush()
+    db_session.add(OrganizationMember(organization_id=org_id, user_id=user.id, role=role))
+    await db_session.commit()
+    return str(user.id)
 
 
 def make_env(

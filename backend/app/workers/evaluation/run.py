@@ -20,6 +20,7 @@ from app.domains.ai.profile.service import (
     resolve_task_profile,
 )
 from app.domains.evaluations.executors.types import EXECUTOR_AGENT_TASK
+from app.domains.evaluations.repositories.run_control import engine_state_of
 from app.domains.evaluations.schemas.agent_task import (
     DATASET_TYPE_AGENT_TASK,
     dataset_type_of,
@@ -106,6 +107,15 @@ async def _resolve_profile(
     return _profile_to_resolved(profile_row)
 
 
+def _planned_pinned_state(evaluation_run: Any) -> dict[str, Any] | None:
+    """The ``pinned`` engine state of a run that is already planned (else None)."""
+    state = engine_state_of(evaluation_run)
+    if state.get("planned") is not True:
+        return None
+    pinned = state.get("pinned")
+    return dict(pinned) if isinstance(pinned, dict) else {}
+
+
 async def _load_context(
     evaluation_run_id: str,
     parsed_run_id: UUID,
@@ -145,6 +155,7 @@ async def _load_context(
                 run_config=run_config,
                 pinned_version_id=evaluation_run.dataset_version_id,
                 live_questions=questions,
+                planned_state=_planned_pinned_state(evaluation_run),
             )
             questions = pinned_dataset.questions
         template_content, template_metadata = await _load_prompt_template(session, evaluation_run)

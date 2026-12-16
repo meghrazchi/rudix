@@ -31,7 +31,7 @@ from app.workers.evaluation.engine.lease import Lease, LeaseLostError, hold_leas
 from app.workers.evaluation.engine.recovery import recover_stuck_runs
 from app.workers.evaluation.run import _load_context
 from app.workers.evaluation.summary import assemble_metrics_summary
-from tests.evaluation_engine_support import Env, make_env, seed
+from tests.evaluation_engine_support import Env, add_launcher, make_env, seed
 from tests.test_evaluation_worker import _fake_rerank_provider  # noqa: F401
 
 _control = RunControlRepository()
@@ -237,8 +237,8 @@ async def test_a_lost_lease_ends_the_delivery_quietly(
 async def test_the_submitter_is_stored_and_reused_by_later_deliveries(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env, run_id, _ = await _setup(db_session, monkeypatch)
-    user = str(uuid4())
+    env, run_id, org_id = await _setup(db_session, monkeypatch)
+    user = await add_launcher(db_session, org_id)
     monkeypatch.setattr(settings, "evaluation_batch_time_budget_seconds", 0)
     await _drive(run_id, user_id=user, request_id="req-1")
     state = engine_state_of(await _row(env.session, run_id))

@@ -86,6 +86,9 @@ def rule_hash_fields(question: EvaluationQuestion) -> dict[str, Any]:
     return fields
 
 
+REJECT_PRINCIPAL = "launcher_not_allowed"
+
+
 @dataclass(frozen=True)
 class PlanResult:
     items_total: int
@@ -107,8 +110,8 @@ async def _check_dataset(session: Any, ctx: RunContext) -> tuple[frozenset[UUID]
     principal = ctx.pipeline_principal
     if principal is None:
         # The single task path searches the whole organization and has no principal of its
-        # own. The documents are checked as the launching user when that user is still an
-        # administrator of the organization; otherwise the organization check alone applies.
+        # own. The documents are checked as the launching user; a launcher who is no longer
+        # an active owner or admin of the organization fails the run with a safe code.
         try:
             principal = await resolve_evaluation_principal(
                 session,
@@ -116,13 +119,13 @@ async def _check_dataset(session: Any, ctx: RunContext) -> tuple[frozenset[UUID]
                 user_id=ctx.user_id,
                 evaluation_run_id=ctx.parsed_run_id,
             )
-        except PermanentTaskError:
-            principal = None
+        except PermanentTaskError as exc:
+            raise RunRejectedError(REJECT_PRINCIPAL) from exc
     issues = await validate_questions(
         session,
         organization_id=org,
         questions=ctx.questions,
-        principal=principal.principal if principal is not None else None,
+        principal=principal.principal,
     )
     code = failing_code(issues)
     if code is not None:

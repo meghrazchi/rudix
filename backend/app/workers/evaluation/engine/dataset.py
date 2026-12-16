@@ -3,7 +3,8 @@
 A run pins the latest published version of its dataset and reads the questions from that
 version's snapshot, so editing the dataset while or after the run does not change what it
 measures. The version is chosen once (when the run is planned; ``dataset_version_id`` is
-written with the plan) and every later delivery reads the same one.
+written with the plan) and every later delivery reads the same one. A run planned without
+a version keeps reading the live questions on every later delivery (``planned_state``).
 
 - A set that was never published runs only with ``allow_draft``; the run is marked
   (``draft``) and a quality gate refuses it. Its questions are the live ones.
@@ -101,14 +102,23 @@ async def resolve_pinned_dataset(
     run_config: EvaluationRunConfig,
     pinned_version_id: UUID | None,
     live_questions: list[EvaluationQuestion],
+    planned_state: dict[str, Any] | None = None,
 ) -> PinnedDataset:
     """The pinned dataset of a run. ``pinned_version_id`` is the version recorded on the run
-    (None before the plan); ``live_questions`` are the dataset's current questions."""
-    version = await _version_for(session, evaluation_set.id, pinned_version_id)
+    (None before the plan); ``live_questions`` are the dataset's current questions.
+    ``planned_state`` is the ``pinned`` state of an already planned run: a run planned
+    without a version keeps reading the live questions, even when a version is published
+    between two slices."""
     split = run_config.split
+    resumed_live = planned_state is not None and pinned_version_id is None
+    version = (
+        None if resumed_live else await _version_for(session, evaluation_set.id, pinned_version_id)
+    )
     if version is None:
         draft = evaluation_set.status == EvaluationDatasetStatus.draft.value
-        if draft and not run_config.allow_draft:
+        if resumed_live and planned_state is not None:
+            draft = bool(planned_state.get("draft", draft))
+        elif draft and not run_config.allow_draft:
             return PinnedDataset(questions=[], split=split, rejection=REJECT_NOT_PUBLISHED)
         kept, excluded = filter_split(list(live_questions), split)
         return PinnedDataset(
