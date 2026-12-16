@@ -161,20 +161,23 @@ def _fuzz_step_script() -> str:
     return str(step["run"])
 
 
-def _run_fuzz_step(tmp_path: Path, target: str, finding: str | None) -> tuple[int, str, list[str]]:
-    """Runs the Fuzz step with a fake ``cargo`` that leaves ``finding`` (an artifact name
-    prefix such as ``timeout``) and fails like libFuzzer, or succeeds when it is ``None``."""
+def _run_fuzz_step(
+    tmp_path: Path, target: str, findings: list[str], fails: bool
+) -> tuple[int, str, list[str], str]:
+    """Runs the Fuzz step with a fake ``cargo`` that records its arguments, leaves one
+    artifact per name in ``findings`` (``timeout-1``, ``crash-1``), and exits 1 when
+    ``fails`` (libFuzzer stopped on a finding), else 0."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     fake = bin_dir / "cargo"
-    if finding is None:
-        fake.write_text("#!/usr/bin/env bash\nexit 0\n")
-    else:
-        fake.write_text(
-            "#!/usr/bin/env bash\n"
-            f'mkdir -p "fuzz/artifacts/$TARGET" && touch "fuzz/artifacts/$TARGET/{finding}-1"\n'
-            "exit 1\n"
-        )
+    touches = "".join(f'touch "fuzz/artifacts/$TARGET/{name}"\n' for name in findings)
+    fake.write_text(
+        "#!/usr/bin/env bash\n"
+        'echo "$@" > args.txt\n'
+        'mkdir -p "fuzz/artifacts/$TARGET"\n'
+        f"{touches}"
+        f"exit {1 if fails else 0}\n"
+    )
     fake.chmod(0o755)
     env = {
         "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
@@ -192,36 +195,45 @@ def _run_fuzz_step(tmp_path: Path, target: str, finding: str | None) -> tuple[in
     )
     artifacts = tmp_path / "fuzz" / "artifacts" / target
     left = sorted(p.name for p in artifacts.iterdir()) if artifacts.is_dir() else []
-    return result.returncode, result.stdout, left
+    args = (tmp_path / "args.txt").read_text()
+    return result.returncode, result.stdout, left, args
 
 
-def test_fuzz_workflow_skips_pdf_timeouts_without_uploading_them(tmp_path: Path) -> None:
-    """The pdf target's PDFium timeouts are contained by the worker process: they pass with a
-    warning and their input is deleted, so the upload step never publishes it."""
-    status, out, left = _run_fuzz_step(tmp_path, "pdf", "timeout")
+_PDF_FORK = "-fork=1 -ignore_timeouts=1 -ignore_ooms=0 -ignore_crashes=0"
+
+
+def test_fuzz_workflow_runs_pdf_in_fork_mode_and_drops_timeouts(tmp_path: Path) -> None:
+    """The pdf target keeps fuzzing past PDFium timeouts (contained by the worker deadline);
+    their inputs are deleted before upload and counted in one warning."""
+    status, out, left, args = _run_fuzz_step(tmp_path, "pdf", ["timeout-1", "timeout-2"], False)
     assert status == 0
-    assert "::warning::fuzz target pdf" in out
+    assert _PDF_FORK in args
+    assert "-timeout=30" in args
+    assert out.count("::warning::") == 1
+    assert "::warning::fuzz target pdf: 2 PDFium timeout input(s)" in out
     assert left == []
 
 
-@pytest.mark.parametrize("finding", ["crash", "oom", "leak"])
+@pytest.mark.parametrize("finding", ["crash-1", "oom-1", "leak-1"])
 def test_fuzz_workflow_still_fails_and_keeps_pdf_crashes(tmp_path: Path, finding: str) -> None:
-    status, out, left = _run_fuzz_step(tmp_path, "pdf", finding)
+    status, out, left, _ = _run_fuzz_step(tmp_path, "pdf", ["timeout-1", finding], True)
     assert status != 0
-    assert "::warning::" not in out
-    assert left == [f"{finding}-1"]
+    # The crash input stays for the upload step; the timeout input never does.
+    assert left == [finding]
+    assert "1 PDFium timeout input(s)" in out
 
 
 @pytest.mark.parametrize("target", ["token", "request", "text", "pdf_geometry"])
-def test_fuzz_workflow_timeouts_still_fail_other_targets(tmp_path: Path, target: str) -> None:
-    status, out, left = _run_fuzz_step(tmp_path, target, "timeout")
+def test_fuzz_workflow_keeps_defaults_for_other_targets(tmp_path: Path, target: str) -> None:
+    status, out, left, args = _run_fuzz_step(tmp_path, target, ["timeout-1"], True)
     assert status != 0
+    assert "-fork" not in args and "-ignore_timeouts" not in args
     assert "::warning::" not in out
     assert left == ["timeout-1"]
 
 
 def test_fuzz_workflow_passes_a_clean_run(tmp_path: Path) -> None:
-    status, out, left = _run_fuzz_step(tmp_path, "pdf", None)
+    status, out, left, _ = _run_fuzz_step(tmp_path, "pdf", [], False)
     assert (status, left) == (0, [])
     assert "::warning::" not in out
     upload = [
@@ -230,6 +242,7 @@ def test_fuzz_workflow_passes_a_clean_run(tmp_path: Path) -> None:
         if step.get("name") == "Upload crashing inputs"
     ]
     assert upload[0]["if"] == "failure()"
+    assert upload[0]["with"]["path"] == "services/docproc/fuzz/artifacts/"
 
 
 def test_fuzz_workflow_pins_the_image_pdfium_release_r15_07() -> None:
