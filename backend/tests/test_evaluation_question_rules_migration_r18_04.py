@@ -121,3 +121,73 @@ def test_sqlite_upgrade_backfills_sources_and_downgrade_restores_the_old_shape(
                 )
             ).all()
             assert len(kept) == 3 and kept[0][1] == 3
+
+
+class _Bind:
+    """A stand-in connection: the backfill statement reports 2 batches, then none."""
+
+    def __init__(self) -> None:
+        self.counts = [500, 3, 0]
+        self.calls: list[dict[str, int]] = []
+        self.dialect = sa.dialects.postgresql.dialect()
+
+    def execute(self, _statement: object, params: dict[str, int]) -> sa.engine.CursorResult:
+        self.calls.append(params)
+        return type("R", (), {"rowcount": self.counts.pop(0)})()  # type: ignore[return-value]
+
+
+def test_the_postgresql_backfill_runs_in_committed_set_based_batches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _migration()
+    bind = _Bind()
+    monkeypatch.setattr(module.op, "get_bind", lambda: bind)
+    module._backfill_postgresql()
+    assert len(bind.calls) == 3 and bind.calls[0] == {"batch": module.BACKFILL_BATCH}
+    assert module._is_postgresql() is True
+    sql = str(module._BACKFILL_PG.compile(dialect=sa.dialects.postgresql.dialect()))
+    assert "LIMIT" in sql and "expected_sources IS NULL" in sql
+
+
+def test_the_postgresql_upgrade_orders_ddl_before_the_autocommit_backfill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _migration()
+    events: list[str] = []
+
+    class _Batch:
+        def __enter__(self) -> _Batch:
+            events.append("ddl-start")
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            events.append("ddl-end")
+
+        def add_column(self, _c: object) -> None: ...
+
+        def create_check_constraint(self, *_: object) -> None: ...
+
+    class _Auto:
+        def __enter__(self) -> None:
+            events.append("autocommit-start")
+
+        def __exit__(self, *_: object) -> None:
+            events.append("autocommit-end")
+
+    monkeypatch.setattr(module.op, "f", lambda name: name, raising=False)
+    monkeypatch.setattr(module.op, "get_bind", lambda: _Bind())
+    monkeypatch.setattr(module.op, "execute", lambda sql: events.append(str(sql)))
+    monkeypatch.setattr(module.op, "batch_alter_table", lambda _t: _Batch())
+    monkeypatch.setattr(
+        module.op, "get_context", lambda: type("C", (), {"autocommit_block": lambda s: _Auto()})()
+    )
+    monkeypatch.setattr(module, "_backfill_postgresql", lambda: events.append("backfill"))
+    module.upgrade()
+    assert events == [
+        "SET LOCAL lock_timeout = '5s'",
+        "ddl-start",
+        "ddl-end",
+        "autocommit-start",
+        "backfill",
+        "autocommit-end",
+    ]

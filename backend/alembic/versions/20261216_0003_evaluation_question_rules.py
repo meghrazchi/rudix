@@ -14,8 +14,9 @@ Adds to ``evaluation_questions`` (all nullable, no table rewrite):
 
 Backfill: a question with ``expected_document_id`` gets ``expected_sources`` with one entry
 (the same document and page), so the document id survives the ``ON DELETE SET NULL`` of the
-foreign key (reference health, run item outcome ``reference_missing``). It runs in batches and
-only touches rows whose ``expected_sources`` is NULL, so a rerun is safe.
+foreign key (reference health, run item outcome ``reference_missing``). The DDL commits
+first; on PostgreSQL the backfill then runs set-based in committed batches (autocommit), and
+it only touches rows whose ``expected_sources`` is NULL, so a rerun is safe.
 
 Data-safety notes:
 - Additive and nullable; a NULL field means the legacy behavior (no expected behavior: an
@@ -109,13 +110,52 @@ def _backfill_sources() -> None:
             )
 
 
+_BACKFILL_PG = sa.text(
+    """
+    UPDATE evaluation_questions SET expected_sources = json_build_array(
+        json_build_object(
+            'document_id', expected_document_id::text,
+            'page_number', expected_page_number,
+            'chunk_id', NULL,
+            'document_version_id', NULL
+        )
+    )
+    WHERE id IN (
+        SELECT id FROM evaluation_questions
+        WHERE expected_document_id IS NOT NULL AND expected_sources IS NULL
+        LIMIT :batch
+    )
+    """
+)
+
+
+def _backfill_postgresql() -> None:
+    """Set-based and committed per batch (autocommit): no long transaction, no held lock."""
+    bind = op.get_bind()
+    while bind.execute(_BACKFILL_PG, {"batch": BACKFILL_BATCH}).rowcount:
+        pass
+
+
+def _is_postgresql() -> bool:
+    return op.get_bind().dialect.name == "postgresql"
+
+
 def upgrade() -> None:
+    if _is_postgresql():
+        # The DDL is metadata-only (nullable columns); a short lock timeout keeps it from
+        # queueing behind a long query and blocking the table.
+        op.execute("SET LOCAL lock_timeout = '5s'")
     with op.batch_alter_table(TABLE) as batch:
         for column in _columns():
             batch.add_column(column)
         for name, condition in CHECKS:
             batch.create_check_constraint(op.f(name), condition)
-    _backfill_sources()
+    if not _is_postgresql():
+        _backfill_sources()
+        return
+    # The DDL transaction commits first; the backfill then runs in committed batches.
+    with op.get_context().autocommit_block():
+        _backfill_postgresql()
 
 
 def downgrade() -> None:
