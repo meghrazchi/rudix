@@ -62,8 +62,9 @@ async def export_evaluation_cases(
             db_session, evaluation_set_id=parsed_id
         )
     else:
-        versions = await _repository.list_dataset_versions(db_session, evaluation_set_id=parsed_id)
-        version = next((v for v in versions if v.version_number == version_number), None)
+        version = await _repository.get_dataset_version(
+            db_session, evaluation_set_id=parsed_id, version_number=version_number
+        )
         if version is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Dataset version not found"

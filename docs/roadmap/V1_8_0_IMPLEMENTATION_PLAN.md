@@ -597,6 +597,12 @@ Decisions:
 - Import: a CSV list cell is a JSON array or `|` separated; a row naming a document the
   organization does not have is a per-row error (not a 404 for the batch). The export endpoint is
   new (there was none for datasets).
+- Review fixes: expected source document version and chunk ids follow the portability remap;
+  a launcher who lost the role fails the run (`launcher_not_allowed`); a run planned without a
+  version stays on live questions; migration DDL commits before a set-based, batched backfill
+  (autocommit); CSV export escapes formula cells; import uses the access policy and records
+  versions; legacy edits rewrite only the first source; snapshots are capped
+  (`EVALUATION_MAX_SNAPSHOT_QUESTIONS`); one version is loaded, not all.
 - Not done: PostgreSQL run of migration 20261216_0003 (Docker unavailable; SQLite upgrade,
   downgrade, backfill and checks are tested); the dataset builder UI for the new fields (R18-10);
   the creation-time pin and `allow_draft` API field (R18-09); `items_done` does not count

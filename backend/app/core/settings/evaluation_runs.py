@@ -27,6 +27,8 @@ class EvaluationRunSettings(BaseModel):
     evaluation_run_defer_seconds: int = Field(default=30, ge=1, le=3600)
     # A run with more items is failed before any item is created.
     evaluation_max_items_per_run: int = Field(default=5000, ge=1, le=1_000_000)
+    # A dataset with more questions cannot be published: its version snapshot holds them all.
+    evaluation_max_snapshot_questions: int = Field(default=5000, ge=1, le=100_000)
     # None means no budget. Reaching either stops the run with outcome ``budget_exceeded``.
     evaluation_max_run_cost_usd: float | None = Field(default=None, gt=0)
     evaluation_max_run_tokens: int | None = Field(default=None, gt=0)

@@ -205,7 +205,38 @@ def sync_reference_fields(
         return
     if legacy_touched:
         legacy = legacy_source(question)
+        stored = parse_sources(getattr(question, "expected_sources", None))
+        if stored:
+            # A multi-source question keeps its other sources: only the first one follows the
+            # legacy fields (R18-04 review).
+            document_id = legacy.document_id if legacy is not None else None
+            page_number = legacy.page_number if legacy is not None else None
+            rewritten, _index = rewrite_first_source(stored, document_id, page_number)
+            question.expected_sources = sources_to_json(rewritten) if rewritten else None
+            return
         question.expected_sources = sources_to_json([legacy]) if legacy is not None else None
+
+
+def rewrite_first_source(
+    stored: list[ExpectedSource], document_id: UUID | None, page_number: int | None
+) -> tuple[list[ExpectedSource], int]:
+    """A write to the legacy document and page of a question that has stored sources only
+    changes the first source that names a document (the one the legacy fields mirror).
+    Returns the new list and the index of the rewritten entry. The chunk and the recorded
+    document version are kept only while the document stays the same; an entry left empty is
+    dropped."""
+    index = next((i for i, source in enumerate(stored) if source.document_id is not None), 0)
+    first = stored[index]
+    same = first.document_id == document_id
+    updated = ExpectedSource(
+        document_id=document_id,
+        page_number=page_number,
+        chunk_id=first.chunk_id if same else None,
+        document_version_id=first.document_version_id if same else None,
+    )
+    if updated.document_id is None and updated.page_number is None and updated.chunk_id is None:
+        return [*stored[:index], *stored[index + 1 :]], index
+    return [*stored[:index], updated, *stored[index + 1 :]], index
 
 
 def question_to_snapshot(question: Any) -> dict[str, Any]:

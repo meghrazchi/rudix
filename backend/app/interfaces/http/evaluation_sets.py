@@ -39,7 +39,8 @@ from app.domains.evaluations.schemas.evaluations import (
     ValidateDatasetResponse,
 )
 from app.interfaces.http.evaluation_question_fields import (
-    importable_document_ids,
+    ensure_publishable,
+    prepare_import,
     question_rules,
     sources_response,
 )
@@ -474,6 +475,7 @@ async def publish_evaluation_set(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot publish an evaluation set with no questions",
         )
+    ensure_publishable(question_count)
 
     evaluation_set = await evaluation_repository.publish_evaluation_set(
         db_session,
@@ -627,15 +629,17 @@ async def import_evaluation_cases(
         db_session=db_session,
     )
 
+    parsed, documents = await prepare_import(
+        payload.data, payload.format, principal=principal, db_session=db_session
+    )
     imported, skipped, errors = await evaluation_repository.bulk_import_questions(
         db_session,
         evaluation_set_id=evaluation_set.id,
         raw_data=payload.data,
         fmt=payload.format,
         skip_duplicates=payload.skip_duplicates,
-        allowed_document_ids=await importable_document_ids(
-            payload.data, payload.format, principal=principal, db_session=db_session
-        ),
+        allowed_document_ids=documents,
+        parsed=parsed,
     )
 
     if imported > 0:
@@ -1114,21 +1118,13 @@ async def update_evaluation_question(
             raw_metadata.update(payload.metadata)
         metadata = raw_metadata
 
-    legacy_page = payload.expected_page_number
-    if expected_document_id is not None and legacy_page is None:
-        # The reference keeps the page the question already had.
-        current = await evaluation_repository.get_evaluation_question(
-            db_session,
-            evaluation_question_id=parsed_question_id,
-            evaluation_set_id=evaluation_set.id,
-        )
-        legacy_page = current.expected_page_number if current is not None else None
     rules = await question_rules(
         payload,
         legacy_document_id=expected_document_id,
-        legacy_page=legacy_page,
+        legacy_page=payload.expected_page_number,
         principal=principal,
         db_session=db_session,
+        existing_ref=(evaluation_set.id, parsed_question_id),
     )
     question = await evaluation_repository.update_evaluation_question(
         db_session,

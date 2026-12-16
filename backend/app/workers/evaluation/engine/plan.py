@@ -168,10 +168,9 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
             raise RunTooLargeError(f"{total} items exceed the limit")
         pinned = ctx.pinned
         if pinned is None:
-            versions = await f._evaluation_repository.list_dataset_versions(
+            latest = await f._evaluation_repository.get_dataset_version(
                 session, evaluation_set_id=run.evaluation_set_id
             )
-            latest = versions[0] if versions else None
             version_id = latest.id if latest is not None else None
             version_number = latest.version_number if latest is not None else None
             matches = latest.question_count == len(ctx.questions) if latest is not None else None

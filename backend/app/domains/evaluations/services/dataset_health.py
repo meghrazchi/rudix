@@ -52,6 +52,8 @@ UNAVAILABLE_STATUSES = frozenset(
     }
 )
 REFERENCE_MISSING = "reference_missing"
+# The key of an issue that belongs to the dataset, not to one question.
+DATASET_KEY = "dataset"
 # issue type -> safe run error code, in the order the plan reports them
 RUN_FAILING_ISSUES: tuple[tuple[str, str], ...] = (
     ("empty_dataset", "dataset_empty"),
@@ -113,7 +115,7 @@ async def load_reference_documents(
 
 def _issue(question: Any, issue_type: str, detail: str) -> dict[str, str]:
     return {
-        "evaluation_question_id": str(question.id) if question is not None else "",
+        "evaluation_question_id": str(question.id) if question is not None else DATASET_KEY,
         "question_preview": question.question[:80] if question is not None else "",
         "issue_type": issue_type,
         "detail": detail,

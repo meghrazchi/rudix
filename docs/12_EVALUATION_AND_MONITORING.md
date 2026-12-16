@@ -1433,9 +1433,15 @@ with every rule field, so the text imports again. The organization export (R17) 
 `expected_sources` and the version snapshots with their document and question ids remapped;
 the older workspace export carries the rule fields but not document references.
 
-Operational limits: a pinned dataset is bounded by `EVALUATION_MAX_ITEMS_PER_RUN`; a draft run
-that is resumed after its questions were edited errors those items as `question_changed`
-(a draft has no snapshot).
+Operational limits: a pinned dataset is bounded by `EVALUATION_MAX_ITEMS_PER_RUN`; a dataset
+with more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) cannot be published.
+A run planned without a version (a draft) keeps reading the live questions on every later
+delivery, even when a version is published meanwhile; if its questions are edited, those items
+error as `question_changed`. A run whose launcher is no longer an active owner or admin fails at
+plan time with `launcher_not_allowed` (documents are checked as the launching user). The CSV
+export escapes formula cells (`=`, `+`, `-`, `@`, tab, CR) with a leading `'`; import restores
+them. Import records the current version of each referenced document so a later re-version is
+reported as stale.
 
 ### Bundle budgets (R07-03)
 

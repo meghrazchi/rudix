@@ -3,6 +3,7 @@ import io
 import json
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -91,6 +92,16 @@ class ExpectedSourceModel(BaseModel):
     page_number: int | None = Field(default=None, ge=1)
     chunk_id: str | None = Field(default=None, max_length=128)
     document_version_id: str | None = Field(default=None, max_length=64)
+
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return str(UUID(value.strip()))
+        except ValueError as exc:
+            raise ValueError("document_id must be a valid UUID") from exc
 
     @model_validator(mode="after")
     def validate_reference(self) -> "ExpectedSourceModel":

@@ -2687,10 +2687,17 @@ one entry):
 
 `expected_behavior` is `answer`, `refuse` or `clarify` (unset: no expected answer means refuse),
 `split` is `dev` or `test` (unset reads as `test`), `weight` is greater than zero (unset: 1.0).
-Every `document_id` must be a document of the organization the caller may use (`404` otherwise).
-On update, a field sent as `null` clears it; a field that is left out is unchanged. A write to
-the legacy `expected_document_id` or `expected_page_number` replaces the sources with that one
-entry; explicit `expected_sources` win and their first entry fills the legacy fields.
+Every `document_id` must be a UUID (`422` otherwise) of a document of the organization the
+caller may use (`404` otherwise); import applies the same check per row. On update, a field sent
+as `null` clears it; a field that is left out is unchanged. A write to the legacy
+`expected_document_id` or `expected_page_number` of a question that has sources rewrites only
+the first source that names a document (its chunk and recorded version stay while the document
+is the same); the other sources are kept. A question without sources gets one entry. Explicit
+`expected_sources` win and their first entry fills the legacy fields. Publishing a dataset with
+more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) is `409`. The CSV export
+prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab or carriage return with `'` (so a
+spreadsheet does not run it as a formula); import removes one such `'`. The validate issue of an
+empty dataset has `evaluation_question_id` `dataset`.
 
 ### GET `/evaluation-sets/{evaluation_set_id}/export`
 

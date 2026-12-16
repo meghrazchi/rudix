@@ -25,6 +25,7 @@ from app.domains.evaluations.question_rules import (
     question_to_snapshot,
 )
 
+MAX_WEIGHT = 1000.0  # the same cap as the API schemas
 CSV_COLUMNS = (
     "question",
     "expected_answer",
@@ -112,10 +113,10 @@ def parse_rule_fields(row: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             parsed_weight = float(str(weight).strip())
         except ValueError:
             parsed_weight = 0.0
-        if parsed_weight > 0 and parsed_weight < 1e6:
+        if 0 < parsed_weight <= MAX_WEIGHT:
             fields["weight"] = parsed_weight
         else:
-            problems.append("weight must be a positive number")
+            problems.append("weight must be a positive number up to 1000")
     for name in ("required_facts", "forbidden_content"):
         cell = row.get(name)
         if _is_blank(cell):
@@ -154,6 +155,23 @@ def collect_import_document_ids(rows: list[dict[str, Any]]) -> set[UUID]:
     return ids
 
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(value: Any) -> Any:
+    """A text cell that a spreadsheet would run as a formula gets a leading apostrophe."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def csv_unescape(value: str) -> str:
+    """The inverse of ``csv_safe``: one apostrophe in front of a formula prefix is dropped."""
+    if value.startswith("'") and value[1:].startswith(_FORMULA_PREFIXES):
+        return value[1:]
+    return value
+
+
 def parse_import_rows(raw_data: str, fmt: str) -> tuple[list[dict[str, Any]], list[str]]:
     """The rows of an import payload (JSON array or CSV, at most 1000 CSV rows) and errors."""
     if fmt == "json":
@@ -166,7 +184,7 @@ def parse_import_rows(raw_data: str, fmt: str) -> tuple[list[dict[str, Any]], li
     errors: list[str] = []
     reader = csv.DictReader(io.StringIO(raw_data))
     for i, row in enumerate(reader, start=2):
-        rows.append({k: (v or "").strip() for k, v in row.items() if k is not None})
+        rows.append({k: csv_unescape((v or "").strip()) for k, v in row.items() if k is not None})
         if i > 1001:
             errors.append("Import limited to 1000 rows per request")
             break
@@ -214,5 +232,5 @@ def export_questions(questions: list[Any], fmt: str) -> str:
                 cells[name] = ",".join(value)
             else:
                 cells[name] = "" if value is None else value
-        writer.writerow(cells)
+        writer.writerow({name: csv_safe(cell) for name, cell in cells.items()})
     return buffer.getvalue()

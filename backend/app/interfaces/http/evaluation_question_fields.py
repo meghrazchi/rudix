@@ -11,10 +11,12 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import ensure_document_ids_access
 from app.auth.models import AuthenticatedPrincipal
+from app.core.config import settings
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.domains.evaluations.dataset_io import collect_import_document_ids, parse_import_rows
 from app.domains.evaluations.question_rules import (
@@ -22,7 +24,10 @@ from app.domains.evaluations.question_rules import (
     clean_text_list,
     effective_sources,
     parse_source,
+    parse_sources,
+    rewrite_first_source,
 )
+from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import (
     CreateEvaluationQuestionRequest,
     ExpectedSourceModel,
@@ -87,6 +92,7 @@ async def question_rules(
     legacy_page: int | None,
     principal: AuthenticatedPrincipal,
     db_session: AsyncSession,
+    existing_ref: tuple[UUID, UUID] | None = None,
 ) -> dict[str, Any]:
     """The ``rules`` argument of the repository create and update calls.
 
@@ -94,10 +100,27 @@ async def question_rules(
     source with its version, which is what remembers the document after a delete."""
     fields_set = payload.model_fields_set
     rules: dict[str, Any] = {}
+    existing = None
+    if existing_ref is not None and legacy_document_id is not None:
+        # An edit of the document: it keeps the page, and the other sources, it had.
+        existing = await EvaluationRepository().get_evaluation_question(
+            db_session, evaluation_question_id=existing_ref[1], evaluation_set_id=existing_ref[0]
+        )
+    existing_sources = parse_sources(existing.expected_sources) if existing is not None else []
+    if legacy_page is None and existing is not None:
+        legacy_page = existing.expected_page_number  # the edit keeps the page it had
     if payload.expected_sources is not None:
         rules["expected_sources"] = await _with_versions(
             _parsed(payload.expected_sources), principal=principal, db_session=db_session
         )
+    elif legacy_document_id is not None and existing_sources:
+        # A question with several sources: the edit only rewrites the first one.
+        merged, index = rewrite_first_source(existing_sources, legacy_document_id, legacy_page)
+        if merged and merged[index].document_version_id is None:
+            merged[index] = (
+                await _with_versions([merged[index]], principal=principal, db_session=db_session)
+            )[0]
+        rules["expected_sources"] = merged
     elif legacy_document_id is not None:
         rules["expected_sources"] = await _with_versions(
             [ExpectedSource(document_id=legacy_document_id, page_number=legacy_page)],
@@ -114,18 +137,57 @@ async def question_rules(
     return rules
 
 
-async def importable_document_ids(
-    raw_data: str, fmt: str, *, principal: AuthenticatedPrincipal, db_session: AsyncSession
-) -> set[UUID]:
-    """The documents an import refers to that the organization has. An unknown id is not in
-    the result, and the row that names it is reported as an error (not a 404 for the batch)."""
-    rows, _errors = parse_import_rows(raw_data, fmt)
-    ids = collect_import_document_ids(rows)
+async def importable_documents(
+    rows: list[Any], *, principal: AuthenticatedPrincipal, db_session: AsyncSession
+) -> dict[UUID, str | None]:
+    """The documents an import refers to that the caller may use (the same policy check as
+    create and update), each with its current version id. An id the caller cannot use is not
+    in the result, and the row that names it is reported as an error (not a 404 for the
+    batch)."""
+    ids = sorted(collect_import_document_ids(rows), key=str)
     if not ids:
-        return set()
+        return {}
+    try:
+        allowed = await ensure_document_ids_access(
+            document_ids=[str(i) for i in ids], principal=principal, db_session=db_session
+        )
+    except HTTPException:
+        # One unusable document must not hide the others: check them one by one.
+        allowed = []
+        for document_id in ids:
+            try:
+                allowed += await ensure_document_ids_access(
+                    document_ids=[str(document_id)], principal=principal, db_session=db_session
+                )
+            except HTTPException:
+                continue
+    if not allowed:
+        return {}
     documents = await _document_repository.get_documents_by_ids(
         db_session,
-        document_ids=sorted(ids, key=str),
+        document_ids=sorted(allowed, key=str),
         organization_id=UUID(str(principal.organization_id)),
     )
-    return {document.id for document in documents}
+    return {
+        document.id: str(document.current_version_id) if document.current_version_id else None
+        for document in documents
+    }
+
+
+async def prepare_import(
+    raw_data: str, fmt: str, *, principal: AuthenticatedPrincipal, db_session: AsyncSession
+) -> tuple[tuple[list[Any], list[str]], dict[UUID, str | None]]:
+    """The payload parsed once, and the documents it may refer to."""
+    parsed = parse_import_rows(raw_data, fmt)
+    documents = await importable_documents(parsed[0], principal=principal, db_session=db_session)
+    return parsed, documents
+
+
+def ensure_publishable(question_count: int) -> None:
+    """A version snapshot holds every question, so its size is capped (409 above)."""
+    limit = settings.evaluation_max_snapshot_questions
+    if question_count > limit:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A dataset with more than {limit} questions cannot be published",
+        )

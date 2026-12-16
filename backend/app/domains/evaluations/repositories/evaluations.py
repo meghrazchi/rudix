@@ -1,21 +1,14 @@
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthenticatedPrincipal
-from app.domains.evaluations.dataset_io import (
-    parse_import_rows,
-    parse_rule_fields,
-    referenced_document_ids,
-)
-from app.domains.evaluations.question_rules import (
-    SNAPSHOT_FORMAT,
-    ExpectedSource,
-    question_to_snapshot,
-    sync_reference_fields,
-)
+from app.domains.evaluations.dataset_io import parse_import_rows
+from app.domains.evaluations.question_import import apply_rules, build_import_question
+from app.domains.evaluations.question_rules import SNAPSHOT_FORMAT, question_to_snapshot
 from app.domains.evaluations.services.dataset_health import validate_questions
 from app.models.enums import EvaluationDatasetStatus, EvaluationRunStatus
 from app.models.evaluation import (
@@ -304,7 +297,7 @@ class EvaluationRepository:
             source_language=source_language,
             translation_notes=translation_notes,
         )
-        self._apply_rules(
+        apply_rules(
             evaluation_question,
             rules or {},
             legacy_touched=expected_document_id is not None or expected_page_number is not None,
@@ -313,15 +306,6 @@ class EvaluationRepository:
         await session.flush()
         await session.refresh(evaluation_question)
         return evaluation_question
-
-    @staticmethod
-    def _apply_rules(question: EvaluationQuestion, rules: dict, *, legacy_touched: bool) -> None:
-        """R18-04: the additive rule fields; references stay in step with the legacy pair."""
-        for name in ("expected_behavior", "required_facts", "forbidden_content", "weight", "split"):
-            if name in rules:
-                setattr(question, name, rules[name])
-        sources: list[ExpectedSource] | None = rules.get("expected_sources")
-        sync_reference_fields(question, sources=sources, legacy_touched=legacy_touched)
 
     async def get_evaluation_question(
         self,
@@ -397,7 +381,7 @@ class EvaluationRepository:
             evaluation_question.source_language = source_language
         if translation_notes is not None:
             evaluation_question.translation_notes = translation_notes
-        self._apply_rules(
+        apply_rules(
             evaluation_question,
             rules or {},
             legacy_touched=(
@@ -522,11 +506,17 @@ class EvaluationRepository:
         raw_data: str,
         fmt: str,
         skip_duplicates: bool,
-        allowed_document_ids: set[UUID] | None = None,
+        allowed_document_ids: set[UUID] | dict[UUID, str | None] | None = None,
+        parsed: tuple[list[Any], list[str]] | None = None,
     ) -> tuple[int, int, list[str]]:
-        rows, errors = parse_import_rows(raw_data, fmt)
+        rows, errors = parsed if parsed is not None else parse_import_rows(raw_data, fmt)
         if fmt == "json" and errors:
             return 0, 0, errors
+        documents = (
+            allowed_document_ids
+            if isinstance(allowed_document_ids, dict)
+            else dict.fromkeys(allowed_document_ids or (), None)
+        )
 
         existing_texts: set[str] = set()
         if skip_duplicates:
@@ -544,62 +534,13 @@ class EvaluationRepository:
             if not question_text:
                 errors.append(f"Row {idx + 1}: question is required")
                 continue
-
             if skip_duplicates and question_text.lower() in existing_texts:
                 skipped += 1
                 continue
-
-            raw_answer = row.get("expected_answer") or row.get("answer")
-            expected_answer = str(raw_answer).strip() if raw_answer else None
-
-            raw_page = row.get("expected_page_number") or row.get("page")
-            expected_page: int | None = None
-            if raw_page:
-                try:
-                    expected_page = int(str(raw_page).strip())
-                    if expected_page < 1:
-                        expected_page = None
-                except (ValueError, TypeError):
-                    pass
-
-            raw_difficulty = row.get("difficulty")
-            difficulty: str | None = None
-            if raw_difficulty and str(raw_difficulty).strip().lower() in {"easy", "medium", "hard"}:
-                difficulty = str(raw_difficulty).strip().lower()
-
-            raw_tags = row.get("tags")
-            tags: list[str] = []
-            if isinstance(raw_tags, list):
-                tags = [t.strip() for t in raw_tags if isinstance(t, str) and t.strip()]
-            elif raw_tags:
-                tags = [t.strip() for t in str(raw_tags).split(",") if t.strip()]
-
-            rules, problems = parse_rule_fields(row)
-            unknown = [
-                document_id
-                for document_id in referenced_document_ids(rules)
-                if document_id not in (allowed_document_ids or set())
-            ]
-            if unknown:
-                problems.append("expected document not found")
-            if problems:
-                errors.append(f"Row {idx + 1}: {'; '.join(problems)}")
+            eq, error = build_import_question(evaluation_set_id, row, idx, documents=documents)
+            if eq is None:
+                errors.append(error or f"Row {idx + 1}: invalid")
                 continue
-
-            eq = EvaluationQuestion(
-                evaluation_set_id=evaluation_set_id,
-                question=question_text,
-                expected_answer=expected_answer,
-                expected_page_number=expected_page,
-                difficulty=difficulty,
-                metadata_json={"tags": tags} if tags else {},
-                expected_document_id=rules.get("expected_document_id"),
-            )
-            self._apply_rules(
-                eq,
-                rules,
-                legacy_touched=eq.expected_document_id is not None or expected_page is not None,
-            )
             session.add(eq)
             existing_texts.add(question_text.lower())
             imported += 1
@@ -608,6 +549,25 @@ class EvaluationRepository:
             await session.flush()
 
         return imported, skipped, errors
+
+    async def get_dataset_version(
+        self,
+        session: AsyncSession,
+        *,
+        evaluation_set_id: UUID,
+        version_number: int | None = None,
+    ) -> EvaluationDatasetVersion | None:
+        """One version (the latest when ``version_number`` is None); snapshots are large, so
+        callers that need one do not list them all."""
+        query = select(EvaluationDatasetVersion).where(
+            EvaluationDatasetVersion.evaluation_set_id == evaluation_set_id
+        )
+        if version_number is not None:
+            query = query.where(EvaluationDatasetVersion.version_number == version_number)
+        result = await session.execute(
+            query.order_by(EvaluationDatasetVersion.version_number.desc()).limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def list_dataset_versions(
         self,
