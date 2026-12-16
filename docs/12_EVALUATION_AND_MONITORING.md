@@ -1089,6 +1089,10 @@ percentile of `rudix_agent_run_tokens` against `AGENT_RUN_MAX_TOTAL_TOKENS`.
 - `evaluations.run` routes to `CELERY_QUEUE_EVALUATIONS`, which only the `eval` worker
   pool consumes in staging and production (R06-04), so a run shares no worker with chat
   or ingestion queues.
+- 1.8.0 (R18-02): with the flag `evaluation_run_engine_v2` a run is planned into run items and
+  worked in batches that resume, cancel and recover; statuses, outcomes, limits, the stuck-run
+  task and the settings are in `27_INGESTION_AND_WORKERS_RUNBOOK.md` (Evaluation run engine v2).
+  The flag is off by default and the single task path above is unchanged.
 - Questions of one target run concurrently up to the bound (default `1`, the previous
   sequential behaviour); results of the first target are written in question order, each
   in its own short session. A bound above 1 runs the synchronous Qdrant search in a worker

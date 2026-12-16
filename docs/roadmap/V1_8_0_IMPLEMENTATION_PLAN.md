@@ -354,3 +354,62 @@ Decisions:
   `app/domains/evaluations/repositories/` and do not extend that file.
 - The flag `evaluation_run_engine_v2` is not used here: the schema is additive and the old path
   keeps writing runs and results as before.
+
+### R18-02 - Orchestration
+
+Built: `app/workers/evaluation/engine/` (selection, plan, item, work, finalize, recovery,
+entry, stops, errors, notify, dispatch), `app/workers/evaluation/summary.py` (summary assembly
+moved out of `run.py`, shared by both engines), repositories
+`app/domains/evaluations/repositories/run_items.py` and `run_control.py` (new modules, the
+979-line `evaluations.py` is untouched), settings `app/core/settings/evaluation_runs.py`, beat
+task `evaluations.runs.recover`. Operator view: `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md`.
+
+Checked against the code: facts 1, 2 and 16 of section 2 still hold; `_clear_stale_results`
+stays on the flag-off path unchanged.
+
+Decisions:
+
+- The engine is recorded in `config.run_engine` (`v1` or `v2`), not in a column: the first
+  delivery of a queued run decides (flag, then organization override), a run that started
+  before the marker existed stays on `v1`. No schema change in this package.
+- One delivery is a time slice (`EVALUATION_BATCH_TIME_BUDGET_SECONDS`, default 600 s against
+  the 1500 s soft limit) that ends by re-enqueuing `evaluations.run`; the corpus of an
+  evaluation target is prepared at the start of a slice and its eval index removed at the end
+  (cleanup per target and per slice, so cancel, failure and a time slice all clean up). The
+  price is a re-ingest per slice for chunking-comparison runs; baseline targets (live index)
+  have no such cost.
+- Items are claimed by one conditional `UPDATE ... WHERE status = 'pending' ... RETURNING`
+  (`FOR UPDATE SKIP LOCKED` in the sub-select, ignored by SQLite). Verified: SQL compiled for
+  PostgreSQL, behaviour tested on SQLite; not run against a live PostgreSQL in this package.
+- A result and the item status are written in one transaction (finish first; a result is
+  written only when the item was still `running`), so no result exists for an item taken away
+  from a worker, and a second write for the same item updates the one row.
+- Results are now stored for every target (`target_index`), because the summary of a resumed
+  run is rebuilt from items and results, not from memory. The existing readers
+  (`list_evaluation_results_for_run` and friends) still return every result row, so a
+  multi-target run on v2 shows one row per target and question; R18-06 (run detail) filters by
+  target. Old runs only have target 0.
+- `budget_exceeded` ends as status `failed` with `outcome = budget_exceeded` and
+  `error_code = budget_exceeded` (a partial run must not pass a gate); the summary of the
+  finished items is still stored. An error rate above the limit ends as `failed` /
+  `failed` / `error_rate_exceeded`.
+- Pinning: the latest `evaluation_dataset_versions` row becomes `dataset_version_id`; the items
+  carry `question_hash`, and an item whose question changed since the plan errors as
+  `question_changed` instead of measuring a different question. Snapshot-based question loading
+  is R18-04.
+- Agent-task datasets stay on the single task path (the per-item contract for them comes with
+  the executor interface, R18-03); `chat` pipeline runs work on v2 (same `_compute_question`).
+- Error handling: item errors store a code from `engine/errors.py`; the failed result row keeps
+  the old `details` shape with `error` set to the code (no exception text). Non-item errors
+  (target preparation, database) raise as before; Celery retries the task and the terminal
+  failure hook fails a v2 run and skips its pending items.
+- Stuck-run recovery uses a maintenance session (cross-tenant read) and then filters every
+  write by the run's organization. Items left `running` are released only after the heartbeat
+  is stale, because a duplicate delivery may be working on them.
+- The concurrent-runs-per-organization check is a soft limit (check, then start), documented in
+  the runbook.
+- The cost estimate is `{"basis": "item_count", "items": n}` in `config.engine_state.estimate`
+  until R18-08; `fingerprint` and `config_hash` are still unset (R18-03).
+- Portability: no new table or column. `config.run_engine` and `config.engine_state` live inside
+  the existing `evaluation_runs.config` JSON.
+
