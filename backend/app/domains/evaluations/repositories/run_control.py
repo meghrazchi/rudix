@@ -37,13 +37,21 @@ def _in_org(organization_id: UUID) -> Any:
 
 class RunControlRepository:
     async def get(
-        self, session: AsyncSession, *, organization_id: UUID, run_id: UUID
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        run_id: UUID,
+        for_update: bool = False,
     ) -> EvaluationRun | None:
-        return (
-            await session.execute(
-                select(EvaluationRun).where(EvaluationRun.id == run_id, _in_org(organization_id))
-            )
-        ).scalar_one_or_none()
+        """The run of this organization. ``for_update`` takes a row lock until the commit
+        (PostgreSQL; SQLite has one writer) for read-modify-write of ``config``."""
+        statement = select(EvaluationRun).where(
+            EvaluationRun.id == run_id, _in_org(organization_id)
+        )
+        if for_update:
+            statement = statement.with_for_update().execution_options(populate_existing=True)
+        return (await session.execute(statement)).scalar_one_or_none()
 
     async def transition(
         self,
@@ -127,9 +135,15 @@ class RunControlRepository:
         run_id: UUID,
         patch: dict[str, Any],
         state_patch: dict[str, Any] | None = None,
+        touch_heartbeat: bool = False,
     ) -> None:
-        """Merge ``patch`` into ``config`` and ``state_patch`` into ``config.engine_state``."""
-        run = await self.get(session, organization_id=organization_id, run_id=run_id)
+        """Merge ``patch`` into ``config`` and ``state_patch`` into ``config.engine_state``.
+
+        The run row is locked first, so two writers never lose each other's keys. A
+        ``metrics_summary`` in the patch is also written to the ``summary`` column."""
+        run = await self.get(
+            session, organization_id=organization_id, run_id=run_id, for_update=True
+        )
         if run is None:
             return
         config = dict(run.config) if isinstance(run.config, dict) else {}
@@ -140,6 +154,11 @@ class RunControlRepository:
             merged.update(state_patch)
             config[ENGINE_STATE_KEY] = merged
         run.config = config
+        metrics_summary = patch.get("metrics_summary")
+        if isinstance(metrics_summary, dict):
+            run.summary = dict(metrics_summary)
+        if touch_heartbeat:
+            run.heartbeat_at = datetime.now(UTC)
         await session.flush()
 
     async def request_cancel(
@@ -191,14 +210,27 @@ class RunControlRepository:
         )
 
     async def count_active_for_org(
-        self, session: AsyncSession, *, organization_id: UUID, exclude_run_id: UUID
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        exclude_run_id: UUID,
+        seen_after: datetime,
     ) -> int:
+        """Runs of the organization in ``running`` or ``cancelling`` that showed a sign of
+        life after ``seen_after`` (heartbeat, else start, else last update). A run of the
+        single task engine never heartbeats, and one that died must not block the
+        organization for ever."""
+        last_seen = func.coalesce(
+            EvaluationRun.heartbeat_at, EvaluationRun.started_at, EvaluationRun.updated_at
+        )
         return int(
             (
                 await session.execute(
                     select(func.count(EvaluationRun.id)).where(
                         EvaluationRun.status.in_(_ACTIVE),
                         EvaluationRun.id != exclude_run_id,
+                        last_seen >= seen_after,
                         _in_org(organization_id),
                     )
                 )

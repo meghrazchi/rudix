@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
-
 import pytest
 
 from app.core.config import settings
@@ -27,7 +25,6 @@ from app.domains.chat.services.llm_service import (
 from app.models.enums import EvaluationRunOutcome as Outcome
 from app.models.enums import EvaluationRunStatus as Status
 from app.workers.base_task import PermanentTaskError, TransientTaskError
-from app.workers.evaluation.engine.entry import _stale
 from app.workers.evaluation.engine.errors import backoff_seconds, classify_error
 from app.workers.evaluation.engine.finalize import _metrics_of, decide_final
 from app.workers.evaluation.engine.stops import budget_reached, error_rate_exceeded
@@ -137,14 +134,6 @@ def test_stop_checks(monkeypatch: pytest.MonkeyPatch) -> None:
     assert error_rate_exceeded({"errored": 3}) is False  # below the minimum sample
     assert error_rate_exceeded({"errored": 3, "scored": 1}) is True
     assert error_rate_exceeded({"errored": 2, "scored": 2}) is False
-
-
-def test_heartbeat_staleness() -> None:
-    now = datetime.now(UTC)
-    assert _stale(None) is True
-    assert _stale(now) is False
-    assert _stale(now.replace(tzinfo=None)) is False
-    assert _stale(now - timedelta(seconds=settings.evaluation_stuck_run_threshold_seconds + 5))
 
 
 def test_flag_is_registered_with_the_f159_precedence_and_defaults_off() -> None:

@@ -23,8 +23,9 @@ from app.models.evaluation import (
 from app.workers import evaluation_tasks
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation.config import resolve_comparison_targets
-from app.workers.evaluation.engine import entry, finalize, plan, work
+from app.workers.evaluation.engine import entry, finalize, indexes, plan, work
 from app.workers.evaluation.engine import item as item_module
+from app.workers.evaluation.engine.lease import Lease, LeaseLostError
 from app.workers.evaluation.engine.stops import StopReason
 from app.workers.evaluation.run import _load_context
 from tests.evaluation_engine_support import Env, make_env, seed
@@ -217,30 +218,31 @@ async def test_target_state_of_a_missing_run_is_ignored(
 ) -> None:
     _e, run_id, _ = await _env(db_session, monkeypatch)
     ctx = await _ctx(run_id)
-    ctx.parsed_run_id = uuid4()
-    await work._record_target_state(ctx, key="0", value={"x": 1}, cleanup=None)
+    await indexes.record_target(ctx.owner_organization_id, uuid4(), "0", {"x": 1})
+    assert await indexes.read_state(ctx.owner_organization_id, uuid4()) == {}
 
 
 @pytest.mark.asyncio
-async def test_cancelled_batch_propagates_the_cancellation(
-    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("error", [asyncio.CancelledError, LeaseLostError])
+async def test_cancelled_or_lost_batch_propagates_without_touching_items(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, error: type[BaseException]
 ) -> None:
     _e, run_id, _org_id = await _env(db_session, monkeypatch)
     ctx = await _ctx(run_id)
 
-    async def cancelled(*_: Any, **__: Any) -> bool:
-        raise asyncio.CancelledError
+    async def raises(*_: Any, **__: Any) -> bool:
+        raise error
 
-    monkeypatch.setattr(work, "_run_one", cancelled)
-    claimed = []
+    monkeypatch.setattr(work, "_run_one", raises)
     runtime = item_module.TargetRuntime(
         target=resolve_comparison_targets(ctx.run_config)[0],
         index_version="v1",
         retrieval_service=None,
         offload_blocking=False,
     )
-    with pytest.raises(asyncio.CancelledError):
-        await work._run_batch(ctx, runtime, claimed or [_fake_claimed()], {})
+    lease = Lease(ctx.owner_organization_id, ctx.parsed_run_id, "me", acquired=True)
+    with pytest.raises(error):
+        await work._run_batch(ctx, runtime, [_fake_claimed()], {}, lease)
 
 
 def _fake_claimed() -> Any:
@@ -337,3 +339,18 @@ async def test_a_failed_commit_rolls_back_and_raises(
 def test_stop_reasons_are_the_stored_codes() -> None:
     assert StopReason.budget.value == "budget_exceeded"
     assert StopReason.error_rate.value == "error_rate_exceeded"
+
+
+@pytest.mark.asyncio
+async def test_a_run_with_items_still_open_elsewhere_reports_waiting(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _e, run_id, _ = await _env(db_session, monkeypatch)
+
+    async def _still_open(*_a: Any, **_k: Any) -> None:
+        return None
+
+    monkeypatch.setattr(entry, "finalize_run", _still_open)
+    result = await _drive(run_id)
+    assert result["status"] == "running"
+    assert result["waiting"] is True

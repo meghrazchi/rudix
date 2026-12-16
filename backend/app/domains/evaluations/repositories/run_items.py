@@ -112,22 +112,34 @@ class RunItemRepository:
         limit: int,
     ) -> list[ClaimedItem]:
         """Atomically move up to ``limit`` pending items of a target to running."""
-        candidates = (
-            select(EvaluationRunItem.id)
-            .where(
-                EvaluationRunItem.evaluation_run_id == run_id,
-                EvaluationRunItem.organization_id == organization_id,
-                EvaluationRunItem.target_index == target_index,
-                EvaluationRunItem.status == ItemStatus.pending.value,
+        # Two statements in the caller's transaction. A single ``UPDATE ... WHERE id IN
+        # (SELECT ... LIMIT n FOR UPDATE SKIP LOCKED)`` lets the PostgreSQL planner run the
+        # sub-select again per row and claims every pending item, so the ids are locked
+        # first and the update then takes exactly those rows.
+        picked = (
+            await session.execute(
+                select(EvaluationRunItem.id)
+                .where(
+                    EvaluationRunItem.evaluation_run_id == run_id,
+                    EvaluationRunItem.organization_id == organization_id,
+                    EvaluationRunItem.target_index == target_index,
+                    EvaluationRunItem.status == ItemStatus.pending.value,
+                )
+                .order_by(
+                    EvaluationRunItem.trial, EvaluationRunItem.created_at, EvaluationRunItem.id
+                )
+                .limit(limit)
+                .with_for_update(skip_locked=True)
             )
-            .order_by(EvaluationRunItem.trial, EvaluationRunItem.created_at, EvaluationRunItem.id)
-            .limit(limit)
-            .with_for_update(skip_locked=True)
-        )
+        ).scalars()
+        ids = list(picked.all())
+        if not ids:
+            return []
         result = await session.execute(
             update(EvaluationRunItem)
             .where(
-                EvaluationRunItem.id.in_(candidates),
+                EvaluationRunItem.id.in_(ids),
+                EvaluationRunItem.organization_id == organization_id,
                 EvaluationRunItem.status == ItemStatus.pending.value,
             )
             .values(
@@ -162,13 +174,23 @@ class RunItemRepository:
         claimed.sort(key=lambda item: (item.trial, str(item.id)))
         return claimed
 
-    async def bump_attempt(self, session: AsyncSession, *, item_id: UUID) -> int | None:
-        """Count one more attempt of a running item (an inline retry); None if not running."""
+    async def bump_attempt(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        item_id: UUID,
+        attempt: int,
+    ) -> int | None:
+        """Count one more attempt of a running item (an inline retry). None when the item is
+        no longer running at ``attempt``: another worker owns it now."""
         result = await session.execute(
             update(EvaluationRunItem)
             .where(
                 EvaluationRunItem.id == item_id,
+                EvaluationRunItem.organization_id == organization_id,
                 EvaluationRunItem.status == ItemStatus.running.value,
+                EvaluationRunItem.attempt == attempt,
             )
             .values(attempt=EvaluationRunItem.attempt + 1)
             .returning(EvaluationRunItem.attempt)
@@ -181,17 +203,22 @@ class RunItemRepository:
         self,
         session: AsyncSession,
         *,
+        organization_id: UUID,
         item_id: UUID,
+        attempt: int,
         status: ItemStatus,
         error_code: str | None = None,
         duration_ms: int | None = None,
     ) -> bool:
-        """Running to scored or errored. False when the item is no longer running."""
+        """Running to scored or errored, only for the claim that still owns the item
+        (``attempt`` is the claim token). False when it was released and claimed again."""
         result = await session.execute(
             update(EvaluationRunItem)
             .where(
                 EvaluationRunItem.id == item_id,
+                EvaluationRunItem.organization_id == organization_id,
                 EvaluationRunItem.status == ItemStatus.running.value,
+                EvaluationRunItem.attempt == attempt,
             )
             .values(
                 status=status.value,
@@ -203,7 +230,9 @@ class RunItemRepository:
         )
         return _rowcount(result) == 1
 
-    async def requeue(self, session: AsyncSession, *, item_ids: list[UUID]) -> int:
+    async def requeue(
+        self, session: AsyncSession, *, organization_id: UUID, item_ids: list[UUID]
+    ) -> int:
         """Running items back to pending (a worker stops before it ran them)."""
         if not item_ids:
             return 0
@@ -211,6 +240,7 @@ class RunItemRepository:
             update(EvaluationRunItem)
             .where(
                 EvaluationRunItem.id.in_(item_ids),
+                EvaluationRunItem.organization_id == organization_id,
                 EvaluationRunItem.status == ItemStatus.running.value,
             )
             .values(status=ItemStatus.pending.value)
@@ -351,7 +381,10 @@ class RunItemRepository:
         for _ in range(2):
             existing = (
                 await session.execute(
-                    select(EvaluationResult).where(EvaluationResult.run_item_id == item.id)
+                    select(EvaluationResult).where(
+                        EvaluationResult.run_item_id == item.id,
+                        EvaluationResult.organization_id == organization_id,
+                    )
                 )
             ).scalar_one_or_none()
             if existing is not None:

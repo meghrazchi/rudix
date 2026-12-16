@@ -16003,7 +16003,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "queued" | "running" | "completed" | "failed";
+            status: "queued" | "running" | "completed" | "failed" | "cancelling" | "cancelled";
             /** Config */
             config?: {
                 [key: string]: unknown;

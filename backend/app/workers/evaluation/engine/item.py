@@ -131,7 +131,12 @@ async def _compute_with_retries(
                 backoff_seconds(attempt, retry_after=classified.retry_after_seconds)
             )
             async with f.SessionLocal() as session:
-                bumped = await _items.bump_attempt(session, item_id=item.id)
+                bumped = await _items.bump_attempt(
+                    session,
+                    organization_id=ctx.owner_organization_id,
+                    item_id=item.id,
+                    attempt=attempt,
+                )
                 await session.commit()
             if bumped is None:
                 raise
@@ -155,7 +160,9 @@ async def execute_item(
             async with f.SessionLocal() as session:
                 await _items.finish(
                     session,
+                    organization_id=org,
                     item_id=item.id,
+                    attempt=attempts,
                     status=ItemStatus.errored,
                     error_code=ERROR_QUESTION_CHANGED,
                 )
@@ -192,7 +199,9 @@ async def execute_item(
         try:
             finished = await _items.finish(
                 session,
+                organization_id=org,
                 item_id=item.id,
+                attempt=attempts,
                 status=status,
                 error_code=error_code,
                 duration_ms=int((perf_counter() - started) * 1000),

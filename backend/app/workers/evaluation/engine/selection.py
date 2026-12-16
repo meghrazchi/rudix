@@ -54,12 +54,15 @@ async def select_engine(run_id: UUID) -> str:
             dataset_type_of(getattr(evaluation_set, "scope_json", None)) == DATASET_TYPE_AGENT_TASK
         )
         # Agent-task datasets move to the engine with the executor interface (R18-03).
-        engine = ENGINE_V2 if enabled and not agent_set else ENGINE_V1
+        if not enabled or agent_set:
+            # No marker: absence means the single task engine, so a flag-off run is stored
+            # exactly as before.
+            return ENGINE_V1
         await _control.merge_config(
             session,
             organization_id=organization_id,
             run_id=run_id,
-            patch={ENGINE_KEY: engine},
+            patch={ENGINE_KEY: ENGINE_V2},
         )
         await session.commit()
-        return engine
+        return ENGINE_V2

@@ -1,10 +1,11 @@
 """Work step: evaluate pending items in batches (R18-02).
 
-One delivery works on one target at a time: it prepares the target corpus, claims batches of
-pending items atomically, runs them (bounded concurrency), and stops when the items are
-drained, the time budget is used, the run is cancelled, or a budget or error rate limit is hit.
-The evaluation index of the target is removed in a ``finally``, so cancel, failure and a time
-slice all clean up; the next delivery prepares the corpus again for the items still pending.
+One delivery works on one target at a time: it prepares the target corpus (once per run, kept
+in ``engine_state``), claims batches of pending items atomically, runs them (bounded
+concurrency), and stops when the items are drained, the time budget is used, the run is
+cancelled, or a budget or error rate limit is hit (checked before every item). The delivery
+holds the run lease, so no other delivery works on the same items or index. The evaluation
+index is kept until the run ends (``indexes.py``).
 """
 
 from __future__ import annotations
@@ -13,26 +14,27 @@ import asyncio
 from dataclasses import asdict
 from decimal import Decimal
 from time import monotonic
-from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
 from app.core.metrics_workers import record_evaluation_question_in_flight
-from app.domains.evaluations.repositories.run_control import (
-    RunControlRepository,
-    engine_state_of,
-)
+from app.domains.evaluations.repositories.run_control import RunControlRepository
 from app.domains.evaluations.repositories.run_items import ClaimedItem, RunItemRepository
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import TransientTaskError
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
-from app.workers.evaluation.corpus import _build_target_index_version, _cleanup_target_index_async
+from app.workers.evaluation.corpus import _build_target_index_version
+from app.workers.evaluation.engine.indexes import (
+    cleanup_run_indexes,
+    read_state,
+    record_target,
+)
 from app.workers.evaluation.engine.item import TargetRuntime, execute_item
-from app.workers.evaluation.engine.stops import StopReason, cancel_requested, check_stop
+from app.workers.evaluation.engine.lease import Lease, LeaseLostError
+from app.workers.evaluation.engine.stops import StopReason, check_stop
 from app.workers.evaluation.target import RunContext, retrieval_service_for
-from app.workers.evaluation_index_cleanup import is_eval_index_version
 
 _control = RunControlRepository()
 _items = RunItemRepository()
@@ -59,46 +61,25 @@ async def write_progress(ctx: RunContext) -> None:
         await session.commit()
 
 
-async def _record_target_state(
-    ctx: RunContext, *, key: str, value: dict[str, Any] | None, cleanup: dict[str, Any] | None
-) -> None:
-    """Store corpus stats of a target and the cleanup results for the finalize step."""
-    org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
-    async with facade().SessionLocal() as session:
-        run = await _control.get(session, organization_id=org, run_id=run_id)
-        if run is None:
-            return
-        state = engine_state_of(run)
-        targets = dict(state.get("targets") or {})
-        if value is not None:
-            targets[key] = value
-        cleanups = list(state.get("cleanups") or [])
-        if cleanup is not None:
-            cleanups.append(cleanup)
-        await _control.merge_config(
-            session,
-            organization_id=org,
-            run_id=run_id,
-            patch={},
-            state_patch={"targets": targets, "cleanups": cleanups},
-        )
-        await session.commit()
-
-
 async def _run_one(
     ctx: RunContext,
     runtime: TargetRuntime,
     item: ClaimedItem,
     questions: dict[UUID, EvaluationQuestion],
     semaphore: asyncio.Semaphore,
-) -> bool:
-    """Run one claimed item; False when the item went back to pending (a stop was seen)."""
+    lease: Lease,
+) -> StopReason | None:
+    """Run one claimed item. A stop reason means the item went back to pending unrun."""
     async with semaphore:
-        if await cancel_requested(ctx):
+        lease.check()
+        stop = await check_stop(ctx)
+        if stop is not None:
             async with facade().SessionLocal() as session:
-                await _items.requeue(session, item_ids=[item.id])
+                await _items.requeue(
+                    session, organization_id=ctx.owner_organization_id, item_ids=[item.id]
+                )
                 await session.commit()
-            return False
+            return stop
         record_evaluation_question_in_flight(1)
         try:
             await execute_item(ctx, runtime, item, questions.get(item.question_id))
@@ -109,7 +90,7 @@ async def _run_one(
                 session, organization_id=ctx.owner_organization_id, run_id=ctx.parsed_run_id
             )
             await session.commit()
-        return True
+        return None
 
 
 async def _run_batch(
@@ -117,41 +98,57 @@ async def _run_batch(
     runtime: TargetRuntime,
     claimed: list[ClaimedItem],
     questions: dict[UUID, EvaluationQuestion],
-) -> None:
+    lease: Lease,
+) -> StopReason | None:
     semaphore = asyncio.Semaphore(settings.evaluation_run_max_concurrent_items)
     results = await asyncio.gather(
-        *(_run_one(ctx, runtime, item, questions, semaphore) for item in claimed),
+        *(_run_one(ctx, runtime, item, questions, semaphore, lease) for item in claimed),
         return_exceptions=True,
     )
     failures = [result for result in results if isinstance(result, BaseException)]
     if failures:
+        first = failures[0]
+        if isinstance(first, asyncio.CancelledError | LeaseLostError):
+            # The lease went to another delivery: it releases what we left running.
+            raise first
         # Infrastructure failure (database, broker): give the unfinished items back so the
         # retried delivery resumes them, then let the task retry.
         async with facade().SessionLocal() as session:
-            await _items.requeue(session, item_ids=[item.id for item in claimed])
+            await _items.requeue(
+                session,
+                organization_id=ctx.owner_organization_id,
+                item_ids=[item.id for item in claimed],
+            )
             await session.commit()
-        first = failures[0]
-        if isinstance(first, asyncio.CancelledError):
-            raise first
         raise TransientTaskError("Evaluation batch failed; the run will resume") from first
+    stops = [result for result in results if isinstance(result, StopReason)]
+    return stops[0] if stops else None
 
 
-async def _work_target(
-    ctx: RunContext,
-    *,
-    target_index: int,
-    target: ChunkingComparisonTarget,
-    questions: dict[UUID, EvaluationQuestion],
-    deadline: float,
-) -> StopReason:
+async def _prepare_target(
+    ctx: RunContext, target_index: int, target: ChunkingComparisonTarget
+) -> str:
+    """The target's index version, preparing the corpus the first time only."""
     f = facade()
-    eval_index_version = (
-        _build_target_index_version(evaluation_run_id=ctx.parsed_run_id, target_index=target_index)
-        if target.chunking_profile_config is not None
-        else None
-    )
-    prepared: str | None = None
     org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
+    key = str(target_index)
+    saved = (await read_state(org, run_id)).get("targets", {}).get(key)
+    if isinstance(saved, dict) and saved.get("prepared") is True:
+        return str(saved["index_version"])
+    if target.chunking_profile_config is not None:
+        # Recorded before the re-ingest, so a worker that dies midway still gets its
+        # partial index removed when the run ends.
+        await record_target(
+            org,
+            run_id,
+            key,
+            {
+                "index_version": _build_target_index_version(
+                    evaluation_run_id=run_id, target_index=target_index
+                ),
+                "prepared": False,
+            },
+        )
     try:
         index_version, stats = await f._prepare_chunking_target_corpus_async(
             evaluation_run_id=run_id,
@@ -162,56 +159,70 @@ async def _work_target(
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
         )
-        prepared = index_version
-        await _record_target_state(
-            ctx,
-            key=str(target_index),
-            value={"index_version": index_version, "corpus_stats": asdict(stats)},
-            cleanup=None,
+    except BaseException:
+        await cleanup_run_indexes(
+            org, run_id, user_id=ctx.user_id, request_id=ctx.request_id, only_keys={key}
         )
-        runtime = TargetRuntime(
-            target=target,
-            index_version=index_version,
-            retrieval_service=retrieval_service_for(index_version),
-            offload_blocking=settings.evaluation_run_max_concurrent_items > 1,
-        )
-        while True:
-            stop = await check_stop(ctx)
-            if stop is not None:
-                return stop
-            if monotonic() >= deadline:
-                return StopReason.time
-            async with f.SessionLocal() as session:
-                claimed = await _items.claim_pending(
-                    session,
-                    organization_id=org,
-                    run_id=run_id,
-                    target_index=target_index,
-                    limit=settings.evaluation_batch_size,
-                )
-                await session.commit()
-            if not claimed:
-                return StopReason.drained
-            try:
-                await _run_batch(ctx, runtime, claimed, questions)
-            finally:
-                await write_progress(ctx)
-    finally:
-        cleanup_version = prepared or eval_index_version
-        if cleanup_version is not None and is_eval_index_version(cleanup_version):
-            entry = await _cleanup_target_index_async(
+        raise
+    await record_target(
+        org,
+        run_id,
+        key,
+        {"index_version": index_version, "corpus_stats": asdict(stats), "prepared": True},
+    )
+    return index_version
+
+
+async def _work_target(
+    ctx: RunContext,
+    *,
+    target_index: int,
+    target: ChunkingComparisonTarget,
+    questions: dict[UUID, EvaluationQuestion],
+    deadline: float,
+    lease: Lease,
+) -> StopReason:
+    f = facade()
+    org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
+    index_version = await _prepare_target(ctx, target_index, target)
+    runtime = TargetRuntime(
+        target=target,
+        index_version=index_version,
+        retrieval_service=retrieval_service_for(index_version),
+        offload_blocking=settings.evaluation_run_max_concurrent_items > 1,
+    )
+    while True:
+        lease.check()
+        stop = await check_stop(ctx)
+        if stop is not None:
+            return stop
+        if monotonic() >= deadline:
+            return StopReason.time
+        async with f.SessionLocal() as session:
+            claimed = await _items.claim_pending(
+                session,
                 organization_id=org,
-                document_ids=ctx.document_ids,
-                index_version=cleanup_version,
-                evaluation_run_id=ctx.evaluation_run_id,
-                request_id=ctx.request_id,
-                user_id=ctx.user_id,
+                run_id=run_id,
+                target_index=target_index,
+                limit=settings.evaluation_batch_size,
             )
-            await _record_target_state(ctx, key="", value=None, cleanup=entry)
+            await session.commit()
+        if not claimed:
+            return StopReason.drained
+        try:
+            batch_stop = await _run_batch(ctx, runtime, claimed, questions, lease)
+        finally:
+            await write_progress(ctx)
+        if batch_stop is not None:
+            return batch_stop
 
 
 async def work_run(
-    ctx: RunContext, targets: list[ChunkingComparisonTarget], *, deadline: float | None = None
+    ctx: RunContext,
+    targets: list[ChunkingComparisonTarget],
+    lease: Lease,
+    *,
+    deadline: float | None = None,
 ) -> StopReason:
     """Work through the pending items of every target, in target order."""
     limit = deadline or monotonic() + settings.evaluation_batch_time_budget_seconds
@@ -224,14 +235,30 @@ async def work_run(
         pending = await _items.pending_targets(
             session, organization_id=ctx.owner_organization_id, run_id=ctx.parsed_run_id
         )
-    for target_index in pending:
+    for position, target_index in enumerate(pending):
+        if position > 0 and monotonic() >= limit:
+            # Do not start (and re-ingest) another target in a spent slice.
+            return StopReason.time
         reason = await _work_target(
             ctx,
             target_index=target_index,
             target=targets[target_index],
             questions=questions,
             deadline=limit,
+            lease=lease,
         )
         if reason is not StopReason.drained:
             return reason
     return StopReason.drained
+
+
+async def release_orphans(ctx: RunContext) -> None:
+    """The lease holder owns every running item; those left by a dead delivery go back."""
+    async with facade().SessionLocal() as session:
+        await _items.release_running(
+            session,
+            organization_id=ctx.owner_organization_id,
+            run_id=ctx.parsed_run_id,
+            max_attempts=settings.evaluation_item_max_attempts,
+        )
+        await session.commit()

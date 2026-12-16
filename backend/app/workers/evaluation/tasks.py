@@ -90,18 +90,22 @@ class EvaluationTask(RudixTask):
         if not isinstance(evaluation_run_id, str):
             return
         f = facade()
+        v2_handled = False
         try:
             from app.workers.evaluation.engine.entry import mark_terminal_failure
 
-            f._run(mark_terminal_failure(evaluation_run_id))
+            # A v2 run fails through a guarded move (a run that already finished stays as it
+            # is) and its eval index is removed.
+            v2_handled = bool(f._run(mark_terminal_failure(evaluation_run_id)))
         except Exception:
             pass
         try:
-            f.set_evaluation_status(
-                evaluation_run_id,
-                status=EvaluationRunStatus.failed,
-                mark_completed=True,
-            )
+            if not v2_handled:
+                f.set_evaluation_status(
+                    evaluation_run_id,
+                    status=EvaluationRunStatus.failed,
+                    mark_completed=True,
+                )
             log_evaluation_event(
                 event="evaluation.run.failed",
                 job_id=evaluation_run_id,

@@ -114,7 +114,8 @@ async def test_index_is_cleaned_up_when_the_run_is_cancelled(
     env.retrieval.on_call = cancel
     result = await _drive(run_id)
     assert result["status"] == "cancelled"
-    assert len(cleanups) == 1  # target 0 was prepared and cleaned; target 1 never prepared
+    # Cancel removes the one index that was prepared; target 1 never was.
+    assert len(cleanups) == 1
     pending = [
         row.status
         for row in (await env.session.execute(select(EvaluationRunItem))).scalars()
@@ -124,21 +125,57 @@ async def test_index_is_cleaned_up_when_the_run_is_cancelled(
 
 
 @pytest.mark.asyncio
-async def test_index_is_cleaned_up_when_preparing_a_target_fails(
+async def test_index_stays_for_the_run_and_a_failed_prepare_cleans_its_own(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env, run_id, _ = await _two_target_env(db_session, monkeypatch)
+    env, run_id, org_id = await _two_target_env(db_session, monkeypatch)
     cleanups = _wire_corpus(monkeypatch, fail_on_target=1)
     with pytest.raises(RuntimeError, match="re-ingest failed"):
         await _drive(run_id)
     run_hex = UUID(run_id).hex[:10]
-    assert cleanups == [f"eval-{run_hex}-1", f"eval-{run_hex}-2"]
-    # Target 0 finished; its results survive and the resumed delivery only needs target 1.
+    # Target 0's index is kept for the resumed delivery; the half-built one of target 1 goes.
+    assert cleanups == [f"eval-{run_hex}-2"]
     statuses = [
         (r.target_index, r.status)
         for r in (await env.session.execute(select(EvaluationRunItem))).scalars()
     ]
     assert sorted(statuses) == [(0, "scored"), (0, "scored"), (1, "pending"), (1, "pending")]
+    # The retried delivery does not prepare target 0 again and finishes the run.
+    prepared: list[int] = []
+    cleanups.clear()
+
+    async def prepare(*, evaluation_run_id: UUID, target_index: int, **_: Any) -> Any:
+        prepared.append(target_index)
+        version = evaluation_tasks._build_target_index_version(
+            evaluation_run_id=evaluation_run_id, target_index=target_index
+        )
+        return version, evaluation_tasks.ChunkingCorpusStats(1, 1.0, 0.0, 1, 1, {}, {}, {})
+
+    monkeypatch.setattr(evaluation_tasks, "_prepare_chunking_target_corpus_async", prepare)
+    result = await _drive(run_id)
+    assert result["status"] == "completed"
+    assert prepared == [1]
+    assert cleanups == [f"eval-{run_hex}-1", f"eval-{run_hex}-2"]
+    assert org_id is not None
+
+
+@pytest.mark.asyncio
+async def test_a_spent_slice_does_not_prepare_the_next_target(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env, run_id, _ = await _two_target_env(db_session, monkeypatch)
+    cleanups = _wire_corpus(monkeypatch)
+    # limit, two loop checks of target 0, then the time is spent.
+    ticks = iter([0.0, 0.0, 0.0] + [10_000.0] * 50)
+    monkeypatch.setattr("app.workers.evaluation.engine.work.monotonic", lambda: next(ticks))
+    result = await _drive(run_id)
+    assert result["continued"] is True
+    assert cleanups == []  # the index of target 0 waits for the next slice
+    rows = [
+        (r.target_index, r.status)
+        for r in (await env.session.execute(select(EvaluationRunItem))).scalars()
+    ]
+    assert (1, "pending") in rows
 
 
 @pytest.mark.asyncio
@@ -163,10 +200,12 @@ async def test_terminal_failure_fails_a_v2_run_and_skips_pending_items(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env, run_id, _ = await _two_target_env(db_session, monkeypatch)
-    _wire_corpus(monkeypatch, fail_on_target=1)
+    cleanups = _wire_corpus(monkeypatch, fail_on_target=1)
     with pytest.raises(RuntimeError):
         await _drive(run_id)
     assert await mark_terminal_failure(run_id) is True
+    run_hex = UUID(run_id).hex[:10]
+    assert cleanups == [f"eval-{run_hex}-2", f"eval-{run_hex}-1"]
     run = (
         await env.session.execute(select(EvaluationRun).where(EvaluationRun.id == UUID(run_id)))
     ).scalar_one()

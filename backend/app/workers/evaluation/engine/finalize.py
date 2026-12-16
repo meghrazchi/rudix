@@ -31,8 +31,8 @@ from app.workers.evaluation.comparison import _build_target_summary, _derive_tar
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.corpus import ChunkingCorpusStats
 from app.workers.evaluation.engine.errors import ERROR_ITEM_FAILED, ERROR_RATE
+from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 from app.workers.evaluation.engine.stops import StopReason
-from app.workers.evaluation.run import _persist_summary
 from app.workers.evaluation.summary import assemble_metrics_summary
 from app.workers.evaluation.target import RunContext
 
@@ -94,7 +94,11 @@ async def build_summary(
         ]
         errored = sum(1 for row in mine if row[2] == ItemStatus.errored.value)
         saved = stored.get(str(index)) or {}
-        stats = ChunkingCorpusStats(**saved["corpus_stats"]) if saved else _EMPTY_STATS
+        stats = (
+            ChunkingCorpusStats(**saved["corpus_stats"])
+            if saved.get("corpus_stats")
+            else _EMPTY_STATS
+        )
         summary = _build_target_summary(
             target=target,
             index_version=str(saved.get("index_version", "")),
@@ -138,6 +142,9 @@ async def finalize_run(
         counts = await _items.status_counts(session, organization_id=org, run_id=run_id)
         if any(counts.get(status, 0) for status in _OPEN_ITEMS):
             return None
+    # The evaluation index lived for the whole run; it goes now (cancel and failure included).
+    await cleanup_run_indexes(org, run_id, user_id=ctx.user_id, request_id=ctx.request_id)
+    async with f.SessionLocal() as session:
         run = await _control.get(session, organization_id=org, run_id=run_id)
         rows = await _items.list_for_summary(session, organization_id=org, run_id=run_id)
     if run is None:
@@ -158,14 +165,17 @@ async def finalize_run(
         "pinned": state.get("pinned"),
         "estimate": state.get("estimate"),
     }
-    await _persist_summary(
-        run_id,
-        ctx.evaluation_run_id,
-        {
-            "metrics_summary": summary,
-            "metric_options_effective": ctx.run_config.metric_options.as_dict(),
-        },
-    )
+    async with f.SessionLocal() as session:
+        await _control.merge_config(
+            session,
+            organization_id=org,
+            run_id=run_id,
+            patch={
+                "metrics_summary": summary,
+                "metric_options_effective": ctx.run_config.metric_options.as_dict(),
+            },
+        )
+        await session.commit()
     async with f.SessionLocal() as session:
         won = await _control.transition(
             session,

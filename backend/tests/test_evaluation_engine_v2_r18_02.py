@@ -123,9 +123,10 @@ async def test_duplicate_delivery_after_finish_changes_nothing(
 
 @pytest.mark.asyncio
 async def test_permanent_error_marks_item_errored_with_safe_code(
-    env_three: tuple[Env, str, UUID],
+    env_three: tuple[Env, str, UUID], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env, run_id, _ = env_three
+    monkeypatch.setattr(settings, "evaluation_error_rate_min_items", 100)
     env.retrieval.script["q2"] = [ValueError("secret provider detail")]
     result = await _start(env, run_id)
     assert result["status"] == "completed"
@@ -196,39 +197,67 @@ async def test_abort_mid_batch_then_resume_leaves_no_duplicates(
     assert env.retrieval.calls["q1"] == 1  # the finished item was not run again
 
 
-@pytest.mark.asyncio
-async def test_killed_worker_items_resume_after_the_heartbeat_goes_stale(
-    env_three: tuple[Env, str, UUID], monkeypatch: pytest.MonkeyPatch
+async def _planned_with_running_items(
+    env: Env, run_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env, run_id, org_id = env_three
-    # Simulate a worker that planned, claimed two items and died.
-    run = await _run_row(env.session, run_id)
-    run.status = "running"
-    run.heartbeat_at = datetime.now(UTC)
-    await env.session.commit()
-    # plan through a time-sliced first delivery that does no work
+    """A worker planned the run, claimed two items and died."""
     with monkeypatch.context() as scoped:
         scoped.setattr(settings, "evaluation_batch_time_budget_seconds", 0)
         first = await _start(env, run_id)
     assert first["continued"] is True
-    rows = await _items(env.session, run_id)
-    for row in rows[:2]:
+    for row in (await _items(env.session, run_id))[:2]:
         row.status = "running"
         row.attempt = 1
     await env.session.commit()
 
-    # Heartbeat still fresh: another worker may hold the items, so nothing is taken over.
-    waiting = await _start(env, run_id)
-    assert waiting["waiting"] is True
-    assert sorted(r.status for r in await _items(env.session, run_id)).count("running") == 2
 
+async def _set_lease(env: Env, run_id: str, *, owner: str, seconds: int) -> None:
     run = await _run_row(env.session, run_id)
-    run.heartbeat_at = datetime.now(UTC) - timedelta(hours=2)
+    state = dict(run.config.get("engine_state") or {})
+    expires = datetime.now(UTC) + timedelta(seconds=seconds)
+    state["lease"] = {"owner": owner, "expires_at": expires.isoformat()}
+    run.config = {**run.config, "engine_state": state}
     await env.session.commit()
+
+
+@pytest.mark.asyncio
+async def test_killed_worker_items_resume_once_the_lease_has_expired(
+    env_three: tuple[Env, str, UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env, run_id, _ = env_three
+    await _planned_with_running_items(env, run_id, monkeypatch)
+    await _set_lease(env, run_id, owner="dead-worker", seconds=-5)
     done = await _start(env, run_id)
     assert done["status"] == "completed"
     assert await _result_count(env.session, run_id) == 3
-    assert org_id is not None
+    assert {r.status for r in await _items(env.session, run_id)} == {"scored"}
+
+
+@pytest.mark.asyncio
+async def test_a_delivery_without_the_lease_does_nothing_and_does_not_requeue(
+    env_three: tuple[Env, str, UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env, run_id, _ = env_three
+    await _planned_with_running_items(env, run_id, monkeypatch)
+    await _set_lease(env, run_id, owner="live-worker", seconds=300)
+    enqueued = len(env.enqueued)
+    busy = await _start(env, run_id)
+    assert busy["status"] == "busy"
+    assert len(env.enqueued) == enqueued
+    assert sum(env.retrieval.calls.values()) == 0
+    statuses = sorted(r.status for r in await _items(env.session, run_id))
+    assert statuses == ["pending", "running", "running"]
+    state = (await _run_row(env.session, run_id)).config["engine_state"]
+    assert state["lease"]["owner"] == "live-worker"
+
+
+@pytest.mark.asyncio
+async def test_the_lease_is_released_when_the_delivery_ends(
+    env_three: tuple[Env, str, UUID],
+) -> None:
+    env, run_id, _ = env_three
+    await _start(env, run_id)
+    assert "lease" not in (await _run_row(env.session, run_id)).config["engine_state"]
 
 
 @pytest.mark.asyncio

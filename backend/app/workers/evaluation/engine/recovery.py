@@ -27,10 +27,12 @@ from app.domains.evaluations.repositories.run_control import (
     run_engine_of,
 )
 from app.domains.evaluations.repositories.run_items import ERROR_WORKER_LOST, RunItemRepository
+from app.domains.evaluations.repositories.run_lease import lease_is_live
 from app.models.enums import EvaluationRunOutcome as Outcome
 from app.models.enums import EvaluationRunStatus as RunStatus
 from app.models.evaluation import EvaluationSet
 from app.workers.evaluation.engine.dispatch import enqueue_run
+from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 
 logger = get_logger("evaluation.recovery")
 _control = RunControlRepository()
@@ -49,6 +51,11 @@ async def _recover_one(
     ).scalar_one_or_none()
     if owner is None:
         return
+    if lease_is_live(state):
+        # A delivery still holds the run (it renews the lease while it works): not stuck.
+        return
+    user_id = state.get("user_id")
+    request_id = state.get("request_id")
     recoveries = int(state.get("recoveries", 0))
     if recoveries >= settings.evaluation_stuck_run_max_recoveries:
         await _items.release_running(session, organization_id=owner, run_id=run_id, max_attempts=0)
@@ -64,6 +71,7 @@ async def _recover_one(
             mark_completed=True,
         )
         await session.commit()
+        await cleanup_run_indexes(owner, run_id, user_id=user_id, request_id=request_id)
         if won:
             counts["failed"] += 1
             logger.warning(
@@ -89,7 +97,9 @@ async def _recover_one(
     # The heartbeat restarts the clock, so the next pass leaves the run alone for a while.
     await _control.heartbeat(session, organization_id=owner, run_id=run_id)
     await session.commit()
-    await enqueue_run(str(run_id), organization_id=str(owner), user_id=None, request_id=None)
+    await enqueue_run(
+        str(run_id), organization_id=str(owner), user_id=user_id, request_id=request_id
+    )
     counts["requeued"] += 1
     logger.info("evaluation.recovery.requeued", run_id=str(run_id), organization_id=str(owner))
 

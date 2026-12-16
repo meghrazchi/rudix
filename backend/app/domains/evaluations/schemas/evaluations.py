@@ -461,7 +461,7 @@ class RunEvaluationResponse(BaseModel):
 
 class EvaluationStatusResponse(BaseModel):
     evaluation_run_id: str
-    status: Literal["queued", "running", "completed", "failed"]
+    status: Literal["queued", "running", "completed", "failed", "cancelling", "cancelled"]
     score: float | None = None
     updated_at: datetime | None = None
 
@@ -497,7 +497,7 @@ class EvaluationRunResultListResponse(BaseModel):
 class EvaluationRunDetailResponse(BaseModel):
     evaluation_run_id: str
     evaluation_set_id: str
-    status: Literal["queued", "running", "completed", "failed"]
+    status: Literal["queued", "running", "completed", "failed", "cancelling", "cancelled"]
     config: dict[str, object] = Field(default_factory=dict)
     summary: dict[str, object] | None = None
     failure_reason: str | None = None

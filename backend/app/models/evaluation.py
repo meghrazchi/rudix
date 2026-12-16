@@ -126,7 +126,7 @@ class EvaluationDatasetVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
-    published_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     snapshot: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
 
     evaluation_set = relationship("EvaluationSet", back_populates="versions")
@@ -185,8 +185,10 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("prompt_template_versions.id", ondelete="SET NULL"),
         nullable=True,
     )
-    started_at: Mapped[datetime | None] = mapped_column(nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # timestamptz in the database since the table was created; the mapping must say so, or
+    # asyncpg rejects an aware datetime (R18-02).
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     model_profile_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     provider_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     provider_profile: Mapped[str | None] = mapped_column(String(32), nullable=True)

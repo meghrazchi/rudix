@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
+
 from app.core.config import settings
 from app.domains.evaluations.repositories.run_control import RunControlRepository, engine_state_of
 from app.domains.evaluations.repositories.run_items import ItemSpec, RunItemRepository
@@ -76,9 +78,14 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
             for index in range(target_count)
             for q in ctx.questions
         ]
-        created = await _items.create_missing(
-            session, organization_id=org, run_id=ctx.parsed_run_id, specs=specs
-        )
+        try:
+            async with session.begin_nested():
+                created = await _items.create_missing(
+                    session, organization_id=org, run_id=ctx.parsed_run_id, specs=specs
+                )
+        except IntegrityError:
+            # Another delivery planned at the same moment: its items are the plan.
+            created = 0
         if pinned is not None:
             run.dataset_version_id = pinned.id
         await _control.write_progress(
@@ -97,6 +104,11 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
             patch={},
             state_patch={
                 "planned": True,
+                # Who started the run: every later slice and a recovery re-enqueue run as
+                # this user, never as a fallback principal.
+                "user_id": ctx.user_id,
+                "request_id": ctx.request_id,
+                "document_ids": [str(document_id) for document_id in ctx.document_ids],
                 "pinned": {
                     "dataset_version_id": str(pinned.id) if pinned is not None else None,
                     "dataset_version_number": (

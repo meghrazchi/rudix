@@ -40,3 +40,11 @@ class EvaluationRunSettings(BaseModel):
     evaluation_stuck_run_threshold_seconds: int = Field(default=900, ge=60, le=86_400)
     evaluation_stuck_run_check_interval_seconds: int = Field(default=120, ge=10, le=3600)
     evaluation_stuck_run_max_recoveries: int = Field(default=3, ge=0, le=20)
+    # The run lease: one delivery works on a run at a time. It is renewed in the background
+    # about every third of this time (also while a corpus is prepared or an item retries) and
+    # expires when its worker dies, which lets recovery or a retry take the run over.
+    evaluation_run_lease_seconds: int = Field(default=120, ge=10, le=3600)
+    # A running run that showed no sign of life for this long no longer counts toward
+    # EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG (a run of the single task engine never
+    # heartbeats; keep it above the evaluations.run hard time limit).
+    evaluation_active_run_window_seconds: int = Field(default=3600, ge=60, le=86_400)
