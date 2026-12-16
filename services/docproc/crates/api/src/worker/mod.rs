@@ -16,7 +16,7 @@ pub mod jobs;
 pub mod protocol;
 pub mod runner;
 
-pub use jobs::{extract_in_worker, ocr_in_worker};
+pub use jobs::{extract_in_worker, ocr_in_worker, response_cap};
 pub use runner::{WorkerFailure, WorkerRunner};
 
 /// The hidden subcommand that runs one job in a worker process.

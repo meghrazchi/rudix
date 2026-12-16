@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 use docproc_core::ocr::options::hex;
 use docproc_core::ocr::{OcrDocument, OcrOptions, PageStatus};
 use docproc_core::scope::key_within_prefix;
+use docproc_core::sniff::has_pdf_header;
 use docproc_core::ErrorCode;
 use docproc_ocr::engine::pages_in_flight;
 use docproc_ocr::{OcrEngine, OcrJob};
@@ -34,7 +35,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::ApiError;
 use crate::executor::JobContext;
-use crate::worker::{ocr_in_worker, WorkerRunner};
+use crate::worker::{ocr_in_worker, response_cap, WorkerRunner};
 
 /// The OCR operation: engine, the languages a request may use, metrics, and the worker
 /// runner when PDFium is isolated.
@@ -44,6 +45,7 @@ pub struct OcrOperation {
     languages: Vec<String>,
     metrics: Metrics,
     worker: Option<Arc<WorkerRunner>>,
+    threads: usize,
 }
 
 /// Sets the job's cancellation flag when the request stops waiting (timeout, client gone),
@@ -73,11 +75,13 @@ pub(crate) fn millis(elapsed: Duration) -> u64 {
 impl OcrOperation {
     /// An operation over `engine` accepting the Tesseract `languages`.
     pub fn new(engine: Arc<OcrEngine>, languages: Vec<String>, metrics: Metrics) -> OcrOperation {
+        let engine_threads = engine.threads();
         OcrOperation {
             engine,
             languages,
             metrics,
             worker: None,
+            threads: engine_threads,
         }
     }
 
@@ -85,6 +89,13 @@ impl OcrOperation {
     /// (`None`: in process).
     pub fn with_worker(mut self, worker: Option<Arc<WorkerRunner>>) -> OcrOperation {
         self.worker = worker;
+        self
+    }
+
+    /// The recognition pool size a job is planned for (the worker's, when isolated; the
+    /// in-process pool's by default).
+    pub fn with_threads(mut self, threads: usize) -> OcrOperation {
+        self.threads = threads.max(1);
         self
     }
 
@@ -126,12 +137,16 @@ impl OcrOperation {
             max_in_flight: pages_in_flight(
                 limits.max_job_memory_bytes,
                 limits.max_page_pixels,
-                self.engine.threads(),
+                self.threads,
             ),
         };
         let started = Instant::now();
-        let pages = if let Some(worker) = &self.worker {
-            ocr_in_worker(worker, &job, &source, slot)
+        // Bytes without a PDF header never reach PDFium: the in-process path answers them
+        // before opening anything, exactly as with isolation off, so no worker is started.
+        let worker = self.worker.as_ref().filter(|_| has_pdf_header(&source));
+        let pages = if let Some(worker) = worker {
+            let cap = response_cap(limits.max_job_memory_bytes);
+            ocr_in_worker(worker, &job, &source, cap, slot)
                 .await
                 .map_err(fail)?
         } else {

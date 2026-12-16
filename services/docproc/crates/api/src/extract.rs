@@ -21,6 +21,7 @@ use std::time::Instant;
 use docproc_core::extract::{DocumentInfo, ExtractDocument, ExtractOptions};
 use docproc_core::ocr::options::hex;
 use docproc_core::scope::key_within_prefix;
+use docproc_core::sniff::has_pdf_header;
 use docproc_core::ErrorCode;
 use docproc_pdf::{ExtractEngine, ExtractJob, OpenError};
 use docproc_storage::ScopedStore;
@@ -31,7 +32,7 @@ use sha2::{Digest, Sha256};
 use crate::error::ApiError;
 use crate::executor::JobContext;
 use crate::ocr::{millis, storage_error, CancelOnDrop};
-use crate::worker::{extract_in_worker, WorkerRunner};
+use crate::worker::{extract_in_worker, response_cap, WorkerRunner};
 
 /// The extraction operation: engine, metrics, and the worker runner when PDFium is isolated.
 #[derive(Debug)]
@@ -98,8 +99,12 @@ impl ExtractOperation {
             page: options.page,
         };
         let started = Instant::now();
-        let run = if let Some(worker) = &self.worker {
-            extract_in_worker(worker, &job, &source, slot)
+        // Bytes without a PDF header never reach PDFium: the in-process path answers them
+        // before opening anything, exactly as with isolation off, so no worker is started.
+        let worker = self.worker.as_ref().filter(|_| has_pdf_header(&source));
+        let run = if let Some(worker) = worker {
+            let cap = response_cap(limits.max_job_memory_bytes);
+            extract_in_worker(worker, &job, &source, cap, slot)
                 .await
                 .map_err(fail)?
         } else {

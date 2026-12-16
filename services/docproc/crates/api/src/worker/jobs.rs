@@ -1,7 +1,8 @@
 //! The extraction and OCR jobs run in a worker, with the outcomes mapped to what the
 //! in-process path answers: the same result, the same open errors, `pdf_malformed` when the
 //! worker died or answered nothing valid (the backend falls back to the Python path), and
-//! `internal` when no worker could be started.
+//! `internal` (retryable, counted by the backend's circuit breaker) when no worker could be
+//! started or it could not set itself up.
 
 use std::time::Duration;
 
@@ -10,7 +11,9 @@ use docproc_core::ErrorCode;
 use docproc_ocr::OcrJob;
 use docproc_pdf::{ExtractJob, ExtractRun};
 
-use super::protocol::{ExtractRequest, OcrRequest, OpenFailure, WorkerRequest, WorkerResponse};
+use super::protocol::{
+    ExtractRequest, OcrRequest, OpenFailure, WorkerRequest, WorkerResponse, MAX_RESPONSE_BYTES,
+};
 use super::runner::{WorkerFailure, WorkerRunner};
 
 /// The request of an extraction job.
@@ -58,7 +61,7 @@ pub fn ocr_job(request: &OcrRequest) -> OcrJob {
 /// The error code of a failed worker.
 pub fn failure_code(failure: WorkerFailure) -> ErrorCode {
     match failure {
-        WorkerFailure::Spawn => ErrorCode::Internal,
+        WorkerFailure::Spawn | WorkerFailure::Setup => ErrorCode::Internal,
         WorkerFailure::Crashed => ErrorCode::PdfMalformed,
     }
 }
@@ -71,14 +74,24 @@ pub fn open_failure_code(failure: OpenFailure) -> ErrorCode {
     }
 }
 
+/// The largest answer accepted from a worker: the protocol cap, or the job memory budget
+/// when smaller.
+pub fn response_cap(max_job_memory_bytes: u64) -> u64 {
+    MAX_RESPONSE_BYTES.min(max_job_memory_bytes)
+}
+
 /// Runs an extraction job in a worker holding `slot` until it has exited.
 pub async fn extract_in_worker<S: Send + 'static>(
     runner: &WorkerRunner,
     job: &ExtractJob,
     pdf: &[u8],
+    max_response_bytes: u64,
     slot: S,
 ) -> Result<ExtractRun, ErrorCode> {
-    match runner.run(&extract_request(job), pdf, slot).await {
+    match runner
+        .run(&extract_request(job), pdf, max_response_bytes, slot)
+        .await
+    {
         Ok(WorkerResponse::Extract { page_count, pages }) => Ok(ExtractRun { page_count, pages }),
         Ok(WorkerResponse::OpenError(failure)) => Err(open_failure_code(failure)),
         Ok(WorkerResponse::Ocr { .. }) => Err(failure_code(WorkerFailure::Crashed)),
@@ -92,9 +105,13 @@ pub async fn ocr_in_worker<S: Send + 'static>(
     runner: &WorkerRunner,
     job: &OcrJob,
     pdf: &[u8],
+    max_response_bytes: u64,
     slot: S,
 ) -> Result<Vec<OcrPage>, ErrorCode> {
-    match runner.run(&ocr_request(job), pdf, slot).await {
+    match runner
+        .run(&ocr_request(job), pdf, max_response_bytes, slot)
+        .await
+    {
         Ok(WorkerResponse::Ocr { pages }) => Ok(pages),
         Ok(_) => Err(failure_code(WorkerFailure::Crashed)),
         Err(failure) => Err(failure_code(failure)),
@@ -138,8 +155,15 @@ mod tests {
     }
 
     #[test]
+    fn the_response_cap_is_the_smaller_budget() {
+        assert_eq!(response_cap(u64::MAX), MAX_RESPONSE_BYTES);
+        assert_eq!(response_cap(1024), 1024);
+    }
+
+    #[test]
     fn failures_map_to_codes() {
         assert_eq!(failure_code(WorkerFailure::Spawn), ErrorCode::Internal);
+        assert_eq!(failure_code(WorkerFailure::Setup), ErrorCode::Internal);
         assert_eq!(
             failure_code(WorkerFailure::Crashed),
             ErrorCode::PdfMalformed

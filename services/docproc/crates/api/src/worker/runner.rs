@@ -5,6 +5,10 @@
 //! future is dropped (request deadline, client gone) the process is killed, and a small
 //! reaper task keeps the job slot until the process has exited, so `max_concurrent_jobs`
 //! still bounds the live PDFium processes. Logs carry the exit status only.
+//!
+//! The worker gets no parent-death signal (that needs a platform call the workspace does
+//! not make). In the image the service is PID 1, so its workers end with the container;
+//! elsewhere a worker whose parent died ends at its next pipe write or when its job ends.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -15,10 +19,10 @@ use docproc_telemetry::Metrics;
 use tokio::io::AsyncWriteExt;
 use tokio::process::{Child, Command};
 
+use super::child::EXIT_SETUP;
 use super::env::child_env;
 use super::protocol::{
     encode_frame, from_payload, read_frame_async, to_payload, WorkerRequest, WorkerResponse,
-    MAX_RESPONSE_BYTES,
 };
 use super::WORKER_SUBCOMMAND;
 use crate::config::Config;
@@ -31,6 +35,9 @@ pub const EXIT_GRACE: Duration = Duration::from_secs(5);
 pub enum WorkerFailure {
     /// The process could not be started.
     Spawn,
+    /// The worker could not set itself up (PDFium does not bind, a pool does not start): a
+    /// deployment fault, not a property of the document.
+    Setup,
     /// The process died (signal, non-zero exit) or did not answer with a valid frame.
     Crashed,
 }
@@ -42,6 +49,7 @@ pub struct WorkerRunner {
     args: Vec<OsString>,
     env: Vec<(String, String)>,
     metrics: Metrics,
+    exit_grace: Duration,
 }
 
 /// A running worker and the slot it holds. Dropped before the process was reaped (the job
@@ -69,11 +77,15 @@ impl<S: Send + 'static> Drop for Running<S> {
             return;
         };
         let slot = self.slot.take();
-        self.metrics
-            .worker_exits
-            .with_label_values(&["killed"])
-            .inc();
-        let _ = child.start_kill();
+        // `killed` only when a still-running worker is killed; one that already exited is
+        // just reaped.
+        if matches!(child.try_wait(), Ok(None)) {
+            self.metrics
+                .worker_exits
+                .with_label_values(&["killed"])
+                .inc();
+            let _ = child.start_kill();
+        }
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
                 let _ = child.wait().await;
@@ -84,7 +96,22 @@ impl<S: Send + 'static> Drop for Running<S> {
     }
 }
 
-fn log_failure(status: Option<ExitStatus>) {
+/// How a worker ended after the exchange.
+#[derive(Clone, Copy, Debug)]
+enum Ended {
+    /// It exited by itself.
+    Exited(ExitStatus),
+    /// It was still running after the grace period and was killed.
+    KilledAfterGrace,
+    /// Its status could not be read.
+    Unknown,
+}
+
+fn log_failure(ended: Ended) {
+    let status = match ended {
+        Ended::Exited(status) => Some(status),
+        Ended::KilledAfterGrace | Ended::Unknown => None,
+    };
     let code = status.and_then(|status| status.code());
     #[cfg(unix)]
     let signal = {
@@ -94,6 +121,19 @@ fn log_failure(status: Option<ExitStatus>) {
     #[cfg(not(unix))]
     let signal: Option<i32> = None;
     tracing::warn!(exit_code = ?code, signal = ?signal, "worker_failed");
+}
+
+/// The outcome of a job from its answer and how the worker ended.
+fn outcome(answer: Option<WorkerResponse>, ended: Ended) -> Result<WorkerResponse, WorkerFailure> {
+    match (answer, ended) {
+        (Some(response), Ended::Exited(status)) if status.success() => Ok(response),
+        // A valid answer is used even if the worker then hung and had to be killed.
+        (Some(response), Ended::KilledAfterGrace) => Ok(response),
+        (None, Ended::Exited(status)) if status.code() == Some(i32::from(EXIT_SETUP)) => {
+            Err(WorkerFailure::Setup)
+        }
+        _ => Err(WorkerFailure::Crashed),
+    }
 }
 
 impl WorkerRunner {
@@ -109,7 +149,14 @@ impl WorkerRunner {
             args,
             env,
             metrics,
+            exit_grace: EXIT_GRACE,
         }
+    }
+
+    /// The same runner with another grace period for a worker that has answered.
+    pub fn with_exit_grace(mut self, exit_grace: Duration) -> WorkerRunner {
+        self.exit_grace = exit_grace;
+        self
     }
 
     /// A runner starting this binary's `worker` subcommand with the settings it needs.
@@ -139,12 +186,14 @@ impl WorkerRunner {
         command
     }
 
-    /// Runs `request` on `pdf` in a new worker. `slot` is held until the process has exited,
-    /// also when this future is dropped before it completes.
+    /// Runs `request` on `pdf` in a new worker, accepting an answer of at most
+    /// `max_response_bytes`. `slot` is held until the process has exited, also when this
+    /// future is dropped before it completes.
     pub async fn run<S: Send + 'static>(
         &self,
         request: &WorkerRequest,
         pdf: &[u8],
+        max_response_bytes: u64,
         slot: S,
     ) -> Result<WorkerResponse, WorkerFailure> {
         let header = to_payload(request).map_err(|_| WorkerFailure::Spawn)?;
@@ -164,19 +213,21 @@ impl WorkerRunner {
             slot: Some(slot),
             metrics: self.metrics.clone(),
         };
-        let answer = exchange(&mut running, &header, pdf).await;
-        let status = reap(&mut running).await;
-        match (answer, status) {
-            (Some(response), Some(status)) if status.success() => {
-                running.finish("ok");
-                Ok(response)
+        let answer = exchange(&mut running, &header, pdf, max_response_bytes).await;
+        let ended = reap(&mut running, self.exit_grace).await;
+        let result = outcome(answer, ended);
+        match result {
+            Ok(_) => running.finish("ok"),
+            Err(WorkerFailure::Setup) => {
+                tracing::error!("worker_setup_failed");
+                running.finish("setup_failed");
             }
-            (_, status) => {
-                log_failure(status);
+            Err(_) => {
+                log_failure(ended);
                 running.finish("crashed");
-                Err(WorkerFailure::Crashed)
             }
         }
+        result
     }
 }
 
@@ -186,6 +237,7 @@ async fn exchange<S: Send + 'static>(
     running: &mut Running<S>,
     header: &[u8],
     pdf: &[u8],
+    max_response_bytes: u64,
 ) -> Option<WorkerResponse> {
     let child = running.child.as_mut()?;
     let mut stdin = child.stdin.take()?;
@@ -202,7 +254,7 @@ async fn exchange<S: Send + 'static>(
         .await;
     };
     let read = async move {
-        let payload = read_frame_async(&mut stdout, MAX_RESPONSE_BYTES)
+        let payload = read_frame_async(&mut stdout, max_response_bytes)
             .await
             .ok()?;
         from_payload::<WorkerResponse>(&payload).ok()
@@ -211,15 +263,18 @@ async fn exchange<S: Send + 'static>(
     answer
 }
 
-/// Waits for the process to exit, killing it after [`EXIT_GRACE`].
-async fn reap<S: Send + 'static>(running: &mut Running<S>) -> Option<ExitStatus> {
-    let child = running.child.as_mut()?;
-    match tokio::time::timeout(EXIT_GRACE, child.wait()).await {
-        Ok(status) => status.ok(),
+/// Waits for the process to exit, killing it after `grace`.
+async fn reap<S: Send + 'static>(running: &mut Running<S>, grace: Duration) -> Ended {
+    let Some(child) = running.child.as_mut() else {
+        return Ended::Unknown;
+    };
+    match tokio::time::timeout(grace, child.wait()).await {
+        Ok(Ok(status)) => Ended::Exited(status),
+        Ok(Err(_)) => Ended::Unknown,
         Err(_) => {
             let _ = child.start_kill();
             let _ = child.wait().await;
-            None
+            Ended::KilledAfterGrace
         }
     }
 }

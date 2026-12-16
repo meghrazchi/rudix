@@ -2,7 +2,8 @@
 //! `worker` subcommand.
 //!
 //! Fake workers are `/bin/sh -c` scripts injected through `WorkerRunner::new`. The real
-//! binary runs without PDFium everywhere (it must fail closed, `pdf_malformed`); with
+//! binary runs without PDFium everywhere (it must fail closed with the retryable
+//! `internal`); with
 //! `DOCPROC_PDFIUM_LIBRARY` set it also extracts and OCRs a document end to end, else that
 //! part prints a skip note and passes, as the other PDFium tests do.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -18,7 +19,7 @@ use std::time::Duration;
 use axum::http::StatusCode;
 use common::*;
 use docproc_api::executor::ServiceExecutor;
-use docproc_api::worker::protocol::{encode_frame, to_payload, WorkerResponse};
+use docproc_api::worker::protocol::{encode_frame, to_payload, WorkerResponse, MAX_RESPONSE_BYTES};
 use docproc_api::worker::{extract_in_worker, ocr_in_worker, WorkerRunner};
 use docproc_api::{extract_operation_with, ocr_operation_with};
 use docproc_core::extract::{Page, PageOptions};
@@ -26,6 +27,8 @@ use docproc_core::ErrorCode;
 use docproc_ocr::OcrJob;
 use docproc_pdf::{ExtractEngine, ExtractJob};
 use docproc_telemetry::Metrics;
+
+const CAP: u64 = MAX_RESPONSE_BYTES;
 
 fn temp_file(name: &str, bytes: &[u8]) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -67,6 +70,52 @@ fn isolated_extract(
 
 fn rendered(h: &Harness) -> String {
     h.state.metrics.render().unwrap()
+}
+
+fn ocr_harness(
+    worker: Option<Arc<WorkerRunner>>,
+    metrics: Metrics,
+    overrides: &[(&'static str, &str)],
+) -> Harness {
+    let operation = ocr_operation_with(
+        &ocr_fakes::ocr_config(1),
+        Arc::new(ocr_fakes::FakePdf),
+        Arc::new(ocr_fakes::CountingRecognizer::default()),
+        |_| true,
+        metrics.clone(),
+        worker,
+    );
+    let mut h = harness(Arc::new(ServiceExecutor::new(operation)), overrides);
+    h.state.metrics = metrics;
+    h
+}
+
+fn in_process_extract(metrics: Metrics) -> Harness {
+    let engine = ExtractEngine::new(Arc::new(extract_fakes::FakePdf::default()), 1);
+    let operation = extract_operation_with(engine, metrics.clone(), None);
+    let mut h = harness(
+        Arc::new(ServiceExecutor::new(None).with_extract(operation)),
+        &[],
+    );
+    h.state.metrics = metrics;
+    h
+}
+
+/// The answer without the timing fields, which differ between any two runs.
+fn comparable(mut value: serde_json::Value) -> serde_json::Value {
+    if let Some(manifest) = value.get_mut("manifest").and_then(|m| m.as_object_mut()) {
+        for key in ["duration_ms", "result_sha256", "result_bytes"] {
+            manifest.remove(key);
+        }
+        if let Some(pages) = manifest.get_mut("pages").and_then(|p| p.as_array_mut()) {
+            for page in pages {
+                if let Some(page) = page.as_object_mut() {
+                    page.remove("duration_ms");
+                }
+            }
+        }
+    }
+    value
 }
 
 #[tokio::test]
@@ -244,10 +293,19 @@ fn text_pdf() -> Vec<u8> {
 async fn the_real_worker_without_pdfium_fails_closed() {
     let metrics = Metrics::new("test").unwrap();
     let worker = real_worker(Vec::new(), &metrics);
-    let result = extract_in_worker(&worker, &extract_job(), &text_pdf(), ()).await;
-    assert_eq!(result.err(), Some(ErrorCode::PdfMalformed));
-    let exits = metrics.worker_exits.with_label_values(&["crashed"]).get();
-    assert_eq!(exits, 1);
+    let result = extract_in_worker(&worker, &extract_job(), &text_pdf(), CAP, ()).await;
+    // PDFium does not bind in the worker: a deployment fault, retryable, never a verdict
+    // on the document.
+    assert_eq!(result.err(), Some(ErrorCode::Internal));
+    let setup = metrics
+        .worker_exits
+        .with_label_values(&["setup_failed"])
+        .get();
+    assert_eq!(setup, 1);
+    assert_eq!(
+        metrics.worker_exits.with_label_values(&["crashed"]).get(),
+        0
+    );
 }
 
 #[tokio::test]
@@ -269,7 +327,7 @@ async fn the_real_worker_extracts_and_ocrs_with_pdfium() {
         }
     }
     let worker = real_worker(env, &metrics);
-    let run = extract_in_worker(&worker, &extract_job(), &text_pdf(), ())
+    let run = extract_in_worker(&worker, &extract_job(), &text_pdf(), CAP, ())
         .await
         .expect("extracts");
     assert_eq!(run.page_count, 1);
@@ -278,7 +336,7 @@ async fn the_real_worker_extracts_and_ocrs_with_pdfium() {
         .contains("Isolated worker report"));
     // Not a PDF, and a PDF PDFium cannot open: typed open errors, not crashes.
     for bytes in [b"GIF89a not a pdf".as_slice(), b"%PDF-1.7\nbroken"] {
-        let result = extract_in_worker(&worker, &extract_job(), bytes, ()).await;
+        let result = extract_in_worker(&worker, &extract_job(), bytes, CAP, ()).await;
         assert_eq!(result.err(), Some(ErrorCode::PdfMalformed));
     }
     let job = OcrJob {
@@ -289,7 +347,7 @@ async fn the_real_worker_extracts_and_ocrs_with_pdfium() {
         max_page_pixels: 40_000_000,
         max_in_flight: 1,
     };
-    let pages = ocr_in_worker(&worker, &job, &text_pdf(), ())
+    let pages = ocr_in_worker(&worker, &job, &text_pdf(), CAP, ())
         .await
         .expect("ocr answers");
     assert_eq!(pages.len(), 2);
@@ -303,4 +361,71 @@ async fn the_real_worker_extracts_and_ocrs_with_pdfium() {
         metrics.worker_exits.with_label_values(&["crashed"]).get(),
         0
     );
+}
+
+#[tokio::test]
+async fn inputs_without_a_pdf_header_answer_as_with_isolation_off() {
+    for bytes in [b"".as_slice(), b"GIF89a not a pdf", b"PK\x03\x04 zip"] {
+        // Extraction: a worker that would crash proves none is started.
+        let metrics = Metrics::new("test").unwrap();
+        let crash = shell("kill -9 $$", &[], &metrics);
+        let (isolated, _) = isolated_extract(crash, metrics.clone(), &[]);
+        let plain = in_process_extract(Metrics::new("test").unwrap());
+        let mut answers = Vec::new();
+        for h in [&isolated, &plain] {
+            h.store.insert(&extract_fakes::source_key(), bytes);
+            let body = extract_fakes::extract_body(extract_fakes::options());
+            let (status, value) = extract_fakes::call(h, &body).await;
+            answers.push((status, comparable(value)));
+        }
+        assert_eq!(answers[0], answers[1], "extract {bytes:?}");
+        assert_eq!(error_code(&answers[0].1), "pdf_malformed");
+        assert!(!rendered(&isolated).contains("worker_exits_total{"));
+
+        // OCR: 200 with every page `pdf_open_failed`, stored as with isolation off.
+        let metrics = Metrics::new("test").unwrap();
+        let crash = shell("kill -9 $$", &[], &metrics);
+        let isolated = ocr_harness(Some(crash), metrics, &[]);
+        let plain = ocr_harness(None, Metrics::new("test").unwrap(), &[]);
+        let mut answers = Vec::new();
+        for h in [&isolated, &plain] {
+            h.store.insert(&extract_fakes::source_key(), bytes);
+            let body = ocr_fakes::ocr_body(ocr_fakes::options());
+            let (status, value) = ocr_fakes::call(h, &body).await;
+            let stored = h.store.object(&ocr_fakes::result_key(ORG)).is_some();
+            answers.push((status, comparable(value), stored));
+        }
+        assert_eq!(answers[0], answers[1], "ocr {bytes:?}");
+        assert_eq!(answers[0].0, StatusCode::OK);
+        assert!(answers[0].2, "stored");
+        assert_eq!(
+            answers[0].1["manifest"]["pages"][0]["warning"],
+            "pdf_open_failed"
+        );
+        assert!(!rendered(&isolated).contains("worker_exits_total{"));
+    }
+}
+
+#[tokio::test]
+async fn an_ocr_request_deadline_kills_the_worker_and_frees_the_slot() {
+    let metrics = Metrics::new("test").unwrap();
+    let worker = shell("exec sleep 30", &[], &metrics);
+    let h = ocr_harness(
+        Some(worker),
+        metrics,
+        &[
+            ("DOCPROC_REQUEST_TIMEOUT_MS", "300"),
+            ("DOCPROC_PAGE_TIMEOUT_MS", "300"),
+            ("DOCPROC_MAX_CONCURRENT_JOBS", "1"),
+        ],
+    );
+    let (status, value) = ocr_fakes::call(&h, &ocr_fakes::ocr_body(ocr_fakes::options())).await;
+    assert_eq!(status, StatusCode::GATEWAY_TIMEOUT, "{value}");
+    let next = tokio::time::timeout(Duration::from_secs(10), h.state.limiter.acquire()).await;
+    assert!(
+        matches!(next, Ok(Ok(_))),
+        "the slot is freed after the worker exited"
+    );
+    assert!(rendered(&h).contains("rudix_docproc_worker_exits_total{outcome=\"killed\"} 1"));
+    assert!(h.store.object(&ocr_fakes::result_key(ORG)).is_none());
 }

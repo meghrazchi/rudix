@@ -10,7 +10,10 @@ use docproc_core::ocr::{OcrPage, PageWarning};
 
 use super::*;
 use crate::limiter::JobLimiter;
-use crate::worker::protocol::{read_frame, OcrRequest, MAX_HEADER_BYTES};
+use crate::worker::child::EXIT_SETUP;
+use crate::worker::protocol::{read_frame, OcrRequest, MAX_HEADER_BYTES, MAX_RESPONSE_BYTES};
+
+const CAP: u64 = MAX_RESPONSE_BYTES;
 
 fn metrics() -> Metrics {
     match Metrics::new("test") {
@@ -98,7 +101,9 @@ async fn a_worker_answer_is_returned_and_the_request_is_framed() {
         &metrics,
     );
     let slot = Arc::new(());
-    let result = runner.run(&request(), b"%PDF-1.7 fake", slot.clone()).await;
+    let result = runner
+        .run(&request(), b"%PDF-1.7 fake", CAP, slot.clone())
+        .await;
     assert_eq!(result, Ok(answer()));
     assert_eq!(Arc::strong_count(&slot), 1, "slot released after exit");
     assert_eq!(exits(&metrics, "ok"), 1);
@@ -126,7 +131,7 @@ async fn a_worker_that_never_answers_is_killed_and_holds_the_slot_until_it_exits
         &metrics,
     );
     let request = request();
-    let job = runner.run(&request, b"%PDF-1.7", slot);
+    let job = runner.run(&request, b"%PDF-1.7", CAP, slot);
     let timed_out = tokio::time::timeout(Duration::from_millis(500), job).await;
     assert!(timed_out.is_err());
     // The job future is gone but the worker has not been reaped yet: the slot is held.
@@ -165,11 +170,89 @@ async fn abnormal_exits_are_crashes() {
         let metrics = metrics();
         let runner = shell(script, &[answer_file.arg()], &metrics);
         let slot = Arc::new(());
-        let result = runner.run(&request(), b"%PDF-1.7", slot.clone()).await;
+        let result = runner.run(&request(), b"%PDF-1.7", CAP, slot.clone()).await;
         assert_eq!(result, Err(WorkerFailure::Crashed), "{case}");
         assert_eq!(Arc::strong_count(&slot), 1, "{case}");
         assert_eq!(exits(&metrics, "crashed"), 1, "{case}");
     }
+}
+
+#[tokio::test]
+async fn a_worker_that_cannot_set_itself_up_is_a_setup_failure() {
+    let metrics = metrics();
+    let runner = shell(
+        &format!("cat > /dev/null; exit {EXIT_SETUP}"),
+        &[],
+        &metrics,
+    );
+    let slot = Arc::new(());
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, slot.clone()).await;
+    assert_eq!(result, Err(WorkerFailure::Setup));
+    assert_eq!(Arc::strong_count(&slot), 1);
+    assert_eq!(exits(&metrics, "setup_failed"), 1);
+    assert_eq!(exits(&metrics, "crashed"), 0);
+}
+
+#[tokio::test]
+async fn a_valid_answer_is_used_when_the_worker_then_hangs() {
+    let metrics = metrics();
+    let answer_file = answer_file();
+    let runner = shell(
+        "cat > /dev/null; cat \"$1\"; exec sleep 30",
+        &[answer_file.arg()],
+        &metrics,
+    )
+    .with_exit_grace(Duration::from_millis(200));
+    let slot = Arc::new(());
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, slot.clone()).await;
+    assert_eq!(result, Ok(answer()));
+    assert_eq!(
+        Arc::strong_count(&slot),
+        1,
+        "reaped before the slot is freed"
+    );
+    assert_eq!(exits(&metrics, "ok"), 1);
+    assert_eq!(exits(&metrics, "crashed"), 0);
+    assert_eq!(exits(&metrics, "killed"), 0);
+}
+
+#[tokio::test]
+async fn a_worker_that_already_exited_is_not_counted_as_killed() {
+    let metrics = metrics();
+    // The shell exits at once; a background child keeps stdout open, so the answer never
+    // comes and the job future is dropped after the worker itself has ended.
+    let runner = shell("sleep 2 & exit 0", &[], &metrics);
+    let request = request();
+    let job = runner.run(&request, b"%PDF-1.7", CAP, ());
+    let timed_out = tokio::time::timeout(Duration::from_millis(500), job).await;
+    assert!(timed_out.is_err());
+    assert_eq!(exits(&metrics, "killed"), 0);
+}
+
+#[tokio::test]
+async fn an_answer_over_the_cap_is_a_crash() {
+    let metrics = metrics();
+    let answer_file = answer_file();
+    let runner = shell(
+        "cat > /dev/null; cat \"$1\"",
+        &[answer_file.arg()],
+        &metrics,
+    );
+    let result = runner.run(&request(), b"%PDF-1.7", 16, ()).await;
+    assert_eq!(result, Err(WorkerFailure::Crashed));
+}
+
+#[tokio::test]
+async fn an_early_exit_while_a_large_pdf_is_written_does_not_hang() {
+    let metrics = metrics();
+    let runner = shell("exit 1", &[], &metrics);
+    // Far larger than a pipe buffer: the write fails with a closed pipe instead of blocking.
+    let pdf = vec![b'%'; 1024 * 1024];
+    let request = request();
+    let run = runner.run(&request, &pdf, CAP, ());
+    let result = tokio::time::timeout(Duration::from_secs(10), run).await;
+    assert_eq!(result.ok(), Some(Err(WorkerFailure::Crashed)));
+    assert_eq!(exits(&metrics, "crashed"), 1);
 }
 
 #[tokio::test]
@@ -182,7 +265,7 @@ async fn a_worker_that_cannot_start_is_a_spawn_failure() {
         metrics.clone(),
     );
     let slot = Arc::new(());
-    let result = runner.run(&request(), b"%PDF-1.7", slot.clone()).await;
+    let result = runner.run(&request(), b"%PDF-1.7", CAP, slot.clone()).await;
     assert_eq!(result, Err(WorkerFailure::Spawn));
     assert_eq!(Arc::strong_count(&slot), 1);
     assert_eq!(exits(&metrics, "spawn_failed"), 1);
@@ -215,7 +298,7 @@ async fn the_worker_environment_is_cleared_to_the_allowlist() {
         &[answer_file.arg(), env_file.arg()],
         &metrics,
     );
-    assert!(runner.run(&request(), b"%PDF-1.7", ()).await.is_ok());
+    assert!(runner.run(&request(), b"%PDF-1.7", CAP, ()).await.is_ok());
     let seen = std::fs::read_to_string(env_file.path()).unwrap_or_default();
     let names: BTreeSet<&str> = seen
         .lines()

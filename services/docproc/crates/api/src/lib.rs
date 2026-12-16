@@ -86,7 +86,10 @@ pub fn ocr_operation_with(
         tracing::warn!("ocr disabled: no configured Tesseract language is installed");
         return None;
     }
-    let Ok(engine) = OcrEngine::new(rasterizer, recognizer, config.threads) else {
+    // With a worker the in-process pool only answers inputs without a PDF header (which
+    // never reach it), so it gets one thread; the worker builds the configured pool.
+    let pool_threads = if worker.is_some() { 1 } else { config.threads };
+    let Ok(engine) = OcrEngine::new(rasterizer, recognizer, pool_threads) else {
         tracing::warn!("ocr disabled: the recognition pool did not start");
         return None;
     };
@@ -97,7 +100,9 @@ pub fn ocr_operation_with(
         "ocr enabled"
     );
     Some(Arc::new(
-        OcrOperation::new(Arc::new(engine), languages, metrics).with_worker(worker),
+        OcrOperation::new(Arc::new(engine), languages, metrics)
+            .with_worker(worker)
+            .with_threads(config.threads),
     ))
 }
 
@@ -203,7 +208,10 @@ pub fn build_extract_with(
     worker: Option<Arc<WorkerRunner>>,
 ) -> Option<Arc<ExtractOperation>> {
     let source: Arc<dyn PdfSource> = Arc::new(PdfiumSource::new(pdfium?));
-    extract_operation_with(ExtractEngine::new(source, threads), metrics, worker)
+    // With a worker the in-process pool only answers inputs without a PDF header, which
+    // return before any analysis; the worker builds the configured pool.
+    let pool_threads = if worker.is_some() { 1 } else { threads };
+    extract_operation_with(ExtractEngine::new(source, pool_threads), metrics, worker)
 }
 
 /// The worker runner when `DOCPROC_ISOLATE_PDFIUM` is on. Fails (the service does not
