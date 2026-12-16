@@ -67,7 +67,11 @@ rasterizer when `DOCPROC_PDFIUM_LIBRARY` is set; else only the header check). Th
 include forms nested past `MAX_FORM_DEPTH` and a page with more than `MAX_PAGE_IMAGES` images.
 `.github/workflows/docproc-fuzz.yml` runs every target for 60 seconds on each pull request and
 push and for 30 minutes nightly, with PDFium installed from the image's pinned release, and
-uploads crashing inputs. `cargo test` runs the same bodies over the seeds and deterministic
+uploads crashing inputs. The `pdf` target runs in fork mode with timeouts ignored
+(`-fork=1 -ignore_timeouts=1`; crashes, OOMs, and leaks still stop the run and fail) and its
+timeout inputs are deleted, not uploaded, with one warning giving their count: PDFium slow
+paths are contained by the worker deadline (see "PDFium isolation"). docproc's own analysis
+timeouts are still caught by the `pdf_geometry` target, which keeps libFuzzer's defaults. `cargo test` runs the same bodies over the seeds and deterministic
 mutations (`DOCPROC_FUZZ_SMOKE_ROUNDS`, default 200 per seed).
 
 ## HTTP contract
@@ -231,7 +235,10 @@ binary, `rudix-docproc worker` (internal; `crates/api/src/worker`):
 - One child per job. The service still reads the PDF from storage, checks idempotency, and
   writes the result; the child gets the job parameters and the PDF bytes on stdin
   (length-prefixed frames, the PDF capped at `DOCPROC_MAX_FILE_BYTES`) and answers with one
-  frame on stdout (capped at 256 MiB), then exits.
+  frame on stdout (capped at the smaller of 256 MiB and `DOCPROC_MAX_JOB_MEMORY_BYTES`),
+  then exits. Bytes without a `%PDF` header (empty objects included) start no child: the
+  in-process path answers them before PDFium, exactly as with isolation off
+  (`pdf_malformed` for extraction, every page `pdf_open_failed` for OCR).
 - The child starts with a cleared environment holding only the PDFium library path,
   tessdata prefix, thread counts, file-size limit, and log settings (plus `OMP_THREAD_LIMIT`
   and `TESSDATA_PREFIX` when set). It never receives `DOCPROC_SHARED_SECRET*` or the
@@ -242,7 +249,26 @@ binary, `rudix-docproc worker` (internal; `crates/api/src/worker`):
   PDFium processes as well as the jobs.
 - A child that dies (signal, non-zero exit) or answers nothing valid fails the request with
   `pdf_malformed` and logs `worker_failed` with the exit status only; the backend falls back
-  to the Python path. A child that cannot be started answers `internal`.
+  to the Python path. A child that answered validly but does not exit within 5 seconds is
+  killed and its answer used. A child that cannot be started, or cannot set itself up (exit
+  status 3: PDFium does not bind, a pool does not start; logged at error level), answers
+  `internal`, which the backend retries and its circuit breaker counts, so a broken
+  deployment is visible instead of looking like bad documents.
+- No parent-death signal is set (it would need a platform call outside the safe code). In
+  the image the service is PID 1, so its children end with the container; run elsewhere, a
+  child whose parent died ends when its job ends or at its next write to the closed pipe.
+
+Resources: each child builds its own pool of `DOCPROC_EXTRACT_THREADS` (extraction) or
+`DOCPROC_OCR_THREADS` (OCR) threads and, for OCR, initialises Tesseract for that job, so the
+peak is `DOCPROC_MAX_CONCURRENT_JOBS` x that many threads (plus each child's PDFium thread),
+and every job pays PDFium binding and Tesseract start-up (tens of milliseconds, more with
+several languages). Size `DOCPROC_MAX_CONCURRENT_JOBS` x threads to the CPUs of the
+container (for example 2 jobs x 2 threads on 4 CPUs) and the memory limit to
+`DOCPROC_MAX_CONCURRENT_JOBS` x `DOCPROC_MAX_JOB_MEMORY_BYTES` plus the service. With
+isolation on, the service's own analysis and recognition pools get one thread each (they
+only answer inputs without a PDF header, which return before any analysis); it still binds
+PDFium and checks the Tesseract languages at start to decide whether OCR and extraction are
+available.
 
 `DOCPROC_ISOLATE_PDFIUM=false` keeps the in-process path (blocking threads, cancellation
 between pages or batches only), for development and tests.
@@ -410,7 +436,7 @@ extraction `rudix_docproc_extract_pages_total{outcome}`,
 `rudix_docproc_text_jobs_total{operation,outcome}` (`computed`, `reused`),
 `rudix_docproc_chunks_total{strategy}`, and `rudix_docproc_dlp_findings_total{category}`,
 and for PDFium isolation `rudix_docproc_worker_exits_total{outcome}` (`ok`, `killed`: the
-request stopped waiting, `crashed`, `spawn_failed`).
+request stopped waiting while the child ran, `crashed`, `setup_failed`, `spawn_failed`).
 The text job logs (`chunk finished`, `normalize-scan finished`) carry IDs, counts, and the
 duration only. The OCR job log (`ocr finished`) carries IDs, page
 counts, and the duration; the extraction log (`extract finished`) IDs, page and table counts,

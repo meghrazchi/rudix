@@ -1867,13 +1867,15 @@ Service side, PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default on):
 
 | Metric | Labels | Meaning |
 |---|---|---|
-| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting, usually its deadline), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `spawn_failed` (the request answers `internal`) |
+| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting while the worker still ran, usually its deadline), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `setup_failed` (PDFium does not bind or a pool does not start in the worker; the request answers the retryable `internal`), `spawn_failed` (the request answers `internal`) |
 
 A rise in `killed` with `rudix_docproc_requests_total{outcome="timeout"}` points at slow
 PDFium paths (crafted or very complex PDFs) that the deadline now ends; a rise in `crashed`
 at PDFium or Tesseract crashes (each also logs `worker_failed` with the exit status only).
-Both fall back to the Python path on the worker side. Any `spawn_failed` is an operational
-fault (binary or process limits) and should page.
+Both fall back to the Python path in the backend Celery worker (a `timeout` after the
+client's retries). Any `setup_failed` or `spawn_failed` is an operational fault (PDFium
+library, binary, or process limits) and should page; the backend client retries it and its
+circuit breaker opens on repeats.
 
 Service side, cleaning and chunking (R15-06):
 
