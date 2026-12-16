@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import importlib.util
+import io
+from collections.abc import AsyncIterator
+from pathlib import Path
+
 import pytest
 import sqlalchemy as sa
 
-from app.domains.evaluations.org_backfill import BackfillCounts, backfill_organization_ids
+from app.domains.evaluations.org_backfill import (
+    BackfillCounts,
+    backfill_one_batch,
+    backfill_organization_ids,
+)
 
 
 def _schema(connection: sa.Connection) -> None:
@@ -95,3 +104,44 @@ def test_batch_size_must_be_positive() -> None:
     engine = sa.create_engine("sqlite://")
     with engine.begin() as connection, pytest.raises(ValueError):
         backfill_organization_ids(connection, batch_size=0)
+
+
+def test_one_batch_touches_at_most_batch_size_rows_per_table() -> None:
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as connection:
+        _schema(connection)
+        _fill(connection, runs=3, results_per_run=2)
+        assert backfill_one_batch(connection, batch_size=2) == BackfillCounts(runs=2, results=2)
+        assert backfill_one_batch(connection, batch_size=2) == BackfillCounts(runs=1, results=2)
+        assert backfill_one_batch(connection, batch_size=2) == BackfillCounts(runs=0, results=2)
+        assert backfill_one_batch(connection, batch_size=2) == BackfillCounts(runs=0, results=0)
+
+
+async def test_operator_script_backfills_through_the_session_scope(tmp_path: Path) -> None:
+    from contextlib import asynccontextmanager
+
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+
+    spec = importlib.util.spec_from_file_location(
+        "backfill_evaluation_organization_under_test",
+        Path(__file__).resolve().parents[1] / "scripts" / "backfill_evaluation_organization.py",
+    )
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'b.db'}")
+    async with engine.begin() as connection:
+        await connection.run_sync(lambda sync: (_schema(sync), _fill(sync, 2, 2)))
+
+    @asynccontextmanager
+    async def scope() -> AsyncIterator[AsyncSession]:
+        async with AsyncSession(engine) as session:
+            yield session
+
+    out = io.StringIO()
+    assert await script.run(["--batch-size", "3"], session_scope=scope, out=out) == 0
+    assert out.getvalue().strip() == "runs_updated=2 results_updated=4"
+    with pytest.raises(SystemExit):
+        await script.run(["--batch-size", "0"], session_scope=scope, out=out)
+    await engine.dispose()

@@ -30,7 +30,9 @@ MIGRATION_1_1_0_EMBEDDINGS_PATH = MIGRATION_PATH.with_name(
     "20261202_0001_org_embedding_generations.py"
 )
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")
-MIGRATION_1_8_0_RUNS_PATH = MIGRATION_PATH.with_name("20261216_0001_evaluation_run_data_model.py")
+MIGRATION_1_8_0_RUNS_PATH = MIGRATION_PATH.with_name(
+    "20261216_0002_evaluation_run_backfill_indexes_rls.py"
+)
 MIGRATION_1_1_0_OBSERVABILITY_PATH = MIGRATION_PATH.with_name(
     "20261203_0002_llm_call_observability.py"
 )
@@ -241,6 +243,6 @@ def test_1_4_0_migration_literal_matches_the_1_4_0_list() -> None:
 
 def test_1_8_0_migration_literal_matches_the_1_8_0_list() -> None:
     migration = _load_migration(MIGRATION_1_8_0_RUNS_PATH)
-    assert migration.revision == "20261216_0001"
-    assert migration.down_revision == "20261215_0002"
+    assert migration.revision == "20261216_0002"
+    assert migration.down_revision == "20261216_0001"
     assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_1_8_0

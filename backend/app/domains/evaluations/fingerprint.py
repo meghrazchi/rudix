@@ -2,8 +2,9 @@
 
 The fingerprint answers "can these two runs be compared, and if not, why". It is stored in
 ``evaluation_runs.fingerprint`` (JSON); ``digest()`` is stored in ``evaluation_runs.config_hash``
-(equal hashes mean the runs are comparable). This module only builds, hashes and compares fingerprints; later packages fill the
-fields from real run data (R18-02 and R18-03 set the executor, dataset version and profiles).
+(equal hashes mean the runs are comparable). This module only builds, hashes and compares
+fingerprints; later packages fill the fields from real run data (R18-02 and R18-03 set the
+executor, dataset version and profiles).
 
 Rules: every field is optional (a run created by the old path has an empty fingerprint), no
 field holds free text, secrets or document content, and the hash is independent of key order.

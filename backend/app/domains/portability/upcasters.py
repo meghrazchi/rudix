@@ -113,5 +113,10 @@ no_change(
 no_change(
     "20261216_0002",
     "evaluation_results",
-    "index and unique constraint only; no column changes",
+    "backfills organization_id, adds the index and the unique constraint; no column changes",
+)
+no_change(
+    "20261216_0002",
+    "evaluation_runs",
+    "backfills organization_id from the dataset; no column changes",
 )

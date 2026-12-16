@@ -566,8 +566,11 @@ CREATE TABLE evaluation_results (
 migration, strict RLS), `run_item_id` (unique, so writing a result is an upsert),
 `target_index`, `trial`, `input_tokens`, `output_tokens`, `cost_usd`, `judge_model`,
 `judge_prompt_version` and `judge_error_code`. Migration `20261216_0001` adds the columns and
-foreign keys (`NOT VALID`, then validated) and `20261216_0002` builds the unique constraint
-and the organization index with `CREATE INDEX CONCURRENTLY`.
+the foreign keys (`NOT VALID`) and, on PostgreSQL, `BEFORE INSERT` triggers that fill
+`organization_id` when it is NULL (a rolling-deploy aid, dropped in the contract step).
+`20261216_0002` backfills in committed batches, validates the keys, builds the unique
+constraint and the organization index with `CREATE INDEX CONCURRENTLY`, and enables the
+strict policies.
 
 ## Pipeline observability tables
 
@@ -3080,8 +3083,8 @@ RLS class: `strict`; organization column: yes.
 - Unique constraints:
   - `uq_evaluation_run_items_slot: (evaluation_run_id, target_index, evaluation_question_id, trial)`
 - Check constraints:
-  - `ck_evaluation_run_items_evaluation_run_items_counters_non_negative: target_index >= 0 AND trial >= 0 AND attempt >= 0`
   - `ck_evaluation_run_items_evaluation_run_items_status_allowed: status IN ('pending', 'running', 'scored', 'errored', 'skipped')`
+  - `ck_evaluation_run_items_run_items_counters_non_negative: target_index >= 0 AND trial >= 0 AND attempt >= 0`
 - Indexes:
   - `idx_evaluation_run_items_org: (organization_id)`
   - `idx_evaluation_run_items_question: (evaluation_question_id)`

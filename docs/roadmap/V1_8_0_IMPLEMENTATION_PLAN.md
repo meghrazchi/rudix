@@ -294,51 +294,63 @@ of writing are listed here so later packages do not rely on stale facts.
 
 ### R18-01 - Run data model
 
-Built: migrations `20261216_0001` (tables, columns, constraints, backfill, strict RLS) and
-`20261216_0002` (large-table indexes), models `EvaluationRun`, `EvaluationRunItem`,
+Built: migrations `20261216_0001` (schema only, fully transactional: tables, columns,
+constraints, fill triggers) and `20261216_0002` (batched backfill, foreign key validation,
+large-table indexes, strict RLS), models `EvaluationRun`, `EvaluationRunItem`,
 `EvaluationResult`, enums `EvaluationRunStatus` (adds `cancelling`, `cancelled`),
 `EvaluationRunOutcome`, `EvaluationRunTrigger`, `EvaluationRunItemStatus`,
-`app/domains/evaluations/fingerprint.py` (typed `RunFingerprint`, canonical hash, field diff) and
-`app/domains/evaluations/org_backfill.py` (batched, repeatable backfill).
+`app/domains/evaluations/fingerprint.py` (typed `RunFingerprint`, canonical hash, field diff),
+`app/domains/evaluations/org_backfill.py` and the operator script
+`backend/scripts/backfill_evaluation_organization.py` (rerun the backfill; needs the maintenance
+role with BYPASSRLS, `DATABASE_MAINTENANCE_URL`, because the strict policy hides rows without
+an organization from the application role).
 
 Plan section 2 checked against the code: facts 3, 4, 5, 6, 7 and 19 still hold (statuses,
 `config.metrics_summary`, no tenant column on runs and results). Release 1.7.0 added the
 portability registry, which now classifies the new table and columns.
 
+Verified on a throwaway postgres:16: upgrade head, downgrade -2, upgrade head, a second
+downgrade/upgrade cycle, backfill of seeded legacy rows, and an insert as a NOBYPASSRLS role
+with a tenant bound and `organization_id` NULL (filled by the trigger; a row for another
+organization is rejected).
+
 Decisions:
 
-- Two migrations, not one. `evaluation_results` is on the large-table list of the migration
-  safety check, and a unique index there must be built `CONCURRENTLY` outside the transaction.
-  Doing it in the same revision would leave a half-applied schema after a failure. The first
-  revision is transactional and rerun-safe; the second only builds indexes.
-- `organization_id` stays nullable on runs and results (NOT NULL is a later contract step).
-  Reason: the previous release still inserts rows without it during a rolling deploy, and
-  `SET NOT NULL` on the large results table is not allowed by the safety check. Run items
-  have it NOT NULL (new table). Every new writer sets it; the repository derives it from the
-  dataset or run when a caller does not pass it.
-- Strict RLS on all three tables from the first revision (`RLS_STRICT_TABLES_1_8_0`), the
-  backfill runs before the policies. Known window: a run or result inserted by the previous
-  release without `organization_id` while a tenant is bound is rejected until the rollout
-  ends; run the backfill again afterwards (`backfill_organization_ids`).
-- Backfill in the migration is batched (5000 rows, only rows still NULL, rows without a parent
-  are never selected so the loop ends). Runs are small; results are bounded by past usage.
-  The same function can be called later by an operator script if a large install prefers it.
+- Two migrations. `0001` is schema only and atomic. `0002` commits per backfill batch inside an
+  autocommit block (so batching actually releases locks), validates the `NOT VALID` foreign
+  keys of the large results table, builds the unique index and organization index
+  `CONCURRENTLY`, then creates the strict policies, so nothing is enforced before the data is
+  filled. `0002` is rerun-safe; its downgrade drops policies, runs `NO FORCE` and `DISABLE ROW
+  LEVEL SECURITY`, and uses `IF EXISTS` so a retry after a partial failure works.
+- `organization_id` stays nullable on runs and results (NOT NULL is a later contract step); run
+  items have it NOT NULL. Every new writer sets it; the repository derives it when a caller
+  does not pass it.
+- Transition aid: PostgreSQL `BEFORE INSERT` triggers on `evaluation_runs` (fill from the
+  dataset) and `evaluation_results` (fill from the run) set `organization_id` when an insert
+  leaves it NULL. The previous release's pods insert without it while a tenant is bound, and
+  the strict policy's WITH CHECK would reject those rows; BEFORE ROW triggers run first. Drop
+  the triggers and their functions in the contract step that adds NOT NULL.
+- The migrations carry their own SQL (no import of application code); `org_backfill.py` exists
+  for the operator script and has the same statements.
+- All constraint and index names are at most 63 characters (a PostgreSQL limit that
+  silently truncated one name and broke a downgrade); a test checks migrations and models.
+- Downgrade behaviour: it drops what the migrations added, with one data change: runs in status
+  `cancelling` or `cancelled` become `failed`, because the old status CHECK does not allow them.
 - `summary` is written by `update_evaluation_run_config` whenever the patch carries
-  `metrics_summary`, which is the only place the current code writes it. Readers still use
+  `metrics_summary`, the only place the current code writes it. Readers still use
   `config.metrics_summary`; the mirror stays for one release.
 - Run items reference questions with `ON DELETE CASCADE`, like results do today. A pinned
-  dataset version snapshot (R18-04) is what keeps an old run meaningful, not the question row.
-  `question_hash` records what the question said when the run started.
+  dataset version snapshot (R18-04) is what keeps an old run meaningful. `question_hash`
+  records what the question said when the run started.
 - `fingerprint` is a typed pydantic model (all fields optional, no free text). `config_hash` is
-  the SHA-256 of the fingerprint (`RunFingerprint.digest()`), so equal hashes mean comparable
-  runs. Filling it from real run data is R18-02 and R18-03; old runs keep an empty fingerprint.
-- Counters, totals and judge columns were added to the schema only; their writers come with the
-  packages that own them (R18-02 counters, R18-06 judge, R18-08 cost). `idempotency_key` is
-  unique per organization (NULLs never collide) and is dropped on export because a client key
-  means nothing in the new organization.
+  the SHA-256 of the fingerprint (`RunFingerprint.digest()`). Filling it is R18-02 and R18-03.
+- Counters, totals and judge columns are schema only; their writers come with the packages that
+  own them. `idempotency_key` is unique per organization and dropped on export.
 - Portability: `evaluation_run_items` is a `tenant` table, runs and results keep their
-  parent-path scope with `organization_id` ruled `target_org`, new revisions are registered as
-  `no_change` upcasters (all new columns are nullable or defaulted), the schema snapshot
-  baseline is unchanged.
-- Rollout flag `evaluation_run_engine_v2` is not used by this package: the schema is additive
-  and the old path keeps writing runs and results as before (now with the tenant column).
+  parent-path scope with `organization_id` ruled `target_org`, new revisions are `no_change`
+  upcasters, the schema snapshot baseline is unchanged.
+- `backend/app/domains/evaluations/repositories/evaluations.py` is already near 1000 lines.
+  Later packages put new repository code (run items, claims, counters) in new modules under
+  `app/domains/evaluations/repositories/` and do not extend that file.
+- The flag `evaluation_run_engine_v2` is not used here: the schema is additive and the old path
+  keeps writing runs and results as before.

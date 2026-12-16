@@ -194,7 +194,11 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # 1.8.0 (R18-01): run data model. Everything below is additive and nullable or defaulted.
     dataset_version_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("evaluation_dataset_versions.id", ondelete="SET NULL"),
+        ForeignKey(
+            "evaluation_dataset_versions.id",
+            ondelete="SET NULL",
+            name="fk_evaluation_runs_dataset_version_id_eval_dataset_versions",
+        ),
         nullable=True,
     )
     executor: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -253,7 +257,7 @@ class EvaluationRunItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint(
             "target_index >= 0 AND trial >= 0 AND attempt >= 0",
-            name="evaluation_run_items_counters_non_negative",
+            name="run_items_counters_non_negative",
         ),
         UniqueConstraint(
             "evaluation_run_id",

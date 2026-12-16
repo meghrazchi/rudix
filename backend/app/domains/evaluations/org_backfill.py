@@ -3,7 +3,8 @@
 ``evaluation_runs.organization_id`` is copied from the dataset (``evaluation_sets``) and
 ``evaluation_results.organization_id`` from the run. Each statement touches at most
 ``batch_size`` rows that are still NULL, so the function can be interrupted and called again
-(the migration calls it; an operator can too). Rows whose parent has no organization are never
+(the operator script ``scripts/backfill_evaluation_organization.py`` calls it; the migration
+carries its own copy of the SQL). Rows whose parent has no organization are never
 selected, which guarantees that the loop ends.
 """
 
@@ -58,21 +59,34 @@ class BackfillCounts:
     results: int
 
 
-def _run_batches(connection: Connection, statement: sa.TextClause, batch_size: int) -> int:
-    total = 0
-    while True:
-        updated = connection.execute(statement, {"batch_size": batch_size}).rowcount
-        if not updated:
-            return total
-        total += updated
+def _check_batch_size(batch_size: int) -> None:
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1")
+
+
+def backfill_one_batch(
+    connection: Connection, *, batch_size: int = DEFAULT_BATCH_SIZE
+) -> BackfillCounts:
+    """One batch per table; a caller that owns the transaction commits between calls.
+
+    Returns zero counts when nothing is left to fill. The role must see every organization's
+    rows: use the maintenance (BYPASSRLS) role.
+    """
+    _check_batch_size(batch_size)
+    runs = connection.execute(_RUNS_SQL, {"batch_size": batch_size}).rowcount
+    results = connection.execute(_RESULTS_SQL, {"batch_size": batch_size}).rowcount
+    return BackfillCounts(runs=runs, results=results)
 
 
 def backfill_organization_ids(
     connection: Connection, *, batch_size: int = DEFAULT_BATCH_SIZE
 ) -> BackfillCounts:
     """Fill every NULL ``organization_id`` that can be derived; return the rows updated."""
-    if batch_size < 1:
-        raise ValueError("batch_size must be at least 1")
-    runs = _run_batches(connection, _RUNS_SQL, batch_size)
-    results = _run_batches(connection, _RESULTS_SQL, batch_size)
-    return BackfillCounts(runs=runs, results=results)
+    _check_batch_size(batch_size)
+    runs = results = 0
+    while True:
+        batch = backfill_one_batch(connection, batch_size=batch_size)
+        if not (batch.runs or batch.results):
+            return BackfillCounts(runs=runs, results=results)
+        runs += batch.runs
+        results += batch.results
