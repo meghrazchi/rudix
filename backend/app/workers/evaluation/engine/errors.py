@@ -22,6 +22,11 @@ from app.domains.ai.providers.errors import (
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
+from app.domains.chat.services.llm_service import (
+    PermanentLLMServiceError,
+    ProviderBusyLLMServiceError,
+    TransientLLMServiceError,
+)
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 
 ERROR_ITEM_FAILED = "item_failed"
@@ -41,6 +46,12 @@ class ClassifiedError:
 
 
 def classify_error(exc: BaseException) -> ClassifiedError:
+    if isinstance(exc, ProviderBusyLLMServiceError):
+        return ClassifiedError("provider_busy", True)
+    if isinstance(exc, TransientLLMServiceError):
+        return ClassifiedError("provider_unavailable", True)
+    if isinstance(exc, PermanentLLMServiceError):
+        return ClassifiedError("provider_error", False)
     if isinstance(exc, ProviderQuotaExceededError):
         return ClassifiedError("provider_rate_limited", True, exc.retry_after_seconds)
     if isinstance(exc, ProviderTimeoutError | TimeoutError | asyncio.TimeoutError):

@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.domains.evaluations.repositories.run_control import RunControlRepository, engine_state_of
 from app.domains.evaluations.repositories.run_items import ItemSpec, RunItemRepository
 from app.models.evaluation import EvaluationQuestion
+from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.engine.errors import ERROR_TOO_MANY_ITEMS
@@ -61,7 +62,7 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
     async with f.SessionLocal() as session:
         run = await _control.get(session, organization_id=org, run_id=ctx.parsed_run_id)
         if run is None:
-            raise RunTooLargeError("run not found")
+            raise PermanentTaskError(f"Evaluation run not found: {ctx.evaluation_run_id}")
         if engine_state_of(run).get("planned") is True:
             return PlanResult(items_total=run.items_total, created=0, already_planned=True)
         if total > settings.evaluation_max_items_per_run:
