@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -149,6 +153,83 @@ def test_fuzz_workflow_runs_every_target_bounded_and_nightly_r15_07() -> None:
     assert "--example write_seeds -- fuzz/corpus" in runs
     assert "--test pdfium_seeds" in runs
     assert "sha256sum -c -" in runs
+
+
+def _fuzz_step_script() -> str:
+    steps = _workflow("docproc-fuzz.yml")["jobs"]["fuzz"]["steps"]
+    (step,) = [step for step in steps if step.get("name") == "Fuzz"]
+    return str(step["run"])
+
+
+def _run_fuzz_step(tmp_path: Path, target: str, finding: str | None) -> tuple[int, str, list[str]]:
+    """Runs the Fuzz step with a fake ``cargo`` that leaves ``finding`` (an artifact name
+    prefix such as ``timeout``) and fails like libFuzzer, or succeeds when it is ``None``."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake = bin_dir / "cargo"
+    if finding is None:
+        fake.write_text("#!/usr/bin/env bash\nexit 0\n")
+    else:
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            f'mkdir -p "fuzz/artifacts/$TARGET" && touch "fuzz/artifacts/$TARGET/{finding}-1"\n'
+            "exit 1\n"
+        )
+    fake.chmod(0o755)
+    env = {
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+        "EVENT": "pull_request",
+        "TARGET": target,
+    }
+    bash = shutil.which("bash") or "/bin/bash"
+    result = subprocess.run(
+        [bash, "-eo", "pipefail", "-c", _fuzz_step_script()],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    artifacts = tmp_path / "fuzz" / "artifacts" / target
+    left = sorted(p.name for p in artifacts.iterdir()) if artifacts.is_dir() else []
+    return result.returncode, result.stdout, left
+
+
+def test_fuzz_workflow_skips_pdf_timeouts_without_uploading_them(tmp_path: Path) -> None:
+    """The pdf target's PDFium timeouts are contained by the worker process: they pass with a
+    warning and their input is deleted, so the upload step never publishes it."""
+    status, out, left = _run_fuzz_step(tmp_path, "pdf", "timeout")
+    assert status == 0
+    assert "::warning::fuzz target pdf" in out
+    assert left == []
+
+
+@pytest.mark.parametrize("finding", ["crash", "oom", "leak"])
+def test_fuzz_workflow_still_fails_and_keeps_pdf_crashes(tmp_path: Path, finding: str) -> None:
+    status, out, left = _run_fuzz_step(tmp_path, "pdf", finding)
+    assert status != 0
+    assert "::warning::" not in out
+    assert left == [f"{finding}-1"]
+
+
+@pytest.mark.parametrize("target", ["token", "request", "text", "pdf_geometry"])
+def test_fuzz_workflow_timeouts_still_fail_other_targets(tmp_path: Path, target: str) -> None:
+    status, out, left = _run_fuzz_step(tmp_path, target, "timeout")
+    assert status != 0
+    assert "::warning::" not in out
+    assert left == ["timeout-1"]
+
+
+def test_fuzz_workflow_passes_a_clean_run(tmp_path: Path) -> None:
+    status, out, left = _run_fuzz_step(tmp_path, "pdf", None)
+    assert (status, left) == (0, [])
+    assert "::warning::" not in out
+    upload = [
+        step
+        for step in _workflow("docproc-fuzz.yml")["jobs"]["fuzz"]["steps"]
+        if step.get("name") == "Upload crashing inputs"
+    ]
+    assert upload[0]["if"] == "failure()"
 
 
 def test_fuzz_workflow_pins_the_image_pdfium_release_r15_07() -> None:
