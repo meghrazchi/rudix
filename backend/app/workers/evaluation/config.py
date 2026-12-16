@@ -13,6 +13,7 @@ from app.domains.evaluations.executors.types import (
     EXECUTOR_LEGACY_RAG,
     EXECUTOR_NAMES,
 )
+from app.domains.evaluations.question_rules import SPLIT_TEST, SPLITS, source_document_ids
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
@@ -23,6 +24,8 @@ from app.domains.evaluations.services.setting_overrides import (
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
+
+SPLIT_ALL = "all"
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,12 @@ class EvaluationRunConfig:
     # Executor recorded on the run when the service layer asks for one (R18-09 exposes it);
     # empty means the run's own pipeline and dataset type decide.
     executor: str | None = None
+    # R18-04: a set that was never published runs only with ``allow_draft`` (such a run is
+    # marked and no gate evaluates it); ``split`` picks the questions: ``test`` (default, also
+    # the questions without a split), ``dev`` or ``all``. Engine v2 only; the API field
+    # comes with R18-09.
+    allow_draft: bool = False
+    split: str = "test"
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -261,6 +270,8 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         setting_overrides=setting_overrides,
         trials=trials,
         executor=executor,
+        allow_draft=_parse_allow_draft(raw_config),
+        split=_parse_split(raw_config),
     )
 
 
@@ -288,6 +299,24 @@ def _parse_trials(raw_config: dict[str, Any]) -> int:
     ):
         raise PermanentTaskError("Invalid evaluation run config: trials")
     return raw
+
+
+def _parse_allow_draft(raw_config: dict[str, Any]) -> bool:
+    raw = raw_config.get("allow_draft")
+    if raw is None:
+        return False
+    if not isinstance(raw, bool):
+        raise PermanentTaskError("Invalid evaluation run config: allow_draft")
+    return raw
+
+
+def _parse_split(raw_config: dict[str, Any]) -> str:
+    raw = raw_config.get("split")
+    if raw is None:
+        return SPLIT_TEST
+    if raw not in (*SPLITS, SPLIT_ALL):
+        raise PermanentTaskError("Invalid evaluation run config: split")
+    return str(raw)
 
 
 def _parse_executor(raw_config: dict[str, Any]) -> str | None:
@@ -338,10 +367,12 @@ def _resolve_corpus_document_ids(
     derived: list[UUID] = []
     seen: set[UUID] = set()
     for question in questions:
-        if question.expected_document_id is None or question.expected_document_id in seen:
-            continue
-        seen.add(question.expected_document_id)
-        derived.append(question.expected_document_id)
+        # R18-04: every expected document of a question (the single legacy one included).
+        for document_id in source_document_ids(question):
+            if document_id in seen:
+                continue
+            seen.add(document_id)
+            derived.append(document_id)
     return derived
 
 

@@ -35,7 +35,7 @@ from app.workers.evaluation.engine.errors import ERROR_RUN_FAILED
 from app.workers.evaluation.engine.finalize import finalize_run
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 from app.workers.evaluation.engine.lease import LeaseLostError, hold_lease
-from app.workers.evaluation.engine.plan import RunTooLargeError, plan_run
+from app.workers.evaluation.engine.plan import RunRejectedError, plan_run
 from app.workers.evaluation.engine.stops import StopReason
 from app.workers.evaluation.engine.targets import run_targets
 from app.workers.evaluation.engine.work import release_orphans, work_run, write_progress
@@ -150,6 +150,7 @@ async def drive(
         request_id=request_id,
         organization_id=organization_id,
         user_id=user_id,
+        pin_dataset=True,
     )
     org = ctx.owner_organization_id
     result: dict[str, Any] = {"evaluation_run_id": evaluation_run_id}
@@ -242,7 +243,7 @@ async def _drive_with_lease(
     targets = run_targets(ctx)
     try:
         await plan_run(ctx, targets)
-    except RunTooLargeError as exc:
+    except RunRejectedError as exc:
         await _fail(org, run_id, code=exc.code, user_id=user_id, request_id=request_id)
         return {**result, "status": RunStatus.failed.value, "outcome": Outcome.failed.value}
 

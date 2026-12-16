@@ -20,6 +20,7 @@ __all__ = [
     "ERROR_ITEM_FAILED",
     "ERROR_QUESTION_CHANGED",
     "ERROR_RATE",
+    "ERROR_REFERENCES_MISSING",
     "ERROR_RUN_FAILED",
     "ERROR_STUCK",
     "ERROR_TOO_MANY_ITEMS",
@@ -34,6 +35,7 @@ ERROR_RATE = "error_rate_exceeded"
 ERROR_TOO_MANY_ITEMS = "too_many_items"
 ERROR_STUCK = "worker_lost"
 ERROR_RUN_FAILED = "run_failed"
+ERROR_REFERENCES_MISSING = "reference_missing"
 
 
 def backoff_seconds(attempt: int, *, retry_after: float | None = None) -> float:

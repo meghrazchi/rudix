@@ -120,3 +120,14 @@ no_change(
     "evaluation_runs",
     "backfills organization_id from the dataset; no column changes",
 )
+
+
+# --- 1.8.0 (R18-04): evaluation question rules -----------------------------------------------
+# Archives written before this revision have no rule columns on questions: they are nullable and
+# read as the legacy behavior. An old version snapshot holds no questions (snapshot format 1),
+# which a run reads as "use the live questions".
+no_change(
+    "20261216_0003",
+    "evaluation_questions",
+    "new columns are nullable; a NULL field reads as the legacy behavior",
+)

@@ -1,12 +1,22 @@
-import csv
-import io
-import json
 from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.models import AuthenticatedPrincipal
+from app.domains.evaluations.dataset_io import (
+    parse_import_rows,
+    parse_rule_fields,
+    referenced_document_ids,
+)
+from app.domains.evaluations.question_rules import (
+    SNAPSHOT_FORMAT,
+    ExpectedSource,
+    question_to_snapshot,
+    sync_reference_fields,
+)
+from app.domains.evaluations.services.dataset_health import validate_questions
 from app.models.enums import EvaluationDatasetStatus, EvaluationRunStatus
 from app.models.evaluation import (
     EvaluationDatasetVersion,
@@ -176,10 +186,20 @@ class EvaluationRepository:
         evaluation_set.status = EvaluationDatasetStatus.published.value
         evaluation_set.version = next_version
 
+        # R18-04: the snapshot holds the questions, so a run pinned to this version measures
+        # what was published, whatever is edited afterwards.
         snapshot = {
             "name": evaluation_set.name,
             "description": evaluation_set.description,
             "question_count": question_count,
+            "snapshot_format": SNAPSHOT_FORMAT,
+            "scope": dict(evaluation_set.scope_json or {}),
+            "questions": [
+                question_to_snapshot(question)
+                for question in await self.list_all_evaluation_questions(
+                    session, evaluation_set_id=evaluation_set_id
+                )
+            ],
         }
         dataset_version = EvaluationDatasetVersion(
             evaluation_set_id=evaluation_set_id,
@@ -239,6 +259,12 @@ class EvaluationRepository:
                 expected_page_number=question.expected_page_number,
                 difficulty=question.difficulty,
                 metadata_json=dict(question.metadata_json or {}),
+                expected_sources=question.expected_sources,
+                expected_behavior=question.expected_behavior,
+                required_facts=question.required_facts,
+                forbidden_content=question.forbidden_content,
+                weight=question.weight,
+                split=question.split,
             )
             session.add(new_question)
 
@@ -262,6 +288,7 @@ class EvaluationRepository:
         expected_answer_language: str | None = None,
         source_language: str | None = None,
         translation_notes: str | None = None,
+        rules: dict | None = None,
     ) -> EvaluationQuestion:
         evaluation_question = EvaluationQuestion(
             evaluation_set_id=evaluation_set_id,
@@ -277,10 +304,24 @@ class EvaluationRepository:
             source_language=source_language,
             translation_notes=translation_notes,
         )
+        self._apply_rules(
+            evaluation_question,
+            rules or {},
+            legacy_touched=expected_document_id is not None or expected_page_number is not None,
+        )
         session.add(evaluation_question)
         await session.flush()
         await session.refresh(evaluation_question)
         return evaluation_question
+
+    @staticmethod
+    def _apply_rules(question: EvaluationQuestion, rules: dict, *, legacy_touched: bool) -> None:
+        """R18-04: the additive rule fields; references stay in step with the legacy pair."""
+        for name in ("expected_behavior", "required_facts", "forbidden_content", "weight", "split"):
+            if name in rules:
+                setattr(question, name, rules[name])
+        sources: list[ExpectedSource] | None = rules.get("expected_sources")
+        sync_reference_fields(question, sources=sources, legacy_touched=legacy_touched)
 
     async def get_evaluation_question(
         self,
@@ -317,6 +358,7 @@ class EvaluationRepository:
         expected_answer_language: str | None = None,
         source_language: str | None = None,
         translation_notes: str | None = None,
+        rules: dict | None = None,
     ) -> EvaluationQuestion | None:
         result = await session.execute(
             select(EvaluationQuestion).where(
@@ -355,6 +397,16 @@ class EvaluationRepository:
             evaluation_question.source_language = source_language
         if translation_notes is not None:
             evaluation_question.translation_notes = translation_notes
+        self._apply_rules(
+            evaluation_question,
+            rules or {},
+            legacy_touched=(
+                clear_expected_document
+                or expected_document_id is not None
+                or clear_expected_page
+                or expected_page_number is not None
+            ),
+        )
         await session.flush()
         await session.refresh(evaluation_question)
         return evaluation_question
@@ -470,23 +522,11 @@ class EvaluationRepository:
         raw_data: str,
         fmt: str,
         skip_duplicates: bool,
+        allowed_document_ids: set[UUID] | None = None,
     ) -> tuple[int, int, list[str]]:
-        rows: list[dict] = []
-        errors: list[str] = []
-
-        if fmt == "json":
-            try:
-                parsed = json.loads(raw_data)
-                rows = parsed if isinstance(parsed, list) else []
-            except json.JSONDecodeError as exc:
-                return 0, 0, [f"JSON parse error: {exc}"]
-        else:
-            reader = csv.DictReader(io.StringIO(raw_data))
-            for i, row in enumerate(reader, start=2):
-                rows.append({k: (v or "").strip() for k, v in row.items()})
-                if i > 1001:
-                    errors.append("Import limited to 1000 rows per request")
-                    break
+        rows, errors = parse_import_rows(raw_data, fmt)
+        if fmt == "json" and errors:
+            return 0, 0, errors
 
         existing_texts: set[str] = set()
         if skip_duplicates:
@@ -497,6 +537,9 @@ class EvaluationRepository:
         imported = 0
         skipped = 0
         for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                errors.append(f"Row {idx + 1}: expected an object")
+                continue
             question_text = str(row.get("question", "")).strip()
             if not question_text:
                 errors.append(f"Row {idx + 1}: question is required")
@@ -526,8 +569,22 @@ class EvaluationRepository:
 
             raw_tags = row.get("tags")
             tags: list[str] = []
-            if raw_tags:
+            if isinstance(raw_tags, list):
+                tags = [t.strip() for t in raw_tags if isinstance(t, str) and t.strip()]
+            elif raw_tags:
                 tags = [t.strip() for t in str(raw_tags).split(",") if t.strip()]
+
+            rules, problems = parse_rule_fields(row)
+            unknown = [
+                document_id
+                for document_id in referenced_document_ids(rules)
+                if document_id not in (allowed_document_ids or set())
+            ]
+            if unknown:
+                problems.append("expected document not found")
+            if problems:
+                errors.append(f"Row {idx + 1}: {'; '.join(problems)}")
+                continue
 
             eq = EvaluationQuestion(
                 evaluation_set_id=evaluation_set_id,
@@ -536,6 +593,12 @@ class EvaluationRepository:
                 expected_page_number=expected_page,
                 difficulty=difficulty,
                 metadata_json={"tags": tags} if tags else {},
+                expected_document_id=rules.get("expected_document_id"),
+            )
+            self._apply_rules(
+                eq,
+                rules,
+                legacy_touched=eq.expected_document_id is not None or expected_page is not None,
             )
             session.add(eq)
             existing_texts.add(question_text.lower())
@@ -565,64 +628,15 @@ class EvaluationRepository:
         *,
         evaluation_set_id: UUID,
         organization_id: UUID,
+        principal: AuthenticatedPrincipal | None = None,
     ) -> list[dict]:
-        from app.models.document import Document
-        from app.models.enums import DocumentStatus
-
-        questions_result = await session.execute(
-            select(EvaluationQuestion).where(
-                EvaluationQuestion.evaluation_set_id == evaluation_set_id
-            )
+        # R18-04: one implementation for this endpoint and the plan step of a run.
+        questions = await self.list_all_evaluation_questions(
+            session, evaluation_set_id=evaluation_set_id
         )
-        questions = list(questions_result.scalars().all())
-        issues: list[dict] = []
-        seen_texts: set[str] = set()
-
-        for question in questions:
-            preview = question.question[:80]
-            normalized = question.question.strip().lower()
-
-            if normalized in seen_texts:
-                issues.append(
-                    {
-                        "evaluation_question_id": str(question.id),
-                        "question_preview": preview,
-                        "issue_type": "duplicate",
-                        "detail": "Duplicate question text detected within the dataset",
-                    }
-                )
-            else:
-                seen_texts.add(normalized)
-
-            if question.expected_document_id is not None:
-                doc_result = await session.execute(
-                    select(Document).where(Document.id == question.expected_document_id)
-                )
-                doc = doc_result.scalar_one_or_none()
-                if doc is None or doc.status in (
-                    DocumentStatus.deleted.value,
-                    DocumentStatus.delete_requested.value,
-                    DocumentStatus.blocked.value,
-                ):
-                    issues.append(
-                        {
-                            "evaluation_question_id": str(question.id),
-                            "question_preview": preview,
-                            "issue_type": "deleted_source",
-                            "detail": "Expected document is deleted or inaccessible",
-                        }
-                    )
-                elif doc.organization_id != organization_id:
-                    issues.append(
-                        {
-                            "evaluation_question_id": str(question.id),
-                            "question_preview": preview,
-                            "issue_type": "inaccessible_document",
-                            "detail": "Expected document belongs to a different organization",
-                        }
-                    )
-
-        return issues
+        return await validate_questions(
+            session, organization_id=organization_id, questions=questions, principal=principal
+        )
 
     async def create_evaluation_run(
         self,

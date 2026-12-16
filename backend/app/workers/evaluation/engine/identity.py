@@ -17,6 +17,7 @@ from app.domains.evaluations.fingerprint import (
     build_fingerprint,
     hash_retrieval_settings,
 )
+from app.domains.evaluations.question_rules import SPLIT_TEST
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.target import RunContext
@@ -41,7 +42,7 @@ def _text(value: Any, limit: int) -> str | None:
 
 def retrieval_settings(ctx: RunContext) -> dict[str, Any]:
     config = ctx.run_config
-    return {
+    settings_view: dict[str, Any] = {
         "top_k": config.top_k,
         "rerank": config.rerank,
         "pipeline": config.pipeline,
@@ -51,6 +52,11 @@ def retrieval_settings(ctx: RunContext) -> dict[str, Any]:
         "temperature": 0.0,
         "seed": settings.evaluation_seed,
     }
+    if config.split != SPLIT_TEST:
+        # R18-04: runs on other splits measure other questions; the default adds nothing, so
+        # the hash of a test split run is the one earlier runs of the engine have.
+        settings_view["dataset_split"] = config.split
+    return settings_view
 
 
 def _answer_model(ctx: RunContext) -> str:

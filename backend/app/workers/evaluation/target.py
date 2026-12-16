@@ -59,6 +59,11 @@ class RunContext:
     pipeline_principal: EvaluationPrincipal | None = None
     # R13-08: ``agent_task`` sets run through the agent loop (``agent_task.py``).
     dataset_type: str = DATASET_TYPE_RAG
+    # R18-04: the pinned dataset of a run on engine v2 (``engine/dataset.py``), else None.
+    pinned: Any | None = None
+    # R18-04: ids of the questions whose expected reference is gone (``reference_missing``),
+    # decided once at plan time and kept in ``engine_state.pinned``.
+    reference_missing_ids: frozenset[UUID] = frozenset()
     cleanup_results: list[dict[str, Any]] = field(default_factory=list)
 
     @property

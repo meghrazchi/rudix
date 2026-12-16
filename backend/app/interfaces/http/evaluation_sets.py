@@ -38,6 +38,11 @@ from app.domains.evaluations.schemas.evaluations import (
     UpdateEvaluationSetRequest,
     ValidateDatasetResponse,
 )
+from app.interfaces.http.evaluation_question_fields import (
+    importable_document_ids,
+    question_rules,
+    sources_response,
+)
 from app.models.enums import OrganizationRole
 from app.models.evaluation import EvaluationDatasetVersion, EvaluationQuestion, EvaluationSet
 
@@ -165,6 +170,12 @@ def _to_question_response(question: EvaluationQuestion) -> EvaluationQuestionRes
         expected_answer_language=question.expected_answer_language,
         source_language=question.source_language,
         translation_notes=question.translation_notes,
+        expected_sources=sources_response(question),
+        expected_behavior=question.expected_behavior,  # type: ignore[arg-type]
+        required_facts=list(question.required_facts or []),
+        forbidden_content=list(question.forbidden_content or []),
+        weight=question.weight,
+        split=question.split,  # type: ignore[arg-type]
         created_at=question.created_at,
         updated_at=question.updated_at,
     )
@@ -622,6 +633,9 @@ async def import_evaluation_cases(
         raw_data=payload.data,
         fmt=payload.format,
         skip_duplicates=payload.skip_duplicates,
+        allowed_document_ids=await importable_document_ids(
+            payload.data, payload.format, principal=principal, db_session=db_session
+        ),
     )
 
     if imported > 0:
@@ -684,6 +698,7 @@ async def validate_evaluation_dataset(
         db_session,
         evaluation_set_id=evaluation_set.id,
         organization_id=organization_id,
+        principal=principal,
     )
     issues = [DatasetValidationIssue(**issue) for issue in raw_issues]
 
@@ -917,6 +932,13 @@ async def create_evaluation_question(
 
     metadata_payload = dict(payload.metadata)
     metadata_payload["tags"] = payload.tags
+    rules = await question_rules(
+        payload,
+        legacy_document_id=expected_document_id,
+        legacy_page=payload.expected_page_number,
+        principal=principal,
+        db_session=db_session,
+    )
 
     question = await evaluation_repository.create_evaluation_question(
         db_session,
@@ -932,6 +954,7 @@ async def create_evaluation_question(
         expected_answer_language=payload.expected_answer_language,
         source_language=payload.source_language,
         translation_notes=payload.translation_notes,
+        rules=rules,
     )
     await audit_log_service.record(
         db_session,
@@ -1091,6 +1114,22 @@ async def update_evaluation_question(
             raw_metadata.update(payload.metadata)
         metadata = raw_metadata
 
+    legacy_page = payload.expected_page_number
+    if expected_document_id is not None and legacy_page is None:
+        # The reference keeps the page the question already had.
+        current = await evaluation_repository.get_evaluation_question(
+            db_session,
+            evaluation_question_id=parsed_question_id,
+            evaluation_set_id=evaluation_set.id,
+        )
+        legacy_page = current.expected_page_number if current is not None else None
+    rules = await question_rules(
+        payload,
+        legacy_document_id=expected_document_id,
+        legacy_page=legacy_page,
+        principal=principal,
+        db_session=db_session,
+    )
     question = await evaluation_repository.update_evaluation_question(
         db_session,
         evaluation_question_id=parsed_question_id,
@@ -1109,6 +1148,7 @@ async def update_evaluation_question(
         expected_answer_language=payload.expected_answer_language,
         source_language=payload.source_language,
         translation_notes=payload.translation_notes,
+        rules=rules,
     )
     if question is None:
         raise HTTPException(

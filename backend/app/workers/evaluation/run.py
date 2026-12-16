@@ -24,6 +24,7 @@ from app.domains.evaluations.schemas.agent_task import (
     DATASET_TYPE_AGENT_TASK,
     dataset_type_of,
 )
+from app.domains.evaluations.services.dataset_health import UNAVAILABLE_STATUSES
 from app.domains.evaluations.services.setting_overrides import (
     SettingOverridesBusyError,
     apply_setting_overrides,
@@ -45,6 +46,7 @@ from app.workers.evaluation.config import (
     _resolve_corpus_document_ids,
     resolve_comparison_targets,
 )
+from app.workers.evaluation.engine.dataset import PinnedDataset, resolve_pinned_dataset
 from app.workers.evaluation.principal import EvaluationPrincipal, resolve_evaluation_principal
 from app.workers.evaluation.summary import assemble_metrics_summary
 from app.workers.evaluation.target import RunContext, evaluate_target
@@ -111,6 +113,7 @@ async def _load_context(
     request_id: str | None,
     organization_id: str | None,
     user_id: str | None,
+    pin_dataset: bool = False,
 ) -> tuple[RunContext, dict[UUID, Document]]:
     f = facade()
     repository = f._evaluation_repository
@@ -133,6 +136,17 @@ async def _load_context(
         run_config = _parse_run_config(
             evaluation_run.config if isinstance(evaluation_run.config, dict) else {}
         )
+        pinned_dataset: PinnedDataset | None = None
+        if pin_dataset:
+            # R18-04 (engine v2): the questions of the pinned dataset version, not the live ones.
+            pinned_dataset = await resolve_pinned_dataset(
+                session,
+                evaluation_set=evaluation_set,
+                run_config=run_config,
+                pinned_version_id=evaluation_run.dataset_version_id,
+                live_questions=questions,
+            )
+            questions = pinned_dataset.questions
         template_content, template_metadata = await _load_prompt_template(session, evaluation_run)
         llm_service = f.LLMService(model_name=run_config.model_name)
         owner_id = evaluation_set.organization_id
@@ -167,6 +181,8 @@ async def _load_context(
             # Only the evaluation set's own organisation's documents are ever re-ingested.
             if document is None or document.organization_id != owner_id:
                 continue
+            if pin_dataset and document.status in UNAVAILABLE_STATUSES:
+                continue
             documents_by_id[document_id] = document
     ctx = RunContext(
         parsed_run_id=parsed_run_id,
@@ -184,6 +200,7 @@ async def _load_context(
         resolved_profile=resolved_profile,
         pipeline_principal=pipeline_principal,
         dataset_type=dataset_type,
+        pinned=pinned_dataset,
     )
     return ctx, documents_by_id
 

@@ -6,6 +6,7 @@ from app.domains.portability.registry.model import (
     TableEntry,
     child,
     drop,
+    json_refs,
     target_org,
     tenant,
 )
@@ -26,8 +27,25 @@ EVALUATION: tuple[TableEntry, ...] = (
         "evaluation_dataset_versions",
         (("evaluation_set_id", "evaluation_sets"),),
         users=("published_by_id",),
+        rules={
+            # 1.8.0 (R18-04): the snapshot holds the questions of the version, with their
+            # ids and the documents they expect; all of them follow the id remap.
+            "snapshot": json_refs(
+                ("$.questions[*].id", "evaluation_questions"),
+                ("$.questions[*].expected_document_id", "documents"),
+                ("$.questions[*].expected_sources[*].document_id", "documents"),
+            ),
+        },
     ),
-    child("evaluation_questions", (("evaluation_set_id", "evaluation_sets"),), users=("owner_id",)),
+    child(
+        "evaluation_questions",
+        (("evaluation_set_id", "evaluation_sets"),),
+        users=("owner_id",),
+        rules={
+            "expected_sources": json_refs(("$[*].document_id", "documents")),
+        },
+        note="1.8.0 (R18-04): expected_sources keeps the document ids of its references.",
+    ),
     child(
         "evaluation_results",
         (("evaluation_run_id", "evaluation_runs"), ("evaluation_set_id", "evaluation_sets")),

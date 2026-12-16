@@ -38,6 +38,7 @@ from app.domains.quality_gates.schemas.quality_gates import (
     TriggerQualityGateRunRequest,
     UpdateQualityGateRequest,
 )
+from app.domains.quality_gates.services.dataset_rules import gate_refusal_reason
 from app.domains.quality_gates.services.paired_cost_rule import evaluate_paired_cost_rule
 from app.domains.quality_gates.services.quality_gate_service import (
     build_gate_report,
@@ -426,6 +427,9 @@ async def trigger_quality_gate_run(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found"
             )
         raw_config = dict(eval_run.config or {})
+        refusal = gate_refusal_reason(raw_config)
+        if refusal is not None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=refusal)
         summary_raw = raw_config.get("metrics_summary")
         eval_summary = dict(summary_raw) if isinstance(summary_raw, dict) else None
 

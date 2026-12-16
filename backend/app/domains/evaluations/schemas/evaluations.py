@@ -80,6 +80,37 @@ class EvaluationSetListResponse(BaseModel):
 
 
 _LANGUAGE_CODES = Literal["en", "de", "es", "fr"]
+_BEHAVIOR = Literal["answer", "refuse", "clarify"]
+_SPLIT = Literal["dev", "test"]
+
+
+class ExpectedSourceModel(BaseModel):
+    """One expected reference (R18-04): a document, a page, or a chunk of a document."""
+
+    document_id: str | None = Field(default=None, max_length=64)
+    page_number: int | None = Field(default=None, ge=1)
+    chunk_id: str | None = Field(default=None, max_length=128)
+    document_version_id: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def validate_reference(self) -> "ExpectedSourceModel":
+        if self.document_id is None and self.page_number is None and self.chunk_id is None:
+            raise ValueError("an expected source needs a document, a page or a chunk")
+        return self
+
+
+def _clean_text_list(value: list[str] | None, name: str) -> list[str] | None:
+    if value is None:
+        return value
+    cleaned: list[str] = []
+    for item in value:
+        trimmed = item.strip()
+        if not trimmed:
+            raise ValueError(f"{name} must not contain blank values")
+        if len(trimmed) > 500:
+            raise ValueError(f"{name} values are limited to 500 characters")
+        cleaned.append(trimmed)
+    return cleaned
 
 
 class CreateEvaluationQuestionRequest(BaseModel):
@@ -94,6 +125,25 @@ class CreateEvaluationQuestionRequest(BaseModel):
     expected_answer_language: _LANGUAGE_CODES | None = None
     source_language: _LANGUAGE_CODES | None = None
     translation_notes: str | None = Field(default=None, max_length=4000)
+
+    # R18-04, all optional and additive. Unset keeps the legacy behavior: the single expected
+    # document and page read as one source, no expected answer means refuse, split test.
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
+
+    @field_validator("required_facts")
+    @classmethod
+    def validate_required_facts(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "required_facts")
+
+    @field_validator("forbidden_content")
+    @classmethod
+    def validate_forbidden_content(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "forbidden_content")
 
     @field_validator("question")
     @classmethod
@@ -146,6 +196,25 @@ class UpdateEvaluationQuestionRequest(BaseModel):
     source_language: _LANGUAGE_CODES | None = Field(default=None)
     translation_notes: str | None = Field(default=None, max_length=4000)
 
+    # R18-04, all optional and additive. Unset keeps the legacy behavior: the single expected
+    # document and page read as one source, no expected answer means refuse, split test.
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
+
+    @field_validator("required_facts")
+    @classmethod
+    def validate_required_facts(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "required_facts")
+
+    @field_validator("forbidden_content")
+    @classmethod
+    def validate_forbidden_content(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_text_list(value, "forbidden_content")
+
     @field_validator("question")
     @classmethod
     def validate_question(cls, value: str | None) -> str | None:
@@ -190,6 +259,13 @@ class EvaluationQuestionResponse(BaseModel):
     expected_answer_language: str | None = None
     source_language: str | None = None
     translation_notes: str | None = None
+    # R18-04: the effective sources (the legacy single document and page as one entry).
+    expected_sources: list[ExpectedSourceModel] = Field(default_factory=list)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] = Field(default_factory=list)
+    forbidden_content: list[str] = Field(default_factory=list)
+    weight: float | None = None
+    split: _SPLIT | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -211,6 +287,13 @@ class ImportCaseRow(BaseModel):
     question_language: _LANGUAGE_CODES | None = None
     expected_answer_language: _LANGUAGE_CODES | None = None
     source_language: _LANGUAGE_CODES | None = None
+    expected_document_id: str | None = None
+    expected_sources: list[ExpectedSourceModel] | None = Field(default=None, max_length=20)
+    expected_behavior: _BEHAVIOR | None = None
+    required_facts: list[str] | None = Field(default=None, max_length=50)
+    forbidden_content: list[str] | None = Field(default=None, max_length=50)
+    weight: float | None = Field(default=None, gt=0, le=1000)
+    split: _SPLIT | None = None
 
     @field_validator("question")
     @classmethod
@@ -288,6 +371,10 @@ class DatasetValidationIssue(BaseModel):
         "inaccessible_document",
         "no_expected_answer",
         "duplicate",
+        "empty_dataset",
+        "reference_stale",
+        "invalid_language",
+        "behavior_conflict",
     ]
     detail: str
 
@@ -824,3 +911,13 @@ class LanguageCoverageResponse(BaseModel):
     total_question_count: int
     unlabelled_count: int
     coverage_warning_languages: list[str] = Field(default_factory=list)
+
+
+class ExportCasesResponse(BaseModel):
+    """The questions of a dataset (or of one published version) in the import format."""
+
+    evaluation_set_id: str
+    format: Literal["csv", "json"]
+    version_number: int | None = None
+    question_count: int
+    data: str

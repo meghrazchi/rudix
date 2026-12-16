@@ -29,7 +29,11 @@ from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
-from app.workers.evaluation.engine.errors import ERROR_QUESTION_CHANGED, backoff_seconds
+from app.workers.evaluation.engine.errors import (
+    ERROR_QUESTION_CHANGED,
+    ERROR_REFERENCES_MISSING,
+    backoff_seconds,
+)
 from app.workers.evaluation.engine.lease import LeaseLostError
 from app.workers.evaluation.engine.plan import question_hash
 from app.workers.evaluation.question import EvaluationQuestionComputation
@@ -145,6 +149,23 @@ async def _compute_with_retries(
         item.attempt = bumped
 
 
+async def _skip_reference_missing(
+    org: UUID, item: ClaimedItem, attempts: int, started: float
+) -> ItemOutcome:
+    async with facade().SessionLocal() as session:
+        await _items.finish(
+            session,
+            organization_id=org,
+            item_id=item.id,
+            attempt=attempts,
+            status=ItemStatus.skipped,
+            error_code=ERROR_REFERENCES_MISSING,
+            duration_ms=int((perf_counter() - started) * 1000),
+        )
+        await session.commit()
+    return ItemOutcome(item.id, False, ERROR_REFERENCES_MISSING, attempts)
+
+
 async def execute_item(
     ctx: RunContext,
     runtime: TargetRuntime,
@@ -172,6 +193,10 @@ async def execute_item(
             return ItemOutcome(item.id, False, ERROR_QUESTION_CHANGED, attempts)
         computed = _safe_failure(ctx, question, ERROR_QUESTION_CHANGED, started)
         error_code = ERROR_QUESTION_CHANGED
+    elif question.id in ctx.reference_missing_ids:
+        # R18-04: the expected document is gone or has a newer version. The item measures
+        # nothing about the system, so it is neither scored nor counted as a miss or error.
+        return await _skip_reference_missing(org, item, attempts, started)
     else:
         computed, error_code, attempts = await _compute_with_retries(
             ctx, runtime, item, question, started

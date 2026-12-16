@@ -30,7 +30,11 @@ from app.workers.evaluation.comparison import _build_target_summary, _derive_tar
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.corpus import ChunkingCorpusStats
 from app.workers.evaluation.engine.agent_summary import Row, agent_summary_parts
-from app.workers.evaluation.engine.errors import ERROR_ITEM_FAILED, ERROR_RATE
+from app.workers.evaluation.engine.errors import (
+    ERROR_ITEM_FAILED,
+    ERROR_RATE,
+    ERROR_REFERENCES_MISSING,
+)
 from app.workers.evaluation.engine.finalize_metrics import metrics_of
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 from app.workers.evaluation.engine.stops import StopReason
@@ -46,7 +50,7 @@ _OPEN_ITEMS = (ItemStatus.pending.value, ItemStatus.running.value)
 
 
 def decide_final(
-    *, stop: str | None, scored: int, errored: int
+    *, stop: str | None, scored: int, errored: int, reference_missing: int = 0
 ) -> tuple[RunStatus, Outcome, str | None]:
     """Terminal status, outcome and error code of a run whose items are all settled."""
     if stop == StopReason.cancel.value:
@@ -59,7 +63,9 @@ def decide_final(
     ):
         return RunStatus.failed, Outcome.failed, ERROR_RATE
     if scored == 0:
-        return RunStatus.failed, Outcome.failed, ERROR_ITEM_FAILED
+        # Every question lost its expected reference: nothing was measured.
+        code = ERROR_REFERENCES_MISSING if reference_missing and not errored else ERROR_ITEM_FAILED
+        return RunStatus.failed, Outcome.failed, code
     outcome = Outcome.passed if errored == 0 else Outcome.completed_with_errors
     return RunStatus.completed, outcome, None
 
@@ -185,13 +191,25 @@ async def finalize_run(
         stop = StopReason.cancel.value
     scored = counts.get(ItemStatus.scored.value, 0)
     errored = counts.get(ItemStatus.errored.value, 0)
-    status, outcome, error_code = decide_final(stop=stop, scored=scored, errored=errored)
+    reference_missing = sum(
+        1
+        for _target, question_id, item_status, _details in rows
+        if item_status == ItemStatus.skipped.value and question_id in ctx.reference_missing_ids
+    )
+    status, outcome, error_code = decide_final(
+        stop=stop, scored=scored, errored=errored, reference_missing=reference_missing
+    )
     summary, success, failure = await build_summary(ctx, documents_by_id, targets, state, rows)
     summary["run"] = {
         "engine": "v2",
         "outcome": outcome.value,
         "stop_reason": stop,
-        "items": {"scored": scored, "errored": errored, "skipped": counts.get("skipped", 0)},
+        "items": {
+            "scored": scored,
+            "errored": errored,
+            "skipped": counts.get("skipped", 0),
+            "reference_missing": reference_missing,
+        },
         "pinned": state.get("pinned"),
         "estimate": state.get("estimate"),
         "trials": trials_summary(ctx.run_config.trials, rows),

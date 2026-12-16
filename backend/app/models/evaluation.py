@@ -7,6 +7,7 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -70,7 +71,15 @@ class EvaluationSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class EvaluationQuestion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "evaluation_questions"
-    __table_args__ = (Index("idx_evaluation_questions_set_id", "evaluation_set_id"),)
+    __table_args__ = (
+        CheckConstraint(
+            "expected_behavior IS NULL OR expected_behavior IN ('answer', 'refuse', 'clarify')",
+            name="expected_behavior_allowed",
+        ),
+        CheckConstraint("split IS NULL OR split IN ('dev', 'test')", name="split_allowed"),
+        CheckConstraint("weight IS NULL OR weight > 0", name="weight_positive"),
+        Index("idx_evaluation_questions_set_id", "evaluation_set_id"),
+    )
 
     evaluation_set_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -96,6 +105,16 @@ class EvaluationQuestion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     expected_answer_language: Mapped[str | None] = mapped_column(String(8), nullable=True)
     source_language: Mapped[str | None] = mapped_column(String(8), nullable=True)
     translation_notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    # 1.8.0 (R18-04): additive dataset rules. ``expected_sources`` is a list of
+    # ``{document_id, page_number, chunk_id, document_version_id}`` and keeps the document id
+    # after ``expected_document_id`` was set to NULL by a document delete. NULL fields read
+    # as the legacy behaviour (see ``app.domains.evaluations.question_rules``).
+    expected_sources: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    expected_behavior: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    required_facts: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    forbidden_content: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    weight: Mapped[float | None] = mapped_column(Float, nullable=True)
+    split: Mapped[str | None] = mapped_column(String(8), nullable=True)
 
     evaluation_set = relationship("EvaluationSet", back_populates="questions")
     expected_document = relationship("Document", back_populates="evaluation_questions")
