@@ -1863,6 +1863,18 @@ and `pdf_malformed` as the reason of a service error. An encrypted PDF fails the
 `rudix_docproc_permanent_total{stage="pdf",reason="pdf_encrypted"}`. Parity is measured offline
 ([roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)).
 
+Service side, PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default on):
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rudix_docproc_worker_exits_total` | `outcome` | PDFium worker processes (one per OCR or extraction job) by how they ended: `ok`, `killed` (the request stopped waiting, usually its deadline), `crashed` (signal, non-zero exit, or no valid answer; the request answers `pdf_malformed`), `spawn_failed` (the request answers `internal`) |
+
+A rise in `killed` with `rudix_docproc_requests_total{outcome="timeout"}` points at slow
+PDFium paths (crafted or very complex PDFs) that the deadline now ends; a rise in `crashed`
+at PDFium or Tesseract crashes (each also logs `worker_failed` with the exit status only).
+Both fall back to the Python path on the worker side. Any `spawn_failed` is an operational
+fault (binary or process limits) and should page.
+
 Service side, cleaning and chunking (R15-06):
 
 | Metric | Labels | Meaning |

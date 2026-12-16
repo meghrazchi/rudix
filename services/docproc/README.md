@@ -111,7 +111,7 @@ that never echo request values:
 | `object_not_found` | 404 | no | The object does not exist |
 | `internal` | 500 | yes | Anything else, including a panic inside a job |
 | `pdf_encrypted` | 422 | no | `/v1/extract`: the PDF needs a password (backend `PDF_ENCRYPTED`) |
-| `pdf_malformed` | 422 | no | `/v1/extract`: no `%PDF` header starting at offset 0 to 1024 (checked before PDFium, R15-07) or PDFium cannot open the PDF (the backend retries it with Python) |
+| `pdf_malformed` | 422 | no | `/v1/extract`: no `%PDF` header starting at offset 0 to 1024 (checked before PDFium, R15-07) or PDFium cannot open the PDF (the backend retries it with Python). `/v1/extract` and `/v1/ocr`: the PDFium worker process crashed or gave no valid answer (see "PDFium isolation"; nothing is stored, the backend falls back to Python) |
 
 ## OCR (`POST /v1/ocr`, R15-04)
 
@@ -219,6 +219,33 @@ otherwise `/v1/extract` answers `501` and the backend keeps the Python path. If 
 analysis pool cannot start, `extract_operation` logs `extract disabled` and extraction is
 off the same way (`extract_operation_from`, tested with a failed engine). Parity and
 throughput: [`docs/roadmap/V1_5_0_PDF_PARITY.md`](../../docs/roadmap/V1_5_0_PDF_PARITY.md).
+
+## PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`)
+
+A crafted PDF can make a PDFium call run for a very long time, and a PDFium call cannot be
+cancelled; a crash inside PDFium would end the whole process. With `DOCPROC_ISOLATE_PDFIUM`
+on (the default) the PDFium part of each `/v1/extract` and `/v1/ocr` job (opening, reading,
+and rendering the pages; for OCR also recognition) runs in a child process of the same
+binary, `rudix-docproc worker` (internal; `crates/api/src/worker`):
+
+- One child per job. The service still reads the PDF from storage, checks idempotency, and
+  writes the result; the child gets the job parameters and the PDF bytes on stdin
+  (length-prefixed frames, the PDF capped at `DOCPROC_MAX_FILE_BYTES`) and answers with one
+  frame on stdout (capped at 256 MiB), then exits.
+- The child starts with a cleared environment holding only the PDFium library path,
+  tessdata prefix, thread counts, file-size limit, and log settings (plus `OMP_THREAD_LIMIT`
+  and `TESSDATA_PREFIX` when set). It never receives `DOCPROC_SHARED_SECRET*` or the
+  storage credentials, never touches storage, and logs to stderr without document bytes,
+  keys, or tokens.
+- When the request stops waiting (request timeout, client gone) the child is killed. Its job
+  slot is held until the child has exited, so `DOCPROC_MAX_CONCURRENT_JOBS` bounds the live
+  PDFium processes as well as the jobs.
+- A child that dies (signal, non-zero exit) or answers nothing valid fails the request with
+  `pdf_malformed` and logs `worker_failed` with the exit status only; the backend falls back
+  to the Python path. A child that cannot be started answers `internal`.
+
+`DOCPROC_ISOLATE_PDFIUM=false` keeps the in-process path (blocking threads, cancellation
+between pages or batches only), for development and tests.
 
 ## Text operations (`POST /v1/normalize-scan`, `POST /v1/chunk`, R15-06)
 
@@ -356,6 +383,7 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_OCR_LANGUAGES` | `eng,deu,spa,fra,ara,fas` | Tesseract codes a request may use (checked against the installed traineddata at start) |
 | `DOCPROC_TESSDATA_PREFIX` | Tesseract's default | Traineddata directory |
 | `OMP_THREAD_LIMIT` | `1` (image) | Keeps an OpenMP Tesseract build from oversubscribing the page pool |
+| `DOCPROC_ISOLATE_PDFIUM` | `true` | Run the PDFium part of each OCR and extraction job in a worker process killed at the request deadline (see "PDFium isolation"); `false` runs it in process |
 
 A missing or invalid setting stops the service at start with a message that names the
 variable, never its value.
@@ -380,7 +408,9 @@ extraction `rudix_docproc_extract_pages_total{outcome}`,
 `rudix_docproc_extract_tables_total{detector}`, `rudix_docproc_extract_routes_total{reason}`,
 `rudix_docproc_extract_reused_total`, and for the text operations
 `rudix_docproc_text_jobs_total{operation,outcome}` (`computed`, `reused`),
-`rudix_docproc_chunks_total{strategy}`, and `rudix_docproc_dlp_findings_total{category}`.
+`rudix_docproc_chunks_total{strategy}`, and `rudix_docproc_dlp_findings_total{category}`,
+and for PDFium isolation `rudix_docproc_worker_exits_total{outcome}` (`ok`, `killed`: the
+request stopped waiting, `crashed`, `spawn_failed`).
 The text job logs (`chunk finished`, `normalize-scan finished`) carry IDs, counts, and the
 duration only. The OCR job log (`ocr finished`) carries IDs, page
 counts, and the duration; the extraction log (`extract finished`) IDs, page and table counts,
