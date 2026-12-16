@@ -73,7 +73,8 @@ def test_nullable_organization_columns_are_explicitly_ruled() -> None:
         assert entry.scope in (Scope.TENANT_CHILD, Scope.IDENTITY), name
         assert entry.rule_for("organization_id").kind is RuleKind.TARGET_ORG, name
         nullable_org.append(name)
-    assert nullable_org == ["document_chunks", "users"]
+    # 1.8.0 (R18-01): runs and results are nullable until the contract migration.
+    assert nullable_org == ["document_chunks", "evaluation_runs", "evaluation_results", "users"]
     for entry in iter_entries():
         if entry.scope is Scope.TENANT and entry.table != "organizations":
             assert not _tables()[entry.table].c.organization_id.nullable, entry.table

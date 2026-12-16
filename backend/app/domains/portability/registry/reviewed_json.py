@@ -62,7 +62,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "evaluation_dataset_versions": frozenset(["snapshot"]),
     "evaluation_questions": frozenset(["metadata"]),
     "evaluation_results": frozenset(["details"]),
-    "evaluation_runs": frozenset(["config"]),
+    "evaluation_runs": frozenset(["config", "fingerprint", "summary"]),
     "evaluation_sets": frozenset(["scope"]),
     "external_item_tombstones": frozenset(["metadata"]),
     "external_items": frozenset(["metadata", "permissions"]),
