@@ -91,6 +91,12 @@ class EvaluationTask(RudixTask):
             return
         f = facade()
         try:
+            from app.workers.evaluation.engine.entry import mark_terminal_failure
+
+            f._run(mark_terminal_failure(evaluation_run_id))
+        except Exception:
+            pass
+        try:
             f.set_evaluation_status(
                 evaluation_run_id,
                 status=EvaluationRunStatus.failed,
@@ -162,6 +168,51 @@ def _notify_final(
     )
 
 
+def _selected_engine(evaluation_run_id: str, select_engine: Any) -> str:
+    """``"v2"`` or ``"v1"``; an id that is not a UUID has no stored run and stays on the
+    single task path, which reports it."""
+    run_uuid = _parse_optional_uuid(evaluation_run_id)
+    if run_uuid is None:
+        return "v1"
+    return str(facade()._run(select_engine(run_uuid)))
+
+
+def _run_v2(
+    evaluation_run_id: str,
+    *,
+    request_id: str | None,
+    organization_id: str | None,
+    user_id: str | None,
+) -> dict[str, Any]:
+    from app.workers.evaluation.engine.entry import drive_sync
+    from app.workers.evaluation.engine.notify import announce_final
+
+    result = drive_sync(
+        evaluation_run_id,
+        request_id=request_id,
+        organization_id=organization_id,
+        user_id=user_id,
+    )
+    if result.get("finalized") is True:
+        announce_final(
+            result,
+            evaluation_run_id=evaluation_run_id,
+            organization_id=organization_id,
+            user_id=user_id,
+            request_id=request_id,
+        )
+    return result
+
+
+@celery_app.task(name="evaluations.runs.recover", bind=True, base=RudixTask, ignore_result=True)
+def recover_evaluation_runs(self: RudixTask) -> dict[str, int]:
+    """Beat task: re-enqueue or fail v2 runs without a heartbeat (R18-02)."""
+    from app.workers.async_runtime import run_async
+    from app.workers.evaluation.engine.recovery import recover_stuck_runs
+
+    return run_async(recover_stuck_runs())
+
+
 @celery_app.task(name="evaluations.run", bind=True, base=EvaluationTask, ignore_result=True)
 def run_evaluation(
     self: EvaluationTask,
@@ -190,6 +241,17 @@ def run_evaluation(
     if not force and status == EvaluationRunStatus.completed.value:
         log_evaluation_event(event="evaluation.run.skipped", status_code=status, **ids)
         return {"evaluation_run_id": evaluation_run_id, "status": "skipped"}
+
+    # R18-02: a run keeps the engine it started on; the flag decides for a queued run.
+    from app.workers.evaluation.engine.selection import select_engine
+
+    if _selected_engine(evaluation_run_id, select_engine) == "v2":
+        return _run_v2(
+            evaluation_run_id,
+            request_id=request_id,
+            organization_id=organization_id,
+            user_id=user_id,
+        )
 
     if not f.set_evaluation_status(
         evaluation_run_id, status=EvaluationRunStatus.running, mark_started=True

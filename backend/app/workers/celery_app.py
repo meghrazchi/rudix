@@ -91,6 +91,8 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.delete": _route(settings.celery_queue_documents_deletion),
     "documents.reindex": _route(settings.celery_queue_documents_reindex),
     "evaluations.run": _route(settings.celery_queue_evaluations),
+    # 1.8.0 (R18-02): control task, no model calls.
+    "evaluations.runs.recover": _route(settings.celery_task_default_queue),
     "connectors.sync.run": _route(settings.celery_queue_connector_sync),
     "connectors.sync.schedule_poll": _route(settings.celery_queue_connector_sync),
     "documents.graph_reindex": _route(settings.celery_queue_documents_reindex),
@@ -207,6 +209,11 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "schedule": settings.agent_run_reap_interval_seconds,
     },
     # anchor: D1
+    # 1.8.0 (R18-02): re-enqueue or fail evaluation runs that lost their worker.
+    "evaluations-runs-recover": {
+        "task": "evaluations.runs.recover",
+        "schedule": settings.evaluation_stuck_run_check_interval_seconds,
+    },
     "connector-sync-reap": {
         "task": "connectors.sync.reap",
         "schedule": settings.connector_sync_reap_interval_seconds,

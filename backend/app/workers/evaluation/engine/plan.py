@@ -1,0 +1,116 @@
+"""Plan step: pin the dataset, create the run items (R18-02).
+
+Idempotent: a second delivery of the plan creates no item twice (unique slot per run, target,
+question, trial) and rewrites the same counters. The cost estimate is a count-based
+placeholder until the estimator of R18-08.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+from app.core.config import settings
+from app.domains.evaluations.repositories.run_control import RunControlRepository, engine_state_of
+from app.domains.evaluations.repositories.run_items import ItemSpec, RunItemRepository
+from app.models.evaluation import EvaluationQuestion
+from app.workers.evaluation import facade
+from app.workers.evaluation.config import ChunkingComparisonTarget
+from app.workers.evaluation.engine.errors import ERROR_TOO_MANY_ITEMS
+from app.workers.evaluation.target import RunContext
+
+_control = RunControlRepository()
+_items = RunItemRepository()
+
+
+class RunTooLargeError(Exception):
+    """The run would exceed ``EVALUATION_MAX_ITEMS_PER_RUN``."""
+
+    code = ERROR_TOO_MANY_ITEMS
+
+
+def question_hash(question: EvaluationQuestion) -> str:
+    """SHA-256 of what the question said when the run was planned."""
+    payload: dict[str, Any] = {
+        "question": question.question,
+        "expected_answer": question.expected_answer,
+        "expected_document_id": (
+            str(question.expected_document_id) if question.expected_document_id else None
+        ),
+        "expected_page_number": question.expected_page_number,
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class PlanResult:
+    items_total: int
+    created: int
+    already_planned: bool
+
+
+async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> PlanResult:
+    f = facade()
+    org = ctx.owner_organization_id
+    target_count = max(1, len(targets))
+    total = len(ctx.questions) * target_count
+    async with f.SessionLocal() as session:
+        run = await _control.get(session, organization_id=org, run_id=ctx.parsed_run_id)
+        if run is None:
+            raise RunTooLargeError("run not found")
+        if engine_state_of(run).get("planned") is True:
+            return PlanResult(items_total=run.items_total, created=0, already_planned=True)
+        if total > settings.evaluation_max_items_per_run:
+            raise RunTooLargeError(f"{total} items exceed the limit")
+        versions = await f._evaluation_repository.list_dataset_versions(
+            session, evaluation_set_id=run.evaluation_set_id
+        )
+        pinned = versions[0] if versions else None
+        specs = [
+            ItemSpec(question_id=q.id, question_hash=question_hash(q), target_index=index)
+            for index in range(target_count)
+            for q in ctx.questions
+        ]
+        created = await _items.create_missing(
+            session, organization_id=org, run_id=ctx.parsed_run_id, specs=specs
+        )
+        if pinned is not None:
+            run.dataset_version_id = pinned.id
+        await _control.write_progress(
+            session,
+            organization_id=org,
+            run_id=ctx.parsed_run_id,
+            items_total=total,
+            items_done=0,
+            items_errored=0,
+            usage=(0, 0, Decimal(0)),
+        )
+        await _control.merge_config(
+            session,
+            organization_id=org,
+            run_id=ctx.parsed_run_id,
+            patch={},
+            state_patch={
+                "planned": True,
+                "pinned": {
+                    "dataset_version_id": str(pinned.id) if pinned is not None else None,
+                    "dataset_version_number": (
+                        pinned.version_number if pinned is not None else None
+                    ),
+                    # Without a published version the questions of the set at plan time are
+                    # what the run measures; the item hashes record their text.
+                    "question_count": len(ctx.questions),
+                    "matches_version": (
+                        pinned.question_count == len(ctx.questions) if pinned is not None else None
+                    ),
+                },
+                "estimate": {"basis": "item_count", "items": total},
+                "targets": {},
+            },
+        )
+        await session.commit()
+    return PlanResult(items_total=total, created=created, already_planned=False)
