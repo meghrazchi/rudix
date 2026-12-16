@@ -1,12 +1,16 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -16,7 +20,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
-from app.models.enums import EvaluationDatasetStatus, EvaluationRunStatus
+from app.models.enums import (
+    EvaluationDatasetStatus,
+    EvaluationRunItemStatus,
+    EvaluationRunStatus,
+    EvaluationRunTrigger,
+)
 
 
 class EvaluationSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -128,10 +137,29 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "evaluation_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'running', 'completed', 'failed')",
+            "status IN ('queued', 'running', 'completed', 'failed', 'cancelling', 'cancelled')",
             name="evaluation_runs_status_allowed",
         ),
+        CheckConstraint(
+            "outcome IS NULL OR outcome IN ('passed', 'completed_with_errors', 'failed', "
+            "'cancelled', 'budget_exceeded')",
+            name="evaluation_runs_outcome_allowed",
+        ),
+        CheckConstraint(
+            "triggered_by IN ('user', 'service_account', 'schedule', 'ci')",
+            name="evaluation_runs_triggered_by_allowed",
+        ),
+        CheckConstraint(
+            "items_total >= 0 AND items_done >= 0 AND items_errored >= 0",
+            name="evaluation_runs_counters_non_negative",
+        ),
+        UniqueConstraint(
+            "organization_id", "idempotency_key", name="uq_evaluation_runs_org_idempotency_key"
+        ),
         Index("idx_eval_runs_set", "evaluation_set_id", "created_at"),
+        Index("idx_eval_runs_org", "organization_id", "created_at"),
+        Index("idx_evaluation_runs_dataset_version", "dataset_version_id"),
+        Index("idx_evaluation_runs_parent", "parent_run_id"),
         Index("idx_evaluation_runs_prompt_template_version", "prompt_template_version_id"),
         Index("idx_evaluation_runs_provider_profile", "provider_profile"),
     )
@@ -140,6 +168,13 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Uuid(as_uuid=True),
         ForeignKey("evaluation_sets.id", ondelete="CASCADE"),
         nullable=False,
+    )
+    # 1.8.0 (R18-01): NULL only until the backfill finishes (expand step); the NOT NULL and the
+    # removal of the dataset join come with a later release.
+    organization_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
     )
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=EvaluationRunStatus.queued.value
@@ -156,6 +191,44 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     provider_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     provider_profile: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
+    # 1.8.0 (R18-01): run data model. Everything below is additive and nullable or defaulted.
+    dataset_version_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evaluation_dataset_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    executor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    outcome: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Also mirrored at ``config["metrics_summary"]`` for one release (readers still use it).
+    summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    items_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    items_done: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    items_errored: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    total_input_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    total_output_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    total_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    triggered_by: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=EvaluationRunTrigger.user.value,
+        server_default=EvaluationRunTrigger.user.value,
+    )
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fingerprint: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancel_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    parent_run_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evaluation_runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
     evaluation_set = relationship("EvaluationSet", back_populates="runs")
     prompt_template_version = relationship(
         "PromptTemplateVersion", back_populates="evaluation_runs"
@@ -163,14 +236,82 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     results = relationship(
         "EvaluationResult", back_populates="evaluation_run", cascade="all, delete-orphan"
     )
+    items = relationship(
+        "EvaluationRunItem", back_populates="evaluation_run", cascade="all, delete-orphan"
+    )
     pipeline_runs = relationship("PipelineRun", back_populates="evaluation_run")
+
+
+class EvaluationRunItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One unit of work of a run: a question, for one target, in one trial (R18-01)."""
+
+    __tablename__ = "evaluation_run_items"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'running', 'scored', 'errored', 'skipped')",
+            name="evaluation_run_items_status_allowed",
+        ),
+        CheckConstraint(
+            "target_index >= 0 AND trial >= 0 AND attempt >= 0",
+            name="evaluation_run_items_counters_non_negative",
+        ),
+        UniqueConstraint(
+            "evaluation_run_id",
+            "target_index",
+            "evaluation_question_id",
+            "trial",
+            name="uq_evaluation_run_items_slot",
+        ),
+        Index("idx_evaluation_run_items_run_status", "evaluation_run_id", "status"),
+        Index("idx_evaluation_run_items_org", "organization_id"),
+        Index("idx_evaluation_run_items_question", "evaluation_question_id"),
+    )
+
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    evaluation_run_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evaluation_runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    evaluation_question_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evaluation_questions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    target_index: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    trial: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # SHA-256 of the question text and expectations as they were when the run started.
+    question_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=EvaluationRunItemStatus.pending.value,
+        server_default=EvaluationRunItemStatus.pending.value,
+    )
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    evaluation_run = relationship("EvaluationRun", back_populates="items")
+    evaluation_question = relationship("EvaluationQuestion")
+    result = relationship("EvaluationResult", back_populates="run_item", uselist=False)
 
 
 class EvaluationResult(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "evaluation_results"
     __table_args__ = (
+        UniqueConstraint("run_item_id", name="uq_evaluation_results_run_item_id"),
         Index("idx_evaluation_results_run_id", "evaluation_run_id"),
         Index("idx_evaluation_results_question", "evaluation_question_id"),
+        Index("idx_evaluation_results_org", "organization_id"),
     )
 
     evaluation_run_id: Mapped[UUID] = mapped_column(
@@ -193,5 +334,29 @@ class EvaluationResult(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     detected_answer_language: Mapped[str | None] = mapped_column(String(8), nullable=True)
     language_match_score: Mapped[float | None] = mapped_column(nullable=True)
 
+    # 1.8.0 (R18-01). ``organization_id`` stays nullable until a later contract migration
+    # (the table is large, so SET NOT NULL is not allowed here); the application always sets it.
+    organization_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    run_item_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("evaluation_run_items.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    target_index: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    trial: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    input_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    judge_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    judge_prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    judge_error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
     evaluation_run = relationship("EvaluationRun", back_populates="results")
     evaluation_question = relationship("EvaluationQuestion", back_populates="results")
+    run_item = relationship("EvaluationRunItem", back_populates="result")

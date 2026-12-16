@@ -67,6 +67,7 @@ from app.models.evaluation import (
     EvaluationQuestion,
     EvaluationResult,
     EvaluationRun,
+    EvaluationRunItem,
     EvaluationSet,
 )
 from app.models.failed_job import FailedJob, FailedJobAuditLog
@@ -174,6 +175,7 @@ __all__ = [
     "EvaluationQuestion",
     "EvaluationResult",
     "EvaluationRun",
+    "EvaluationRunItem",
     "EvaluationSet",
     "ExternalItem",
     "ExternalItemTombstone",
