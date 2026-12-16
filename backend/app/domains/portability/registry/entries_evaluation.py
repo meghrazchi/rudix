@@ -5,6 +5,8 @@ from __future__ import annotations
 from app.domains.portability.registry.model import (
     TableEntry,
     child,
+    drop,
+    target_org,
     tenant,
 )
 
@@ -29,8 +31,22 @@ EVALUATION: tuple[TableEntry, ...] = (
     child(
         "evaluation_results",
         (("evaluation_run_id", "evaluation_runs"), ("evaluation_set_id", "evaluation_sets")),
+        rules={"organization_id": target_org()},
+        note="1.8.0 (R18-01): organization_id is nullable until the contract migration.",
     ),
-    child("evaluation_runs", (("evaluation_set_id", "evaluation_sets"),)),
+    tenant(
+        "evaluation_run_items",
+        note="1.8.0 (R18-01): one row per run, target, question and trial; no free text.",
+    ),
+    child(
+        "evaluation_runs",
+        (("evaluation_set_id", "evaluation_sets"),),
+        rules={
+            "organization_id": target_org(),
+            "idempotency_key": drop("client idempotency key, meaningless in the new organization"),
+        },
+        note="1.8.0 (R18-01): fingerprint, counters and totals travel as recorded.",
+    ),
     tenant("evaluation_sets", users=("owner_id",)),
     child(
         "prompt_template_versions",

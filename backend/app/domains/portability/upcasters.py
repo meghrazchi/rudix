@@ -87,3 +87,31 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
     for step in steps:
         row = step(dict(row))
     return row
+
+
+# --- 1.8.0 (R18-01): evaluation run data model --------------------------------------------
+# Archives written before this revision lack every new column. They are all nullable or
+# have a constant default, so the importer fills them with the model default; the tenant
+# column is set to the target organization (RuleKind.TARGET_ORG) and an old run reads as an
+# empty fingerprint with no dataset version. No row rewrite is needed.
+_RUN_MODEL_REVISION = "20261216_0001"
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_runs",
+    "new columns are nullable or defaulted; old runs have an empty fingerprint",
+)
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_results",
+    "new columns are nullable or defaulted; old results have no run item",
+)
+no_change(
+    _RUN_MODEL_REVISION,
+    "evaluation_run_items",
+    "new table; archives written earlier contain no rows for it",
+)
+no_change(
+    "20261216_0002",
+    "evaluation_results",
+    "index and unique constraint only; no column changes",
+)
