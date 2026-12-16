@@ -388,3 +388,73 @@ async def test_the_single_task_path_does_not_pin_the_evaluation_settings(
         offload_blocking=False,
     )
     assert seen == [(None, False)]
+
+
+@pytest.mark.asyncio
+async def test_identity_is_written_once(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env, run_id, org_id = await _env(db_session, monkeypatch)
+    kwargs: dict[str, Any] = {"organization_id": org_id, "run_id": UUID(run_id)}
+    await _control.set_identity(
+        env.session, executor="legacy_rag", fingerprint={"a": 1}, config_hash="a" * 64, **kwargs
+    )
+    await _control.set_identity(
+        env.session, executor="chat_pipeline", fingerprint={"a": 2}, config_hash="b" * 64, **kwargs
+    )
+    await env.session.commit()
+    run = await _run(env.session, run_id)
+    assert (run.executor, run.config_hash, run.fingerprint) == ("legacy_rag", "a" * 64, {"a": 1})
+
+
+def test_options_that_would_not_measure_what_they_say_are_refused() -> None:
+    with pytest.raises(PermanentTaskError, match="warm"):
+        _parse_run_config({"trials": 2, "cache_mode": "warm"})
+    assert _parse_run_config({"trials": 1, "cache_mode": "warm"}).cache_mode == "warm"
+    profile = {"chunking_profile_config": {"strategy": "x"}}
+    with pytest.raises(PermanentTaskError, match="chunking targets"):
+        _parse_run_config({"executor": "chat_pipeline", **profile})
+    with pytest.raises(PermanentTaskError, match="chunking targets"):
+        _parse_run_config(
+            {"executor": "chat_pipeline", "comparison_targets": [{"label": "t", **profile}]}
+        )
+    assert _parse_run_config({"executor": "legacy_rag", **profile}).executor == "legacy_rag"
+    assert _parse_run_config({"pipeline": "chat", **profile}).pipeline == "chat"
+
+
+@pytest.mark.asyncio
+async def test_chat_pipeline_fingerprint_leaves_out_what_it_did_not_use(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _unused, run_id, _ = await _env(db_session, monkeypatch)
+    ctx = await _ctx(run_id)
+    targets = resolve_comparison_targets(ctx.run_config)
+    ctx.prompt_template_metadata = {"version_number": 4}
+    legacy = build_run_fingerprint(ctx, targets, dataset_version=None)
+    assert legacy.answer_model and legacy.prompt_template_version == 4
+    chat = build_run_fingerprint(
+        replace(ctx, pipeline_principal=object()), targets, dataset_version=None
+    )
+    assert chat.executor == "chat_pipeline"
+    assert chat.answer_model is None and chat.prompt_template_version is None
+    assert chat.judge_model == legacy.judge_model
+
+
+def test_errored_agent_tasks_score_zero_for_their_question() -> None:
+    from app.workers.evaluation.engine.agent_summary import agent_summary_parts
+
+    good, failed, other = uuid4(), uuid4(), uuid4()
+    score = {
+        "success": True, "failure_reasons": [], "tool_precision": 1.0, "tool_recall": 1.0,
+        "unnecessary_calls": 0, "tool_call_count": 1, "steps": 1, "tokens": 1, "cost_usd": 0.0,
+        "grounded": True, "citation_accuracy": 1.0, "refusal_correct": None, "facts_found": 1,
+        "facts_total": 1, "forbidden_called": [],
+    }  # fmt: skip
+    rows: list[Any] = [
+        (0, good, "scored", {"agent_score": score}),
+        (0, failed, "errored", None),
+        (0, other, "skipped", None),
+    ]
+    keys, question_scores = agent_summary_parts(rows, errored=1)
+    assert question_scores == {str(good): 1.0, str(failed): 0.0}
+    assert keys["agent_task_count"] == 2 and keys["agent_task_failed_count"] == 1

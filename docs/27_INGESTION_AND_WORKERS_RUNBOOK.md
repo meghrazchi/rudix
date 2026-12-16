@@ -1041,6 +1041,7 @@ items of a stopped run become `skipped`.
 | `EVALUATION_RUN_DEFER_SECONDS` | `30` | Wait before a deferred run retries |
 | `EVALUATION_RUN_LEASE_SECONDS` | `120` | Run lease length (renewed every third) |
 | `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` | `3600` | A run counts toward the org limit while its heartbeat is this recent |
+| `EVALUATION_SEED`, `EVALUATION_MAX_TRIALS` | `20260101`, `10` | Base seed of evaluation items (trial n uses base + n); most trials per item |
 | `EVALUATION_MAX_ITEMS_PER_RUN` | `5000` | Fail above this many items |
 | `EVALUATION_MAX_RUN_COST_USD`, `EVALUATION_MAX_RUN_TOKENS` | unset | Budget; unset is none |
 | `EVALUATION_MAX_ERROR_RATE`, `EVALUATION_ERROR_RATE_MIN_ITEMS` | `0.5`, `20` | Error rate limit and its early-check sample |

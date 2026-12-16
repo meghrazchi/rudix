@@ -510,3 +510,27 @@ Decisions:
   version number until R18-04 pins snapshots.
 - Not done: a seed for Gemini and local adapters; API exposure of `trials` and `executor`
   (R18-09). PostgreSQL-only tests were not added (nothing new needs them).
+
+R18-03 review follow-up:
+
+- Chat pipeline errors: the pipeline maps every provider failure to 503, so the executor
+  classifies the underlying cause first (a bad key or policy block is permanent) and uses the
+  status code only when the cause is unknown. `classify_error` follows the cause chain up to 8
+  links and ignores cycles.
+- Fingerprint of a `chat_pipeline` run: `answer_model` and `prompt_template_version` are null,
+  because the pipeline uses the organization's chat profile and answer template, not the
+  evaluation profile and template resolved for the run. The judge model is still recorded.
+- The identity (`executor`, `fingerprint`, `config_hash`, pinned dataset version) is written
+  only while `config_hash` is empty.
+- Invalid configuration: `trials` above 1 with `cache_mode: warm` (later trials would read the
+  first answer, so the variance would be zero by construction) and an explicit
+  `executor: chat_pipeline` with re-ingested chunking targets (those would run `legacy_rag`).
+  `pipeline: chat` without an explicit executor keeps today's per-target fallback.
+- Agent-task question scores: an errored task counts 0.0, as on the single task engine.
+- Background tasks and context: searched the provider, resilience, cache and worker layers for
+  long-lived tasks or threads started lazily. None starts inside an evaluation item: the loop-lag
+  monitor starts in the API lifespan, the metrics compactor and metrics server at worker start,
+  the Langfuse shutdown thread is a plain thread (threads start with an empty context), the run
+  lease keeper starts before any item scope, and the remaining `create_task` and `ensure_future`
+  calls are per request and end with it. No change was needed.
+

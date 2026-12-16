@@ -39,7 +39,24 @@ class ExecutorFailure(Exception):
         self.transient = transient
 
 
+MAX_CAUSE_DEPTH = 8
+
+
 def classify_error(exc: BaseException) -> ExecutorError:
+    """The safe error of ``exc``; a generic error is classified by its cause chain (at most
+    ``MAX_CAUSE_DEPTH`` links, cycles ignored)."""
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and len(seen) < MAX_CAUSE_DEPTH and id(current) not in seen:
+        seen.add(id(current))
+        known = _known_error(current)
+        if known is not None:
+            return known
+        current = current.__cause__
+    return ExecutorError(ERROR_ITEM_FAILED, False)
+
+
+def _known_error(exc: BaseException) -> ExecutorError | None:
     if isinstance(exc, ExecutorFailure):
         return ExecutorError(exc.code, exc.transient)
     if isinstance(exc, ProviderBusyLLMServiceError):
@@ -71,9 +88,4 @@ def classify_error(exc: BaseException) -> ExecutorError:
         return ExecutorError("provider_not_configured", False)
     if isinstance(exc, PermanentTaskError):
         return ExecutorError("invalid_configuration", False)
-    cause = exc.__cause__
-    if cause is not None:
-        # ``raise RuntimeError("llm_generation_failed") from provider_error``: the cause
-        # decides whether a retry may help.
-        return classify_error(cause)
-    return ExecutorError(ERROR_ITEM_FAILED, False)
+    return None

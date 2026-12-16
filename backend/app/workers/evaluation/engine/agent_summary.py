@@ -52,12 +52,16 @@ def agent_summary_parts(
     observations: list[AgentTaskObservation] = []
     per_question: dict[str, list[float]] = {}
     for _target, question_id, status, details in rows:
-        score = score_of(details) if status == ItemStatus.scored.value else None
-        if score is None or details is None:
+        if status not in (ItemStatus.scored.value, ItemStatus.errored.value):
             continue
-        scores.append(score)
-        observations.append(_observation_of(details))
-        per_question.setdefault(str(question_id), []).append(1.0 if score.success else 0.0)
+        score = score_of(details) if status == ItemStatus.scored.value else None
+        # An errored task counts 0.0 for its question, as on the single task engine.
+        per_question.setdefault(str(question_id), []).append(
+            1.0 if score is not None and score.success else 0.0
+        )
+        if score is not None and details is not None:
+            scores.append(score)
+            observations.append(_observation_of(details))
     keys = summarize_agent_tasks(scores, observations, failed_count=errored)
     question_scores: dict[str, float | None] = {
         question: round(sum(values) / len(values), 4) for question, values in per_question.items()

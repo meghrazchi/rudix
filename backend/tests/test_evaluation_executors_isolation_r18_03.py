@@ -162,6 +162,10 @@ async def test_agent_task_dataset_runs_on_engine_v2_like_on_the_single_task_engi
     assert metrics["agent_steps_per_task"] == 2.5
     assert metrics["agent_citation_accuracy_score"] == 1.0
     assert metrics["label"] == "agent_task"
+    # Per-question scores as on the single task engine: success 1.0, the rest (failed run
+    # or invalid task) 0.0.
+    best = metrics["best_by_document_type"]
+    assert best and next(iter(best.values()))["question_count"] == 3
     assert [t["label"] for t in metrics["comparison_targets"]] == ["agent_task"]
     assert "chunk_count_total" not in metrics
 

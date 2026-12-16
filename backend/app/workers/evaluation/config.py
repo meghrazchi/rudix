@@ -229,6 +229,14 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         pipeline = "chat"
     elif executor == EXECUTOR_LEGACY_RAG:
         pipeline = "legacy"
+    comparison_targets = _parse_comparison_targets(raw_config.get("comparison_targets", []))
+    _check_executor_options(
+        executor=executor,
+        trials=trials,
+        cache_mode=cache_mode,
+        reingests=raw_chunking_profile_config is not None
+        or any(target.chunking_profile_config is not None for target in comparison_targets),
+    )
     metrics_service = facade()._evaluation_metrics_service
     return EvaluationRunConfig(
         run_name=run_name,
@@ -245,7 +253,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         ),
         chunking_strategy=chunking_strategy,
         profile_version=profile_version,
-        comparison_targets=_parse_comparison_targets(raw_config.get("comparison_targets", [])),
+        comparison_targets=comparison_targets,
         regression_thresholds=_parse_regression_thresholds(raw_config.get("regression_thresholds")),
         model_profile_id=model_profile_id,
         pipeline=pipeline,
@@ -254,6 +262,19 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         trials=trials,
         executor=executor,
     )
+
+
+def _check_executor_options(
+    *, executor: str | None, trials: int, cache_mode: str, reingests: bool
+) -> None:
+    """Combinations that would not measure what they say (R18-03)."""
+    if trials > 1 and cache_mode == "warm":
+        # Later trials would read the answer of the first: no variance to measure.
+        raise PermanentTaskError("Invalid evaluation run config: trials with cache_mode warm")
+    if executor == EXECUTOR_CHAT_PIPELINE and reingests:
+        # The chat pipeline reads the live index only; a re-ingested target would run the
+        # legacy path while the run records the chat pipeline.
+        raise PermanentTaskError("Invalid evaluation run config: executor with chunking targets")
 
 
 def _parse_trials(raw_config: dict[str, Any]) -> int:

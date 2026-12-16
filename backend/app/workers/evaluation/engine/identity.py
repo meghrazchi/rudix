@@ -11,6 +11,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.domains.evaluations.executors.registry import run_executor_name
+from app.domains.evaluations.executors.types import EXECUTOR_CHAT_PIPELINE
 from app.domains.evaluations.fingerprint import (
     RunFingerprint,
     build_fingerprint,
@@ -70,16 +71,20 @@ def build_run_fingerprint(
     *,
     dataset_version: int | None,
 ) -> RunFingerprint:
-    template = ctx.prompt_template_metadata or {}
+    executor = run_executor_name(ctx)
+    # The chat pipeline answers with the organization's chat profile and answer template, not
+    # the evaluation profile and template resolved for this run: those are not what it used.
+    chat = executor == EXECUTOR_CHAT_PIPELINE
+    template = {} if chat else (ctx.prompt_template_metadata or {})
     primary = targets[0] if targets else None
     retrieval = getattr(facade(), "_query_retrieval_service", None)
     return build_fingerprint(
         application_version=_text(settings.api_version, 64),
         dataset_version=_int_or_none(dataset_version),
-        executor=run_executor_name(ctx),
+        executor=executor,
         prompt_template_version=_int_or_none(template.get("version_number")),
         chunking_profile_version=_int_or_none(primary.profile_version if primary else None),
-        answer_model=_text(_answer_model(ctx), 128),
+        answer_model=None if chat else _text(_answer_model(ctx), 128),
         rerank_model=(
             _text(settings.rerank_default_model_name, 128) if ctx.run_config.rerank else None
         ),

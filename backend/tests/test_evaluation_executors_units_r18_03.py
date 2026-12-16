@@ -330,3 +330,46 @@ def test_fingerprint_integers_come_from_numbers_or_digit_strings_only() -> None:
     assert _int_or_none(" 4 ") == 4
     assert _int_or_none("v1") is None
     assert _int_or_none(None) is None
+
+
+# --- review follow-up ----------------------------------------------------------------------
+
+
+def _pipeline_failure(code: str, status: int, inner: BaseException | None) -> RuntimeError:
+    refusal = ChatPipelineError(code=code, status_code=status, message="m")
+    refusal.__cause__ = inner
+    wrapper = RuntimeError(code)
+    wrapper.__cause__ = refusal
+    return wrapper
+
+
+def test_chat_pipeline_classifies_the_underlying_provider_error_first() -> None:
+    from app.domains.ai.providers.errors import ProviderPolicyBlockedError
+
+    executor = ChatPipelineExecutor()
+    blocked = executor.classify(
+        _pipeline_failure("generation_failed", 503, ProviderPolicyBlockedError("x"))
+    )
+    assert (blocked.code, blocked.transient) == ("provider_blocked", False)
+    timeout = executor.classify(
+        _pipeline_failure("generation_failed", 503, ProviderTimeoutError("t"))
+    )
+    assert timeout.transient is True
+    # An unknown cause (a bug in retrieval) falls back to the status code.
+    unknown = executor.classify(_pipeline_failure("retrieval_failed", 503, ValueError("bug")))
+    assert (unknown.code, unknown.transient) == ("retrieval_failed", True)
+    no_cause = executor.classify(_pipeline_failure("document_not_found", 404, None))
+    assert (no_cause.code, no_cause.transient) == ("document_not_found", False)
+
+
+def test_classify_stops_on_a_cause_cycle_and_a_long_chain() -> None:
+    first, second = RuntimeError("a"), RuntimeError("b")
+    first.__cause__, second.__cause__ = second, first
+    assert classify_error(first).code == "item_failed"
+    chain: BaseException = ProviderTimeoutError("t")
+    for _ in range(10):
+        link = RuntimeError("wrap")
+        link.__cause__ = chain
+        chain = link
+    # The known error sits deeper than the cap: not followed.
+    assert classify_error(chain).code == "item_failed"

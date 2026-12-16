@@ -40,5 +40,7 @@ class ProviderCapabilities:
     json_schema_output: bool = False
     max_context_tokens: int | None = None
     supports_embeddings: bool = False
-    # R18-03: the adapter sends ``ChatCompletionRequest.seed`` (reproducible evaluation runs).
+    # R18-03: descriptive only. The adapter's wire features decide whether
+    # ``ChatCompletionRequest.seed`` is sent (the OpenAI platform host; not local servers or
+    # custom base URLs).
     supports_seed: bool = False

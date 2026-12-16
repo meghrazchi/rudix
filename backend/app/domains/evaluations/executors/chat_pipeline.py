@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.domains.evaluations.executors.base import ExecutorBase
+from app.domains.evaluations.executors.errors import ERROR_ITEM_FAILED, classify_error
 from app.domains.evaluations.executors.types import (
     EXECUTOR_CHAT_PIPELINE,
     ExecutionTarget,
@@ -37,5 +38,12 @@ class ChatPipelineExecutor(ExecutorBase):
     def classify(self, exc: Exception) -> ExecutorError:
         cause = exc.__cause__
         if isinstance(cause, ChatPipelineError):
+            # The pipeline maps every provider failure (a bad key, a policy block) to a
+            # 503, so the underlying error decides first; the status code only when the
+            # cause is unknown.
+            if cause.__cause__ is not None:
+                known = classify_error(cause.__cause__)
+                if known.code != ERROR_ITEM_FAILED:
+                    return known
             return ExecutorError(cause.code, cause.status_code in _TRANSIENT_STATUSES)
         return super().classify(exc)

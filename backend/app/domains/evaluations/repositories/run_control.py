@@ -139,7 +139,8 @@ class RunControlRepository:
         dataset_version_id: UUID | None = None,
     ) -> None:
         """What the run measures (R18-03): executor, fingerprint and its hash; the pinned
-        dataset version when there is one. Written at plan time, the same values on a replay."""
+        dataset version when there is one. Written once (only while ``config_hash`` is empty),
+        so a deploy in the middle of a run, or a second plan delivery, never rewrites it."""
         values: dict[str, Any] = {
             "executor": executor,
             "fingerprint": fingerprint,
@@ -149,7 +150,11 @@ class RunControlRepository:
             values["dataset_version_id"] = dataset_version_id
         await session.execute(
             update(EvaluationRun)
-            .where(EvaluationRun.id == run_id, _in_org(organization_id))
+            .where(
+                EvaluationRun.id == run_id,
+                _in_org(organization_id),
+                EvaluationRun.config_hash.is_(None),
+            )
             .values(**values)
             .execution_options(synchronize_session=False)
         )
