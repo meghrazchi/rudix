@@ -59,6 +59,7 @@ from app.core.settings.enums import (
     RlsEnforcement,
 )
 from app.core.settings.evaluation_pipeline import EvaluationPipelineSettings
+from app.core.settings.evaluation_runs import EvaluationRunSettings
 from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
@@ -148,6 +149,8 @@ class Settings(
     RetrievalQualitySettings,
     # 1.2.0 (R12-11): evaluation through the chat pipeline.
     EvaluationPipelineSettings,
+    # 1.8.0 (R18-02): evaluation run engine v2.
+    EvaluationRunSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,

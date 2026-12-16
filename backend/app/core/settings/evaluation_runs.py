@@ -1,0 +1,42 @@
+"""Evaluation run engine v2 (1.8.0, R18-02).
+
+The flag ``evaluation_run_engine_v2`` (F159 precedence, default off) selects the new
+orchestration: plan, batched work with atomic claims, finalize, resume, cancel, stuck-run
+recovery. A run keeps the engine it started on (``config.run_engine``), so flipping the flag
+never changes a run in flight. Every limit below is read at call time.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class EvaluationRunSettings(BaseModel):
+    feature_enable_evaluation_run_engine_v2: bool = False
+    # Attempts per item (first try included) for transient provider errors.
+    evaluation_item_max_attempts: int = Field(default=3, ge=1, le=10)
+    evaluation_item_retry_base_seconds: float = Field(default=2.0, ge=0.0, le=300.0)
+    evaluation_item_retry_max_seconds: float = Field(default=60.0, ge=0.0, le=900.0)
+    # Items of one run evaluated at the same time (1 = one after the other).
+    evaluation_run_max_concurrent_items: int = Field(default=1, ge=1, le=32)
+    # Runs of one organization in ``running`` or ``cancelling`` at the same time; a further
+    # run waits (it is re-enqueued) until one finishes.
+    evaluation_max_concurrent_runs_per_org: int = Field(default=2, ge=1, le=100)
+    evaluation_run_defer_seconds: int = Field(default=30, ge=1, le=3600)
+    # A run with more items is failed before any item is created.
+    evaluation_max_items_per_run: int = Field(default=5000, ge=1, le=1_000_000)
+    # None means no budget. Reaching either stops the run with outcome ``budget_exceeded``.
+    evaluation_max_run_cost_usd: float | None = Field(default=None, gt=0)
+    evaluation_max_run_tokens: int | None = Field(default=None, gt=0)
+    # The run fails when errored / finished items exceed this rate (checked at the end, and
+    # during the work once EVALUATION_ERROR_RATE_MIN_ITEMS items finished).
+    evaluation_max_error_rate: float = Field(default=0.5, ge=0.0, le=1.0)
+    evaluation_error_rate_min_items: int = Field(default=20, ge=1, le=100_000)
+    # One task delivery claims items in batches and stops after this many seconds, then
+    # re-enqueues itself. Must stay well below the ``evaluations.run`` soft time limit.
+    evaluation_batch_size: int = Field(default=10, ge=1, le=500)
+    evaluation_batch_time_budget_seconds: int = Field(default=600, ge=10, le=3600)
+    # Stuck-run recovery (beat task ``evaluations.runs.recover``).
+    evaluation_stuck_run_threshold_seconds: int = Field(default=900, ge=60, le=86_400)
+    evaluation_stuck_run_check_interval_seconds: int = Field(default=120, ge=10, le=3600)
+    evaluation_stuck_run_max_recoveries: int = Field(default=3, ge=0, le=20)
