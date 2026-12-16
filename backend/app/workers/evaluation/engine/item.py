@@ -211,6 +211,7 @@ async def execute_item(
                 answer=computed.generated_answer or "",
                 details=computed.details,
                 latency_ms=computed.latency_ms,
+                index_version=runtime.index_version,
             )
         if error_code is None:
             log_evaluation_event(

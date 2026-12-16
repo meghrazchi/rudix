@@ -1043,7 +1043,8 @@ items of a stopped run become `skipped`.
 | `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` | `3600` | A run counts toward the org limit while its heartbeat is this recent |
 | `EVALUATION_SEED`, `EVALUATION_MAX_TRIALS` | `20260101`, `10` | Base seed of evaluation items (trial n uses base + n); most trials per item |
 | `EVALUATION_METRICS_K` | `5` | Cut-off k of hit rate, recall, precision and nDCG at k |
-| `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL` | `1000`, `0.95` | Bootstrap intervals of the run summary |
+| `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL` | `1000`, `0.95` | Bootstrap intervals of the run summary (resamples 100 to 5000) |
+| `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES`, `EVALUATION_BOOTSTRAP_MAX_WORK` | `200`, `10000000` | Resamples of breakdown groups; scopes with more questions x resamples than this get no intervals |
 | `EVALUATION_BOOTSTRAP_SEED` | `1801` | Fixed seed of the intervals (recorded in the summary, so a rebuilt summary is identical) |
 | `EVALUATION_CLAIM_SUPPORT_THRESHOLD` | `0.6` | Word overlap that makes an answer sentence supported by the selected chunks |
 | `EVALUATION_MAX_ITEMS_PER_RUN` | `5000` | Fail above this many items |

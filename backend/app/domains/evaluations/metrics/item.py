@@ -14,7 +14,11 @@ from app.domains.evaluations.metrics import METHOD_HEURISTIC, REPORT_VERSION
 from app.domains.evaluations.metrics.answer import answer_metrics
 from app.domains.evaluations.metrics.operations import item_operations
 from app.domains.evaluations.metrics.refusal import refusal_outcome
-from app.domains.evaluations.metrics.retrieval import RetrievedRef, retrieval_metrics
+from app.domains.evaluations.metrics.retrieval import (
+    RetrievedRef,
+    comparable_sources,
+    retrieval_metrics,
+)
 from app.domains.evaluations.question_rules import (
     ExpectedSource,
     effective_behavior,
@@ -66,9 +70,12 @@ def build_item_record(
     latency_ms: float | None,
     k: int,
     support_threshold: float,
+    chunk_ids_comparable: bool = True,
 ) -> dict[str, Any]:
     """The record of one scored item; ``question`` carries the R18-04 rule fields."""
-    sources: Sequence[ExpectedSource] = effective_sources(question)
+    sources: Sequence[ExpectedSource] = comparable_sources(
+        effective_sources(question), chunk_ids_comparable=chunk_ids_comparable
+    )
     not_found = bool(details.get("not_found"))
     retrieval = retrieval_metrics(_refs(details.get("retrieved_chunks")), sources, k=k)
     answers = answer_metrics(
@@ -88,6 +95,7 @@ def build_item_record(
         "version": REPORT_VERSION,
         "method": METHOD_HEURISTIC,
         "k": k,
+        "chunk_matching": "chunk_id" if chunk_ids_comparable else "document_page",
         "retrieval": {
             "hit_rate_at_k": retrieval.hit_rate_at_k,
             "mrr": retrieval.mrr,
@@ -106,6 +114,7 @@ def build_item_record(
             "language_match": answers.language_match,
             "forbidden_content_violation": answers.forbidden_content_violation,
         },
+        "answer_notes": answers.notes,
         "refusal": {"expected_refuse": outcome.expected_refuse, "refused": outcome.refused},
         "operations": item_operations(details, latency_ms=latency_ms),
     }

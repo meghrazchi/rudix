@@ -15,10 +15,11 @@ from app.domains.evaluations.metrics.answer import (
     expected_answer_similarity,
     faithfulness,
     forbidden_violation,
+    is_unsegmented,
     required_facts_coverage,
     split_claims,
 )
-from app.domains.evaluations.metrics.bootstrap import StatsConfig, bootstrap_interval
+from app.domains.evaluations.metrics.bootstrap import StatsConfig, bootstrap_many
 from app.domains.evaluations.metrics.item import build_item_record
 from app.domains.evaluations.metrics.operations import (
     item_operations,
@@ -28,6 +29,8 @@ from app.domains.evaluations.metrics.operations import (
 from app.domains.evaluations.metrics.refusal import refusal_outcome
 from app.domains.evaluations.metrics.retrieval import (
     RetrievedRef,
+    comparable_sources,
+    independent_source_count,
     retrieval_metrics,
     source_matches,
 )
@@ -60,7 +63,7 @@ def test_retrieval_multi_source_hand_computed():
     assert m.hit_rate_at_k == 1.0
     assert m.mrr == 0.5
     assert m.recall_at_k == 0.5
-    assert m.precision_at_k == pytest.approx(2 / 3)
+    assert m.precision_at_k == pytest.approx(2 / 3)  # 2 relevant in the first 3 of k=3
     dcg = 1 / math.log2(3)
     ideal = 1 / math.log2(2) + 1 / math.log2(3)
     assert m.ndcg_at_k == pytest.approx(dcg / ideal)
@@ -76,17 +79,57 @@ def test_retrieval_edges():
     assert (none.hit_rate_at_k, none.mrr, none.recall_at_k, none.ndcg_at_k) == (None,) * 4
     empty = retrieval_metrics([], sources, k=5)
     assert (empty.hit_rate_at_k, empty.mrr, empty.precision_at_k, empty.ndcg_at_k) == (0, 0, 0, 0)
-    # k larger than the results: precision over what was retrieved
+    # k larger than the results: precision is over k (a short list is penalized)
     short = retrieval_metrics([ref(DOC_A), ref(DOC_C)], sources, k=10)
-    assert short.precision_at_k == 0.5
+    assert short.precision_at_k == 0.1
     assert short.ndcg_at_k == 1.0
-    # a match beyond k does not count for hit rate but still gives the reciprocal rank
+    # a match beyond k counts for neither the hit rate nor the reciprocal rank (MRR@k)
     beyond = retrieval_metrics([ref(DOC_C), ref(DOC_C), ref(DOC_A)], sources, k=2)
     assert beyond.hit_rate_at_k == 0.0
-    assert beyond.mrr == pytest.approx(1 / 3)
+    assert beyond.mrr == 0.0
     assert beyond.precision_at_k == 0.0
     # k below one behaves as one
     assert retrieval_metrics([ref(DOC_A)], sources, k=0).precision_at_k == 1.0
+
+
+def test_ndcg_with_overlapping_sources_reaches_one_when_one_chunk_covers_both():
+    sources = [ExpectedSource(document_id=DOC_A), ExpectedSource(document_id=DOC_A, page_number=3)]
+    assert independent_source_count(sources) == 1
+    best = retrieval_metrics([ref(DOC_A, 3), ref(DOC_C)], sources, k=5)
+    assert best.recall_at_k == 1.0 and best.ndcg_at_k == 1.0
+    late = retrieval_metrics([ref(DOC_C), ref(DOC_A, 3)], sources, k=5)
+    assert late.ndcg_at_k == pytest.approx((1 / math.log2(3)) / 1.0)
+    # equal duplicates count once; unrelated sources count each
+    twin = [ExpectedSource(document_id=DOC_A), ExpectedSource(document_id=DOC_A)]
+    assert independent_source_count(twin) == 1
+    assert (
+        independent_source_count([ExpectedSource(chunk_id="c"), ExpectedSource(chunk_id="c")]) == 1
+    )
+    assert (
+        independent_source_count(
+            [ExpectedSource(document_id=DOC_A), ExpectedSource(document_id=DOC_B)]
+        )
+        == 2
+    )
+    # a chunk source implies the page and document sources only when equal
+    assert (
+        independent_source_count([ExpectedSource(chunk_id="c"), ExpectedSource(document_id=DOC_A)])
+        == 2
+    )
+
+
+def test_evaluation_index_matches_by_document_and_page_not_chunk_id():
+    sources = [
+        ExpectedSource(document_id=DOC_A, chunk_id="stored-1"),
+        ExpectedSource(chunk_id="only-chunk"),
+    ]
+    assert comparable_sources(sources, chunk_ids_comparable=True) == sources
+    usable = comparable_sources(sources, chunk_ids_comparable=False)
+    assert usable == [ExpectedSource(document_id=DOC_A)]
+    # the retrieved chunk has an evaluation-index id: still a hit by document
+    m = retrieval_metrics([ref(DOC_A, 1, chunk="eval-9")], usable, k=5)
+    assert m.hit_rate_at_k == 1.0 and m.recall_at_k == 1.0
+    assert comparable_sources([ExpectedSource(chunk_id="x")], chunk_ids_comparable=False) == []
 
 
 def test_claims_and_faithfulness():
@@ -98,6 +141,18 @@ def test_claims_and_faithfulness():
     assert faithfulness(answer, [], support_threshold=0.6) == 0.0
     assert faithfulness("Yes.", context, support_threshold=0.6) is None
     assert faithfulness(answer, context, support_threshold=0.0) == 1.0
+    # function words do not count as support: only "the and for" overlap here
+    assert split_claims("The shipping and the returns for the order are slow.") == [
+        {"shipping", "returns", "order", "slow"}
+    ]
+    assert (
+        faithfulness(
+            "The cat and the dog are here now.", ["the and are here"], support_threshold=0.6
+        )
+        == 0.0
+    )
+    assert is_unsegmented("これは日本語の文章です。") and not is_unsegmented("plain text")
+    assert not is_unsegmented("   ")
 
 
 def test_required_facts_and_similarity():
@@ -125,6 +180,10 @@ def test_citation_scores_and_forbidden():
     assert forbidden_violation("Anything", []) is None
     assert forbidden_violation("Anything", [" "]) is None
     assert forbidden_violation("Call   the  Hotline now", ["call the hotline"]) == 1.0
+    # whole words only: "art" is not found inside "party"
+    assert forbidden_violation("A great party", ["art"]) == 0.0
+    assert forbidden_violation("Fine art, really", ["ART"]) == 1.0
+    assert forbidden_violation("これは秘密です", ["秘密"]) == 1.0
     assert forbidden_violation("fine", ["call the hotline"]) == 0.0
 
 
@@ -148,7 +207,8 @@ def test_answer_metrics_combined():
     m = _answer()
     assert m.faithfulness == 1.0
     assert m.correctness == m.correctness_required_facts == 1.0
-    assert m.correctness_expected_answer == m.relevance == 1.0
+    assert m.correctness_expected_answer == 1.0
+    assert m.relevance is None and m.notes["relevance"] == "unavailable_until_judge"
     assert (m.citation_precision, m.citation_recall) == (1.0, 1.0)
     assert m.forbidden_content_violation == 0.0
     assert m.language_match == 1.0
@@ -158,10 +218,14 @@ def test_answer_metrics_combined():
     refused = _answer(not_found=True, answer="I could not find this.", citations=[])
     assert refused.faithfulness is None
     assert refused.correctness_required_facts == 0.0
-    assert refused.relevance == 0.0
+    assert refused.relevance is None and refused.notes["faithfulness"] == "refusal"
+    assert refused.language_match is None
     assert refused.citation_recall == 0.0 and refused.citation_precision is None
     nothing = _answer(required_facts=[], expected_answer=None, forbidden_content=[], sources=[])
-    assert nothing.correctness is None and nothing.relevance is None
+    assert nothing.correctness is None
+    cjk = _answer(answer="これは日本語の文章です。", expected_answer_language="ja")
+    assert cjk.faithfulness is None and cjk.notes["faithfulness"] == "unsegmented_text"
+    assert _answer(answer="Yes.").notes["faithfulness"] == "no_claims"
     long_en = "This answer is written in plain English and is long enough to detect."
     assert _answer(answer=long_en).language_match == 1.0
     assert _answer(answer=long_en, expected_answer_language="de").language_match == 0.0
@@ -197,30 +261,66 @@ def test_percentile_and_operations():
     assert item_operations({}, latency_ms=None)["latency_ms"] == {}
 
 
+def _mean(values):
+    columns = {"v": list(values), "n": [1.0] * len(values)}
+    return columns, {"mean": lambda sums: sums("v") / sums("n")}
+
+
 def test_bootstrap_is_deterministic_and_keyed():
     values = [0.1, 0.9, 0.35, 0.2, 0.8, 0.65, 0.45, 0.05]
     cfg = StatsConfig(resamples=200, level=0.9, seed=7)
-
-    def mean(index):
-        return sum(values[i] for i in index) / len(index)
-
-    a = bootstrap_interval(len(values), mean, config=cfg, key="m")
-    b = bootstrap_interval(len(values), mean, config=cfg, key="m")
-    c = bootstrap_interval(len(values), mean, config=cfg, key="other")
-    d = bootstrap_interval(len(values), mean, config=StatsConfig(200, 0.9, 8), key="m")
-    assert a == b and a is not None
+    columns, stats = _mean(values)
+    a = bootstrap_many(len(values), columns, stats, config=cfg, key="m").intervals["mean"]
+    b = bootstrap_many(len(values), columns, stats, config=cfg, key="m").intervals["mean"]
+    c = bootstrap_many(len(values), columns, stats, config=cfg, key="other").intervals["mean"]
+    d = bootstrap_many(
+        len(values), columns, stats, config=StatsConfig(200, 0.9, 8), key="m"
+    ).intervals["mean"]
+    assert a == b
     assert a != d and a != c
     assert 0.05 <= a.low <= 0.4375 <= a.high <= 0.9
-    assert a.as_dict()["level"] == 0.9
+    assert a.as_dict()["level"] == 0.9 and a.as_dict()["valid_share"] == 1.0
     assert cfg.as_dict()["seed"] == 7
 
 
-def test_bootstrap_degenerate_cases():
+def test_bootstrap_shares_resamples_between_statistics():
+    values = [0.1, 0.9, 0.35, 0.2, 0.8, 0.65]
+    columns, stats = _mean(values)
+    twice = {"one": stats["mean"], "two": stats["mean"]}
+    out = bootstrap_many(6, columns, twice, config=StatsConfig(resamples=100), key="k")
+    assert out.intervals["one"] == out.intervals["two"]
+
+
+def test_bootstrap_degenerate_cases_record_the_reason():
     cfg = StatsConfig(resamples=100)
-    assert bootstrap_interval(1, lambda i: 1.0, config=cfg, key="k") is None
-    assert bootstrap_interval(5, lambda i: None, config=cfg, key="k") is None
-    same = bootstrap_interval(5, lambda i: 0.5, config=cfg, key="k")
-    assert same is not None and (same.low, same.high) == (0.5, 0.5)
+    columns, stats = _mean([1.0])
+    assert bootstrap_many(1, columns, stats, config=cfg, key="k").skipped == {
+        "mean": "too_few_units"
+    }
+    columns, stats = _mean([1.0] * 5)
+    capped = StatsConfig(resamples=100, max_work=499)
+    assert bootstrap_many(5, columns, stats, config=capped, key="k").skipped == {"mean": "work_cap"}
+    never = bootstrap_many(5, columns, {"x": lambda sums: None}, config=cfg, key="k")
+    assert never.skipped == {"x": "undefined_in_resamples"} and never.intervals == {}
+    same = bootstrap_many(5, columns, stats, config=cfg, key="k").intervals["mean"]
+    assert (same.low, same.high) == (1.0, 1.0)
+
+
+def test_bootstrap_valid_share_is_recorded_when_some_resamples_are_undefined():
+    # the statistic is undefined when the resample holds no 1.0: about 1/32 of resamples
+    columns = {"v": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0] * 2}
+    stats = {"s": lambda sums: sums("v") if sums("v") > 0 else None}
+    out = bootstrap_many(12, columns, stats, config=StatsConfig(resamples=400), key="vs")
+    share = out.intervals["s"].valid_share
+    assert 0.5 <= share <= 1.0
+    half = bootstrap_many(
+        12,
+        columns,
+        {"s": lambda sums: 1.0 if sums("v") > 2 else None},
+        config=StatsConfig(resamples=400),
+        key="vs",
+    )
+    assert "s" in half.skipped or half.intervals["s"].valid_share < 1.0
 
 
 def test_bootstrap_coverage_of_a_known_mean():
@@ -231,14 +331,8 @@ def test_bootstrap_coverage_of_a_known_mean():
     covered = 0
     trials = 150
     for t in range(trials):
-        sample = [gen.random() for _ in range(30)]
-        interval = bootstrap_interval(
-            30,
-            lambda index, s=sample: sum(s[i] for i in index) / len(index),
-            config=cfg,
-            key=str(t),
-        )
-        assert interval is not None
+        columns, stats = _mean([gen.random() for _ in range(30)])
+        interval = bootstrap_many(30, columns, stats, config=cfg, key=str(t)).intervals["mean"]
         covered += interval.low <= 0.5 <= interval.high
     assert 0.80 <= covered / trials <= 0.98
 

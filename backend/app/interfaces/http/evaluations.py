@@ -23,6 +23,7 @@ from app.domains.evaluations.benchmark_suites import (
     get_benchmark_suite,
     list_benchmark_suites,
 )
+from app.domains.evaluations.metrics.report import strip_report
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
 from app.domains.evaluations.schemas.evaluations import (
     _MIN_COVERAGE_WARNING_THRESHOLD,
@@ -384,7 +385,8 @@ def _extract_run_name(run: EvaluationRun) -> str | None:
 
 
 def _to_run_summary_response(run: EvaluationRun) -> EvaluationRunSummaryResponse:
-    summary = _extract_run_summary(run)
+    # The metric report is large (breakdowns); it stays on the run detail endpoint.
+    summary = strip_report(_extract_run_summary(run))
     return EvaluationRunSummaryResponse(
         evaluation_run_id=str(run.id),
         evaluation_set_id=str(run.evaluation_set_id),

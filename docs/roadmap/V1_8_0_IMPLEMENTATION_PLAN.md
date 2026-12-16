@@ -642,3 +642,20 @@ Decisions:
   counts instead. An errors-as-zero variant is not provided.
 - Not done: reading the report in the API schemas and frontend (R18-09, R18-10); the judge
   label values; PostgreSQL-specific tests (nothing new needs them).
+
+R18-05 review follow-up:
+
+- Performance: one resample index list per scope shared by all metrics (`bootstrap_many`, column
+  sums at C speed), breakdown groups use `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES` (200), a work cap
+  `EVALUATION_BOOTSTRAP_MAX_WORK` (questions x resamples) skips intervals with the reason
+  `work_cap`, `EVALUATION_BOOTSTRAP_RESAMPLES` is at most 5000, and the report is computed in a
+  thread at finalize so the lease keeper keeps renewing. 5000 questions: about 5.5 s CPU per
+  target (it was 76 s).
+- The run list and the finalize task result and audit log omit `metric_report`; the run detail
+  keeps it.
+- Chunk-id matching only on the stored index; evaluation-index targets match by document and
+  page. `relevance` is null (`unavailable`) until the judge. nDCG ideal counts only sources not
+  implied by a more specific one. P@k divides by k; MRR is MRR@k. Faithfulness drops stopwords
+  and is null for unsegmented (CJK) text, with a note. Forbidden content matches whole words.
+  Refusal blocks report their real denominators; operations are resampled by item; intervals
+  record `valid_share`, and a metric with fewer than two questions gets no interval.

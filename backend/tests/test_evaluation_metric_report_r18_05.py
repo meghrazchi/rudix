@@ -16,13 +16,16 @@ from app.models.evaluation import EvaluationQuestion, EvaluationResult, Evaluati
 from app.workers import evaluation_tasks
 from app.workers.evaluation.engine.entry import drive
 from app.workers.evaluation.engine.metric_report import (
+    item_record,
     stats_config,
     target_report,
+    target_report_async,
 )
 from tests.evaluation_engine_support import Env, make_env, seed
 from tests.test_evaluation_worker import _fake_rerank_provider  # noqa: F401
 
 _items = RunItemRepository()
+result: dict[str, Any] = {}
 OLD_KEYS = (
     "question_total_count",
     "question_success_count",
@@ -86,7 +89,8 @@ async def env(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> tupl
 
 
 async def _run(env: Env, run_id: str) -> EvaluationRun:
-    await drive(run_id, request_id=None, organization_id=None, user_id=None)
+    global result
+    result = await drive(run_id, request_id=None, organization_id=None, user_id=None)
     run = await env.session.get(EvaluationRun, UUID(run_id))
     assert run is not None
     await env.session.refresh(run)
@@ -125,6 +129,9 @@ async def test_summary_has_report_and_keeps_every_old_key(env: tuple[Env, str, U
         )
     ).scalars()
     assert all(details["metrics_v2"]["method"] == "heuristic" for details in stored)
+    # the task result and the audit log carry no report
+    assert "metric_report" not in result["metrics_summary"]
+    assert "metric_report" not in result["metrics_summary"]["comparison_targets"][0]
 
 
 @pytest.mark.asyncio
@@ -150,6 +157,8 @@ async def test_report_is_rebuilt_identically_from_stored_items(
     docs = {d.id: d for d in (await e.session.execute(select(Document))).scalars()}
     again = target_report(list(questions), frozenset(), docs, rows, trials=1)
     assert again == run.summary["metric_report"]
+    assert await target_report_async(list(questions), frozenset(), docs, rows, trials=1) == again
+    assert await target_report_async(list(questions), frozenset(), docs, [], trials=1) is None
     assert stats_config().seed == settings.evaluation_bootstrap_seed
 
 
@@ -211,3 +220,28 @@ async def test_flag_off_summary_has_no_report(
         )
     ).scalar_one()
     assert "metrics_v2" not in details
+
+
+def test_item_record_matches_by_document_and_page_on_an_evaluation_index() -> None:
+    from types import SimpleNamespace
+
+    doc = uuid4()
+    question = SimpleNamespace(
+        expected_answer="x",
+        expected_document_id=None,
+        expected_page_number=None,
+        expected_sources=[{"document_id": str(doc), "chunk_id": "stored-chunk"}],
+        expected_behavior=None,
+    )
+    details = {
+        "retrieved_chunks": [{"document_id": str(doc), "chunk_id": "eval-chunk", "page_number": 1}],
+        "not_found": False,
+    }
+    stored = item_record(question, answer="a", details=details, latency_ms=1)
+    assert stored["chunk_matching"] == "chunk_id"
+    assert stored["retrieval"]["hit_rate_at_k"] == 0.0
+    eval_index = item_record(
+        question, answer="a", details=details, latency_ms=1, index_version="eval-run1-0"
+    )
+    assert eval_index["chunk_matching"] == "document_page"
+    assert eval_index["retrieval"]["hit_rate_at_k"] == 1.0

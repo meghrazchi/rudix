@@ -8,6 +8,7 @@ record, so those runs get no report.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from app.models.document import Document
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
 from app.workers.evaluation.engine.agent_summary import Row
+from app.workers.evaluation_index_cleanup import is_eval_index_version
 
 UNSPECIFIED = "unspecified"
 UNKNOWN_DOCUMENT_TYPE = "unknown"
@@ -35,11 +37,18 @@ def stats_config() -> StatsConfig:
         resamples=settings.evaluation_bootstrap_resamples,
         level=settings.evaluation_confidence_level,
         seed=settings.evaluation_bootstrap_seed,
+        group_resamples=settings.evaluation_bootstrap_group_resamples,
+        max_work=settings.evaluation_bootstrap_max_work,
     )
 
 
 def item_record(
-    question: EvaluationQuestion, *, answer: str, details: dict[str, Any], latency_ms: float | None
+    question: EvaluationQuestion,
+    *,
+    answer: str,
+    details: dict[str, Any],
+    latency_ms: float | None,
+    index_version: str | None = None,
 ) -> dict[str, Any]:
     return build_item_record(
         question,
@@ -48,6 +57,8 @@ def item_record(
         latency_ms=latency_ms,
         k=settings.evaluation_metrics_k,
         support_threshold=settings.evaluation_claim_support_threshold,
+        # Chunk ids of an evaluation index (re-ingested target) differ from the stored ones.
+        chunk_ids_comparable=not is_eval_index_version(index_version),
     )
 
 
@@ -72,15 +83,14 @@ def _dimensions(
     }
 
 
-def target_report(
+def target_units(
     ctx_questions: list[EvaluationQuestion],
     reference_missing_ids: frozenset[UUID],
     documents_by_id: dict[UUID, Document],
     rows: list[Row],
-    *,
-    trials: int,
-) -> dict[str, Any] | None:
-    """The report of one target's items; ``None`` when no scored item has a metric record."""
+) -> list[QuestionUnit] | None:
+    """The question units of one target's items (reads the ORM objects, so it runs on the
+    event loop); ``None`` when no scored item has a metric record."""
     by_id = {question.id: question for question in ctx_questions}
     units: dict[UUID, QuestionUnit] = {}
     has_record = False
@@ -106,8 +116,39 @@ def target_report(
                 unit.reference_missing += 1
             else:
                 unit.skipped += 1
-    if not has_record:
-        return None
+    return list(units.values()) if has_record else None
+
+
+def _report(units: list[QuestionUnit], trials: int) -> dict[str, Any]:
     return build_report(
-        list(units.values()), k=settings.evaluation_metrics_k, config=stats_config(), trials=trials
+        units, k=settings.evaluation_metrics_k, config=stats_config(), trials=trials
     )
+
+
+def target_report(
+    ctx_questions: list[EvaluationQuestion],
+    reference_missing_ids: frozenset[UUID],
+    documents_by_id: dict[UUID, Document],
+    rows: list[Row],
+    *,
+    trials: int,
+) -> dict[str, Any] | None:
+    """The report of one target's items; ``None`` when no scored item has a metric record."""
+    units = target_units(ctx_questions, reference_missing_ids, documents_by_id, rows)
+    return _report(units, trials) if units is not None else None
+
+
+async def target_report_async(
+    ctx_questions: list[EvaluationQuestion],
+    reference_missing_ids: frozenset[UUID],
+    documents_by_id: dict[UUID, Document],
+    rows: list[Row],
+    *,
+    trials: int,
+) -> dict[str, Any] | None:
+    """Like ``target_report``; the statistics run in a thread, so the run lease keeper (an
+    event loop task) keeps renewing while a large report is computed."""
+    units = target_units(ctx_questions, reference_missing_ids, documents_by_id, rows)
+    if units is None:
+        return None
+    return await asyncio.to_thread(_report, units, trials)

@@ -15,7 +15,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.domains.evaluations.metrics import METHOD_HEURISTIC
-from app.domains.evaluations.metrics.bootstrap import StatsConfig, bootstrap_interval
+from app.domains.evaluations.metrics.bootstrap import (
+    MIN_UNITS,
+    SKIP_NO_VALUE,
+    SKIP_TOO_FEW,
+    Interval,
+    Statistic,
+    StatsConfig,
+    Sums,
+    bootstrap_many,
+)
 
 QUALITY_METRICS: tuple[tuple[str, str], ...] = (
     ("retrieval", "hit_rate_at_k"),
@@ -33,6 +42,10 @@ QUALITY_METRICS: tuple[tuple[str, str], ...] = (
     ("answer", "language_match"),
     ("answer", "forbidden_content_violation"),
 )
+
+
+UNAVAILABLE_METRICS = frozenset({("answer", "relevance")})
+METHOD_UNAVAILABLE = "unavailable"
 
 
 @dataclass
@@ -87,23 +100,17 @@ def unit_value(unit: QuestionUnit, family: str, name: str) -> float | None:
     return sum(values) / len(values) if values else None
 
 
-def _weighted_mean(
-    values: Sequence[float], weights: Sequence[float], index: Sequence[int]
-) -> float | None:
-    total = sum(weights[i] for i in index)
-    return sum(values[i] * weights[i] for i in index) / total if total > 0 else None
-
-
 def _block(
     value: float | None,
     n: int,
-    interval: Any,
+    interval: Interval | None,
     counts: Counts,
+    skipped_reason: str | None,
     *,
     method: str = METHOD_HEURISTIC,
     **extra: Any,
 ) -> dict[str, Any]:
-    return {
+    block: dict[str, Any] = {
         "value": _round(value),
         "n": n,
         "ci": interval.as_dict() if interval is not None else None,
@@ -112,101 +119,115 @@ def _block(
         "skipped": counts.skipped + counts.reference_missing,
         **extra,
     }
+    if interval is None:
+        block["ci_skipped"] = skipped_reason or SKIP_NO_VALUE
+    return block
 
 
-def mean_block(
+def _ratio(numerator: str, denominator: str) -> Statistic:
+    def statistic(sums: Sums) -> float | None:
+        total = sums(denominator)
+        return sums(numerator) / total if total > 0 else None
+
+    return statistic
+
+
+def _metric_columns(
     units: Sequence[QuestionUnit],
-    family: str,
-    name: str,
-    *,
-    config: StatsConfig,
-    scope: str,
-) -> dict[str, Any]:
-    counts = counts_of(units)
-    pairs = [
-        (value, unit.weight)
-        for unit in units
-        if (value := unit_value(unit, family, name)) is not None
-    ]
-    values = [p[0] for p in pairs]
-    weights = [p[1] for p in pairs]
-    if not values:
-        return _block(None, 0, None, counts)
-    everything = list(range(len(values)))
-    interval = bootstrap_interval(
-        len(values),
-        lambda index: _weighted_mean(values, weights, index),
-        config=config,
-        key=f"{scope}|{family}.{name}",
-    )
-    return _block(_weighted_mean(values, weights, everything), len(values), interval, counts)
-
-
-def quality_blocks(
-    units: Sequence[QuestionUnit], *, config: StatsConfig, scope: str
-) -> dict[str, dict[str, dict[str, Any]]]:
-    out: dict[str, dict[str, dict[str, Any]]] = {}
+) -> tuple[dict[str, list[float]], dict[str, int], dict[tuple[float, ...], str]]:
+    """Per-unit numerators (weight * value) and denominators (weight when present)."""
+    columns: dict[str, list[float]] = {}
+    present: dict[str, int] = {}
+    shared: dict[tuple[float, ...], str] = {}
     for family, name in QUALITY_METRICS:
-        out.setdefault(family, {})[name] = mean_block(
-            units, family, name, config=config, scope=scope
-        )
-    return out
+        key = f"{family}.{name}"
+        numerator: list[float] = []
+        denominator: list[float] = []
+        for unit in units:
+            value = unit_value(unit, family, name)
+            numerator.append(unit.weight * value if value is not None else 0.0)
+            denominator.append(unit.weight if value is not None else 0.0)
+        present[key] = sum(1 for weight in denominator if weight > 0)
+        if not present[key]:
+            continue
+        columns[f"num:{key}"] = numerator
+        # Metrics with the same presence and weights share one denominator column.
+        columns[f"den:{key}"] = denominator
+        shared.setdefault(tuple(denominator), f"den:{key}")
+    return columns, present, shared
 
 
-@dataclass(frozen=True)
-class _Refusal:
-    weight: float
-    expected: float
-    refused: float
-
-
-def _refusal_stats(rows: Sequence[_Refusal], index: Sequence[int]) -> dict[str, float | None]:
-    true_positive = refusals = expected = correct = total = 0.0
-    for i in index:
-        row = rows[i]
-        true_positive += row.weight * row.expected * row.refused
-        refusals += row.weight * row.refused
-        expected += row.weight * row.expected
-        correct += row.weight * (row.refused if row.expected else 1.0 - row.refused)
-        total += row.weight
-    return {
-        "precision": true_positive / refusals if refusals > 0 else None,
-        "recall": true_positive / expected if expected > 0 else None,
-        "accuracy": correct / total if total > 0 else None,
-    }
-
-
-def refusal_block(
-    units: Sequence[QuestionUnit], *, config: StatsConfig, scope: str
-) -> dict[str, Any]:
-    counts = counts_of(units)
-    rows: list[_Refusal] = []
+def _refusal_columns(units: Sequence[QuestionUnit]) -> dict[str, list[float]]:
+    names = ("tp", "refusals", "expected", "correct", "total")
+    columns: dict[str, list[float]] = {name: [] for name in names}
     for unit in units:
         flags: list[dict[str, Any]] = [
             r["refusal"] for r in unit.records if isinstance(r.get("refusal"), dict)
         ]
         if not flags:
-            continue
-        rows.append(
-            _Refusal(
-                weight=unit.weight,
-                expected=1.0 if flags[0].get("expected_refuse") else 0.0,
-                refused=sum(1.0 for f in flags if f.get("refused")) / len(flags),
-            )
-        )
-    everything = list(range(len(rows)))
-    point = _refusal_stats(rows, everything)
-    out: dict[str, Any] = {}
-    for name in ("precision", "recall", "accuracy"):
-        interval = bootstrap_interval(
-            len(rows),
-            lambda index, name=name: _refusal_stats(rows, index)[name],  # type: ignore[misc]
-            config=config,
-            key=f"{scope}|refusal.{name}",
-        )
-        out[name] = _block(
-            point[name], len(rows) if point[name] is not None else 0, interval, counts
-        )
-    out["expected_refusals"] = int(sum(1 for r in rows if r.expected))
-    out["refusals"] = round(sum(r.refused for r in rows))
-    return out
+            row = dict.fromkeys(names, 0.0)
+        else:
+            expected = 1.0 if flags[0].get("expected_refuse") else 0.0
+            refused = sum(1.0 for f in flags if f.get("refused")) / len(flags)
+            w = unit.weight
+            row = {
+                "tp": w * expected * refused,
+                "refusals": w * refused,
+                "expected": w * expected,
+                "correct": w * (refused if expected else 1.0 - refused),
+                "total": w,
+            }
+        for name in names:
+            columns[name].append(row[name])
+    return columns
+
+
+def _point(columns: dict[str, list[float]], numerator: str, denominator: str) -> float | None:
+    total = sum(columns[denominator])
+    return sum(columns[numerator]) / total if total > 0 else None
+
+
+def scope_blocks(
+    units: Sequence[QuestionUnit], *, config: StatsConfig, scope: str
+) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, Any]]:
+    """The quality metric blocks and the refusal block of a scope, over one set of resamples."""
+    counts = counts_of(units)
+    columns, present, shared = _metric_columns(units)
+    denominator_of = {key: shared[tuple(columns[f"den:{key}"])] for key in present if present[key]}
+    refusal = _refusal_columns(units)
+    columns.update({f"r:{name}": values for name, values in refusal.items()})
+    statistics: dict[str, Statistic] = {
+        key: _ratio(f"num:{key}", denominator_of[key]) for key in denominator_of
+    }
+    statistics["refusal.precision"] = _ratio("r:tp", "r:refusals")
+    statistics["refusal.recall"] = _ratio("r:tp", "r:expected")
+    statistics["refusal.accuracy"] = _ratio("r:correct", "r:total")
+    result = bootstrap_many(len(units), columns, statistics, config=config, key=scope)
+
+    def block(
+        key: str, value: float | None, n: int, method: str = METHOD_HEURISTIC
+    ) -> dict[str, Any]:
+        if value is None:
+            return _block(None, n, None, counts, None, method=method)
+        if n < MIN_UNITS:
+            return _block(value, n, None, counts, SKIP_TOO_FEW, method=method)
+        interval = result.intervals.get(key)
+        return _block(value, n, interval, counts, result.skipped.get(key), method=method)
+
+    metrics: dict[str, dict[str, dict[str, Any]]] = {}
+    for family, name in QUALITY_METRICS:
+        key = f"{family}.{name}"
+        value = _point(columns, f"num:{key}", f"den:{key}") if present[key] else None
+        method = METHOD_UNAVAILABLE if (family, name) in UNAVAILABLE_METRICS else METHOD_HEURISTIC
+        metrics.setdefault(family, {})[name] = block(key, value, present[key], method)
+    flagged = sum(1 for weight in refusal["total"] if weight > 0)
+    refusing = sum(1 for weight in refusal["refusals"] if weight > 0)
+    expected = sum(1 for weight in refusal["expected"] if weight > 0)
+    out: dict[str, Any] = {
+        "precision": block("refusal.precision", _point(refusal, "tp", "refusals"), refusing),
+        "recall": block("refusal.recall", _point(refusal, "tp", "expected"), expected),
+        "accuracy": block("refusal.accuracy", _point(refusal, "correct", "total"), flagged),
+        "expected_refusals": expected,
+        "refusals": refusing,
+    }
+    return metrics, out

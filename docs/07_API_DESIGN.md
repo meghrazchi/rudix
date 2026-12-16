@@ -2496,6 +2496,10 @@ scope instead of role. Logged-in users keep the role checks listed for each rout
 | `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
 | `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
 
+Run summaries: `GET /evaluations/runs` omits `summary.metric_report` (1.8.0, R18-05; the report
+holds breakdowns and can be large); `GET /evaluations/runs/{id}` returns it. Metric definitions
+(P@k over k, MRR@k, nDCG, intervals) are in `docs/12_EVALUATION_AND_MONITORING.md`.
+
 A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
 quality-gate route, including override, stays human-only. A gate run triggered by a service
 account stores `triggered_by_id = null`; the audit entry carries `actor_type`,

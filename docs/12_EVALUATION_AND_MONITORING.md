@@ -1454,47 +1454,67 @@ precision and recall, faithfulness, relevance, citation accuracy, `refusal_accur
 alias `refusal_accuracy_score`, latency and cost keys, `comparison_targets`); the new data is
 only under `metric_report`. Engine v1 (flag off) does not write it.
 
-Every metric is a block `{value, n, ci, method, errored, skipped}`:
+Every metric is a block `{value, n, ci, method, errored, skipped}` (plus `ci_skipped` when
+there is no interval):
 
-- `n` is the number of questions the value is based on (items for operations). A metric no
-  scored item can supply has `value: null`, never zero.
+- `n` is the number of questions the value is based on (items for operations; for refusal
+  precision the questions with a refusal, for recall the questions that should be refused, for
+  accuracy all judged questions). A metric no scored item can supply has `value: null`, never
+  zero.
 - `ci` is a percentile bootstrap interval (standard library only). The resampling unit is a
-  question (the trials of a question are averaged first). The seed is fixed and recorded in
-  `metric_report.statistics` (`EVALUATION_BOOTSTRAP_SEED`, `EVALUATION_BOOTSTRAP_RESAMPLES`,
-  `EVALUATION_CONFIDENCE_LEVEL`), and each metric draws from its own key, so the same stored
-  items always give the same interval. It is `null` with fewer than two questions.
+  question (the trials of a question are averaged first; operations resample items). One index
+  list is drawn per resample and all metrics of a scope are evaluated on it. The seed is fixed
+  and recorded in `metric_report.statistics` (`EVALUATION_BOOTSTRAP_SEED`,
+  `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL`); every scope (the run, one
+  breakdown group) draws from its own key, so the same stored items always give the same
+  intervals. Breakdown groups use `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES` (default 200).
+- A resample in which a metric is undefined (for example a precision with no refusal in it) is
+  left out of that metric's distribution. The interval is reported only when at least half of
+  the resamples were valid, and `ci.valid_share` records the share.
+- No interval: `ci_skipped` says why: `too_few_units` (fewer than two questions or items),
+  `no_value`, `undefined_in_resamples`, or `work_cap` (questions x resamples above
+  `EVALUATION_BOOTSTRAP_MAX_WORK`; the value is still reported).
 - `errored` and `skipped` are the counts of the scope (the run, or the breakdown group) shown
   next to every aggregate. Skipped includes `reference_missing` items; the run level `counts`
   list them apart. Errored items are not scored, so a run with many errors reads better than it
   is: read the counts next to the value.
-- `method` is `heuristic` for all quality metrics today (R18-06 adds `judge`) and `measured`
-  for operational numbers. A heuristic value is never presented as a judge value.
+- `method` is `heuristic` for the quality metrics today (R18-06 adds `judge`), `unavailable`
+  for `relevance` (no heuristic; it would only repeat the expected answer similarity), and
+  `measured` for operational numbers. A heuristic value is never presented as a judge value.
 - Quality metrics are weighted means: the question `weight` (default 1) applies to them and to
   the refusal counts, not to operations.
+- The report is computed in a worker thread at finalize (so the run lease keeps renewing); for
+  5000 questions with the defaults it takes a few seconds of CPU per target.
 
 Definitions (retrieval metrics use the first `EVALUATION_METRICS_K` chunks, default 5, and all
-expected sources of the question; a question without sources has no retrieval metrics):
+expected sources of the question; a question without usable sources has no retrieval metrics):
 
 | Metric | Definition |
 |---|---|
 | `hit_rate_at_k` | 1 when any of the first k chunks matches an expected source |
-| `mrr` | Reciprocal rank of the first match over the whole retrieved list, 0 if none |
+| `mrr` | Reciprocal rank of the first match within the first k chunks (MRR@k), 0 if none |
 | `recall_at_k` | Share of expected sources matched by the first k chunks |
-| `precision_at_k` | Matching chunks in the first k over the chunks in them (0 for an empty retrieval) |
-| `ndcg_at_k` | Binary gain, a chunk gains only for a source no earlier chunk matched; ideal list has min(k, sources) gains |
-| `faithfulness` | Share of answer sentences whose content words are found in the selected chunks (overlap at least `EVALUATION_CLAIM_SUPPORT_THRESHOLD`); null for a refusal. It reads the stored chunk snippets, so it is a lower bound |
+| `precision_at_k` | Matching chunks in the first k divided by k (a shorter list is penalized); 0 for an empty retrieval |
+| `ndcg_at_k` | Binary gain, a chunk gains only for a source no earlier chunk matched; the ideal list has one gain per source not implied by a more specific one (a chunk matching `doc A page 3` also matches `doc A`), at most k |
+| `faithfulness` | Share of answer sentences whose content words (English, German, Spanish and French stopwords removed) are found in the selected chunks (overlap at least `EVALUATION_CLAIM_SUPPORT_THRESHOLD`). Null with a note (`answer_notes`) for a refusal, an answer without a claim, or text without word boundaries (Chinese, Japanese, Korean). It reads the stored 400-character chunk snippets, so it is approximate |
 | `correctness` | Share of `required_facts` found in the answer; without facts, similarity to the expected answer. Both parts are also reported (`correctness_required_facts`, `correctness_expected_answer`) |
-| `relevance` | Similarity to the expected answer (0 for a refusal), null without one |
+| `relevance` | Not available from heuristics (null, method `unavailable`) until the judge |
 | `citation_precision`, `citation_recall` | Citations that match an expected source over all citations; expected sources matched by a citation over all sources |
-| `language_match` | 1 when the detected answer language is the question's expected answer language |
-| `forbidden_content_violation` | 1 when the answer contains a forbidden phrase (lower is better) |
+| `language_match` | 1 when the detected answer language is the question's expected answer language; null for a refusal or an undetectable language |
+| `forbidden_content_violation` | 1 when the answer contains a forbidden phrase as whole words, ignoring case (a phrase with CJK text matches as a substring); lower is better |
 
 A chunk matches a source by chunk id when the source names one, else by document and page
-(whichever the source names). Refusal: the positive class is `expected_behavior: refuse`
-(`clarify` and `answer` are negatives). `precision` is expected refusals over all refusals,
-`recall` is refusals over expected refusals, `accuracy` the share that matched; they are
-computed from counts, with their own intervals. The older single `refusal_accuracy` is
-unchanged (an alias kept for one release; it still reads "no expected answer means refuse").
+(whichever the source names). Chunk ids of a re-ingested comparison target (an evaluation index)
+differ from the stored ones, so on such a target sources are matched by document and page and a
+source that names only a chunk is left out; each record states its rule (`chunk_matching`).
+Refusal: the positive class is `expected_behavior: refuse` (`clarify` and `answer` are
+negatives). `precision` is expected refusals over all refusals, `recall` is refusals over
+expected refusals, `accuracy` the share that matched; they are computed from counts, with their
+own intervals. The older single `refusal_accuracy` is unchanged (an alias kept for one
+release; it still reads "no expected answer means refuse").
+
+The run list (`GET /evaluations/runs`) leaves `metric_report` out of every summary (it can be
+large); `GET /evaluations/runs/{id}` returns it. The task result and the audit log also omit it.
 
 Operations: `latency_ms` has `p50` and `p95` (nearest rank, no interval) per stage as the
 executor reports them (`total`, `llm`, `retrieve`, ...), and `per_item` has the mean and total

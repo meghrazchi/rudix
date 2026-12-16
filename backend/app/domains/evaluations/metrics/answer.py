@@ -1,18 +1,22 @@
 """Answer metrics of one item, from text heuristics (R18-05, method ``heuristic``).
 
-- ``faithfulness``: share of the answer's sentences (claims) whose content words are found in
-  the selected chunks (word overlap at least ``support_threshold``). ``None`` when the answer
-  has no claim (a refusal). Only the stored chunk snippets are available, so a claim backed by
-  text past the snippet is counted unsupported: the value is a lower bound until the judge.
+- ``faithfulness``: share of the answer's sentences (claims) whose content words (stopwords of
+  English, German, Spanish and French removed) are found in the selected chunks (word overlap
+  at least ``support_threshold``). ``None`` with a note when the answer has no claim (a
+  refusal) or is written without spaces between words (Chinese, Japanese, Korean). It reads
+  the stored 400-character chunk snippets, so it is approximate until the judge.
 - ``correctness``: share of ``required_facts`` found in the answer; without facts, the
   similarity to the expected answer; ``None`` when neither exists. Both parts are also
   reported on their own.
-- ``relevance``: similarity to the expected answer (0 for a refusal); ``None`` without one.
 - ``citation_precision``: cited chunks that match an expected source over all citations;
   ``citation_recall``: expected sources matched by a citation over all expected sources.
-- ``language_match``: 1 when the detected answer language is the expected one.
-- ``forbidden_content_violation``: 1 when the answer contains any forbidden phrase (lower is
-  better); ``None`` when the question lists none.
+- ``relevance``: not available from heuristics (it would repeat the expected answer
+  similarity); always ``None`` until the judge (R18-06).
+- ``language_match``: 1 when the detected answer language is the expected one (``None`` for a
+  refusal).
+- ``forbidden_content_violation``: 1 when the answer contains any forbidden phrase as whole
+  words (case-insensitive; a phrase with CJK text matches as a substring); ``None`` when the
+  question lists none. Lower is better.
 """
 
 from __future__ import annotations
@@ -29,6 +33,19 @@ from app.domains.evaluations.services.evaluation_metrics_service import score_la
 _WORD = re.compile(r"\w+", re.UNICODE)
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 _MARKER = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]|\[[^\]\s]{1,40}\]")
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
+CJK_SHARE = 0.3
+STOPWORDS = frozenset(
+    """
+    the and for are but not you all any can had her was one our out has his how its may who did
+    get let put say she too use that with have this will your from they been were what when
+    which their there would about into than them these those then also each such only over
+    der die das und ist nicht ein eine einen einem einer mit von zu den dem des auf für sie
+    sich auch als wie bei aus nach wird sind war oder aber nur noch dass wir ihr
+    los las del que por con para una uno unos unas como más pero sus les ese esa son fue ser
+    est les des une dans pour pas qui sur par plus sont mais avec cette ses aux
+    """.split()
+)
 MIN_CLAIM_WORDS = 3
 MIN_CONTENT_WORD_LENGTH = 3
 FACT_WORD_COVERAGE = 0.8
@@ -45,21 +62,28 @@ class AnswerMetrics:
     citation_recall: float | None
     language_match: float | None
     forbidden_content_violation: float | None
+    notes: dict[str, str]
 
 
 def _normalize(text: str) -> str:
-    return " ".join(text.lower().split())
+    return " ".join(text.casefold().split())
 
 
 def _words(text: str, *, min_length: int = 1) -> set[str]:
     return {word for word in _WORD.findall(text.lower()) if len(word) >= min_length}
 
 
+def is_unsegmented(text: str) -> bool:
+    """Mostly Chinese, Japanese or Korean characters: no word boundaries to compare."""
+    letters = [ch for ch in text if not ch.isspace()]
+    return bool(letters) and len(_CJK.findall(text)) / len(letters) >= CJK_SHARE
+
+
 def split_claims(answer: str) -> list[set[str]]:
     """The content words of each sentence long enough to be a claim."""
     claims: list[set[str]] = []
     for sentence in _SENTENCE_SPLIT.split(_MARKER.sub(" ", answer)):
-        words = _words(sentence, min_length=MIN_CONTENT_WORD_LENGTH)
+        words = _words(sentence, min_length=MIN_CONTENT_WORD_LENGTH) - STOPWORDS
         if len(words) >= MIN_CLAIM_WORDS:
             claims.append(words)
     return claims
@@ -115,12 +139,19 @@ def citation_scores(
     return precision, len(covered) / len(sources)
 
 
+def _phrase_found(phrase: str, normalized_answer: str) -> bool:
+    if _CJK.search(phrase):
+        return phrase in normalized_answer
+    pattern = r"\s+".join(re.escape(part) for part in phrase.split())
+    return re.search(rf"(?<!\w){pattern}(?!\w)", normalized_answer) is not None
+
+
 def forbidden_violation(answer: str, forbidden: Sequence[str]) -> float | None:
     phrases = [_normalize(item) for item in forbidden if item.strip()]
     if not phrases:
         return None
     normalized = _normalize(answer)
-    return 1.0 if any(phrase in normalized for phrase in phrases) else 0.0
+    return 1.0 if any(_phrase_found(phrase, normalized) for phrase in phrases) else 0.0
 
 
 def answer_metrics(
@@ -139,17 +170,28 @@ def answer_metrics(
     facts = required_facts_coverage("" if not_found else answer, required_facts)
     similarity = expected_answer_similarity(answer, expected_answer, not_found=not_found)
     precision, recall = citation_scores(citations, sources)
-    _detected, language = score_language_adherence(answer, expected_answer_language)
+    notes: dict[str, str] = {"relevance": "unavailable_until_judge"}
+    claim_score: float | None = None
+    if not_found:
+        notes["faithfulness"] = "refusal"
+    elif is_unsegmented(answer):
+        notes["faithfulness"] = "unsegmented_text"
+    else:
+        claim_score = faithfulness(answer, selected_texts, support_threshold=support_threshold)
+        if claim_score is None:
+            notes["faithfulness"] = "no_claims"
+    language: float | None = None
+    if not not_found:
+        _detected, language = score_language_adherence(answer, expected_answer_language)
     return AnswerMetrics(
-        faithfulness=None
-        if not_found
-        else faithfulness(answer, selected_texts, support_threshold=support_threshold),
+        faithfulness=claim_score,
         correctness=facts if facts is not None else similarity,
         correctness_required_facts=facts,
         correctness_expected_answer=similarity,
-        relevance=similarity,
+        relevance=None,
         citation_precision=precision,
         citation_recall=recall,
         language_match=language,
         forbidden_content_violation=forbidden_violation(answer, forbidden_content),
+        notes=notes,
     )

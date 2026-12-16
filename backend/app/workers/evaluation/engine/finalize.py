@@ -13,6 +13,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
+from app.domains.evaluations.metrics.report import strip_report
 from app.domains.evaluations.repositories.run_control import (
     RunControlRepository,
     engine_state_of,
@@ -37,7 +38,7 @@ from app.workers.evaluation.engine.errors import (
 )
 from app.workers.evaluation.engine.finalize_metrics import metrics_of
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
-from app.workers.evaluation.engine.metric_report import target_report
+from app.workers.evaluation.engine.metric_report import target_report_async
 from app.workers.evaluation.engine.stops import StopReason
 from app.workers.evaluation.engine.targets import is_agent_run
 from app.workers.evaluation.engine.trials import trials_summary
@@ -149,7 +150,7 @@ async def build_summary(
                 failure_count=errored,
             )
             question_scores = _question_scores(mine)
-            report = target_report(
+            report = await target_report_async(
                 ctx.questions,
                 ctx.reference_missing_ids,
                 documents_by_id,
@@ -255,7 +256,7 @@ async def finalize_run(
         "question_total_count": len(ctx.questions),
         "question_success_count": success,
         "question_failure_count": failure,
-        "metrics_summary": summary,
+        "metrics_summary": strip_report(summary),
     }
     if won:
         log_evaluation_event(
@@ -264,6 +265,6 @@ async def finalize_run(
             user_id=ctx.user_id,
             job_id=ctx.evaluation_run_id,
             request_id=ctx.request_id,
-            metrics_summary=summary,
+            metrics_summary=strip_report(summary),
         )
     return result

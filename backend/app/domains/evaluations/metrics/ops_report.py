@@ -13,14 +13,26 @@ from typing import Any
 
 from app.domains.evaluations.metrics import METHOD_MEASURED
 from app.domains.evaluations.metrics.aggregate import QuestionUnit, counts_of
-from app.domains.evaluations.metrics.bootstrap import StatsConfig, bootstrap_interval
+from app.domains.evaluations.metrics.bootstrap import (
+    MIN_UNITS,
+    SKIP_NO_VALUE,
+    SKIP_TOO_FEW,
+    Statistic,
+    StatsConfig,
+    Sums,
+    bootstrap_many,
+)
 from app.domains.evaluations.metrics.operations import percentile
 
 MEAN_FIELDS = ("input_tokens", "output_tokens", "model_calls", "cost_usd")
 
 
-def _mean(values: Sequence[float], index: Sequence[int]) -> float | None:
-    return sum(values[i] for i in index) / len(index) if index else None
+def _mean_of(values: str, present: str) -> Statistic:
+    def statistic(sums: Sums) -> float | None:
+        count = sums(present)
+        return sums(values) / count if count > 0 else None
+
+    return statistic
 
 
 def _round(value: float | None, digits: int) -> float | None:
@@ -52,23 +64,39 @@ def operations_report(
         }
         for stage, values in sorted(stages.items())
     }
+    columns: dict[str, list[float]] = {}
+    statistics: dict[str, Statistic] = {}
+    present: dict[str, int] = {}
+    for name in MEAN_FIELDS:
+        values = [op.get(name) for op in ops]
+        columns[f"v:{name}"] = [float(v) if v is not None else 0.0 for v in values]
+        columns[f"p:{name}"] = [1.0 if v is not None else 0.0 for v in values]
+        statistics[name] = _mean_of(f"v:{name}", f"p:{name}")
+        present[name] = sum(1 for v in values if v is not None)
+    result = bootstrap_many(len(ops), columns, statistics, config=config, key=f"{scope}|operations")
     means: dict[str, Any] = {}
     for name in MEAN_FIELDS:
-        values = [float(op[name]) for op in ops if op.get(name) is not None]
-        everything = list(range(len(values)))
-        interval = bootstrap_interval(
-            len(values),
-            lambda index, values=values: _mean(values, index),  # type: ignore[misc]
-            config=config,
-            key=f"{scope}|operations.{name}",
+        total = sum(columns[f"v:{name}"])
+        value = total / present[name] if present[name] else None
+        interval = (
+            result.intervals.get(name) if value is not None and present[name] >= MIN_UNITS else None
         )
-        value = _mean(values, everything)
-        means[name] = {
+        entry: dict[str, Any] = {
             "value": _round(value, 6),
-            "n": len(values),
+            "n": present[name],
             "ci": interval.as_dict() if interval is not None else None,
             "method": METHOD_MEASURED,
-            "total": _round(sum(values), 6) if values else None,
+            "unit": "item",
+            "total": _round(total, 6) if present[name] else None,
             **scope_counts,
         }
+        if interval is None:
+            entry["ci_skipped"] = (
+                SKIP_NO_VALUE
+                if value is None
+                else SKIP_TOO_FEW
+                if present[name] < MIN_UNITS
+                else result.skipped.get(name, SKIP_NO_VALUE)
+            )
+        means[name] = entry
     return {"latency_ms": latency, "per_item": means}
