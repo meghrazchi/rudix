@@ -373,14 +373,11 @@ Decisions:
   delivery of a queued run decides (flag, then organization override), a run that started
   before the marker existed stays on `v1`. No schema change in this package.
 - One delivery is a time slice (`EVALUATION_BATCH_TIME_BUDGET_SECONDS`, default 600 s against
-  the 1500 s soft limit) that ends by re-enqueuing `evaluations.run`; the corpus of an
-  evaluation target is prepared at the start of a slice and its eval index removed at the end
-  (cleanup per target and per slice, so cancel, failure and a time slice all clean up). The
-  price is a re-ingest per slice for chunking-comparison runs; baseline targets (live index)
-  have no such cost.
+  the 1500 s soft limit) that ends by re-enqueuing `evaluations.run`. Superseded by the
+  review follow-up below: the eval index now lives for the whole run (no re-ingest per slice).
 - Items are claimed by one conditional `UPDATE ... WHERE status = 'pending' ... RETURNING`
-  (`FOR UPDATE SKIP LOCKED` in the sub-select, ignored by SQLite). Verified: SQL compiled for
-  PostgreSQL, behaviour tested on SQLite; not run against a live PostgreSQL in this package.
+  (`FOR UPDATE SKIP LOCKED` in the sub-select, ignored by SQLite). Superseded by the review
+  follow-up below: that form ignored `LIMIT` on PostgreSQL.
 - A result and the item status are written in one transaction (finish first; a result is
   written only when the item was still `running`), so no result exists for an item taken away
   from a worker, and a second write for the same item updates the one row.
@@ -413,3 +410,36 @@ Decisions:
 - Portability: no new table or column. `config.run_engine` and `config.engine_state` live inside
   the existing `evaluation_runs.config` JSON.
 
+Review follow-up (independent review on a real postgres:16):
+
+- Claim: `UPDATE ... WHERE id IN (SELECT ... LIMIT n FOR UPDATE SKIP LOCKED)` claimed every
+  pending row on PostgreSQL (30 of 30 with limit 10), because the planner may re-evaluate the
+  sub-select. The claim is now two statements in one transaction: select the ids with
+  `LIMIT` and `FOR UPDATE SKIP LOCKED`, then update those ids `WHERE status = 'pending'
+  RETURNING`. A PostgreSQL-marked test (`requires_postgres`, run by `make test-postgres`) covers
+  the limit and parallel disjoint claims.
+- Claim token: `attempt` is the token. `finish` and `bump_attempt` require the attempt the
+  delivery claimed, so a worker whose claim was released cannot overwrite the new owner. All item
+  and result writes (`finish`, `bump_attempt`, `requeue`, result upsert) also filter by
+  organization.
+- Timestamps: `EvaluationRun.started_at` / `completed_at` (and `EvaluationDatasetVersion
+  .published_at`) were mapped as naive `DateTime` while the columns are `timestamptz`; asyncpg
+  rejected aware values. Mapping fixed to `DateTime(timezone=True)`, no migration (the columns
+  were already timestamptz, checked in `information_schema`). The v1 path
+  `update_evaluation_run_status(mark_completed)` was affected by the same bug on PostgreSQL.
+- Run lease: stored in `config.engine_state.lease` as `{owner, expires_at}`, taken and renewed by
+  compare and set under `SELECT ... FOR UPDATE` on the run row, renewed by a background keeper
+  every `lease / 3`; the second delivery returns `busy` without re-enqueue; recovery skips live
+  leases. `merge_config` also takes the row lock (no lost keys between the lease keeper and the
+  engine). No new column.
+- Index lifetime: the eval index is prepared once per target and kept for the whole run
+  (`engine_state.targets[key].prepared`); it is removed at finalize, fail, cancel and recovery
+  failure. The deadline is checked before preparing the next target.
+- Submitter: `user_id` and `request_id` are stored at plan time and reused by every slice and by
+  recovery; a chat pipeline run with no user fails `principal_missing` (no elevated fallback).
+- Deferred queued runs write the heartbeat (not stale, one chain); runs without a heartbeat in
+  `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` do not count toward the org limit.
+- `run_engine` marker is written only for v2. A concurrent plan hits
+  `uq_evaluation_run_items_slot` and is treated as planned. The terminal failure hook is guarded
+  for v2 runs. Status Literals of the run schemas include `cancelling` and `cancelled`; the
+  frontend maps `cancelling` to running.

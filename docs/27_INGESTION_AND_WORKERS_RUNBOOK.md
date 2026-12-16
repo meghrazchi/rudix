@@ -956,7 +956,10 @@ The entry point is still the task `evaluations.run` (queue `CELERY_QUEUE_EVALUAT
 1. Start: a queued run moves to `running` (conditional update). If the organization already has
    `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` runs in `running` or `cancelling`, the run stays
    `queued` and the task re-enqueues itself after `EVALUATION_RUN_DEFER_SECONDS` (a soft limit:
-   two runs starting at the same instant can both pass).
+   two runs starting at the same instant can both pass). A deferral writes the run heartbeat, so
+   a waiting run is not stuck and keeps one chain. Runs without a heartbeat inside
+   `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` (for example a dead run of the single task engine) do
+   not count toward the limit.
 2. Plan (once): pins the latest dataset version when versions exist (`dataset_version_id`),
    otherwise records what the run measures in `config.engine_state.pinned`; creates one
    `evaluation_run_items` row per target and question (re-planning creates nothing twice); fails
@@ -966,8 +969,11 @@ The entry point is still the task `evaluations.run` (queue `CELERY_QUEUE_EVALUAT
    time with one conditional update (`status = 'pending'` to `running`, `SKIP LOCKED` on
    PostgreSQL), evaluate them (`EVALUATION_RUN_MAX_CONCURRENT_ITEMS` at once) and write each
    result as an upsert keyed by the item. A delivery stops after
-   `EVALUATION_BATCH_TIME_BUDGET_SECONDS` and enqueues the next one. The evaluation index of
-   the target is removed in a `finally` after every slice, on cancel and on failure.
+   `EVALUATION_BATCH_TIME_BUDGET_SECONDS` and enqueues the next one. Budget and error rate are
+   checked after every item. The evaluation index of a target is prepared once and kept for the
+   whole run; it is removed when the run finalizes, fails, is cancelled or is failed by
+   recovery (the purge service stays the safety net). The deadline is checked before the next
+   target is prepared.
 4. Finalize: when no item is pending or running, the summary is built from the stored items
    and the status moves once (`running` or `cancelling` to its final status); only the winner
    audits and notifies.
@@ -982,6 +988,21 @@ errors is `completed` / `completed_with_errors`; an error share above `EVALUATIO
 or no scored item is `failed` / `failed`; a reached `EVALUATION_MAX_RUN_COST_USD` or
 `EVALUATION_MAX_RUN_TOKENS` is `failed` / `budget_exceeded`; a cancel is `cancelled`. Pending
 items of a stopped run become `skipped`.
+
+### Run lease and submitter
+
+- One delivery works a run at a time. The lease (`config.engine_state.lease`, owner token plus
+  expiry, taken and renewed under a row lock) lasts `EVALUATION_RUN_LEASE_SECONDS` and is renewed
+  in the background every third of it, also during corpus preparation and long retries. A delivery
+  that does not get the lease returns `busy` and does not re-enqueue; a delivery that loses it
+  stops without touching items or the index. Recovery only takes a run over when the lease
+  has expired.
+- Items carry the claim token `attempt`: a result or status write from a delivery whose claim
+  was released and re-taken matches no row.
+- The submitting user and request id are stored when the run is planned and reused by every
+  slice and by recovery. A `chat` pipeline run without a stored user fails with `principal_missing`
+  instead of running as a synthetic admin.
+- `config.run_engine` is written only for v2; with the flag off no marker is written.
 
 ### Resume, cancel, stuck runs
 
@@ -1009,6 +1030,8 @@ items of a stopped run become `skipped`.
 | `EVALUATION_RUN_MAX_CONCURRENT_ITEMS` | `1` | Items of one run at once |
 | `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` | `2` | Running runs per organization |
 | `EVALUATION_RUN_DEFER_SECONDS` | `30` | Wait before a deferred run retries |
+| `EVALUATION_RUN_LEASE_SECONDS` | `120` | Run lease length (renewed every third) |
+| `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` | `3600` | A run counts toward the org limit while its heartbeat is this recent |
 | `EVALUATION_MAX_ITEMS_PER_RUN` | `5000` | Fail above this many items |
 | `EVALUATION_MAX_RUN_COST_USD`, `EVALUATION_MAX_RUN_TOKENS` | unset | Budget; unset is none |
 | `EVALUATION_MAX_ERROR_RATE`, `EVALUATION_ERROR_RATE_MIN_ITEMS` | `0.5`, `20` | Error rate limit and its early-check sample |
