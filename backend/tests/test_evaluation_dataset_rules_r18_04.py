@@ -691,3 +691,74 @@ async def test_workspace_export_and_import_carry_the_rule_fields(
         None,
         None,
     )
+
+
+# --- remaining branches ---------------------------------------------------------------------
+
+
+def test_odd_cells_and_sources_in_import_rows() -> None:
+    doc = uuid4()
+    assert dataset_io.parse_rule_fields({"required_facts": 5})[1]  # not a list or text
+    assert dataset_io.parse_rule_fields({"expected_sources": "[]"}) == ({}, [])
+    assert dataset_io.parse_rule_fields({"forbidden_content": []}) == ({}, [])
+    fields, problems = dataset_io.parse_rule_fields(
+        {
+            "expected_sources": [
+                {"document_id": str(doc)},
+                {"document_id": str(doc), "page_number": 2},
+            ]
+        }
+    )
+    assert problems == [] and dataset_io.referenced_document_ids(fields) == [doc]
+
+
+def test_snapshot_entries_with_bad_ids_build_nothing() -> None:
+    from app.domains.evaluations.dataset_snapshot import question_from_entry
+
+    set_id = uuid4()
+    assert question_from_entry({"id": "nope", "question": "q"}, set_id) is None
+    assert question_from_entry({"id": str(uuid4()), "question": 5}, set_id) is None
+    built = question_from_entry(
+        {"id": str(uuid4()), "question": "q", "expected_document_id": "nope", "metadata": 3}, set_id
+    )
+    assert built is not None and built.expected_document_id is None and built.metadata_json == {}
+
+
+@pytest.mark.asyncio
+async def test_validate_reports_a_stale_reference(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.domains.evaluations.services import dataset_health
+
+    org, doc, current = uuid4(), uuid4(), uuid4()
+    document = SimpleNamespace(
+        id=doc, status="indexed", organization_id=org, current_version_id=current
+    )
+
+    async def load(_session: Any, _questions: Any) -> dict[Any, Any]:
+        return {doc: document}
+
+    monkeypatch.setattr(dataset_health, "load_reference_documents", load)
+    stale = _q(expected_sources=[{"document_id": str(doc), "document_version_id": str(uuid4())}])
+    issues = await dataset_health.validate_questions(
+        db_session, organization_id=org, questions=[stale]
+    )
+    assert [i["issue_type"] for i in issues] == ["reference_stale"]
+    assert dataset_health.failing_code(issues) is None  # reported as reference_missing in a run
+
+
+@pytest.mark.asyncio
+async def test_a_page_only_source_needs_no_document_check(
+    dataset_builder_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _user, org, headers = await _auth(db_session)
+    evset = await _repo.create_evaluation_set(db_session, organization_id=org.id, name="Pages")
+    await db_session.commit()
+    response = await dataset_builder_client.post(
+        f"{BASE}/{evset.id}/questions",
+        headers=headers,
+        json={"question": "x", "expected_sources": [{"page_number": 3}]},
+    )
+    assert response.status_code == 201
+    assert response.json()["expected_document_id"] is None
+    assert response.json()["expected_page_number"] == 3

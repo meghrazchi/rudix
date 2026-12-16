@@ -63,13 +63,6 @@ class PinnedDataset:
         }
 
 
-def _uuid(value: Any) -> UUID | None:
-    try:
-        return UUID(str(value))
-    except ValueError:
-        return None
-
-
 def filter_split(
     questions: list[EvaluationQuestion], split: str
 ) -> tuple[list[EvaluationQuestion], int]:

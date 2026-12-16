@@ -543,3 +543,59 @@ async def test_a_gate_refuses_draft_and_dev_runs(
         assert response.json()["detail"] in (REFUSAL_DRAFT, REFUSAL_SPLIT)
     else:
         assert response.status_code == 201
+
+
+# --- config, hash and snapshot edge cases ----------------------------------------------------
+
+
+def test_run_config_parses_allow_draft_and_split() -> None:
+    from app.workers.base_task import PermanentTaskError
+    from app.workers.evaluation.config import _parse_run_config
+
+    default = _parse_run_config({})
+    assert (default.allow_draft, default.split) == (False, "test")
+    parsed = _parse_run_config({"allow_draft": True, "split": "all"})
+    assert (parsed.allow_draft, parsed.split) == (True, "all")
+    with pytest.raises(PermanentTaskError, match="allow_draft"):
+        _parse_run_config({"allow_draft": "yes"})
+    with pytest.raises(PermanentTaskError, match="split"):
+        _parse_run_config({"split": "val"})
+
+
+def test_the_question_hash_only_changes_with_rule_fields_that_are_set() -> None:
+    from app.workers.evaluation.engine.plan import question_hash
+
+    doc = uuid4()
+    legacy = EvaluationQuestion(question="q", expected_answer="a", expected_document_id=doc)
+    folded = EvaluationQuestion(
+        question="q",
+        expected_answer="a",
+        expected_document_id=doc,
+        expected_sources=[{"document_id": str(doc), "page_number": None}],
+    )
+    assert question_hash(legacy) == question_hash(folded)  # a backfilled question is unchanged
+    several = EvaluationQuestion(
+        question="q",
+        expected_answer="a",
+        expected_document_id=doc,
+        expected_sources=[{"document_id": str(doc)}, {"page_number": 3}],
+    )
+    with_rule = EvaluationQuestion(question="q", expected_answer="a", expected_document_id=doc)
+    with_rule.required_facts = ["f"]
+    assert len({question_hash(legacy), question_hash(several), question_hash(with_rule)}) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_snapshot_with_a_broken_entry_cannot_run(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _env, run_id, org_id, _doc = await _setup(
+        db_session, monkeypatch, ["q1"], config={"allow_draft": False}
+    )
+    run = await _run(db_session, run_id)
+    await _publish(db_session, run, org_id)
+    version = (await db_session.execute(select(EvaluationDatasetVersion))).scalar_one()
+    version.snapshot = {**version.snapshot, "questions": [{"id": "broken"}]}
+    await db_session.commit()
+    await _start(run_id)
+    assert (await _run(db_session, run_id)).error_code == "dataset_snapshot_unavailable"

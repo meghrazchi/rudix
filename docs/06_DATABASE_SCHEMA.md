@@ -502,8 +502,21 @@ CREATE TABLE evaluation_questions (
     expected_page_number INTEGER,
     metadata JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- 1.8.0 (R18-04), migration 20261216_0003, all nullable; see below.
 );
 ```
+
+1.8.0 (R18-04) adds to `evaluation_questions`: `expected_sources` (JSON list of
+`{document_id, page_number, chunk_id, document_version_id}`; it keeps the document id after the
+`ON DELETE SET NULL` of `expected_document_id`), `expected_behavior` (`answer`, `refuse`,
+`clarify`), `required_facts` and `forbidden_content` (JSON lists), `weight` (> 0) and `split`
+(`dev`, `test`), with CHECK constraints for the three bounded values. A NULL field reads as the
+old behavior. Migration `20261216_0003` backfills `expected_sources` from `expected_document_id`
+in batches (rerun-safe); its downgrade drops the checks and the columns (the single document and
+page stay). `evaluation_dataset_versions.snapshot` now also holds the questions
+(`snapshot_format` 2, no schema change). Portability: `expected_sources` and the snapshot follow
+the id remap (`json_refs`), `required_facts` and `forbidden_content` are reviewed JSON, and the
+revision is a registered `no_change` upcaster.
 
 ### evaluation_runs
 

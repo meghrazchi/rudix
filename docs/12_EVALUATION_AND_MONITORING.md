@@ -1361,6 +1361,82 @@ pipeline runs in the evaluation transport (no persist stage, no quota hook), the
 stores agent runs only, and the legacy path calls the retrieval and model services directly.
 Tests cover each executor.
 
+### Dataset rules for runs (1.8.0, R18-04)
+
+**Pinned versions.** A run on engine v2 pins the latest published dataset version when it is
+planned and reads its questions from that version's snapshot. Since 1.8.0 a snapshot
+(`snapshot_format` 2) holds every question with all fields; versions published earlier hold no
+questions (the baseline plan assumed they did) and a run on one of them falls back to the live
+questions (`run.pinned.source = live_fallback`), so publish again for a real snapshot. Editing,
+adding or republishing a dataset after the plan does not change what the run evaluates; the run
+items keep the question hash of R18-01. The pin is written with the plan (`dataset_version_id`,
+`engine_state.pinned`, the fingerprint's dataset version) and every later delivery reads it.
+A version whose questions were deleted since it was published cannot run
+(`dataset_snapshot_unavailable`): run items point at question rows. Flag off (engine v1) is
+unchanged: it reads the live questions, ignores drafts, splits and the new validation.
+
+**Drafts.** A set that was never published runs only with `allow_draft` in the run config (the
+API field comes with R18-09); otherwise the run fails at plan time with `dataset_not_published`.
+A draft run reads the live questions, is marked `config.dataset_draft = true`
+(`run.pinned.draft`), has no dataset version in its fingerprint, and a quality gate refuses it
+(`POST /quality-gates/{id}/runs` answers 422 for a run on a draft dataset, or on the `dev` or
+`all` split). Runs recorded before 1.8.0 carry no marker and stay accepted.
+
+**Splits.** Each question has `split` `dev` or `test`; unset reads as `test`, so existing
+datasets keep feeding gates. The run config `split` is `test` (default), `dev` or `all`; the
+effective value is stored as `config.dataset_split`. Gates read the `test` split: a run on any
+other split cannot be evaluated by a gate. The split joins the retrieval settings hash only when
+it is not `test`, so earlier hashes are unchanged and a `dev` run is never comparable to a `test`
+run.
+
+**Question fields (all optional, additive).** `expected_sources` (a list of
+`{document_id, page_number, chunk_id, document_version_id}`), `expected_behavior` (`answer`,
+`refuse`, `clarify`), `required_facts`, `forbidden_content`, `weight` and `split`; tags stay in
+`metadata.tags` (as before). The single `expected_document_id` and `expected_page_number` keep
+working: with no stored sources they read as a one-element list, and a write to either one stores
+that one-element list. Unset `expected_behavior` keeps today's rule (no expected answer means
+refuse); unset weight is 1.0. This package stores and validates the fields; the metrics that use
+required facts, forbidden content, weights and multi-source recall come with R18-05, and the
+scoring of the existing metrics still reads the single document and page.
+
+**Reference health.** The foreign key of `expected_document_id` is `ON DELETE SET NULL`, so the
+question used to lose its reference silently. `expected_sources` keeps the document id (the
+migration backfills it from the old column; every write stores it), and the version of the
+document is recorded with the reference when the question is written through the API. A question
+whose expected document is deleted or unavailable (`deleted`, `delete_requested`, `deleting`,
+`blocked`), or whose document has a newer version than the recorded one, is flagged by dataset
+validation (`deleted_source`, `reference_stale`) and reported by a run as the item outcome
+`reference_missing`: the item is `skipped` with that error code, has no result row, is not an
+error, and is not scored as a miss. The count is `run.items.reference_missing` in the summary and
+the question ids are in `run.pinned.reference_missing`. A run where every question lost its
+reference fails with error code `reference_missing`. Questions written before this release
+whose reference was already set to NULL cannot be recovered.
+
+**Validation before a run.** `GET /evaluation-sets/{id}/validate` and the plan step of a v2 run
+share one function (`services/dataset_health.py`). Issue types: `empty_dataset`, `duplicate`,
+`deleted_source`, `reference_stale`, `inaccessible_document` (another organization, or a
+document the launching user may not view: the policy engine is evaluated for the launching user
+when that user is still an administrator, else only the organization is checked),
+`invalid_language` (outside `en`, `de`, `es`, `fr`) and `behavior_conflict` (`refuse` with an
+expected answer or source). The first of `empty_dataset`, `duplicate`,
+`inaccessible_document`, `invalid_language` and `behavior_conflict` fails a v2 run at plan time
+with the safe code `dataset_empty`, `dataset_duplicate_questions`,
+`dataset_inaccessible_documents`, `dataset_invalid_language` or `dataset_invalid_rules`; missing
+and stale references do not fail a run.
+
+**Import and export.** `POST /evaluation-sets/{id}/import` (JSON or CSV) reads the new columns;
+in CSV a list cell is a JSON array or `|` separated values and `expected_sources` is a JSON
+array. A row that names a document the organization does not have, or an invalid value, is
+reported in `validation_errors` and skipped. `GET /evaluation-sets/{id}/export?format=json|csv`
+returns the live questions, or with `version_number` the questions of that version's snapshot,
+with every rule field, so the text imports again. The organization export (R17) carries
+`expected_sources` and the version snapshots with their document and question ids remapped;
+the older workspace export carries the rule fields but not document references.
+
+Operational limits: a pinned dataset is bounded by `EVALUATION_MAX_ITEMS_PER_RUN`; a draft run
+that is resumed after its questions were edited errors those items as `question_changed`
+(a draft has no snapshot).
+
 ### Bundle budgets (R07-03)
 
 CI (`frontend` job, step "Check bundle budgets") runs `node scripts/check-bundle-budgets.mjs`

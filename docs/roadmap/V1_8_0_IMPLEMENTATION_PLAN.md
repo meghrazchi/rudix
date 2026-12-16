@@ -534,3 +534,71 @@ R18-03 review follow-up:
   lease keeper starts before any item scope, and the remaining `create_task` and `ensure_future`
   calls are per request and end with it. No change was needed.
 
+### R18-04 - Dataset rules for runs
+
+Built: migration `20261216_0003` (question rule columns, backfill, checks), domain modules
+`question_rules.py`, `dataset_io.py` (import/export), `dataset_snapshot.py`,
+`services/dataset_health.py` (validation and reference health, shared by the validate endpoint and
+the plan step), `app/workers/evaluation/engine/dataset.py` (pinned dataset), quality gate rule
+`quality_gates/services/dataset_rules.py`, `GET /evaluation-sets/{id}/export`
+(`interfaces/http/evaluation_set_export.py`, helpers in `evaluation_question_fields.py`). Details:
+`docs/12_EVALUATION_AND_MONITORING.md` (Dataset rules for runs).
+
+Checked against the code: fact 6 holds (runs read the live questions, no version recorded), and
+the version snapshot held only name, description and count, never the questions, so "read
+questions from the snapshot" needed the snapshot to be extended first (`snapshot_format` 2;
+older versions fall back to the live questions). Fact 12 and 13 hold (single document and page;
+`expected_document_id` is `SET NULL`).
+
+Decisions:
+
+- Snapshot: published versions now carry all questions; a run reads them as detached question
+  objects (ids kept, so run items still point at question rows). A pinned version whose question
+  rows were deleted cannot run (`dataset_snapshot_unavailable`) rather than silently measuring
+  fewer questions. Deleting a question while a run is in flight cascades to its items (R18-01's
+  choice); the run keeps the rest.
+- Pin at plan time, not at creation (the API field and creation-time pin are R18-09). The latest
+  published version is chosen once and stored; later deliveries read it.
+- Drafts: a never-published set needs `allow_draft` (run config; API field R18-09). "Draft" means
+  never published; a published set with unpublished edits runs its latest published version. A
+  draft run is marked in `config.dataset_draft` and `run.pinned.draft`, and the gate trigger
+  refuses it with 422 (the rest of gate work is R18-07). Runs without the marker (older runs) are
+  accepted.
+- Splits: `split` is nullable; unset reads as `test` so no existing dataset becomes empty for
+  gates. Run config `split` is `test` (default), `dev` or `all`; gates accept only `test` runs.
+  The split enters the retrieval settings hash only when not `test` (earlier hashes unchanged).
+- Engine v1 (flag off): unchanged (live questions, no drafts, splits or new validation). The only
+  shared change is that corpus documents are derived from every expected source, which equals the
+  old behavior for datasets that do not use sources. Making v1 pin snapshots would change results
+  of runs in flight.
+- Tags stay in `metadata.tags` (already in the API and import); no new column.
+- Reference memory: `expected_sources` always mirrors the legacy pair on write (and is backfilled
+  by the migration), so the document id outlives `SET NULL`. Re-versioning is detected only when a
+  reference carries `document_version_id`; the API records the current version when it writes the
+  reference. Older references have none and can be flagged only as missing, not stale.
+- `reference_missing` is an item outcome: status `skipped`, `error_code = reference_missing`, no
+  result row, not counted as error or done. It is decided at plan time (stored in
+  `engine_state.pinned.reference_missing`) so every item of a run agrees. All questions missing:
+  the run fails with that code.
+- Plan-time failures use safe codes: `dataset_not_published`, `dataset_snapshot_unavailable`,
+  `dataset_empty`, `dataset_duplicate_questions`, `dataset_inaccessible_documents`,
+  `dataset_invalid_language`, `dataset_invalid_rules`. The failing run has no items.
+- "Inaccessible for the launching user": the policy engine is evaluated for the launching user
+  (chat pipeline principal, else the resolved administrator). If the user is no longer an
+  administrator the single-task path has no principal and only the organization check applies
+  (fail closed would break runs started by service accounts).
+- Scoring: the metrics still read the single document and page; required facts, forbidden
+  content, weights, multi-source recall and the behavior-aware refusal score belong to R18-05.
+  The helpers (`effective_behavior`, `effective_weight`, `effective_sources`) are ready for it.
+- Portability: `expected_sources` and `evaluation_dataset_versions.snapshot` use `json_refs` so
+  document and question ids follow the remap; `required_facts` and `forbidden_content` are
+  reviewed JSON; `20261216_0003` is a `no_change` upcaster. The older workspace export carries
+  the rule fields but no document references.
+- Import: a CSV list cell is a JSON array or `|` separated; a row naming a document the
+  organization does not have is a per-row error (not a 404 for the batch). The export endpoint is
+  new (there was none for datasets).
+- Not done: PostgreSQL run of migration 20261216_0003 (Docker unavailable; SQLite upgrade,
+  downgrade, backfill and checks are tested); the dataset builder UI for the new fields (R18-10);
+  the creation-time pin and `allow_draft` API field (R18-09); `items_done` does not count
+  `reference_missing` items (they are `skipped`).
+

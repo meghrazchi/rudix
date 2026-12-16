@@ -2668,6 +2668,45 @@ Response:
 }
 ```
 
+Additive fields (1.8.0, R18-04), all optional on create and update and always present in the
+response (`expected_sources` is the effective list: the single expected document and page read as
+one entry):
+
+```json
+{
+  "expected_sources": [
+    {"document_id": "uuid", "page_number": 4, "chunk_id": null, "document_version_id": "uuid"}
+  ],
+  "expected_behavior": "answer",
+  "required_facts": ["20 paid leave days"],
+  "forbidden_content": ["30 days"],
+  "weight": 2.0,
+  "split": "dev"
+}
+```
+
+`expected_behavior` is `answer`, `refuse` or `clarify` (unset: no expected answer means refuse),
+`split` is `dev` or `test` (unset reads as `test`), `weight` is greater than zero (unset: 1.0).
+Every `document_id` must be a document of the organization the caller may use (`404` otherwise).
+On update, a field sent as `null` clears it; a field that is left out is unchanged. A write to
+the legacy `expected_document_id` or `expected_page_number` replaces the sources with that one
+entry; explicit `expected_sources` win and their first entry fills the legacy fields.
+
+### GET `/evaluation-sets/{evaluation_set_id}/export`
+
+Query: `format` (`json` default, or `csv`), `version_number` (optional: the questions of that
+published version; `404` if unknown, `409` for a version published before snapshots held
+questions). Roles: owner, admin, member. Response:
+`{"evaluation_set_id", "format", "version_number", "question_count", "data"}` where `data` is the
+text in the import format with every rule field.
+
+`GET /evaluation-sets/{id}/validate` also reports `empty_dataset`, `reference_stale`,
+`invalid_language` and `behavior_conflict`, and `inaccessible_document` now includes documents the
+caller may not view. `POST /evaluation-sets/{id}/import` accepts `expected_document_id`,
+`expected_sources`, `expected_behavior`, `required_facts`, `forbidden_content`, `weight` and
+`split` per case. `POST /quality-gates/{id}/runs` answers `422` for an evaluation run on a draft
+dataset or a split other than `test`.
+
 ### GET `/evaluation-sets/{evaluation_set_id}/questions`
 
 List questions for one evaluation set.
