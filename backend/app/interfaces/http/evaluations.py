@@ -989,6 +989,7 @@ async def trigger_benchmark_run(
     evaluation_run = await evaluation_repository.create_evaluation_run(
         db_session,
         evaluation_set_id=eval_set.id,
+        organization_id=eval_set.organization_id,
         config=run_config,
     )
     evaluation_run.provider_profile = payload.provider_profile

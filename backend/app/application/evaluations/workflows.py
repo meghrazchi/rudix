@@ -172,6 +172,7 @@ async def trigger_evaluation_workflow(
     evaluation_run = await evaluation_repository.create_evaluation_run(
         db_session,
         evaluation_set_id=evaluation_set_id,
+        organization_id=organization_id,
         config=config_payload,
         prompt_template_version_id=prompt_version.id,
     )

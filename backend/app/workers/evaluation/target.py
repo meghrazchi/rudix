@@ -249,6 +249,7 @@ async def _persist_result(
         try:
             await f._evaluation_repository.create_evaluation_result(
                 session,
+                organization_id=ctx.owner_organization_id,
                 evaluation_run_id=ctx.parsed_run_id,
                 evaluation_question_id=question.id,
                 generated_answer=computed.generated_answer or None,

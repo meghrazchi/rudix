@@ -634,8 +634,19 @@ class EvaluationRepository:
         prompt_template_version_id: UUID | None = None,
         started_at: datetime | None = None,
         completed_at: datetime | None = None,
+        organization_id: UUID | None = None,
     ) -> EvaluationRun:
+        if organization_id is None:
+            # R18-01: callers that only know the dataset still write the tenant column.
+            organization_id = (
+                await session.execute(
+                    select(EvaluationSet.organization_id).where(
+                        EvaluationSet.id == evaluation_set_id
+                    )
+                )
+            ).scalar_one_or_none()
         evaluation_run = EvaluationRun(
+            organization_id=organization_id,
             evaluation_set_id=evaluation_set_id,
             status=status,
             config=config or {},
@@ -736,6 +747,11 @@ class EvaluationRepository:
         merged_config = dict(current_config)
         merged_config.update(config_patch)
         evaluation_run.config = merged_config
+        # R18-01: the summary has its own column; ``config.metrics_summary`` stays for one
+        # release because the API, the gates and the frontend still read it there.
+        metrics_summary = config_patch.get("metrics_summary")
+        if isinstance(metrics_summary, dict):
+            evaluation_run.summary = dict(metrics_summary)
         await session.flush()
         await session.refresh(evaluation_run)
         return evaluation_run
@@ -753,8 +769,18 @@ class EvaluationRepository:
         answer_relevance_score: float | None = None,
         latency_ms: int | None = None,
         details: dict | None = None,
+        organization_id: UUID | None = None,
     ) -> EvaluationResult:
+        if organization_id is None:
+            organization_id = (
+                await session.execute(
+                    select(EvaluationRun.organization_id).where(
+                        EvaluationRun.id == evaluation_run_id
+                    )
+                )
+            ).scalar_one_or_none()
         evaluation_result = EvaluationResult(
+            organization_id=organization_id,
             evaluation_run_id=evaluation_run_id,
             evaluation_question_id=evaluation_question_id,
             generated_answer=generated_answer,
