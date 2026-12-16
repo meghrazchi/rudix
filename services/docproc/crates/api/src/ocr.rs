@@ -1,5 +1,6 @@
 //! `POST /v1/ocr` (R15-04): reads the PDF through the scoped store, runs the page pipeline
-//! on a blocking thread, writes the result (page text included) to `options.result_key`, and
+//! in a worker process (`DOCPROC_ISOLATE_PDFIUM`, [`crate::worker`]) or on a blocking
+//! thread, writes the result (page text included) to `options.result_key`, and
 //! returns the manifest (no text).
 //!
 //! Idempotent: a stored result for the same source bytes and options is returned as is
@@ -11,7 +12,10 @@
 //!
 //! The job slot moves into the blocking thread with the work: when the request times out,
 //! the slot is freed only once the pages already in flight have finished, so the
-//! `max_concurrent_jobs` x `max_job_memory_bytes` cap holds for abandoned jobs too.
+//! `max_concurrent_jobs` x `max_job_memory_bytes` cap holds for abandoned jobs too. With a
+//! worker process the slot is freed once the killed worker has exited. A worker that dies
+//! or answers nothing valid fails the request with `pdf_malformed` (nothing is stored; the
+//! backend falls back to the Python path).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -30,13 +34,16 @@ use sha2::{Digest, Sha256};
 
 use crate::error::ApiError;
 use crate::executor::JobContext;
+use crate::worker::{ocr_in_worker, WorkerRunner};
 
-/// The OCR operation: engine, the languages a request may use, metrics.
+/// The OCR operation: engine, the languages a request may use, metrics, and the worker
+/// runner when PDFium is isolated.
 #[derive(Debug)]
 pub struct OcrOperation {
     engine: Arc<OcrEngine>,
     languages: Vec<String>,
     metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
 }
 
 /// Sets the job's cancellation flag when the request stops waiting (timeout, client gone),
@@ -70,7 +77,15 @@ impl OcrOperation {
             engine,
             languages,
             metrics,
+            worker: None,
         }
+    }
+
+    /// Runs rendering and recognition of each job in a worker process started by `worker`
+    /// (`None`: in process).
+    pub fn with_worker(mut self, worker: Option<Arc<WorkerRunner>>) -> OcrOperation {
+        self.worker = worker;
+        self
     }
 
     /// Runs one `/v1/ocr` job.
@@ -115,15 +130,21 @@ impl OcrOperation {
             ),
         };
         let started = Instant::now();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let _cancel_on_drop = CancelOnDrop(cancel.clone());
-        let engine = self.engine.clone();
-        let pages = tokio::task::spawn_blocking(move || {
-            let _slot = slot;
-            engine.run(&source, &job, &cancel)
-        })
-        .await
-        .map_err(|_| fail(ErrorCode::Internal))?;
+        let pages = if let Some(worker) = &self.worker {
+            ocr_in_worker(worker, &job, &source, slot)
+                .await
+                .map_err(fail)?
+        } else {
+            let cancel = Arc::new(AtomicBool::new(false));
+            let _cancel_on_drop = CancelOnDrop(cancel.clone());
+            let engine = self.engine.clone();
+            tokio::task::spawn_blocking(move || {
+                let _slot = slot;
+                engine.run(&source, &job, &cancel)
+            })
+            .await
+            .map_err(|_| fail(ErrorCode::Internal))?
+        };
         for page in &pages {
             let outcome = page.warning.map_or("completed", |warning| warning.as_str());
             self.metrics.ocr_pages.with_label_values(&[outcome]).inc();
