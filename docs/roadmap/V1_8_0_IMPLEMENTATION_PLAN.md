@@ -608,3 +608,37 @@ Decisions:
   the creation-time pin and `allow_draft` API field (R18-09); `items_done` does not count
   `reference_missing` items (they are `skipped`).
 
+### R18-05 - Metrics and statistics
+
+Built: package `app/domains/evaluations/metrics/` (pure, no I/O: `retrieval`, `answer`,
+`refusal`, `operations`, `item`, `bootstrap`, `aggregate`, `ops_report`, `report`), worker glue
+`app/workers/evaluation/engine/metric_report.py`, hooks in `engine/item.py` (record per scored
+item) and `engine/finalize.py` (report per target), settings in
+`app/core/settings/evaluation_runs.py`. Details: `docs/12_EVALUATION_AND_MONITORING.md`
+(Metrics and statistics).
+
+Checked against the code: the question has a `difficulty` field (so that breakdown exists);
+tags live in `metadata.tags`; the stored item details hold chunk snippets (400 characters), not
+full chunk text, and no answer text (the answer is in the result row).
+
+Decisions:
+
+- The record per item is computed when the item is scored (the answer and the question rules are
+  at hand) and stored as `details.metrics_v2`; the summary is built from stored items only, so
+  it is identical after a resume. Engine v1 does not write records or the report (v1 summary
+  unchanged, as preferred).
+- New data lives under one new key, `metric_report`, in each target summary and (first target)
+  at the top of the run summary. No existing key changed. The old `refusal_accuracy` keeps its
+  meaning; the new refusal block uses `expected_behavior`.
+- Resampling unit is the question (trials averaged first); per-metric seeds derive from the fixed
+  base seed plus the metric key, so results do not depend on computation order.
+- Weights: the question `weight` applies to quality metrics and refusal counts; operations are
+  unweighted (they describe the system). The weighting is recorded in `statistics.weighting`.
+- Faithfulness is a sentence-overlap heuristic over the stored chunk snippets (a lower bound);
+  the old heuristic score (`faithfulness_score`) stays as it was. R18-06 adds judge values next
+  to these, labelled `judge`.
+- Percentiles carry no interval (cost of resampling a percentile over thousands of items).
+- Errored items are not scored and not zero-filled; each block carries the errored and skipped
+  counts instead. An errors-as-zero variant is not provided.
+- Not done: reading the report in the API schemas and frontend (R18-09, R18-10); the judge
+  label values; PostgreSQL-specific tests (nothing new needs them).

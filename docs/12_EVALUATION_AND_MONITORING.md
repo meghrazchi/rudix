@@ -1443,6 +1443,70 @@ export escapes formula cells (`=`, `+`, `-`, `@`, tab, CR) with a leading `'`; i
 them. Import records the current version of each referenced document so a later re-version is
 reported as stale.
 
+### Metrics and statistics (1.8.0, R18-05)
+
+Run engine v2 stores a metric record with every scored item (`details.metrics_v2`) and builds
+the report from the stored items at finalize, so a resumed run gets the same report as an
+uninterrupted one. The report is `metric_report` in the target summary and, for the first
+target, at the top level of the run summary (`summary`, mirrored at `config.metrics_summary`
+for one release). Every existing summary key keeps its meaning (hit rate, MRR, context
+precision and recall, faithfulness, relevance, citation accuracy, `refusal_accuracy` and its
+alias `refusal_accuracy_score`, latency and cost keys, `comparison_targets`); the new data is
+only under `metric_report`. Engine v1 (flag off) does not write it.
+
+Every metric is a block `{value, n, ci, method, errored, skipped}`:
+
+- `n` is the number of questions the value is based on (items for operations). A metric no
+  scored item can supply has `value: null`, never zero.
+- `ci` is a percentile bootstrap interval (standard library only). The resampling unit is a
+  question (the trials of a question are averaged first). The seed is fixed and recorded in
+  `metric_report.statistics` (`EVALUATION_BOOTSTRAP_SEED`, `EVALUATION_BOOTSTRAP_RESAMPLES`,
+  `EVALUATION_CONFIDENCE_LEVEL`), and each metric draws from its own key, so the same stored
+  items always give the same interval. It is `null` with fewer than two questions.
+- `errored` and `skipped` are the counts of the scope (the run, or the breakdown group) shown
+  next to every aggregate. Skipped includes `reference_missing` items; the run level `counts`
+  list them apart. Errored items are not scored, so a run with many errors reads better than it
+  is: read the counts next to the value.
+- `method` is `heuristic` for all quality metrics today (R18-06 adds `judge`) and `measured`
+  for operational numbers. A heuristic value is never presented as a judge value.
+- Quality metrics are weighted means: the question `weight` (default 1) applies to them and to
+  the refusal counts, not to operations.
+
+Definitions (retrieval metrics use the first `EVALUATION_METRICS_K` chunks, default 5, and all
+expected sources of the question; a question without sources has no retrieval metrics):
+
+| Metric | Definition |
+|---|---|
+| `hit_rate_at_k` | 1 when any of the first k chunks matches an expected source |
+| `mrr` | Reciprocal rank of the first match over the whole retrieved list, 0 if none |
+| `recall_at_k` | Share of expected sources matched by the first k chunks |
+| `precision_at_k` | Matching chunks in the first k over the chunks in them (0 for an empty retrieval) |
+| `ndcg_at_k` | Binary gain, a chunk gains only for a source no earlier chunk matched; ideal list has min(k, sources) gains |
+| `faithfulness` | Share of answer sentences whose content words are found in the selected chunks (overlap at least `EVALUATION_CLAIM_SUPPORT_THRESHOLD`); null for a refusal. It reads the stored chunk snippets, so it is a lower bound |
+| `correctness` | Share of `required_facts` found in the answer; without facts, similarity to the expected answer. Both parts are also reported (`correctness_required_facts`, `correctness_expected_answer`) |
+| `relevance` | Similarity to the expected answer (0 for a refusal), null without one |
+| `citation_precision`, `citation_recall` | Citations that match an expected source over all citations; expected sources matched by a citation over all sources |
+| `language_match` | 1 when the detected answer language is the question's expected answer language |
+| `forbidden_content_violation` | 1 when the answer contains a forbidden phrase (lower is better) |
+
+A chunk matches a source by chunk id when the source names one, else by document and page
+(whichever the source names). Refusal: the positive class is `expected_behavior: refuse`
+(`clarify` and `answer` are negatives). `precision` is expected refusals over all refusals,
+`recall` is refusals over expected refusals, `accuracy` the share that matched; they are
+computed from counts, with their own intervals. The older single `refusal_accuracy` is
+unchanged (an alias kept for one release; it still reads "no expected answer means refuse").
+
+Operations: `latency_ms` has `p50` and `p95` (nearest rank, no interval) per stage as the
+executor reports them (`total`, `llm`, `retrieve`, ...), and `per_item` has the mean and total
+of input tokens, output tokens, model calls (null on the legacy executor, which has no call
+ledger) and cost, with intervals.
+
+Breakdowns by `tag`, `language` (question language), `document_type` (file type of the first
+expected document, `unknown` without one), `difficulty` (the question field, `unspecified`
+when unset) and `expected_behavior`. A question with several tags counts in each; at most 50
+groups per dimension (largest first). A group has the same quality metrics, refusal block and
+counts. Agent-task runs have no `metric_report`.
+
 ### Bundle budgets (R07-03)
 
 CI (`frontend` job, step "Check bundle budgets") runs `node scripts/check-bundle-budgets.mjs`
