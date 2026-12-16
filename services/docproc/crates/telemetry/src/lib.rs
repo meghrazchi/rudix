@@ -9,6 +9,7 @@ use prometheus::{
     IntGaugeVec, Opts, Registry, TextEncoder,
 };
 use thiserror::Error;
+use tracing_subscriber::fmt::writer::BoxMakeWriter;
 use tracing_subscriber::EnvFilter;
 
 /// Log output format (`DOCPROC_LOG_FORMAT`).
@@ -34,9 +35,19 @@ impl LogFormat {
 /// Installs the global subscriber. `filter` is an `EnvFilter` directive such as `info`.
 /// Returns `false` when a subscriber was already installed (tests, repeated calls).
 pub fn init_tracing(format: LogFormat, filter: &str) -> bool {
+    init(format, filter, BoxMakeWriter::new(std::io::stdout))
+}
+
+/// As [`init_tracing`], writing to stderr: a PDFium worker process answers on stdout.
+pub fn init_worker_tracing(format: LogFormat, filter: &str) -> bool {
+    init(format, filter, BoxMakeWriter::new(std::io::stderr))
+}
+
+fn init(format: LogFormat, filter: &str, writer: BoxMakeWriter) -> bool {
     let filter = EnvFilter::try_new(filter).unwrap_or_else(|_| EnvFilter::new("info"));
     let builder = tracing_subscriber::fmt()
         .with_env_filter(filter)
+        .with_writer(writer)
         .with_target(false);
     match format {
         LogFormat::Json => builder
@@ -90,6 +101,9 @@ pub struct Metrics {
     pub chunks: IntCounterVec,
     /// DLP findings counted by `normalize-scan`, by category (counts only, R15-06).
     pub dlp_findings: IntCounterVec,
+    /// PDFium worker processes by how they ended: `ok`, `killed` (the request stopped
+    /// waiting), `crashed` (signal, non-zero exit, or no valid answer), `spawn_failed`.
+    pub worker_exits: IntCounterVec,
 }
 
 impl Metrics {
@@ -181,6 +195,13 @@ impl Metrics {
             ),
             &["category"],
         )?;
+        let worker_exits = IntCounterVec::new(
+            Opts::new(
+                "rudix_docproc_worker_exits_total",
+                "PDFium worker processes by outcome",
+            ),
+            &["outcome"],
+        )?;
         registry.register(Box::new(requests.clone()))?;
         registry.register(Box::new(duration.clone()))?;
         registry.register(Box::new(jobs_in_flight.clone()))?;
@@ -197,6 +218,7 @@ impl Metrics {
         registry.register(Box::new(text_jobs.clone()))?;
         registry.register(Box::new(chunks.clone()))?;
         registry.register(Box::new(dlp_findings.clone()))?;
+        registry.register(Box::new(worker_exits.clone()))?;
         build_info.with_label_values(&[version]).set(1);
         Ok(Metrics {
             registry,
@@ -216,6 +238,7 @@ impl Metrics {
             text_jobs,
             chunks,
             dlp_findings,
+            worker_exits,
         })
     }
 
@@ -244,6 +267,7 @@ mod tests {
         let first = init_tracing(LogFormat::Json, "not a [valid filter");
         assert!(!init_tracing(LogFormat::Text, "info"));
         assert!(!init_tracing(LogFormat::Json, "info") || first);
+        assert!(!init_worker_tracing(LogFormat::Json, "info") || first);
     }
 
     #[test]
@@ -275,6 +299,7 @@ mod tests {
             .inc();
         metrics.chunks.with_label_values(&["page_aware"]).inc();
         metrics.dlp_findings.with_label_values(&["ssn"]).inc();
+        metrics.worker_exits.with_label_values(&["killed"]).inc();
         let text = metrics.render().unwrap_or_default();
         for needle in [
             "rudix_docproc_requests_total{operation=\"ocr\",outcome=\"ok\"} 1",
@@ -293,6 +318,7 @@ mod tests {
             "rudix_docproc_text_jobs_total{operation=\"chunk\",outcome=\"computed\"} 1",
             "rudix_docproc_chunks_total{strategy=\"page_aware\"} 1",
             "rudix_docproc_dlp_findings_total{category=\"ssn\"} 1",
+            "rudix_docproc_worker_exits_total{outcome=\"killed\"} 1",
         ] {
             assert!(text.contains(needle), "{needle}");
         }

@@ -37,6 +37,17 @@ flowchart LR
   Tesseract (`leptess`), `tiktoken-rs`, `regex`, an S3 client, `prometheus`, `tracing`.
   Without PDFium, OCR and extraction answer `501 not_implemented` and the backend falls back
   to Python; the text operations do not need it.
+- PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default `true`): the PDFium part of each OCR
+  and extraction job runs in a child process of the same binary (`rudix-docproc worker`),
+  one per job, with a cleared environment (no shared secret, no storage credentials). The
+  service kills the child when the request stops waiting and holds the job slot until it has
+  exited, so a slow or crashing PDFium call ends that job only. A crashed child answers
+  `pdf_malformed` (Python fallback); a child that cannot start or set itself up answers the
+  retryable `internal`. Bytes without a PDF header start no child. Each child builds its own
+  pool (`DOCPROC_EXTRACT_THREADS` or `DOCPROC_OCR_THREADS`) and starts Tesseract per OCR job,
+  so peak threads are `DOCPROC_MAX_CONCURRENT_JOBS` x that pool size: size both to the
+  container's CPUs. No parent-death signal is set; in the image the service is PID 1, so its
+  children end with it. Details: "PDFium isolation" in the service README.
 
 ## API
 
@@ -64,6 +75,9 @@ messages that never echo request values. The code table is in the service README
   is checked against it, so one tenant's token never reads another tenant's objects.
 - Limits: request body, file size, pages, page pixels, job memory, concurrent and queued
   jobs (`429` with `Retry-After`), per-page and per-request timeouts, panic isolation.
+- PDFium runs in a killable worker process per job (`DOCPROC_ISOLATE_PDFIUM`): a crafted PDF
+  can make a PDFium call run for a very long time, which the request deadline now ends, and
+  a PDFium crash no longer stops the service.
 - No document text, object keys, tokens, or secrets in logs or error bodies.
 - Container: non-root, no published port, with `networkPolicy.egress.enabled` in Helm, egress only to DNS and object storage.
 - Details and test references: "docproc threat model" in
@@ -73,7 +87,7 @@ messages that never echo request values. The code table is in the service README
 
 All service limits are `DOCPROC_*` variables with defaults and ranges in the service README
 (for example `DOCPROC_MAX_FILE_BYTES`, `DOCPROC_MAX_PAGES`, `DOCPROC_MAX_CONCURRENT_JOBS`,
-`DOCPROC_MAX_QUEUED_JOBS`, `DOCPROC_REQUEST_TIMEOUT_MS`). Backend-side settings
+`DOCPROC_MAX_QUEUED_JOBS`, `DOCPROC_REQUEST_TIMEOUT_MS`, `DOCPROC_ISOLATE_PDFIUM`). Backend-side settings
 (`INGEST_OCR_ENGINE`, `INGEST_PDF_ENGINE`, `INGEST_CHUNK_ENGINE`, `INGEST_CLEAN_ENGINE`,
 `DOCPROC_URL`, call budget, retries, breaker) are in `.env.example` and in
 [27_INGESTION_AND_WORKERS_RUNBOOK.md](./27_INGESTION_AND_WORKERS_RUNBOOK.md).

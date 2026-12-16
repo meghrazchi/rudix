@@ -84,6 +84,10 @@ pub struct Config {
     /// `DOCPROC_EXTRACT_THREADS`: PDF page-analysis pool size (R15-05); default the CPUs
     /// available to the process. Extraction also needs `DOCPROC_PDFIUM_LIBRARY`.
     pub extract_threads: usize,
+    /// `DOCPROC_ISOLATE_PDFIUM` (default `true`): run the PDFium part of each OCR and
+    /// extraction job in a worker process that is killed when the request stops waiting.
+    /// `false` runs it in process (development and tests).
+    pub isolate_pdfium: bool,
 }
 
 impl fmt::Debug for Config {
@@ -102,6 +106,7 @@ impl fmt::Debug for Config {
             .field("ready_timeout", &self.ready_timeout)
             .field("ocr", &self.ocr)
             .field("extract_threads", &self.extract_threads)
+            .field("isolate_pdfium", &self.isolate_pdfium)
             .finish()
     }
 }
@@ -266,6 +271,7 @@ impl Config {
             ready_timeout: Duration::from_millis(ready_timeout_ms),
             ocr,
             extract_threads,
+            isolate_pdfium: env.boolean("DOCPROC_ISOLATE_PDFIUM", true)?,
         })
     }
 }
@@ -324,6 +330,7 @@ mod tests {
         assert_eq!(config.ocr.threads, default_threads());
         assert!(config.ocr.threads >= 1);
         assert_eq!(config.extract_threads, default_threads());
+        assert!(config.isolate_pdfium);
     }
 
     #[test]
@@ -345,6 +352,7 @@ mod tests {
         env.insert("DOCPROC_OCR_THREADS", "3".into());
         env.insert("DOCPROC_EXTRACT_THREADS", "5".into());
         env.insert("DOCPROC_NONCE_CACHE_SIZE", "64".into());
+        env.insert("DOCPROC_ISOLATE_PDFIUM", "false".into());
         let Ok(config) = load(&env) else {
             unreachable!("overrides refused");
         };
@@ -367,6 +375,7 @@ mod tests {
         assert_eq!(config.ocr.threads, 3);
         assert_eq!(config.extract_threads, 5);
         assert_eq!(config.nonce_cache_size, 64);
+        assert!(!config.isolate_pdfium);
         assert!(with("DOCPROC_S3_PATH_STYLE", "YES").is_ok_and(|c| c.s3.path_style));
     }
 
@@ -414,6 +423,7 @@ mod tests {
             ("DOCPROC_EXTRACT_THREADS", "257"),
             ("DOCPROC_NONCE_CACHE_SIZE", "0"),
             ("DOCPROC_NONCE_CACHE_SIZE", "10000001"),
+            ("DOCPROC_ISOLATE_PDFIUM", "sometimes"),
         ];
         for (name, value) in cases {
             let error = with(name, value).err();

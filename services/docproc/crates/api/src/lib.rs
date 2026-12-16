@@ -3,7 +3,9 @@
 //! (OCR from R15-04, [`ocr`]; PDF extraction from R15-05, [`extract`]; chunking and
 //! normalize-scan from R15-06, [`text`]). PDFium is bound once per process
 //! ([`bind_library`]) and shared by OCR and extraction; the text operations need no native
-//! library.
+//! library. With `DOCPROC_ISOLATE_PDFIUM` (the default) the PDFium part of each OCR and
+//! extraction job runs in a worker process ([`worker`]) the service kills when the request
+//! stops waiting.
 
 pub mod app;
 pub mod config;
@@ -14,6 +16,7 @@ pub mod limiter;
 pub mod ocr;
 pub mod replay;
 pub mod text;
+pub mod worker;
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -35,6 +38,7 @@ use crate::limiter::JobLimiter;
 use crate::ocr::OcrOperation;
 use crate::replay::NonceCache;
 use crate::text::TextOperation;
+use crate::worker::WorkerRunner;
 
 /// The configured languages Tesseract can start with, in configured order.
 pub fn available_languages(configured: &[String], starts: impl Fn(&str) -> bool) -> Vec<String> {
@@ -54,6 +58,19 @@ pub fn ocr_operation(
     starts: impl Fn(&str) -> bool,
     metrics: Metrics,
 ) -> Option<Arc<OcrOperation>> {
+    ocr_operation_with(config, rasterizer, recognizer, starts, metrics, None)
+}
+
+/// As [`ocr_operation`], running each job in a worker process started by `worker` (`None`:
+/// in process).
+pub fn ocr_operation_with(
+    config: &OcrConfig,
+    rasterizer: Arc<dyn Rasterizer>,
+    recognizer: Arc<dyn Recognizer>,
+    starts: impl Fn(&str) -> bool,
+    metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
+) -> Option<Arc<OcrOperation>> {
     let languages = available_languages(&config.languages, starts);
     let missing: Vec<&str> = config
         .languages
@@ -69,16 +86,24 @@ pub fn ocr_operation(
         tracing::warn!("ocr disabled: no configured Tesseract language is installed");
         return None;
     }
-    let Ok(engine) = OcrEngine::new(rasterizer, recognizer, config.threads) else {
+    // With a worker the in-process pool only answers inputs without a PDF header (which
+    // never reach it), so it gets one thread; the worker builds the configured pool.
+    let pool_threads = if worker.is_some() { 1 } else { config.threads };
+    let Ok(engine) = OcrEngine::new(rasterizer, recognizer, pool_threads) else {
         tracing::warn!("ocr disabled: the recognition pool did not start");
         return None;
     };
-    tracing::info!(threads = config.threads, languages = ?languages, "ocr enabled");
-    Some(Arc::new(OcrOperation::new(
-        Arc::new(engine),
-        languages,
-        metrics,
-    )))
+    tracing::info!(
+        threads = config.threads,
+        languages = ?languages,
+        isolated = worker.is_some(),
+        "ocr enabled"
+    );
+    Some(Arc::new(
+        OcrOperation::new(Arc::new(engine), languages, metrics)
+            .with_worker(worker)
+            .with_threads(config.threads),
+    ))
 }
 
 /// Binds the PDFium library of the settings once for the process. `None` (OCR and
@@ -103,15 +128,26 @@ pub fn build_ocr(
     pdfium: Option<Arc<Pdfium>>,
     metrics: Metrics,
 ) -> Option<Arc<OcrOperation>> {
+    build_ocr_with(config, pdfium, metrics, None)
+}
+
+/// As [`build_ocr`], running each job in a worker process started by `worker`.
+pub fn build_ocr_with(
+    config: &OcrConfig,
+    pdfium: Option<Arc<Pdfium>>,
+    metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
+) -> Option<Arc<OcrOperation>> {
     let rasterizer = PdfiumRasterizer::from_pdfium(pdfium?);
     let recognizer = TesseractRecognizer::new(config.tessdata_prefix.clone());
     let probe = recognizer.clone();
-    ocr_operation(
+    ocr_operation_with(
         config,
         Arc::new(rasterizer),
         Arc::new(recognizer),
         move |code| probe.check(code),
         metrics,
+        worker,
     )
 }
 
@@ -131,12 +167,28 @@ pub fn extract_operation_from(
     engine: Result<ExtractEngine, PoolError>,
     metrics: Metrics,
 ) -> Option<Arc<ExtractOperation>> {
+    extract_operation_with(engine, metrics, None)
+}
+
+/// As [`extract_operation_from`], running each job in a worker process started by
+/// `worker` (`None`: in process).
+pub fn extract_operation_with(
+    engine: Result<ExtractEngine, PoolError>,
+    metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
+) -> Option<Arc<ExtractOperation>> {
     let Ok(engine) = engine else {
         tracing::warn!("extract disabled: the analysis pool did not start");
         return None;
     };
-    tracing::info!(threads = engine.threads(), "extract enabled");
-    Some(Arc::new(ExtractOperation::new(Arc::new(engine), metrics)))
+    tracing::info!(
+        threads = engine.threads(),
+        isolated = worker.is_some(),
+        "extract enabled"
+    );
+    Some(Arc::new(
+        ExtractOperation::new(Arc::new(engine), metrics).with_worker(worker),
+    ))
 }
 
 /// The extraction operation over a bound PDFium. `None` (extraction off) without PDFium.
@@ -145,7 +197,36 @@ pub fn build_extract(
     threads: usize,
     metrics: Metrics,
 ) -> Option<Arc<ExtractOperation>> {
-    extract_operation(Arc::new(PdfiumSource::new(pdfium?)), threads, metrics)
+    build_extract_with(pdfium, threads, metrics, None)
+}
+
+/// As [`build_extract`], running each job in a worker process started by `worker`.
+pub fn build_extract_with(
+    pdfium: Option<Arc<Pdfium>>,
+    threads: usize,
+    metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
+) -> Option<Arc<ExtractOperation>> {
+    let source: Arc<dyn PdfSource> = Arc::new(PdfiumSource::new(pdfium?));
+    // With a worker the in-process pool only answers inputs without a PDF header, which
+    // return before any analysis; the worker builds the configured pool.
+    let pool_threads = if worker.is_some() { 1 } else { threads };
+    extract_operation_with(ExtractEngine::new(source, pool_threads), metrics, worker)
+}
+
+/// The worker runner when `DOCPROC_ISOLATE_PDFIUM` is on. Fails (the service does not
+/// start) when isolation is on but this binary's path cannot be found.
+pub fn worker_runner(
+    config: &Config,
+    metrics: Metrics,
+) -> Result<Option<Arc<WorkerRunner>>, String> {
+    if !config.isolate_pdfium {
+        tracing::warn!("pdfium isolation off: PDFium runs inside the service process");
+        return Ok(None);
+    }
+    WorkerRunner::current_exe(config, metrics)
+        .map(|runner| Some(Arc::new(runner)))
+        .map_err(|_| "cannot locate the binary for DOCPROC_ISOLATE_PDFIUM".to_string())
 }
 
 /// Builds the state from settings, a store, and an executor.
@@ -252,11 +333,14 @@ pub async fn run_from_env() -> Result<(), String> {
     let metrics = Metrics::new(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let store = S3Store::new(&config.s3).map_err(|error| error.to_string())?;
     let pdfium = bind_library(&config.ocr);
-    let executor = ServiceExecutor::new(build_ocr(&config.ocr, pdfium.clone(), metrics.clone()))
-        .with_extract(build_extract(
+    let worker = worker_runner(&config, metrics.clone())?;
+    let ocr = build_ocr_with(&config.ocr, pdfium.clone(), metrics.clone(), worker.clone());
+    let executor = ServiceExecutor::new(ocr)
+        .with_extract(build_extract_with(
             pdfium,
             config.extract_threads,
             metrics.clone(),
+            worker,
         ))
         .with_text(Some(Arc::new(TextOperation::new(metrics.clone()))));
     let state = build_state(&config, Arc::new(store), Arc::new(executor), metrics);

@@ -720,6 +720,10 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   traineddata that the image ships; `DOCPROC_OCR_THREADS` (default: the container's CPUs)
   sizes the page pool. PDF extraction (R15-05) uses the same PDFium binding;
   `DOCPROC_EXTRACT_THREADS` (default: the container's CPUs) sizes its page-analysis pool.
+  `DOCPROC_ISOLATE_PDFIUM` (default `true`) runs the PDFium part of each OCR and extraction
+  job in a per-job worker process of the same binary that the service kills at the request
+  deadline; keep it on outside development (each job then starts one extra process, which
+  the read-only, no-capability container allows).
   R15-08: the release workflow deploys the signed docproc digest (`RUDIX_DOCPROC_IMAGE`,
   written by Terraform next to the api and worker images), and `check_deploy_env.sh` also
   requires that image to be pinned (a tag other than `latest`, or a digest; from the env file

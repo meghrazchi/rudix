@@ -22,7 +22,8 @@ pub const ROUTE_MIN_TABLE_CONFIDENCE: f64 = 0.8;
 pub const PYTHON_TABLE_CONFIDENCE: f64 = 0.9;
 
 /// What to extract.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PageOptions {
     /// Pages with fewer characters need OCR (`OCR_MIN_TEXT_CHARS_PER_PAGE`).
     pub min_chars_per_page: u64,

@@ -291,6 +291,11 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
   pages with PDFium (one thread per job), analyses them on a pool
   (`DOCPROC_EXTRACT_THREADS`), writes the result (blocks, tables, image boxes, page
   statistics) to the job's `result_key`, and answers with a manifest without text.
+- With `DOCPROC_ISOLATE_PDFIUM` (default on) the PDFium part of each OCR and extraction job
+  runs in a worker process the service kills at its deadline. A crafted PDF that keeps
+  PDFium busy shows up as a `timeout` fallback and `rudix_docproc_worker_exits_total{outcome="killed"}`;
+  a PDFium crash as a `pdf_malformed` fallback, `outcome="crashed"`, and a `worker_failed`
+  service log with the exit status. Either way only that document falls back to Python.
 - When the service is not sure about a document it says so in the manifest's `route`, and
   the stage runs the Python path with that reason (`table_low_confidence`,
   `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
