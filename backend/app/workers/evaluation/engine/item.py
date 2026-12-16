@@ -204,6 +204,14 @@ async def execute_item(
         computed, error_code, attempts = await _compute_with_retries(
             ctx, runtime, item, question, started
         )
+        if error_code is None and not is_agent_run(ctx):
+            # R18-05: the metric record is stored with the result; the summary is built from it.
+            computed.details[RECORD_KEY] = item_record(
+                question,
+                answer=computed.generated_answer or "",
+                details=computed.details,
+                latency_ms=computed.latency_ms,
+            )
         if error_code is None:
             log_evaluation_event(
                 event="evaluation.question.completed",
@@ -225,14 +233,6 @@ async def execute_item(
     }
     computed.details["attempts"] = attempts
     computed.details["trial"] = item.trial
-    if error_code is None and question is not None and not is_agent_run(ctx):
-        # R18-05: the metric record is stored with the result; the summary is built from it.
-        computed.details[RECORD_KEY] = item_record(
-            question,
-            answer=computed.generated_answer or "",
-            details=computed.details,
-            latency_ms=computed.latency_ms,
-        )
     status = ItemStatus.scored if error_code is None else ItemStatus.errored
     async with f.SessionLocal() as session:
         try:
