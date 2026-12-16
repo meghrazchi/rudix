@@ -382,11 +382,31 @@ async def test_question_api_round_trips_the_rule_fields(
     patched = await dataset_builder_client.patch(
         f"{BASE}/{evset.id}/questions/{question_id}",
         headers=headers,
-        json={"split": None, "weight": 1.5, "expected_behavior": "clarify"},
+        json={
+            "split": None,
+            "weight": 1.5,
+            "expected_behavior": "clarify",
+            "required_facts": [" a "],
+            "forbidden_content": ["b"],
+        },
     )
     assert patched.status_code == 200
     assert patched.json()["split"] is None and patched.json()["weight"] == 1.5
     assert patched.json()["expected_behavior"] == "clarify"
+    assert patched.json()["required_facts"] == ["a"]
+    assert patched.json()["forbidden_content"] == ["b"]
+    cleared = await dataset_builder_client.patch(
+        f"{BASE}/{evset.id}/questions/{question_id}",
+        headers=headers,
+        json={"required_facts": None},
+    )
+    assert cleared.json()["required_facts"] == []
+    created_null = await dataset_builder_client.post(
+        f"{BASE}/{evset.id}/questions",
+        headers=headers,
+        json={"question": "nulls", "required_facts": None, "forbidden_content": None},
+    )
+    assert created_null.status_code == 201 and created_null.json()["forbidden_content"] == []
     assert len(patched.json()["expected_sources"]) == 2  # untouched by a rules-only patch
 
     moved = await dataset_builder_client.patch(
