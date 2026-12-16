@@ -8084,6 +8084,74 @@
         }
       }
     },
+    "/api/v1/evaluation-sets/{evaluation_set_id}/export": {
+      "get": {
+        "tags": ["evaluation-sets"],
+        "summary": "Export Evaluation Cases",
+        "operationId": "export_evaluation_cases_api_v1_evaluation_sets__evaluation_set_id__export_get",
+        "parameters": [
+          {
+            "name": "evaluation_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Evaluation Set Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["csv", "json"],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "version_number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportCasesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/evaluations/run": {
       "post": {
         "tags": ["evaluations"],
@@ -44891,6 +44959,88 @@
               }
             ],
             "title": "Translation Notes"
+          },
+          "expected_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExpectedSourceModel"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Sources"
+          },
+          "expected_behavior": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["answer", "refuse", "clarify"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Behavior"
+          },
+          "required_facts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Facts"
+          },
+          "forbidden_content": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forbidden Content"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["dev", "test"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
           }
         },
         "type": "object",
@@ -46270,7 +46420,11 @@
               "deleted_source",
               "inaccessible_document",
               "no_expected_answer",
-              "duplicate"
+              "duplicate",
+              "empty_dataset",
+              "reference_stale",
+              "invalid_language",
+              "behavior_conflict"
             ],
             "title": "Issue Type"
           },
@@ -50220,6 +50374,62 @@
             ],
             "title": "Translation Notes"
           },
+          "expected_sources": {
+            "items": {
+              "$ref": "#/components/schemas/ExpectedSourceModel"
+            },
+            "type": "array",
+            "title": "Expected Sources"
+          },
+          "expected_behavior": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["answer", "refuse", "clarify"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Behavior"
+          },
+          "required_facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Facts"
+          },
+          "forbidden_content": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Forbidden Content"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["dev", "test"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -50472,7 +50682,14 @@
           },
           "status": {
             "type": "string",
-            "enum": ["queued", "running", "completed", "failed"],
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelling",
+              "cancelled"
+            ],
             "title": "Status"
           },
           "config": {
@@ -51204,6 +51421,61 @@
         "title": "EvidenceQualityRecord",
         "description": "Aggregated evidence quality signals across all cited sources (F315).\n\nCaptures table extraction confidence, document extraction health, and\nprocessing completeness issues that may reduce answer reliability."
       },
+      "ExpectedSourceModel": {
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "chunk_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Id"
+          },
+          "document_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Version Id"
+          }
+        },
+        "type": "object",
+        "title": "ExpectedSourceModel",
+        "description": "One expected reference (R18-04): a document, a page, or a chunk of a document."
+      },
       "ExplainDecisionResponse": {
         "properties": {
           "decision": {
@@ -51281,6 +51553,42 @@
           "request_id"
         ],
         "title": "ExplainDecisionResponse"
+      },
+      "ExportCasesResponse": {
+        "properties": {
+          "evaluation_set_id": {
+            "type": "string",
+            "title": "Evaluation Set Id"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["csv", "json"],
+            "title": "Format"
+          },
+          "version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Number"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": ["evaluation_set_id", "format", "question_count", "data"],
+        "title": "ExportCasesResponse",
+        "description": "The questions of a dataset (or of one published version) in the import format."
       },
       "ExternalMCPServerPolicy": {
         "properties": {
@@ -75269,6 +75577,88 @@
               }
             ],
             "title": "Translation Notes"
+          },
+          "expected_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExpectedSourceModel"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Sources"
+          },
+          "expected_behavior": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["answer", "refuse", "clarify"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Behavior"
+          },
+          "required_facts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Facts"
+          },
+          "forbidden_content": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forbidden Content"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "split": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["dev", "test"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split"
           }
         },
         "type": "object",

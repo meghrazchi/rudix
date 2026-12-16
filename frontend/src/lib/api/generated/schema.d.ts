@@ -2473,6 +2473,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluation-sets/{evaluation_set_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Evaluation Cases */
+        get: operations["export_evaluation_cases_api_v1_evaluation_sets__evaluation_set_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluations/run": {
         parameters: {
             query?: never;
@@ -14285,6 +14302,18 @@ export interface components {
             source_language?: ("en" | "de" | "es" | "fr") | null;
             /** Translation Notes */
             translation_notes?: string | null;
+            /** Expected Sources */
+            expected_sources?: components["schemas"]["ExpectedSourceModel"][] | null;
+            /** Expected Behavior */
+            expected_behavior?: ("answer" | "refuse" | "clarify") | null;
+            /** Required Facts */
+            required_facts?: string[] | null;
+            /** Forbidden Content */
+            forbidden_content?: string[] | null;
+            /** Weight */
+            weight?: number | null;
+            /** Split */
+            split?: ("dev" | "test") | null;
         };
         /** CreateEvaluationSetRequest */
         CreateEvaluationSetRequest: {
@@ -14724,7 +14753,7 @@ export interface components {
              * Issue Type
              * @enum {string}
              */
-            issue_type: "missing_scope" | "deleted_source" | "inaccessible_document" | "no_expected_answer" | "duplicate";
+            issue_type: "missing_scope" | "deleted_source" | "inaccessible_document" | "no_expected_answer" | "duplicate" | "empty_dataset" | "reference_stale" | "invalid_language" | "behavior_conflict";
             /** Detail */
             detail: string;
         };
@@ -15937,6 +15966,18 @@ export interface components {
             source_language?: string | null;
             /** Translation Notes */
             translation_notes?: string | null;
+            /** Expected Sources */
+            expected_sources?: components["schemas"]["ExpectedSourceModel"][];
+            /** Expected Behavior */
+            expected_behavior?: ("answer" | "refuse" | "clarify") | null;
+            /** Required Facts */
+            required_facts?: string[];
+            /** Forbidden Content */
+            forbidden_content?: string[];
+            /** Weight */
+            weight?: number | null;
+            /** Split */
+            split?: ("dev" | "test") | null;
             /**
              * Created At
              * Format: date-time
@@ -16262,6 +16303,20 @@ export interface components {
             /** Warning Reasons */
             warning_reasons?: string[];
         };
+        /**
+         * ExpectedSourceModel
+         * @description One expected reference (R18-04): a document, a page, or a chunk of a document.
+         */
+        ExpectedSourceModel: {
+            /** Document Id */
+            document_id?: string | null;
+            /** Page Number */
+            page_number?: number | null;
+            /** Chunk Id */
+            chunk_id?: string | null;
+            /** Document Version Id */
+            document_version_id?: string | null;
+        };
         /** ExplainDecisionResponse */
         ExplainDecisionResponse: {
             /** Decision */
@@ -16284,6 +16339,25 @@ export interface components {
             remediation: string[];
             /** Request Id */
             request_id: string;
+        };
+        /**
+         * ExportCasesResponse
+         * @description The questions of a dataset (or of one published version) in the import format.
+         */
+        ExportCasesResponse: {
+            /** Evaluation Set Id */
+            evaluation_set_id: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "json";
+            /** Version Number */
+            version_number?: number | null;
+            /** Question Count */
+            question_count: number;
+            /** Data */
+            data: string;
         };
         /** ExternalMCPServerPolicy */
         ExternalMCPServerPolicy: {
@@ -25079,6 +25153,18 @@ export interface components {
             source_language?: ("en" | "de" | "es" | "fr") | null;
             /** Translation Notes */
             translation_notes?: string | null;
+            /** Expected Sources */
+            expected_sources?: components["schemas"]["ExpectedSourceModel"][] | null;
+            /** Expected Behavior */
+            expected_behavior?: ("answer" | "refuse" | "clarify") | null;
+            /** Required Facts */
+            required_facts?: string[] | null;
+            /** Forbidden Content */
+            forbidden_content?: string[] | null;
+            /** Weight */
+            weight?: number | null;
+            /** Split */
+            split?: ("dev" | "test") | null;
         };
         /** UpdateEvaluationSetRequest */
         UpdateEvaluationSetRequest: {
@@ -32050,6 +32136,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanguageCoverageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_evaluation_cases_api_v1_evaluation_sets__evaluation_set_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "json";
+                version_number?: number | null;
+            };
+            header?: never;
+            path: {
+                evaluation_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportCasesResponse"];
                 };
             };
             /** @description Validation Error */
