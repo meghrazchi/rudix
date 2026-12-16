@@ -72,17 +72,18 @@ async def cleanup_run_indexes(
         if only_keys is not None and key not in only_keys:
             continue
         with tenant_context_scope(org):
-            entries.append(
-                await _cleanup_target_index_async(
-                    organization_id=org,
-                    document_ids=document_ids,
-                    index_version=str(version),
-                    evaluation_run_id=str(run_id),
-                    request_id=request_id,
-                    user_id=user_id,
-                )
+            entry = await _cleanup_target_index_async(
+                organization_id=org,
+                document_ids=document_ids,
+                index_version=str(version),
+                evaluation_run_id=str(run_id),
+                request_id=request_id,
+                user_id=user_id,
             )
-        done.add(key)
+        entries.append(entry)
+        if not entry.get("error"):
+            # A failed cleanup stays open, so the next call (or the purge service) retries it.
+            done.add(key)
     if entries:
         async with facade().SessionLocal() as session:
             await _control.merge_config(

@@ -8,6 +8,8 @@ never changes a run in flight. Every limit below is read at call time.
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -48,3 +50,12 @@ class EvaluationRunSettings(BaseModel):
     # EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG (a run of the single task engine never
     # heartbeats; keep it above the evaluations.run hard time limit).
     evaluation_active_run_window_seconds: int = Field(default=3600, ge=60, le=86_400)
+
+
+def validate_evaluation_lease(settings: Any) -> None:
+    """The lease is renewed on the event loop, so a blocking call (bounded by the request
+    timeout) must fit twice into it, or another delivery could take the run over meanwhile."""
+    if settings.evaluation_run_lease_seconds <= 2 * settings.request_timeout_seconds:
+        raise ValueError(
+            "evaluation_run_lease_seconds must be greater than twice request_timeout_seconds"
+        )

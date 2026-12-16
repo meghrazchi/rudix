@@ -234,7 +234,7 @@ async def test_killed_worker_items_resume_once_the_lease_has_expired(
 
 
 @pytest.mark.asyncio
-async def test_a_delivery_without_the_lease_does_nothing_and_does_not_requeue(
+async def test_a_delivery_without_the_lease_does_nothing_and_comes_back(
     env_three: tuple[Env, str, UUID], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env, run_id, _ = env_three
@@ -243,7 +243,9 @@ async def test_a_delivery_without_the_lease_does_nothing_and_does_not_requeue(
     enqueued = len(env.enqueued)
     busy = await _start(env, run_id)
     assert busy["status"] == "busy"
-    assert len(env.enqueued) == enqueued
+    # It comes back when the lease would have expired (capped), so nothing is left unqueued.
+    assert len(env.enqueued) == enqueued + 1
+    assert env.enqueued[-1]["countdown"] == settings.evaluation_run_lease_seconds
     assert sum(env.retrieval.calls.values()) == 0
     statuses = sorted(r.status for r in await _items(env.session, run_id))
     assert statuses == ["pending", "running", "running"]

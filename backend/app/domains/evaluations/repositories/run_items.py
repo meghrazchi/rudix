@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, func, select, update
+from sqlalchemy import CursorResult, and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,8 +34,10 @@ class ItemSpec:
     trial: int = 0
 
 
-@dataclass(frozen=True)
+@dataclass
 class ClaimedItem:
+    """``attempt`` is the claim token; a delivery that bumps it keeps it up to date here."""
+
     id: UUID
     question_id: UUID
     question_hash: str
@@ -231,15 +233,21 @@ class RunItemRepository:
         return _rowcount(result) == 1
 
     async def requeue(
-        self, session: AsyncSession, *, organization_id: UUID, item_ids: list[UUID]
+        self, session: AsyncSession, *, organization_id: UUID, claims: list[tuple[UUID, int]]
     ) -> int:
-        """Running items back to pending (a worker stops before it ran them)."""
-        if not item_ids:
+        """Running items back to pending (a worker stops before it ran them). Each claim is
+        ``(item id, attempt token)``: an item another delivery has taken since matches nothing."""
+        if not claims:
             return 0
         result = await session.execute(
             update(EvaluationRunItem)
             .where(
-                EvaluationRunItem.id.in_(item_ids),
+                or_(
+                    *(
+                        and_(EvaluationRunItem.id == item_id, EvaluationRunItem.attempt == token)
+                        for item_id, token in claims
+                    )
+                ),
                 EvaluationRunItem.organization_id == organization_id,
                 EvaluationRunItem.status == ItemStatus.running.value,
             )

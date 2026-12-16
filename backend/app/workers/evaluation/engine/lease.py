@@ -12,8 +12,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID, uuid4
+
+from celery.exceptions import SoftTimeLimitExceeded
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -36,10 +38,31 @@ class Lease:
     owner: str
     acquired: bool = False
     lost: bool = False
+    released: bool = False
+    keeper: asyncio.Task[None] | None = field(default=None, repr=False)
 
     def check(self) -> None:
         if self.lost:
             raise LeaseLostError(str(self.run_id))
+
+    async def release(self) -> None:
+        """Stop renewing and hand the lease back (idempotent). Called before the next slice
+        is enqueued, so that delivery finds the run free."""
+        if self.released:
+            return
+        self.released = True
+        if self.keeper is not None:
+            self.keeper.cancel()
+            await asyncio.gather(self.keeper, return_exceptions=True)
+        if self.acquired and not self.lost:
+            async with facade().SessionLocal() as session:
+                await _leases.release(
+                    session,
+                    organization_id=self.organization_id,
+                    run_id=self.run_id,
+                    owner=self.owner,
+                )
+                await session.commit()
 
 
 async def _take(lease: Lease) -> bool:
@@ -64,6 +87,10 @@ async def _keep(lease: Lease) -> None:
                 lease.lost = True
                 logger.warning("evaluation.lease.lost", run_id=str(lease.run_id))
                 return
+        except SoftTimeLimitExceeded:
+            # The task is out of time: stop renewing so the lease can expire.
+            lease.lost = True
+            raise
         except Exception as exc:  # a missed renewal is retried before the lease expires
             logger.warning("evaluation.lease.renew_failed", error=exc.__class__.__name__)
 
@@ -72,16 +99,9 @@ async def _keep(lease: Lease) -> None:
 async def hold_lease(*, organization_id: UUID, run_id: UUID) -> AsyncIterator[Lease]:
     lease = Lease(organization_id=organization_id, run_id=run_id, owner=uuid4().hex)
     lease.acquired = await _take(lease)
-    keeper = asyncio.create_task(_keep(lease)) if lease.acquired else None
+    if lease.acquired:
+        lease.keeper = asyncio.create_task(_keep(lease))
     try:
         yield lease
     finally:
-        if keeper is not None:
-            keeper.cancel()
-            await asyncio.gather(keeper, return_exceptions=True)
-        if lease.acquired and not lease.lost:
-            async with facade().SessionLocal() as session:
-                await _leases.release(
-                    session, organization_id=organization_id, run_id=run_id, owner=lease.owner
-                )
-                await session.commit()
+        await lease.release()

@@ -312,7 +312,7 @@ async def test_retry_stops_when_the_item_was_taken_away_during_the_backoff(
         await env.session.commit()
 
     monkeypatch.setattr(item_module.asyncio, "sleep", taken_away)
-    with pytest.raises(ProviderTimeoutError):
+    with pytest.raises(LeaseLostError):
         await item_module.execute_item(ctx, _runtime(env, ctx), claimed, question)
 
 

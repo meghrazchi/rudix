@@ -32,6 +32,7 @@ from app.workers.evaluation.engine.errors import (
     backoff_seconds,
     classify_error,
 )
+from app.workers.evaluation.engine.lease import LeaseLostError
 from app.workers.evaluation.engine.plan import question_hash
 from app.workers.evaluation.question import EvaluationQuestionComputation
 from app.workers.evaluation.target import RunContext, _compute_question, _failed_computation
@@ -139,8 +140,10 @@ async def _compute_with_retries(
                 )
                 await session.commit()
             if bumped is None:
-                raise
+                # Another delivery owns the item now: this one no longer has the run.
+                raise LeaseLostError(str(item.id)) from None
             attempt = bumped
+            item.attempt = bumped
 
 
 async def execute_item(

@@ -996,7 +996,16 @@ items of a stopped run become `skipped`.
   in the background every third of it, also during corpus preparation and long retries. A delivery
   that does not get the lease returns `busy` and does not re-enqueue; a delivery that loses it
   stops without touching items or the index. Recovery only takes a run over when the lease
-  has expired.
+  has expired (checked again under the row lock). A slice that ends on its time budget releases
+  the lease before it enqueues the next one. A delivery that finds the lease held (for example
+  the redelivery after a worker kill, while the dead worker's lease is still live) re-enqueues
+  itself with a countdown of the remaining lease time (at most the lease length), so the run is
+  never left with nothing queued; a finished run is not re-enqueued. Progress resets the
+  recovery counter.
+- The keeper runs on the worker's event loop, so blocking calls are always run in a thread
+  (items, retrieval) and `EVALUATION_RUN_LEASE_SECONDS` must exceed twice `REQUEST_TIMEOUT_SECONDS`
+  (checked at startup). A delivery that lost the lease during corpus preparation stops and does
+  not delete the index. A task out of time (soft limit) stops renewing.
 - Items carry the claim token `attempt`: a result or status write from a delivery whose claim
   was released and re-taken matches no row.
 - The submitting user and request id are stored when the run is planned and reused by every

@@ -51,8 +51,16 @@ async def _recover_one(
     ).scalar_one_or_none()
     if owner is None:
         return
+    # The candidate list was read without a lock: look again, under the row lock, at the
+    # lease and the run, so a delivery that took the run since is left alone.
+    locked = await _control.get(session, organization_id=owner, run_id=run_id, for_update=True)
+    if locked is None or locked.status not in _OPEN:
+        await session.rollback()
+        return
+    state = engine_state_of(locked)
     if lease_is_live(state):
         # A delivery still holds the run (it renews the lease while it works): not stuck.
+        await session.rollback()
         return
     user_id = state.get("user_id")
     request_id = state.get("request_id")

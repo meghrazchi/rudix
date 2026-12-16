@@ -443,3 +443,29 @@ Review follow-up (independent review on a real postgres:16):
   `uq_evaluation_run_items_slot` and is treated as planned. The terminal failure hook is guarded
   for v2 runs. Status Literals of the run schemas include `cancelling` and `cancelled`; the
   frontend maps `cancelling` to running.
+
+Second review follow-up:
+
+- The lease is released before the next slice is enqueued (`Lease.release()` stops the keeper
+  first, so it cannot take the lease back). A delivery that finds the lease held re-enqueues
+  itself with countdown = remaining lease time + 1 (between 1 s and the lease length); a finished
+  run is not re-enqueued. The extra chain is bounded (one in, one out) and ends on the terminal
+  status. `engine_state.recoveries` is reset by progress (a batch with finished items).
+- Claim token on requeue: `requeue(claims=[(item id, attempt)])`; `ClaimedItem.attempt` follows
+  the in-process bumps. An item taken by another delivery during a retry raises
+  `LeaseLostError`; a lost lease wins over the infrastructure branch of a batch.
+- Blocking calls always run in a thread (`offload_blocking=True`); the lease must exceed twice
+  `REQUEST_TIMEOUT_SECONDS` (startup validation). A lost lease is checked after corpus
+  preparation, and a loser never cleans up the index. The keeper re-raises
+  `SoftTimeLimitExceeded` and marks the lease lost. Not done: lease renewal from a thread (a
+  blocking stretch longer than the validated bound can still lose the lease; the fencing is the
+  claim token and the lease check after preparation).
+- Recovery re-reads the run under the row lock before acting; a failed index cleanup is not
+  recorded as cleaned (retried); `principal_missing` is decided inside the lease; the terminal
+  failure hook skips the unguarded v1 write when the stored engine is v2, also when the guarded
+  failure raised.
+- Rollout note: a v1 run still `queued` when the flag is switched on starts on v2 (only runs
+  already running keep their path).
+- The PostgreSQL tests (`requires_postgres`) for these fixes still need a CI run (Docker was
+  unavailable here); the SQLite tests cover each scenario with the existing seams.
+

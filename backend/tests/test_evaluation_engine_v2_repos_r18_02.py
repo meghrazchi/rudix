@@ -132,10 +132,14 @@ async def test_claim_and_finish_are_scoped_to_the_organization(
         )
         is None
     )
-    assert await _items.requeue(env.session, organization_id=org_id, item_ids=[]) == 0
-    assert await _items.requeue(env.session, organization_id=other, item_ids=[mine[1].id]) == 0
+    assert await _items.requeue(env.session, organization_id=org_id, claims=[]) == 0
+    assert await _items.requeue(env.session, organization_id=other, claims=[(mine[1].id, 1)]) == 0
+    # A claim whose token is not the item's attempt (another delivery took it) matches nothing.
+    assert await _items.requeue(env.session, organization_id=org_id, claims=[(mine[1].id, 9)]) == 0
     assert (
-        await _items.requeue(env.session, organization_id=org_id, item_ids=[mine[0].id, mine[1].id])
+        await _items.requeue(
+            env.session, organization_id=org_id, claims=[(mine[0].id, 2), (mine[1].id, 1)]
+        )
         == 1
     )
 

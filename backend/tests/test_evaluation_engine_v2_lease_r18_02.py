@@ -225,7 +225,9 @@ async def test_a_lost_lease_ends_the_delivery_quietly(
 
     monkeypatch.setattr(entry, "_drive_with_lease", lost)
     assert (await _drive(run_id))["status"] == "busy"
-    assert env.enqueued == []
+    # The holder carries the run on; this delivery only comes back, once, after the lease.
+    assert len(env.enqueued) == 1
+    assert env.enqueued[0]["countdown"] == 1
 
 
 # --- submitter --------------------------------------------------------------------------

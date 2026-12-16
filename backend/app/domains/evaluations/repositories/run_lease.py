@@ -47,6 +47,14 @@ def lease_is_live(state: dict[str, Any], *, now: datetime | None = None) -> bool
     return expires is not None and expires > (now or datetime.now(UTC))
 
 
+def lease_remaining_seconds(state: dict[str, Any], *, now: datetime | None = None) -> float:
+    """Seconds until the lease expires (0 when there is none or it has expired)."""
+    expires = _expiry(state)
+    if expires is None:
+        return 0.0
+    return max(0.0, (expires - (now or datetime.now(UTC))).total_seconds())
+
+
 class RunLeaseRepository:
     def __init__(self, control: RunControlRepository | None = None) -> None:
         self._control = control or RunControlRepository()

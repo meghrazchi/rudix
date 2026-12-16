@@ -8,6 +8,7 @@ Nothing is deleted on resume; the unit of progress is the run item.
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -19,6 +20,7 @@ from app.domains.evaluations.repositories.run_control import (
     engine_state_of,
 )
 from app.domains.evaluations.repositories.run_items import RunItemRepository
+from app.domains.evaluations.repositories.run_lease import lease_remaining_seconds
 from app.domains.evaluations.services.setting_overrides import (
     SettingOverridesBusyError,
     apply_setting_overrides,
@@ -150,20 +152,43 @@ async def drive(
     )
     org = ctx.owner_organization_id
     result: dict[str, Any] = {"evaluation_run_id": evaluation_run_id}
-    if ctx.pipeline_principal is not None and ctx.pipeline_principal.usage_user_id is None:
-        # The chat pipeline needs the user who started the run; no elevated fallback.
-        await _fail(org, run_id, code=ERROR_PRINCIPAL_MISSING, user_id=user_id)
-        return {**result, "status": RunStatus.failed.value, "outcome": Outcome.failed.value}
     try:
         async with hold_lease(organization_id=org, run_id=run_id) as lease:
-            if not lease.acquired:
-                # Another delivery owns the run; it carries it on, so this one just ends.
-                return {**result, "status": "busy"}
-            return await _drive_with_lease(
-                ctx, documents, lease, result, organization_id, user_id, request_id
-            )
+            if lease.acquired:
+                return await _drive_with_lease(
+                    ctx, documents, lease, result, organization_id, user_id, request_id
+                )
     except LeaseLostError:
-        return {**result, "status": "busy"}
+        pass
+    # Another delivery owns the run. It may be a dead worker whose lease has not expired yet,
+    # so this one comes back when the lease would have, instead of ending with nothing queued.
+    await _come_back(
+        ctx,
+        organization_id=organization_id,
+        user_id=user_id,
+        request_id=request_id,
+    )
+    return {**result, "status": "busy"}
+
+
+async def _come_back(
+    ctx: Any, *, organization_id: str | None, user_id: str | None, request_id: str | None
+) -> None:
+    async with facade().SessionLocal() as session:
+        run = await _control.get(
+            session, organization_id=ctx.owner_organization_id, run_id=ctx.parsed_run_id
+        )
+    if run is None or run.status in _TERMINAL:
+        return
+    remaining = lease_remaining_seconds(engine_state_of(run))
+    cap = settings.evaluation_run_lease_seconds
+    await enqueue_run(
+        ctx.evaluation_run_id,
+        organization_id=organization_id,
+        user_id=user_id,
+        request_id=request_id,
+        countdown=max(1, min(cap, math.ceil(remaining) + 1)),
+    )
 
 
 async def _drive_with_lease(
@@ -183,6 +208,10 @@ async def _drive_with_lease(
         raise PermanentTaskError(f"Evaluation run not found: {evaluation_run_id}")
     if run.status in _TERMINAL:
         return {**result, "status": "skipped"}
+    if ctx.pipeline_principal is not None and ctx.pipeline_principal.usage_user_id is None:
+        # The chat pipeline needs the user who started the run; no elevated fallback.
+        await _fail(org, run_id, code=ERROR_PRINCIPAL_MISSING, user_id=user_id)
+        return {**result, "status": RunStatus.failed.value, "outcome": Outcome.failed.value}
 
     started = await _start(org, run_id, run.status)
     if started == "deferred":
@@ -225,6 +254,8 @@ async def _drive_with_lease(
         ) from exc
 
     if reason is StopReason.time:
+        # Free the run first: the next slice must find no lease, not a live one.
+        await lease.release()
         await enqueue_run(
             evaluation_run_id,
             organization_id=organization_id,
@@ -283,3 +314,12 @@ async def mark_terminal_failure(evaluation_run_id: str) -> bool:
         request_id=state.get("request_id"),
     )
     return True
+
+
+async def is_v2_run(evaluation_run_id: str) -> bool:
+    """Whether the run's stored engine marker is v2 (the single task path never touches it)."""
+    f = facade()
+    run_id = _parse_uuid(evaluation_run_id)
+    async with f.SessionLocal() as session:
+        run = await f._evaluation_repository.get_evaluation_run(session, evaluation_run_id=run_id)
+    return run is not None and (run.config or {}).get("run_engine") == "v2"

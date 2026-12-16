@@ -58,6 +58,15 @@ async def write_progress(ctx: RunContext) -> None:
             items_errored=errored,
             usage=(input_tokens, output_tokens, Decimal(cost)),
         )
+        if counts.get(ItemStatus.scored.value, 0) + errored:
+            # Progress ends the "no sign of life" count that recovery keeps.
+            await _control.merge_config(
+                session,
+                organization_id=org,
+                run_id=run_id,
+                patch={},
+                state_patch={"recoveries": 0},
+            )
         await session.commit()
 
 
@@ -76,7 +85,9 @@ async def _run_one(
         if stop is not None:
             async with facade().SessionLocal() as session:
                 await _items.requeue(
-                    session, organization_id=ctx.owner_organization_id, item_ids=[item.id]
+                    session,
+                    organization_id=ctx.owner_organization_id,
+                    claims=[(item.id, item.attempt)],
                 )
                 await session.commit()
             return stop
@@ -108,16 +119,19 @@ async def _run_batch(
     failures = [result for result in results if isinstance(result, BaseException)]
     if failures:
         first = failures[0]
-        if isinstance(first, asyncio.CancelledError | LeaseLostError):
-            # The lease went to another delivery: it releases what we left running.
-            raise first
+        for failure in failures:
+            if isinstance(failure, asyncio.CancelledError | LeaseLostError):
+                # The lease (or an item) went to another delivery: it releases what we left
+                # running, and nothing here may touch rows it now owns.
+                raise failure
+        lease.check()
         # Infrastructure failure (database, broker): give the unfinished items back so the
         # retried delivery resumes them, then let the task retry.
         async with facade().SessionLocal() as session:
             await _items.requeue(
                 session,
                 organization_id=ctx.owner_organization_id,
-                item_ids=[item.id for item in claimed],
+                claims=[(item.id, item.attempt) for item in claimed],
             )
             await session.commit()
         raise TransientTaskError("Evaluation batch failed; the run will resume") from first
@@ -126,7 +140,7 @@ async def _run_batch(
 
 
 async def _prepare_target(
-    ctx: RunContext, target_index: int, target: ChunkingComparisonTarget
+    ctx: RunContext, target_index: int, target: ChunkingComparisonTarget, lease: Lease
 ) -> str:
     """The target's index version, preparing the corpus the first time only."""
     f = facade()
@@ -160,10 +174,14 @@ async def _prepare_target(
             user_id=ctx.user_id,
         )
     except BaseException:
-        await cleanup_run_indexes(
-            org, run_id, user_id=ctx.user_id, request_id=ctx.request_id, only_keys={key}
-        )
+        # A delivery that lost the lease must not delete an index the new holder may use.
+        if not lease.lost:
+            await cleanup_run_indexes(
+                org, run_id, user_id=ctx.user_id, request_id=ctx.request_id, only_keys={key}
+            )
         raise
+    # Preparation can be a long stretch; a lost lease means the holder prepares it itself.
+    lease.check()
     await record_target(
         org,
         run_id,
@@ -184,12 +202,13 @@ async def _work_target(
 ) -> StopReason:
     f = facade()
     org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
-    index_version = await _prepare_target(ctx, target_index, target)
+    index_version = await _prepare_target(ctx, target_index, target, lease)
     runtime = TargetRuntime(
         target=target,
         index_version=index_version,
         retrieval_service=retrieval_service_for(index_version),
-        offload_blocking=settings.evaluation_run_max_concurrent_items > 1,
+        # Always off the event loop, so the lease keeper keeps running during a call.
+        offload_blocking=True,
     )
     while True:
         lease.check()

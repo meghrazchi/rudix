@@ -98,7 +98,9 @@ class EvaluationTask(RudixTask):
             # is) and its eval index is removed.
             v2_handled = bool(f._run(mark_terminal_failure(evaluation_run_id)))
         except Exception:
-            pass
+            # A v2 run whose guarded failure did not go through must not get the unguarded
+            # single task status write either (it could overwrite a finished run).
+            v2_handled = _stored_as_v2(evaluation_run_id)
         try:
             if not v2_handled:
                 f.set_evaluation_status(
@@ -170,6 +172,15 @@ def _notify_final(
         href=f"/evaluations/runs/{evaluation_run_id}",
         source_id=evaluation_run_id,
     )
+
+
+def _stored_as_v2(evaluation_run_id: str) -> bool:
+    try:
+        from app.workers.evaluation.engine.entry import is_v2_run
+
+        return bool(facade()._run(is_v2_run(evaluation_run_id)))
+    except Exception:
+        return False
 
 
 def _selected_engine(evaluation_run_id: str, select_engine: Any) -> str:
