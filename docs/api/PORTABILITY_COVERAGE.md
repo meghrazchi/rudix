@@ -68,8 +68,8 @@ Tables: 138. By scope: ephemeral 8, identity 4, instance 11, tenant 93, tenant_c
 | `document_versions` | tenant | export | - | remap_user: `created_by_user_id` |
 | `documents` | tenant | export | - | `storage_bucket`: object_ref<br>`storage_object_key`: object_ref<br>remap_user: `review_owner_id`, `trusted_by_id`, `uploaded_by_user_id` |
 | `email_delivery_logs` | tenant | export | - | remap_user: `user_id` |
-| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `snapshot`: json_refs (`$.questions[*].id` -> `evaluation_questions`, `$.questions[*].expected_document_id` -> `documents`, `$.questions[*].expected_sources[*].document_id` -> `documents`)<br>remap_user: `published_by_id` |
-| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `expected_sources`: json_refs (`$[*].document_id` -> `documents`)<br>remap_user: `owner_id` |
+| `evaluation_dataset_versions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `snapshot`: json_refs (`$.questions[*].id` -> `evaluation_questions`, `$.questions[*].expected_document_id` -> `documents`, `$.questions[*].expected_sources[*].document_id` -> `documents`, `$.questions[*].expected_sources[*].document_version_id` -> `document_versions`, `$.questions[*].expected_sources[*].chunk_id` -> `document_chunks`)<br>remap_user: `published_by_id` |
+| `evaluation_questions` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `expected_sources`: json_refs (`$[*].document_id` -> `documents`, `$[*].document_version_id` -> `document_versions`, `$[*].chunk_id` -> `document_chunks`)<br>remap_user: `owner_id` |
 | `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | `organization_id`: target_org |
 | `evaluation_run_items` | tenant | export | - | - |
 | `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `idempotency_key`: drop<br>`organization_id`: target_org |

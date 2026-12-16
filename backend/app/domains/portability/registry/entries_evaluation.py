@@ -34,6 +34,11 @@ EVALUATION: tuple[TableEntry, ...] = (
                 ("$.questions[*].id", "evaluation_questions"),
                 ("$.questions[*].expected_document_id", "documents"),
                 ("$.questions[*].expected_sources[*].document_id", "documents"),
+                (
+                    "$.questions[*].expected_sources[*].document_version_id",
+                    "document_versions",
+                ),
+                ("$.questions[*].expected_sources[*].chunk_id", "document_chunks"),
             ),
         },
     ),
@@ -42,9 +47,16 @@ EVALUATION: tuple[TableEntry, ...] = (
         (("evaluation_set_id", "evaluation_sets"),),
         users=("owner_id",),
         rules={
-            "expected_sources": json_refs(("$[*].document_id", "documents")),
+            "expected_sources": json_refs(
+                ("$[*].document_id", "documents"),
+                ("$[*].document_version_id", "document_versions"),
+                ("$[*].chunk_id", "document_chunks"),
+            ),
         },
-        note="1.8.0 (R18-04): expected_sources keeps the document ids of its references.",
+        note=(
+            "1.8.0 (R18-04): expected_sources keeps the document, version and chunk ids "
+            "of its references."
+        ),
     ),
     child(
         "evaluation_results",
