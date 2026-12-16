@@ -69,6 +69,8 @@ def _parse_sources_cell(value: Any) -> tuple[list[ExpectedSource] | None, str | 
     raw = _list_cell(value)
     if raw is None or any(not isinstance(item, dict) for item in raw):
         return None, "expected_sources must be a list of objects"
+    if not raw:
+        return None, None  # an empty list (an export of a question without sources) sets nothing
     sources = parse_sources(raw)
     if len(sources) != len(raw):
         return None, "expected_sources has an entry without document, page or chunk"
@@ -119,6 +121,8 @@ def parse_rule_fields(row: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
         if _is_blank(cell):
             continue
         items = _list_cell(cell)
+        if items == []:
+            continue
         cleaned = clean_text_list(items) if items is not None else None
         if cleaned is None:
             problems.append(f"{name} must be a list of text values")

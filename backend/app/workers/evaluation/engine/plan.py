@@ -106,14 +106,23 @@ async def _check_dataset(session: Any, ctx: RunContext) -> tuple[frozenset[UUID]
     org = ctx.owner_organization_id
     principal = ctx.pipeline_principal
     if principal is None:
-        principal = await resolve_evaluation_principal(
-            session,
-            organization_id=org,
-            user_id=ctx.user_id,
-            evaluation_run_id=ctx.parsed_run_id,
-        )
+        # The single task path searches the whole organization and has no principal of its
+        # own. The documents are checked as the launching user when that user is still an
+        # administrator of the organization; otherwise the organization check alone applies.
+        try:
+            principal = await resolve_evaluation_principal(
+                session,
+                organization_id=org,
+                user_id=ctx.user_id,
+                evaluation_run_id=ctx.parsed_run_id,
+            )
+        except PermanentTaskError:
+            principal = None
     issues = await validate_questions(
-        session, organization_id=org, questions=ctx.questions, principal=principal.principal
+        session,
+        organization_id=org,
+        questions=ctx.questions,
+        principal=principal.principal if principal is not None else None,
     )
     code = failing_code(issues)
     if code is not None:

@@ -57,6 +57,8 @@ SQL_UNRESOLVED = re.compile(
 UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "20261216_0001": "FK helper takes the table as a parameter; only evaluation_runs and "
     "evaluation_results are passed (reviewed, both are registered as no_change)",
+    "20261216_0003": "batch_alter_table(TABLE) calls on evaluation_questions only (reviewed, "
+    "registered as no_change)",
     "20261216_0002": "dynamic parts are index and constraint names; the table is always "
     "evaluation_results (reviewed, registered as no_change)",
 }

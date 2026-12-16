@@ -117,16 +117,16 @@ def parse_sources(raw: Any) -> list[ExpectedSource]:
 
 def legacy_source(question: QuestionRulesLike) -> ExpectedSource | None:
     """The single document and page of a question that has no stored sources."""
-    if question.expected_document_id is None and question.expected_page_number is None:
+    document_id = getattr(question, "expected_document_id", None)
+    page_number = getattr(question, "expected_page_number", None)
+    if document_id is None and page_number is None:
         return None
-    return ExpectedSource(
-        document_id=question.expected_document_id, page_number=question.expected_page_number
-    )
+    return ExpectedSource(document_id=document_id, page_number=page_number)
 
 
 def effective_sources(question: QuestionRulesLike) -> list[ExpectedSource]:
     """Stored sources, else the legacy single reference as a one-element list."""
-    stored = parse_sources(question.expected_sources)
+    stored = parse_sources(getattr(question, "expected_sources", None))
     if stored:
         return stored
     legacy = legacy_source(question)
@@ -144,18 +144,20 @@ def source_document_ids(question: QuestionRulesLike) -> list[UUID]:
 
 def effective_behavior(question: QuestionRulesLike) -> str:
     """The expected behavior; unset: refuse when there is no expected answer, else answer."""
-    if question.expected_behavior in BEHAVIORS:
-        return str(question.expected_behavior)
-    has_answer = bool((question.expected_answer or "").strip())
+    behavior = getattr(question, "expected_behavior", None)
+    if behavior in BEHAVIORS:
+        return str(behavior)
+    has_answer = bool((getattr(question, "expected_answer", None) or "").strip())
     return BEHAVIOR_ANSWER if has_answer else BEHAVIOR_REFUSE
 
 
 def effective_split(question: QuestionRulesLike) -> str:
-    return question.split if question.split in SPLITS else DEFAULT_SPLIT
+    split = getattr(question, "split", None)
+    return split if split in SPLITS else DEFAULT_SPLIT
 
 
 def effective_weight(question: QuestionRulesLike) -> float:
-    weight = question.weight
+    weight = getattr(question, "weight", None)
     if isinstance(weight, int | float) and not isinstance(weight, bool) and weight > 0:
         return float(weight)
     return DEFAULT_WEIGHT

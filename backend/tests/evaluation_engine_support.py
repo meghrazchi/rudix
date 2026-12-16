@@ -61,11 +61,12 @@ async def seed(
     run_id, org_id, doc_id, chunk_id = await _seed_evaluation_run(
         db_session, question_texts=questions, selected_document_ids=[]
     )
-    if config is not None:
-        run = await db_session.get(EvaluationRun, UUID(run_id))
-        assert run is not None
-        run.config = {**run.config, **config}
-        await db_session.commit()
+    # R18-04: the seeded set is a draft (never published); these runs opt in, as earlier
+    # releases ran whatever the set held. Pass ``allow_draft: False`` to test the refusal.
+    run = await db_session.get(EvaluationRun, UUID(run_id))
+    assert run is not None
+    run.config = {**run.config, "allow_draft": True, **(config or {})}
+    await db_session.commit()
     return run_id, org_id, doc_id, chunk_id
 
 

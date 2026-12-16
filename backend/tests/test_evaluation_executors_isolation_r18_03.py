@@ -122,7 +122,7 @@ async def test_agent_task_dataset_runs_on_engine_v2_like_on_the_single_task_engi
     )
     run = await db_session.get(EvaluationRun, UUID(run_id))
     assert run is not None
-    run.config = {**run.config, "run_engine": "v2"}
+    run.config = {**run.config, "run_engine": "v2", "allow_draft": True}
     # The scripted provider answers in call order: pin the question order.
     questions = (
         await db_session.scalars(
