@@ -127,6 +127,33 @@ class RunControlRepository:
             .execution_options(synchronize_session=False)
         )
 
+    async def set_identity(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        run_id: UUID,
+        executor: str,
+        fingerprint: dict[str, Any],
+        config_hash: str,
+        dataset_version_id: UUID | None = None,
+    ) -> None:
+        """What the run measures (R18-03): executor, fingerprint and its hash; the pinned
+        dataset version when there is one. Written at plan time, the same values on a replay."""
+        values: dict[str, Any] = {
+            "executor": executor,
+            "fingerprint": fingerprint,
+            "config_hash": config_hash,
+        }
+        if dataset_version_id is not None:
+            values["dataset_version_id"] = dataset_version_id
+        await session.execute(
+            update(EvaluationRun)
+            .where(EvaluationRun.id == run_id, _in_org(organization_id))
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
+
     async def merge_config(
         self,
         session: AsyncSession,

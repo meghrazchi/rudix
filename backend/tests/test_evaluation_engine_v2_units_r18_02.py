@@ -26,7 +26,8 @@ from app.models.enums import EvaluationRunOutcome as Outcome
 from app.models.enums import EvaluationRunStatus as Status
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation.engine.errors import backoff_seconds, classify_error
-from app.workers.evaluation.engine.finalize import _metrics_of, decide_final
+from app.workers.evaluation.engine.finalize import decide_final
+from app.workers.evaluation.engine.finalize_metrics import metrics_of as _metrics_of
 from app.workers.evaluation.engine.stops import budget_reached, error_rate_exceeded
 
 

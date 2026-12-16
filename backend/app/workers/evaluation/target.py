@@ -20,6 +20,8 @@ from app.core.logging import log_evaluation_event
 from app.core.metrics_workers import record_evaluation_question_in_flight
 from app.db.tenant_context import tenant_context_scope
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
+from app.domains.evaluations.executors.registry import executor_for
+from app.domains.evaluations.executors.types import ExecutionTarget, QuestionLike
 from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_RAG
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationQuestionMetrics,
@@ -93,7 +95,7 @@ def retrieval_service_for(index_version: str | None) -> Any | None:
 
 
 def _failed_computation(
-    ctx: RunContext, question: EvaluationQuestion, exc: Exception, started: float
+    ctx: RunContext, question: QuestionLike, exc: Exception, started: float
 ) -> EvaluationQuestionComputation:
     failed_metrics = facade()._evaluation_metrics_service.score_question(
         expected_document_id=question.expected_document_id,
@@ -152,38 +154,16 @@ async def _compute_question(
     retrieval_service: Any | None,
     offload_blocking: bool,
 ) -> EvaluationQuestionComputation:
-    f = facade()
-    if uses_chat_pipeline(ctx, index_version):
-        assert ctx.pipeline_principal is not None
-        return await f._evaluate_question_chat_pipeline_async(
-            question_text=question.question,
-            expected_answer=question.expected_answer,
-            expected_document_id=question.expected_document_id,
-            expected_page_number=question.expected_page_number,
-            principal=ctx.pipeline_principal.principal,
-            evaluation_run_id=ctx.parsed_run_id,
-            usage_user_id=ctx.pipeline_principal.usage_user_id,
-            config=ctx.run_config,
-            request_id=ctx.request_id,
-            resolved_profile=ctx.resolved_profile,
-        )
-    computed: EvaluationQuestionComputation = await f._evaluate_question_pipeline_async(
-        question_text=question.question,
-        expected_answer=question.expected_answer,
-        expected_document_id=question.expected_document_id,
-        expected_page_number=question.expected_page_number,
-        organization_id=ctx.owner_organization_id,
-        config=ctx.run_config,
-        llm_service=ctx.llm_service,
+    """One question through its executor (R18-03: ``legacy_rag`` or ``chat_pipeline``),
+    with the run's own settings: the single task engine does not pin temperature, seed or
+    the caches, so its results stay what they were."""
+    executor = executor_for(ctx, index_version)
+    target = ExecutionTarget(
         index_version=index_version,
-        prompt_template_content=ctx.prompt_template_content,
-        prompt_template_metadata=ctx.prompt_template_metadata,
-        resolved_profile=ctx.resolved_profile,
         retrieval_service=retrieval_service,
         offload_blocking=offload_blocking,
     )
-    computed.details.setdefault("pipeline", "legacy")
-    return computed
+    return await executor.compute(ctx, question, target)
 
 
 async def _evaluate_one(

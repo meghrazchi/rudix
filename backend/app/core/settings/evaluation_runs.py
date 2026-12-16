@@ -50,6 +50,10 @@ class EvaluationRunSettings(BaseModel):
     # EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG (a run of the single task engine never
     # heartbeats; keep it above the evaluations.run hard time limit).
     evaluation_active_run_window_seconds: int = Field(default=3600, ge=60, le=86_400)
+    # R18-03: base seed of evaluation items (sent where the provider supports one; trial n
+    # uses base + n) and the most trials one item may be repeated.
+    evaluation_seed: int = Field(default=20260101, ge=0, le=2_000_000_000)
+    evaluation_max_trials: int = Field(default=10, ge=1, le=100)
 
 
 def validate_evaluation_lease(settings: Any) -> None:

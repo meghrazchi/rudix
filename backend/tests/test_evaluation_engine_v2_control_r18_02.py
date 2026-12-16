@@ -117,7 +117,7 @@ async def test_run_started_before_the_marker_stays_on_the_old_path(
 
 
 @pytest.mark.asyncio
-async def test_agent_task_datasets_stay_on_the_old_engine(
+async def test_agent_task_datasets_run_on_the_engine_too(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_AGENT_TASK
@@ -130,7 +130,7 @@ async def test_agent_task_datasets_stay_on_the_old_engine(
     assert evaluation_set is not None
     evaluation_set.scope_json = {"dataset_type": DATASET_TYPE_AGENT_TASK}
     await env.session.commit()
-    assert await select_engine(UUID(run_id)) == "v1"
+    assert await select_engine(UUID(run_id)) == "v2"
 
 
 @pytest.mark.asyncio

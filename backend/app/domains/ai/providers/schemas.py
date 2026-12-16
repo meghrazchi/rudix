@@ -40,3 +40,5 @@ class ProviderCapabilities:
     json_schema_output: bool = False
     max_context_tokens: int | None = None
     supports_embeddings: bool = False
+    # R18-03: the adapter sends ``ChatCompletionRequest.seed`` (reproducible evaluation runs).
+    supports_seed: bool = False

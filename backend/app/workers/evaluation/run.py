@@ -19,6 +19,7 @@ from app.domains.ai.profile.service import (
     get_profile_by_id,
     resolve_task_profile,
 )
+from app.domains.evaluations.executors.types import EXECUTOR_AGENT_TASK
 from app.domains.evaluations.schemas.agent_task import (
     DATASET_TYPE_AGENT_TASK,
     dataset_type_of,
@@ -147,6 +148,10 @@ async def _load_context(
                 user_id=user_id,
                 evaluation_run_id=parsed_run_id,
             )
+        if run_config.executor is not None and (run_config.executor == EXECUTOR_AGENT_TASK) != (
+            dataset_type == DATASET_TYPE_AGENT_TASK
+        ):
+            raise PermanentTaskError("Invalid evaluation run config: executor")
         if dataset_type == DATASET_TYPE_AGENT_TASK:
             # R13-08: the agent kill switch holds, and agent runs are stored for a user;
             # fail before any task runs.

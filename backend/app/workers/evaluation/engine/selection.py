@@ -1,7 +1,8 @@
 """Which engine runs an evaluation run (R18-02).
 
 The first delivery of a queued run decides: the flag ``evaluation_run_engine_v2`` (F159
-precedence: organization override, else the environment default) and the dataset type. The
+precedence: organization override, else the environment default). Every dataset type runs on
+the engine (agent-task sets through the ``agent_task`` executor, R18-03). The
 choice is written to ``config.run_engine``; every later delivery reads it. A run that already
 started without the marker (a run of the previous release in flight) stays on the single task
 path.
@@ -19,7 +20,6 @@ from app.domains.evaluations.repositories.run_control import (
     RunControlRepository,
     run_engine_of,
 )
-from app.domains.evaluations.schemas.agent_task import DATASET_TYPE_AGENT_TASK, dataset_type_of
 from app.models.enums import EvaluationRunStatus
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
@@ -50,11 +50,7 @@ async def select_engine(run_id: UUID) -> str:
         enabled = await _flags.is_enabled(
             session, organization_id=organization_id, flag_name=FLAG_NAME
         )
-        agent_set = (
-            dataset_type_of(getattr(evaluation_set, "scope_json", None)) == DATASET_TYPE_AGENT_TASK
-        )
-        # Agent-task datasets move to the engine with the executor interface (R18-03).
-        if not enabled or agent_set:
+        if not enabled:
             # No marker: absence means the single task engine, so a flag-off run is stored
             # exactly as before.
             return ENGINE_V1

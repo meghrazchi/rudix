@@ -18,6 +18,8 @@ from uuid import UUID
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.db.tenant_context import tenant_context_scope
+from app.domains.evaluations.executors.registry import executor_for, settings_for_item
+from app.domains.evaluations.executors.types import ExecutionTarget, snapshot_of
 from app.domains.evaluations.repositories.run_items import (
     ClaimedItem,
     ResultPayload,
@@ -27,15 +29,11 @@ from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
-from app.workers.evaluation.engine.errors import (
-    ERROR_QUESTION_CHANGED,
-    backoff_seconds,
-    classify_error,
-)
+from app.workers.evaluation.engine.errors import ERROR_QUESTION_CHANGED, backoff_seconds
 from app.workers.evaluation.engine.lease import LeaseLostError
 from app.workers.evaluation.engine.plan import question_hash
 from app.workers.evaluation.question import EvaluationQuestionComputation
-from app.workers.evaluation.target import RunContext, _compute_question, _failed_computation
+from app.workers.evaluation.target import RunContext, _failed_computation
 
 _items = RunItemRepository()
 
@@ -97,53 +95,54 @@ async def _compute_with_retries(
     f = facade()
     attempt = item.attempt
     max_attempts = settings.evaluation_item_max_attempts
+    executor = executor_for(ctx, runtime.index_version)
+    target = ExecutionTarget(
+        label=runtime.target.label,
+        index_version=runtime.index_version,
+        retrieval_service=runtime.retrieval_service,
+        offload_blocking=runtime.offload_blocking,
+    )
+    snapshot = snapshot_of(question)
+    exec_settings = settings_for_item(ctx, trial=item.trial)
     while True:
-        try:
-            # The run task is not bound to a tenant; baseline targets must embed and search
-            # with the organization's own index (R11-08).
-            with tenant_context_scope(ctx.owner_organization_id):
-                computed = await _compute_question(
-                    ctx,
-                    question=question,
-                    index_version=runtime.index_version,
-                    retrieval_service=runtime.retrieval_service,
-                    offload_blocking=runtime.offload_blocking,
-                )
-            return computed, None, attempt
-        except Exception as exc:
-            classified = classify_error(exc)
-            log_evaluation_event(
-                event="evaluation.question.failed",
-                organization_id=ctx.log_organization_id,
-                user_id=ctx.user_id,
-                job_id=ctx.evaluation_run_id,
-                request_id=ctx.request_id,
-                question_id=str(question.id),
-                error=classified.code,
+        # The run task is not bound to a tenant; baseline targets must embed and search
+        # with the organization's own index (R11-08).
+        with tenant_context_scope(ctx.owner_organization_id):
+            result = await executor.execute(ctx, snapshot, target, exec_settings)
+        if result.computation is not None and result.error is None:
+            return result.computation, None, attempt
+        classified = result.error
+        assert classified is not None
+        log_evaluation_event(
+            event="evaluation.question.failed",
+            organization_id=ctx.log_organization_id,
+            user_id=ctx.user_id,
+            job_id=ctx.evaluation_run_id,
+            request_id=ctx.request_id,
+            question_id=str(question.id),
+            error=classified.code,
+            attempt=attempt,
+        )
+        if not classified.transient or attempt >= max_attempts:
+            return (
+                _safe_failure(ctx, question, classified.code, started),
+                classified.code,
+                attempt,
+            )
+        await asyncio.sleep(backoff_seconds(attempt, retry_after=classified.retry_after_seconds))
+        async with f.SessionLocal() as session:
+            bumped = await _items.bump_attempt(
+                session,
+                organization_id=ctx.owner_organization_id,
+                item_id=item.id,
                 attempt=attempt,
             )
-            if not classified.transient or attempt >= max_attempts:
-                return (
-                    _safe_failure(ctx, question, classified.code, started),
-                    classified.code,
-                    attempt,
-                )
-            await asyncio.sleep(
-                backoff_seconds(attempt, retry_after=classified.retry_after_seconds)
-            )
-            async with f.SessionLocal() as session:
-                bumped = await _items.bump_attempt(
-                    session,
-                    organization_id=ctx.owner_organization_id,
-                    item_id=item.id,
-                    attempt=attempt,
-                )
-                await session.commit()
-            if bumped is None:
-                # Another delivery owns the item now: this one no longer has the run.
-                raise LeaseLostError(str(item.id)) from None
-            attempt = bumped
-            item.attempt = bumped
+            await session.commit()
+        if bumped is None:
+            # Another delivery owns the item now: this one no longer has the run.
+            raise LeaseLostError(str(item.id)) from None
+        attempt = bumped
+        item.attempt = bumped
 
 
 async def execute_item(
@@ -197,6 +196,7 @@ async def execute_item(
         "index_version": runtime.index_version,
     }
     computed.details["attempts"] = attempts
+    computed.details["trial"] = item.trial
     status = ItemStatus.scored if error_code is None else ItemStatus.errored
     async with f.SessionLocal() as session:
         try:

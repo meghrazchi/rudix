@@ -8,6 +8,11 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.domains.ai.providers.factory import default_chat_model_name
+from app.domains.evaluations.executors.types import (
+    EXECUTOR_CHAT_PIPELINE,
+    EXECUTOR_LEGACY_RAG,
+    EXECUTOR_NAMES,
+)
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
@@ -60,6 +65,11 @@ class EvaluationRunConfig:
     pipeline: Literal["legacy", "chat"] = "legacy"
     cache_mode: Literal["cold", "warm"] = "cold"
     setting_overrides: dict[str, SettingValue] = field(default_factory=dict)
+    # R18-03: each item is run this many times (variance); the API field comes with R18-09.
+    trials: int = 1
+    # Executor recorded on the run when the service layer asks for one (R18-09 exposes it);
+    # empty means the run's own pipeline and dataset type decide.
+    executor: str | None = None
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -212,6 +222,13 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
     model_profile_id = _optional_str(raw_config, "model_profile_id")
 
     pipeline, cache_mode, setting_overrides = _parse_pipeline_options(raw_config)
+    trials = _parse_trials(raw_config)
+    executor = _parse_executor(raw_config)
+    # An explicit executor decides the question pipeline of a question-answer set.
+    if executor == EXECUTOR_CHAT_PIPELINE:
+        pipeline = "chat"
+    elif executor == EXECUTOR_LEGACY_RAG:
+        pipeline = "legacy"
     metrics_service = facade()._evaluation_metrics_service
     return EvaluationRunConfig(
         run_name=run_name,
@@ -234,7 +251,31 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         pipeline=pipeline,
         cache_mode=cache_mode,
         setting_overrides=setting_overrides,
+        trials=trials,
+        executor=executor,
     )
+
+
+def _parse_trials(raw_config: dict[str, Any]) -> int:
+    raw = raw_config.get("trials")
+    if raw is None:
+        return 1
+    if (
+        isinstance(raw, bool)
+        or not isinstance(raw, int)
+        or not 1 <= raw <= settings.evaluation_max_trials
+    ):
+        raise PermanentTaskError("Invalid evaluation run config: trials")
+    return raw
+
+
+def _parse_executor(raw_config: dict[str, Any]) -> str | None:
+    raw = raw_config.get("executor")
+    if raw is None:
+        return None
+    if raw not in EXECUTOR_NAMES:
+        raise PermanentTaskError("Invalid evaluation run config: executor")
+    return str(raw)
 
 
 def _parse_pipeline_options(

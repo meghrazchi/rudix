@@ -8,7 +8,6 @@ emits the audit event and the notification, so finalize has effect once.
 
 from __future__ import annotations
 
-from dataclasses import fields
 from typing import Any
 from uuid import UUID
 
@@ -30,27 +29,20 @@ from app.workers.evaluation import facade
 from app.workers.evaluation.comparison import _build_target_summary, _derive_target_score
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.corpus import ChunkingCorpusStats
+from app.workers.evaluation.engine.agent_summary import Row, agent_summary_parts
 from app.workers.evaluation.engine.errors import ERROR_ITEM_FAILED, ERROR_RATE
+from app.workers.evaluation.engine.finalize_metrics import metrics_of
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 from app.workers.evaluation.engine.stops import StopReason
+from app.workers.evaluation.engine.targets import is_agent_run
+from app.workers.evaluation.engine.trials import trials_summary
 from app.workers.evaluation.summary import assemble_metrics_summary
 from app.workers.evaluation.target import RunContext
 
 _control = RunControlRepository()
 _items = RunItemRepository()
-_METRIC_FIELDS = {field.name for field in fields(EvaluationQuestionMetrics)}
 _EMPTY_STATS = ChunkingCorpusStats(0, None, None, None, None, {}, {}, {})
 _OPEN_ITEMS = (ItemStatus.pending.value, ItemStatus.running.value)
-
-
-def _metrics_of(details: dict[str, Any] | None) -> EvaluationQuestionMetrics | None:
-    raw = details.get("metrics") if isinstance(details, dict) else None
-    if not isinstance(raw, dict):
-        return None
-    try:
-        return EvaluationQuestionMetrics(**{k: v for k, v in raw.items() if k in _METRIC_FIELDS})
-    except TypeError:
-        return None
 
 
 def decide_final(
@@ -72,25 +64,61 @@ def decide_final(
     return RunStatus.completed, outcome, None
 
 
+def _question_scores(rows: list[Row]) -> dict[str, float | None]:
+    """The score of each question: the mean over its trials."""
+    grouped: dict[str, list[float | None]] = {}
+    for _target, question_id, _status, details in rows:
+        if (m := metrics_of(details)) is not None:
+            grouped.setdefault(str(question_id), []).append(_derive_target_score(m.as_dict()))
+    out: dict[str, float | None] = {}
+    for question, values in grouped.items():
+        present = [value for value in values if value is not None]
+        out[question] = round(sum(present) / len(present), 4) if present else None
+    return out
+
+
+def _agent_target_summary(
+    ctx: RunContext,
+    rows: list[Row],
+    metrics: list[EvaluationQuestionMetrics],
+    errored: int,
+    *,
+    label: str,
+) -> tuple[dict[str, Any], dict[str, float | None]]:
+    """The agent-task run summary: the standard metrics plus the ``agent_*`` keys, as the
+    single task engine stores it (no corpus fields)."""
+    summary = facade()._evaluation_metrics_service.summarize_run(
+        metrics=metrics,
+        total_questions=len(ctx.questions) * ctx.run_config.trials,
+        success_count=len(metrics),
+        failure_count=errored,
+    )
+    summary["label"] = label
+    agent_keys, question_scores = agent_summary_parts(rows, errored=errored)
+    summary.update(agent_keys)
+    return summary, question_scores
+
+
 async def build_summary(
     ctx: RunContext,
     documents_by_id: dict[UUID, Document],
     targets: list[ChunkingComparisonTarget],
     state: dict[str, Any],
-    rows: list[tuple[int, UUID, str, dict[str, Any] | None]],
+    rows: list[Row],
 ) -> tuple[dict[str, Any], int, int]:
     """The stored summary plus the primary target's success and failure counts."""
     target_summaries: list[dict[str, Any]] = []
     scores: dict[str, dict[str, float | None]] = {}
     primary = (0, 0)
     stored = state.get("targets") or {}
+    total = len(ctx.questions) * ctx.run_config.trials
     for index in range(max(1, len(targets))):
         target = targets[index]
         mine = [row for row in rows if row[0] == index]
         metrics = [
             m
             for _t, _q, status, details in mine
-            if status == ItemStatus.scored.value and (m := _metrics_of(details)) is not None
+            if status == ItemStatus.scored.value and (m := metrics_of(details)) is not None
         ]
         errored = sum(1 for row in mine if row[2] == ItemStatus.errored.value)
         saved = stored.get(str(index)) or {}
@@ -99,21 +127,23 @@ async def build_summary(
             if saved.get("corpus_stats")
             else _EMPTY_STATS
         )
-        summary = _build_target_summary(
-            target=target,
-            index_version=str(saved.get("index_version", "")),
-            corpus_stats=stats,
-            metrics=metrics,
-            total_questions=len(ctx.questions),
-            success_count=len(metrics),
-            failure_count=errored,
-        )
+        if is_agent_run(ctx):
+            summary, question_scores = _agent_target_summary(
+                ctx, mine, metrics, errored, label=target.label
+            )
+        else:
+            summary = _build_target_summary(
+                target=target,
+                index_version=str(saved.get("index_version", "")),
+                corpus_stats=stats,
+                metrics=metrics,
+                total_questions=total,
+                success_count=len(metrics),
+                failure_count=errored,
+            )
+            question_scores = _question_scores(mine)
         target_summaries.append(summary)
-        scores[target.label] = {
-            str(question_id): _derive_target_score(m.as_dict())
-            for _t, question_id, _s, details in mine
-            if (m := _metrics_of(details)) is not None
-        }
+        scores[target.label] = question_scores
         if index == 0:
             primary = (len(metrics), errored)
     return (
@@ -164,6 +194,7 @@ async def finalize_run(
         "items": {"scored": scored, "errored": errored, "skipped": counts.get("skipped", 0)},
         "pinned": state.get("pinned"),
         "estimate": state.get("estimate"),
+        "trials": trials_summary(ctx.run_config.trials, rows),
     }
     async with f.SessionLocal() as session:
         await _control.merge_config(

@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
+from app.domains.evaluations.executors.registry import run_executor_name
 from app.domains.evaluations.repositories.run_control import RunControlRepository, engine_state_of
 from app.domains.evaluations.repositories.run_items import ItemSpec, RunItemRepository
 from app.models.evaluation import EvaluationQuestion
@@ -23,6 +24,7 @@ from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
 from app.workers.evaluation.config import ChunkingComparisonTarget
 from app.workers.evaluation.engine.errors import ERROR_TOO_MANY_ITEMS
+from app.workers.evaluation.engine.identity import build_run_fingerprint
 from app.workers.evaluation.target import RunContext
 
 _control = RunControlRepository()
@@ -60,7 +62,8 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
     f = facade()
     org = ctx.owner_organization_id
     target_count = max(1, len(targets))
-    total = len(ctx.questions) * target_count
+    trials = ctx.run_config.trials
+    total = len(ctx.questions) * target_count * trials
     async with f.SessionLocal() as session:
         run = await _control.get(session, organization_id=org, run_id=ctx.parsed_run_id)
         if run is None:
@@ -74,8 +77,11 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
         )
         pinned = versions[0] if versions else None
         specs = [
-            ItemSpec(question_id=q.id, question_hash=question_hash(q), target_index=index)
+            ItemSpec(
+                question_id=q.id, question_hash=question_hash(q), target_index=index, trial=trial
+            )
             for index in range(target_count)
+            for trial in range(trials)
             for q in ctx.questions
         ]
         try:
@@ -86,8 +92,18 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
         except IntegrityError:
             # Another delivery planned at the same moment: its items are the plan.
             created = 0
-        if pinned is not None:
-            run.dataset_version_id = pinned.id
+        fingerprint = build_run_fingerprint(
+            ctx, targets, dataset_version=pinned.version_number if pinned is not None else None
+        )
+        await _control.set_identity(
+            session,
+            organization_id=org,
+            run_id=ctx.parsed_run_id,
+            executor=run_executor_name(ctx),
+            fingerprint=fingerprint.to_json(),
+            config_hash=fingerprint.digest(),
+            dataset_version_id=pinned.id if pinned is not None else None,
+        )
         await _control.write_progress(
             session,
             organization_id=org,
@@ -121,6 +137,7 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
                         pinned.question_count == len(ctx.questions) if pinned is not None else None
                     ),
                 },
+                "trials": trials,
                 "estimate": {"basis": "item_count", "items": total},
                 "targets": {},
             },

@@ -29,7 +29,7 @@ from app.models.enums import EvaluationRunOutcome as Outcome
 from app.models.enums import EvaluationRunStatus as RunStatus
 from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation import facade
-from app.workers.evaluation.config import _parse_uuid, resolve_comparison_targets
+from app.workers.evaluation.config import _parse_uuid
 from app.workers.evaluation.engine.dispatch import enqueue_run
 from app.workers.evaluation.engine.errors import ERROR_RUN_FAILED
 from app.workers.evaluation.engine.finalize import finalize_run
@@ -37,8 +37,9 @@ from app.workers.evaluation.engine.indexes import cleanup_run_indexes
 from app.workers.evaluation.engine.lease import LeaseLostError, hold_lease
 from app.workers.evaluation.engine.plan import RunTooLargeError, plan_run
 from app.workers.evaluation.engine.stops import StopReason
+from app.workers.evaluation.engine.targets import run_targets
 from app.workers.evaluation.engine.work import release_orphans, work_run, write_progress
-from app.workers.evaluation.run import _load_context
+from app.workers.evaluation.run import _effective_overrides, _load_context
 
 ERROR_PRINCIPAL_MISSING = "principal_missing"
 _control = RunControlRepository()
@@ -238,7 +239,7 @@ async def _drive_with_lease(
     # The lease holder owns every running item: those left by a dead delivery go back.
     await release_orphans(ctx)
 
-    targets = resolve_comparison_targets(ctx.run_config)
+    targets = run_targets(ctx)
     try:
         await plan_run(ctx, targets)
     except RunTooLargeError as exc:
@@ -246,7 +247,7 @@ async def _drive_with_lease(
         return {**result, "status": RunStatus.failed.value, "outcome": Outcome.failed.value}
 
     try:
-        with apply_setting_overrides(dict(ctx.run_config.setting_overrides)):
+        with apply_setting_overrides(_effective_overrides(ctx)):
             reason = await work_run(ctx, targets, lease)
     except SettingOverridesBusyError as exc:
         raise TransientTaskError(

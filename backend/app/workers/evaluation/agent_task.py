@@ -45,6 +45,7 @@ from app.db.tenant_context import tenant_context_scope
 from app.domains.agents.schemas import AgentBudgetConfig, AgentRuntimeRequest
 from app.domains.agents.services.runtime import AgentRuntime
 from app.domains.agents.services.runtime_context import resolve_budget
+from app.domains.evaluations.executors.types import QuestionLike
 from app.domains.evaluations.schemas.agent_task import AgentTaskSpec, agent_task_spec
 from app.domains.evaluations.services.agent_task_metrics import (
     AgentTaskObservation,
@@ -55,7 +56,6 @@ from app.domains.evaluations.services.agent_task_metrics import (
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationQuestionMetrics,
 )
-from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
 from app.workers.evaluation.principal import EvaluationPrincipal
@@ -103,7 +103,7 @@ def _budget(spec: AgentTaskSpec) -> AgentBudgetConfig | None:
     return limits.model_copy(update={"max_steps": min(spec.max_steps, limits.max_steps)})
 
 
-def _request(question: EvaluationQuestion, spec: AgentTaskSpec, run_id: str) -> AgentRuntimeRequest:
+def _request(question: QuestionLike, spec: AgentTaskSpec, run_id: str) -> AgentRuntimeRequest:
     text = question.question[:OBJECTIVE_MAX_CHARS]
     return AgentRuntimeRequest(
         objective=text,
@@ -116,7 +116,7 @@ def _request(question: EvaluationQuestion, spec: AgentTaskSpec, run_id: str) -> 
 
 def _metrics(
     ctx: RunContext,
-    question: EvaluationQuestion,
+    question: QuestionLike,
     observation: AgentTaskObservation,
     score: AgentTaskScore,
 ) -> EvaluationQuestionMetrics:
@@ -140,7 +140,7 @@ def _metrics(
 
 def _computation(
     ctx: RunContext,
-    question: EvaluationQuestion,
+    question: QuestionLike,
     observation: AgentTaskObservation,
     score: AgentTaskScore,
 ) -> EvaluationQuestionComputation:
@@ -177,7 +177,7 @@ def _computation(
 
 
 def _failed(
-    ctx: RunContext, question: EvaluationQuestion, error_code: str, started: float
+    ctx: RunContext, question: QuestionLike, error_code: str, started: float
 ) -> EvaluationQuestionComputation:
     latency_ms = int((perf_counter() - started) * 1000)
     observation = AgentTaskObservation(status="failed", not_found=True, latency_ms=latency_ms)
@@ -224,7 +224,7 @@ class _TaskOutcome:
 
 
 async def _evaluate_task(
-    ctx: RunContext, principal: EvaluationPrincipal, question: EvaluationQuestion
+    ctx: RunContext, principal: EvaluationPrincipal, question: QuestionLike
 ) -> _TaskOutcome:
     started = perf_counter()
     common: dict[str, Any] = {

@@ -34,6 +34,7 @@ from app.workers.evaluation.engine.indexes import (
 from app.workers.evaluation.engine.item import TargetRuntime, execute_item
 from app.workers.evaluation.engine.lease import Lease, LeaseLostError
 from app.workers.evaluation.engine.stops import StopReason, check_stop
+from app.workers.evaluation.engine.targets import is_agent_run
 from app.workers.evaluation.target import RunContext, retrieval_service_for
 
 _control = RunControlRepository()
@@ -144,6 +145,9 @@ async def _prepare_target(
 ) -> str:
     """The target's index version, preparing the corpus the first time only."""
     f = facade()
+    if is_agent_run(ctx):
+        # Agent tasks use no retrieval index: nothing to prepare, nothing to clean up.
+        return ""
     org, run_id = ctx.owner_organization_id, ctx.parsed_run_id
     key = str(target_index)
     saved = (await read_state(org, run_id)).get("targets", {}).get(key)
