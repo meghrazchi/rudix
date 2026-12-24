@@ -1,0 +1,38 @@
+# Ingestion throughput alerts: page worker processes and embedding rate limits. Series come
+# from backend/app/core/metrics_ingest.py. Runbook: docs/27_INGESTION_AND_WORKERS_RUNBOOK.md
+# "Ingestion throughput".
+groups:
+  - name: rudix-ingestion-throughput
+    rules:
+      - alert: RudixPageWorkersUnavailable
+        expr: sum by (kind) (increase(rudix_ingest_page_worker_lost_total{reason="unavailable"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Page workers for {{ $labels.kind }} could not start"
+          description: "Extraction fell back to one page at a time in the task process: output is unchanged, large documents are slow. Check the process and memory limits of the ingest workers and the log event ingestion.page_workers_unavailable (exception class in reason)."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixPageWorkersLost
+        expr: sum by (kind, reason) (increase(rudix_ingest_page_worker_lost_total{reason=~"crashed|timed_out"}[30m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Page workers for {{ $labels.kind }} keep ending ({{ $labels.reason }})"
+          description: "Pages that lose their process twice, or pass the page time limit, are stored as failed pages. crashed usually means the container ran out of memory: lower INGEST_CPU_BUDGET or raise the memory limit. timed_out: look at the document in the log event ingestion.page_worker_lost."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"
+
+      - alert: RudixEmbeddingRateLimited
+        expr: sum(rate(rudix_embedding_rate_limited_total[15m])) > 0.1
+        for: 30m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "The embedding provider keeps refusing ingestion requests"
+          description: "Each worker process already halves its concurrent requests after a refusal. A sustained rate means that the worker count times EMBEDDING_MAX_CONCURRENT_BATCHES is above the provider quota: raise the quota or lower the setting."
+          runbook: "docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput"

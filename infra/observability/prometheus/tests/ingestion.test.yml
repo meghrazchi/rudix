@@ -1,0 +1,41 @@
+# promtool unit tests of the ingestion throughput alerts. CI runs them in the deploy-config
+# job: promtool test rules infra/observability/prometheus/tests/*.yml
+# They are not run on a development machine.
+rule_files:
+- ../rules/ingestion.yml
+evaluation_interval: 1m
+tests:
+- name: a few lost page workers raise nothing
+  interval: 1m
+  input_series:
+  - series: rudix_ingest_page_worker_lost_total{kind="ocr", reason="crashed"}
+    values: 0x10 2x50
+  - series: rudix_embedding_rate_limited_total
+    values: 0+1x60
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RudixPageWorkersLost
+    exp_alerts: []
+  - eval_time: 30m
+    alertname: RudixPageWorkersUnavailable
+    exp_alerts: []
+  - eval_time: 60m
+    alertname: RudixEmbeddingRateLimited
+    exp_alerts: []
+- name: page workers that cannot start fire the alert
+  interval: 1m
+  input_series:
+  - series: rudix_ingest_page_worker_lost_total{kind="pdf", reason="unavailable"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: RudixPageWorkersUnavailable
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ingestion
+        kind: pdf
+      exp_annotations:
+        summary: Page workers for pdf could not start
+        description: 'Extraction fell back to one page at a time in the task process: output is unchanged, large documents are slow. Check the process and memory limits of the ingest workers and the log event ingestion.page_workers_unavailable (exception class in reason).'
+        runbook: docs/27_INGESTION_AND_WORKERS_RUNBOOK.md#ingestion-throughput
