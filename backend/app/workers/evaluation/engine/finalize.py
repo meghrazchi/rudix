@@ -22,6 +22,7 @@ from app.domains.evaluations.repositories.run_items import RunItemRepository
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationQuestionMetrics,
 )
+from app.domains.evaluations.services.run_comparison import reference_comparison
 from app.models.document import Document
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.enums import EvaluationRunOutcome as Outcome
@@ -228,6 +229,11 @@ async def finalize_run(
     }
     if (judge := await judge_summary(ctx, rows)) is not None:
         summary["judge"] = judge
+    async with f.SessionLocal() as session:
+        # R18-07: against the dataset's pinned reference run, when there is one.
+        compared = await reference_comparison(session, organization_id=org, run_id=run_id)
+    if compared is not None:
+        summary["reference_comparison"] = compared
     async with f.SessionLocal() as session:
         await _control.merge_config(
             session,

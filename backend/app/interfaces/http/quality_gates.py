@@ -415,6 +415,13 @@ async def trigger_quality_gate_run(
             detail="Provide at least one of evaluation_run_id or safety_eval_run_id",
         )
 
+    thresholds = QualityGateThresholds(
+        **{
+            k: v
+            for k, v in (gate.thresholds or {}).items()
+            if k in QualityGateThresholds.model_fields
+        }
+    )
     eval_summary: dict | None = None
     eval_run_uuid: UUID | None = None
     if payload.evaluation_run_id:
@@ -427,7 +434,7 @@ async def trigger_quality_gate_run(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found"
             )
         raw_config = dict(eval_run.config or {})
-        refusal = gate_refusal_reason(raw_config)
+        refusal = gate_refusal_reason(raw_config, thresholds)
         if refusal is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=refusal)
         summary_raw = raw_config.get("metrics_summary")
@@ -452,13 +459,6 @@ async def trigger_quality_gate_run(
             pass_rate_value = pass_count / total_count
         safety_summary = {**raw_summary, "pass_rate": pass_rate_value}
 
-    thresholds = QualityGateThresholds(
-        **{
-            k: v
-            for k, v in (gate.thresholds or {}).items()
-            if k in QualityGateThresholds.model_fields
-        }
-    )
     verdict, passed_checks, failed_checks = evaluate_gate(thresholds, eval_summary, safety_summary)
 
     # Baseline regression comparison — fetch baseline metrics when configured.

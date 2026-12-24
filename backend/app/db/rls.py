@@ -231,6 +231,9 @@ RLS_STRICT_TABLES_1_8_0_JUDGE: tuple[str, ...] = (
     "evaluation_item_reviews",
 )
 
+# 1.8.0 (R18-07): migration 20261216_0005 created the pinned reference runs.
+RLS_STRICT_TABLES_1_8_0_REFERENCE: tuple[str, ...] = ("evaluation_reference_runs",)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -239,6 +242,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_4_0
     + RLS_STRICT_TABLES_1_8_0
     + RLS_STRICT_TABLES_1_8_0_JUDGE
+    + RLS_STRICT_TABLES_1_8_0_REFERENCE
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

@@ -2240,6 +2240,23 @@ item stays scored. Faithfulness and correctness are the share of supported claim
 - Cost: up to three calls per item on top of the answer. `EVALUATION_JUDGE_MAX_CONCURRENCY`
   bounds calls in flight per worker delivery; judge tokens count toward the run budget.
 
+### Comparing runs, the reference run and gates (1.8.0, R18-07)
+
+A comparison pairs the questions both runs scored with the same text and rules, and lists what
+else differs between the runs (fingerprint) first. Each metric shows reference, candidate,
+difference, a bootstrap interval and a paired sign-flip test. A regression needs an interval
+without zero and a drop larger than `EVALUATION_REGRESSION_TOLERANCE` (default 0.02). Several
+metrics are tested without correction, so read a single flag with its interval. Runs on
+different dataset versions are shown but never flagged.
+
+One completed run per dataset can be pinned as the reference; later runs on engine v2 store
+their comparison with it in `summary.reference_comparison`.
+
+A quality gate refuses (`422`) a run on a draft or the `dev` split and, for engine v2 runs, one
+that was cancelled, failed or over budget, has more errored items than `max_error_rate`
+(default `EVALUATION_GATE_MAX_ERROR_RATE`) or fewer scored items than `min_scored_items`.
+`judge_agreement_min` requires a current calibration of the run's judge.
+
 ## Regression policy
 
 Do not deploy if:

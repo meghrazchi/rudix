@@ -699,3 +699,33 @@ Decisions:
   the routes. Judge rationales and claims can quote document text: run detail and item routes
   must apply D21 to `details.judge` as they do to chunk snippets.
 - Portability: examples and reviews are exported; cache and calibrations are skipped (derived).
+
+### R18-07 - Comparison, baselines, and gates
+
+Built: package `app/domains/evaluations/comparison/` (paired statistics, report), repository
+`repositories/comparison.py`, service `services/run_comparison.py`, migration `20261216_0005`
+(`evaluation_reference_runs`, strict RLS), the finalize hook that stores
+`summary.reference_comparison`, gate thresholds `max_error_rate`, `min_scored_items`,
+`judge_agreement_min` and their refusals in `quality_gates/services/dataset_rules.py`.
+
+Decisions:
+
+- Pairs are questions with the same `question_hash`, scored in both runs, trials averaged.
+  Runs with different pinned dataset versions are reported as not comparable and no regression
+  is flagged. Runs of different datasets, and runs without item records (engine v1), are
+  refused; F148 comparison still serves those.
+- Test: paired sign-flip permutation (exact up to 12 non-zero differences, seeded Monte Carlo
+  up to 1000, normal approximation above), standard library only. Regression = interval of the
+  weighted mean difference excludes zero and the drop exceeds
+  `EVALUATION_REGRESSION_TOLERANCE`. No multiple-comparison correction.
+- Latency, tokens and cost are not part of the paired test; they stay in the run summaries.
+- A question passes when it was refused exactly when expected, has no forbidden content, and
+  its correctness (judge, else heuristic, else retrieval hit rate) is at least 0.5.
+- A new table instead of a column on `evaluation_sets` avoids a circular foreign key.
+- Gate refusals are `422`, like the draft refusal. For engine v2 runs an unfinished outcome,
+  an error rate above `EVALUATION_GATE_MAX_ERROR_RATE` and fewer than
+  `EVALUATION_GATE_MIN_SCORED_ITEMS` scored items are refused; older runs only when the gate
+  sets the limit. The gate's `regression_delta_max` on means is unchanged.
+- For R18-09: `compare_runs`, `changed_items` (keyset by question id) and `pin_reference_run`
+  are the service calls; `ComparisonNotFoundError` maps to `404`, `ComparisonInvalidError` to
+  `409` or `422`. `changed_items` returns question text and both answers.

@@ -87,6 +87,11 @@ EVALUATION: tuple[TableEntry, ...] = (
         "deployment; run the calibration again.",
     ),
     tenant(
+        "evaluation_reference_runs",
+        users=("pinned_by_id",),
+        note="1.8.0 (R18-07): the pinned reference run of each dataset.",
+    ),
+    tenant(
         "evaluation_run_items",
         note="1.8.0 (R18-01): one row per run, target, question and trial; no free text.",
     ),

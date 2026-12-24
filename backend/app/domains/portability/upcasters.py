@@ -137,3 +137,10 @@ no_change(
 # New tables only; archives written earlier contain no rows for them.
 for _table in ("evaluation_calibration_examples", "evaluation_item_reviews"):
     no_change("20261216_0004", _table, "new table; earlier archives have no rows for it")
+
+# --- 1.8.0 (R18-07): reference runs ----------------------------------------------------------
+no_change(
+    "20261216_0005",
+    "evaluation_reference_runs",
+    "new table; earlier archives have no rows for it",
+)

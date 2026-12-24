@@ -61,6 +61,8 @@ UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "registered as no_change)",
     "20261216_0004": "RLS statements from a literal list of the four new judge tables "
     "(reviewed; the exported two are registered as no_change)",
+    "20261216_0005": "RLS statements of the one new table evaluation_reference_runs "
+    "(reviewed, registered as no_change)",
     "20261216_0002": "dynamic parts are index and constraint names; the table is always "
     "evaluation_results (reviewed, registered as no_change)",
 }
