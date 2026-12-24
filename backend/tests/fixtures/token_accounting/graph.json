@@ -1,0 +1,175 @@
+{
+  "note": "Offline token counts with canned model answers (cl100k_base). They measure tokens and calls, not answer quality.",
+  "units": 2,
+  "unit": "extraction of a 20-chunk document",
+  "plans": {
+    "defaults": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 52276,
+        "output_tokens": 5472,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 1775,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_entities": {
+          "calls": 4,
+          "input_tokens": 25840,
+          "output_tokens": 4156,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 888,
+          "truncated_outputs": 0
+        },
+        "graph_relations": {
+          "calls": 4,
+          "input_tokens": 26436,
+          "output_tokens": 1316,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 887,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "graph_extraction_skip_unlinkable_chunks": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 39008,
+        "output_tokens": 5464,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 1184,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_entities": {
+          "calls": 4,
+          "input_tokens": 25840,
+          "output_tokens": 4156,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 887,
+          "truncated_outputs": 0
+        },
+        "graph_relations": {
+          "calls": 2,
+          "input_tokens": 13168,
+          "output_tokens": 1308,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 297,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "graph_extraction_cache_enabled": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 39191,
+        "output_tokens": 4104,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 1182,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_entities": {
+          "calls": 3,
+          "input_tokens": 19372,
+          "output_tokens": 3117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 590,
+          "truncated_outputs": 0
+        },
+        "graph_relations": {
+          "calls": 3,
+          "input_tokens": 19819,
+          "output_tokens": 987,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 592,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "graph_extraction_combined_enabled": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 26420,
+        "output_tokens": 5468,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 1323,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_combined": {
+          "calls": 4,
+          "input_tokens": 26420,
+          "output_tokens": 5468,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 1323,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile balanced": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 25956,
+        "output_tokens": 3771,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 594,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_entities": {
+          "calls": 3,
+          "input_tokens": 19372,
+          "output_tokens": 3117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 591,
+          "truncated_outputs": 0
+        },
+        "graph_relations": {
+          "calls": 1,
+          "input_tokens": 6584,
+          "output_tokens": 654,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 3,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile economy": {
+      "total": {
+        "calls": 3,
+        "input_tokens": 19807,
+        "output_tokens": 4101,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "repeated_tokens": 881,
+        "truncated_outputs": 0
+      },
+      "stages": {
+        "graph_combined": {
+          "calls": 3,
+          "input_tokens": 19807,
+          "output_tokens": 4101,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "repeated_tokens": 881,
+          "truncated_outputs": 0
+        }
+      }
+    }
+  }
+}

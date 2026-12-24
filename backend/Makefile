@@ -57,6 +57,15 @@ test:
 test-verbose:
 	$(PYTEST) -vv --timeout=60 --tb=short
 
+.PHONY: token-accounting token-accounting-update
+# Offline token counts per stage (docs/roadmap/TOKEN_EFFICIENCY_PLAN.md): canned answers, so
+# tokens and calls only, never answer quality. -update records the CI budget anew.
+token-accounting:
+	$(PYTEST) tests/test_token_budget.py -s
+
+token-accounting-update:
+	TOKEN_ACCOUNTING_UPDATE=1 $(PYTEST) tests/test_token_budget.py -s
+
 .PHONY: test-cov
 # Prints coverage and fails below [tool.coverage.report] fail_under in pyproject.toml (R03-02).
 test-cov:
