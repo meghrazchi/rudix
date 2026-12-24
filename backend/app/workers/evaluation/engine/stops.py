@@ -34,9 +34,10 @@ async def cancel_requested(ctx: RunContext) -> bool:
     )
 
 
-def budget_reached(*, tokens: int, cost: float) -> bool:
+def budget_reached(*, tokens: int, cost: float, run_max_cost: float | None = None) -> bool:
     max_tokens = settings.evaluation_max_run_tokens
-    max_cost = settings.evaluation_max_run_cost_usd
+    limits = (settings.evaluation_max_run_cost_usd, run_max_cost)
+    max_cost = min((limit for limit in limits if limit is not None), default=None)
     return (max_tokens is not None and tokens >= max_tokens) or (
         max_cost is not None and cost >= max_cost
     )
@@ -60,7 +61,11 @@ async def check_stop(ctx: RunContext) -> StopReason | None:
             session, organization_id=org, run_id=run_id
         )
         counts = await _items.status_counts(session, organization_id=org, run_id=run_id)
-    if budget_reached(tokens=input_tokens + output_tokens, cost=float(cost)):
+    if budget_reached(
+        tokens=input_tokens + output_tokens,
+        cost=float(cost),
+        run_max_cost=ctx.run_config.max_cost_usd,
+    ):
         return StopReason.budget
     if error_rate_exceeded(counts):
         return StopReason.error_rate

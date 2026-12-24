@@ -729,3 +729,27 @@ Decisions:
 - For R18-09: `compare_runs`, `changed_items` (keyset by question id) and `pin_reference_run`
   are the service calls; `ComparisonNotFoundError` maps to `404`, `ComparisonInvalidError` to
   `409` or `422`. `changed_items` returns question text and both answers.
+
+### R18-08 - Cost, usage, tracing, metrics, and alerts
+
+Built: `services/run_estimate.py`, `app/core/metrics_evaluation.py`, the alert rules
+`rules/evaluation.yml` with promtool tests, one `evaluation.item` span per item, the per-run
+cost limit `max_cost_usd` in the stored run config. Usage events per model call and the trace
+linkage came with R18-06. No migration, no new setting.
+
+Decisions:
+
+- Usage: the calls of an item are booked in the transaction that finishes it, so a redelivery
+  books nothing twice. The calls of an attempt whose worker died before that are not booked.
+  The chat pipeline keeps booking its own `evaluation.chat_completion` events.
+- Estimate: `history` scales the per-item tokens and the 10th and 90th cost percentile of up
+  to 200 results of the dataset's last 5 runs; `heuristic` uses assumed sizes (in the module,
+  not measured) with a range of half to double. Embedding cost is not included in the
+  heuristic. It is stored in `engine_state.estimate` and in `summary.run.estimate`.
+- `max_cost_usd` only lowers `EVALUATION_MAX_RUN_COST_USD`. It is checked before each item, so
+  a run can pass it by the items already in flight. Unpriced models add no cost: use
+  `EVALUATION_MAX_RUN_TOKENS` for them.
+- Metrics carry no organization, user or run labels. Items skipped in bulk after a stop are
+  not counted in `rudix_evaluation_items_total`.
+- For R18-09: `estimate_run(...)` serves `dry_run`; the route adds `max_cost_usd` (greater
+  than 0) to the request schema, the worker already reads it.

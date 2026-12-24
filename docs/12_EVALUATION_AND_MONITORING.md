@@ -2257,6 +2257,33 @@ that was cancelled, failed or over budget, has more errored items than `max_erro
 (default `EVALUATION_GATE_MAX_ERROR_RATE`) or fewer scored items than `min_scored_items`.
 `judge_agreement_min` requires a current calibration of the run's judge.
 
+### Cost, estimate and tracing (1.8.0, R18-08)
+
+Every model call of a run on engine v2 writes a usage event tagged with the run ID and counted
+against the evaluation quota only; run totals are on the run. The estimate stored with a run
+says whether it rests on earlier results of the dataset (`history`) or on assumed sizes
+(`heuristic`); it is an estimate, not a price. A run stops with `budget_exceeded` when it
+reaches the lower of its own `max_cost_usd` and `EVALUATION_MAX_RUN_COST_USD`, or
+`EVALUATION_MAX_RUN_TOKENS`. With tracing on, each item has an `evaluation.item` span with the
+run and item IDs; Langfuse traces are grouped per run.
+
+### Evaluation run alerts
+
+| Metric | Meaning |
+|---|---|
+| `rudix_evaluation_runs_total{outcome}` | Runs that reached a final state |
+| `rudix_evaluation_items_total{status}` | Items finished |
+| `rudix_evaluation_item_duration_seconds` | Item duration |
+| `rudix_evaluation_queue_wait_seconds` | Creation to start of a run |
+| `rudix_evaluation_judge_errors_total{code}` | Failed judge verdicts |
+| `rudix_evaluation_tokens_total{direction}`, `rudix_evaluation_cost_usd_total` | Booked usage |
+| `rudix_evaluation_run_recoveries_total{action}` | Stuck runs re-enqueued or failed |
+
+- `RudixEvaluationRunsStuck`: a stuck run was failed, or more than three were re-enqueued, in
+  30 minutes. Check the evaluation workers for restarts and memory kills.
+- `RudixEvaluationItemErrorRateHigh`: more than 20 percent of at least 20 items errored in 30
+  minutes. Read the run error codes; provider limits and configuration are the usual causes.
+
 ## Regression policy
 
 Do not deploy if:

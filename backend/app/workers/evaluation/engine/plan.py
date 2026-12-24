@@ -1,8 +1,7 @@
 """Plan step: pin the dataset, create the run items (R18-02).
 
 Idempotent: a second delivery of the plan creates no item twice (unique slot per run, target,
-question, trial) and rewrites the same counters. The cost estimate is a count-based
-placeholder until the estimator of R18-08.
+question, trial) and rewrites the same counters.
 """
 
 from __future__ import annotations
@@ -27,6 +26,7 @@ from app.domains.evaluations.services.dataset_health import (
     reference_of,
     validate_questions,
 )
+from app.domains.evaluations.services.run_estimate import estimate_run
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
@@ -240,7 +240,7 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
                     "matches_version": matches,
                 },
                 "trials": trials,
-                "estimate": {"basis": "item_count", "items": total},
+                "estimate": await _estimate(session, ctx, run.evaluation_set_id, total),
                 "targets": {},
                 # R18-06: one judge for the whole run, whatever the profiles say later.
                 "judge": ctx.judge.to_state() if ctx.judge else None,
@@ -249,6 +249,25 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
         await session.commit()
     return PlanResult(
         items_total=total, created=created, already_planned=False, reference_missing=len(missing)
+    )
+
+
+async def _estimate(session: Any, ctx: RunContext, set_id: UUID, items: int) -> dict[str, Any]:
+    profile = ctx.resolved_profile
+    answer = (
+        (profile.provider_type, profile.base_model)
+        if profile is not None
+        else ("openai", ctx.run_config.model_name)
+    )
+    judge = (ctx.judge.provider, ctx.judge.model) if ctx.judge else None
+    return await estimate_run(
+        session,
+        organization_id=ctx.owner_organization_id,
+        evaluation_set_id=set_id,
+        items=items,
+        answer_model=answer,
+        judge_model=judge,
+        judge_correctness=ctx.run_config.judge_correctness,
     )
 
 

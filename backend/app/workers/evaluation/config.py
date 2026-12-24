@@ -81,6 +81,8 @@ class EvaluationRunConfig:
     split: str = "test"
     # R18-06: judge the answer against required facts (engine v2 only).
     judge_correctness: bool = False
+    # R18-08: cost limit of this run; the deployment limit still applies (the lower wins).
+    max_cost_usd: float | None = None
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -275,6 +277,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         allow_draft=_parse_allow_draft(raw_config),
         judge_correctness=bool(dict(raw_metric_options).get("correctness") is True),
         split=_parse_split(raw_config),
+        max_cost_usd=_parse_max_cost(raw_config),
     )
 
 
@@ -302,6 +305,15 @@ def _parse_trials(raw_config: dict[str, Any]) -> int:
     ):
         raise PermanentTaskError("Invalid evaluation run config: trials")
     return raw
+
+
+def _parse_max_cost(raw_config: dict[str, Any]) -> float | None:
+    raw = raw_config.get("max_cost_usd")
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int | float) or not 0 < raw < float("inf"):
+        raise PermanentTaskError("Invalid evaluation run config: max_cost_usd")
+    return float(raw)
 
 
 def _parse_allow_draft(raw_config: dict[str, Any]) -> bool:

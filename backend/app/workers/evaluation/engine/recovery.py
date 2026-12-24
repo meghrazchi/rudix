@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.metrics_evaluation import record_recovery, record_run_final
 from app.db.session import maintenance_session
 from app.domains.evaluations.repositories.run_control import (
     ENGINE_V2,
@@ -83,6 +84,8 @@ async def _recover_one(
         await cleanup_run_indexes(owner, run_id, user_id=user_id, request_id=request_id)
         if won:
             counts["failed"] += 1
+            record_recovery("failed")
+            record_run_final(Outcome.failed.value)
             logger.warning(
                 "evaluation.recovery.failed",
                 run_id=str(run_id),
@@ -110,6 +113,7 @@ async def _recover_one(
         str(run_id), organization_id=str(owner), user_id=user_id, request_id=request_id
     )
     counts["requeued"] += 1
+    record_recovery("requeued")
     logger.info("evaluation.recovery.requeued", run_id=str(run_id), organization_id=str(owner))
 
 

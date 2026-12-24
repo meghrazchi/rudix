@@ -13,6 +13,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
+from app.core.metrics_evaluation import record_run_final
 from app.domains.evaluations.metrics.report import strip_report
 from app.domains.evaluations.repositories.run_control import (
     RunControlRepository,
@@ -268,6 +269,7 @@ async def finalize_run(
         "metrics_summary": strip_report(summary),
     }
     if won:
+        record_run_final(outcome.value)
         log_evaluation_event(
             event="evaluation.run.metrics_computed",
             organization_id=ctx.log_organization_id,

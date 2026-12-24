@@ -16,8 +16,11 @@ from decimal import Decimal
 from time import monotonic
 from uuid import UUID
 
+from opentelemetry.trace import SpanKind
+
 from app.core.config import settings
 from app.core.metrics_workers import record_evaluation_question_in_flight
+from app.core.tracing_context import operation_span
 from app.domains.evaluations.repositories.run_control import RunControlRepository
 from app.domains.evaluations.repositories.run_items import ClaimedItem, RunItemRepository
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
@@ -94,7 +97,17 @@ async def _run_one(
             return stop
         record_evaluation_question_in_flight(1)
         try:
-            await execute_item(ctx, runtime, item, questions.get(item.question_id))
+            # One span per item (R18-08); the provider spans of the item are its children.
+            with operation_span(
+                "evaluation.item",
+                kind=SpanKind.INTERNAL,
+                attributes={
+                    "rudix.organization_id": str(ctx.owner_organization_id),
+                    "rudix.evaluation.run_id": ctx.evaluation_run_id,
+                    "rudix.evaluation.item_id": str(item.id),
+                },
+            ):
+                await execute_item(ctx, runtime, item, questions.get(item.question_id))
         finally:
             record_evaluation_question_in_flight(-1)
         async with facade().SessionLocal() as session:

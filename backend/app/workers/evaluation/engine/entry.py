@@ -15,6 +15,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.logging import log_evaluation_event
+from app.core.metrics_evaluation import record_queue_wait, record_run_final
 from app.domains.evaluations.repositories.run_control import (
     RunControlRepository,
     engine_state_of,
@@ -71,6 +72,8 @@ async def _fail(
             mark_completed=True,
         )
         await session.commit()
+    if won:
+        record_run_final(Outcome.failed.value)
     await cleanup_run_indexes(org, run_id, user_id=user_id, request_id=request_id)
     return won
 
@@ -229,6 +232,10 @@ async def _drive_with_lease(
     if started == "skipped":
         return {**result, "status": "skipped"}
     if run.status == RunStatus.queued.value:
+        created = run.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=UTC)
+        record_queue_wait((datetime.now(UTC) - created).total_seconds())
         log_evaluation_event(
             event="evaluation.run.started",
             status_code=RunStatus.running.value,

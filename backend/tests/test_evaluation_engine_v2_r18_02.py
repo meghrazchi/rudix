@@ -96,7 +96,8 @@ async def test_happy_path_runs_all_items_and_finalizes_once(
     assert run.summary is not None and run.summary == run.config["metrics_summary"]
     assert run.summary["run"]["engine"] == "v2"
     assert run.summary["run"]["pinned"]["dataset_version_id"] is None
-    assert run.summary["run"]["estimate"] == {"basis": "item_count", "items": 3}
+    estimate = run.summary["run"]["estimate"]
+    assert (estimate["basis"], estimate["items"], estimate["estimate"]) == ("heuristic", 3, True)
     assert (run.total_input_tokens, run.total_output_tokens) == (120, 42)
     rows = await _items(env.session, run_id)
     assert {row.status for row in rows} == {"scored"}

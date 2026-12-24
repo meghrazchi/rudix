@@ -18,6 +18,7 @@ from uuid import UUID
 from app.core.config import settings
 from app.core.llm_call_context import collect_llm_calls
 from app.core.logging import log_evaluation_event
+from app.core.metrics_evaluation import record_item
 from app.db.tenant_context import tenant_context_scope
 from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.evaluations.executors.registry import executor_for, settings_for_item
@@ -207,6 +208,7 @@ async def _skip_reference_missing(
             duration_ms=int((perf_counter() - started) * 1000),
         )
         await session.commit()
+    record_item(ItemStatus.skipped.value, seconds=perf_counter() - started)
     return ItemOutcome(item.id, False, ERROR_REFERENCES_MISSING, attempts)
 
 
@@ -236,6 +238,7 @@ async def execute_item(
                     error_code=ERROR_QUESTION_CHANGED,
                 )
                 await session.commit()
+            record_item(ItemStatus.errored.value, seconds=perf_counter() - started)
             return ItemOutcome(item.id, False, ERROR_QUESTION_CHANGED, attempts)
         computed = _safe_failure(ctx, question, ERROR_QUESTION_CHANGED, started)
         error_code = ERROR_QUESTION_CHANGED
@@ -298,12 +301,13 @@ async def execute_item(
                 duration_ms=int((perf_counter() - started) * 1000),
             )
             if finished:
+                payload = _payload(computed, calls)
                 await _items.upsert_result(
                     session,
                     organization_id=org,
                     run_id=ctx.parsed_run_id,
                     item=item,
-                    payload=_payload(computed, calls),
+                    payload=payload,
                 )
                 await _judge_repo.put_cached(session, organization_id=org, writes=cache_writes)
                 await record_model_usage(
@@ -322,4 +326,13 @@ async def execute_item(
         except Exception:
             await session.rollback()
             raise
+    if finished:
+        record_item(
+            status.value,
+            seconds=perf_counter() - started,
+            input_tokens=payload.input_tokens,
+            output_tokens=payload.output_tokens,
+            cost_usd=float(payload.cost_usd),
+            judge_error=payload.judge_error_code,
+        )
     return ItemOutcome(item.id, error_code is None, error_code, attempts)
