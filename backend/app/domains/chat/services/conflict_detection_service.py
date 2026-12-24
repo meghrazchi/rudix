@@ -34,6 +34,7 @@ from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
+    aux_max_output_tokens,
     resolve_aux_route,
     usage_from_response,
 )
@@ -393,6 +394,7 @@ class ConflictDetectionService:
                 system_message=_CONFLICT_SYSTEM_MESSAGE,
                 boundary=boundary,
                 model=route.model_name,
+                max_tokens=aux_max_output_tokens(),
             )
             with llm_task("conflict_detection"):
                 response = await provider.complete(request)

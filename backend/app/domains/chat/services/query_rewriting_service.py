@@ -30,6 +30,7 @@ from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider, ChatCompletionRequest
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
+    aux_max_output_tokens,
     resolve_aux_route,
     usage_from_response,
 )
@@ -234,6 +235,7 @@ class QueryRewritingService:
                 model=route.model_name,
                 temperature=0.0,
                 json_mode=True,
+                max_tokens=aux_max_output_tokens(),
             )
             with llm_task("query_rewrite"):
                 response = await provider.complete(request)

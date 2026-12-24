@@ -27,6 +27,7 @@ from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.stages._ledger import stage_costs
 from app.application.chat.transports import evaluation as evaluation_transport
 from app.auth.models import AuthenticatedPrincipal
+from app.core.token_profile import effective_token_settings, token_profile_scope
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.chat.schemas.chat import ChatQueryRequest
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk as PipelineChunk
@@ -217,10 +218,16 @@ async def _evaluate_question_chat_pipeline_async(
     retrieval_score = metrics.retrieval_hit_rate
     if retrieval_score is None:
         retrieval_score = retrieved[0].similarity_score if retrieved else None
+    # The profile and every token setting that answered: two runs that differ here are not
+    # the same variant.
+    with token_profile_scope(ctx.config.token_profile):
+        token_settings = effective_token_settings()
     details: dict[str, Any] = {
         "status": "completed",
         "pipeline": PIPELINE_CHAT,
         "cache_mode": config.cache_mode,
+        "token_profile": ctx.config.token_profile,
+        "token_settings": token_settings,
         "question": question_text,
         "expected_answer": expected_answer,
         "expected_document_id": (

@@ -47,6 +47,7 @@ from app.application.chat.pipeline.stages.shortcut import ShortcutStage
 from app.application.chat.pipeline.stages.verify import VerifyStage
 from app.auth.models import AuthenticatedPrincipal
 from app.core.llm_call_context import llm_task, llm_usage_ledger
+from app.core.token_profile import token_profile_scope
 from app.db.tenant_context import tenant_context_scope
 from app.domains.chat.schemas.chat import ChatQueryRequest
 
@@ -138,6 +139,8 @@ class ChatPipeline:
             tenant_context_scope(organization_id),
             llm_task(user_id=user_id),
             llm_usage_ledger(),
+            # The organization's token profile is filled in by the resolve_config stage.
+            token_profile_scope(),
         ):
             try:
                 return await self._runner.run(ctx)
@@ -146,4 +149,5 @@ class ChatPipeline:
                 await record_cancelled_usage(ctx, target=self._cancelled_usage)
                 raise
             finally:
+                ctx.cache.release_flight()
                 await scope.close()

@@ -29,6 +29,7 @@ from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
+    aux_max_output_tokens,
     resolve_aux_route,
     usage_from_response,
 )
@@ -245,6 +246,7 @@ class AnswerRefinerService:
                 system_message=_REFINER_SYSTEM_MESSAGE,
                 boundary=boundary,
                 model=route.model_name,
+                max_tokens=aux_max_output_tokens(),
             )
             with llm_task("answer_refinement"):
                 response = await provider.complete(request)

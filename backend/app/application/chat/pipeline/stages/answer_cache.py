@@ -19,6 +19,10 @@ answer is stored: never a refusal, a not-found answer, a low-confidence answer, 
 whose verification or citation validation failed, an answer without citations, a run with a
 degraded stage, or a run whose retrieved context was flagged by the injection scan.
 
+After an exact miss, an identical question that is already being answered in this process is
+waited for and its stored answer read (``single_flight.py``); it goes through the same
+citation re-check as any other hit.
+
 Any cache failure is a miss; nothing here can fail the run.
 """
 
@@ -39,10 +43,12 @@ from app.application.chat.pipeline.cache_state import (
     AnswerCacheLookup,
 )
 from app.application.chat.pipeline.context import ChatContext
+from app.application.chat.pipeline.single_flight import lead, wait_for_leader
 from app.core.cache import OrgScope, cache_available
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_result_cache
+from app.core.metrics_tokens import record_single_flight
 from app.domains.chat.schemas.result_cache import ResultCacheRecord
 from app.domains.chat.services.answer_cache import (
     CachedAnswer,
@@ -104,6 +110,9 @@ class AnswerCacheStage:
             kind = "semantic"
             entry = await self._semantic(ctx, scope, space_key)
         if entry is None:
+            kind = "exact"
+            entry = await self._share(ctx, scope, version, exact_key)
+        if entry is None:
             record_chat_result_cache("answer", "miss")
             return
         cache = "answer" if kind == "exact" else "semantic_answer"
@@ -114,6 +123,32 @@ class AnswerCacheStage:
             return
         record_chat_result_cache(cache, "hit")
         await apply_hit(ctx, entry, kind)
+
+    @staticmethod
+    async def _share(
+        ctx: ChatContext, scope: OrgScope, version: int, exact_key: str
+    ) -> CachedAnswer | None:
+        """Lead this question, or wait for the identical one that runs and read its answer."""
+        if not settings.chat_answer_single_flight_enabled:
+            return None
+        organization_id = ctx.request.organization_id
+        ctx.cache.flight = lead(organization_id, version, exact_key)
+        if ctx.cache.flight is not None:
+            return None
+        ended = await wait_for_leader(
+            organization_id,
+            version,
+            exact_key,
+            timeout_seconds=settings.chat_answer_single_flight_wait_seconds,
+        )
+        if not ended:
+            record_single_flight("timeout")
+            return None
+        current, entry = await read_answer(scope, exact_key)
+        # Another version: access or configuration changed meanwhile, so nothing is shared.
+        shared = entry if current == version else None
+        record_single_flight("shared" if shared is not None else "not_reusable")
+        return shared
 
     @staticmethod
     async def _semantic(ctx: ChatContext, scope: OrgScope, space_key: str) -> CachedAnswer | None:
