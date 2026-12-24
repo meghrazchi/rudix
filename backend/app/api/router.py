@@ -44,6 +44,7 @@ from app.interfaces.http import (
     admin_webhooks,
     agent_runs,
     agent_workflows,
+    ai_security_policies,
     ai_security_settings,
     analytics,
     auth,
@@ -122,6 +123,7 @@ protected_router.include_router(data_scopes.router)
 protected_router.include_router(data_scopes.collections_router)
 # R19-02: retention settings.
 protected_router.include_router(ai_security_settings.router)
+protected_router.include_router(ai_security_policies.router)
 api_router.include_router(connectors.public_router)
 api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)

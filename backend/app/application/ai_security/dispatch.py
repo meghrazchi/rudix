@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from app.application.ai_security.detection import evaluate_batch
 from app.application.ai_security.emit import PARKED_FROM, TASK_NAME, unparked
 from app.application.ai_security.ingest import OrganizationBusyError, SessionFactory, ingest_batch
 from app.core.config import settings
@@ -33,7 +34,7 @@ async def dispatch_waiting(
 ) -> int:
     current = now or datetime.now(UTC)
     async with session_factory() as session, session.begin():
-        organizations, oldest = await _repository.claim_waiting(
+        organizations, oldest, stalled = await _repository.claim_waiting(
             session,
             task_name=TASK_NAME,
             parked_from=PARKED_FROM,
@@ -41,7 +42,11 @@ async def dispatch_waiting(
             lease_seconds=settings.ai_security_dispatch_lease_seconds,
             limit=settings.ai_security_dispatch_max_organizations,
         )
-    set_lag((current - unparked(oldest)).total_seconds() if oldest is not None else 0.0)
+    # Waiting in the outbox, or stored but not evaluated (the evaluation keeps failing).
+    since = [unparked(oldest)] if oldest is not None else []
+    if stalled is not None:
+        since.append(stalled if stalled.tzinfo else stalled.replace(tzinfo=UTC))
+    set_lag((current - min(since)).total_seconds() if since else 0.0)
     for organization_id in organizations:
         send(organization_id)
     return len(organizations)
@@ -50,13 +55,18 @@ async def dispatch_waiting(
 async def process_organization(
     organization_id: UUID, *, session_factory: SessionFactory = SessionLocal
 ) -> bool:
-    """Work through the organization's backlog; True when more is left for another run."""
-    more = False
+    """Work through the organization's backlog; True when more is left for another run.
+
+    Stored events are evaluated before more are ingested, so detection never falls behind.
+    """
+    more = True
     try:
         for _ in range(settings.ai_security_max_batches_per_run):
-            taken = await ingest_batch(organization_id, session_factory=session_factory)
-            more = taken >= settings.ai_security_ingest_batch_size
-            if not more:
+            evaluated = await evaluate_batch(organization_id, session_factory=session_factory)
+            if evaluated >= settings.ai_security_evaluate_batch_size:
+                continue
+            if not await ingest_batch(organization_id, session_factory=session_factory):
+                more = False
                 break
     except OrganizationBusyError:
         # The worker that holds the lock finishes the backlog and releases the lease.

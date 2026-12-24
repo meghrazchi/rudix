@@ -31,6 +31,10 @@ class AiSecuritySettings(BaseModel):
     # Outbox rows per ingest transaction and batches per task run.
     ai_security_ingest_batch_size: int = Field(default=200, ge=1, le=2000)
     ai_security_max_batches_per_run: int = Field(default=20, ge=1, le=1000)
+    # R19-03: events evaluated per transaction, evidence links per issue, and policies.
+    ai_security_evaluate_batch_size: int = Field(default=500, ge=1, le=5000)
+    ai_security_issue_max_events: int = Field(default=500, ge=10, le=5000)
+    ai_security_max_policies: int = Field(default=50, ge=10, le=500)
     # Calls without an open transaction (MCP) are buffered in memory up to this many events.
     ai_security_detached_buffer_size: int = Field(default=1000, ge=1, le=100_000)
     # D29: retention defaults; an organization may set its own.

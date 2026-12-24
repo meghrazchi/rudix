@@ -32,6 +32,7 @@ REVIEWED_JSON_COLUMNS: dict[str, frozenset[str]] = {
     "agent_steps": frozenset(["error_details", "inputs", "metrics", "observation", "outputs"]),
     "agent_tool_calls": frozenset(["error", "output"]),
     "agent_tool_policy_overrides": frozenset(["required_roles"]),
+    "ai_security_policies": frozenset(["agent_ids", "thresholds"]),
     "api_keys": frozenset(["scopes"]),
     "authorization_conflicts": frozenset(["context"]),
     "authorization_decision_logs": frozenset(["context", "trace"]),

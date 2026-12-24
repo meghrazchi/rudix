@@ -35,6 +35,20 @@ GOVERNANCE: tuple[TableEntry, ...] = (
         policy=Policy.SKIP,
         note="short-lived security telemetry, kept on the source installation",
     ),
+    tenant("ai_security_policies", users=("created_by_id", "updated_by_id")),
+    tenant(
+        "ai_security_issues",
+        users=("actor_user_id", "assignee_user_id"),
+        rules={
+            "resource_ids": json_refs(("$[*]", "documents")),
+            "out_of_scope_resource_ids": json_refs(("$[*]", "documents")),
+        },
+    ),
+    tenant(
+        "ai_security_issue_events",
+        policy=Policy.SKIP,
+        note="links to ai_activity_events rows, which stay on the source installation",
+    ),
     tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
     # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
     tenant("data_scope_assignments", users=("created_by_id",)),

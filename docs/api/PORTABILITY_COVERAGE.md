@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_child 22. By policy: export 120, reference_only 5, skip 18.
+Tables: 146. By scope: ephemeral 8, identity 4, instance 11, tenant 101, tenant_child 22. By policy: export 122, reference_only 5, skip 19.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -28,6 +28,9 @@ Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_c
 | `agent_trace_share_tokens` | tenant | export | - | `token_hash`: reissue<br>remap_user: `created_by_user_id` |
 | `ai_activity_events` | tenant | skip | - | - |
 | `ai_security_engine_state` | tenant | skip | - | - |
+| `ai_security_issue_events` | tenant | skip | - | - |
+| `ai_security_issues` | tenant | export | - | `out_of_scope_resource_ids`: json_refs (`$[*]` -> `documents`)<br>`resource_ids`: json_refs (`$[*]` -> `documents`)<br>remap_user: `actor_user_id`, `assignee_user_id` |
+| `ai_security_policies` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
 | `answer_shares` | tenant | export | - | `allowed_user_ids`: json_refs (`$[*]` -> `users`)<br>`password_hash`: drop<br>`token`: reissue<br>remap_user: `shared_by_user_id` |
 | `api_keys` | tenant | export | - | `key_hash`: reissue<br>`key_prefix`: redact<br>`last_used_ip`: drop<br>remap_user: `created_by_id`<br>set after import: `status`='revoked' |
 | `audit_logs` | tenant | export | - | `metadata`: drop<br>remap_user: `user_id` |
@@ -158,4 +161,4 @@ Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_c
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 120.
+Exported tables: 122.

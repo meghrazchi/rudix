@@ -87,3 +87,7 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
     for step in steps:
         row = step(dict(row))
     return row
+
+
+# 1.9.0 (R19-03) creates the table and seeds the built-in rows; no archived row is older.
+no_change("20261220_0003", "ai_security_policies", "table created and seeded")

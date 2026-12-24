@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from importlib import util
+from itertools import count
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -25,7 +26,7 @@ from app.models.connector import (
     ExternalSource,
 )
 from app.models.data_scope import DataScopeAssignment, DataScopeLabel
-from app.models.document import Document
+from app.models.document import Document, DocumentChunk
 from app.models.organization import Organization
 from app.models.outbox import OutboxMessage
 from app.models.user import User
@@ -204,6 +205,9 @@ def activity(key: str | None = None, **values: Any) -> ActivityEventPayload:
     return ActivityEventPayload(**{**fields, **values})
 
 
+_chunk_index = count()
+
+
 async def make_chat(
     session: AsyncSession, org: Organization, user: User, documents: list[Document] | None = None
 ) -> tuple[ChatSession, ChatMessage]:
@@ -214,15 +218,24 @@ async def make_chat(
     message = ChatMessage(chat_session_id=chat.id, role="assistant", content="An answer.")
     session.add(message)
     await session.flush()
-    session.add_all(
-        Citation(
-            chat_message_id=message.id,
+    for document in documents or []:
+        chunk = DocumentChunk(
             document_id=document.id,
-            chunk_id=uuid4(),
-            text_snippet="snippet",
+            chunk_index=next(_chunk_index),
+            text="chunk",
+            token_count=1,
+            embedding_model="test",
         )
-        for document in documents or []
-    )
+        session.add(chunk)
+        await session.flush()
+        session.add(
+            Citation(
+                chat_message_id=message.id,
+                document_id=document.id,
+                chunk_id=chunk.id,
+                text_snippet="snippet",
+            )
+        )
     await session.flush()
     return chat, message
 

@@ -31,7 +31,11 @@ MIGRATION_1_1_0_EMBEDDINGS_PATH = MIGRATION_PATH.with_name(
 )
 MIGRATIONS_1_9_0 = tuple(
     MIGRATION_PATH.with_name(name)
-    for name in ("20261220_0001_data_scope_labels.py", "20261220_0002_ai_activity_events.py")
+    for name in (
+        "20261220_0001_data_scope_labels.py",
+        "20261220_0002_ai_activity_events.py",
+        "20261220_0003_ai_security_policies.py",
+    )
 )
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")
 MIGRATION_1_1_0_OBSERVABILITY_PATH = MIGRATION_PATH.with_name(

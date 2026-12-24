@@ -24,6 +24,11 @@ from app.models.ai_response_policy import (
     OrgAiResponsePolicy,
     PolicyEvaluationLog,
 )
+from app.models.ai_security import (
+    AiSecurityIssue,
+    AiSecurityIssueEvent,
+    AiSecurityPolicy,
+)
 from app.models.answer_share import AnswerShare
 from app.models.api_key import ApiKey
 from app.models.auth_one_time_token import AuthOneTimeToken
@@ -137,6 +142,9 @@ __all__ = [
     "AgentTraceShareToken",
     "AiActivityEvent",
     "AiSecurityEngineState",
+    "AiSecurityIssue",
+    "AiSecurityIssueEvent",
+    "AiSecurityPolicy",
     "AnswerShare",
     "ApiKey",
     "AuditLog",

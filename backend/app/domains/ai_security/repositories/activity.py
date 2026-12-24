@@ -111,10 +111,10 @@ class ActivityRepository:
         now: datetime,
         lease_seconds: int,
         limit: int,
-    ) -> tuple[list[UUID], datetime | None]:
+    ) -> tuple[list[UUID], datetime | None, datetime | None]:
         """Lease up to ``limit`` organizations with work, oldest first, and return them with
-        the parked time of the oldest waiting activity (cross-organization, maintenance
-        session)."""
+        the parked time of the oldest waiting activity and the time since when stored activity
+        is not evaluated (cross-organization, maintenance session)."""
         waiting = (
             select(
                 OutboxMessage.organization_id.label("organization_id"),
@@ -130,6 +130,8 @@ class ActivityRepository:
         )
         oldest = await session.scalar(select(func.min(waiting.c.oldest)))
         state = AiSecurityEngineState
+        behind = state.processed_sequence < state.last_sequence
+        stalled = await session.scalar(select(func.min(state.updated_at)).where(behind))
         free = or_(
             state.dispatched_at.is_(None),
             state.dispatched_at < now - timedelta(seconds=lease_seconds),
@@ -144,15 +146,15 @@ class ActivityRepository:
         organizations = list(rows.scalars().all())
         # Ingested but not evaluated (a worker died between the two steps).
         if len(organizations) < limit:
-            behind = await session.execute(
+            stored = await session.execute(
                 select(state.organization_id)
-                .where(state.processed_sequence < state.last_sequence, free)
+                .where(behind, free)
                 .order_by(state.updated_at)
                 .limit(limit - len(organizations))
             )
-            organizations += [item for item in behind.scalars() if item not in organizations]
+            organizations += [item for item in stored.scalars() if item not in organizations]
         if not organizations:
-            return [], oldest
+            return [], oldest, stalled
         statement = _insert(session, state).values(
             [
                 {
@@ -170,7 +172,7 @@ class ActivityRepository:
             ).returning(state.organization_id)
         )
         won = set(claimed.scalars().all())
-        return [item for item in organizations if item in won], oldest
+        return [item for item in organizations if item in won], oldest, stalled
 
     async def release(self, session: AsyncSession, *, organization_id: UUID) -> None:
         await session.execute(
