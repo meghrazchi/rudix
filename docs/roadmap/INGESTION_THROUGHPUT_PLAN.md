@@ -82,7 +82,7 @@ Reading them:
   scan, 846 to 2,177 MB for the mixed burst (1,169 MB with budget 2). The largest single
   process stayed below the 512 MB of `INGEST_MEMORY_CEILING_MB` (at most 335 MB after, 478 MB
   before).
-- The longest event-loop gap during OCR fell from 0.23 s to 0.01 s.
+- The longest event-loop gap during OCR fell from 0.23 s to under 0.03 s.
 
 ## What was built
 
