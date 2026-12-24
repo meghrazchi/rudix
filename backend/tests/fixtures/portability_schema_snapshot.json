@@ -1146,6 +1146,7 @@
    "own_keys_only",
    "provider",
    "timeout_seconds",
+   "token_profile",
    "updated_at",
    "updated_by_id",
    "version"
