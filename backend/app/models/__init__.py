@@ -57,6 +57,7 @@ from app.models.connector_source import ExternalItemTombstone, SourceDocument, S
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
 from app.models.contact import ContactSubmission
 from app.models.custom_role import CustomRole, CustomRolePermission
+from app.models.data_scope import DataScopeAssignment, DataScopeLabel, DataScopeMetadataRule
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
 from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
@@ -161,6 +162,9 @@ __all__ = [
     "ContactSubmission",
     "CustomRole",
     "CustomRolePermission",
+    "DataScopeAssignment",
+    "DataScopeLabel",
+    "DataScopeMetadataRule",
     "Document",
     "DocumentChunk",
     "DocumentMetadata",

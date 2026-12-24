@@ -20,6 +20,7 @@ from app.core.settings.ai_providers import (
     AiProvidersSettings,
     validate_ai_providers,
 )
+from app.core.settings.ai_security import AiSecuritySettings
 from app.core.settings.app import (
     AppSettings,
     validate_app_settings,
@@ -165,6 +166,8 @@ class Settings(
     BillingSettings,
     # 1.7.0 (R17-02): organization archive limits.
     PortabilitySettings,
+    # 1.9.0: AI Protect.
+    AiSecuritySettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(

@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-597 routes: 21 public, 234 internal, 342 admin.
+603 routes: 21 public, 234 internal, 348 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -366,6 +366,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | PUT | `/api/v1/collections/{collection_id}/rules` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/preview` | internal | collections |  |
 | POST | `/api/v1/collections/{collection_id}/rules/refresh` | internal | collections |  |
+| GET | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
+| PUT | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
 | GET | `/api/v1/configz` | internal | health |  |
 | GET | `/api/v1/connectors/available` | internal | connectors |  |
 | GET | `/api/v1/connectors/connections` | internal | connectors |  |
@@ -396,6 +398,10 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/connectors/{connection_id}/sync/full` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/sync/now` | internal | connectors |  |
 | POST | `/api/v1/contact` | internal | public-contact |  |
+| GET | `/api/v1/data-scopes` | admin | data-scopes |  |
+| POST | `/api/v1/data-scopes` | admin | data-scopes |  |
+| GET | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
+| PUT | `/api/v1/data-scopes/{label_id}` | admin | data-scopes |  |
 | GET | `/api/v1/documents` | public | documents |  |
 | POST | `/api/v1/documents/bulk-delete` | internal | documents |  |
 | GET | `/api/v1/documents/relations/path` | internal | document-relations |  |

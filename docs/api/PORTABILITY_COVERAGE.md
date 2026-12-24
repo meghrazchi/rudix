@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_child 22. By policy: export 116, reference_only 5, skip 16.
+Tables: 140. By scope: ephemeral 8, identity 4, instance 11, tenant 95, tenant_child 22. By policy: export 119, reference_only 5, skip 16.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -59,6 +59,9 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `contact_submissions` | instance | skip | - | - |
 | `custom_role_permissions` | tenant_child | export | `custom_role_id` -> `custom_roles` | - |
 | `custom_roles` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scope_assignments` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scope_labels` | tenant | export | - | remap_user: `created_by_id` |
+| `data_scope_metadata_rules` | tenant | export | - | - |
 | `document_chunks` | tenant_child | export | `document_id` -> `documents` | `fts_vector`: drop<br>`organization_id`: target_org<br>`qdrant_point_id`: drop<br>`text_search_vector`: drop |
 | `document_metadata` | tenant | export | - | - |
 | `document_pages` | tenant_child | export | `document_id` -> `documents` | - |
@@ -152,4 +155,4 @@ Tables: 137. By scope: ephemeral 8, identity 4, instance 11, tenant 92, tenant_c
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 116.
+Exported tables: 119.

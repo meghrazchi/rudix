@@ -29,6 +29,9 @@ MIGRATION_1_1_0_PATH = MIGRATION_PATH.with_name("20261201_0001_org_provider_cred
 MIGRATION_1_1_0_EMBEDDINGS_PATH = MIGRATION_PATH.with_name(
     "20261202_0001_org_embedding_generations.py"
 )
+MIGRATIONS_1_9_0 = tuple(
+    MIGRATION_PATH.with_name(name) for name in ("20261220_0001_data_scope_labels.py",)
+)
 MIGRATION_1_4_0_REFERENCES_PATH = MIGRATION_PATH.with_name("20261204_0002_document_references.py")
 MIGRATION_1_1_0_OBSERVABILITY_PATH = MIGRATION_PATH.with_name(
     "20261203_0002_llm_call_observability.py"
@@ -133,6 +136,7 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_0_9_0
         + rls.RLS_STRICT_TABLES_1_1_0
         + rls.RLS_STRICT_TABLES_1_4_0
+        + rls.RLS_STRICT_TABLES_1_9_0
     )
 
 
@@ -235,3 +239,14 @@ def test_1_4_0_migration_literal_matches_the_1_4_0_list() -> None:
     assert migration.revision == "20261204_0002"
     assert migration.down_revision == "20261204_0001"
     assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_1_4_0
+
+
+def test_1_9_0_migration_literals_match_the_1_9_0_list() -> None:
+    created: tuple[str, ...] = ()
+    previous = "20261215_0002"
+    for path in MIGRATIONS_1_9_0:
+        migration = _load_migration(path)
+        assert migration.down_revision == previous
+        previous = migration.revision
+        created += tuple(migration.STRICT_TABLES)
+    assert created == rls.RLS_STRICT_TABLES_1_9_0

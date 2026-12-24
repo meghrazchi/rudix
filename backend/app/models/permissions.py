@@ -78,6 +78,12 @@ class PermissionType(StrEnum):
     graph_governance_configure = "graph:governance:configure"
     graph_audit_logs_view = "graph:audit_logs:view"
 
+    # AI Protect (1.9.0, R19-09). ``view_content`` reveals prompt and answer text (D26):
+    # held by ``security_admin`` only, granted to others through custom roles.
+    ai_security_view = "ai_security:view"
+    ai_security_manage = "ai_security:manage"
+    ai_security_view_content = "ai_security:view_content"
+
     # Organization model credentials (owner-only, never delegable)
     model_credentials_view = "model_credentials:view"
     model_credentials_manage = "model_credentials:manage"
@@ -348,6 +354,22 @@ PERMISSION_CATALOG: list[dict[str, str]] = [
         "category": "graph",
         "description": "View graph operation audit logs",
     },
+    # AI Protect (1.9.0)
+    {
+        "permission": PermissionType.ai_security_view,
+        "category": "ai_security",
+        "description": "View AI security issues, policies, and scope labels",
+    },
+    {
+        "permission": PermissionType.ai_security_manage,
+        "category": "ai_security",
+        "description": "Triage AI security issues and manage policies and scope labels",
+    },
+    {
+        "permission": PermissionType.ai_security_view_content,
+        "category": "ai_security",
+        "description": "Read prompt and answer text in an AI security issue (every view audited)",
+    },
     # Model credentials (owner-only)
     {
         "permission": PermissionType.model_credentials_view,
@@ -461,6 +483,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.audit_logs_export,
             PermissionType.team_view,
             PermissionType.graph_audit_logs_view,
+            PermissionType.ai_security_view,
+            PermissionType.ai_security_manage,
+            PermissionType.ai_security_view_content,
         }
     ),
     "admin": frozenset(
@@ -508,6 +533,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.graph_relations_manage,
             PermissionType.graph_governance_configure,
             PermissionType.graph_audit_logs_view,
+            PermissionType.ai_security_view,
         }
     ),
     "owner": frozenset(
@@ -561,6 +587,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PermissionType.model_credentials_manage,
             PermissionType.organization_data_export,
             PermissionType.organization_data_import,
+            PermissionType.ai_security_view,
+            PermissionType.ai_security_manage,
         }
     ),
 }

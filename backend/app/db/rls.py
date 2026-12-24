@@ -214,12 +214,20 @@ RLS_STRICT_TABLES_1_1_0: tuple[str, ...] = (
 # 1.4.0: migration 20261204_0002 created it (references found in document text, R14-05).
 RLS_STRICT_TABLES_1_4_0: tuple[str, ...] = ("document_references",)
 
+# 1.9.0 (AI Protect): migration 20261220_0001 created the first three (scope labels, R19-01).
+RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
+    "data_scope_labels",
+    "data_scope_assignments",
+    "data_scope_metadata_rules",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
     + RLS_STRICT_TABLES_0_9_0
     + RLS_STRICT_TABLES_1_1_0
     + RLS_STRICT_TABLES_1_4_0
+    + RLS_STRICT_TABLES_1_9_0
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

@@ -58,6 +58,7 @@ from app.interfaces.http import (
     connector_platform,
     connector_sync,
     connectors,
+    data_scopes,
     document_relations,
     documents,
     evaluation_sets,
@@ -115,6 +116,9 @@ protected_router.include_router(documents.router)
 protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)
+# 1.9.0 (AI Protect): scope labels (R19-01).
+protected_router.include_router(data_scopes.router)
+protected_router.include_router(data_scopes.collections_router)
 api_router.include_router(connectors.public_router)
 api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)

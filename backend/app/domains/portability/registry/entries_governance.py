@@ -27,6 +27,10 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     ),
     child("custom_role_permissions", (("custom_role_id", "custom_roles"),)),
     tenant("custom_roles", users=("created_by_id",)),
+    # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
+    tenant("data_scope_assignments", users=("created_by_id",)),
+    tenant("data_scope_labels", users=("created_by_id",)),
+    tenant("data_scope_metadata_rules"),
     tenant("email_delivery_logs", users=("user_id",)),
     tenant("incident_notes", users=("created_by_id",)),
     tenant("incidents", users=("created_by_id",)),
