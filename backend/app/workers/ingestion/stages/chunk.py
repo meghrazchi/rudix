@@ -9,11 +9,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.core.config import settings
 from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.documents.chunking.hashing import compute_chunk_hash
+from app.domains.documents.repositories.chunk_writes import (
+    insert_document_chunks,
+    insert_document_pages,
+)
 from app.domains.documents.services.fts_config import chunk_search_fields
 from app.domains.documents.services.table_chunking_service import build_table_chunk
 from app.workers.ingestion.context import StageContext
@@ -94,7 +98,7 @@ def _rust_call(
 def _chunk_row_values(
     ctx: StageContext, chunk: Any, *, document: Any, is_hierarchical: bool
 ) -> dict[str, Any]:
-    """Keyword arguments of ``create_document_chunk`` for one chunk payload (B1 edits)."""
+    """Column values of one chunk payload's row (B1 edits)."""
     is_embeddable = not is_hierarchical or chunk.chunk_level == 1
     point_id = (
         ctx.deps.qdrant_service.build_point_id(
@@ -122,8 +126,10 @@ def _chunk_row_values(
         "language": document.language,
         "chunk_level": chunk.chunk_level if is_hierarchical else None,
         "child_count": chunk.child_count,
-        # R06-09: tenant column and the document language's text search configuration;
-        # the repository writes fts_vector = to_tsvector(fts_config, text) on PostgreSQL.
+        "chunk_type": "text",
+        "table_metadata": None,
+        # R06-09: tenant column and the document language's text search configuration; on
+        # PostgreSQL the insert writes fts_vector = to_tsvector(fts_config, text).
         **chunk_search_fields(document),
     }
 
@@ -257,6 +263,12 @@ async def run(ctx: StageContext) -> StageOutcome:
     return StageOutcome(metrics=metrics)
 
 
+def _parent_id(chunk: Any, ids: dict[int, UUID]) -> UUID | None:
+    if chunk.chunk_level != 1 or chunk.parent_chunk_index is None:
+        return None
+    return ids.get(chunk.parent_chunk_index)
+
+
 async def _write_rows(
     ctx: StageContext,
     document: Any,
@@ -268,40 +280,30 @@ async def _write_rows(
     deps = ctx.deps
     repository = deps.document_repository
     is_hierarchical = any(c.chunk_level == 1 for c in chunks)
+    ids: dict[int, UUID] = {c.chunk_index: uuid4() for c in chunks}
+    rows = [
+        {
+            "id": ids[chunk.chunk_index],
+            **_chunk_row_values(ctx, chunk, document=document, is_hierarchical=is_hierarchical),
+            "parent_chunk_id": _parent_id(chunk, ids),
+        }
+        for chunk in chunks
+    ]
+    shared = {
+        "language": document.language,
+        "chunk_level": None,
+        "child_count": None,
+        "parent_chunk_id": None,
+        **chunk_search_fields(document),
+    }
+    rows += [{"id": uuid4(), **shared, **values} for values in tables]
     async with deps.SessionLocal() as session, session.begin():
         if ctx.options.persist_document_pages:
             await repository.delete_document_pages(session, document_id=ctx.document_id)
-            for section in sections:
-                await repository.create_document_page(
-                    session,
-                    document_id=ctx.document_id,
-                    page_number=section.page_number,
-                    text=section.text,
-                    char_count=section.char_count,
-                )
+            await insert_document_pages(session, document_id=ctx.document_id, pages=sections)
         await repository.delete_document_chunks(
             session, document_id=ctx.document_id, index_version=_index_version(ctx)
         )
-        created = [
-            await repository.create_document_chunk(
-                session,
-                **_chunk_row_values(ctx, chunk, document=document, is_hierarchical=is_hierarchical),
-            )
-            for chunk in chunks
-        ]
-        if is_hierarchical:
-            by_index: dict[int, UUID] = {
-                p.chunk_index: c.id for p, c in zip(chunks, created, strict=True)
-            }
-            for payload, row in zip(chunks, created, strict=True):
-                if payload.chunk_level == 1 and payload.parent_chunk_index is not None:
-                    parent_id = by_index.get(payload.parent_chunk_index)
-                    if parent_id is not None:
-                        row.parent_chunk_id = parent_id
-            await session.flush()
-        for values in tables:
-            await repository.create_document_chunk(
-                session, language=document.language, **chunk_search_fields(document), **values
-            )
+        await insert_document_chunks(session, rows)
     embeddable = sum(1 for c in chunks if not is_hierarchical or c.chunk_level == 1)
     return embeddable + len(tables)

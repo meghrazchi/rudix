@@ -19,7 +19,6 @@ from typing import Any
 
 from app.clients.docproc_client import DocprocError
 from app.core.config import settings
-from app.domains.documents.extraction.extraction_service import stream_document
 from app.domains.documents.extraction.models import (
     DocumentProfile,
     ExtractionResult,
@@ -28,7 +27,7 @@ from app.domains.documents.extraction.models import (
 )
 from app.domains.documents.services.ocr_detection import detect_ocr_need
 from app.domains.documents.services.ocr_language_config import resolve_ocr_tesseract_string
-from app.domains.documents.services.ocr_service import merge_ocr_with_sections, run_ocr
+from app.domains.documents.services.ocr_service import merge_ocr_with_sections
 from app.domains.documents.services.text_extraction import (
     ExtractedSection,
     iter_pdf_sections,
@@ -54,6 +53,7 @@ from app.workers.ingestion.errors import (
     DocumentPipelineTransientError,
 )
 from app.workers.ingestion.offload import iterate_cpu, run_cpu
+from app.workers.ingestion.page_workers.run import run_ocr, stream_document
 from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
 from app.workers.ingestion.reference_links import store_reference_links
 from app.workers.ingestion.stages.base import StageName, StageOutcome

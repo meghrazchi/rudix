@@ -185,6 +185,8 @@ KILL_POINTS = [
 
 def _scenario(env: IngestionEnv, point: str) -> None:
     env.monkeypatch.setattr(settings, "ingest_embed_batch_chunks", 2)
+    # In order, so the batches stored before the kill are known.
+    env.monkeypatch.setattr(settings, "embedding_max_concurrent_batches", 1)
     env.set_content(TEXT.encode())
 
     reference = env.seed()

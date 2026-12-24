@@ -9,6 +9,7 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
+from app.core.metrics_ingest import record_embedding_rate_limited
 from app.core.settings.ai_providers import default_embedding_model_name
 from app.domains.ai.pricing import price_for
 from app.domains.ai.providers.errors import (
@@ -18,7 +19,11 @@ from app.domains.ai.providers.errors import (
     ProviderUnavailableError,
 )
 from app.domains.ai.providers.protocols import EmbeddingProvider, EmbeddingRequest
-from app.domains.documents.services.embedding_concurrency import ProviderPauseGate, run_bounded
+from app.domains.documents.services.embedding_concurrency import (
+    AdaptiveLimit,
+    ProviderPauseGate,
+    run_bounded,
+)
 
 
 class ChunkLike(Protocol):
@@ -100,6 +105,8 @@ class EmbeddingService:
             max_concurrent_batches or settings.embedding_max_concurrent_batches
         )
         self.pause_gate = ProviderPauseGate()
+        # Requests in flight over every concurrent ``embed_chunks`` call of this service.
+        self.request_limit = AdaptiveLimit(self.max_concurrent_batches)
 
     @property
     def embedding_provider(self) -> EmbeddingProvider:
@@ -148,12 +155,14 @@ class EmbeddingService:
 
         while attempts < self.retry_max_attempts:
             attempts += 1
-            await self.pause_gate.wait()
             try:
-                with llm_task("document_embedding"):
-                    response = await self.embedding_provider.embed(
-                        EmbeddingRequest(texts=texts, model=self.model_name)
-                    )
+                async with self.request_limit.slot():
+                    await self.pause_gate.wait()
+                    with llm_task("document_embedding"):
+                        response = await self.embedding_provider.embed(
+                            EmbeddingRequest(texts=texts, model=self.model_name)
+                        )
+                self.request_limit.succeeded()
                 if len(response.vectors) != len(batch):
                     raise PermanentEmbeddingError(
                         f"embedding response has wrong number of vectors: "
@@ -178,6 +187,9 @@ class EmbeddingService:
                     raise TransientEmbeddingError(
                         f"embedding request failed after retries: {exc}"
                     ) from exc
+                if isinstance(exc, ProviderQuotaExceededError):
+                    self.request_limit.limited()
+                    record_embedding_rate_limited()
                 retry_after = getattr(exc, "retry_after_seconds", None)
                 if isinstance(exc, ProviderQuotaExceededError) and retry_after is not None:
                     # Every batch of this service waits; the next attempt starts after it.
