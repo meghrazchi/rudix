@@ -55,6 +55,9 @@ run, and dispatch the first stage that is not completed. Each stage task:
    another message returns `lease_held`), runs, marks the row completed, and publishes the
    next stage **before** it returns, so the broker keeps the message until the hand-off is out.
 
+With `INGEST_FAST_LANE=true` (default) step 4 usually continues with the next stage in the same
+task instead of publishing it (see "Ingestion throughput").
+
 `finalize` is the only writer of `indexed` and of the embedding usage event; its task then
 writes the completion audit and notification once, and dispatches `documents.graph_extract`.
 `INGEST_PIPELINE_MODE=inline` runs the same stages in the claiming task.
@@ -181,13 +184,70 @@ task carries over to the next one. A thread cannot be interrupted, so the call i
 (one Tesseract or PyMuPDF page, or a whole chunking run) keeps using CPU until it returns,
 and may overlap with the next task on that worker; per-page granularity bounds this. The
 stage cleanup waits for that call before closing the document or the page iterator.
-Results, artifacts, and metrics are unchanged. No setting controls it
-and there is no extra concurrency: a task still processes one document, and the threads
-run one call at a time. OCR through PyMuPDF holds the GIL for one page at a time, so a
-short stall per page remains until OCR moves out of process (R15-04). The per-stage cost
+Results, artifacts, and metrics are unchanged. No setting controls it: a task still processes
+one document, and the threads run one call at a time. OCR through PyMuPDF holds the GIL for
+one page at a time, so a short stall per page remains when OCR runs in the task process
+(one page, `INGEST_PAGE_WORKERS=1`, or a CPU budget of 1); page workers avoid it. The per-stage cost
 baseline and the parity corpus for that move are in
 [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) and
 `backend/tests/fixtures/docproc_corpus/README.md`.
+
+### Ingestion throughput
+
+Measurements, decisions, and rejected options are in
+[roadmap/INGESTION_THROUGHPUT_PLAN.md](./roadmap/INGESTION_THROUGHPUT_PLAN.md). None of these
+settings changes extracted text, chunks, or vectors; each one can be turned off alone.
+
+**Page workers** (`app/workers/ingestion/page_workers/`). The Python OCR engine spreads the
+candidate pages of a document over child processes, and the Python PDF engine does so from
+`INGEST_PDF_PARALLEL_MIN_PAGES` pages on, in batches of `INGEST_PDF_BATCH_PAGES`.
+
+- A task uses at most `INGEST_PAGE_WORKERS` processes. All ingestion tasks of one container
+  share `INGEST_CPU_BUDGET` slots (lock files in `INGEST_TEMP_DIR`, freed by the kernel when a
+  process dies). A task never waits for a slot to make progress: its first process always
+  runs, and the others return their slot after every batch. Unset, the budget is the CPU limit
+  of the container, reduced to what its memory limit holds at `INGEST_MEMORY_CEILING_MB` per
+  process after the same amount for each process of the ingest pool. With the default
+  limits (2 CPUs, 4 GiB, concurrency 2) that is 2: raise the CPU limit to gain more.
+- A child gets a minimal environment without credentials, reads page numbers from a pipe, and
+  ends when the pipe closes, so a killed worker leaves no process behind for longer than the
+  page in work. A page over its limit (`OCR_PAGE_TIMEOUT_SECONDS`,
+  `INGEST_PDF_PAGE_TIMEOUT_SECONDS`) ends its process and becomes a failed page. A child that
+  crashes is replaced and its pages run again one by one; the page that ends its process
+  twice becomes a failed page, the others are kept. A child whose peak memory passed
+  `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
+- When no child can start, the pages run in the task process, one at a time.
+- Off: `INGEST_PAGE_WORKERS=1`. The `rust` engines do not use page workers.
+
+**Fast lane.** With `INGEST_FAST_LANE=true` the message that finished a stage runs the next
+one in the same task. Stage rows, leases, artifacts, the DLP scan before any vector is
+written, and the claim checks are the same; a redelivered message skips the completed stages
+and resumes the one it was running. The next stage is published as its own message when it is
+a graph stage, when it routes to another queue (a separate `CELERY_QUEUE_DOCUMENTS_EMBEDDING`), when
+its engine is not `python`, when `embed` has more than `INGEST_FAST_LANE_MAX_CHUNKS` chunks
+to embed (the large document goes to the back of the queue), or when the task used half of its
+soft time limit. The retries of one message (`CELERY_TASK_MAX_RETRIES`) then cover all
+stages it runs. `FailedJob.metadata.stage` names the stage that failed.
+
+**Embedding requests.** One worker process sends at most `EMBEDDING_MAX_CONCURRENT_BATCHES`
+requests at a time. A rate limit halves that number, down to 1; a run of successful requests
+as long as the current limit raises it by one. The provider sees at most worker processes
+times this setting; there is no limit across processes and no per-organization share.
+
+**Rows.** The chunk stage writes pages and chunks in batches of 500 rows per round trip.
+
+| Signal | Meaning and action |
+|---|---|
+| `RudixPageWorkersUnavailable`, log `ingestion.page_workers_unavailable` | Children cannot start (process limit, memory, broken image). Ingestion continues one page at a time. |
+| `RudixPageWorkersLost`, log `ingestion.page_worker_lost` (`reason`, `first_page`) | `crashed`: usually the container's memory limit; lower `INGEST_CPU_BUDGET` or raise the limit. `timed_out`: a page over the time limit. |
+| Log `ingestion.page_slots_unavailable` | The slot directory cannot be used (owner, read-only volume): every task runs one page at a time. |
+| `RudixEmbeddingRateLimited` | Provider quota below what the workers ask for: lower `EMBEDDING_MAX_CONCURRENT_BATCHES` or the ingest replicas, or raise the quota. |
+
+Measure with a throwaway PostgreSQL (the database name must contain `bench` or `test`); no
+provider, Qdrant, MinIO, or broker is contacted:
+
+    python scripts/ingest_e2e_benchmark.py --label before \
+      --database-url postgresql+asyncpg://...@127.0.0.1:5432/rudix_bench
 
 ### Stage engines: Python, docproc, or shadow (1.5.0, R15-03)
 

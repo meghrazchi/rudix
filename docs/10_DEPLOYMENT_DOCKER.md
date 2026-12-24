@@ -267,7 +267,10 @@ Sizing:
 - CPU-bound (`worker-ingest`): concurrency at most the CPU limit of the container (2 by
   default). OCR and large PDFs dominate memory, so also keep concurrency x peak child memory
   under the memory limit; set `CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB` below
-  `memory limit / concurrency` so a bloated child is replaced after its task.
+  `memory limit / concurrency` so a bloated child is replaced after its task. OCR and large
+  PDFs start page worker processes inside the same limits: the budget shared by all tasks
+  of the container follows its CPU and memory limits (`INGEST_CPU_BUDGET`, docs/27 "Ingestion
+  throughput"), so more CPUs make one large document faster without a higher concurrency.
 - I/O-bound (`worker-graph`, `worker-sync`, `worker-default`): processes mostly wait on the
   network, so concurrency can exceed the CPU count; the limit is memory per child and the
   provider's rate limits (connector sync has its own provider back-off). Raise it in small
