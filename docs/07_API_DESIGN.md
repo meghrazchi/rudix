@@ -3865,6 +3865,19 @@ allowed platform key for the provider), `change_in_progress` (a concurrent switc
 re-embed job runs on the reindex queue; the current index serves queries until it completes
 (docs/03 "Organization embedding generations").
 
+### /model-provider-settings: token profile
+
+`PATCH /model-provider-settings` (owner or admin) accepts `token_profile`: `standard`,
+`balanced`, `economy`, or `inherit` (back to the deployment's `TOKEN_PROFILE`); anything else is
+`422`. Settings responses return `token_profile` (`null` when inherited). The change is written
+to the audit log and applies from the next question, agent run, or extraction.
+`GET /model-provider-settings/effective-policy` adds:
+
+- `token_profile`: the profile in force;
+- `token_settings`: every setting a profile covers, with its effective value;
+- `token_settings_held_by_deployment`: settings the profile would change but the deployment
+  sets explicitly (docs/03, "Token profiles").
+
 ### /model-credentials: organization model keys
 
 An organization's own OpenAI, Anthropic, and Gemini API keys (1.1.0, R11-09). Owner only

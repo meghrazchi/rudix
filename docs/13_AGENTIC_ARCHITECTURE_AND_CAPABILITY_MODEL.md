@@ -537,6 +537,13 @@ Compact results, truncation, and compaction (R13-03):
   (`utility`) call is used. Trade-off: a message is rewritten when it moves past the keep
   window, so the prompt prefix changes once per step after that point and provider prompt
   caching only covers the stable prefix before the rewritten message.
+- History breakpoint: `AGENT_HISTORY_CACHE_HINT_ENABLED` (default `true`) marks the end of the
+  part the next call repeats unchanged (before the result compacted next) as a prompt-cache
+  breakpoint. Providers with explicit caching (Anthropic) use it; others ignore it.
+- Lean results: `AGENT_LEAN_TOOL_RESULTS_ENABLED` (default `false`, on in the `balanced` and
+  `economy` token profiles, docs/03) leaves `debug`, the confidence explanation, and `null`
+  fields out of the results the model reads. IDs, texts, paging, scores, and empty lists stay;
+  stored steps, evidence, and usage come from the whole output.
 
 One iteration:
 

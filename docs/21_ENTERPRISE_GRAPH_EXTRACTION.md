@@ -223,6 +223,22 @@ auto-merge into a fuzzy variant first seen in the same document (exact duplicate
 merge through their deterministic ids; matches against earlier documents are
 unchanged). Resolution is off by default.
 
+### Token use of the extraction calls
+
+A document's text is sent twice by default: once for entities, once for relations. Three
+switches, set one by one or by the token profile (docs/03, "Token profiles"):
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | `false` | The relation pass leaves out chunks with fewer than two known entities. Fewer chunks also changes which chunks share a batch. |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | `false` | One call per batch returns entities and relations. Relations pass the same validation and entity lookup; a batch with invalid relations keeps its entities. |
+| `GRAPH_EXTRACTION_CACHE_ENABLED` | `false` | Reuses the validated output of an identical batch (same organization, provider, model, instructions, chunk indexes, texts, and entity names) instead of calling the model again, for example when a document is reprocessed. |
+| `GRAPH_EXTRACTION_CACHE_TTL_SECONDS` | `86400` | How long an output is kept in the cache Redis. |
+
+The cache holds text derived from documents (names, evidence spans) until the TTL ends, also
+after the document is deleted. Keys are hashes under the organization scope. A chunk added
+near the start of a document moves the batches after it, so those are sent again.
+
 ### Provenance on graph rows (1.4.0, R14-01)
 
 Entity, alias, evidence and relation rows written by ingestion carry:

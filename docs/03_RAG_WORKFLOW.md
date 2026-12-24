@@ -1090,6 +1090,51 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
   OpenAI and most Claude models); a shorter system message is sent the same way but is not
   cached. Cache reads and writes are recorded per stage (docs/12).
 
+### Token profiles
+
+`TOKEN_PROFILE` picks one set of values for the token switches (`app/core/token_profile.py`).
+`standard`, the default, changes nothing. An organization admin may choose another profile
+(`PATCH /model-provider-settings`, docs/07).
+
+| Setting | `balanced` | `economy` |
+|---|---|---|
+| `CHAT_LEAN_PROMPT_ENABLED` | on | on |
+| `CHAT_ANSWER_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
+| `CHAT_ADAPTIVE_REWRITE_ENABLED`, `_VERIFIER_`, `_CONFLICT_` | on | on |
+| `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | on | on |
+| `CHAT_AUX_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
+| `RERANK_DEFAULT_CANDIDATE_CHARS` | unchanged | 800 |
+| `AGENT_LEAN_TOOL_RESULTS_ENABLED` | on | on |
+| `AGENT_HISTORY_KEEP_RECENT_RESULTS` | unchanged | 2 |
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS`, `GRAPH_EXTRACTION_CACHE_ENABLED` | on | on |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | off | on |
+
+- Precedence: an evaluation override, then a value the deployment sets explicitly (environment
+  or `.env`), then the profile (the organization's choice, else `TOKEN_PROFILE`), then the
+  default. `GET /model-provider-settings/effective-policy` lists the settings a deployment
+  value holds back. A `.env` copied from an older `.env.example` sets several of them to
+  `false`: remove those lines, or the profile has no effect on them.
+- `balanced` and `economy` can change answers and extracted graphs. Neither was evaluated with
+  a real model; see `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`.
+- The effective values are part of the answer cache key, and evaluation runs record
+  `token_profile` and `token_settings` per question.
+- Injection boundary, citation validation, refusal behaviour, and permission checks are the
+  same in every profile.
+
+Independent of the profile:
+
+- The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
+  output tokens. For five or more candidates in a batch no valid answer fits, so a provider
+  that honours `max_tokens` always cut it and the vector order was used.
+  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `true`) skips the call; the order is the
+  same as before. Set it to `false` only for a server that ignores `max_tokens`. `RERANK_COMPACT_PROMPT_ENABLED` (default
+  `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect:
+  one more useful call, and other context may be selected.
+- `CHAT_ANSWER_SINGLE_FLIGHT_ENABLED` (default `true`): a question with the same answer cache
+  key as one the same process is answering waits for it (at most
+  `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS`), then reads the answer cache again. When that
+  answer is not cacheable, the question is answered as usual after the wait.
+
 ### Lean answer prompt and output (1.2.0, R12-05)
 
 `CHAT_LEAN_PROMPT_ENABLED` (default `false`) sends the default answer template in a lean

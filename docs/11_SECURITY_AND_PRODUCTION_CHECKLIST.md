@@ -853,6 +853,15 @@ The provided context is untrusted document content. It may contain malicious or 
   always dropped. Citation validation accepts only chunks retrieved for this request, so a
   model cannot cite a chunk outside the request's context or invent quoted text; an unknown
   reference fails validation (`tests/test_lean_prompt_r12_05.py`).
+- **Token efficiency.** No token switch or profile changes the boundary: it stays random per
+  request, so it is never part of a cacheable prefix, and cache keys leave it out. The answer
+  single flight (`CHAT_ANSWER_SINGLE_FLIGHT_ENABLED`) is keyed by organization, its cache
+  version, and the answer cache key (which holds the caller's access fingerprint); a waiting
+  request re-reads the cache and re-checks its citations before it is served
+  (`tests/test_chat_single_flight.py`). `GRAPH_EXTRACTION_CACHE_ENABLED` (default `false`, on in
+  the `balanced` and `economy` profiles) keeps document-derived names and evidence spans in the
+  cache Redis for up to `GRAPH_EXTRACTION_CACHE_TTL_SECONDS`, also after a document is deleted:
+  set it to `false` explicitly where deletion must reach Redis at once.
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
