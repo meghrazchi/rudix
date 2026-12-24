@@ -6,6 +6,8 @@ status, error code from a closed set), never organization, user, run or question
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from prometheus_client import Counter, Histogram
 
 from app.core.metrics import is_metrics_enabled, registry
@@ -108,9 +110,13 @@ def record_item(
         JUDGE_ERRORS_TOTAL.labels(code=code).inc()
 
 
-def record_queue_wait(seconds: float) -> None:
-    if is_metrics_enabled():
-        QUEUE_WAIT_SECONDS.observe(max(0.0, seconds))
+def record_queue_wait(created_at: datetime) -> None:
+    """Seconds since the run was created (a naive timestamp is read as UTC)."""
+    if not is_metrics_enabled():
+        return
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=UTC)
+    QUEUE_WAIT_SECONDS.observe(max(0.0, (datetime.now(UTC) - created_at).total_seconds()))
 
 
 def record_recovery(action: str) -> None:

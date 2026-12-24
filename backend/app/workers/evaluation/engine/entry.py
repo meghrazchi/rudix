@@ -232,10 +232,7 @@ async def _drive_with_lease(
     if started == "skipped":
         return {**result, "status": "skipped"}
     if run.status == RunStatus.queued.value:
-        created = run.created_at
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        record_queue_wait((datetime.now(UTC) - created).total_seconds())
+        record_queue_wait(run.created_at)
         log_evaluation_event(
             event="evaluation.run.started",
             status_code=RunStatus.running.value,

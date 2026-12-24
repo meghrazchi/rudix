@@ -210,7 +210,3 @@ class JudgeRepository:
             )
         )
         return list(rows.scalars().all())
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)

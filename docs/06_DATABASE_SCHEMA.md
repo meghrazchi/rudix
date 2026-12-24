@@ -585,6 +585,20 @@ the foreign keys (`NOT VALID`) and, on PostgreSQL, `BEFORE INSERT` triggers that
 constraint and the organization index with `CREATE INDEX CONCURRENTLY`, and enables the
 strict policies.
 
+### Judge, review and reference tables (1.8.0, R18-06 and R18-07)
+
+All strict RLS on `organization_id`; migrations `20261216_0004` and `20261216_0005` add empty
+tables only.
+
+- `evaluation_judge_cache`: one judged metric per digest of rubric, judge model, question,
+  answer and context. Unique per organization; pruned after
+  `EVALUATION_JUDGE_CACHE_RETENTION_DAYS`.
+- `evaluation_calibration_examples`: the organization's answers with human scores.
+- `evaluation_judge_calibrations`: agreement of one judge configuration with those examples.
+- `evaluation_item_reviews`: a reviewer's override per run item and metric, stored beside the
+  judge score.
+- `evaluation_reference_runs`: at most one pinned run per dataset.
+
 ## Pipeline observability tables
 
 ### pipeline_runs

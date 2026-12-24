@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -119,7 +120,9 @@ def test_metrics_have_bounded_labels(monkeypatch) -> None:
     me.record_run_final("nonsense")
     me.record_recovery("requeued")
     me.record_recovery("nonsense")
-    me.record_queue_wait(-5)
+    me.record_item("skipped", seconds=0.0)
+    for tz in (UTC, None):
+        me.record_queue_wait(datetime.now(tz))
     assert _value(me.ITEMS_TOTAL, status="scored") == scored + 1
     assert _value(me.JUDGE_ERRORS_TOTAL, code="other") == before + 1
 
@@ -130,7 +133,7 @@ def test_disabled_metrics_record_nothing(monkeypatch) -> None:
     me.record_item("scored", seconds=1.0)
     me.record_run_final("passed")
     me.record_recovery("failed")
-    me.record_queue_wait(1)
+    me.record_queue_wait(datetime.now(UTC))
     assert _value(me.ITEMS_TOTAL, status="scored") == scored
 
 

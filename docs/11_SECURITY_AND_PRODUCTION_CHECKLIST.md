@@ -859,6 +859,13 @@ The provided context is untrusted document content. It may contain malicious or 
   instructions or award its own evaluation score
   (`tests/test_security_review_c1_prompt_injection.py`).
 
+- Evaluation judge of run engine v2 (1.8.0, R18-06): question, answer and passages are sent
+  inside the untrusted-content markers, size-limited, only to a provider the organization's
+  policy allows. Verdicts are parsed against a fixed schema, the cache key includes the
+  organization, and a human override is stored beside the judge score. Judge rationales,
+  calibration examples and the answers in run comparisons quote document content: serve them
+  only with the source access checks of D21 (`docs/roadmap/V1_8_0_IMPLEMENTATION_PLAN.md`).
+
 ## LLM output validation
 
 Validate:
