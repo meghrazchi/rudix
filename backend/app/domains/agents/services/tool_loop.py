@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any
 from app.core.config import settings
 from app.core.llm_call_context import llm_task
 from app.core.logging import log_agent_event
+from app.core.token_profile import token_int, token_profile_scope
 from app.domains.agents.schemas import (
     AgentBudgetConfig,
     AgentRuntimeMode,
@@ -76,6 +77,7 @@ from app.domains.agents.services.tool_loop_calls import (
     tool_error_message,
 )
 from app.domains.agents.services.tool_loop_compaction import compact_history
+from app.domains.agents.services.tool_loop_context import loop_cache_hints
 from app.domains.agents.services.tool_loop_evidence import GROUNDED_TOOLS, RunEvidence, answer_key
 from app.domains.agents.services.tool_loop_finish import complete_run
 from app.domains.agents.services.tool_loop_guards import (
@@ -96,7 +98,6 @@ from app.domains.agents.services.usage_ledger import payload as ledger_payload
 from app.domains.ai.providers.context import ProviderContext
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.ai.providers.protocols import (
-    CacheHint,
     ChatCompletionProvider,
     ChatCompletionRequest,
     ChatCompletionResponse,
@@ -106,6 +107,7 @@ from app.domains.ai.providers.protocols import (
 )
 from app.domains.chat.services.aux_llm import estimate_llm_cost
 from app.domains.chat.services.untrusted_context import new_context_boundary
+from app.domains.model_provider.services.token_profile_service import organization_token_profile
 
 if TYPE_CHECKING:
     from app.domains.agents.services.runtime import AgentRuntime
@@ -171,6 +173,12 @@ class AgentToolLoop:
         self._provider_factory = provider_factory or _default_provider_factory
 
     async def run(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
+        """The run under its organization's token profile (the tools it calls included)."""
+        chosen = await organization_token_profile(ctx.loop.session, ctx.loop.organization_id)
+        with token_profile_scope(chosen):
+            return await self._run(ctx)
+
+    async def _run(self, ctx: ToolLoopContext) -> AgentRuntimeResult:
         loop = ctx.loop
         provider = self._provider_factory(
             ProviderContext(
@@ -189,7 +197,7 @@ class AgentToolLoop:
         if resumed is not None:
             return resumed
         while True:
-            compact_history(messages, keep_recent=settings.agent_history_keep_recent_results)
+            compact_history(messages, keep_recent=token_int("agent_history_keep_recent_results"))
             wired = wire_messages(messages, boundary)
             stopped = await self._before_model_call(ctx, wired, tools)
             if stopped is not None:
@@ -307,7 +315,7 @@ class AgentToolLoop:
             messages=list(messages),
             tools=tools,
             tool_choice="auto",
-            cache_hints=[CacheHint(target="system")],
+            cache_hints=loop_cache_hints(messages),
             prompt_cache_key=prefix_cache_key(tools),
         )
         loop.context.model_calls += 1
