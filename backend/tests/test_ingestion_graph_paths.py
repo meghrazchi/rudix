@@ -57,7 +57,9 @@ _LOGS: list[dict[str, Any]] = []
 _STAGES: list[dict[str, Any]] = []
 
 
-async def _run(monkeypatch: pytest.MonkeyPatch, *, strict: bool) -> tuple[Any, list[str]]:
+async def _run(
+    monkeypatch: pytest.MonkeyPatch, *, strict: bool, extract: Any = None, relations: Any = None
+) -> tuple[Any, list[str]]:
     statuses: list[str] = []
     _LOGS.clear()
     _STAGES.clear()
@@ -81,12 +83,14 @@ async def _run(monkeypatch: pytest.MonkeyPatch, *, strict: bool) -> tuple[Any, l
     monkeypatch.setattr(document_tasks, "_update_document_graph_status_async", _status)
     monkeypatch.setattr(document_tasks, "_graph_service", graph)
     monkeypatch.setattr(
-        document_tasks, "_entity_extraction_service", SimpleNamespace(extract_from_chunks=_extract)
+        document_tasks,
+        "_entity_extraction_service",
+        SimpleNamespace(extract_from_chunks=extract or _extract),
     )
     monkeypatch.setattr(
         document_tasks,
         "_relation_extraction_service",
-        SimpleNamespace(extract_from_chunks=_relations_fail),
+        relations or SimpleNamespace(extract_from_chunks=_relations_fail),
     )
 
     class _Recorder:
@@ -167,3 +171,38 @@ async def test_graph_disabled_marks_skipped(monkeypatch: pytest.MonkeyPatch) -> 
     )
     assert result == {"entity_count": 0, "relation_count": 0}
     assert statuses == ["skipped"]
+
+
+async def test_a_combined_extraction_makes_no_second_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    resolved: list[dict[str, Any]] = []
+    asked: list[bool] = []
+
+    async def _extract(**kwargs: Any) -> Any:
+        asked.append(kwargs["with_relations"])
+        result = _entities()
+        result.combined_relations = []
+        return result
+
+    def _resolve(batches: list[Any], **kwargs: Any) -> Any:
+        resolved.append({"batches": batches, **kwargs})
+        return SimpleNamespace(
+            relations=[],
+            batch_count=1,
+            total_chunks=1,
+            validation_errors=0,
+            llm_errors=0,
+            skipped_unknown_entity=0,
+        )
+
+    monkeypatch.setattr(settings, "graph_extraction_combined_enabled", True)
+    (result, events, _calls, statuses), _ = await _run(
+        monkeypatch,
+        strict=True,
+        extract=_extract,
+        relations=SimpleNamespace(resolve_combined=_resolve),
+    )
+    assert asked == [True]
+    assert result == {"entity_count": 1, "relation_count": 0}
+    assert ("extract_relations", "completed") in events
+    assert list(resolved[0]["entity_name_to_id"]) == ["alpha"]
+    assert statuses[-1] == "completed"
