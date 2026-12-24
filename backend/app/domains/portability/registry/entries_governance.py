@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    Policy,
     TableEntry,
     child,
     drop,
@@ -27,6 +28,14 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     ),
     child("custom_role_permissions", (("custom_role_id", "custom_roles"),)),
     tenant("custom_roles", users=("created_by_id",)),
+    # 1.9.0 (AI Protect): activity and engine state describe this installation; the issues
+    # built from them travel (R19-04).
+    tenant(
+        "ai_activity_events",
+        policy=Policy.SKIP,
+        note="short-lived security telemetry, kept on the source installation",
+    ),
+    tenant("ai_security_engine_state", policy=Policy.SKIP, note="engine cursor, rebuilt"),
     # 1.9.0 (AI Protect): scope labels travel with the collections and sources they mark.
     tenant("data_scope_assignments", users=("created_by_id",)),
     tenant("data_scope_labels", users=("created_by_id",)),
@@ -34,6 +43,7 @@ GOVERNANCE: tuple[TableEntry, ...] = (
     tenant("email_delivery_logs", users=("user_id",)),
     tenant("incident_notes", users=("created_by_id",)),
     tenant("incidents", users=("created_by_id",)),
+    tenant("org_ai_security_settings", users=("updated_by_id",)),
     tenant("org_ai_response_policies", users=("created_by_id", "updated_by_id")),
     tenant(
         "org_domain_verifications",

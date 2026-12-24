@@ -57,6 +57,8 @@ PIPELINE_FLAGS: tuple[str, ...] = (
     "chat_tool_orchestration",
     "tree_search_reasoning",
     "graph_rag",
+    # 1.9.0 (R19-02): not a stage; read by persist from the overrides loaded here anyway.
+    "ai_security_monitoring",
 )
 
 # Token-ledger stage label -> optional stage. Tree search records its candidates as

@@ -13,6 +13,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.application import outbox
 from app.application.agents import run_stream_http, run_submission
+from app.application.ai_security.activity_sources import emit_share
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.clients import redis_client as redis_module
@@ -35,6 +36,7 @@ from app.domains.agents.services.run_stream import build_run_events
 from app.domains.agents.services.trace_service import AgentTraceService
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import AgentRunStatus, OrganizationRole
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
@@ -1334,6 +1336,16 @@ async def share_agent_run_trace(
         request_id=_request_id_from_request(request),
         metadata={"run_id": run_id, "token_id": str(share_token.id)},
         required=False,
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        share_id=share_token.id,
+        destination=DestinationType.agent_trace_share,
+        audience=AudienceKind.public,
+        agent_run_id=run_uuid,
     )
     await db_session.commit()
 

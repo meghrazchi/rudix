@@ -1,0 +1,67 @@
+"""Finds organizations with waiting activity and processes one of them (R19-02, R19-03).
+
+``dispatch_waiting`` (beat) leases organizations in ``ai_security_engine_state`` and queues one
+task each, oldest first, so a busy organization cannot starve the others and a slow queue
+does not fill with repeats. ``process_organization`` ingests and evaluates in bounded batches
+and asks to be queued again when work remains.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from app.application.ai_security.emit import PARKED_FROM, TASK_NAME, unparked
+from app.application.ai_security.ingest import OrganizationBusyError, SessionFactory, ingest_batch
+from app.core.config import settings
+from app.core.logging import get_logger
+from app.core.metrics_ai_security import set_lag
+from app.db.session import SessionLocal, maintenance_session
+from app.domains.ai_security.repositories.activity import ActivityRepository
+
+_logger = get_logger("events.ai_security")
+_repository = ActivityRepository()
+
+
+async def dispatch_waiting(
+    send: Callable[[UUID], Any],
+    *,
+    now: datetime | None = None,
+    session_factory: SessionFactory = maintenance_session,
+) -> int:
+    current = now or datetime.now(UTC)
+    async with session_factory() as session, session.begin():
+        organizations, oldest = await _repository.claim_waiting(
+            session,
+            task_name=TASK_NAME,
+            parked_from=PARKED_FROM,
+            now=current,
+            lease_seconds=settings.ai_security_dispatch_lease_seconds,
+            limit=settings.ai_security_dispatch_max_organizations,
+        )
+    set_lag((current - unparked(oldest)).total_seconds() if oldest is not None else 0.0)
+    for organization_id in organizations:
+        send(organization_id)
+    return len(organizations)
+
+
+async def process_organization(
+    organization_id: UUID, *, session_factory: SessionFactory = SessionLocal
+) -> bool:
+    """Work through the organization's backlog; True when more is left for another run."""
+    more = False
+    try:
+        for _ in range(settings.ai_security_max_batches_per_run):
+            taken = await ingest_batch(organization_id, session_factory=session_factory)
+            more = taken >= settings.ai_security_ingest_batch_size
+            if not more:
+                break
+    except OrganizationBusyError:
+        # The worker that holds the lock finishes the backlog and releases the lease.
+        _logger.info("ai_security.organization_busy", organization_id=str(organization_id))
+        return False
+    async with session_factory() as session, session.begin():
+        await _repository.release(session, organization_id=organization_id)
+    return more

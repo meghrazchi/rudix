@@ -44,3 +44,17 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO rudix_app, rudix_maintenance;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO rudix_app, rudix_maintenance;
+
+-- 1.9.0 (AI Protect): the daily partition task of ai_activity_events runs as
+-- rudix_maintenance, which owns no table; these two owner functions do it for that role.
+DO $$
+BEGIN
+    IF to_regprocedure('public.ai_activity_ensure_partition(date)') IS NOT NULL THEN
+        REVOKE ALL ON FUNCTION public.ai_activity_ensure_partition(date) FROM PUBLIC;
+        REVOKE ALL ON FUNCTION public.ai_activity_drop_partitions(timestamptz) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION public.ai_activity_ensure_partition(date) TO rudix_maintenance;
+        GRANT EXECUTE ON FUNCTION public.ai_activity_drop_partitions(timestamptz)
+            TO rudix_maintenance;
+    END IF;
+END
+$$;

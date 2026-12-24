@@ -40,6 +40,8 @@ FeatureFlagName = Literal[
     "org_model_credentials",
     # 1.7.0 (R17-09): full organization export (kind "full") on the portability API.
     "organization_full_export",
+    # 1.9.0 (R19-02 to R19-04): AI Protect activity events, detection, and issues.
+    "ai_security_monitoring",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -73,6 +75,7 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "chat_tool_orchestration",
     "org_model_credentials",
     "organization_full_export",
+    "ai_security_monitoring",
 )
 
 

@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_tool_activity
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.core.llm_call_context import llm_task, llm_usage_ledger
@@ -225,6 +226,9 @@ class AgentToolExecutor:
                 error_code=None,
                 latency_ms=result.latency_ms,
             )
+            await emit_tool_activity(
+                session, spec=spec, call=call, result=result, principal=principal
+            )
             return result
         except (
             ApprovalRequiredError,
@@ -286,6 +290,9 @@ class AgentToolExecutor:
                 success=False,
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
+            )
+            await emit_tool_activity(
+                session, spec=spec, call=call, result=result, principal=principal
             )
             return result
         except Exception as exc:
@@ -352,6 +359,9 @@ class AgentToolExecutor:
                 success=False,
                 error_code=result.error.code.value if result.error else None,
                 latency_ms=result.latency_ms,
+            )
+            await emit_tool_activity(
+                session, spec=spec, call=call, result=result, principal=principal
             )
             return result
 

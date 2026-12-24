@@ -79,6 +79,8 @@ INCLUDE: list[str] = [
     # 1.7.0 (R17-03): organization archive jobs and retention.
     "app.workers.portability_tasks",
     "app.workers.portability_import_tasks",
+    # 1.9.0 (AI Protect).
+    "app.workers.ai_security_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -157,6 +159,11 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "portability.export.run": _route(settings.celery_queue_portability),
     "portability.import.validate": _route(settings.celery_queue_portability),
     "portability.import.apply": _route(settings.celery_queue_portability),
+    # 1.9.0 (AI Protect)
+    "ai_security.activity.dispatch": _route(settings.celery_task_default_queue),
+    "ai_security.activity.process": _route(settings.celery_task_default_queue),
+    "ai_security.partitions.ensure": _route(settings.celery_task_default_queue),
+    "ai_security.retention.purge": _route(settings.celery_task_default_queue),
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -248,6 +255,20 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "portability-archives-purge-expired": {
         "task": "portability.archives.purge_expired",
         "schedule": settings.portability_retention_interval_seconds,
+    },
+    # 1.9.0 (R19-02): a no-op query while no organization has monitoring on.
+    "ai-security-activity-dispatch": {
+        "task": "ai_security.activity.dispatch",
+        "schedule": settings.ai_security_dispatch_interval_seconds,
+        "options": {"expires": settings.ai_security_dispatch_interval_seconds * 6},
+    },
+    "ai-security-partitions-ensure": {
+        "task": "ai_security.partitions.ensure",
+        "schedule": crontab(hour=2, minute=20),
+    },
+    "ai-security-retention-purge": {
+        "task": "ai_security.retention.purge",
+        "schedule": crontab(hour=2, minute=40),
     },
     # R14-06: re-queues documents whose relation sync failed; a no-op while the graph is off.
     "documents-graph-relations-repair": {

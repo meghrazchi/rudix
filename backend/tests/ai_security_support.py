@@ -9,8 +9,14 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.application.ai_security.emit import TASK_NAME
+from app.domains.ai_security.schemas.activity import ActivityBatch, ActivityEventPayload
+from app.models.ai_activity import AiActivityEvent
+from app.models.chat import ChatMessage, ChatSession
+from app.models.citation import Citation
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import (
     ConnectorConnection,
@@ -21,6 +27,7 @@ from app.models.connector import (
 from app.models.data_scope import DataScopeAssignment, DataScopeLabel
 from app.models.document import Document
 from app.models.organization import Organization
+from app.models.outbox import OutboxMessage
 from app.models.user import User
 
 VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
@@ -42,7 +49,11 @@ class FakePostgresOp:
         self._scalar = scalar
 
     def get_bind(self) -> SimpleNamespace:
-        return SimpleNamespace(dialect=SimpleNamespace(name="postgresql"), execute=self.execute)
+        return SimpleNamespace(
+            dialect=SimpleNamespace(name="postgresql"),
+            execute=self.execute,
+            exec_driver_sql=self.execute,
+        )
 
     def execute(self, statement: Any, *_: Any, **__: Any) -> None:
         self.statements.append(str(statement))
@@ -52,7 +63,7 @@ class FakePostgresOp:
 
 
 async def make_org(session: AsyncSession, name: str = "Org") -> tuple[Organization, User]:
-    org = Organization(name=name, slug=f"ais-{uuid4().hex[:10]}")
+    org = Organization(name=f"{name} {uuid4().hex[:8]}", slug=f"ais-{uuid4().hex[:10]}")
     session.add(org)
     await session.flush()
     user = User(
@@ -168,3 +179,73 @@ async def make_source(session: AsyncSession, org: Organization) -> tuple[Externa
     session.add(item)
     await session.flush()
     return source, item.id
+
+
+def factory_of(session: AsyncSession) -> async_sessionmaker[AsyncSession]:
+    """Sessions on the test's own database; the test commits before the code under test runs."""
+    return async_sessionmaker(
+        bind=session.bind,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
+
+
+def activity(key: str | None = None, **values: Any) -> ActivityEventPayload:
+    fields: dict[str, Any] = {
+        "idempotency_key": key or f"test:{uuid4()}",
+        "occurred_at": datetime.now(UTC),
+        "surface": "web",
+        "kind": "retrieve",
+    }
+    documents = values.pop("documents", None)
+    if documents is not None:
+        fields.update(document_ids=documents, document_count=len(documents))
+    return ActivityEventPayload(**{**fields, **values})
+
+
+async def make_chat(
+    session: AsyncSession, org: Organization, user: User, documents: list[Document] | None = None
+) -> tuple[ChatSession, ChatMessage]:
+    """A chat session with one answer that cites ``documents``."""
+    chat = ChatSession(organization_id=org.id, user_id=user.id, title="Chat")
+    session.add(chat)
+    await session.flush()
+    message = ChatMessage(chat_session_id=chat.id, role="assistant", content="An answer.")
+    session.add(message)
+    await session.flush()
+    session.add_all(
+        Citation(
+            chat_message_id=message.id,
+            document_id=document.id,
+            chunk_id=uuid4(),
+            text_snippet="snippet",
+        )
+        for document in documents or []
+    )
+    await session.flush()
+    return chat, message
+
+
+async def stored_events(session: AsyncSession, organization_id: UUID) -> list[AiActivityEvent]:
+    stmt = (
+        select(AiActivityEvent)
+        .where(AiActivityEvent.organization_id == organization_id)
+        .order_by(AiActivityEvent.sequence)
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def queued_events(session: AsyncSession, organization_id: UUID) -> list[ActivityEventPayload]:
+    """Events waiting in the outbox, oldest first."""
+    stmt = (
+        select(OutboxMessage)
+        .where(
+            OutboxMessage.organization_id == organization_id,
+            OutboxMessage.task_name == TASK_NAME,
+        )
+        .order_by(OutboxMessage.available_at)
+    )
+    rows = (await session.execute(stmt)).scalars().all()
+    return [event for row in rows for event in ActivityBatch.model_validate(row.kwargs).events]

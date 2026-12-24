@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_bot_send
+from app.application.ai_security.gate import any_enabled
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
@@ -15,6 +17,7 @@ from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.bots.repositories.bots import BotInstallationScopeConflictError, BotRepository
 from app.domains.bots.schemas.bots import (
+    BotAskResponse,
     BotCredentialResponse,
     BotCredentialUpdateRequest,
     BotInstallationCreateRequest,
@@ -610,6 +613,7 @@ async def _handle_event(
             event=parsed,
             request_id=_request_id(request),
         )
+        await _record_inline_answer(db_session, event=parsed, response=response)
         return JSONResponse(response.model_dump(mode="json"))
 
     background_tasks.add_task(
@@ -705,6 +709,34 @@ async def _record_delivery_result(
             "response_ok": getattr(response, "ok", None),
         },
     )
+    await emit_bot_send(
+        session,
+        organization_id=installation.organization_id,
+        installation_id=installation.id,
+        channel_id=event.channel_id,
+        chat_session_id=getattr(response, "chat_session_id", None),
+        chat_message_id=getattr(response, "message_id", None),
+        delivered=delivery.delivered,
+    )
+
+
+async def _record_inline_answer(
+    session: AsyncSession, *, event: BotAskEvent, response: BotAskResponse
+) -> None:
+    """The synchronous path answers in the HTTP response, which the provider posts."""
+    if response.message_id is None or not any_enabled():
+        return
+    installation = await _ask_service.resolve_installation(session, event=event)
+    if installation is not None and await emit_bot_send(
+        session,
+        organization_id=installation.organization_id,
+        installation_id=installation.id,
+        channel_id=event.channel_id,
+        chat_session_id=response.chat_session_id,
+        chat_message_id=response.message_id,
+        delivered=True,
+    ):
+        await session.commit()
 
 
 def _validate_event(event: BotAskEvent) -> None:

@@ -20,6 +20,7 @@ NON_SECRET_COLUMNS: dict[str, frozenset[str]] = {
     "ab_experiment_variants": frozenset(["model_profile_key"]),
     "activity_timeline_events": frozenset(["step_key"]),
     "agent_tool_calls": frozenset(["idempotency_key_hash"]),
+    "ai_activity_events": frozenset(["idempotency_key"]),
     "auth_refresh_sessions": frozenset(["auth_method"]),
     "billing_plans": frozenset(["plan_key"]),
     "billing_subscriptions": frozenset(["plan_key"]),

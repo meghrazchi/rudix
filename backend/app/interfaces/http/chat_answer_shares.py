@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_share
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
     _principal_user_and_org,
@@ -35,6 +36,7 @@ from app.domains.chat.schemas.answer_share import (
 )
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
 from app.interfaces.http.chat_feedback import _get_assistant_message_for_org
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
 
 router = APIRouter()
@@ -169,6 +171,17 @@ async def create_answer_share(
             "has_password": password_hash is not None,
             "expires_at": expires_at.isoformat() if expires_at else None,
         },
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        share_id=share.id,
+        destination=DestinationType.answer_share,
+        audience=AudienceKind.organization if allowed_ids is None else AudienceKind.users,
+        audience_size=None if allowed_ids is None else len(set(allowed_ids)),
+        chat_message_id=msg_id,
     )
     await db_session.commit()
     await db_session.refresh(share)

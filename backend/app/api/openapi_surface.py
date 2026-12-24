@@ -35,6 +35,8 @@ AUDIENCE_BY_TAG: dict[str, Audience] = {
     "admin-status": "internal",
     "agent": "internal",
     "agent-workflows": "internal",
+    # 1.9.0 (AI Protect): issues, policies, and settings of the security team.
+    "ai-security": "admin",
     "analytics": "internal",
     "auth": "internal",
     "auth-account": "internal",

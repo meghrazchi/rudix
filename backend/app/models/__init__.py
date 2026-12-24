@@ -14,6 +14,11 @@ from app.models.agent import (
     AgentTraceShareToken,
 )
 from app.models.agent_policy import AgentToolPolicyOverride
+from app.models.ai_activity import (
+    AiActivityEvent,
+    AiSecurityEngineState,
+    OrgAiSecuritySettings,
+)
 from app.models.ai_response_policy import (
     CollectionAiResponsePolicyOverride,
     OrgAiResponsePolicy,
@@ -130,6 +135,8 @@ __all__ = [
     "AgentToolPolicyOverride",
     "AgentTraceRetentionPolicy",
     "AgentTraceShareToken",
+    "AiActivityEvent",
+    "AiSecurityEngineState",
     "AnswerShare",
     "ApiKey",
     "AuditLog",
@@ -194,6 +201,7 @@ __all__ = [
     "MetadataField",
     "Notification",
     "OrgAiResponsePolicy",
+    "OrgAiSecuritySettings",
     "OrgDomainVerification",
     "OrgEmbeddingGeneration",
     "OrgEmbeddingGenerationDocument",

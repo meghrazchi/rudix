@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_share
 from app.application.chat.message_citations import load_message_citations
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
@@ -29,6 +30,7 @@ from app.domains.chat.schemas.share import (
     SharedSessionResponse,
 )
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
 
 router = APIRouter()
@@ -136,6 +138,16 @@ async def create_chat_share(
             "share_id": str(share.id),
             "expires_at": expires_at.isoformat() if expires_at else None,
         },
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        share_id=share.id,
+        destination=DestinationType.chat_share,
+        audience=AudienceKind.organization,
+        chat_session_id=chat_session_id,
     )
     await db_session.commit()
     await db_session.refresh(share)

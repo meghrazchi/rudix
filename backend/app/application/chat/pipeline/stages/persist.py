@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fastapi import status
 
+from app.application.ai_security.activity_sources import emit_chat_activity
 from app.application.chat.message_citations import persist_answer_citations
 from app.application.chat.pipeline.adaptive_depth import pipeline_depth_record
 from app.application.chat.pipeline.context import ChatContext
@@ -83,6 +84,10 @@ class PersistStage:
                 # R12-09: the rolling session summary, when one is due (outbox row, in a
                 # SAVEPOINT so a scheduling failure never fails the answer).
                 await schedule_history_summary(ctx, db_session)
+                # R19-02: content-free activity events; off by default, never raises.
+                await emit_chat_activity(
+                    ctx, db_session, enabled=gate_for(ctx).flag("ai_security_monitoring")
+                )
                 await db_session.commit()
             except Exception as exc:
                 await db_session.rollback()

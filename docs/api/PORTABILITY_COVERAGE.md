@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 140. By scope: ephemeral 8, identity 4, instance 11, tenant 95, tenant_child 22. By policy: export 119, reference_only 5, skip 16.
+Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_child 22. By policy: export 120, reference_only 5, skip 18.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -26,6 +26,8 @@ Tables: 140. By scope: ephemeral 8, identity 4, instance 11, tenant 95, tenant_c
 | `agent_tool_policy_overrides` | tenant | export | - | remap_user: `updated_by_user_id` |
 | `agent_trace_retention_policies` | tenant | export | - | remap_user: `updated_by_user_id` |
 | `agent_trace_share_tokens` | tenant | export | - | `token_hash`: reissue<br>remap_user: `created_by_user_id` |
+| `ai_activity_events` | tenant | skip | - | - |
+| `ai_security_engine_state` | tenant | skip | - | - |
 | `answer_shares` | tenant | export | - | `allowed_user_ids`: json_refs (`$[*]` -> `users`)<br>`password_hash`: drop<br>`token`: reissue<br>remap_user: `shared_by_user_id` |
 | `api_keys` | tenant | export | - | `key_hash`: reissue<br>`key_prefix`: redact<br>`last_used_ip`: drop<br>remap_user: `created_by_id`<br>set after import: `status`='revoked' |
 | `audit_logs` | tenant | export | - | `metadata`: drop<br>remap_user: `user_id` |
@@ -90,6 +92,7 @@ Tables: 140. By scope: ephemeral 8, identity 4, instance 11, tenant 95, tenant_c
 | `metadata_fields` | tenant | export | - | - |
 | `notifications` | tenant | export | - | remap_user: `user_id` |
 | `org_ai_response_policies` | tenant | export | - | remap_user: `created_by_id`, `updated_by_id` |
+| `org_ai_security_settings` | tenant | export | - | remap_user: `updated_by_id` |
 | `org_domain_verifications` | tenant | export | - | `verification_token`: reissue<br>remap_user: `created_by_id` |
 | `org_embedding_generation_documents` | tenant | export | - | - |
 | `org_embedding_generations` | tenant | export | - | remap_user: `requested_by_id` |
@@ -155,4 +158,4 @@ Tables: 140. By scope: ephemeral 8, identity 4, instance 11, tenant 95, tenant_c
 | `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
-Exported tables: 119.
+Exported tables: 120.

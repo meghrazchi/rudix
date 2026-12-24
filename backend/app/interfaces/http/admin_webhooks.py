@@ -8,12 +8,14 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_webhook_send
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
 from app.core.egress_guard import EgressBlockedError, guarded_post
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.webhooks.repositories.webhooks import (
     DELIVERIES_PAGE_SIZE,
     DELIVERY_SORT_NAME,
@@ -451,6 +453,14 @@ async def test_webhook(
         response_body=response_body,
         error_message=error_message,
         attempt_count=1,
+    )
+    await emit_webhook_send(
+        db_session,
+        organization_id=organization_id,
+        webhook_id=webhook.id,
+        delivery_id=delivery.id,
+        actor_user_id=as_uuid(principal.user_id),
+        delivered=final_status == "delivered",
     )
     await db_session.commit()
     # Server-side timestamps are expired by the flush; load them before building the
