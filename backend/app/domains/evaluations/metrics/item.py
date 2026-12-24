@@ -91,7 +91,7 @@ def build_item_record(
         support_threshold=support_threshold,
     )
     outcome = refusal_outcome(expected_behavior=effective_behavior(question), not_found=not_found)
-    return {
+    record = {
         "version": REPORT_VERSION,
         "method": METHOD_HEURISTIC,
         "k": k,
@@ -117,4 +117,18 @@ def build_item_record(
         "answer_notes": answers.notes,
         "refusal": {"expected_refuse": outcome.expected_refuse, "refused": outcome.refused},
         "operations": item_operations(details, latency_ms=latency_ms),
+    }
+    if (judged := _judge_scores(details.get("judge"))) is not None:
+        record["judge"] = judged
+    return record
+
+
+def _judge_scores(raw: Any) -> dict[str, float | None] | None:
+    """R18-06: the judged scores of the item, kept beside the heuristic ones."""
+    if not isinstance(raw, Mapping) or not isinstance(raw.get("metrics"), Mapping):
+        return None
+    return {
+        str(name): block.get("score")
+        for name, block in raw["metrics"].items()
+        if isinstance(block, Mapping)
     }

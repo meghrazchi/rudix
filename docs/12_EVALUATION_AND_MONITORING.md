@@ -2217,6 +2217,29 @@ citation accuracy and refusal accuracy within `paired_accuracy_tolerance` of the
 
 Relation graph metrics and alerts: docs/21 "Observability of the relation graph".
 
+### Judge (1.8.0, R18-06)
+
+On run engine v2, `metric_options.faithfulness`, `answer_relevance` and `correctness` turn on
+the rubric judge (one versioned rubric per metric, `judge-1`). The answer and the selected
+passages sit inside the untrusted-context boundary. The reply is validated against a schema;
+an invalid reply is retried once, then recorded as `judge_error_code` on the result, and the
+item stays scored. Faithfulness and correctness are the share of supported claims.
+
+- Model: the organization's `evaluation_judge` profile, else `EVALUATION_JUDGE_PROVIDER` /
+  `EVALUATION_JUDGE_MODEL`, else the run's evaluation profile. `summary.judge` records provider,
+  model, prompt version, `same_model_as_answer`, judged items, items with errors, and the
+  calibration state.
+- Cache: verdicts are cached per organization by a hash of rubric, model and inputs, and deleted
+  after `EVALUATION_JUDGE_CACHE_RETENTION_DAYS`.
+- Calibration: label answers (scores between 0 and 1 per metric), run the calibration, and read
+  mean absolute error, pass/fail agreement (threshold 0.5) and Cohen's kappa per metric. A run
+  whose judge was not calibrated says `verified: false`; labels changed since say `stale`.
+- Review: an override with a reason is stored beside the judge score. `summary.reviewed_metrics`
+  uses the overrides; every other figure and the quality gates use the unreviewed values.
+- Heuristic scores keep their `heuristic` label; judged ones are labelled `judge`.
+- Cost: up to three calls per item on top of the answer. `EVALUATION_JUDGE_MAX_CONCURRENCY`
+  bounds calls in flight per worker delivery; judge tokens count toward the run budget.
+
 ## Regression policy
 
 Do not deploy if:

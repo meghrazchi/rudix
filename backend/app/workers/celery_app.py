@@ -93,6 +93,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "evaluations.run": _route(settings.celery_queue_evaluations),
     # 1.8.0 (R18-02): control task, no model calls.
     "evaluations.runs.recover": _route(settings.celery_task_default_queue),
+    "evaluations.judge.calibrate": _route(settings.celery_queue_evaluations),
     "connectors.sync.run": _route(settings.celery_queue_connector_sync),
     "connectors.sync.schedule_poll": _route(settings.celery_queue_connector_sync),
     "documents.graph_reindex": _route(settings.celery_queue_documents_reindex),

@@ -137,6 +137,7 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_1_1_0
         + rls.RLS_STRICT_TABLES_1_4_0
         + rls.RLS_STRICT_TABLES_1_8_0
+        + rls.RLS_STRICT_TABLES_1_8_0_JUDGE
     )
 
 

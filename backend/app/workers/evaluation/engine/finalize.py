@@ -38,6 +38,7 @@ from app.workers.evaluation.engine.errors import (
 )
 from app.workers.evaluation.engine.finalize_metrics import metrics_of
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
+from app.workers.evaluation.engine.judge_summary import judge_summary
 from app.workers.evaluation.engine.metric_report import target_report_async
 from app.workers.evaluation.engine.stops import StopReason
 from app.workers.evaluation.engine.targets import is_agent_run
@@ -225,6 +226,8 @@ async def finalize_run(
         "estimate": state.get("estimate"),
         "trials": trials_summary(ctx.run_config.trials, rows),
     }
+    if (judge := await judge_summary(ctx, rows)) is not None:
+        summary["judge"] = judge
     async with f.SessionLocal() as session:
         await _control.merge_config(
             session,

@@ -16,16 +16,21 @@ from typing import Any
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.llm_call_context import collect_llm_calls
 from app.core.logging import log_evaluation_event
 from app.db.tenant_context import tenant_context_scope
+from app.domains.admin.repositories.usage import UsageRepository
 from app.domains.evaluations.executors.registry import executor_for, settings_for_item
 from app.domains.evaluations.executors.types import ExecutionTarget, snapshot_of
+from app.domains.evaluations.judge.service import CacheWrite
 from app.domains.evaluations.metrics.item import RECORD_KEY
+from app.domains.evaluations.repositories.judge import JudgeRepository
 from app.domains.evaluations.repositories.run_items import (
     ClaimedItem,
     ResultPayload,
     RunItemRepository,
 )
+from app.domains.evaluations.services.model_usage import call_totals, record_model_usage
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
 from app.workers.evaluation import facade
@@ -35,14 +40,18 @@ from app.workers.evaluation.engine.errors import (
     ERROR_REFERENCES_MISSING,
     backoff_seconds,
 )
+from app.workers.evaluation.engine.judging import judge_computation, without_inline_judge
 from app.workers.evaluation.engine.lease import LeaseLostError
 from app.workers.evaluation.engine.metric_report import item_record
 from app.workers.evaluation.engine.plan import question_hash
 from app.workers.evaluation.engine.targets import is_agent_run
+from app.workers.evaluation.pipeline_question import PIPELINE_CHAT
 from app.workers.evaluation.question import EvaluationQuestionComputation
 from app.workers.evaluation.target import RunContext, _failed_computation
 
 _items = RunItemRepository()
+_judge_repo = JudgeRepository()
+_usage = UsageRepository()
 
 
 @dataclass(frozen=True)
@@ -53,6 +62,8 @@ class TargetRuntime:
     index_version: str
     retrieval_service: Any | None
     offload_blocking: bool
+    # R18-06: judge calls in flight across the items of this delivery.
+    judge_semaphore: asyncio.Semaphore | None = None
 
 
 @dataclass(frozen=True)
@@ -75,9 +86,37 @@ def _safe_failure(
     return computed
 
 
-def _payload(computed: EvaluationQuestionComputation) -> ResultPayload:
+def _unbooked_calls(computed: EvaluationQuestionComputation, calls: list[Any]) -> list[Any]:
+    """The chat pipeline books its own calls (``evaluation.chat_completion``); of its items
+    only the judge calls are left to book."""
+    if computed.details.get("pipeline") == PIPELINE_CHAT:
+        return [call for call in calls if call.task_type == "evaluation_judge"]
+    return calls
+
+
+def _parse_user(value: str | None) -> UUID | None:
+    try:
+        return UUID(value) if value else None
+    except ValueError:
+        return None
+
+
+def _payload(computed: EvaluationQuestionComputation, calls: list[Any]) -> ResultPayload:
     metrics = computed.metrics
+    # The totals the run budget reads: the pipeline's own count plus the judge, or what the
+    # provider layer traced when that is more (rerank, retried attempts).
+    judge_in, judge_out, judge_cost = call_totals(
+        [call for call in calls if call.task_type == "evaluation_judge"]
+    )
+    traced_in, traced_out, traced_cost = call_totals(calls)
+    judged = computed.details.get("judge") or {}
+    errors = [
+        block["error"] for block in (judged.get("metrics") or {}).values() if block.get("error")
+    ]
     return ResultPayload(
+        judge_model=judged.get("model"),
+        judge_prompt_version=judged.get("prompt_version"),
+        judge_error_code=errors[0] if errors else None,
         generated_answer=computed.generated_answer or None,
         retrieval_score=computed.retrieval_score,
         faithfulness_score=computed.faithfulness_score,
@@ -85,9 +124,9 @@ def _payload(computed: EvaluationQuestionComputation) -> ResultPayload:
         answer_relevance_score=computed.answer_relevance_score,
         latency_ms=computed.latency_ms,
         details=computed.details,
-        input_tokens=metrics.token_input_count,
-        output_tokens=metrics.token_output_count,
-        cost_usd=metrics.cost_usd,
+        input_tokens=max(traced_in, metrics.token_input_count + judge_in),
+        output_tokens=max(traced_out, metrics.token_output_count + judge_out),
+        cost_usd=max(float(traced_cost), metrics.cost_usd + float(judge_cost)),
     )
 
 
@@ -111,11 +150,13 @@ async def _compute_with_retries(
     )
     snapshot = snapshot_of(question)
     exec_settings = settings_for_item(ctx, trial=item.trial)
+    # R18-06: the rubric judge of engine v2 replaces the inline judge of the executor.
+    exec_ctx = without_inline_judge(ctx) if ctx.judge is not None else ctx
     while True:
         # The run task is not bound to a tenant; baseline targets must embed and search
         # with the organization's own index (R11-08).
         with tenant_context_scope(ctx.owner_organization_id):
-            result = await executor.execute(ctx, snapshot, target, exec_settings)
+            result = await executor.execute(exec_ctx, snapshot, target, exec_settings)
         if result.computation is not None and result.error is None:
             return result.computation, None, attempt
         classified = result.error
@@ -180,6 +221,8 @@ async def execute_item(
     org = ctx.owner_organization_id
     error_code: str | None
     attempts = item.attempt
+    calls: list[Any] = []
+    cache_writes: list[CacheWrite] = []
     if question is None or question_hash(question) != item.question_hash:
         # The question was deleted or edited after the plan: the item measured nothing.
         if question is None:
@@ -201,9 +244,17 @@ async def execute_item(
         # nothing about the system, so it is neither scored nor counted as a miss or error.
         return await _skip_reference_missing(org, item, attempts, started)
     else:
-        computed, error_code, attempts = await _compute_with_retries(
-            ctx, runtime, item, question, started
-        )
+        with collect_llm_calls(
+            evaluation_run_id=ctx.parsed_run_id, run_item_id=item.id
+        ) as collector:
+            computed, error_code, attempts = await _compute_with_retries(
+                ctx, runtime, item, question, started
+            )
+            if error_code is None and ctx.judge is not None:
+                computed, cache_writes = await judge_computation(
+                    ctx, runtime.judge_semaphore, question, computed, trial=item.trial
+                )
+        calls = collector.calls
         if error_code is None and not is_agent_run(ctx):
             # R18-05: the metric record is stored with the result; the summary is built from it.
             computed.details[RECORD_KEY] = item_record(
@@ -252,7 +303,20 @@ async def execute_item(
                     organization_id=org,
                     run_id=ctx.parsed_run_id,
                     item=item,
-                    payload=_payload(computed),
+                    payload=_payload(computed, calls),
+                )
+                await _judge_repo.put_cached(session, organization_id=org, writes=cache_writes)
+                await record_model_usage(
+                    session,
+                    _usage,
+                    organization_id=org,
+                    user_id=_parse_user(ctx.user_id),
+                    calls=_unbooked_calls(computed, calls),
+                    metadata={
+                        "evaluation_run_id": ctx.evaluation_run_id,
+                        "run_item_id": str(item.id),
+                    },
+                    request_id=ctx.request_id,
                 )
             await session.commit()
         except Exception:

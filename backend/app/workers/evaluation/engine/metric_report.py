@@ -22,6 +22,7 @@ from app.domains.evaluations.question_rules import (
     effective_sources,
     effective_weight,
 )
+from app.domains.evaluations.services.run_statistics import stats_config as statistics_of
 from app.models.document import Document
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationQuestion
@@ -33,13 +34,7 @@ UNKNOWN_DOCUMENT_TYPE = "unknown"
 
 
 def stats_config() -> StatsConfig:
-    return StatsConfig(
-        resamples=settings.evaluation_bootstrap_resamples,
-        level=settings.evaluation_confidence_level,
-        seed=settings.evaluation_bootstrap_seed,
-        group_resamples=settings.evaluation_bootstrap_group_resamples,
-        max_work=settings.evaluation_bootstrap_max_work,
-    )
+    return statistics_of(settings)
 
 
 def item_record(

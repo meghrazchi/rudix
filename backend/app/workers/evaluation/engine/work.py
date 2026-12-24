@@ -213,6 +213,7 @@ async def _work_target(
         retrieval_service=retrieval_service_for(index_version),
         # Always off the event loop, so the lease keeper keeps running during a call.
         offload_blocking=True,
+        judge_semaphore=asyncio.Semaphore(settings.evaluation_judge_max_concurrency),
     )
     while True:
         lease.check()

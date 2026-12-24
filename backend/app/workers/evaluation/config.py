@@ -79,6 +79,8 @@ class EvaluationRunConfig:
     # comes with R18-09.
     allow_draft: bool = False
     split: str = "test"
+    # R18-06: judge the answer against required facts (engine v2 only).
+    judge_correctness: bool = False
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -271,6 +273,7 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         trials=trials,
         executor=executor,
         allow_draft=_parse_allow_draft(raw_config),
+        judge_correctness=bool(dict(raw_metric_options).get("correctness") is True),
         split=_parse_split(raw_config),
     )
 

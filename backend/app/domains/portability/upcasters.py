@@ -131,3 +131,9 @@ no_change(
     "evaluation_questions",
     "new columns are nullable; a NULL field reads as the legacy behavior",
 )
+
+
+# --- 1.8.0 (R18-06): judge tables ------------------------------------------------------------
+# New tables only; archives written earlier contain no rows for them.
+for _table in ("evaluation_calibration_examples", "evaluation_item_reviews"):
+    no_change("20261216_0004", _table, "new table; earlier archives have no rows for it")

@@ -222,6 +222,15 @@ RLS_STRICT_TABLES_1_8_0: tuple[str, ...] = (
     "evaluation_results",
 )
 
+# 1.8.0 (R18-06): migration 20261216_0004 created the judge cache, the calibration tables and
+# the item reviews.
+RLS_STRICT_TABLES_1_8_0_JUDGE: tuple[str, ...] = (
+    "evaluation_judge_cache",
+    "evaluation_calibration_examples",
+    "evaluation_judge_calibrations",
+    "evaluation_item_reviews",
+)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -229,6 +238,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_1_0
     + RLS_STRICT_TABLES_1_4_0
     + RLS_STRICT_TABLES_1_8_0
+    + RLS_STRICT_TABLES_1_8_0_JUDGE
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

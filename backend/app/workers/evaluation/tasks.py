@@ -9,6 +9,7 @@ a worker with chat-adjacent or ingestion queues. Collaborators are read from the
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from app.core.logging import log_evaluation_event
 from app.models.enums import EvaluationRunStatus
@@ -226,6 +227,35 @@ def recover_evaluation_runs(self: RudixTask) -> dict[str, int]:
     from app.workers.evaluation.engine.recovery import recover_stuck_runs
 
     return run_async(recover_stuck_runs())
+
+
+@celery_app.task(
+    name="evaluations.judge.calibrate",
+    bind=True,
+    base=RudixTask,
+    ignore_result=True,
+    autoretry_for=(TransientTaskError,),
+    retry_backoff=True,
+    max_retries=3,
+)
+def calibrate_evaluation_judge(
+    self: RudixTask, organization_id: str, calibration_id: str, *, user_id: str | None = None
+) -> dict[str, Any]:
+    """Judge the organization's calibration set (R18-06). Cached verdicts make a redelivery
+    cheap and keep its usage from being booked twice."""
+    from app.domains.evaluations.services.calibration import run_calibration
+    from app.workers.async_runtime import run_async
+
+    f = facade()
+    return run_async(
+        run_calibration(
+            UUID(organization_id),
+            session_factory=f.SessionLocal,
+            provider_factory=f.default_provider_factory,
+            user_id=UUID(user_id) if user_id else None,
+            calibration_id=calibration_id,
+        )
+    )
 
 
 @celery_app.task(name="evaluations.run", bind=True, base=EvaluationTask, ignore_result=True)

@@ -64,6 +64,8 @@ class RunContext:
     # R18-04: ids of the questions whose expected reference is gone (``reference_missing``),
     # decided once at plan time and kept in ``engine_state.pinned``.
     reference_missing_ids: frozenset[UUID] = frozenset()
+    # R18-06: the ``JudgeConfig`` of a run on engine v2 that uses the judge, else None.
+    judge: Any | None = None
     cleanup_results: list[dict[str, Any]] = field(default_factory=list)
 
     @property

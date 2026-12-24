@@ -265,4 +265,5 @@ async def _evaluate_question_chat_pipeline_async(
         metrics=metrics,
         latency_ms=latency_ms,
         details=details,
+        context_chunks=tuple(selected),
     )

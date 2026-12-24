@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.domains.evaluations.judge import JUDGE_METRICS, METHOD_JUDGE
 from app.domains.evaluations.metrics import METHOD_HEURISTIC
 from app.domains.evaluations.metrics.bootstrap import (
     MIN_UNITS,
@@ -42,6 +43,15 @@ QUALITY_METRICS: tuple[tuple[str, str], ...] = (
     ("answer", "language_match"),
     ("answer", "forbidden_content_violation"),
 )
+
+
+# R18-06: present only when a scored item was judged, so runs without a judge report as before.
+JUDGE_REPORT_METRICS: tuple[tuple[str, str], ...] = tuple(("judge", name) for name in JUDGE_METRICS)
+
+
+def quality_metrics_of(units: Sequence[QuestionUnit]) -> tuple[tuple[str, str], ...]:
+    judged = any("judge" in record for unit in units for record in unit.records)
+    return QUALITY_METRICS + (JUDGE_REPORT_METRICS if judged else ())
 
 
 UNAVAILABLE_METRICS = frozenset({("answer", "relevance")})
@@ -139,7 +149,7 @@ def _metric_columns(
     columns: dict[str, list[float]] = {}
     present: dict[str, int] = {}
     shared: dict[tuple[float, ...], str] = {}
-    for family, name in QUALITY_METRICS:
+    for family, name in quality_metrics_of(units):
         key = f"{family}.{name}"
         numerator: list[float] = []
         denominator: list[float] = []
@@ -215,10 +225,15 @@ def scope_blocks(
         return _block(value, n, interval, counts, result.skipped.get(key), method=method)
 
     metrics: dict[str, dict[str, dict[str, Any]]] = {}
-    for family, name in QUALITY_METRICS:
+    for family, name in quality_metrics_of(units):
         key = f"{family}.{name}"
         value = _point(columns, f"num:{key}", f"den:{key}") if present[key] else None
-        method = METHOD_UNAVAILABLE if (family, name) in UNAVAILABLE_METRICS else METHOD_HEURISTIC
+        if family == "judge":
+            method = METHOD_JUDGE
+        elif (family, name) in UNAVAILABLE_METRICS:
+            method = METHOD_UNAVAILABLE
+        else:
+            method = METHOD_HEURISTIC
         metrics.setdefault(family, {})[name] = block(key, value, present[key], method)
     flagged = sum(1 for weight in refusal["total"] if weight > 0)
     refusing = sum(1 for weight in refusal["refusals"] if weight > 0)

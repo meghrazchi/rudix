@@ -659,3 +659,43 @@ R18-05 review follow-up:
   and is null for unsegmented (CJK) text, with a note. Forbidden content matches whole words.
   Refusal blocks report their real denominators; operations are resampled by item; intervals
   record `valid_share`, and a metric with fewer than two questions gets no interval.
+
+### R18-06 - Judge
+
+Built: migration `20261216_0004` (`evaluation_judge_cache`, `evaluation_calibration_examples`,
+`evaluation_judge_calibrations`, `evaluation_item_reviews`, all strict RLS), models
+`app/models/evaluation_judge.py`, package `app/domains/evaluations/judge/` (rubrics, config,
+service, agreement), repository `repositories/judge.py`, services `calibration.py`,
+`calibration_requests.py`, `item_review.py`, engine modules `judging.py`, `judge_summary.py`,
+`retention.py`, task type `evaluation_judge`, task `evaluations.judge.calibrate`. Details:
+`docs/12_EVALUATION_AND_MONITORING.md` (Judge).
+
+Decisions:
+
+- The rubric judge runs on engine v2 only. The executor runs with its inline judge off and the
+  item is judged afterwards; engine v1 and `workers/evaluation/judge.py` are unchanged.
+- One call per metric and item (faithfulness, correctness, relevance). A combined call would
+  cost fewer tokens but would tie the cache and the retry of one metric to the others.
+  Correctness is opt-in (`metric_options.correctness`) and needs required facts or an expected
+  answer. Refusals are not judged.
+- Flat `faithfulness_score` and `answer_relevance_score` of a judged item hold the judged value,
+  or null when the judge failed (never a heuristic in its place). Heuristic values are kept in
+  `details.heuristic_scores`, `details.score_source` says which is which, and the metric report
+  has separate `judge` and `answer` families. Refused items keep the heuristic flat value, as
+  before.
+- Judge profile: organization `evaluation_judge` profile, else `EVALUATION_JUDGE_PROVIDER` and
+  `EVALUATION_JUDGE_MODEL`, else the run's evaluation profile. The organization's provider
+  policy is checked first. The config is stored in `engine_state.judge` at plan time.
+- Cache key: organization, rubric version, provider, model, reply budget, question, answer,
+  expected answer, required facts and, for faithfulness only, the passages. Cache rows and the
+  item's usage events are written in the transaction that finishes the item.
+- Overrides live in `evaluation_item_reviews` (one per item and metric, with the judge score at
+  the time). `summary.reviewed_metrics` is the aggregate with overrides
+  (`method: judge_with_review`); the other keys and the quality gates stay unreviewed.
+- Calibration runs as a Celery task, counts one against the evaluation quota, and is reported
+  per judge configuration digest (`stale` when the labels changed since).
+- For R18-09: `record_review`, `calibration.add_example` / `list_examples` /
+  `delete_example` / `calibration_status` and `request_calibration` are the service calls behind
+  the routes. Judge rationales and claims can quote document text: run detail and item routes
+  must apply D21 to `details.judge` as they do to chunk snippets.
+- Portability: examples and reviews are exported; cache and calibrations are skipped (derived).

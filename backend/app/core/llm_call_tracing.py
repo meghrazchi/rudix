@@ -36,6 +36,7 @@ import structlog
 from prometheus_client import Counter
 
 from app.core.llm_call_context import (
+    current_call_collector,
     current_credential_source,
     current_llm_scope,
     current_usage_ledger,
@@ -77,6 +78,8 @@ class LLMCallTrace:
     latency_ms: int = 0
     error_code: str | None = None
     document_id: str | None = None
+    evaluation_run_id: str | None = None
+    run_item_id: str | None = None
 
     @property
     def outcome(self) -> str:
@@ -113,6 +116,7 @@ def build_llm_call_trace(
     from app.domains.ai.pricing import estimate_cost
 
     scope = current_llm_scope()
+    collector = current_call_collector()
     cost: Decimal | None = None
     if error is None:
         cost = estimate_cost(
@@ -140,6 +144,8 @@ def build_llm_call_trace(
         latency_ms=max(0, latency_ms),
         error_code=error_code_for(error) if error is not None else None,
         document_id=scope.document_id,
+        evaluation_run_id=collector.evaluation_run_id if collector else None,
+        run_item_id=collector.run_item_id if collector else None,
     )
 
 
@@ -155,6 +161,9 @@ def trace_llm_call(trace: LLMCallTrace) -> None:
         ledger = current_usage_ledger()
         if ledger is not None:
             ledger.record(trace.credential_source, trace.cached_input_tokens)
+        collector = current_call_collector()
+        if collector is not None:
+            collector.calls.append(trace)
         _emit(trace)
     except Exception as exc:
         _logger.debug("llm_call.trace_failed error=%s", exc.__class__.__name__)
@@ -205,7 +214,14 @@ def _send(client: Any, trace: LLMCallTrace) -> None:
         "environment": settings.environment.value,
         "release_version": settings.api_version,
     }
+    link: dict[str, object] = {}
+    if trace.evaluation_run_id is not None:
+        # R18-08: the calls of one evaluation run group into one session, one item each.
+        link["session_id"] = f"evaluation-run:{trace.evaluation_run_id}"
+        metadata["evaluation_run_id"] = trace.evaluation_run_id
+        metadata["evaluation_run_item_id"] = trace.run_item_id
     span = client.trace(
+        **link,
         name=f"llm.{trace.task_type}",
         user_id=langfuse_tracer.hash_user_id(trace.user_id) if trace.user_id else None,
         metadata=metadata,

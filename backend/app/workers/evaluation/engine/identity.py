@@ -1,7 +1,7 @@
 """What a run measured: its executor, fingerprint and config hash (R18-03).
 
 Written once, when the run is planned. Fields that are not known yet stay ``None`` (judge
-prompt version until R18-05, RAG profile version for the chat pipeline, which resolves its
+prompt version without a judge, RAG profile version for the chat pipeline, which resolves its
 profile per question); the hash covers the fields that are known.
 """
 
@@ -94,7 +94,8 @@ def build_run_fingerprint(
         rerank_model=(
             _text(settings.rerank_default_model_name, 128) if ctx.run_config.rerank else None
         ),
-        judge_model=_text(_judge_model(ctx), 128),
+        judge_model=_text(ctx.judge.model if ctx.judge else _judge_model(ctx), 128),
+        judge_prompt_version=ctx.judge.prompt_version if ctx.judge else None,
         embedding_model=_text(getattr(retrieval, "embedding_model", None), 128),
         index_generation=_text(settings.document_index_version, 64),
         retrieval_settings_hash=hash_retrieval_settings(retrieval_settings(ctx)),

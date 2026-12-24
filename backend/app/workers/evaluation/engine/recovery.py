@@ -33,6 +33,7 @@ from app.models.enums import EvaluationRunStatus as RunStatus
 from app.models.evaluation import EvaluationSet
 from app.workers.evaluation.engine.dispatch import enqueue_run
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
+from app.workers.evaluation.engine.retention import prune_judge_cache
 
 logger = get_logger("evaluation.recovery")
 _control = RunControlRepository()
@@ -129,6 +130,8 @@ async def recover_stuck_runs(
         ]
         for run_id, set_id, state in candidates:
             await _recover_one(session, run_id, set_id, state, counts)
+        # R18-06: one bounded batch of expired judge verdicts per beat.
+        await prune_judge_cache(session, now=current)
     return counts
 
 

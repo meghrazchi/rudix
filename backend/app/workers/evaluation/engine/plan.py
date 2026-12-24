@@ -242,6 +242,8 @@ async def plan_run(ctx: RunContext, targets: list[ChunkingComparisonTarget]) -> 
                 "trials": trials,
                 "estimate": {"basis": "item_count", "items": total},
                 "targets": {},
+                # R18-06: one judge for the whole run, whatever the profiles say later.
+                "judge": ctx.judge.to_state() if ctx.judge else None,
             },
         )
         await session.commit()

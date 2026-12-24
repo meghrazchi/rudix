@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    Policy,
     TableEntry,
     child,
     drop,
@@ -63,6 +64,27 @@ EVALUATION: tuple[TableEntry, ...] = (
         (("evaluation_run_id", "evaluation_runs"), ("evaluation_set_id", "evaluation_sets")),
         rules={"organization_id": target_org()},
         note="1.8.0 (R18-01): organization_id is nullable until the contract migration.",
+    ),
+    tenant(
+        "evaluation_calibration_examples",
+        users=("created_by_id",),
+        note="1.8.0 (R18-06): the labelled judge calibration set.",
+    ),
+    tenant(
+        "evaluation_item_reviews",
+        users=("reviewer_id",),
+        note="1.8.0 (R18-06): human overrides of judge scores, beside the run items.",
+    ),
+    tenant(
+        "evaluation_judge_cache",
+        policy=Policy.SKIP,
+        note="1.8.0 (R18-06): derived verdict cache, recomputed by the next judged run.",
+    ),
+    tenant(
+        "evaluation_judge_calibrations",
+        policy=Policy.SKIP,
+        note="1.8.0 (R18-06): derived from the calibration set and a judge of this "
+        "deployment; run the calibration again.",
     ),
     tenant(
         "evaluation_run_items",

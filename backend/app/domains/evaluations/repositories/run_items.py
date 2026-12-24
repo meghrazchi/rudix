@@ -58,6 +58,9 @@ class ResultPayload:
     input_tokens: int | None = None
     output_tokens: int | None = None
     cost_usd: float | None = None
+    judge_model: str | None = None
+    judge_prompt_version: str | None = None
+    judge_error_code: str | None = None
 
 
 class RunItemRepository:
@@ -431,6 +434,9 @@ def _apply(row: EvaluationResult, payload: ResultPayload) -> None:
     row.details = payload.details
     row.input_tokens = payload.input_tokens
     row.output_tokens = payload.output_tokens
+    row.judge_model = payload.judge_model
+    row.judge_prompt_version = payload.judge_prompt_version
+    row.judge_error_code = payload.judge_error_code
     row.cost_usd = Decimal(str(payload.cost_usd)) if payload.cost_usd is not None else None
 
 

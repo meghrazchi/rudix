@@ -69,6 +69,20 @@ class EvaluationRunSettings(BaseModel):
     evaluation_bootstrap_seed: int = Field(default=1801, ge=0, le=2_000_000_000)
     evaluation_claim_support_threshold: float = Field(default=0.6, gt=0.0, le=1.0)
 
+    # R18-06: the judge. Empty provider and model: the organization's ``evaluation_judge``
+    # profile, else the run's evaluation profile. Calls at the same time per delivery, the
+    # passages and characters shown to the judge, its reply budget, the age at which cached
+    # verdicts are deleted, and the size limit of an organization's calibration set.
+    evaluation_judge_provider: str = ""
+    evaluation_judge_model: str = ""
+    evaluation_judge_max_concurrency: int = Field(default=4, ge=1, le=32)
+    evaluation_judge_max_chunks: int = Field(default=6, ge=1, le=50)
+    evaluation_judge_max_chunk_chars: int = Field(default=1200, ge=100, le=20_000)
+    evaluation_judge_max_answer_chars: int = Field(default=6000, ge=100, le=50_000)
+    evaluation_judge_max_output_tokens: int = Field(default=1200, ge=100, le=16_000)
+    evaluation_judge_cache_retention_days: int = Field(default=90, ge=1, le=3650)
+    evaluation_calibration_max_examples: int = Field(default=200, ge=1, le=2000)
+
 
 def validate_evaluation_lease(settings: Any) -> None:
     """The lease is renewed on the event loop, so a blocking call (bounded by the request

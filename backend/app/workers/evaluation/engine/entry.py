@@ -34,6 +34,7 @@ from app.workers.evaluation.engine.dispatch import enqueue_run
 from app.workers.evaluation.engine.errors import ERROR_RUN_FAILED
 from app.workers.evaluation.engine.finalize import finalize_run
 from app.workers.evaluation.engine.indexes import cleanup_run_indexes
+from app.workers.evaluation.engine.judging import prepare_judge
 from app.workers.evaluation.engine.lease import LeaseLostError, hold_lease
 from app.workers.evaluation.engine.plan import RunRejectedError, plan_run
 from app.workers.evaluation.engine.stops import StopReason
@@ -241,6 +242,7 @@ async def _drive_with_lease(
     await release_orphans(ctx)
 
     targets = run_targets(ctx)
+    ctx.judge = await prepare_judge(ctx)
     try:
         await plan_run(ctx, targets)
     except RunRejectedError as exc:

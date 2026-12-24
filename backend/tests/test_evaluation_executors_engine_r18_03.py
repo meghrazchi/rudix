@@ -87,8 +87,9 @@ async def test_run_records_executor_fingerprint_and_config_hash(
     assert fingerprint.answer_model and fingerprint.embedding_model
     assert fingerprint.index_generation == settings.document_index_version
     assert fingerprint.retrieval_settings_hash is not None
+    # R18-06: the seeded run judges, with this rubric set.
+    assert fingerprint.judge_prompt_version == "judge-1"
     # Not knowable yet: stated as null, never guessed.
-    assert fingerprint.judge_prompt_version is None
     assert fingerprint.rag_profile_version is None
     assert fingerprint.dataset_version is None
 
