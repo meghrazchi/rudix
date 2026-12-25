@@ -6459,93 +6459,6 @@
       "checked": "Protection of answers checked"
     }
   },
-  "adminGovernance": {
-    "restricted": "Admin governance restricted",
-    "restrictedDescription": "Only owner and admin roles can manage agent and MCP policy.",
-    "unavailable": "Governance settings unavailable",
-    "unavailableDescription": "Your role no longer has access to governance settings.",
-    "loading": "Loading governance settings",
-    "loadingDescription": "Preparing organization policy configuration.",
-    "loadError": "Unable to load governance settings",
-    "eyebrow": "Rudix Admin",
-    "title": "Agent and MCP governance",
-    "description": "Control organization-level agent mode, MCP exposure, tool allowlists, and execution budgets.",
-    "warnings": "Governance warnings",
-    "saveError": "Unable to save governance policy",
-    "policyToggles": "Policy toggles",
-    "enableAgenticMode": "Enable agentic mode",
-    "allowMcpExposure": "Allow MCP exposure for this organization",
-    "allowSideEffects": "Allow side-effect tools",
-    "sideEffectAcknowledgement": "I acknowledge side-effect tools can modify data and should be protected by approvals.",
-    "mcpEndpoint": "MCP endpoint",
-    "mcpFeatureFlag": "MCP feature flag",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "transport": "Transport",
-    "endpoint": "Endpoint",
-    "authRequired": "Auth required",
-    "yes": "Yes",
-    "no": "No",
-    "rateLimit": "Rate limit",
-    "externalConnectors": "External connectors",
-    "enabledGlobal": "Enabled ({count} global)",
-    "mcpUnavailable": "MCP status unavailable",
-    "mcpUnavailableDescription": "No MCP status payload was returned by the backend.",
-    "toolAllowlist": "Tool allowlist",
-    "toolAllowlistDescription": "Only selected tools are available to the organization agent runtime.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
-    },
-    "budgets": "Budgets",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "External MCP servers",
-    "configuredCount": "{count} configured",
-    "remove": "Remove",
-    "noExternalServers": "No external MCP servers",
-    "noExternalServersDescription": "Add an approved server configuration for this organization.",
-    "addExternalServer": "Add external server",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "Expose on MCP surface",
-    "requireApprovals": "Require approvals for side effects",
-    "addServer": "Add server",
-    "reset": "Reset",
-    "saving": "Saving...",
-    "savePolicy": "Save governance policy",
-    "providerSecurity": {
-      "title": "Provider privacy and security",
-      "description": "Control permitted AI providers, local data boundaries, and model-selection approval.",
-      "localOnly": "Local-only mode",
-      "localOnlyDescription": "All model requests must use a local provider. Cloud providers are blocked at the routing layer.",
-      "cloudFallback": "Allow cloud fallback",
-      "cloudFallbackDescription": "Permit fallback to a configured cloud provider when a local provider fails.",
-      "adminOnly": "Admin-only model selection",
-      "adminOnlyDescription": "Only admins and owners may change provider and model settings.",
-      "allowedProfiles": "Allowed provider profiles",
-      "allowedProfilesDescription": "Comma-separated permitted provider keys, for example",
-      "profilesPlaceholder": "e.g. local, openai",
-      "retentionAcknowledgement": "I confirm that logs, traces, and monitoring remain within the local deployment boundary.",
-      "cloudAcknowledgement": "I acknowledge cloud access may route document content and queries to an external AI service."
-    }
-  },
   "adminModelProvider": {
     "missingKeyWarning": "No key for answers is set up on this server. Questions fail until there is one.",
     "resetTitle": "Go back to the defaults?",
@@ -7003,20 +6916,6 @@
       },
       "cacheHit": "Cached result",
       "truncated": "Showing the first steps only."
-    },
-    "policy": {
-      "specTokens": "Spec tokens",
-      "withinBudget": "Within budget",
-      "overBudget": "Over budget (not offered)",
-      "noSpec": "Not offered to the loop",
-      "defaultsTitle": "Default run budgets",
-      "defaultsBody": "Environment defaults every run starts with. Token and cost defaults apply to tool-loop runs. A request may lower them but never raise them.",
-      "runtimeMode": "Runtime mode",
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls",
-      "maxTokens": "Max tokens",
-      "maxCost": "Max cost (USD)",
-      "specMax": "Max spec tokens per tool"
     }
   },
   "graphExplorer": {
@@ -10891,6 +10790,354 @@
       "not_found_warning": "Nothing found in the documents.",
       "stale_sources": "Outdated sources: {value}.",
       "stale_sources_warning": "Outdated sources: {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "Tool",
+    "status": "Status",
+    "on": "On",
+    "off": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "none": "None",
+    "tooLong": "Not offered: description too long",
+    "asksFirst": "Asks first",
+    "roles": "Roles",
+    "calls": "Uses per run",
+    "rules": "Rule",
+    "own": "Own rule",
+    "default": "Default",
+    "size": "Description size (tokens)",
+    "notOffered": "Not offered",
+    "edit": "Edit",
+    "useDefault": "Use the default",
+    "searchTools": "Search tools",
+    "noTools": "No tools",
+    "toolsTitle": "Tools of agents",
+    "toolsText": "Choose who may use a tool, whether it asks first, and how often it may run.",
+    "resetTitle": "Use the default for {name}?",
+    "resetText": "Your own rule for this tool is deleted. The default roles, approval and limits apply again.",
+    "budgets": {
+      "title": "Limits for each run",
+      "explain": "A run stops when it reaches one of these limits.",
+      "optional": "Leave empty for no limit.",
+      "max_steps": "Steps",
+      "max_tool_calls_per_run": "Tool uses",
+      "max_total_cost_usd": "Cost (USD)",
+      "max_total_tokens": "Tokens",
+      "max_tool_timeout_ms": "Time per tool use (ms)",
+      "max_tool_retry_attempts": "Tries again after an error",
+      "max_tool_input_bytes": "Data sent to a tool (bytes)",
+      "max_tool_output_bytes": "Data returned by a tool (bytes)"
+    },
+    "defaults": {
+      "title": "Defaults of this server",
+      "explain": "Every run starts with these values. A request can lower them, never raise them. The operator changes them on the server.",
+      "mode": "How agents work",
+      "plan": "Plan first",
+      "tool_loop": "Step by step",
+      "toolSize": "Longest tool description (tokens)"
+    },
+    "rule": {
+      "explain": "Fields you leave empty follow the default of the tool.",
+      "save": "Save rule",
+      "now": "Now {value, number}",
+      "enabled": "Agents may use this tool",
+      "approval": "Ask a person first",
+      "approvals": {
+        "default": "As the tool prescribes",
+        "yes": "Always ask",
+        "no": "Do not ask"
+      },
+      "noApproval": "The tool can then run without anybody checking it. A tool that can change things keeps its own protection.",
+      "ownRoles": "Choose the roles myself",
+      "roles": "Who may use it",
+      "oneRole": "Choose at least one role.",
+      "more": "More limits",
+      "max_calls_per_run": "Uses per run",
+      "timeout_ms": "Time per use (ms)",
+      "max_retry_attempts": "Tries again after an error",
+      "max_input_bytes": "Data sent (bytes)",
+      "max_output_bytes": "Data returned (bytes)"
+    },
+    "chatText": "Tools the chat may use while it writes an answer.",
+    "chatLabel": "Tools of the chat",
+    "chatOff": "The chat does not choose tools by itself now. The operator can turn this on with",
+    "available": "Available",
+    "notAvailable": "Not available",
+    "offOnServer": "Turned off on this server",
+    "offByRule": "Turned off by your rule",
+    "needsApproval": "Needs approval, which chat cannot wait for",
+    "permission": "Needed permission",
+    "flag": "Server setting",
+    "chat": {
+      "document_search": {
+        "name": "Search documents",
+        "text": "Finds documents the person may open"
+      },
+      "collection_search": {
+        "name": "Search collections",
+        "text": "Searches inside chosen collections"
+      },
+      "connector_search": {
+        "name": "Search connected sources",
+        "text": "For example Google Drive or Confluence"
+      },
+      "graph_search": {
+        "name": "Search the knowledge graph",
+        "text": "People, things and how they are connected"
+      },
+      "citation_preview": {
+        "name": "Show a source",
+        "text": "Shows the passage behind an answer"
+      },
+      "evaluation_lookup": {
+        "name": "Look up test results",
+        "text": "Quality results for admins"
+      },
+      "feedback_creation": {
+        "name": "Save feedback",
+        "text": "Stores what a person says about an answer"
+      },
+      "document_lifecycle_lookup": {
+        "name": "Check a document",
+        "text": "Says whether a document is ready to be used"
+      }
+    },
+    "warnings": {
+      "changes": "Agents may use tools that change things. Make sure somebody approves risky steps.",
+      "exposure": "Outside apps are allowed here, but MCP is turned off on this server.",
+      "servers": "External tool servers are listed, but this server does not connect to them.",
+      "noTools": "No tool is allowed. Agents cannot use any tool.",
+      "fallback": "Only local models are allowed, but cloud models may still step in. Turn that off to be sure nothing leaves your servers.",
+      "logs": "Only local models are used. Check that logs and traces also stay on your servers, and confirm it below."
+    },
+    "approvals": {
+      "agentsTitle": "Agents",
+      "agents": {
+        "label": "Agents may run tasks",
+        "hint": "An agent works in several steps and uses the tools below."
+      },
+      "changes": {
+        "label": "Agents may use tools that change things",
+        "hint": "Without this, agents can only read."
+      },
+      "toolsTitle": "Allowed tools",
+      "toolsText": "Agents can use only the tools you tick.",
+      "noTools": "This server offers no tools.",
+      "read_only": {
+        "title": "Tools that only read",
+        "hint": "They never change data."
+      },
+      "side_effect": {
+        "title": "Tools that change things",
+        "hint": "They can create, change or delete data.",
+        "blocked": "Allow tools that change things above to choose them."
+      },
+      "modelsTitle": "Where models run",
+      "modelsText": "Decide whether texts may go to a cloud provider.",
+      "localOnly": {
+        "label": "Use only local models",
+        "hint": "Requests to cloud providers are blocked."
+      },
+      "logsStayLocal": {
+        "label": "Logs and traces also stay on our servers",
+        "hint": "Tick this after you have checked it."
+      },
+      "fallback": {
+        "label": "A cloud model may step in",
+        "hint": "Used when a local model fails."
+      },
+      "bothOn": "Cloud models may still step in. Turn that off to be sure nothing leaves your servers.",
+      "adminOnly": {
+        "label": "Only admins choose models",
+        "hint": "Only owners and admins can change providers and models."
+      },
+      "providers": {
+        "label": "Allowed providers",
+        "hint": "Separate names with commas. Empty means every provider."
+      },
+      "confirm": {
+        "title": "Save these rules?",
+        "save": "I understand, save",
+        "changes": "Agents get tools that can create, change or delete data. Protect them with approvals.",
+        "cloud": "Questions and passages from documents can then go to an outside AI provider."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "Outside AI apps, for example Claude Desktop or Cursor, can use this workspace through MCP.",
+    "off": "MCP is turned off on this server, so no app can connect. The operator turns it on with",
+    "noSignIn": "Apps can connect without a key. Use this only for development.",
+    "access": {
+      "title": "Access",
+      "enabled": "Outside apps may connect",
+      "enabledHint": "Each app signs in with an API key.",
+      "readOnly": "Apps may only read",
+      "readOnlyHint": "Apps cannot change anything, whatever else is allowed.",
+      "writes": "Apps may change things. Give each role only what it needs.",
+      "allRoles": "Every role may connect an app",
+      "roles": "Roles that may connect an app",
+      "nobody": "Without a role nobody can connect an app."
+    },
+    "text": {
+      "title": "Text of documents",
+      "hide": "Protect the text of documents",
+      "hidden": "Apps see a placeholder instead of the text.",
+      "shortened": "Apps see each passage only up to the length below.",
+      "open": "Apps receive the full text of documents. Allow this only for apps you fully trust."
+    },
+    "numbers": {
+      "rate_limit_requests": "Requests",
+      "rate_limit_window_seconds": "In this many seconds",
+      "max_chunk_chars": "Longest passage (characters)",
+      "max_request_bytes": "Largest request (bytes)",
+      "max_response_bytes": "Largest response (bytes)"
+    },
+    "hints": {
+      "max_chunk_chars": "With protection on, empty means no text at all. Without protection, empty means no limit.",
+      "max_request_bytes": "Leave empty for no limit.",
+      "max_response_bytes": "Leave empty for no limit."
+    },
+    "limits": "Speed and size limits",
+    "rateLimit": "Limit how many requests an app can send",
+    "reach": {
+      "title": "What apps can reach",
+      "nothing": "Nothing is chosen, so nothing is allowed.",
+      "collections": {
+        "all": "All collections",
+        "chosen": "{count, plural, =0 {No collection chosen} one {# collection chosen} other {# collections chosen}}"
+      },
+      "resources": {
+        "all": "All resources",
+        "label": "Allowed resources",
+        "hint": "One address per line. A star at the end allows everything that starts the same."
+      },
+      "prompts": {
+        "all": "All prompts",
+        "label": "Allowed prompts",
+        "hint": "One name per line."
+      }
+    },
+    "capabilities": {
+      "title": "What each role may do",
+      "explain": "This applies only to work through an outside app.",
+      "default": "Default of this server",
+      "others": "Other permissions",
+      "othersHint": "Technical names, separated by commas.",
+      "nothing": "This role cannot use any tool through an app.",
+      "names": {
+        "documents_read": "See documents",
+        "documents_chunks_read": "Read passages",
+        "documents_summary_read": "Read summaries",
+        "documents_compare_read": "Compare documents",
+        "pipeline_read": "See processing status",
+        "chat_answer": "Ask questions"
+      }
+    },
+    "confirm": {
+      "title": "Save this access?",
+      "save": "I understand, save",
+      "off": "Every connected app stops working at once.",
+      "writes": "Apps are no longer limited to reading.",
+      "text": "Apps receive the text of documents and can keep it outside of Rudix."
+    },
+    "connect": {
+      "title": "Connect an app",
+      "text": "Create an API key, then put the address and the key into the settings of the app.",
+      "keys": "Open API keys",
+      "address": "Address (put in the name of your server)",
+      "example": "Example settings",
+      "server": "About the server",
+      "state": "Status",
+      "works": "Everything it needs works",
+      "broken": "Not working: {names}",
+      "name": "Name",
+      "transport": "Connection type",
+      "signIn": "Sign-in",
+      "keyNeeded": "Key needed",
+      "open": "No key needed",
+      "rate": "Server limit",
+      "ratePer": "{requests, number} requests in {seconds, number} seconds",
+      "noRate": "None",
+      "process": "The operator runs MCP as its own process:"
+    },
+    "tools": {
+      "title": "Tools apps can use",
+      "name": "Tool",
+      "needs": "Needed permission",
+      "oldName": "Old name, still works",
+      "empty": "No tools",
+      "emptyHint": "Tools appear when MCP is turned on."
+    },
+    "activity": {
+      "title": "Recent activity of apps",
+      "action": "What happened",
+      "what": "About",
+      "when": "When",
+      "person": "Person (ID)",
+      "empty": "Nothing yet"
+    },
+    "servers": {
+      "exposeTitle": "Tools of agents for outside apps",
+      "expose": "Offer the tools of agents to outside apps",
+      "exposeHint": "Only tools that are allowed for agents.",
+      "exposeConfirm": "Offer the tools of agents to outside apps?",
+      "exposeConfirmText": "Apps that sign in with a key of this workspace can then use these tools.",
+      "exposeYes": "Offer the tools",
+      "title": "Outside tool servers",
+      "text": "Servers of others whose tools agents may use.",
+      "notConnected": "This server does not connect to outside tool servers now. The operator turns it on with",
+      "global": "{count, plural, one {# more server is set by the operator for everybody.} other {# more servers are set by the operator for everybody.}}",
+      "add": "Add server",
+      "save": "Save server",
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeText": "Agents lose the tools of this server. You can add it again later.",
+      "empty": "No servers yet",
+      "status": "Status",
+      "on": "On",
+      "off": "Off",
+      "none": "None",
+      "more": "More options",
+      "fields": {
+        "id": "Name",
+        "url": "Address",
+        "auth": "Sign-in",
+        "header": "Header name",
+        "secret": "Name of the secret",
+        "allow": "Allowed tools",
+        "readOnly": "Tools that only read",
+        "changing": "Tools that change things",
+        "roles": "Who may use its tools",
+        "approval": "Ask a person before a tool changes something",
+        "enabled": "Use this server",
+        "expose": "Also offer its tools to outside apps"
+      },
+      "hints": {
+        "id": "Small letters, numbers, dots and dashes. It cannot be changed later.",
+        "url": "The MCP address of the server.",
+        "header": "The header that carries the secret.",
+        "secret": "The name under which the operator stored it on the server. Do not enter the secret itself.",
+        "allow": "Separate names with commas. Empty means no tool is allowed.",
+        "readOnly": "A tool that is not named here counts as changing things.",
+        "changing": "Separate names with commas.",
+        "approval": "Keep this on unless you fully trust the server.",
+        "expose": "Apps that connect through MCP can then use them."
+      },
+      "auth": {
+        "none": "None",
+        "bearer": "Token",
+        "header": "Own header"
+      },
+      "problems": {
+        "id": "Use small letters, numbers, dots and dashes, at least two.",
+        "taken": "Another server has this name.",
+        "url": "Enter an address that starts with https:// or http://.",
+        "both": "A tool cannot be in both lists.",
+        "roles": "Choose at least one role."
+      }
     }
   }
 }

@@ -1,185 +1,255 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { AdminGovernancePage } from "@/components/admin/AdminGovernancePage";
-import type { SessionState } from "@/lib/auth-session";
+import { governance } from "@/components/admin/governance/testSupport";
+import { queryKeys } from "@/lib/api/query";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  state: {} as unknown,
+  load: vi.fn(),
+  save: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  getGovernancePolicy: vi.fn(),
-  updateGovernancePolicy: vi.fn(),
-}));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
-  }),
+  useAuthSession: () => ({ state: m.state }),
+}));
+vi.mock("@/lib/api/admin-governance", async (load) => ({
+  ...(await load<object>()),
+  getGovernancePolicy: () => m.load(),
+  updateGovernancePolicy: (payload: unknown) => m.save(payload),
 }));
 
-vi.mock("@/lib/api/admin-governance", () => ({
-  getGovernancePolicy: () => mockApi.getGovernancePolicy(),
-  updateGovernancePolicy: (payload: unknown) =>
-    mockApi.updateGovernancePolicy(payload),
-  DEFAULT_PROVIDER_SECURITY: {
-    local_only_mode: false,
-    cloud_fallback_allowed: true,
-    allowed_provider_profiles: [],
-    admin_only_model_selection: true,
-    retention_warning_acknowledged: false,
-  },
-}));
+const models = (over: Record<string, unknown> = {}) => ({
+  local_only_mode: true,
+  cloud_fallback_allowed: false,
+  allowed_provider_profiles: ["local"],
+  admin_only_model_selection: true,
+  retention_warning_acknowledged: false,
+  ...over,
+});
+const CHANGES = "Agents may use tools that change things";
+const box = (name: string) => screen.getByRole("checkbox", { name });
+const toggle = (name: string) => fireEvent.click(box(name));
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const sent = async () => {
+  await waitFor(() => expect(m.save).toHaveBeenCalled());
+  return m.save.mock.lastCall?.[0];
+};
 
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.state = { status: "authenticated", session: { role: "admin" } };
+  m.load.mockResolvedValue(governance());
+  m.save.mockResolvedValue({
+    policy: governance().policy,
+    warnings: [],
+    updated_at: "2026-01-01T00:00:00Z",
+    updated_by_user_id: "u1",
+  });
+});
+
+it("is closed for people who are not admins", () => {
+  m.state = { status: "authenticated", session: { role: "viewer" } };
+  renderWithProviders(<AdminGovernancePage />);
+  expect(screen.getByText("Forbidden")).toBeInTheDocument();
+  expect(m.load).not.toHaveBeenCalled();
+});
+
+it("shows a failed load and tries again", async () => {
+  m.load.mockRejectedValueOnce(apiError(500, "down"));
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("down");
+  press("Retry");
+  expect(await screen.findByText("Allowed tools")).toBeInTheDocument();
+});
+
+it("shows warnings of the server in words, and unknown ones as they are", async () => {
+  m.load.mockResolvedValue(
+    governance(
+      {},
+      {
+        warnings: [
+          "No tools are allowlisted. Agent runs will not be able to call tools.",
+          "Something new.",
+        ],
+      },
+    ),
+  );
+  renderWithProviders(<AdminGovernancePage />);
+  expect(await screen.findByText(/^No tool is allowed\./)).toBeInTheDocument();
+  expect(screen.getByText("Something new.")).toBeInTheDocument();
+});
+
+it("saves a harmless change at once and leaves other settings alone", async () => {
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  expect(box("documents.delete")).toBeDisabled();
+  toggle("Agents may run tasks");
+  toggle("documents.search");
+  fireEvent.change(screen.getByLabelText("Allowed providers"), {
+    target: { value: "openai, local, openai" },
+  });
+  press("Save changes");
+  expect(await sent()).toEqual({
+    agentic_mode_enabled: false,
+    allow_side_effect_tools: false,
+    allowed_tool_names: [],
+    provider_security: {
+      local_only_mode: false,
+      cloud_fallback_allowed: true,
+      allowed_provider_profiles: ["openai", "local"],
+      admin_only_model_selection: true,
+      retention_warning_acknowledged: false,
+    },
+    side_effect_warning_acknowledged: false,
+    cloud_fallback_warning_acknowledged: false,
+  });
+  expect(await screen.findByText(/^Saved\./)).toBeInTheDocument();
+});
+
+it("asks before agents may change data", async () => {
+  m.save.mockRejectedValueOnce(apiError(500, "try later"));
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  toggle(CHANGES);
+  toggle("documents.delete");
+  press("Save changes");
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText(/create, change or delete/)).toBeInTheDocument();
+  expect(m.save).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("button", { name: "I understand, save" }));
+  expect(await dialog.findByText("try later")).toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  press("Save changes");
+  press("I understand, save");
+  await waitFor(() => expect(m.save).toHaveBeenCalledTimes(2));
+  expect(m.save.mock.lastCall?.[0]).toMatchObject({
+    allow_side_effect_tools: true,
+    allowed_tool_names: ["documents.search", "documents.delete"],
+    side_effect_warning_acknowledged: true,
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("takes the changing tools away together with the permission", async () => {
+  m.load.mockResolvedValue(
+    governance({
+      allow_side_effect_tools: true,
+      allowed_tool_names: ["documents.search", "documents.delete"],
+    }),
+  );
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  toggle(CHANGES);
+  press("Save changes");
+  expect(await sent()).toMatchObject({
+    allow_side_effect_tools: false,
+    allowed_tool_names: ["documents.search"],
+    side_effect_warning_acknowledged: true,
+  });
+});
+
+it("asks when one more changing tool is allowed", async () => {
+  m.load.mockResolvedValue(governance({ allow_side_effect_tools: true }));
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  toggle("documents.delete");
+  press("Save changes");
+  expect(
+    within(screen.getByRole("dialog")).getByText(/create, change or delete/),
+  ).toBeInTheDocument();
+});
+
+it.each([
+  ["Use only local models", { local_only_mode: false }],
+  ["A cloud model may step in", { cloud_fallback_allowed: true }],
+])("asks before texts may go to the cloud: %s", async (name, change) => {
+  m.load.mockResolvedValue(governance({ provider_security: models() }));
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  toggle(name);
+  press("Save changes");
+  expect(
+    screen.getByText(/can then go to an outside AI provider/),
+  ).toBeInTheDocument();
+  press("I understand, save");
+  expect(await sent()).toMatchObject({
+    provider_security: change,
+    cloud_fallback_warning_acknowledged: true,
+  });
+});
+
+it("keeps the confirmation that logs stay local only with local models", async () => {
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  expect(
+    screen.queryByLabelText("Logs and traces also stay on our servers"),
+  ).toBeNull();
+  toggle("Use only local models");
+  expect(
+    screen.getByText(/Cloud models may still step in/),
+  ).toBeInTheDocument();
+  toggle("Logs and traces also stay on our servers");
+  toggle("Only admins choose models");
+  press("Save changes");
+  expect(await sent()).toMatchObject({
+    provider_security: {
+      local_only_mode: true,
+      retention_warning_acknowledged: true,
+      admin_only_model_selection: false,
     },
   });
+});
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AdminGovernancePage />
-    </QueryClientProvider>,
+it("shows a failed save and can throw the changes away", async () => {
+  m.save.mockRejectedValue(apiError(422, "refused"));
+  renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  toggle("Agents may run tasks");
+  press("Save changes");
+  expect(await screen.findByText("refused")).toBeInTheDocument();
+  press("Discard changes");
+  expect(box("Agents may run tasks")).toBeChecked();
+});
+
+it("works without tools and without stored model rules", async () => {
+  m.load.mockResolvedValue(
+    governance({ provider_security: undefined }, { tool_catalog: [] }),
   );
-}
+  renderWithProviders(<AdminGovernancePage />);
+  expect(
+    await screen.findByText("This server offers no tools."),
+  ).toBeInTheDocument();
+  expect(box("A cloud model may step in")).toBeChecked();
+});
 
-describe("AdminGovernancePage", () => {
-  beforeEach(() => {
-    mockApi.getGovernancePolicy.mockReset();
-    mockApi.updateGovernancePolicy.mockReset();
-    mockApi.getGovernancePolicy.mockResolvedValue({
-      organization_id: "org-1",
-      policy: {
-        agentic_mode_enabled: true,
-        mcp_exposure_enabled: false,
-        allow_side_effect_tools: false,
-        allowed_tool_names: ["search_documents"],
-        budgets: {
-          max_steps: 12,
-          max_tool_calls_per_run: 30,
-          max_tool_timeout_ms: 8000,
-          max_tool_input_bytes: 32768,
-          max_tool_output_bytes: 65536,
-          max_tool_retry_attempts: 1,
-          max_total_tokens: null,
-          max_total_cost_usd: null,
-        },
-        external_mcp_servers: [],
-      },
-      mcp_status: {
-        feature_enable_mcp: true,
-        mcp_transport: "streamable_http",
-        mcp_http_path: "/mcp",
-        mcp_http_host: "0.0.0.0",
-        mcp_http_port: 8010,
-        mcp_auth_required: true,
-        mcp_rate_limit_enabled: true,
-        feature_enable_external_mcp_connectors: false,
-        configured_global_external_servers: 0,
-      },
-      tool_catalog: [
-        {
-          name: "search_documents",
-          capability: "documents.read",
-          effect_policy: "read_only",
-          surfaces: ["api", "mcp"],
-          required_roles: ["owner", "admin", "member", "viewer"],
-          approval_required: false,
-        },
-        {
-          name: "documents.delete",
-          capability: "documents.delete",
-          effect_policy: "side_effect",
-          surfaces: ["api"],
-          required_roles: ["owner", "admin"],
-          approval_required: true,
-        },
-      ],
-      warnings: [],
-      policy_updated_at: "2026-05-23T08:00:00Z",
-      policy_updated_by_user_id: "u-1",
-    });
-    mockApi.updateGovernancePolicy.mockResolvedValue({
-      organization_id: "org-1",
-      policy: {
-        agentic_mode_enabled: true,
-        mcp_exposure_enabled: false,
-        allow_side_effect_tools: false,
-        allowed_tool_names: ["search_documents"],
-        budgets: {
-          max_steps: 12,
-          max_tool_calls_per_run: 30,
-          max_tool_timeout_ms: 8000,
-          max_tool_input_bytes: 32768,
-          max_tool_output_bytes: 65536,
-          max_tool_retry_attempts: 1,
-          max_total_tokens: null,
-          max_total_cost_usd: null,
-        },
-        external_mcp_servers: [],
-      },
-      warnings: [],
-      updated_at: "2026-05-23T09:00:00Z",
-      updated_by_user_id: "u-1",
-      audit_recorded: true,
-      changed_fields: ["allowed_tool_names"],
-    });
+it("leaves out a group without tools", async () => {
+  const data = governance();
+  m.load.mockResolvedValue({
+    ...data,
+    tool_catalog: data.tool_catalog.slice(0, 1),
   });
+  renderWithProviders(<AdminGovernancePage />);
+  expect(await screen.findByText("Tools that only read")).toBeInTheDocument();
+  expect(screen.queryByText("Tools that change things")).toBeNull();
+});
 
-  it("renders policy controls and saves for admin users", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-1",
-        email: "admin@example.com",
-        role: "admin",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-1",
-      },
-    };
-
-    renderPage();
-
+it("does not bring back data that was cleared during the save", async () => {
+  const { queryClient } = renderWithProviders(<AdminGovernancePage />);
+  await screen.findByText("Allowed tools");
+  m.save.mockImplementation(() => {
+    queryClient.removeQueries({ queryKey: queryKeys.admin.governance });
+    return Promise.resolve({ policy: governance().policy, warnings: [] });
+  });
+  toggle("Agents may run tasks");
+  press("Save changes");
+  await sent();
+  await waitFor(() =>
     expect(
-      await screen.findByText("Agent and MCP governance"),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("Tool allowlist")).toBeInTheDocument();
-    expect(await screen.findByText("search_documents")).toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save governance policy" }),
-    );
-
-    await waitFor(() => {
-      expect(mockApi.updateGovernancePolicy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("shows forbidden state for non-admin users", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u-2",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-2",
-      },
-    };
-
-    renderPage();
-    expect(
-      await screen.findByText("Admin governance restricted"),
-    ).toBeInTheDocument();
-    expect(mockApi.getGovernancePolicy).not.toHaveBeenCalled();
-  });
+      queryClient.getQueryData(queryKeys.admin.governance),
+    ).toBeUndefined(),
+  );
 });

@@ -6586,93 +6586,6 @@
       "checked": "Protection des réponses vérifiée"
     }
   },
-  "adminGovernance": {
-    "restricted": "Gouvernance administrateur restreinte",
-    "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent gérer les politiques agent et MCP.",
-    "unavailable": "Paramètres de gouvernance indisponibles",
-    "unavailableDescription": "Votre rôle n’a plus accès aux paramètres de gouvernance.",
-    "loading": "Chargement des paramètres de gouvernance",
-    "loadingDescription": "Préparation de la politique de l’organisation.",
-    "loadError": "Impossible de charger les paramètres de gouvernance",
-    "eyebrow": "Administration Rudix",
-    "title": "Gouvernance des agents et de MCP",
-    "description": "Contrôlez le mode agent, l’exposition MCP, les outils autorisés et les budgets.",
-    "warnings": "Avertissements de gouvernance",
-    "saveError": "Impossible d’enregistrer la politique de gouvernance",
-    "policyToggles": "Options de politique",
-    "enableAgenticMode": "Activer le mode agent",
-    "allowMcpExposure": "Autoriser l’exposition MCP pour cette organisation",
-    "allowSideEffects": "Autoriser les outils à effets",
-    "sideEffectAcknowledgement": "Je reconnais que ces outils peuvent modifier les données et nécessitent des approbations.",
-    "mcpEndpoint": "Point de terminaison MCP",
-    "mcpFeatureFlag": "Indicateur MCP",
-    "enabled": "Activé",
-    "disabled": "Désactivé",
-    "transport": "Transport",
-    "endpoint": "Point de terminaison",
-    "authRequired": "Authentification requise",
-    "yes": "Oui",
-    "no": "Non",
-    "rateLimit": "Limite de débit",
-    "externalConnectors": "Connecteurs externes",
-    "enabledGlobal": "Activé ({count} globaux)",
-    "mcpUnavailable": "État MCP indisponible",
-    "mcpUnavailableDescription": "Le backend n’a renvoyé aucun état MCP.",
-    "toolAllowlist": "Liste des outils autorisés",
-    "toolAllowlistDescription": "Seuls les outils sélectionnés sont disponibles pour l’agent.",
-    "effect": {
-      "read_only": "Read only",
-      "side_effect": "Side effect"
-    },
-    "budgets": "Budgets",
-    "budget": {
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls / run",
-      "maxTimeout": "Max tool timeout (ms)",
-      "maxInputBytes": "Max input bytes",
-      "maxOutputBytes": "Max output bytes",
-      "maxRetries": "Max retry attempts",
-      "maxTokens": "Max total tokens (optional)",
-      "maxCost": "Max total cost USD (optional)"
-    },
-    "externalServers": "Serveurs MCP externes",
-    "configuredCount": "{count} configurés",
-    "remove": "Supprimer",
-    "noExternalServers": "Aucun serveur MCP externe",
-    "noExternalServersDescription": "Ajoutez une configuration de serveur approuvée.",
-    "addExternalServer": "Ajouter un serveur externe",
-    "serverIdPlaceholder": "server_id",
-    "serverUrlPlaceholder": "https://server.example.com/mcp",
-    "auth": {
-      "none": "auth: none",
-      "bearer": "auth: bearer",
-      "header": "auth: header"
-    },
-    "secretRefPlaceholder": "secret ref",
-    "authHeaderPlaceholder": "auth header name (optional)",
-    "allowToolsPlaceholder": "allow tools (comma list)",
-    "exposeMcpSurface": "Exposer sur la surface MCP",
-    "requireApprovals": "Exiger des approbations pour les effets",
-    "addServer": "Ajouter le serveur",
-    "reset": "Réinitialiser",
-    "saving": "Enregistrement...",
-    "savePolicy": "Enregistrer la politique de gouvernance",
-    "providerSecurity": {
-      "title": "Confidentialité et sécurité des fournisseurs",
-      "description": "Contrôlez les fournisseurs d’IA autorisés, les limites locales des données et l’approbation de la sélection des modèles.",
-      "localOnly": "Mode local uniquement",
-      "localOnlyDescription": "Toutes les requêtes de modèle doivent utiliser un fournisseur local. Les fournisseurs cloud sont bloqués au niveau du routage.",
-      "cloudFallback": "Autoriser le secours cloud",
-      "cloudFallbackDescription": "En cas d’échec d’un fournisseur local, autorisez le recours à un fournisseur cloud configuré.",
-      "adminOnly": "Sélection des modèles réservée aux administrateurs",
-      "adminOnlyDescription": "Seuls les administrateurs et propriétaires peuvent modifier les paramètres du fournisseur et du modèle.",
-      "allowedProfiles": "Profils de fournisseur autorisés",
-      "allowedProfilesDescription": "Liste séparée par des virgules des clés de fournisseurs autorisés, par exemple",
-      "profilesPlaceholder": "p. ex. local, openai",
-      "retentionAcknowledgement": "Je confirme que les journaux, traces et systèmes de surveillance restent dans les limites du déploiement local.",
-      "cloudAcknowledgement": "Je reconnais que l’accès au cloud peut transmettre le contenu des documents et les requêtes à un service d’IA externe."
-    }
-  },
   "adminModelProvider": {
     "missingKeyWarning": "Aucune clé pour les réponses n’est configurée sur ce serveur. Les questions échouent tant qu’il n’y en a pas.",
     "resetTitle": "Revenir aux valeurs par défaut ?",
@@ -7130,20 +7043,6 @@
       },
       "cacheHit": "Résultat en cache",
       "truncated": "Seules les premières étapes sont affichées."
-    },
-    "policy": {
-      "specTokens": "Jetons de spécification",
-      "withinBudget": "Dans le budget",
-      "overBudget": "Au-dessus du budget (non proposé)",
-      "noSpec": "Non proposé à la boucle",
-      "defaultsTitle": "Budgets d'exécution par défaut",
-      "defaultsBody": "Valeurs d'environnement avec lesquelles chaque exécution démarre. Les valeurs de jetons et de coût s'appliquent aux exécutions en boucle d'outils. Une requête peut les réduire, jamais les augmenter.",
-      "runtimeMode": "Mode d'exécution",
-      "maxSteps": "Étapes max.",
-      "maxToolCalls": "Appels d'outils max.",
-      "maxTokens": "Jetons max.",
-      "maxCost": "Coût max. (USD)",
-      "specMax": "Jetons de spécification max. par outil"
     }
   },
   "graphExplorer": {
@@ -11018,6 +10917,354 @@
       "not_found_warning": "Rien trouvé dans les documents.",
       "stale_sources": "Sources périmées : {value}.",
       "stale_sources_warning": "Sources périmées : {value}."
+    }
+  },
+  "adminAgents": {
+    "tool": "Outil",
+    "status": "État",
+    "on": "Activé",
+    "off": "Désactivé",
+    "yes": "Oui",
+    "no": "Non",
+    "none": "Aucun",
+    "tooLong": "Non proposé : description trop longue",
+    "asksFirst": "Demande d'abord",
+    "roles": "Rôles",
+    "calls": "Utilisations par exécution",
+    "rules": "Règle",
+    "own": "Règle propre",
+    "default": "Par défaut",
+    "size": "Taille de la description (jetons)",
+    "notOffered": "Non proposé",
+    "edit": "Modifier",
+    "useDefault": "Utiliser la règle par défaut",
+    "searchTools": "Rechercher des outils",
+    "noTools": "Aucun outil",
+    "toolsTitle": "Outils des agents",
+    "toolsText": "Choisissez qui peut utiliser un outil, s'il demande d'abord et combien de fois il peut s'exécuter.",
+    "resetTitle": "Utiliser la règle par défaut pour {name} ?",
+    "resetText": "Votre règle pour cet outil est supprimée. Les rôles, l'approbation et les limites par défaut s'appliquent à nouveau.",
+    "budgets": {
+      "title": "Limites de chaque exécution",
+      "explain": "Une exécution s'arrête dès qu'elle atteint une de ces limites.",
+      "optional": "Laissez vide pour ne pas limiter.",
+      "max_steps": "Étapes",
+      "max_tool_calls_per_run": "Utilisations d'outils",
+      "max_total_cost_usd": "Coût (USD)",
+      "max_total_tokens": "Jetons",
+      "max_tool_timeout_ms": "Durée par utilisation (ms)",
+      "max_tool_retry_attempts": "Nouvelles tentatives après une erreur",
+      "max_tool_input_bytes": "Données envoyées à un outil (octets)",
+      "max_tool_output_bytes": "Données renvoyées par un outil (octets)"
+    },
+    "defaults": {
+      "title": "Valeurs par défaut de ce serveur",
+      "explain": "Chaque exécution commence avec ces valeurs. Une demande peut les réduire, jamais les augmenter. L'exploitant les modifie sur le serveur.",
+      "mode": "Mode de travail",
+      "plan": "Planifient d'abord",
+      "tool_loop": "Étape par étape",
+      "toolSize": "Description d'outil la plus longue (jetons)"
+    },
+    "rule": {
+      "explain": "Les champs vides suivent la valeur par défaut de l'outil.",
+      "save": "Enregistrer la règle",
+      "now": "Actuellement {value, number}",
+      "enabled": "Les agents peuvent utiliser cet outil",
+      "approval": "Demander d'abord à une personne",
+      "approvals": {
+        "default": "Selon l'outil",
+        "yes": "Toujours demander",
+        "no": "Ne pas demander"
+      },
+      "noApproval": "L'outil peut alors s'exécuter sans contrôle. Un outil qui peut modifier des données garde sa propre protection.",
+      "ownRoles": "Choisir les rôles",
+      "roles": "Qui peut l'utiliser",
+      "oneRole": "Choisissez au moins un rôle.",
+      "more": "Autres limites",
+      "max_calls_per_run": "Utilisations par exécution",
+      "timeout_ms": "Durée par utilisation (ms)",
+      "max_retry_attempts": "Nouvelles tentatives après une erreur",
+      "max_input_bytes": "Données envoyées (octets)",
+      "max_output_bytes": "Données renvoyées (octets)"
+    },
+    "chatText": "Outils que le chat peut utiliser pendant qu'il rédige une réponse.",
+    "chatLabel": "Outils du chat",
+    "chatOff": "Le chat ne choisit pas d'outils lui-même pour le moment. L'exploitant peut l'activer avec",
+    "available": "Disponible",
+    "notAvailable": "Non disponible",
+    "offOnServer": "Désactivé sur ce serveur",
+    "offByRule": "Désactivé par votre règle",
+    "needsApproval": "Exige une approbation que le chat ne peut pas attendre",
+    "permission": "Autorisation requise",
+    "flag": "Réglage du serveur",
+    "chat": {
+      "document_search": {
+        "name": "Rechercher dans les documents",
+        "text": "Trouve les documents que la personne peut ouvrir"
+      },
+      "collection_search": {
+        "name": "Rechercher dans les collections",
+        "text": "Recherche dans les collections choisies"
+      },
+      "connector_search": {
+        "name": "Rechercher dans les sources connectées",
+        "text": "Par exemple Google Drive ou Confluence"
+      },
+      "graph_search": {
+        "name": "Rechercher dans le graphe de connaissances",
+        "text": "Personnes, éléments et leurs liens"
+      },
+      "citation_preview": {
+        "name": "Afficher une source",
+        "text": "Affiche le passage à l'origine d'une réponse"
+      },
+      "evaluation_lookup": {
+        "name": "Consulter les résultats de test",
+        "text": "Résultats de qualité pour les administrateurs"
+      },
+      "feedback_creation": {
+        "name": "Enregistrer un avis",
+        "text": "Enregistre l'avis d'une personne sur une réponse"
+      },
+      "document_lifecycle_lookup": {
+        "name": "Vérifier un document",
+        "text": "Indique si un document est prêt"
+      }
+    },
+    "warnings": {
+      "changes": "Les agents peuvent utiliser des outils qui modifient des données. Assurez-vous que quelqu'un approuve les étapes à risque.",
+      "exposure": "Les applications externes sont autorisées ici, mais MCP est désactivé sur ce serveur.",
+      "servers": "Des serveurs d'outils externes sont enregistrés, mais ce serveur ne s'y connecte pas.",
+      "noTools": "Aucun outil n'est autorisé. Les agents ne peuvent en utiliser aucun.",
+      "fallback": "Seuls les modèles locaux sont autorisés, mais des modèles cloud peuvent encore prendre le relais. Désactivez cela pour que rien ne quitte vos serveurs.",
+      "logs": "Seuls des modèles locaux sont utilisés. Vérifiez que les journaux restent aussi sur vos serveurs, puis confirmez-le ci-dessous."
+    },
+    "approvals": {
+      "agentsTitle": "Agents",
+      "agents": {
+        "label": "Les agents peuvent exécuter des tâches",
+        "hint": "Un agent travaille en plusieurs étapes et utilise les outils ci-dessous."
+      },
+      "changes": {
+        "label": "Les agents peuvent utiliser des outils qui modifient des données",
+        "hint": "Sans cela, les agents peuvent seulement lire."
+      },
+      "toolsTitle": "Outils autorisés",
+      "toolsText": "Les agents n'utilisent que les outils cochés.",
+      "noTools": "Ce serveur ne propose aucun outil.",
+      "read_only": {
+        "title": "Outils en lecture seule",
+        "hint": "Ils ne modifient jamais de données."
+      },
+      "side_effect": {
+        "title": "Outils qui modifient des données",
+        "hint": "Ils peuvent créer, modifier ou supprimer des données.",
+        "blocked": "Autorisez ci-dessus les outils qui modifient des données pour les choisir."
+      },
+      "modelsTitle": "Où s'exécutent les modèles",
+      "modelsText": "Décidez si des textes peuvent être envoyés à un fournisseur cloud.",
+      "localOnly": {
+        "label": "Utiliser uniquement des modèles locaux",
+        "hint": "Les demandes vers des fournisseurs cloud sont bloquées."
+      },
+      "logsStayLocal": {
+        "label": "Les journaux restent aussi sur nos serveurs",
+        "hint": "Cochez cette case après vérification."
+      },
+      "fallback": {
+        "label": "Un modèle cloud peut prendre le relais",
+        "hint": "Utilisé lorsqu'un modèle local échoue."
+      },
+      "bothOn": "Des modèles cloud peuvent encore prendre le relais. Désactivez cela pour que rien ne quitte vos serveurs.",
+      "adminOnly": {
+        "label": "Seuls les administrateurs choisissent les modèles",
+        "hint": "Seuls les propriétaires et administrateurs peuvent changer de fournisseur et de modèle."
+      },
+      "providers": {
+        "label": "Fournisseurs autorisés",
+        "hint": "Séparez les noms par des virgules. Vide signifie tous les fournisseurs."
+      },
+      "confirm": {
+        "title": "Enregistrer ces règles ?",
+        "save": "J'ai compris, enregistrer",
+        "changes": "Les agents obtiennent des outils qui peuvent créer, modifier ou supprimer des données. Protégez-les par des approbations.",
+        "cloud": "Des questions et des passages de documents peuvent alors être envoyés à un fournisseur d'IA externe."
+      }
+    }
+  },
+  "adminMcp": {
+    "explain": "Des applications d'IA externes, par exemple Claude Desktop ou Cursor, peuvent utiliser cet espace via MCP.",
+    "off": "MCP est désactivé sur ce serveur : aucune application ne peut se connecter. L'exploitant l'active avec",
+    "noSignIn": "Les applications peuvent se connecter sans clé. À réserver au développement.",
+    "access": {
+      "title": "Accès",
+      "enabled": "Les applications externes peuvent se connecter",
+      "enabledHint": "Chaque application se connecte avec une clé d'API.",
+      "readOnly": "Lecture seule pour les applications",
+      "readOnlyHint": "Les applications ne peuvent rien modifier, quelles que soient les autres autorisations.",
+      "writes": "Les applications peuvent modifier des données. N'accordez à chaque rôle que le nécessaire.",
+      "allRoles": "Tous les rôles peuvent connecter une application",
+      "roles": "Rôles pouvant connecter une application",
+      "nobody": "Sans rôle, personne ne peut connecter d'application."
+    },
+    "text": {
+      "title": "Texte des documents",
+      "hide": "Protéger le texte des documents",
+      "hidden": "Les applications voient un texte de remplacement.",
+      "shortened": "Les applications voient chaque passage jusqu'à la longueur ci-dessous.",
+      "open": "Les applications reçoivent le texte complet des documents. Réservez cela aux applications de confiance."
+    },
+    "numbers": {
+      "rate_limit_requests": "Demandes",
+      "rate_limit_window_seconds": "Pendant ce nombre de secondes",
+      "max_chunk_chars": "Passage le plus long (caractères)",
+      "max_request_bytes": "Demande la plus grande (octets)",
+      "max_response_bytes": "Réponse la plus grande (octets)"
+    },
+    "hints": {
+      "max_chunk_chars": "Avec la protection, vide signifie aucun texte. Sans protection, vide signifie aucune limite.",
+      "max_request_bytes": "Laissez vide pour ne pas limiter.",
+      "max_response_bytes": "Laissez vide pour ne pas limiter."
+    },
+    "limits": "Limites de débit et de taille",
+    "rateLimit": "Limiter le nombre de demandes d'une application",
+    "reach": {
+      "title": "Ce que les applications atteignent",
+      "nothing": "Rien n'est choisi, donc rien n'est autorisé.",
+      "collections": {
+        "all": "Toutes les collections",
+        "chosen": "{count, plural, =0 {Aucune collection choisie} one {# collection choisie} other {# collections choisies}}"
+      },
+      "resources": {
+        "all": "Toutes les ressources",
+        "label": "Ressources autorisées",
+        "hint": "Une adresse par ligne. Un astérisque final autorise tout ce qui commence de la même façon."
+      },
+      "prompts": {
+        "all": "Toutes les instructions",
+        "label": "Instructions autorisées",
+        "hint": "Un nom par ligne."
+      }
+    },
+    "capabilities": {
+      "title": "Ce que chaque rôle peut faire",
+      "explain": "Cela s'applique uniquement au travail via une application externe.",
+      "default": "Valeur par défaut du serveur",
+      "others": "Autres autorisations",
+      "othersHint": "Noms techniques séparés par des virgules.",
+      "nothing": "Ce rôle ne peut utiliser aucun outil via une application.",
+      "names": {
+        "documents_read": "Voir les documents",
+        "documents_chunks_read": "Lire des passages",
+        "documents_summary_read": "Lire les résumés",
+        "documents_compare_read": "Comparer des documents",
+        "pipeline_read": "Voir l'état du traitement",
+        "chat_answer": "Poser des questions"
+      }
+    },
+    "confirm": {
+      "title": "Enregistrer cet accès ?",
+      "save": "J'ai compris, enregistrer",
+      "off": "Toutes les applications connectées cessent immédiatement de fonctionner.",
+      "writes": "Les applications ne sont plus limitées à la lecture.",
+      "text": "Les applications reçoivent le texte des documents et peuvent le conserver hors de Rudix."
+    },
+    "connect": {
+      "title": "Connecter une application",
+      "text": "Créez une clé d'API, puis saisissez l'adresse et la clé dans les réglages de l'application.",
+      "keys": "Ouvrir les clés d'API",
+      "address": "Adresse (indiquez le nom de votre serveur)",
+      "example": "Exemple de réglages",
+      "server": "À propos du serveur",
+      "state": "État",
+      "works": "Tout ce dont il a besoin fonctionne",
+      "broken": "Ne fonctionne pas : {names}",
+      "name": "Nom",
+      "transport": "Type de connexion",
+      "signIn": "Connexion",
+      "keyNeeded": "Clé requise",
+      "open": "Aucune clé requise",
+      "rate": "Limite du serveur",
+      "ratePer": "{requests, number} demandes en {seconds, number} secondes",
+      "noRate": "Aucune",
+      "process": "L'exploitant lance MCP comme un processus séparé :"
+    },
+    "tools": {
+      "title": "Outils pour les applications",
+      "name": "Outil",
+      "needs": "Autorisation requise",
+      "oldName": "Ancien nom, fonctionne encore",
+      "empty": "Aucun outil",
+      "emptyHint": "Les outils apparaissent lorsque MCP est activé."
+    },
+    "activity": {
+      "title": "Activité récente des applications",
+      "action": "Ce qui s'est passé",
+      "what": "Concerne",
+      "when": "Quand",
+      "person": "Personne (ID)",
+      "empty": "Rien pour l'instant"
+    },
+    "servers": {
+      "exposeTitle": "Outils d'agents pour applications externes",
+      "expose": "Proposer les outils des agents aux applications externes",
+      "exposeHint": "Uniquement les outils autorisés pour les agents.",
+      "exposeConfirm": "Proposer les outils des agents aux applications externes ?",
+      "exposeConfirmText": "Les applications connectées avec une clé de cet espace pourront utiliser ces outils.",
+      "exposeYes": "Proposer les outils",
+      "title": "Serveurs d'outils externes",
+      "text": "Serveurs tiers dont les agents peuvent utiliser les outils.",
+      "notConnected": "Ce serveur ne se connecte pas aux serveurs d'outils externes pour le moment. L'exploitant l'active avec",
+      "global": "{count, plural, one {L'exploitant a défini # autre serveur pour tous.} other {L'exploitant a défini # autres serveurs pour tous.}}",
+      "add": "Ajouter un serveur",
+      "save": "Enregistrer le serveur",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "removeTitle": "Retirer {name} ?",
+      "removeText": "Les agents perdent les outils de ce serveur. Vous pourrez l'ajouter à nouveau.",
+      "empty": "Aucun serveur pour l'instant",
+      "status": "État",
+      "on": "Activé",
+      "off": "Désactivé",
+      "none": "Aucun",
+      "more": "Plus d'options",
+      "fields": {
+        "id": "Nom",
+        "url": "Adresse",
+        "auth": "Connexion",
+        "header": "Nom de l'en-tête",
+        "secret": "Nom du secret",
+        "allow": "Outils autorisés",
+        "readOnly": "Outils en lecture seule",
+        "changing": "Outils qui modifient des données",
+        "roles": "Qui peut utiliser ses outils",
+        "approval": "Demander à une personne avant toute modification",
+        "enabled": "Utiliser ce serveur",
+        "expose": "Proposer aussi ses outils aux applications externes"
+      },
+      "hints": {
+        "id": "Minuscules, chiffres, points et tirets. Non modifiable ensuite.",
+        "url": "L'adresse MCP du serveur.",
+        "header": "L'en-tête qui transporte le secret.",
+        "secret": "Le nom sous lequel l'exploitant l'a enregistré sur le serveur. Ne saisissez pas le secret lui-même.",
+        "allow": "Séparez les noms par des virgules. Vide signifie aucun outil.",
+        "readOnly": "Un outil absent de cette liste est considéré comme modifiant des données.",
+        "changing": "Séparez les noms par des virgules.",
+        "approval": "Laissez cette option activée sauf confiance totale dans le serveur.",
+        "expose": "Les applications connectées via MCP pourront les utiliser."
+      },
+      "auth": {
+        "none": "Aucune",
+        "bearer": "Jeton",
+        "header": "En-tête propre"
+      },
+      "problems": {
+        "id": "Utilisez des minuscules, chiffres, points et tirets, au moins deux.",
+        "taken": "Un autre serveur porte ce nom.",
+        "url": "Saisissez une adresse commençant par https:// ou http://.",
+        "both": "Un outil ne peut pas figurer dans les deux listes.",
+        "roles": "Choisissez au moins un rôle."
+      }
     }
   }
 }
