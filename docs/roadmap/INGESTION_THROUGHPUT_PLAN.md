@@ -32,6 +32,11 @@ worker concurrency 2 unless stated. Machine: Apple M4 (arm64, 10 cores), macOS, 
 Each figure is the median run (by mean latency) of three. "Before" is `develop` at `902c27cc`
 with only the harness added.
 
+The figures were taken at `c50271f5`, before the last review fixes (slot handover between tasks,
+retry of a lost page). A rerun of the final code on a busy machine was between equal and 33
+percent slower; two alternating runs of old and new code were too noisy to tell a regression
+from load.
+
 What these figures do not show: a real provider, a real Qdrant, RabbitMQ, MinIO, Linux, or a
 container CPU limit. The large PDFs repeat pages of the parity corpus. Other work ran on the
 machine between runs; single repeats of the bursts differ by up to 70 percent
