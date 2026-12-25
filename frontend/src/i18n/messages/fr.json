@@ -8499,9 +8499,9 @@
   },
   "adminStatus": {
     "statuses": {
-      "investigating": "En cours d’investigation",
-      "identified": "Identifié",
-      "monitoring": "Sous surveillance",
+      "investigating": "En cours d’analyse",
+      "identified": "Cause trouvée",
+      "monitoring": "Corrigé, sous surveillance",
       "resolved": "Résolu"
     },
     "severities": {
@@ -8510,94 +8510,53 @@
       "medium": "Moyenne",
       "low": "Faible"
     },
-    "values": {
-      "yes": "Oui",
-      "no": "Non"
-    },
-    "drawer": {
-      "title": "Détail de l’incident",
-      "closeDrawer": "Fermer le panneau",
-      "quickUpdate": "Mise à jour rapide",
-      "changeStatus": "Modifier l’état…",
-      "changeSeverity": "Modifier la gravité…",
-      "addNote": "Ajouter une note",
-      "notePlaceholder": "Décrivez la situation ou une mise à jour…",
-      "noteText": "Texte de la note",
-      "optionalStatus": "Mettre éventuellement à jour l’état avec la note",
-      "noStatusChange": "Aucun changement d’état",
-      "notesTimeline": "Chronologie des notes"
-    },
     "actions": {
       "close": "Fermer",
-      "saving": "Enregistrement…",
-      "apply": "Appliquer",
-      "posting": "Publication…",
-      "postNote": "Publier la note",
       "cancel": "Annuler",
-      "creating": "Création…",
-      "createIncident": "Créer l’incident",
-      "view": "Afficher",
-      "refresh": "Actualiser",
-      "refreshing": "Actualisation…",
-      "newIncident": "+ Nouvel incident",
-      "previous": "Précédent",
-      "next": "Suivant"
+      "save": "Enregistrer",
+      "report": "Signaler"
     },
     "fields": {
       "status": "État",
       "severity": "Gravité",
-      "publicBanner": "Bannière publique",
       "started": "Début",
-      "resolved": "Résolu",
-      "affectedServices": "Services concernés",
-      "titleRequired": "Titre *",
-      "title": "Titre"
-    },
-    "create": {
-      "title": "Nouvel incident",
-      "titlePlaceholder": "Brève description du problème",
-      "affectedServices": "Services concernés (séparés par des virgules)",
-      "servicesPlaceholder": "ex. chat, recherche, indexation",
-      "messageOptional": "Message (facultatif)",
-      "messagePlaceholder": "Message visible par les utilisateurs",
-      "showBanner": "Afficher une bannière dans l’application"
-    },
-    "states": {
-      "loadingDetail": "Chargement…",
-      "loadingStatus": "Chargement de l’état…",
-      "loadingIncidents": "Chargement des incidents…",
-      "empty": "Aucun incident ne correspond aux filtres actuels."
-    },
-    "metrics": {
-      "overall": "Global",
-      "operational": "Opérationnel",
-      "degraded": "Dégradé",
-      "activeIncidents": "Incidents actifs",
-      "resolved24h": "Résolus (24 h)",
-      "openFailedJobs": "Tâches échouées ouvertes"
-    },
-    "table": {
-      "bannerActive": "Bannière publique active",
-      "notShown": "Non affiché aux utilisateurs",
-      "affected": "Concernés",
-      "banner": "Bannière"
+      "affectedServices": "Parties concernées",
+      "title": "Ce qui se passe",
+      "message": "Message pour tous",
+      "showToEveryone": "Afficher à tous en haut de l’application",
+      "note": "Nouvelle mise à jour"
     },
     "access": {
-      "restrictedTitle": "Accès administrateur restreint",
-      "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder à la page d’état."
-    },
-    "header": {
-      "eyebrow": "Administration Rudix",
-      "title": "État du système",
-      "description": "Incidents actifs, état des services et fenêtres de maintenance. Rendez un incident public pour afficher une bannière aux utilisateurs."
+      "restrictedTitle": "Réservé aux propriétaires et administrateurs",
+      "restrictedDescription": "Les perturbations en cours figurent sur la page de statut."
     },
     "filters": {
-      "allStatuses": "Tous les états",
-      "activeOnly": "Actifs uniquement",
-      "allSeverities": "Toutes les gravités"
+      "activeOnly": "Non résolues"
     },
-    "pagination": {
-      "summary": "{total} au total - page {page} sur {totalPages}"
+    "create": {
+      "title": "Signaler une perturbation",
+      "servicesHint": "Par exemple : chat, recherche. Séparez par des virgules.",
+      "messageHint": "Tout le monde le lit quand vous affichez la perturbation."
+    },
+    "drawer": {
+      "noteHint": "Ajoutée à l’historique, pour les administrateurs.",
+      "history": "Historique",
+      "started": "Début de la perturbation"
+    },
+    "states": {
+      "empty": "Aucune perturbation",
+      "emptyHint": "Signalez-en une quand quelque chose ne marche pas, pour prévenir tout le monde."
+    },
+    "table": {
+      "affected": "Concerné",
+      "shownTo": "Visible par",
+      "everyone": "Tout le monde",
+      "admins": "Administrateurs"
+    },
+    "now": {
+      "active": "{count, plural, =0 {Aucune perturbation en ce moment.} one {# perturbation en ce moment.} other {# perturbations en ce moment.}}",
+      "solved": "{count} résolues ces dernières 24 heures.",
+      "failedJobs": "{count, plural, one {# tâche échouée en attente} other {# tâches échouées en attente}}"
     }
   },
   "adminQuotas": {

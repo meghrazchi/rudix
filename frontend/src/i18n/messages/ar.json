@@ -8494,8 +8494,8 @@
   "adminStatus": {
     "statuses": {
       "investigating": "قيد التحقيق",
-      "identified": "تم التحديد",
-      "monitoring": "قيد المراقبة",
+      "identified": "عُرف السبب",
+      "monitoring": "تم الإصلاح، قيد المراقبة",
       "resolved": "تم الحل"
     },
     "severities": {
@@ -8504,94 +8504,53 @@
       "medium": "متوسطة",
       "low": "منخفضة"
     },
-    "values": {
-      "yes": "نعم",
-      "no": "لا"
-    },
-    "drawer": {
-      "title": "تفاصيل الحادث",
-      "closeDrawer": "إغلاق التفاصيل",
-      "quickUpdate": "تحديث سريع",
-      "changeStatus": "تغيير الحالة…",
-      "changeSeverity": "تغيير الخطورة…",
-      "addNote": "إضافة ملاحظة",
-      "notePlaceholder": "صِف ما يحدث أو أضف تحديثًا…",
-      "noteText": "نص الملاحظة",
-      "optionalStatus": "تحديث الحالة اختياريًا مع الملاحظة",
-      "noStatusChange": "بدون تغيير الحالة",
-      "notesTimeline": "الخط الزمني للملاحظات"
-    },
     "actions": {
       "close": "إغلاق",
-      "saving": "جارٍ الحفظ…",
-      "apply": "تطبيق",
-      "posting": "جارٍ النشر…",
-      "postNote": "نشر الملاحظة",
       "cancel": "إلغاء",
-      "creating": "جارٍ الإنشاء…",
-      "createIncident": "إنشاء حادث",
-      "view": "عرض",
-      "refresh": "تحديث",
-      "refreshing": "جارٍ التحديث…",
-      "newIncident": "+ حادث جديد",
-      "previous": "السابق",
-      "next": "التالي"
+      "save": "حفظ",
+      "report": "إبلاغ"
     },
     "fields": {
       "status": "الحالة",
       "severity": "الخطورة",
-      "publicBanner": "لافتة عامة",
-      "started": "بدأ",
-      "resolved": "تم الحل",
-      "affectedServices": "الخدمات المتأثرة",
-      "titleRequired": "العنوان *",
-      "title": "العنوان"
-    },
-    "create": {
-      "title": "حادث جديد",
-      "titlePlaceholder": "وصف موجز للمشكلة",
-      "affectedServices": "الخدمات المتأثرة (مفصولة بفواصل)",
-      "servicesPlaceholder": "مثال: الدردشة، البحث، الفهرسة",
-      "messageOptional": "الرسالة (اختيارية)",
-      "messagePlaceholder": "رسالة ظاهرة للمستخدمين",
-      "showBanner": "العرض كلافتة داخل التطبيق"
-    },
-    "states": {
-      "loadingDetail": "جارٍ التحميل…",
-      "loadingStatus": "جارٍ تحميل الحالة…",
-      "loadingIncidents": "جارٍ تحميل الحوادث…",
-      "empty": "لا توجد حوادث تطابق عوامل التصفية الحالية."
-    },
-    "metrics": {
-      "overall": "الإجمالي",
-      "operational": "يعمل",
-      "degraded": "متدهور",
-      "activeIncidents": "الحوادث النشطة",
-      "resolved24h": "تم الحل (24 ساعة)",
-      "openFailedJobs": "المهام الفاشلة المفتوحة"
-    },
-    "table": {
-      "bannerActive": "اللافتة العامة نشطة",
-      "notShown": "غير ظاهر للمستخدمين",
-      "affected": "المتأثرة",
-      "banner": "اللافتة"
+      "started": "البداية",
+      "affectedServices": "الأجزاء المتأثرة",
+      "title": "ما الذي حدث",
+      "message": "رسالة للجميع",
+      "showToEveryone": "عرضه للجميع في أعلى التطبيق",
+      "note": "تحديث جديد"
     },
     "access": {
-      "restrictedTitle": "وصول المسؤول مقيّد",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط الوصول إلى صفحة الحالة."
-    },
-    "header": {
-      "eyebrow": "إدارة Rudix",
-      "title": "حالة النظام",
-      "description": "الحوادث النشطة وصحة الخدمات ونوافذ الصيانة. اجعل الحوادث عامة لعرض لافتات داخل التطبيق للمستخدمين."
+      "restrictedTitle": "للمالكين والمشرفين فقط",
+      "restrictedDescription": "الأعطال الحالية موجودة في صفحة الحالة."
     },
     "filters": {
-      "allStatuses": "كل الحالات",
-      "activeOnly": "النشطة فقط",
-      "allSeverities": "كل مستويات الخطورة"
+      "activeOnly": "لم تُحل بعد"
     },
-    "pagination": {
-      "summary": "الإجمالي {total} - الصفحة {page} من {totalPages}"
+    "create": {
+      "title": "الإبلاغ عن عطل",
+      "servicesHint": "مثلًا: المحادثة، البحث. افصل بفاصلة لاتينية (,).",
+      "messageHint": "يقرأه الجميع عند عرض العطل لهم."
+    },
+    "drawer": {
+      "noteHint": "يُضاف إلى السجل، للمشرفين.",
+      "history": "السجل",
+      "started": "بدأ العطل"
+    },
+    "states": {
+      "empty": "لا أعطال",
+      "emptyHint": "أبلغ عن عطل عندما لا يعمل شيء ليعرف الجميع."
+    },
+    "table": {
+      "affected": "المتأثر",
+      "shownTo": "يراه",
+      "everyone": "الجميع",
+      "admins": "المشرفون"
+    },
+    "now": {
+      "active": "{count, plural, =0 {لا أعطال الآن.} other {الأعطال الآن: #.}}",
+      "solved": "تم حل {count} في آخر 24 ساعة.",
+      "failedJobs": "{count, plural, other {مهام فاشلة في الانتظار: #}}"
     }
   },
   "adminQuotas": {

@@ -8499,9 +8499,9 @@
   },
   "adminStatus": {
     "statuses": {
-      "investigating": "Investigando",
-      "identified": "Identificado",
-      "monitoring": "Supervisando",
+      "investigating": "En investigación",
+      "identified": "Causa encontrada",
+      "monitoring": "Corregido, en observación",
       "resolved": "Resuelto"
     },
     "severities": {
@@ -8510,94 +8510,53 @@
       "medium": "Media",
       "low": "Baja"
     },
-    "values": {
-      "yes": "Sí",
-      "no": "No"
-    },
-    "drawer": {
-      "title": "Detalle del incidente",
-      "closeDrawer": "Cerrar detalle",
-      "quickUpdate": "Actualización rápida",
-      "changeStatus": "Cambiar estado…",
-      "changeSeverity": "Cambiar gravedad…",
-      "addNote": "Añadir nota",
-      "notePlaceholder": "Describe lo que ocurre o una actualización…",
-      "noteText": "Texto de la nota",
-      "optionalStatus": "Actualizar opcionalmente el estado con la nota",
-      "noStatusChange": "Sin cambio de estado",
-      "notesTimeline": "Cronología de notas"
-    },
     "actions": {
       "close": "Cerrar",
-      "saving": "Guardando…",
-      "apply": "Aplicar",
-      "posting": "Publicando…",
-      "postNote": "Publicar nota",
       "cancel": "Cancelar",
-      "creating": "Creando…",
-      "createIncident": "Crear incidente",
-      "view": "Ver",
-      "refresh": "Actualizar",
-      "refreshing": "Actualizando…",
-      "newIncident": "+ Nuevo incidente",
-      "previous": "Anterior",
-      "next": "Siguiente"
+      "save": "Guardar",
+      "report": "Informar"
     },
     "fields": {
       "status": "Estado",
       "severity": "Gravedad",
-      "publicBanner": "Aviso público",
       "started": "Inicio",
-      "resolved": "Resuelto",
-      "affectedServices": "Servicios afectados",
-      "titleRequired": "Título *",
-      "title": "Título"
-    },
-    "create": {
-      "title": "Nuevo incidente",
-      "titlePlaceholder": "Descripción breve del problema",
-      "affectedServices": "Servicios afectados (separados por comas)",
-      "servicesPlaceholder": "p. ej., chat, búsqueda, indexación",
-      "messageOptional": "Mensaje (opcional)",
-      "messagePlaceholder": "Mensaje visible para usuarios",
-      "showBanner": "Mostrar como aviso dentro de la aplicación"
-    },
-    "states": {
-      "loadingDetail": "Cargando…",
-      "loadingStatus": "Cargando estado…",
-      "loadingIncidents": "Cargando incidentes…",
-      "empty": "Ningún incidente coincide con los filtros actuales."
-    },
-    "metrics": {
-      "overall": "General",
-      "operational": "Operativo",
-      "degraded": "Degradado",
-      "activeIncidents": "Incidentes activos",
-      "resolved24h": "Resueltos (24 h)",
-      "openFailedJobs": "Trabajos fallidos abiertos"
-    },
-    "table": {
-      "bannerActive": "Aviso público activo",
-      "notShown": "No se muestra a los usuarios",
-      "affected": "Afectados",
-      "banner": "Aviso"
+      "affectedServices": "Partes afectadas",
+      "title": "Qué ha pasado",
+      "message": "Mensaje para todos",
+      "showToEveryone": "Mostrar a todos en la parte superior",
+      "note": "Nueva actualización"
     },
     "access": {
-      "restrictedTitle": "Acceso de administrador restringido",
-      "restrictedDescription": "Solo propietarios y administradores pueden acceder a la página de estado."
-    },
-    "header": {
-      "eyebrow": "Administración de Rudix",
-      "title": "Estado del sistema",
-      "description": "Incidentes activos, salud de servicios y ventanas de mantenimiento. Marca incidentes como públicos para mostrarlos a los usuarios."
+      "restrictedTitle": "Solo para propietarios y administradores",
+      "restrictedDescription": "Las interrupciones actuales están en la página de estado."
     },
     "filters": {
-      "allStatuses": "Todos los estados",
-      "activeOnly": "Solo activos",
-      "allSeverities": "Todas las gravedades"
+      "activeOnly": "Sin resolver"
     },
-    "pagination": {
-      "summary": "{total} en total - página {page} de {totalPages}"
+    "create": {
+      "title": "Informar de una interrupción",
+      "servicesHint": "Por ejemplo: chat, búsqueda. Sepáralos con comas.",
+      "messageHint": "Lo leen todos cuando muestras la interrupción."
+    },
+    "drawer": {
+      "noteHint": "Se añade al historial, para administradores.",
+      "history": "Historial",
+      "started": "Comenzó la interrupción"
+    },
+    "states": {
+      "empty": "No hay interrupciones",
+      "emptyHint": "Informa de una cuando algo no funcione, para que la gente lo sepa."
+    },
+    "table": {
+      "affected": "Afectado",
+      "shownTo": "Visible para",
+      "everyone": "Todos",
+      "admins": "Administradores"
+    },
+    "now": {
+      "active": "{count, plural, =0 {Ahora no hay interrupciones.} one {# interrupción ahora.} other {# interrupciones ahora.}}",
+      "solved": "{count} resueltas en las últimas 24 horas.",
+      "failedJobs": "{count, plural, one {# trabajo fallido pendiente} other {# trabajos fallidos pendientes}}"
     }
   },
   "adminQuotas": {

@@ -8498,9 +8498,9 @@
   "adminStatus": {
     "statuses": {
       "investigating": "در حال بررسی",
-      "identified": "شناسایی‌شده",
-      "monitoring": "در حال پایش",
-      "resolved": "حل‌شده"
+      "identified": "علت پیدا شد",
+      "monitoring": "رفع شد، زیر نظر",
+      "resolved": "حل شد"
     },
     "severities": {
       "critical": "بحرانی",
@@ -8508,94 +8508,53 @@
       "medium": "متوسط",
       "low": "کم"
     },
-    "values": {
-      "yes": "بله",
-      "no": "خیر"
-    },
-    "drawer": {
-      "title": "جزئیات رخداد",
-      "closeDrawer": "بستن جزئیات",
-      "quickUpdate": "به‌روزرسانی سریع",
-      "changeStatus": "تغییر وضعیت…",
-      "changeSeverity": "تغییر شدت…",
-      "addNote": "افزودن یادداشت",
-      "notePlaceholder": "شرح دهید چه اتفاقی افتاده یا آخرین وضعیت چیست…",
-      "noteText": "متن یادداشت",
-      "optionalStatus": "تغییر اختیاری وضعیت همراه یادداشت",
-      "noStatusChange": "بدون تغییر وضعیت",
-      "notesTimeline": "خط زمانی یادداشت‌ها"
-    },
     "actions": {
       "close": "بستن",
-      "saving": "در حال ذخیره…",
-      "apply": "اعمال",
-      "posting": "در حال ارسال…",
-      "postNote": "ارسال یادداشت",
       "cancel": "انصراف",
-      "creating": "در حال ایجاد…",
-      "createIncident": "ایجاد رخداد",
-      "view": "مشاهده",
-      "refresh": "تازه‌سازی",
-      "refreshing": "در حال تازه‌سازی…",
-      "newIncident": "+ رخداد جدید",
-      "previous": "قبلی",
-      "next": "بعدی"
+      "save": "ذخیره",
+      "report": "گزارش"
     },
     "fields": {
       "status": "وضعیت",
       "severity": "شدت",
-      "publicBanner": "بنر عمومی",
       "started": "شروع",
-      "resolved": "حل‌شده",
-      "affectedServices": "سرویس‌های تحت تأثیر",
-      "titleRequired": "عنوان *",
-      "title": "عنوان"
-    },
-    "create": {
-      "title": "رخداد جدید",
-      "titlePlaceholder": "شرح کوتاه مشکل",
-      "affectedServices": "سرویس‌های تحت تأثیر (با ویرگول جدا کنید)",
-      "servicesPlaceholder": "مثلاً چت، جستجو، نمایه‌سازی",
-      "messageOptional": "پیام (اختیاری)",
-      "messagePlaceholder": "پیام قابل مشاهده برای کاربران",
-      "showBanner": "نمایش به‌صورت بنر درون‌برنامه‌ای"
-    },
-    "states": {
-      "loadingDetail": "در حال بارگذاری…",
-      "loadingStatus": "در حال بارگذاری وضعیت…",
-      "loadingIncidents": "در حال بارگذاری رخدادها…",
-      "empty": "هیچ رخدادی با فیلترهای فعلی مطابقت ندارد."
-    },
-    "metrics": {
-      "overall": "کلی",
-      "operational": "عملیاتی",
-      "degraded": "مختل",
-      "activeIncidents": "رخدادهای فعال",
-      "resolved24h": "حل‌شده (۲۴ ساعت)",
-      "openFailedJobs": "کارهای ناموفق باز"
-    },
-    "table": {
-      "bannerActive": "بنر عمومی فعال است",
-      "notShown": "به کاربران نمایش داده نمی‌شود",
-      "affected": "تحت تأثیر",
-      "banner": "بنر"
+      "affectedServices": "بخش‌های درگیر",
+      "title": "چه اتفاقی افتاده",
+      "message": "پیام برای همه",
+      "showToEveryone": "نمایش به همه در بالای برنامه",
+      "note": "به‌روزرسانی تازه"
     },
     "access": {
-      "restrictedTitle": "دسترسی مدیر محدود است",
-      "restrictedDescription": "فقط مالک و مدیر می‌توانند به صفحه وضعیت دسترسی داشته باشند."
-    },
-    "header": {
-      "eyebrow": "مدیریت Rudix",
-      "title": "وضعیت سیستم",
-      "description": "رخدادهای فعال، سلامت سرویس‌ها و بازه‌های نگهداری. رخدادها را عمومی کنید تا به‌صورت بنر به کاربران نمایش داده شوند."
+      "restrictedTitle": "فقط برای مالکان و مدیران",
+      "restrictedDescription": "اختلال‌های کنونی در صفحه وضعیت هستند."
     },
     "filters": {
-      "allStatuses": "همه وضعیت‌ها",
-      "activeOnly": "فقط فعال",
-      "allSeverities": "همه شدت‌ها"
+      "activeOnly": "حل نشده"
     },
-    "pagination": {
-      "summary": "مجموع {total} - صفحه {page} از {totalPages}"
+    "create": {
+      "title": "گزارش اختلال",
+      "servicesHint": "مثلاً: گفتگو, جستجو. با ویرگول لاتین (,) جدا کنید.",
+      "messageHint": "وقتی اختلال را به همه نشان دهید، همه این را می‌خوانند."
+    },
+    "drawer": {
+      "noteHint": "به تاریخچه افزوده می‌شود، برای مدیران.",
+      "history": "تاریخچه",
+      "started": "اختلال شروع شد"
+    },
+    "states": {
+      "empty": "اختلالی نیست",
+      "emptyHint": "وقتی چیزی کار نمی‌کند گزارش دهید تا همه بدانند."
+    },
+    "table": {
+      "affected": "درگیر",
+      "shownTo": "قابل دیدن برای",
+      "everyone": "همه",
+      "admins": "مدیران"
+    },
+    "now": {
+      "active": "{count, plural, =0 {اکنون اختلالی نیست.} other {اکنون # اختلال هست.}}",
+      "solved": "{count} مورد در ۲۴ ساعت گذشته حل شد.",
+      "failedJobs": "{count, plural, other {# کار ناموفق در انتظار است}}"
     }
   },
   "adminQuotas": {

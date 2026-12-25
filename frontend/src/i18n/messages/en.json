@@ -8372,10 +8372,10 @@
   },
   "adminStatus": {
     "statuses": {
-      "investigating": "Investigating",
-      "identified": "Identified",
-      "monitoring": "Monitoring",
-      "resolved": "Resolved"
+      "investigating": "Looking into it",
+      "identified": "Cause found",
+      "monitoring": "Fixed, watching",
+      "resolved": "Solved"
     },
     "severities": {
       "critical": "Critical",
@@ -8383,94 +8383,53 @@
       "medium": "Medium",
       "low": "Low"
     },
-    "values": {
-      "yes": "Yes",
-      "no": "No"
-    },
-    "drawer": {
-      "title": "Incident detail",
-      "closeDrawer": "Close drawer",
-      "quickUpdate": "Quick update",
-      "changeStatus": "Change status…",
-      "changeSeverity": "Change severity…",
-      "addNote": "Add note",
-      "notePlaceholder": "Describe what's happening or an update…",
-      "noteText": "Note text",
-      "optionalStatus": "Optionally update status with note",
-      "noStatusChange": "No status change",
-      "notesTimeline": "Notes timeline"
-    },
     "actions": {
       "close": "Close",
-      "saving": "Saving…",
-      "apply": "Apply",
-      "posting": "Posting…",
-      "postNote": "Post note",
       "cancel": "Cancel",
-      "creating": "Creating…",
-      "createIncident": "Create incident",
-      "view": "View",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "newIncident": "+ New incident",
-      "previous": "Prev",
-      "next": "Next"
+      "save": "Save",
+      "report": "Report"
     },
     "fields": {
       "status": "Status",
       "severity": "Severity",
-      "publicBanner": "Public banner",
       "started": "Started",
-      "resolved": "Resolved",
-      "affectedServices": "Affected services",
-      "titleRequired": "Title *",
-      "title": "Title"
-    },
-    "create": {
-      "title": "New incident",
-      "titlePlaceholder": "Brief description of the issue",
-      "affectedServices": "Affected services (comma-separated)",
-      "servicesPlaceholder": "e.g. chat, search, indexing",
-      "messageOptional": "Message (optional)",
-      "messagePlaceholder": "User-visible message",
-      "showBanner": "Show as in-app banner to users"
-    },
-    "states": {
-      "loadingDetail": "Loading…",
-      "loadingStatus": "Loading status…",
-      "loadingIncidents": "Loading incidents…",
-      "empty": "No incidents match the current filters."
-    },
-    "metrics": {
-      "overall": "Overall",
-      "operational": "Operational",
-      "degraded": "Degraded",
-      "activeIncidents": "Active incidents",
-      "resolved24h": "Resolved (24 h)",
-      "openFailedJobs": "Open failed jobs"
-    },
-    "table": {
-      "bannerActive": "Public banner active",
-      "notShown": "Not shown to users",
-      "affected": "Affected",
-      "banner": "Banner"
+      "affectedServices": "Affected parts",
+      "title": "What happened",
+      "message": "Message for everyone",
+      "showToEveryone": "Show to everyone at the top of the app",
+      "note": "New update"
     },
     "access": {
-      "restrictedTitle": "Admin access restricted",
-      "restrictedDescription": "Only owner and admin roles can access the status page."
-    },
-    "header": {
-      "eyebrow": "Rudix Admin",
-      "title": "System status",
-      "description": "Active incidents, service health, and maintenance windows. Mark incidents as public to show in-app banners to users."
+      "restrictedTitle": "Only for owners and admins",
+      "restrictedDescription": "Current disruptions are on the status page."
     },
     "filters": {
-      "allStatuses": "All statuses",
-      "activeOnly": "Active only",
-      "allSeverities": "All severities"
+      "activeOnly": "Not solved yet"
     },
-    "pagination": {
-      "summary": "{total} total - page {page} of {totalPages}"
+    "create": {
+      "title": "Report a disruption",
+      "servicesHint": "For example: chat, search. Separate with commas.",
+      "messageHint": "People read this when you show the disruption to everyone."
+    },
+    "drawer": {
+      "noteHint": "Goes into the history, for admins.",
+      "history": "History",
+      "started": "Disruption started"
+    },
+    "states": {
+      "empty": "No disruptions",
+      "emptyHint": "Report one when something does not work, so that people know."
+    },
+    "table": {
+      "affected": "Affected",
+      "shownTo": "Shown to",
+      "everyone": "Everyone",
+      "admins": "Admins"
+    },
+    "now": {
+      "active": "{count, plural, =0 {No disruptions right now.} one {# disruption right now.} other {# disruptions right now.}}",
+      "solved": "{count} solved in the last 24 hours.",
+      "failedJobs": "{count, plural, one {# failed job is waiting} other {# failed jobs are waiting}}"
     }
   },
   "adminQuotas": {

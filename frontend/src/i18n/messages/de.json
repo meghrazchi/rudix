@@ -8500,9 +8500,9 @@
   "adminStatus": {
     "statuses": {
       "investigating": "Wird untersucht",
-      "identified": "Identifiziert",
-      "monitoring": "Wird überwacht",
-      "resolved": "Behoben"
+      "identified": "Ursache gefunden",
+      "monitoring": "Behoben, wird beobachtet",
+      "resolved": "Gelöst"
     },
     "severities": {
       "critical": "Kritisch",
@@ -8510,94 +8510,53 @@
       "medium": "Mittel",
       "low": "Niedrig"
     },
-    "values": {
-      "yes": "Ja",
-      "no": "Nein"
-    },
-    "drawer": {
-      "title": "Vorfallsdetails",
-      "closeDrawer": "Detailansicht schließen",
-      "quickUpdate": "Schnellaktualisierung",
-      "changeStatus": "Status ändern…",
-      "changeSeverity": "Schweregrad ändern…",
-      "addNote": "Notiz hinzufügen",
-      "notePlaceholder": "Beschreiben Sie den aktuellen Stand oder eine Aktualisierung…",
-      "noteText": "Notiztext",
-      "optionalStatus": "Status optional mit der Notiz aktualisieren",
-      "noStatusChange": "Keine Statusänderung",
-      "notesTimeline": "Notizverlauf"
-    },
     "actions": {
       "close": "Schließen",
-      "saving": "Wird gespeichert…",
-      "apply": "Anwenden",
-      "posting": "Wird veröffentlicht…",
-      "postNote": "Notiz veröffentlichen",
       "cancel": "Abbrechen",
-      "creating": "Wird erstellt…",
-      "createIncident": "Vorfall erstellen",
-      "view": "Anzeigen",
-      "refresh": "Aktualisieren",
-      "refreshing": "Wird aktualisiert…",
-      "newIncident": "+ Neuer Vorfall",
-      "previous": "Zurück",
-      "next": "Weiter"
+      "save": "Speichern",
+      "report": "Melden"
     },
     "fields": {
       "status": "Status",
       "severity": "Schweregrad",
-      "publicBanner": "Öffentlicher Hinweis",
-      "started": "Beginn",
-      "resolved": "Behoben",
-      "affectedServices": "Betroffene Dienste",
-      "titleRequired": "Titel *",
-      "title": "Titel"
-    },
-    "create": {
-      "title": "Neuer Vorfall",
-      "titlePlaceholder": "Kurze Beschreibung des Problems",
-      "affectedServices": "Betroffene Dienste (kommagetrennt)",
-      "servicesPlaceholder": "z. B. Chat, Suche, Indizierung",
-      "messageOptional": "Nachricht (optional)",
-      "messagePlaceholder": "Für Benutzer sichtbare Nachricht",
-      "showBanner": "Als In-App-Hinweis anzeigen"
-    },
-    "states": {
-      "loadingDetail": "Wird geladen…",
-      "loadingStatus": "Status wird geladen…",
-      "loadingIncidents": "Vorfälle werden geladen…",
-      "empty": "Keine Vorfälle entsprechen den aktuellen Filtern."
-    },
-    "metrics": {
-      "overall": "Gesamt",
-      "operational": "Betriebsbereit",
-      "degraded": "Beeinträchtigt",
-      "activeIncidents": "Aktive Vorfälle",
-      "resolved24h": "Behoben (24 Std.)",
-      "openFailedJobs": "Offene fehlgeschlagene Aufträge"
-    },
-    "table": {
-      "bannerActive": "Öffentlicher Hinweis aktiv",
-      "notShown": "Nicht für Benutzer sichtbar",
-      "affected": "Betroffen",
-      "banner": "Hinweis"
+      "started": "Begonnen",
+      "affectedServices": "Betroffene Bereiche",
+      "title": "Was passiert ist",
+      "message": "Nachricht an alle",
+      "showToEveryone": "Allen oben in der App zeigen",
+      "note": "Neuer Stand"
     },
     "access": {
-      "restrictedTitle": "Administratorzugriff eingeschränkt",
-      "restrictedDescription": "Nur Eigentümer und Administratoren können die Statusseite öffnen."
-    },
-    "header": {
-      "eyebrow": "Rudix-Administration",
-      "title": "Systemstatus",
-      "description": "Aktive Vorfälle, Dienstzustand und Wartungsfenster. Öffentliche Vorfälle werden Benutzern als In-App-Hinweis angezeigt."
+      "restrictedTitle": "Nur für Inhaber und Admins",
+      "restrictedDescription": "Aktuelle Störungen stehen auf der Statusseite."
     },
     "filters": {
-      "allStatuses": "Alle Status",
-      "activeOnly": "Nur aktive",
-      "allSeverities": "Alle Schweregrade"
+      "activeOnly": "Noch nicht gelöst"
     },
-    "pagination": {
-      "summary": "{total} insgesamt - Seite {page} von {totalPages}"
+    "create": {
+      "title": "Störung melden",
+      "servicesHint": "Zum Beispiel: Chat, Suche. Mit Kommas trennen.",
+      "messageHint": "Das lesen alle, wenn du die Störung allen zeigst."
+    },
+    "drawer": {
+      "noteHint": "Kommt in den Verlauf, für Admins.",
+      "history": "Verlauf",
+      "started": "Störung begann"
+    },
+    "states": {
+      "empty": "Keine Störungen",
+      "emptyHint": "Melde eine, wenn etwas nicht funktioniert, damit alle Bescheid wissen."
+    },
+    "table": {
+      "affected": "Betroffen",
+      "shownTo": "Sichtbar für",
+      "everyone": "Alle",
+      "admins": "Admins"
+    },
+    "now": {
+      "active": "{count, plural, =0 {Zurzeit keine Störungen.} one {Zurzeit # Störung.} other {Zurzeit # Störungen.}}",
+      "solved": "{count} in den letzten 24 Stunden gelöst.",
+      "failedJobs": "{count, plural, one {# fehlgeschlagener Job wartet} other {# fehlgeschlagene Jobs warten}}"
     }
   },
   "adminQuotas": {
