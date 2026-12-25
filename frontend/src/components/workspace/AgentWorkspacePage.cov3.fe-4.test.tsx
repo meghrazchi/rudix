@@ -20,6 +20,10 @@ const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/agent", () => ({
   listAgentRuns: (...args: unknown[]) => mockApi.listAgentRuns(...args),
   getAgentRun: (...args: unknown[]) => mockApi.getAgentRun(...args),
@@ -199,18 +203,18 @@ describe("AgentWorkspacePage step timeline", () => {
     expect(screen.getByText("1.5s")).toBeInTheDocument();
     expect(screen.getByText("2m 5s")).toBeInTheDocument();
     expect(screen.getByText("Tool timed out")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /fast_step/ })).toHaveTextContent(
-      "check_circle",
+    expect(screen.getByText("fast_step").parentElement).toHaveTextContent(
+      "Completed",
     );
-    expect(screen.getByRole("button", { name: /slow_step/ })).toHaveTextContent(
-      "error",
+    expect(screen.getByText("slow_step").parentElement).toHaveTextContent(
+      "Failed",
     );
-    expect(screen.getByRole("button", { name: /long_step/ })).toHaveTextContent(
-      "progress_activity",
+    expect(screen.getByText("long_step").parentElement).toHaveTextContent(
+      "Running",
     );
-    expect(
-      screen.getByRole("button", { name: /queued_step/ }),
-    ).toHaveTextContent("radio_button_unchecked");
+    expect(screen.getByText("queued_step").parentElement).toHaveTextContent(
+      "Queued",
+    );
   });
 
   it("expands a step to show stringified inputs and outputs", async () => {
@@ -264,11 +268,11 @@ describe("AgentWorkspacePage step timeline", () => {
     expect(screen.queryByText("Inputs")).not.toBeInTheDocument();
     await user.click(outputOnly);
 
-    const bare = screen.getByRole("button", { name: /bare_step/ });
-    await user.click(bare);
-    expect(bare).toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByText("Inputs")).not.toBeInTheDocument();
-    expect(screen.queryByText("Outputs")).not.toBeInTheDocument();
+    // without inputs and outputs there is nothing to open
+    expect(screen.getByText("bare_step")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /bare_step/ }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -295,9 +299,7 @@ describe("AgentWorkspacePage tool call log", () => {
     });
     renderPage();
 
-    await user.click(
-      await screen.findByRole("button", { name: /Tool Call Log/ }),
-    );
+    await user.click(await screen.findByRole("tab", { name: /Tool calls/ }));
     const full = screen.getByRole("button", { name: /fetch_document/ });
     expect(full).toHaveTextContent("180ms");
     await user.click(full);
@@ -326,16 +328,16 @@ describe("AgentWorkspacePage tool call log", () => {
     setRun();
     renderPage();
 
-    await user.click(
-      await screen.findByRole("button", { name: /Tool Call Log/ }),
-    );
-    expect(screen.getByText("No tool calls")).toBeInTheDocument();
-    expect(screen.queryByText("Final answer")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("tab", { name: /Tool calls/ }));
+    expect(
+      screen.getByText("This task has not used any tools yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No steps yet.")).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: "Reasoning Timeline" }),
-    );
-    expect(screen.getByText("Final answer")).toBeInTheDocument();
-    expect(screen.queryByText("No tool calls")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Steps" }));
+    expect(screen.getByText("No steps yet.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("This task has not used any tools yet."),
+    ).not.toBeInTheDocument();
   });
 });

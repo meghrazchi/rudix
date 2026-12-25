@@ -736,8 +736,8 @@ cost, and cache hits. It reads `usage` from `GET /agent/runs/{id}` (tool-loop ru
 back to the tool calls of a plan run. It shows a distinct state when a budget ended the run
 (`outcome.budget_reached`: steps, tool calls, time, tokens, cost, or repeated calls; the run
 still answered with its evidence) and when it waits for approval. It renders counts and tool
-names only, never arguments or results. The component is used in the agent workspace run
-detail and in the chat evidence panel timeline. The admin agent policy page lists each tool's
+names only, never arguments or results. The component is used in the detail of an agent
+task and in the chat evidence panel timeline. The admin agent policy page lists each tool's
 specification tokens against the tool spec cap and the environment default run budgets
 (`GET /admin/agent-policy`, owner/admin only; forbidden, error, and rate-limit states come
 from the shared state components). Strings live in `agentWorkspace.progress` and

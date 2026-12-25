@@ -80,7 +80,7 @@ afterEach(() => {
 });
 
 describe("AgentTraceReplayPage summary and timeline", () => {
-  it("shows placeholders for a cancelled run without objective or start", async () => {
+  it("leaves out the facts a cancelled task does not have", async () => {
     mockApi.getAgentRunTrace.mockResolvedValue(
       makeTrace({
         objective: null,
@@ -92,26 +92,11 @@ describe("AgentTraceReplayPage summary and timeline", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("(no objective)")).toBeInTheDocument();
-    expect(screen.getByText("Started: —")).toBeInTheDocument();
-    expect(
-      screen.getByText(`Cancelled: ${new Date(NOW).toLocaleString()}`),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/^Completed:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Cost:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Trace ID:/)).not.toBeInTheDocument();
-  });
-
-  it("falls back to the raw timestamp when formatting throws", async () => {
-    vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(() => {
-      throw new RangeError("bad locale");
-    });
-    mockApi.getAgentRunTrace.mockResolvedValue(
-      makeTrace({ completed_at: null }),
-    );
-    renderPage();
-
-    expect(await screen.findByText(`Started: ${NOW}`)).toBeInTheDocument();
+    expect(await screen.findByText("No description")).toBeInTheDocument();
+    expect(screen.getByText("Cancelled", { selector: "dt" })).toBeVisible();
+    for (const label of ["Started", "Completed", "Cost", "Trace ID"]) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
   });
 
   it("labels unknown events and formats long durations and errors", async () => {
@@ -132,12 +117,11 @@ describe("AgentTraceReplayPage summary and timeline", () => {
     expect(await screen.findByText("1.5s")).toBeInTheDocument();
     expect(screen.getByText("2m 5s")).toBeInTheDocument();
     expect(screen.getByText("Checkpoint failed")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /custom_checkpoint/ }),
-    ).toHaveTextContent("info");
-    expect(screen.getByRole("button", { name: /2m 5s/ })).toHaveTextContent(
-      "—",
-    );
+    // an event this version does not know keeps its name
+    expect(screen.getByText("custom_checkpoint")).toBeInTheDocument();
+    // without a valid time the row shows none
+    const row = screen.getByRole("button", { name: /2m 5s/ });
+    expect(row.querySelector("time")).toBeNull();
   });
 
   it("only expands events that carry data", async () => {
@@ -160,17 +144,17 @@ describe("AgentTraceReplayPage summary and timeline", () => {
     );
     renderPage();
 
-    const empty = await screen.findByRole("button", { name: /Run Started/ });
-    await user.click(empty);
-    expect(empty).toHaveAttribute("aria-expanded", "false");
-    expect(empty).not.toHaveTextContent("expand_more");
+    expect(await screen.findByText("Task started")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Task started/ }),
+    ).not.toBeInTheDocument();
 
-    const full = screen.getByRole("button", { name: /Tool Result/ });
+    const full = screen.getByRole("button", { name: /Tool result/ });
     await user.click(full);
     expect(screen.getByText('{"hits":3}')).toBeInTheDocument();
     expect(screen.queryByText("skipped:")).not.toBeInTheDocument();
 
-    const opaque = screen.getByRole("button", { name: /Run Failed/ });
+    const opaque = screen.getByRole("button", { name: /Task failed/ });
     await user.click(opaque);
     expect(opaque).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByText("0:")).not.toBeInTheDocument();
@@ -185,7 +169,9 @@ describe("AgentTraceReplayPage summary and timeline", () => {
 
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
-    expect(await screen.findByText("Trace Replay")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /What happened/ }),
+    ).toBeInTheDocument();
     expect(mockApi.getAgentRunTrace).toHaveBeenCalledTimes(2);
   });
 });
@@ -235,7 +221,7 @@ describe("AgentTraceReplayPage sharing", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: /Share/ }));
-    const dialog = screen.getByRole("dialog", { name: "Share trace" });
+    const dialog = screen.getByRole("dialog", { name: "Share the record" });
     return { user, dialog: within(dialog) };
   }
 
@@ -257,10 +243,10 @@ describe("AgentTraceReplayPage sharing", () => {
 
     await user.type(dialog.getByLabelText("Label (optional)"), "  Ticket 9 ");
     await user.selectOptions(dialog.getByLabelText("Expires in"), "168");
-    await user.click(dialog.getByRole("button", { name: "Create Link" }));
+    await user.click(dialog.getByRole("button", { name: "Create link" }));
 
     const result = await screen.findByRole("dialog", {
-      name: "Share link created",
+      name: "Link created",
     });
     expect(mockApi.shareAgentRunTrace).toHaveBeenCalledWith(RUN_ID, {
       label: "Ticket 9",
@@ -270,8 +256,8 @@ describe("AgentTraceReplayPage sharing", () => {
     const copy = within(result).getByRole("button", { name: "Copy link" });
     await user.click(copy);
     expect(writeText).toHaveBeenCalledWith(shareResponse.share_url);
-    await waitFor(() => expect(copy.textContent).toBe("check"));
-    await waitFor(() => expect(copy.textContent).toBe("content_copy"), {
+    await waitFor(() => expect(copy).toHaveAccessibleName("Copied"));
+    await waitFor(() => expect(copy).toHaveAccessibleName("Copy link"), {
       timeout: 3_000,
     });
 
@@ -288,7 +274,7 @@ describe("AgentTraceReplayPage sharing", () => {
     );
     const { user, dialog } = await openShare();
 
-    await user.click(dialog.getByRole("button", { name: "Create Link" }));
+    await user.click(dialog.getByRole("button", { name: "Create link" }));
     expect(
       await screen.findByRole("button", { name: "Creating…" }),
     ).toBeDisabled();
@@ -301,7 +287,7 @@ describe("AgentTraceReplayPage sharing", () => {
 
     expect(await screen.findByText("Sharing disabled")).toBeInTheDocument();
     expect(
-      screen.getByRole("dialog", { name: "Share trace" }),
+      screen.getByRole("dialog", { name: "Share the record" }),
     ).toBeInTheDocument();
   });
 });

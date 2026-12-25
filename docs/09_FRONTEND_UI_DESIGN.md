@@ -221,6 +221,17 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
 - `/connectors/new/[providerKey]` connects a source in four steps (basics, scope, permissions,
   review). The one-time preparation at the provider is a closed guide above the steps.
 
+## Agent tasks
+
+- `/workspace/agent` starts with what waits for a decision (approve, request changes, reject,
+  comment), then the recent tasks next to the open one. A phone shows the list first.
+- A task shows its state, open approvals and answer before the tabs: steps (with tokens and
+  cost), tool calls and policy. Rows open to show inputs and outputs.
+- "New task" asks what should be done, the kind of task and the sources. Way of working and
+  limits are behind one row. The plan is always shown before the task can be started.
+- `/workspace/agent/[runId]/trace` is the full record of a task, to export or to share with a
+  link that expires.
+
 ## Chat page
 
 Main design:
