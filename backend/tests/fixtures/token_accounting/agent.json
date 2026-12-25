@@ -8,22 +8,22 @@
         "calls": 8,
         "input_tokens": 30304,
         "output_tokens": 145,
-        "cacheable_tokens": 8174,
-        "breakpoint_tokens": 8177,
-        "cache_write_tokens": 5227,
-        "repeated_tokens": 10717,
+        "cacheable_tokens": 9266,
+        "breakpoint_tokens": 8231,
+        "cache_write_tokens": 5269,
+        "repeated_tokens": 10801,
         "truncated_outputs": 0,
-        "unread_write_tokens": 1229
+        "unread_write_tokens": 1247
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 24129,
           "output_tokens": 35,
-          "cacheable_tokens": 8174,
-          "breakpoint_tokens": 8177,
-          "cache_write_tokens": 5227,
-          "repeated_tokens": 10717,
+          "cacheable_tokens": 9266,
+          "breakpoint_tokens": 8231,
+          "cache_write_tokens": 5269,
+          "repeated_tokens": 10801,
           "truncated_outputs": 0
         },
         "answer": {
@@ -78,22 +78,22 @@
         "calls": 8,
         "input_tokens": 24571,
         "output_tokens": 145,
-        "cacheable_tokens": 6170,
-        "breakpoint_tokens": 6173,
-        "cache_write_tokens": 3953,
-        "repeated_tokens": 8712,
+        "cacheable_tokens": 6134,
+        "breakpoint_tokens": 6137,
+        "cache_write_tokens": 3925,
+        "repeated_tokens": 8656,
         "truncated_outputs": 0,
-        "unread_write_tokens": 1224
+        "unread_write_tokens": 1212
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 18396,
           "output_tokens": 35,
-          "cacheable_tokens": 6170,
-          "breakpoint_tokens": 6173,
-          "cache_write_tokens": 3953,
-          "repeated_tokens": 8712,
+          "cacheable_tokens": 6134,
+          "breakpoint_tokens": 6137,
+          "cache_write_tokens": 3925,
+          "repeated_tokens": 8656,
           "truncated_outputs": 0
         },
         "answer": {
@@ -113,22 +113,22 @@
         "calls": 8,
         "input_tokens": 24552,
         "output_tokens": 145,
-        "cacheable_tokens": 5228,
-        "breakpoint_tokens": 4167,
-        "cache_write_tokens": 3095,
-        "repeated_tokens": 6753,
+        "cacheable_tokens": 4180,
+        "breakpoint_tokens": 4149,
+        "cache_write_tokens": 3081,
+        "repeated_tokens": 6723,
         "truncated_outputs": 0,
-        "unread_write_tokens": 163
+        "unread_write_tokens": 161
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 18377,
           "output_tokens": 35,
-          "cacheable_tokens": 5228,
-          "breakpoint_tokens": 4167,
-          "cache_write_tokens": 3095,
-          "repeated_tokens": 6753,
+          "cacheable_tokens": 4180,
+          "breakpoint_tokens": 4149,
+          "cache_write_tokens": 3081,
+          "repeated_tokens": 6723,
           "truncated_outputs": 0
         },
         "answer": {
@@ -148,22 +148,22 @@
         "calls": 8,
         "input_tokens": 23704,
         "output_tokens": 74,
-        "cacheable_tokens": 6188,
-        "breakpoint_tokens": 6191,
-        "cache_write_tokens": 3967,
-        "repeated_tokens": 8740,
+        "cacheable_tokens": 6116,
+        "breakpoint_tokens": 6119,
+        "cache_write_tokens": 3911,
+        "repeated_tokens": 8628,
         "truncated_outputs": 0,
-        "unread_write_tokens": 1230
+        "unread_write_tokens": 1206
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 18396,
           "output_tokens": 35,
-          "cacheable_tokens": 6188,
-          "breakpoint_tokens": 6191,
-          "cache_write_tokens": 3967,
-          "repeated_tokens": 8740,
+          "cacheable_tokens": 6116,
+          "breakpoint_tokens": 6119,
+          "cache_write_tokens": 3911,
+          "repeated_tokens": 8628,
           "truncated_outputs": 0
         },
         "answer": {
@@ -183,22 +183,22 @@
         "calls": 8,
         "input_tokens": 20484,
         "output_tokens": 74,
-        "cacheable_tokens": 4107,
-        "breakpoint_tokens": 4074,
-        "cache_write_tokens": 3013,
-        "repeated_tokens": 6649,
+        "cacheable_tokens": 4087,
+        "breakpoint_tokens": 4056,
+        "cache_write_tokens": 2999,
+        "repeated_tokens": 6619,
         "truncated_outputs": 0,
-        "unread_write_tokens": 163
+        "unread_write_tokens": 161
       },
       "stages": {
         "agent": {
           "calls": 7,
           "input_tokens": 15176,
           "output_tokens": 35,
-          "cacheable_tokens": 4107,
-          "breakpoint_tokens": 4074,
-          "cache_write_tokens": 3013,
-          "repeated_tokens": 6649,
+          "cacheable_tokens": 4087,
+          "breakpoint_tokens": 4056,
+          "cache_write_tokens": 2999,
+          "repeated_tokens": 6619,
           "truncated_outputs": 0
         },
         "answer": {

@@ -41,6 +41,7 @@ _BALANCED: Final[dict[str, SettingValue]] = {
     "chat_adaptive_conflict_enabled": True,
     # docs/roadmap/TOKEN_EFFICIENCY_PLAN.md.
     "chat_parent_context_dedupe_enabled": True,
+    "rerank_skip_impossible_output_enabled": True,
     "agent_lean_tool_results_enabled": True,
     "graph_extraction_skip_unlinkable_chunks": True,
 }

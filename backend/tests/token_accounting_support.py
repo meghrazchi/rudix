@@ -346,14 +346,14 @@ def render_table(surface: str, report: dict[str, Any], *, unit: str) -> str:
     return "\n".join(lines)
 
 
-def cut_outputs(plans: dict[str, Any], *, allowed: frozenset[tuple[str, str]]) -> list[str]:
+def cut_outputs(plans: dict[str, Any]) -> list[str]:
     """``plan: stage`` of every output that was cut at its cap. A cut answer or verdict costs
     its tokens and is worth nothing, so a cap that saves tokens this way is a defect."""
     return [
         f"{name}: {stage}"
         for name, plan in plans.items()
         for stage, tokens in plan["stages"].items()
-        if tokens["truncated_outputs"] and (name, stage) not in allowed
+        if tokens["truncated_outputs"]
     ]
 
 

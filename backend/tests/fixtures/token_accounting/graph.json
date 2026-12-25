@@ -11,7 +11,7 @@
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 594,
+        "repeated_tokens": 593,
         "truncated_outputs": 0,
         "unread_write_tokens": 0
       },
@@ -23,7 +23,7 @@
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 296,
+          "repeated_tokens": 295,
           "truncated_outputs": 0
         },
         "graph_relations": {
@@ -46,7 +46,7 @@
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 299,
+        "repeated_tokens": 298,
         "truncated_outputs": 0,
         "unread_write_tokens": 0
       },
@@ -58,7 +58,7 @@
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 296,
+          "repeated_tokens": 295,
           "truncated_outputs": 0
         },
         "graph_relations": {
@@ -81,7 +81,7 @@
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 441,
+        "repeated_tokens": 440,
         "truncated_outputs": 0,
         "unread_write_tokens": 0
       },
@@ -93,7 +93,7 @@
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 441,
+          "repeated_tokens": 440,
           "truncated_outputs": 0
         }
       }
@@ -141,7 +141,7 @@
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 440,
+        "repeated_tokens": 442,
         "truncated_outputs": 0,
         "unread_write_tokens": 0
       },
@@ -153,7 +153,7 @@
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 440,
+          "repeated_tokens": 442,
           "truncated_outputs": 0
         }
       }

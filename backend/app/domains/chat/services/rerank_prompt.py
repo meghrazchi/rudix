@@ -2,11 +2,12 @@
 
 The listwise model answers one JSON score per candidate, named by the candidate's key. Keys
 are chunk UUIDs (about 20 tokens each), while the output cap has always been eight tokens per
-candidate, so a batch of five or more could never be answered completely: the cut JSON was
-rejected and the vector order kept, after paying for the calls.
+candidate, so a batch of five or more cannot be answered completely within it. A provider that
+enforces ``max_tokens`` cuts the JSON, which is rejected: the calls are paid for and the vector
+order is kept. A server that ignores the cap returns usable scores.
 
 - ``output_cannot_fit`` finds such a batch before it is sent
-  (``RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED``, output unchanged).
+  (``RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED``, off by default).
 - ``RERANK_COMPACT_PROMPT_ENABLED`` labels the candidates ``c1``, ``c2``, ... and asks for
   a budget their scores fit in, so the batch is really scored.
 """
@@ -22,7 +23,7 @@ _LEGACY_TOKENS_PER_SCORE = 8
 # ``{"key": "c12", "score": 0.87}, `` is about 14 tokens.
 _COMPACT_TOKENS_PER_SCORE = 20
 # Generous on purpose: UUIDs and JSON punctuation take one token per two to three
-# characters, so only a batch that is certainly cut is skipped.
+# characters, so only a batch certainly beyond the cap is skipped.
 _MAX_CHARS_PER_TOKEN = 4
 
 

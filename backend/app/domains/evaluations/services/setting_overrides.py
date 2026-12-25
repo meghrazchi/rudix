@@ -64,6 +64,7 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
         # Token efficiency: a whole profile, or one of its settings.
         "token_profile",
         "rerank_compact_prompt_enabled",
+        "rerank_skip_impossible_output_enabled",
         "rerank_default_candidate_chars",
         "chat_parent_context_dedupe_enabled",
         "agent_lean_tool_results_enabled",

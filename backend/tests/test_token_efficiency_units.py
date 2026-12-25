@@ -72,7 +72,10 @@ def test_a_uuid_batch_cannot_fit_the_legacy_output_cap() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_rerank_that_cannot_be_answered_is_not_sent() -> None:
+async def test_a_rerank_that_cannot_be_answered_can_be_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "rerank_skip_impossible_output_enabled", True)
     provider = _Reranker()
     candidates = _candidates(8)
     result = await RerankService(provider_factory=provider).rerank(
@@ -87,8 +90,7 @@ async def test_a_rerank_that_cannot_be_answered_is_not_sent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_skip_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "rerank_skip_impossible_output_enabled", False)
+async def test_the_skip_is_off_by_default() -> None:
     provider = _Reranker()
     result = await RerankService(provider_factory=provider).rerank(
         query="q", candidates=_candidates(8), enabled=True, final_top_k=3

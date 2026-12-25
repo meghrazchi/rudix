@@ -702,10 +702,10 @@ class RerankService:
             ordered_candidates[index : index + batch_size]
             for index in range(0, len(ordered_candidates), batch_size)
         ]
-        if settings.rerank_skip_impossible_output_enabled and any(
+        if token_flag("rerank_skip_impossible_output_enabled") and any(
             output_cannot_fit(_labels(batch)) for batch in batches
         ):
-            # Sending it would cost every batch and still end in this fallback.
+            # With a provider that enforces the cap every batch is paid for and rejected.
             logger.warning(
                 "rerank.output_cap_too_small provider_key=%s model=%s batch_size=%s",
                 provider_key,

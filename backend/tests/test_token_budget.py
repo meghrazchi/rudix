@@ -2,8 +2,9 @@
 
 Runs the offline token accounting and compares it with the recorded figures in
 ``tests/fixtures/token_accounting``. A plan that sends more tokens than recorded plus
-``TOLERANCE``, makes one more model call, or has an output cut at its cap, fails. After a deliberate change, record the
-new figures with ``make token-accounting-update`` and review the diff.
+``TOLERANCE``, makes one more model call, or cuts an output other than the default rerank
+fails. After a deliberate change, record the new figures with ``make token-accounting-update``
+and review the diff.
 
 These are token counts with canned answers: they say nothing about answer quality.
 """
@@ -73,10 +74,14 @@ CHAT_PLANS = (
         "chat_lean_prompt_enabled",
         "chat_near_duplicate_collapse_enabled",
         "rerank_compact_prompt_enabled",
+        "rerank_skip_impossible_output_enabled",
         base={},
     ),
-    Plan("rerank_skip_impossible_output off", {"rerank_skip_impossible_output_enabled": False}),
     *_profiles({}),
+    Plan(
+        "profile balanced + rerank_compact_prompt_enabled",
+        {"token_profile": "balanced", "rerank_compact_prompt_enabled": True},
+    ),
     Plan("all_stages", ALL_STAGES),
     *_alone(
         "chat_adaptive_rewrite_enabled",
@@ -107,14 +112,23 @@ GRAPH_PLANS = (
 )
 
 
-# The switch off shows the old behaviour: rerank scores that never fit their cap.
-CUT_ON_PURPOSE = frozenset({("rerank_skip_impossible_output off", "rerank")})
+# The default reranker's scores never fit their cap and are cut (TOKEN_EFFICIENCY_PLAN.md);
+# only the skip (in the profiles) and the compact prompt avoid it. No other stage may be cut.
+RERANK_NOT_CUT = ("rerank_compact_prompt_enabled", "rerank_skip_impossible_output_enabled")
+
+
+def _rerank_is_cut(plan: str) -> bool:
+    return plan not in RERANK_NOT_CUT and "profile" not in plan
 
 
 def _check(surface: str, plans: dict[str, Any], *, units: int, unit: str) -> None:
     report = {"note": DISCLAIMER, "units": units, "unit": unit, "plans": plans}
     print("\n" + render_table(surface, report, unit=unit))
-    assert cut_outputs(plans, allowed=CUT_ON_PURPOSE) == []
+    assert cut_outputs(plans) == [
+        f"{name}: rerank"
+        for name in plans
+        if "rerank" in plans[name]["stages"] and _rerank_is_cut(name)
+    ]
     path = FIXTURE_DIR / f"{surface}.json"
     if os.environ.get(UPDATE_ENV) == "1":
         path.parent.mkdir(parents=True, exist_ok=True)
