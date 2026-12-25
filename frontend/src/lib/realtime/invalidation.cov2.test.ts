@@ -56,3 +56,14 @@ describe("RealtimeInvalidator flush edge cases", () => {
     expect(spy).toHaveBeenCalledTimes(RESYNC_KEYS.length);
   });
 });
+
+describe("evaluation run events", () => {
+  it("invalidates the run and the run list", () => {
+    expect(
+      keysForEvent({
+        type: "evaluation.run",
+        payload: { run_id: "r1", status: "running" },
+      } as RealtimeEvent),
+    ).toEqual([queryKeys.evaluations.run("r1"), queryKeys.evaluations.runs()]);
+  });
+});

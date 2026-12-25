@@ -5,16 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 
 import {
   CreateEvaluationSetDialog,
   StartEvaluationRunDialog,
 } from "@/components/evaluations/evaluation-dialogs";
 import { DatasetBuilderPanel } from "@/components/evaluations/dataset-builder";
-import {
-  readEvaluationRunHistory,
-  upsertEvaluationRunHistory,
-} from "@/components/evaluations/evaluation-history-storage";
+import { upsertEvaluationRunHistory } from "@/components/evaluations/evaluation-history-storage";
 import {
   type AddQuestionDraft,
   type DatasetQuestionFilters,
@@ -26,6 +24,7 @@ import {
   EvaluationRunDetailSkeleton,
 } from "@/components/evaluations/evaluation-run-detail";
 import { RunComparisonPanel } from "@/components/evaluations/run-comparison";
+import { useRunHistory } from "@/components/evaluations/use-run-history";
 import {
   buildCaseViews,
   buildRunComparison,
@@ -368,6 +367,7 @@ function nextRunEtaLabel(): string {
 
 export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
   const t = useTranslations("evaluations");
+  const tRunCenter = useTranslations("evaluations.runCenter.runs");
   const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -391,10 +391,6 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
   const [resultOffsetByRunId, setResultOffsetByRunId] = useState<
     Record<string, number>
   >({});
-  const [runHistory] = useState<EvaluationRunHistoryRecord[]>(() =>
-    readEvaluationRunHistory(),
-  );
-
   const [runFilters, setRunFilters] = useState<RunFilters>(runFiltersDefaults);
   const [resultFilters, setResultFilters] = useState<ResultFilters>(
     resultFiltersDefaults,
@@ -449,6 +445,8 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
     () => setsQuery.data?.items ?? [],
     [setsQuery.data?.items],
   );
+
+  const runHistory = useRunHistory(setItems);
 
   const selectedSetId = useMemo(() => {
     if (setItems.length === 0) {
@@ -1030,6 +1028,12 @@ export function EvaluationsPage({ initialRunId = null }: EvaluationsPageProps) {
 
   return (
     <section className="space-y-8 px-4 py-5 lg:px-8 lg:py-8">
+      <Link
+        href="/evaluations/runs"
+        className="inline-block text-sm font-medium underline underline-offset-2"
+      >
+        {tRunCenter("title")}
+      </Link>
       <EvaluationsPageHeader
         canRun={canRun}
         canCreateSet={canCreateSet}

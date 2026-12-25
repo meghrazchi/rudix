@@ -41,6 +41,11 @@ export function keysForEvent(event: RealtimeEvent): QueryKey[] {
         queryKeys.realtime.agentRuns,
         queryKeys.realtime.agentApprovals,
       ];
+    case "evaluation.run":
+      return [
+        queryKeys.evaluations.run(event.payload.run_id),
+        queryKeys.evaluations.runs(),
+      ];
     case "incident":
       return [
         queryKeys.statusBanner,
@@ -64,6 +69,8 @@ export const RESYNC_KEYS: readonly QueryKey[] = [
   queryKeys.statusBanner,
   queryKeys.admin.statusSnapshot,
   queryKeys.realtime.adminIncidents,
+  ["evaluations", "runs"],
+  ["evaluations", "run"],
 ];
 
 export class RealtimeInvalidator {

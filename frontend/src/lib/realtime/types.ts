@@ -41,7 +41,13 @@ export type IncidentEvent = Envelope<
   { incident_id: string; status: string }
 >;
 
+export type EvaluationRunEvent = Envelope<
+  "evaluation.run",
+  { run_id: string; status: string }
+>;
+
 export type RealtimeEvent =
+  | EvaluationRunEvent
   | DocumentStatusEvent
   | DocumentsChangedEvent
   | NotificationCreatedEvent
@@ -58,6 +64,7 @@ const PAYLOAD_KEYS: Record<RealtimeEventType, readonly string[]> = {
   "connector.sync": ["connection_id", "run_id", "status"],
   "agent.run": ["run_id", "status"],
   incident: ["incident_id", "status"],
+  "evaluation.run": ["run_id", "status"],
 };
 
 export const REALTIME_EVENT_TYPES = Object.keys(
