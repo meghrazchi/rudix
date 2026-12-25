@@ -6547,95 +6547,87 @@
     }
   },
   "adminModelProvider": {
-    "restricted": "Model provider settings restricted",
-    "restrictedDescription": "Only owner and admin roles can manage model provider configuration.",
-    "unavailable": "Model provider settings unavailable",
-    "unavailableDescription": "Your role no longer has access to model provider settings.",
-    "loading": "Loading model provider settings",
-    "loadingDescription": "Preparing organization model provider configuration.",
-    "loadError": "Unable to load model provider settings",
-    "eyebrow": "Rudix Admin",
-    "title": "Model provider settings",
-    "description": "Configure the LLM provider, models, timeout, retry policy, and fallback behavior for this organization. API keys are managed in environment variables and are never stored or displayed here.",
-    "effectivePolicy": "Effective policy",
-    "orgOverride": "Org override",
-    "systemDefault": "System default",
-    "yes": "Yes",
-    "no": "No",
-    "missingKeyWarning": "No LLM API key is set in the environment. LLM calls will fail until a key is configured in the deployment environment.",
-    "editOverrides": "Edit org overrides",
-    "createOverrides": "Create org overrides",
-    "resetDefaults": "Reset to system defaults",
-    "editorDescription": "Leave a field blank to inherit the system default. API keys are configured in environment variables only.",
-    "changeNotePlaceholder": "Reason for this update",
-    "saving": "Saving...",
-    "saveSettings": "Save settings",
-    "cancel": "Cancel",
-    "resetTitle": "Reset to system defaults?",
-    "resetDescription": "This will remove all organization overrides. The effective policy will fall back to system environment defaults.",
-    "resetReasonPlaceholder": "Optional reason for reset",
-    "resetting": "Resetting...",
-    "confirmReset": "Confirm reset",
-    "changeHistory": "Change history",
-    "entries": "{count} entries",
-    "changedBy": "by {id}",
+    "missingKeyWarning": "No key for answers is set up on this server. Questions fail until there is one.",
+    "resetTitle": "Go back to the defaults?",
+    "resetDescription": "All model choices of your organization are removed. New questions use the models of this server at once.",
     "fields": {
       "provider": "Provider",
-      "llmModel": "LLM model",
-      "embeddingModel": "Embedding model",
-      "maxTokens": "Max tokens",
-      "timeout": "Timeout (s)",
-      "maxRetries": "Max retries",
-      "fallbackModel": "Fallback model",
-      "disabledModels": "Disabled models",
-      "keyConfigured": "LLM key configured",
-      "maxTokensOptional": "Max tokens (optional)",
-      "timeoutOptional": "Timeout seconds (optional)",
-      "maxRetriesOptional": "Max retries (0–10, optional)",
-      "fallbackOptional": "Fallback model (optional)",
-      "disabledModelsComma": "Disabled models (comma-separated)",
-      "changeNote": "Change note (optional)"
+      "llmModel": "Model for answers",
+      "embeddingModel": "Model for search",
+      "maxTokens": "Longest answer, in tokens",
+      "timeout": "Wait at most, in seconds",
+      "maxRetries": "Tries again",
+      "fallbackModel": "Reserve model",
+      "disabledModels": "Blocked models",
+      "changeNote": "Why this change",
+      "wait": "Waits at most"
+    },
+    "explain": "The models Rudix uses for this organization. API keys are never shown here.",
+    "change": "Change models",
+    "useDefaults": "Use the defaults",
+    "inUse": "In use now",
+    "fromOrg": "Chosen by your organization.",
+    "fromSystem": "The defaults of this server.",
+    "none": "None",
+    "noLimit": "No own limit",
+    "seconds": "{count, plural, one {# second} other {# seconds}}",
+    "form": {
+      "intro": "Leave a field empty to keep the default.",
+      "fallbackHint": "Used when the main model does not answer.",
+      "disabledHint": "Separate names with commas.",
+      "noteHint": "Optional. Shown in the earlier changes.",
+      "cannotClear": "A saved value cannot be emptied here. Enter another one, or go back to all defaults.",
+      "save": "Save models",
+      "limits": "Limits and blocked models"
+    },
+    "saved": "Saved. New questions use these models.",
+    "history": {
+      "title": "Earlier changes",
+      "change": "Change",
+      "noNote": "Settings changed",
+      "when": "When",
+      "person": "Person ID",
+      "version": "Version",
+      "empty": "No changes yet"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "Model diagnostics restricted",
-    "restrictedDescription": "You must be signed in to view model provider diagnostics.",
-    "unavailable": "Model diagnostics unavailable",
-    "unavailableDescription": "Your role does not have access to model provider diagnostics.",
-    "loading": "Loading provider diagnostics",
-    "loadingDescription": "Fetching model provider configuration.",
-    "loadError": "Unable to load provider diagnostics",
-    "eyebrow": "Rudix Admin",
-    "title": "Model provider diagnostics",
-    "description": "Verify that generation and embedding providers are configured and reachable. API keys and base URLs are never displayed here.",
-    "adminDescription": "Use Test connection to run a live connectivity probe.",
-    "empty": "No provider configuration found.",
-    "generation": "Generation",
-    "embeddings": "Embeddings",
-    "providerHeading": "{name} provider",
-    "configured": "Configured",
-    "notConfigured": "Not configured",
-    "taskAssignments": "Task assignments",
-    "capabilitiesTitle": "Capabilities",
+    "empty": "No models are set up",
+    "generation": "Answers",
+    "embeddings": "Search",
+    "configured": "Set up",
+    "notConfigured": "Missing on this server",
     "capabilities": {
       "jsonMode": "JSON mode",
-      "toolCalling": "Tool calling",
+      "toolCalling": "Tools",
       "streaming": "Streaming",
       "embedding": "Embedding"
     },
     "contextWindow": "{count}k context",
-    "reindexWarning": "Embedding model dimension does not match the configured vector store size. A full re-index is required before this model can be used.",
-    "credentialsWarning": "Provider credentials are not set in the deployment environment. Calls will fail until the required environment variables are configured.",
+    "reindexWarning": "The search model does not fit the current search index. All documents must be prepared again before it can be used.",
+    "credentialsWarning": "A model has no key on this server. Its calls fail until the operator adds one.",
     "testing": "Testing…",
     "testConnection": "Test connection",
     "statuses": {
-      "ok": "Connected",
+      "ok": "Works",
       "configuration_error": "Not configured",
       "unknown_provider": "Unknown provider",
-      "unreachable": "Unreachable",
+      "unreachable": "Cannot be reached",
       "timeout": "Timed out",
-      "error": "Error"
-    }
+      "error": "Failed"
+    },
+    "explain": "Test whether the models can be reached. Keys and addresses are never shown.",
+    "label": "Model connections",
+    "columns": {
+      "use": "Used for",
+      "model": "Model",
+      "state": "Key",
+      "can": "Can",
+      "tasks": "Tasks",
+      "test": "Connection"
+    },
+    "dimension": "{count} dimensions",
+    "notTested": "Not tested"
   },
   "adminSafetyEvals": {
     "runDetail": "Run detail",
@@ -9484,7 +9476,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "AI and models",
       "title": "Organization model keys",
       "description": "Use your own OpenAI, Anthropic, or Gemini keys so model calls are billed to your accounts. Keys are write-only: Rudix shows only the last four characters."
     },
@@ -9493,12 +9484,8 @@
       "description": "Only organization owners can view or change model keys."
     },
     "states": {
-      "loading": "Loading model keys...",
-      "errorTitle": "Could not load model keys",
-      "retry": "Try again",
       "notEnabledTitle": "Organization model keys are not enabled",
-      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment.",
-      "empty": "No keys set yet. Add a key to use your own provider account."
+      "notEnabledDescription": "Ask your platform operator to turn on organization model keys for this deployment."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9508,26 +9495,26 @@
     },
     "status": {
       "active": "Active",
-      "invalid": "Invalid",
       "none": "Not set"
     },
     "card": {
-      "label": "Label",
       "key": "Key",
-      "lastVerified": "Last verified",
+      "lastVerified": "Last checked",
       "lastUsed": "Last used",
       "never": "Never",
-      "noKey": "No organization key. The platform key is used when allowed.",
-      "invalidNote": "The provider rejected this key. Rotate it to restore your own-key calls.",
+      "noKey": "Uses the platform key when allowed",
+      "invalidNote": "The provider rejected this key. Replace it.",
       "verifyOk": "The provider accepted the key.",
-      "verifyFailed": "Verification failed.",
-      "verifyError": "Verification could not run. Try again."
+      "verifyFailed": "The check failed.",
+      "verifyError": "The check could not run. Try again.",
+      "provider": "Provider",
+      "status": "Status"
     },
     "actions": {
-      "set": "Set key",
-      "rotate": "Rotate key",
-      "verify": "Verify",
-      "remove": "Remove"
+      "set": "Add key",
+      "rotate": "Replace key",
+      "verify": "Check key",
+      "remove": "Remove key"
     },
     "reasons": {
       "invalid_key": "The provider did not accept this key.",
@@ -9538,8 +9525,8 @@
       "base_url_not_allowed": "The base URL is not an allowed provider host."
     },
     "dialog": {
-      "setTitle": "Set {provider} key",
-      "rotateTitle": "Rotate {provider} key",
+      "setTitle": "Add {provider} key",
+      "rotateTitle": "Replace {provider} key",
       "description": "The key is checked with the provider before it is saved. It is never shown again.",
       "apiKey": "API key",
       "apiKeyHint": "Paste the key. It stays hidden and is cleared after each attempt.",
@@ -9547,8 +9534,8 @@
       "baseUrl": "Base URL (optional)",
       "baseUrlHint": "Only for approved hosts. Leave empty for the provider default.",
       "cancel": "Cancel",
-      "save": "Verify and save",
-      "saving": "Saving..."
+      "save": "Check and save",
+      "labelHint": "Helps your team recognise the key."
     },
     "validation": {
       "tooShort": "Enter the full API key.",
@@ -9561,9 +9548,7 @@
     "remove": {
       "title": "Remove {provider} key",
       "description": "Calls for this provider stop using your key right away. They fall back to the platform key only if your policy allows it.",
-      "cancel": "Cancel",
-      "confirm": "Remove key",
-      "removing": "Removing..."
+      "confirm": "Remove key"
     },
     "reauth": {
       "title": "Confirm your password",
@@ -9572,7 +9557,6 @@
       "required": "Enter your password.",
       "cancel": "Cancel",
       "confirm": "Confirm",
-      "confirming": "Confirming...",
       "errors": {
         "invalid": "That password is not correct.",
         "locked": "The account is temporarily locked. Try again later.",
@@ -9584,7 +9568,11 @@
     "policy": {
       "title": "Use only our own keys",
       "description": "When on, Rudix never falls back to the platform keys. Chat answers, embeddings, and other model features for a provider stop working until you add a key for it.",
-      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required."
+      "noPlatformKeys": "This deployment has no platform keys, so your own keys are always required.",
+      "section": "Whose keys are used",
+      "confirmTitle": "Use only your own keys?",
+      "confirmDescription": "Every feature of a provider without your own key stops working at once, for everyone. You can turn this off again.",
+      "confirm": "Use only our keys"
     },
     "errors": {
       "rateLimited": "Too many changes or checks. Wait a moment and try again.",
@@ -9615,8 +9603,8 @@
       "switch": "Switch",
       "confirm": "This re-embeds all documents in the background. Answers keep using the current index until the new one is ready.",
       "confirmAction": "Confirm switch",
-      "cancel": "Cancel",
-      "loadError": "Could not load embedding settings."
+      "loadError": "Could not load embedding settings.",
+      "confirmTitle": "Switch to {model}?"
     }
   },
   "adminCredentialBreakdown": {
@@ -10102,7 +10090,8 @@
     "save": "Save changes",
     "saved": "Saved. The change applies from now on.",
     "lastChange": "Last change",
-    "discard": "Discard changes"
+    "discard": "Discard changes",
+    "numberRange": "Enter a number from {min} to {max}."
   },
   "adminServiceAccounts": {
     "title": "Service accounts",
@@ -10541,5 +10530,64 @@
       "title": "Delete {name}?",
       "description": "Nobody can use these steps any more. This cannot be undone. To keep them, archive them instead."
     }
+  },
+  "adminModelProfiles": {
+    "explain": "Choose another model for one kind of work, for example a cheaper one for small steps.",
+    "label": "Models by task",
+    "columns": {
+      "task": "Used for",
+      "model": "Model",
+      "source": "Chosen by"
+    },
+    "sources": {
+      "org_profile": "Your organization",
+      "env_default": "Default"
+    },
+    "tasks": {
+      "chat": "Answers in chat",
+      "summarization": "Summaries",
+      "comparison": "Comparing documents",
+      "embeddings": "Preparing documents for search",
+      "evaluations": "Quality tests",
+      "agentic": "Agents",
+      "utility": "Small helper steps",
+      "rerank": "Ordering sources"
+    },
+    "taskHints": {
+      "utility": "Rewriting the question, checking for conflicts and checking the answer. A smaller, cheaper model is usually enough. Without a choice the chat model is used.",
+      "rerank": "Puts the most useful sources first. llm_listwise uses the model for small helper steps, api a hosted ranking service, local a ranking model of your own."
+    },
+    "edit": "Change",
+    "reset": "Use the default",
+    "resetTitle": "Go back to the default for “{task}”?",
+    "resetDescription": "Your choice is removed. The default model is used at once.",
+    "resetEmbeddings": "Documents may need to be prepared for search again.",
+    "save": "Save model",
+    "fields": {
+      "provider": "Provider",
+      "method": "Method",
+      "model": "Model",
+      "name": "Name",
+      "fallback": "Reserve provider",
+      "fallbackHint": "Used when the first one does not answer.",
+      "maxTokens": "Longest answer, in tokens",
+      "temperature": "Temperature",
+      "temperatureHint": "0 is steady, 2 is very free.",
+      "json": "Answers as JSON",
+      "streaming": "Show the answer while it is written",
+      "experimental": "This model is a trial",
+      "note": "Why this change"
+    },
+    "server": {
+      "title": "What this server allows",
+      "hint": "Set by the operator of this server.",
+      "localModels": "Models on your own servers",
+      "localEmbeddings": "Search models on your own servers",
+      "fallback": "Reserve provider",
+      "requestOverride": "Choosing a model per question",
+      "on": "Allowed",
+      "off": "Not allowed"
+    },
+    "more": "More options"
   }
 }

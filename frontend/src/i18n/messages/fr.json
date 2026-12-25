@@ -6674,95 +6674,87 @@
     }
   },
   "adminModelProvider": {
-    "restricted": "Paramètres du fournisseur restreints",
-    "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent gérer cette configuration.",
-    "unavailable": "Paramètres du fournisseur indisponibles",
-    "unavailableDescription": "Votre rôle n’a plus accès à ces paramètres.",
-    "loading": "Chargement des paramètres du fournisseur",
-    "loadingDescription": "Préparation de la configuration de l’organisation.",
-    "loadError": "Impossible de charger les paramètres",
-    "eyebrow": "Administration Rudix",
-    "title": "Paramètres du fournisseur de modèles",
-    "description": "Configurez le fournisseur LLM, les modèles, les délais, les nouvelles tentatives et le secours. Les clés API sont gérées uniquement par variables d’environnement.",
-    "effectivePolicy": "Politique effective",
-    "orgOverride": "Remplacement de l’organisation",
-    "systemDefault": "Valeur système",
-    "yes": "Oui",
-    "no": "Non",
-    "missingKeyWarning": "Aucune clé API LLM n’est définie dans l’environnement. Les appels échoueront jusqu’à sa configuration.",
-    "editOverrides": "Modifier les remplacements",
-    "createOverrides": "Créer des remplacements",
-    "resetDefaults": "Rétablir les valeurs système",
-    "editorDescription": "Laissez un champ vide pour hériter de la valeur système.",
-    "changeNotePlaceholder": "Motif de cette modification",
-    "saving": "Enregistrement...",
-    "saveSettings": "Enregistrer les paramètres",
-    "cancel": "Annuler",
-    "resetTitle": "Rétablir les valeurs système ?",
-    "resetDescription": "Tous les remplacements de l’organisation seront supprimés.",
-    "resetReasonPlaceholder": "Motif facultatif",
-    "resetting": "Réinitialisation...",
-    "confirmReset": "Confirmer",
-    "changeHistory": "Historique des modifications",
-    "entries": "{count} entrées",
-    "changedBy": "par {id}",
+    "missingKeyWarning": "Aucune clé pour les réponses n’est configurée sur ce serveur. Les questions échouent tant qu’il n’y en a pas.",
+    "resetTitle": "Revenir aux valeurs par défaut ?",
+    "resetDescription": "Tous les choix de modèles de votre organisation sont supprimés. Les nouvelles questions utilisent aussitôt les modèles de ce serveur.",
     "fields": {
       "provider": "Fournisseur",
-      "llmModel": "Modèle LLM",
-      "embeddingModel": "Modèle d’intégration",
-      "maxTokens": "Jetons maximum",
-      "timeout": "Délai (s)",
-      "maxRetries": "Tentatives maximum",
+      "llmModel": "Modèle pour les réponses",
+      "embeddingModel": "Modèle pour la recherche",
+      "maxTokens": "Réponse la plus longue, en jetons",
+      "timeout": "Attente maximale, en secondes",
+      "maxRetries": "Nouvelles tentatives",
       "fallbackModel": "Modèle de secours",
-      "disabledModels": "Modèles désactivés",
-      "keyConfigured": "Clé LLM configurée",
-      "maxTokensOptional": "Jetons maximum (facultatif)",
-      "timeoutOptional": "Délai en secondes (facultatif)",
-      "maxRetriesOptional": "Tentatives maximum (0–10, facultatif)",
-      "fallbackOptional": "Modèle de secours (facultatif)",
-      "disabledModelsComma": "Modèles désactivés (séparés par des virgules)",
-      "changeNote": "Note de modification (facultative)"
+      "disabledModels": "Modèles bloqués",
+      "changeNote": "Motif du changement",
+      "wait": "Attend au plus"
+    },
+    "explain": "Les modèles que Rudix utilise pour cette organisation. Les clés d’API ne sont jamais affichées ici.",
+    "change": "Modifier les modèles",
+    "useDefaults": "Revenir aux valeurs par défaut",
+    "inUse": "Utilisés actuellement",
+    "fromOrg": "Choisis par votre organisation.",
+    "fromSystem": "Les valeurs par défaut de ce serveur.",
+    "none": "Aucun",
+    "noLimit": "Aucune limite propre",
+    "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+    "form": {
+      "intro": "Laissez un champ vide pour garder la valeur par défaut.",
+      "fallbackHint": "Utilisé quand le modèle principal ne répond pas.",
+      "disabledHint": "Séparez les noms par des virgules.",
+      "noteHint": "Facultatif. Affiché dans les changements précédents.",
+      "cannotClear": "Une valeur enregistrée ne peut pas être vidée ici. Saisissez-en une autre ou revenez aux valeurs par défaut.",
+      "save": "Enregistrer les modèles",
+      "limits": "Limites et modèles bloqués"
+    },
+    "saved": "Enregistré. Les nouvelles questions utilisent ces modèles.",
+    "history": {
+      "title": "Changements précédents",
+      "change": "Changement",
+      "noNote": "Réglages modifiés",
+      "when": "Quand",
+      "person": "ID de la personne",
+      "version": "Version",
+      "empty": "Aucun changement pour l’instant"
     }
   },
   "adminModelDiagnostics": {
-    "restricted": "Diagnostic des modèles restreint",
-    "restrictedDescription": "Vous devez être connecté pour consulter le diagnostic des fournisseurs.",
-    "unavailable": "Diagnostic des modèles indisponible",
-    "unavailableDescription": "Votre rôle n’a pas accès au diagnostic des fournisseurs.",
-    "loading": "Chargement du diagnostic des fournisseurs",
-    "loadingDescription": "Récupération de la configuration des fournisseurs.",
-    "loadError": "Impossible de charger le diagnostic",
-    "eyebrow": "Administration Rudix",
-    "title": "Diagnostic des fournisseurs de modèles",
-    "description": "Vérifiez que les fournisseurs de génération et d’intégration sont configurés et accessibles. Les clés API et URL de base ne sont jamais affichées.",
-    "adminDescription": "Utilisez Tester la connexion pour lancer une vérification en direct.",
-    "empty": "Aucune configuration de fournisseur trouvée.",
-    "generation": "Génération",
-    "embeddings": "Intégrations",
-    "providerHeading": "Fournisseur de {name}",
-    "configured": "Configuré",
-    "notConfigured": "Non configuré",
-    "taskAssignments": "Affectations de tâches",
-    "capabilitiesTitle": "Capacités",
+    "empty": "Aucun modèle configuré",
+    "generation": "Réponses",
+    "embeddings": "Recherche",
+    "configured": "Configurée",
+    "notConfigured": "Absente sur ce serveur",
     "capabilities": {
       "jsonMode": "Mode JSON",
-      "toolCalling": "Appel d’outils",
+      "toolCalling": "Outils",
       "streaming": "Diffusion",
       "embedding": "Intégration"
     },
     "contextWindow": "{count}k de contexte",
-    "reindexWarning": "La dimension du modèle d’intégration ne correspond pas au stockage vectoriel. Une réindexation complète est requise.",
-    "credentialsWarning": "Les identifiants du fournisseur ne sont pas définis dans l’environnement. Les appels échoueront jusqu’à leur configuration.",
+    "reindexWarning": "Le modèle de recherche ne correspond pas à l’index actuel. Tous les documents doivent être préparés à nouveau avant de l’utiliser.",
+    "credentialsWarning": "Un modèle n’a pas de clé sur ce serveur. Ses appels échouent tant que l’exploitant n’en ajoute pas.",
     "testing": "Test en cours…",
     "testConnection": "Tester la connexion",
     "statuses": {
-      "ok": "Connecté",
+      "ok": "Fonctionne",
       "configuration_error": "Non configuré",
       "unknown_provider": "Fournisseur inconnu",
-      "unreachable": "Inaccessible",
+      "unreachable": "Injoignable",
       "timeout": "Délai dépassé",
-      "error": "Erreur"
-    }
+      "error": "Échec"
+    },
+    "explain": "Vérifiez que les modèles sont joignables. Les clés et adresses ne sont jamais affichées.",
+    "label": "Connexions des modèles",
+    "columns": {
+      "use": "Utilisé pour",
+      "model": "Modèle",
+      "state": "Clé",
+      "can": "Capacités",
+      "tasks": "Tâches",
+      "test": "Connexion"
+    },
+    "dimension": "{count} dimensions",
+    "notTested": "Non testé"
   },
   "adminSafetyEvals": {
     "runDetail": "Détail de l’exécution",
@@ -9611,7 +9603,6 @@
   },
   "adminModelKeys": {
     "header": {
-      "eyebrow": "IA et modèles",
       "title": "Clés de modèles de l'organisation",
       "description": "Utilisez vos propres clés OpenAI, Anthropic ou Gemini pour que les appels aux modèles soient facturés sur vos comptes. Les clés sont en écriture seule : Rudix n'affiche que les quatre derniers caractères."
     },
@@ -9620,12 +9611,8 @@
       "description": "Seuls les propriétaires de l'organisation peuvent consulter ou modifier les clés de modèles."
     },
     "states": {
-      "loading": "Chargement des clés de modèles...",
-      "errorTitle": "Impossible de charger les clés de modèles",
-      "retry": "Réessayer",
       "notEnabledTitle": "Les clés de modèles de l'organisation ne sont pas activées",
-      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement.",
-      "empty": "Aucune clé définie pour l'instant. Ajoutez une clé pour utiliser votre propre compte fournisseur."
+      "notEnabledDescription": "Demandez à l'opérateur de la plateforme d'activer les clés de modèles de l'organisation pour ce déploiement."
     },
     "providers": {
       "openai": "OpenAI",
@@ -9635,26 +9622,26 @@
     },
     "status": {
       "active": "Active",
-      "invalid": "Invalide",
       "none": "Non définie"
     },
     "card": {
-      "label": "Libellé",
       "key": "Clé",
       "lastVerified": "Dernière vérification",
       "lastUsed": "Dernière utilisation",
       "never": "Jamais",
-      "noKey": "Aucune clé d'organisation. La clé de la plateforme est utilisée si cela est autorisé.",
-      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la pour rétablir les appels avec votre propre clé.",
+      "noKey": "Utilise la clé de la plateforme si autorisé",
+      "invalidNote": "Le fournisseur a refusé cette clé. Remplacez-la.",
       "verifyOk": "Le fournisseur a accepté la clé.",
       "verifyFailed": "La vérification a échoué.",
-      "verifyError": "La vérification n'a pas pu s'exécuter. Réessayez."
+      "verifyError": "La vérification n’a pas pu être lancée. Réessayez.",
+      "provider": "Fournisseur",
+      "status": "État"
     },
     "actions": {
-      "set": "Définir la clé",
+      "set": "Ajouter une clé",
       "rotate": "Remplacer la clé",
-      "verify": "Vérifier",
-      "remove": "Supprimer"
+      "verify": "Vérifier la clé",
+      "remove": "Retirer la clé"
     },
     "reasons": {
       "invalid_key": "Le fournisseur n'a pas accepté cette clé.",
@@ -9665,7 +9652,7 @@
       "base_url_not_allowed": "L'URL de base n'est pas un hôte de fournisseur autorisé."
     },
     "dialog": {
-      "setTitle": "Définir la clé {provider}",
+      "setTitle": "Ajouter une clé {provider}",
       "rotateTitle": "Remplacer la clé {provider}",
       "description": "La clé est vérifiée auprès du fournisseur avant d'être enregistrée. Elle ne sera plus jamais affichée.",
       "apiKey": "Clé API",
@@ -9675,7 +9662,7 @@
       "baseUrlHint": "Uniquement pour les hôtes approuvés. Laissez vide pour la valeur par défaut du fournisseur.",
       "cancel": "Annuler",
       "save": "Vérifier et enregistrer",
-      "saving": "Enregistrement..."
+      "labelHint": "Aide votre équipe à reconnaître la clé."
     },
     "validation": {
       "tooShort": "Saisissez la clé API complète.",
@@ -9688,9 +9675,7 @@
     "remove": {
       "title": "Supprimer la clé {provider}",
       "description": "Les appels vers ce fournisseur cessent aussitôt d'utiliser votre clé. Ils utilisent la clé de la plateforme uniquement si votre politique l'autorise.",
-      "cancel": "Annuler",
-      "confirm": "Supprimer la clé",
-      "removing": "Suppression..."
+      "confirm": "Supprimer la clé"
     },
     "reauth": {
       "title": "Confirmez votre mot de passe",
@@ -9699,7 +9684,6 @@
       "required": "Saisissez votre mot de passe.",
       "cancel": "Annuler",
       "confirm": "Confirmer",
-      "confirming": "Confirmation...",
       "errors": {
         "invalid": "Ce mot de passe n'est pas correct.",
         "locked": "Le compte est temporairement verrouillé. Réessayez plus tard.",
@@ -9711,7 +9695,11 @@
     "policy": {
       "title": "Utiliser uniquement nos propres clés",
       "description": "Lorsque cette option est activée, Rudix n'utilise jamais les clés de la plateforme. Les réponses du chat, les embeddings et les autres fonctions de modèle d'un fournisseur cessent de fonctionner tant que vous n'y ajoutez pas de clé.",
-      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises."
+      "noPlatformKeys": "Ce déploiement n'a pas de clés de plateforme : vos propres clés sont donc toujours requises.",
+      "section": "Quelles clés sont utilisées",
+      "confirmTitle": "Utiliser uniquement vos clés ?",
+      "confirmDescription": "Toutes les fonctions d’un fournisseur sans clé à vous s’arrêtent aussitôt pour tout le monde. Vous pouvez revenir en arrière.",
+      "confirm": "Utiliser nos clés seulement"
     },
     "errors": {
       "rateLimited": "Trop de modifications ou de vérifications. Patientez un instant puis réessayez.",
@@ -9742,8 +9730,8 @@
       "switch": "Changer",
       "confirm": "Tous les documents seront re-vectorisés en arrière-plan. Les réponses utilisent l'index actuel jusqu'à ce que le nouveau soit prêt.",
       "confirmAction": "Confirmer le changement",
-      "cancel": "Annuler",
-      "loadError": "Impossible de charger les paramètres d'embedding."
+      "loadError": "Impossible de charger les paramètres d'embedding.",
+      "confirmTitle": "Passer à {model} ?"
     }
   },
   "adminCredentialBreakdown": {
@@ -10229,7 +10217,8 @@
     "save": "Enregistrer les modifications",
     "saved": "Enregistré. La modification s'applique dès maintenant.",
     "lastChange": "Dernière modification",
-    "discard": "Annuler les modifications"
+    "discard": "Annuler les modifications",
+    "numberRange": "Saisissez un nombre de {min} à {max}."
   },
   "adminServiceAccounts": {
     "title": "Comptes de service",
@@ -10668,5 +10657,64 @@
       "title": "Supprimer {name} ?",
       "description": "Plus personne ne pourra utiliser ces étapes. Cette action est irréversible. Pour les garder, archivez-les."
     }
+  },
+  "adminModelProfiles": {
+    "explain": "Choisissez un autre modèle pour un type de travail, par exemple un moins cher pour les petites étapes.",
+    "label": "Modèles par tâche",
+    "columns": {
+      "task": "Utilisé pour",
+      "model": "Modèle",
+      "source": "Choisi par"
+    },
+    "sources": {
+      "org_profile": "Votre organisation",
+      "env_default": "Par défaut"
+    },
+    "tasks": {
+      "chat": "Réponses dans le chat",
+      "summarization": "Résumés",
+      "comparison": "Comparaison de documents",
+      "embeddings": "Préparation des documents pour la recherche",
+      "evaluations": "Tests de qualité",
+      "agentic": "Agents",
+      "utility": "Petites étapes d’appui",
+      "rerank": "Classement des sources"
+    },
+    "taskHints": {
+      "utility": "Reformuler la question, repérer les contradictions et vérifier la réponse. Un modèle plus petit et moins cher suffit en général. Sans choix, le modèle du chat est utilisé.",
+      "rerank": "Place d’abord les sources les plus utiles. llm_listwise utilise le modèle des petites étapes, api un service hébergé, local votre propre modèle."
+    },
+    "edit": "Modifier",
+    "reset": "Revenir au modèle par défaut",
+    "resetTitle": "Revenir au modèle par défaut pour « {task} » ?",
+    "resetDescription": "Votre choix est supprimé. Le modèle par défaut est utilisé aussitôt.",
+    "resetEmbeddings": "Il faudra peut-être préparer à nouveau les documents pour la recherche.",
+    "save": "Enregistrer le modèle",
+    "fields": {
+      "provider": "Fournisseur",
+      "method": "Méthode",
+      "model": "Modèle",
+      "name": "Nom",
+      "fallback": "Fournisseur de secours",
+      "fallbackHint": "Utilisé quand le premier ne répond pas.",
+      "maxTokens": "Réponse la plus longue, en jetons",
+      "temperature": "Température",
+      "temperatureHint": "0 est stable, 2 est très libre.",
+      "json": "Réponses en JSON",
+      "streaming": "Afficher la réponse pendant la rédaction",
+      "experimental": "Ce modèle est un essai",
+      "note": "Motif du changement"
+    },
+    "server": {
+      "title": "Ce que ce serveur autorise",
+      "hint": "Défini par l’exploitant de ce serveur.",
+      "localModels": "Modèles sur vos serveurs",
+      "localEmbeddings": "Modèles de recherche sur vos serveurs",
+      "fallback": "Fournisseur de secours",
+      "requestOverride": "Choix d’un modèle par question",
+      "on": "Autorisé",
+      "off": "Non autorisé"
+    },
+    "more": "Plus d’options"
   }
 }

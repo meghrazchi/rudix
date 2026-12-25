@@ -1,8 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCallback, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
@@ -11,13 +10,16 @@ import {
   modelKeyErrorKey,
 } from "@/components/admin/model-keys/errors";
 import { isReauthCancelledError } from "@/components/admin/model-keys/useReauth";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Dialog } from "@/components/ui/Overlay";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import {
   modelKeyFormSchema,
   type ModelCredentialProvider,
   type ModelKeyFormValues,
 } from "@/lib/schemas/model-credentials";
-import { useOverlayFocus } from "@/lib/use-overlay-focus";
 
 export type ModelKeyDialogProps = {
   provider: ModelCredentialProvider;
@@ -40,15 +42,13 @@ export function ModelKeyDialog({
   onClose,
 }: ModelKeyDialogProps) {
   const t = useTranslations("adminModelKeys");
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const formId = useId();
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<ModelKeyFormValues>({
     resolver: zodResolver(modelKeyFormSchema),
     defaultValues: { api_key: "", label: initialLabel, base_url: "" },
     shouldUnregister: true,
   });
-  const close = useCallback(() => onClose(), [onClose]);
-  useOverlayFocus({ isOpen: true, containerRef, onClose: close });
 
   const submit = form.handleSubmit(async (values) => {
     setFailure(null);
@@ -68,127 +68,82 @@ export function ModelKeyDialog({
     }
   });
 
-  const errors = form.formState.errors;
-  const pending = form.formState.isSubmitting;
-  const providerName = t(`providers.${provider}`);
-  const inputClass =
-    "w-full rounded-lg border border-app-border px-3 py-2 text-sm";
-
+  const { errors, isSubmitting } = form.formState;
   return (
-    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div
-        ref={containerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="model-key-dialog-title"
-        className="border-app-border bg-app-surface text-app-ink w-full max-w-md rounded-lg border p-6"
+    <Dialog
+      open
+      onClose={onClose}
+      title={t(rotating ? "dialog.rotateTitle" : "dialog.setTitle", {
+        provider: t(`providers.${provider}`),
+      })}
+      description={t("dialog.description")}
+      footer={
+        <>
+          <Button onClick={onClose}>{t("dialog.cancel")}</Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            loading={isSubmitting}
+          >
+            {t("dialog.save")}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={(event) => void submit(event)}
+        className="space-y-5"
+        autoComplete="off"
+        noValidate
       >
-        <h2 id="model-key-dialog-title" className="text-lg font-semibold">
-          {rotating
-            ? t("dialog.rotateTitle", { provider: providerName })
-            : t("dialog.setTitle", { provider: providerName })}
-        </h2>
-        <p className="text-app-ink mt-1 mb-4 text-sm">
-          {t("dialog.description")}
-        </p>
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="space-y-4"
-          autoComplete="off"
-          noValidate
+        <Field
+          label={t("dialog.apiKey")}
+          hint={t("dialog.apiKeyHint")}
+          error={
+            errors.api_key ? t(`validation.${errors.api_key.message}`) : null
+          }
         >
-          <div>
-            <label
-              htmlFor="model-key-api-key"
-              className="mb-1 block text-sm font-medium"
-            >
-              {t("dialog.apiKey")}
-            </label>
-            <input
-              id="model-key-api-key"
-              type="password"
-              autoComplete="new-password"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              data-lpignore="true"
-              data-1p-ignore="true"
-              className={inputClass}
-              aria-invalid={errors.api_key ? true : undefined}
-              aria-describedby="model-key-api-key-hint"
-              {...form.register("api_key")}
-            />
-            <p
-              id="model-key-api-key-hint"
-              className="text-app-ink-muted mt-1 text-[13px]"
-            >
-              {t("dialog.apiKeyHint")}
-            </p>
-            {errors.api_key ? (
-              <p role="alert" className="text-app-danger mt-1 text-[13px]">
-                {t(`validation.${errors.api_key.message}`)}
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <label
-              htmlFor="model-key-label"
-              className="mb-1 block text-sm font-medium"
-            >
-              {t("dialog.label")}
-            </label>
-            <input
-              id="model-key-label"
-              type="text"
-              autoComplete="off"
-              className={inputClass}
-              aria-invalid={errors.label ? true : undefined}
-              {...form.register("label")}
-            />
-            {errors.label ? (
-              <p role="alert" className="text-app-danger mt-1 text-[13px]">
-                {t(`validation.${errors.label.message}`)}
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <label
-              htmlFor="model-key-base-url"
-              className="mb-1 block text-sm font-medium"
-            >
-              {t("dialog.baseUrl")}
-            </label>
-            <input
-              id="model-key-base-url"
-              type="url"
-              autoComplete="off"
-              className={inputClass}
-              placeholder="https://"
-              aria-invalid={errors.base_url ? true : undefined}
-              {...form.register("base_url")}
-            />
-            <p className="text-app-ink-muted mt-1 text-[13px]">
-              {t("dialog.baseUrlHint")}
-            </p>
-            {errors.base_url ? (
-              <p role="alert" className="text-app-danger mt-1 text-[13px]">
-                {t("validation.baseUrlInvalid")}
-              </p>
-            ) : null}
-          </div>
-          {failure ? (
-            <p role="alert" className="text-app-danger text-sm">
-              {failure}
-            </p>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button onClick={close}>{t("dialog.cancel")}</Button>
-            <Button type="submit" disabled={pending} variant="primary">
-              {pending ? t("dialog.saving") : t("dialog.save")}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <Input
+            data-overlay-autofocus="true"
+            type="password"
+            dir="ltr"
+            autoComplete="new-password"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore="true"
+            {...form.register("api_key")}
+          />
+        </Field>
+        <Field
+          label={t("dialog.label")}
+          hint={t("dialog.labelHint")}
+          error={errors.label ? t(`validation.${errors.label.message}`) : null}
+        >
+          <Input autoComplete="off" {...form.register("label")} />
+        </Field>
+        <Field
+          label={t("dialog.baseUrl")}
+          hint={t("dialog.baseUrlHint")}
+          error={errors.base_url ? t("validation.baseUrlInvalid") : null}
+        >
+          <Input
+            type="url"
+            dir="ltr"
+            autoComplete="off"
+            placeholder="https://"
+            {...form.register("base_url")}
+          />
+        </Field>
+        {failure ? (
+          <p role="alert" className="text-app-danger">
+            {failure}
+          </p>
+        ) : null}
+      </form>
+    </Dialog>
   );
 }

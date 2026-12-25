@@ -14,5 +14,9 @@ export async function chooseRowAction(
   name?: string,
 ): Promise<void> {
   await openRowMenu(name);
-  fireEvent.click(screen.getByRole("button", { name: action }));
+  // The menu itself: a row with one action shows it as a button of its own.
+  const inMenu = screen
+    .getAllByRole("button", { name: action })
+    .find((button) => button.closest("ul"));
+  fireEvent.click(inMenu ?? screen.getByRole("button", { name: action }));
 }

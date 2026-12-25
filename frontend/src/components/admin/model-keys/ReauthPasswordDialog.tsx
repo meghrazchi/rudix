@@ -1,19 +1,20 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCallback, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Dialog } from "@/components/ui/Overlay";
 import { isApiClientError } from "@/lib/api/errors";
 import { reauthenticate } from "@/lib/api/model-credentials";
 import {
   reauthPasswordSchema,
   type ReauthPasswordValues,
 } from "@/lib/schemas/model-credentials";
-import { useOverlayFocus } from "@/lib/use-overlay-focus";
 
 function failureKey(error: unknown): string {
   if (!isApiClientError(error)) return "generic";
@@ -33,15 +34,14 @@ export function ReauthPasswordDialog({
   description?: string;
 }) {
   const t = useTranslations("adminModelKeys.reauth");
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const formId = useId();
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const form = useForm<ReauthPasswordValues>({
     resolver: zodResolver(reauthPasswordSchema),
     defaultValues: { password: "" },
     shouldUnregister: true,
   });
-  const close = useCallback(() => onDone(null), [onDone]);
-  useOverlayFocus({ isOpen: true, containerRef, onClose: close });
+  const close = () => onDone(null);
 
   const submit = form.handleSubmit(async ({ password }) => {
     setErrorKey(null);
@@ -54,60 +54,49 @@ export function ReauthPasswordDialog({
     }
   });
 
-  const pending = form.formState.isSubmitting;
   return (
-    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div
-        ref={containerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="model-keys-reauth-title"
-        className="border-app-border bg-app-surface text-app-ink w-full max-w-sm rounded-lg border p-6"
+    <Dialog
+      open
+      onClose={close}
+      title={t("title")}
+      description={description ?? t("description")}
+      footer={
+        <>
+          <Button onClick={close}>{t("cancel")}</Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            loading={form.formState.isSubmitting}
+          >
+            {t("confirm")}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={(event) => void submit(event)}
+        className="space-y-4"
+        autoComplete="off"
       >
-        <h2 id="model-keys-reauth-title" className="text-lg font-semibold">
-          {t("title")}
-        </h2>
-        <p className="text-app-ink mt-1 mb-4 text-sm">
-          {description ?? t("description")}
-        </p>
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="space-y-4"
-          autoComplete="off"
+        <Field
+          label={t("passwordLabel")}
+          error={form.formState.errors.password ? t("required") : null}
         >
-          <div>
-            <label
-              htmlFor="model-keys-reauth-password"
-              className="mb-1 block text-sm font-medium"
-            >
-              {t("passwordLabel")}
-            </label>
-            <Input
-              id="model-keys-reauth-password"
-              type="password"
-              autoComplete="current-password"
-              aria-invalid={form.formState.errors.password ? true : undefined}
-              {...form.register("password")}
-            />
-            {form.formState.errors.password ? (
-              <p role="alert" className="text-app-danger mt-1 text-[13px]">
-                {t("required")}
-              </p>
-            ) : null}
-          </div>
-          {errorKey ? (
-            <p role="alert" className="text-app-danger text-sm">
-              {t(`errors.${errorKey}`)}
-            </p>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button onClick={close}>{t("cancel")}</Button>
-            <Button type="submit" disabled={pending} variant="primary">
-              {pending ? t("confirming") : t("confirm")}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <Input
+            data-overlay-autofocus="true"
+            type="password"
+            autoComplete="current-password"
+            {...form.register("password")}
+          />
+        </Field>
+        {errorKey ? (
+          <p role="alert" className="text-app-danger">
+            {t(`errors.${errorKey}`)}
+          </p>
+        ) : null}
+      </form>
+    </Dialog>
   );
 }
