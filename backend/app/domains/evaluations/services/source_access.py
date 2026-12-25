@@ -4,8 +4,9 @@ Checked against the caller's **current** document access, once for all items of 
 Passages of a document the caller cannot open lose their text and keep their metadata. The
 generated answer, judge rationales and claims can quote any passage the answer was built
 from, so they are withheld when one of those documents is closed to the caller, or when an
-answer has no recorded sources (agent tools read documents without listing them). Owners and
-admins see everything that still exists.
+answer has no recorded sources. Agent tools read documents without listing them, so agent
+answers are withheld from everyone without the document bypass. Owners and admins see
+everything that still exists.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ _GONE = (
     DocumentStatus.deleting.value,
     DocumentStatus.deleted.value,
 )
+PIPELINE_AGENT = "agent_task"
 _BATCH = 500
 _documents = DocumentRepository()
 
@@ -111,6 +113,10 @@ class SourceAccess:
 
     def answer_restricted(self, details: Mapping[str, Any] | None) -> bool:
         details = details or {}
+        agent = details.get("pipeline") == PIPELINE_AGENT or "tools_called" in details
+        if agent and not self.bypass:
+            # Only cited documents are recorded, not everything the tools read: fail closed.
+            return True
         used = [
             _uuid(entry.get("document_id"))
             for key in _ANSWER_LISTS

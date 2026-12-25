@@ -142,7 +142,7 @@ async def pinned_version(
     return version.id
 
 
-async def _require_priced_models(
+async def require_priced_models(
     session: AsyncSession, *, organization_id: UUID, config: EvaluationRunConfig
 ) -> None:
     """A cost limit on a model without a price would never trigger; a token limit still does."""
@@ -205,7 +205,7 @@ async def resolve_run_options(
     if config.executor is not None and (config.executor == EXECUTOR_AGENT_TASK) != agent_set:
         raise unprocessable("executor_not_allowed", "The executor does not fit this dataset type")
     if config.max_cost_usd is not None:
-        await _require_priced_models(session, organization_id=organization_id, config=config)
+        await require_priced_models(session, organization_id=organization_id, config=config)
     reingests = config.chunking_profile_id is not None or (
         config.chunking_profile_config is not None
         or any(t.chunking_profile_config is not None for t in config.comparison_targets)

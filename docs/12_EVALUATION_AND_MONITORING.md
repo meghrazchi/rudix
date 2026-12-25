@@ -2363,11 +2363,21 @@ owner or admin re-enables it, which makes them the owner.
   `EVALUATION_GATE_MAX_ERROR_RATE` and `EVALUATION_GATE_MIN_SCORED_ITEMS` to judged items.
 - `judge_agreement_min` needs `EVALUATION_JUDGE_MIN_CALIBRATION_EXAMPLES` (10) current labels
   for each judged metric the gate uses.
-- `regression_delta_max` uses the paired result when both runs are engine v2 runs of one
-  dataset version. Where the paired test cannot decide (too few pairs, a different judge, a
-  metric without a paired equivalent) it compares the means as before, so a small dataset is
-  not waved through.
+- `regression_delta_max` always decides on the difference of the two means, as before 1.8.0.
+  Between engine v2 runs of one dataset version the report also shows the paired p-value and
+  confidence interval of each metric (`paired_p_value`, `paired_ci`) as information. They
+  never turn a failing check into a passing one.
+- A run that skipped items for any reason other than a gone reference never counts: it does
+  not finish as passed, gates refuse it and it cannot be pinned. Retry runs the errored items
+  and the items a cancel, budget or error-rate stop skipped.
+- A comparison reads each target against the same target of the reference (same chunking
+  configuration, then same label). A target without a partner is not compared.
+- Agent task answers, rationales and claims are shown only to callers with the document
+  bypass (owner, admin): the tools' reads are not all recorded.
 - A cost limit cannot trigger for a model without a price. When `EVALUATION_MAX_RUN_COST_USD`
   (or a run's `max_cost_usd`) is set for such a run, the worker logs
   `evaluation.run.cost_limit_unenforced` and the run shows `totals.cost_limit_enforced: false`.
   Set `EVALUATION_MAX_RUN_TOKENS` or add the model to `MODEL_PRICE_CATALOG`.
+- Schedules start and report only for active organizations. A full quota or an unavailable
+  queue skips the tick; the owner is notified when a tick is skipped (once per reason) and
+  when the schedule is disabled.

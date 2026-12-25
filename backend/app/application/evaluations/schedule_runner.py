@@ -32,7 +32,9 @@ from app.domains.evaluations.schemas.evaluations import (
     RunEvaluationResponse,
 )
 from app.domains.evaluations.services.schedule_times import ScheduleTimeError, next_run_after
+from app.domains.notifications.repositories.notifications import NotificationRepository
 from app.domains.quota.services.plan_enforcement_service import PlanEnforcementService
+from app.models.enums import NotificationEventType, NotificationSeverity
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation.principal import EvaluationPrincipal, resolve_evaluation_principal
 
@@ -43,6 +45,7 @@ logger = get_logger("evaluation.schedules")
 _flags = FeatureFlagService()
 _evaluations = EvaluationRepository()
 _audit = AuditLogService()
+_notifications = NotificationRepository()
 _plans = PlanEnforcementService()
 
 
@@ -74,8 +77,11 @@ async def _settle(
     following: datetime | None,
     error_code: str,
     disable: bool = False,
+    owner_id: UUID | None = None,
+    name: str = "",
+    notify: bool = True,
 ) -> None:
-    """Record a tick that started nothing."""
+    """Record a tick that started nothing and tell the owner."""
     values: dict[str, Any] = {"next_run_at": following, "last_error_code": error_code}
     if disable:
         values |= {"enabled": False, "next_run_at": None, "disabled_reason": error_code}
@@ -92,6 +98,22 @@ async def _settle(
     await repository.patch(
         session, organization_id=organization_id, schedule_id=schedule_id, values=values
     )
+    if notify and owner_id is not None:
+        await _notifications.create_notification(
+            session,
+            organization_id=organization_id,
+            user_id=owner_id,
+            event_type=NotificationEventType.evaluation_failed,
+            severity=NotificationSeverity.warning,
+            title="Schedule disabled" if disable else "Scheduled evaluation did not start",
+            message=(
+                f"The schedule '{name}' was disabled ({error_code})."
+                if disable
+                else f"A run of the schedule '{name}' was skipped ({error_code})."
+            ),
+            href="/evaluations/schedules",
+            source_id=str(schedule_id),
+        )
     await session.commit()
     record_schedule_tick("disabled" if "enabled" in values else error_code)
     logger.info(
@@ -105,6 +127,9 @@ async def _settle(
 
 def _failure(exc: HTTPException) -> tuple[str, bool]:
     """(error code, disable) for a refusal of the run workflow."""
+    code = exc.detail.get("code") if isinstance(exc.detail, dict) else None
+    if code == "plan_limit_exceeded":  # a full quota is a 403: skip the tick only
+        return "quota_exceeded", False
     if exc.status_code in (403, 404):
         return "access_denied", True
     if exc.status_code == 422:
@@ -132,7 +157,7 @@ async def start_due(
         return
     # Plain values: the workflow commits or rolls back, which expires the row.
     owner_id, set_id, config = row.owner_id, row.evaluation_set_id, dict(row.config or {})
-    previous = row.last_run_id
+    previous, name, previous_error = row.last_run_id, row.name, row.last_error_code
     try:
         following: datetime | None = next_run_after(row.cron, row.timezone, now)
     except ScheduleTimeError:
@@ -148,7 +173,7 @@ async def start_due(
         await session.rollback()
         return
 
-    async def settle(error_code: str, *, disable: bool = False) -> None:
+    async def settle(error_code: str, *, disable: bool = False, notify: bool = True) -> None:
         await _settle(
             session,
             organization_id=organization_id,
@@ -156,7 +181,28 @@ async def start_due(
             following=following,
             error_code=error_code,
             disable=disable,
+            owner_id=owner_id,
+            name=name,
+            # The same reason on every tick is told once, a disabled schedule always.
+            notify=notify and (disable or error_code != previous_error),
         )
+
+    created: list[UUID] = []
+
+    async def remember(run_id: UUID) -> None:
+        """In the run's transaction, so a crash cannot lose which run the schedule started."""
+        await repository.patch(
+            session,
+            organization_id=organization_id,
+            schedule_id=schedule_id,
+            values={
+                "last_run_at": now,
+                "last_run_id": run_id,
+                "notify_run_id": run_id,
+                "last_error_code": None,
+            },
+        )
+        created.append(run_id)
 
     if following is None:  # the stored expression or time zone can no longer be used
         await settle("configuration_invalid", disable=True)
@@ -196,11 +242,13 @@ async def start_due(
             actor_metadata={"evaluation_schedule_id": str(schedule_id)},
             idempotency_key=f"schedule:{schedule_id.hex}:{tick}",
             triggered_by="schedule",
+            before_commit=remember,
         )
     except HTTPException as exc:
         await session.rollback()
         code, disable = _failure(exc)
-        await settle(code, disable=disable)
+        # A run that was stored is reported when it ends: no second message here.
+        await settle(code, disable=disable, notify=not created)
         return
     assert isinstance(response, RunEvaluationResponse)  # never a dry run
     run_id = UUID(response.evaluation_run_id)

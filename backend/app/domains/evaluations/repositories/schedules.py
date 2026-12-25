@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.portability.services.org_lifecycle import organization_is_active_clause
 from app.models.enums import EvaluationRunStatus
 from app.models.evaluation import EvaluationRun
 from app.models.evaluation_schedule import EvaluationSchedule
@@ -81,7 +82,11 @@ async def patch(
 async def list_due(session: AsyncSession, *, now: datetime, limit: int) -> list[tuple[UUID, UUID]]:
     result = await session.execute(
         select(EvaluationSchedule.organization_id, EvaluationSchedule.id)
-        .where(EvaluationSchedule.enabled.is_(True), EvaluationSchedule.next_run_at <= now)
+        .where(
+            EvaluationSchedule.enabled.is_(True),
+            EvaluationSchedule.next_run_at <= now,
+            organization_is_active_clause(EvaluationSchedule.organization_id),
+        )
         .order_by(EvaluationSchedule.next_run_at)
         .limit(limit)
     )
@@ -93,7 +98,12 @@ async def list_to_report(session: AsyncSession, *, limit: int) -> list[tuple[UUI
     result = await session.execute(
         select(EvaluationSchedule.organization_id, EvaluationSchedule.id)
         .join(EvaluationRun, EvaluationRun.id == EvaluationSchedule.notify_run_id)
-        .where(EvaluationRun.status.not_in(_OPEN))
+        .where(
+            EvaluationRun.status.not_in(_OPEN),
+            organization_is_active_clause(EvaluationSchedule.organization_id),
+        )
+        # A row whose report failed is touched again, so it goes to the back of the queue.
+        .order_by(EvaluationSchedule.updated_at, EvaluationSchedule.id)
         .limit(limit)
     )
     return [(row[0], row[1]) for row in result.all()]

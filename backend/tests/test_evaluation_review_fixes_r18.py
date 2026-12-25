@@ -201,19 +201,25 @@ async def test_a_review_during_the_aggregation_is_not_lost(
     assert stored[0]["metrics"]["relevance"]["overrides"] == 1
 
 
-def test_the_gate_uses_the_paired_result_when_there_is_one() -> None:
+def test_the_gate_reports_the_paired_result_but_the_means_decide() -> None:
     limits = QualityGateThresholds(regression_delta_max=0.05)
-    current, baseline = {"retrieval_hit_rate": 0.6}, {"retrieval_hit_rate": 0.9}
+    baseline = {"retrieval_hit_rate": 0.9}
 
-    def failed(block: dict[str, Any] | None) -> bool:
+    def check(current: float, block: dict[str, Any] | None) -> tuple[bool, Any]:
         paired = None if block is None else {"retrieval.hit_rate_at_k": block}
-        return bool(evaluate_regression(limits, current, baseline, paired)[0])
+        failed, deltas = evaluate_regression(
+            limits, {"retrieval_hit_rate": current}, baseline, paired
+        )
+        return bool(failed), deltas[0]
 
-    assert failed(None)
-    assert not failed({"insufficient_data": False, "ci": {}, "regression": False})
-    assert failed({"insufficient_data": False, "ci": {}, "regression": True})
-    # Too few pairs to decide: the means still protect the gate.
-    assert failed({"insufficient_data": True, "ci": None, "regression": False})
+    unsure = {"p_value": 0.3, "ci": [-0.4, 0.1], "regression": False}
+    failed, delta = check(0.6, unsure)
+    assert failed and (delta.paired_p_value, delta.paired_ci) == (0.3, [-0.4, 0.1])
+    # A significant paired test does not fail a drop inside the allowed delta either.
+    assert not check(0.88, {**unsure, "regression": True})[0]
+    for block in (None, {"insufficient_data": True}, {"not_comparable_reason": "judge"}):
+        failed, delta = check(0.6, block)
+        assert failed and delta.paired_p_value is None and delta.paired_ci is None
 
 
 @pytest.mark.asyncio

@@ -11185,6 +11185,10 @@ export interface components {
             delta: number | null;
             /** Regressed */
             regressed: boolean;
+            /** Paired P Value */
+            paired_p_value?: number | null;
+            /** Paired Ci */
+            paired_ci?: number[] | null;
         };
         /** BenchmarkSuiteListResponse */
         BenchmarkSuiteListResponse: {

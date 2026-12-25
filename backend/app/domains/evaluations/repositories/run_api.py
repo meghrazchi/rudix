@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.evaluations.repositories.run_items import retryable
 from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import (
     EvaluationQuestion,
@@ -138,13 +139,14 @@ async def export_page(
 async def reset_errored_items(
     session: AsyncSession, *, organization_id: UUID, run_id: UUID
 ) -> None:
-    """Errored items back to pending with fresh attempts. Only for a run no worker holds."""
+    """Errored items, and those a stop skipped, back to pending with fresh attempts. Only
+    for a run no worker holds."""
     await session.execute(
         update(EvaluationRunItem)
         .where(
             EvaluationRunItem.evaluation_run_id == run_id,
             EvaluationRunItem.organization_id == organization_id,
-            EvaluationRunItem.status == ItemStatus.errored.value,
+            retryable(),
         )
         .values(
             status=ItemStatus.pending.value,

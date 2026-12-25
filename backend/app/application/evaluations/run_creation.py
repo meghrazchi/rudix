@@ -1,6 +1,6 @@
 """Guards and the create-and-enqueue step shared by new runs, re-runs and schedules."""
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.logging import log_evaluation_event
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
+from app.domains.evaluations.repositories.run_control import ENGINE_KEY, ENGINE_V2
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import PlanEnforcementService
 from app.models.evaluation import EvaluationRun
@@ -80,11 +81,20 @@ async def create_and_enqueue(
     parent_run_id: UUID | None = None,
     idempotency_key: str | None = None,
     triggered_by: str | None = None,
+    before_commit: Callable[[UUID], Awaitable[None]] | None = None,
 ) -> EvaluationRun:
     """Store the run with its audit row and usage, commit, then enqueue it.
 
     A broker failure leaves the run ``failed`` and answers ``503``."""
     log_user_id = str(user_id) if user_id is not None else None
+    if config_payload.get(ENGINE_KEY) == ENGINE_V2:
+        # Recovery re-enqueues from these if the first message is lost: without the user the
+        # worker would fall back to the machine principal.
+        submitter = {"user_id": log_user_id, "request_id": request_id}
+        config_payload = {
+            **config_payload,
+            "engine_state": {name: value for name, value in submitter.items() if value},
+        }
     evaluation_run = await evaluation_repository.create_evaluation_run(
         db_session,
         evaluation_set_id=evaluation_set_id,
@@ -120,6 +130,8 @@ async def create_and_enqueue(
         quota_type=QuotaType.evaluations,
         amount=1,
     )
+    if before_commit is not None:
+        await before_commit(evaluation_run.id)
     await db_session.commit()
     await db_session.refresh(evaluation_run)
     await enqueue_evaluation(

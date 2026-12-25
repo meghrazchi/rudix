@@ -23,8 +23,10 @@ from app.domains.evaluations.comparison.report import (
     build_comparison,
     changed_questions,
 )
+from app.domains.evaluations.comparison.targets import matching_target
 from app.domains.evaluations.repositories.comparison import ComparisonRepository
 from app.domains.evaluations.services.run_statistics import stats_config
+from app.domains.quality_gates.services.dataset_rules import unmeasured_items
 from app.models.enums import EvaluationRunStatus
 from app.models.evaluation_reference import EvaluationReferenceRun
 
@@ -73,13 +75,27 @@ async def _load_pair(
         if pinned is None:
             raise ComparisonInvalidError("no reference run is pinned for this dataset")
         reference_run_id = pinned.run_id
+    reference_run = await _repo.get_run(
+        session, organization_id=organization_id, run_id=reference_run_id
+    )
+    candidate_run = await _repo.get_run(session, organization_id=organization_id, run_id=run_id)
+    if reference_run is None or candidate_run is None:
+        raise ComparisonNotFoundError("reference run not found")
+    if reference_run.evaluation_set_id != candidate.evaluation_set_id:
+        raise ComparisonInvalidError("the runs measured different datasets")
+    reference_index = matching_target(
+        candidate_run.config or {}, reference_run.config or {}, target_index
+    )
+    if reference_index is None:
+        raise ComparisonInvalidError("the reference run has no target matching this one")
     reference = await _repo.load(
-        session, organization_id=organization_id, run_id=reference_run_id, target_index=0
+        session,
+        organization_id=organization_id,
+        run_id=reference_run_id,
+        target_index=reference_index,
     )
     if reference is None:
         raise ComparisonNotFoundError("reference run not found")
-    if reference.evaluation_set_id != candidate.evaluation_set_id:
-        raise ComparisonInvalidError("the runs measured different datasets")
     if not any(q.records for q in candidate.questions.values()) or not any(
         q.records for q in reference.questions.values()
     ):
@@ -251,6 +267,10 @@ async def pin_reference_run(
             raise ComparisonInvalidError("only a completed run can be the reference")
         if (run.config or {}).get("dataset_draft") is True:
             raise ComparisonInvalidError("a run on a draft dataset cannot be the reference")
+        summary = (run.config or {}).get("metrics_summary")
+        stored = summary.get("run") if isinstance(summary, dict) else None
+        if unmeasured_items(stored if isinstance(stored, dict) else {}):
+            raise ComparisonInvalidError("a run that skipped items cannot be the reference")
         row = await _write_reference(
             session,
             current,

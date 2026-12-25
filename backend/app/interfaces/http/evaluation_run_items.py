@@ -41,6 +41,7 @@ from app.interfaces.http.evaluation_access import (
 )
 from app.models.enums import EvaluationRunItemStatus
 from app.models.evaluation import EvaluationResult, EvaluationRun
+from app.rate_limit import RateLimitScope, enforce_rate_limit
 
 router = APIRouter(prefix="/evaluations/runs", tags=["evaluations"])
 audit_log_service = AuditLogService()
@@ -107,6 +108,7 @@ def _comparison_error(exc: Exception) -> HTTPException:
 
 @router.get("/{evaluation_run_id}/items", response_model=RunItemListResponse)
 async def list_evaluation_run_items(
+    request: Request,
     evaluation_run_id: str,
     principal: ViewPrincipal,
     db_session: DbSession,
@@ -126,6 +128,8 @@ async def list_evaluation_run_items(
             db_session, evaluation_set_id=run.evaluation_set_id, tag=tag.strip()
         )
     if changed is not None:
+        # The plain list is a lookup; this filter computes a comparison of two runs.
+        await enforce_rate_limit(RateLimitScope.evaluation)(request, principal)
         # Changes are per target; without one the first target is compared.
         target = target or 0
         try:
@@ -316,6 +320,7 @@ async def get_evaluation_run_comparison(
     evaluation_run_id: str,
     principal: ViewPrincipal,
     db_session: DbSession,
+    _: EvaluationLimit,
     reference_run_id: Annotated[str | None, Query(max_length=64)] = None,
     target_index: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
@@ -340,6 +345,7 @@ async def list_evaluation_run_changes(
     evaluation_run_id: str,
     principal: ViewPrincipal,
     db_session: DbSession,
+    _: EvaluationLimit,
     reference_run_id: Annotated[str | None, Query(max_length=64)] = None,
     target_index: Annotated[int, Query(ge=0)] = 0,
     after_question_id: Annotated[str | None, Query(max_length=64)] = None,

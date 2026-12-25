@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -50,6 +50,7 @@ async def trigger_evaluation_workflow(
     actor_metadata: Mapping[str, str] | None = None,
     idempotency_key: str | None = None,
     triggered_by: str | None = None,
+    before_commit: Callable[[UUID], Awaitable[None]] | None = None,
 ) -> RunEvaluationResponse | RunDryRunResponse:
     """Create and enqueue an evaluation run.
 
@@ -201,6 +202,7 @@ async def trigger_evaluation_workflow(
             dataset_version_id=options.dataset_version_id,
             idempotency_key=idempotency_key,
             triggered_by=triggered_by,
+            before_commit=before_commit,
             actor=actor,
             request_id=request_id,
             evaluation_repository=evaluation_repository,

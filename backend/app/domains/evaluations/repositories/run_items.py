@@ -22,6 +22,23 @@ from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.evaluation import EvaluationResult, EvaluationRunItem
 
 ERROR_WORKER_LOST = "worker_lost"
+ERROR_REFERENCE_MISSING = "reference_missing"
+
+
+def skipped_by_stop() -> Any:
+    """Items a stop (cancel, budget, error rate) left unmeasured. A ``reference_missing``
+    skip is a result of its own and is not one of them."""
+    return and_(
+        EvaluationRunItem.status == ItemStatus.skipped.value,
+        or_(
+            EvaluationRunItem.error_code.is_(None),
+            EvaluationRunItem.error_code != ERROR_REFERENCE_MISSING,
+        ),
+    )
+
+
+def retryable() -> Any:
+    return or_(EvaluationRunItem.status == ItemStatus.errored.value, skipped_by_stop())
 
 
 @dataclass(frozen=True)
@@ -261,6 +278,20 @@ class RunItemRepository:
             .execution_options(synchronize_session=False)
         )
         return _rowcount(result)
+
+    async def count_retryable(
+        self, session: AsyncSession, *, organization_id: UUID, run_id: UUID
+    ) -> int:
+        result = await session.execute(
+            select(func.count())
+            .select_from(EvaluationRunItem)
+            .where(
+                EvaluationRunItem.evaluation_run_id == run_id,
+                EvaluationRunItem.organization_id == organization_id,
+                retryable(),
+            )
+        )
+        return int(result.scalar_one())
 
     async def skip_pending(
         self, session: AsyncSession, *, organization_id: UUID, run_id: UUID

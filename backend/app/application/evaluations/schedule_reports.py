@@ -59,6 +59,34 @@ async def report_run(session: AsyncSession, *, organization_id: UUID, schedule_i
     if not claimed:
         await session.rollback()
         return 0
+    # The claim is committed before the comparisons, so no row lock is held while they run.
+    await session.commit()
+    try:
+        return await _report(
+            session, organization_id=organization_id, run_id=run_id, owner_id=owner_id, name=name
+        )
+    except Exception:
+        await session.rollback()
+        # Hand the report back (unless a newer run waits); the row moves to the back.
+        await repository.patch(
+            session,
+            organization_id=organization_id,
+            schedule_id=schedule_id,
+            values={"notify_run_id": run_id},
+            expected={"notify_run_id": None},
+        )
+        await session.commit()
+        raise
+
+
+async def _report(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    run_id: UUID,
+    owner_id: UUID | None,
+    name: str,
+) -> int:
     run = (
         await session.execute(
             select(EvaluationRun).where(

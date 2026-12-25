@@ -36382,6 +36382,31 @@
           "regressed": {
             "type": "boolean",
             "title": "Regressed"
+          },
+          "paired_p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired P Value"
+          },
+          "paired_ci": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired Ci"
           }
         },
         "type": "object",

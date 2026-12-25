@@ -59,20 +59,17 @@ _PAIRED_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _paired_regression(paired: Mapping[str, Any] | None, summary_key: str) -> bool | None:
-    """The paired test's answer, or None when it has none (then the means decide)."""
+def _paired_information(paired: Mapping[str, Any] | None, summary_key: str) -> dict[str, Any]:
+    """The paired test's p-value and interval of a metric, reported next to the delta of the
+    means. It never decides the check."""
     for name in _PAIRED_KEYS.get(summary_key, ()):
         block = (paired or {}).get(name)
         if block is None:
             continue
-        if (
-            block.get("insufficient_data")
-            or block.get("not_comparable_reason")
-            or block.get("ci") is None
-        ):
-            return None
-        return bool(block.get("regression"))
-    return None
+        if block.get("insufficient_data") or block.get("not_comparable_reason"):
+            return {}
+        return {"paired_p_value": block.get("p_value"), "paired_ci": block.get("ci")}
+    return {}
 
 
 _SAFETY_THRESHOLD_KEY = "safety_pass_rate_min"
@@ -207,8 +204,6 @@ def evaluate_regression(
             continue
         delta = (current - baseline) if (current is not None and baseline is not None) else None
         regressed = delta is not None and delta < -delta_max
-        if delta is not None and (found := _paired_regression(paired, summary_key)) is not None:
-            regressed = found
         deltas.append(
             BaselineMetricDelta(
                 metric=summary_key,
@@ -217,6 +212,7 @@ def evaluate_regression(
                 current=current,
                 delta=delta,
                 regressed=regressed,
+                **_paired_information(paired, summary_key),
             )
         )
         if regressed:

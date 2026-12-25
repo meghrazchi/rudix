@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
@@ -18,6 +18,9 @@ from celery.schedules import crontab  # type: ignore[import-untyped]
 _FIELD = re.compile(r"^(?!.*[0-9]{3})[0-9A-Za-z*,/-]{1,40}$")
 # Eight years of days reaches the next 29 February from any date.
 _HORIZON_DAYS = 366 * 8
+# Weekdays and dates repeat together every 28 years between 1901 and 2099.
+_CYCLE_START = date(2001, 1, 1)
+_CYCLE_DAYS = 28 * 365 + 7
 
 
 class ScheduleTimeError(ValueError):
@@ -68,11 +71,39 @@ def zone(name: str) -> ZoneInfo:
 
 
 def minimum_gap_minutes(spec: CronSpec) -> int:
-    """The smallest spacing of two ticks, assuming two matching days in a row."""
+    """The smallest spacing of two consecutive ticks, in wall clock minutes."""
     times = spec.minutes_of_day
     gaps = [later - earlier for earlier, later in pairwise(times)]
-    gaps.append(times[0] + 24 * 60 - times[-1])
-    return min(gaps)
+    days = _closest_matching_days(spec)
+    if days is not None:
+        gaps.append(days * 24 * 60 + times[0] - times[-1])
+    # Fewer than two ticks: the expression never fires, which ``next_run_after`` refuses.
+    return min(gaps, default=_HORIZON_DAYS * 24 * 60)
+
+
+def _matches(spec: CronSpec, day: date) -> bool:
+    return (
+        day.month in spec.months
+        and day.day in spec.days_of_month
+        and day.isoweekday() % 7 in spec.days_of_week
+    )
+
+
+def _closest_matching_days(spec: CronSpec) -> int | None:
+    """The fewest days between two matching days, over a whole Gregorian weekday cycle."""
+    closest: int | None = None
+    previous: date | None = None
+    for offset in range(_CYCLE_DAYS):
+        day = _CYCLE_START + timedelta(days=offset)
+        if not _matches(spec, day):
+            continue
+        if previous is not None:
+            between = (day - previous).days
+            closest = between if closest is None else min(closest, between)
+            if closest == 1:
+                break
+        previous = day
+    return closest
 
 
 def next_run_after(expression: str, timezone: str, after: datetime) -> datetime:
@@ -82,11 +113,7 @@ def next_run_after(expression: str, timezone: str, after: datetime) -> datetime:
     first_day = moment.astimezone(tz).date()
     for offset in range(_HORIZON_DAYS):
         day = first_day + timedelta(days=offset)
-        if (
-            day.month not in spec.months
-            or day.day not in spec.days_of_month
-            or day.isoweekday() % 7 not in spec.days_of_week
-        ):
+        if not _matches(spec, day):
             continue
         for minute_of_day in spec.minutes_of_day:
             wall = datetime.combine(day, time(minute_of_day // 60, minute_of_day % 60))

@@ -232,6 +232,9 @@ class BaselineMetricDelta(BaseModel):
     current: float | None
     delta: float | None
     regressed: bool
+    # Information only (engine v2 runs of one dataset version): the check reads ``delta``.
+    paired_p_value: float | None = None
+    paired_ci: list[float] | None = None
 
 
 class QualityGateRunResponse(BaseModel):

@@ -15,7 +15,11 @@ from app.application.evaluations.run_creation import (
     enqueue_evaluation,
     ensure_can_start,
 )
-from app.application.evaluations.run_options import engine_v2_enabled, pinned_version
+from app.application.evaluations.run_options import (
+    engine_v2_enabled,
+    pinned_version,
+    require_priced_models,
+)
 from app.auth.dependencies import ensure_document_ids_access
 from app.auth.models import AuthenticatedPrincipal
 from app.domains.admin.services.audit_service import AuditLogService
@@ -28,9 +32,9 @@ from app.domains.evaluations.repositories.run_control import (
     run_engine_of,
 )
 from app.domains.evaluations.repositories.run_items import RunItemRepository
+from app.domains.evaluations.schemas.evaluations import EvaluationRunConfig
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import PlanEnforcementService
-from app.models.enums import EvaluationRunItemStatus as ItemStatus
 from app.models.enums import EvaluationRunStatus as RunStatus
 from app.models.evaluation import EvaluationRun
 
@@ -125,15 +129,17 @@ async def retry_errored(
     plan_enforcement_service: PlanEnforcementService,
     run_evaluation_task: Any,
 ) -> str:
-    """Queue the same run again for its errored items only."""
+    """Queue the same run again for what it did not measure: errored items and those a
+    stop (cancel, budget, error rate) skipped."""
     if run_engine_of(run) != ENGINE_V2:
         raise _conflict("retry_not_supported", "Only runs on engine v2 can be retried")
     if run.status not in _TERMINAL:
         raise _conflict("run_not_finished", "The run has not finished")
-    counts = await _items.status_counts(session, organization_id=organization_id, run_id=run.id)
-    errored = counts.get(ItemStatus.errored.value, 0)
-    if not errored:
-        raise _conflict("nothing_to_retry", "The run has no errored items")
+    open_items = await _items.count_retryable(
+        session, organization_id=organization_id, run_id=run.id
+    )
+    if not open_items:
+        raise _conflict("nothing_to_retry", "The run has no errored or skipped items")
     await _check_documents(session, principal, run.config or {})
     await ensure_can_start(
         session,
@@ -187,7 +193,7 @@ async def retry_errored(
         resource_type="evaluation_run",
         resource_id=run_id,
         request_id=request_id,
-        metadata={"items": errored, **actor},
+        metadata={"items": open_items, **actor},
     )
     await session.commit()
     await enqueue_evaluation(
@@ -227,6 +233,17 @@ async def rerun(
         config[ENGINE_KEY] = ENGINE_V2
     elif any(config.get(key) for key in ("trials", "executor", "split", "max_cost_usd")):
         raise _conflict("requires_run_engine_v2", "This run needs the evaluation run engine v2")
+    if config.get("max_cost_usd") is not None:
+        # Prices and the configured models may have changed since the source run.
+        await require_priced_models(
+            session,
+            organization_id=organization_id,
+            config=EvaluationRunConfig(
+                executor=config.get("executor"),
+                max_cost_usd=config["max_cost_usd"],
+                metric_options=dict(config.get("metric_options") or {}),
+            ),
+        )
     version_id = None
     if source.dataset_version_id is not None and config.get(ENGINE_KEY) == ENGINE_V2:
         version_id = await pinned_version(

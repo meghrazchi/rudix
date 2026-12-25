@@ -271,7 +271,11 @@ async def test_runs_of_different_datasets_are_not_compared(monkeypatch: pytest.M
     async def load(self: Any, session: Any, **kwargs: Any) -> RunData:
         return loaded.pop(0)
 
+    async def get_run(self: Any, session: Any, **kwargs: Any) -> Any:
+        return SimpleNamespace(evaluation_set_id=uuid4(), config={})
+
     monkeypatch.setattr(ComparisonRepository, "load", load)
+    monkeypatch.setattr(ComparisonRepository, "get_run", get_run)
     with pytest.raises(ComparisonInvalidError, match="different datasets"):
         await compare_runs(
             MagicMock(), organization_id=uuid4(), run_id=uuid4(), reference_run_id=uuid4()

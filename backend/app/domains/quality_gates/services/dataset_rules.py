@@ -23,6 +23,7 @@ REFUSAL_OUTCOME = "Evaluation run did not finish (cancelled, failed or over budg
 REFUSAL_ERROR_RATE = "Evaluation run has too many errored items for this gate"
 REFUSAL_TOO_FEW = "Evaluation run has too few scored items for this gate"
 REFUSAL_JUDGE = "The run's judge is not calibrated to the agreement this gate requires"
+REFUSAL_SKIPPED = "Evaluation run skipped items and covers only part of the dataset"
 _UNFINISHED = ("cancelled", "budget_exceeded", "failed")
 
 
@@ -76,6 +77,12 @@ def _judged_reason(
     return None
 
 
+def unmeasured_items(run: Mapping[str, Any]) -> int:
+    """Items of a stored run summary that were skipped for any reason but a gone reference."""
+    items = run.get("items") or {}
+    return max(0, int(items.get("skipped", 0)) - int(items.get("reference_missing", 0)))
+
+
 def gate_refusal_reason(
     run_config: dict[str, Any],
     thresholds: QualityGateThresholds | None = None,
@@ -106,6 +113,8 @@ def gate_refusal_reason(
         return REFUSAL_OUTCOME
     limit_rate = thresholds.max_error_rate if thresholds else None
     limit_scored = thresholds.min_scored_items if thresholds else None
+    if unmeasured_items(run):
+        return REFUSAL_SKIPPED
     if engine_v2:
         items = run.get("items") or {}
         scored, errored = items.get("scored", 0), items.get("errored", 0)

@@ -36,6 +36,7 @@ ERROR_TOO_MANY_ITEMS = "too_many_items"
 ERROR_STUCK = "worker_lost"
 ERROR_RUN_FAILED = "run_failed"
 ERROR_REFERENCES_MISSING = "reference_missing"
+ERROR_ITEMS_SKIPPED = "items_skipped"
 
 
 def backoff_seconds(attempt: int, *, retry_after: float | None = None) -> float:
