@@ -54,6 +54,14 @@ class EvaluationRunSettings(BaseModel):
     evaluation_active_run_window_seconds: int = Field(default=3600, ge=60, le=86_400)
     # R18-09: at most one ``evaluation.run`` progress event per run and worker this often.
     evaluation_progress_event_interval_seconds: float = Field(default=2.0, ge=0.0, le=60.0)
+    # R18-11: scheduled runs, off by default (F159 flag ``evaluation_schedules``), the beat
+    # interval, the shortest allowed spacing of two ticks, schedules per organization, and
+    # the schedules one poll handles.
+    feature_enable_evaluation_schedules: bool = False
+    evaluation_schedule_poll_interval_seconds: int = Field(default=60, ge=10, le=3600)
+    evaluation_schedule_min_interval_minutes: int = Field(default=60, ge=5, le=10_080)
+    evaluation_max_schedules_per_org: int = Field(default=20, ge=1, le=1000)
+    evaluation_schedule_batch_size: int = Field(default=50, ge=1, le=500)
     # R18-03: base seed of evaluation items (sent where the provider supports one; trial n
     # uses base + n) and the most trials one item may be repeated.
     evaluation_seed: int = Field(default=20260101, ge=0, le=2_000_000_000)

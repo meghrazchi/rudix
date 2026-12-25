@@ -2534,6 +2534,8 @@ id is `404`.
 | `GET /evaluations/calibration` | none | agreement and `verified` |
 | `GET`, `POST`, `DELETE /evaluations/calibration/examples` | `after_id`, `limit` | examples |
 | `POST /evaluations/calibration/run` | none | `202` |
+| `GET /evaluations/schedules`, `/{id}` | `after_id`, `limit` | schedules |
+| `POST`, `PATCH`, `DELETE /evaluations/schedules` | `evaluation_set_id`, `name`, `cron`, `timezone`, `enabled`, `config` | schedule; needs the flag `evaluation_schedules` (disable and delete always work) |
 
 Answers, snippets and judge rationales are returned only for documents the caller can open
 now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:

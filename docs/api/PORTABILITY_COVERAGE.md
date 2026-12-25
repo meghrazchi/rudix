@@ -10,7 +10,7 @@ referenced by the exported organization's members. `set after import` values are
 on every imported row whose secret was redacted or reissued. Secret columns are
 dropped, redacted, or reissued; secrets are never exported.
 
-Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_child 22. By policy: export 120, reference_only 5, skip 18.
+Tables: 144. By scope: ephemeral 8, identity 4, instance 11, tenant 99, tenant_child 22. By policy: export 120, reference_only 5, skip 19.
 
 | Table | Scope | Policy | Parent path | Column rules |
 |---|---|---|---|---|
@@ -78,6 +78,7 @@ Tables: 143. By scope: ephemeral 8, identity 4, instance 11, tenant 98, tenant_c
 | `evaluation_results` | tenant_child | export | `evaluation_run_id` -> `evaluation_runs`; `evaluation_set_id` -> `evaluation_sets` | `organization_id`: target_org |
 | `evaluation_run_items` | tenant | export | - | - |
 | `evaluation_runs` | tenant_child | export | `evaluation_set_id` -> `evaluation_sets` | `idempotency_key`: drop<br>`organization_id`: target_org |
+| `evaluation_schedules` | tenant | skip | - | remap_user: `owner_id` |
 | `evaluation_sets` | tenant | export | - | remap_user: `owner_id` |
 | `external_item_tombstones` | tenant | export | - | - |
 | `external_items` | tenant | export | - | - |

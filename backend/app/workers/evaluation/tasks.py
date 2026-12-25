@@ -220,6 +220,17 @@ def _run_v2(
     return result
 
 
+@celery_app.task(
+    name="evaluations.schedules.run_due", bind=True, base=RudixTask, ignore_result=True
+)
+def run_due_evaluation_schedules(self: RudixTask) -> dict[str, int]:
+    """Beat task: start due schedules and report regressions of earlier ones (R18-11)."""
+    from app.application.evaluations.schedule_runner import run_due_schedules
+    from app.workers.async_runtime import run_async
+
+    return run_async(run_due_schedules(run_task=run_evaluation))
+
+
 @celery_app.task(name="evaluations.runs.recover", bind=True, base=RudixTask, ignore_result=True)
 def recover_evaluation_runs(self: RudixTask) -> dict[str, int]:
     """Beat task: re-enqueue or fail v2 runs without a heartbeat (R18-02)."""

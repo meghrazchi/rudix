@@ -64,6 +64,7 @@ from app.interfaces.http import (
     evaluation_reference,
     evaluation_run_actions,
     evaluation_run_items,
+    evaluation_schedules,
     evaluation_set_export,
     evaluation_sets,
     evaluations,
@@ -158,6 +159,7 @@ protected_router.include_router(evaluation_set_export.router)
 protected_router.include_router(evaluations.router)
 protected_router.include_router(evaluation_run_actions.router)
 protected_router.include_router(evaluation_run_items.router)
+protected_router.include_router(evaluation_schedules.router)
 protected_router.include_router(evaluation_calibration.router)
 protected_router.include_router(evaluation_reference.router)
 protected_router.include_router(pipeline.router)

@@ -49,6 +49,7 @@ async def trigger_evaluation_workflow(
     run_evaluation_task: Any,
     actor_metadata: Mapping[str, str] | None = None,
     idempotency_key: str | None = None,
+    triggered_by: str | None = None,
 ) -> RunEvaluationResponse | RunDryRunResponse:
     """Create and enqueue an evaluation run.
 
@@ -199,6 +200,7 @@ async def trigger_evaluation_workflow(
             prompt_template_version_id=prompt_version.id,
             dataset_version_id=options.dataset_version_id,
             idempotency_key=idempotency_key,
+            triggered_by=triggered_by,
             actor=actor,
             request_id=request_id,
             evaluation_repository=evaluation_repository,

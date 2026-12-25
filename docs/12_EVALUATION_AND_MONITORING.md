@@ -2345,3 +2345,11 @@ Alert `RudixPortabilityJobsFailing` (`infra/observability/prometheus/rules/porta
 promtool test `infra/observability/prometheus/tests/portability.test.yml`): warning when any
 run of a kind ended `failed` within 30 minutes. A failed import leaves its organization
 `import_failed`; resume or roll it back (`docs/38_ORGANIZATION_EXPORT_IMPORT.md`).
+
+## Scheduled evaluation runs (1.8.0, R18-11)
+
+`rudix_evaluation_schedule_ticks_total{result}` counts due ticks: `started`,
+`previous_run_active`, `quota_exceeded`, `unavailable`, `disabled`, `feature_disabled`. Log
+events `evaluation.schedule.started`, `.not_started` and `.failed` carry ids and codes. A
+rise of `disabled` means an owner lost access: the schedule shows `disabled_reason`, and an
+owner or admin re-enables it, which makes them the owner.

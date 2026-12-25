@@ -84,6 +84,28 @@ RECOVERIES_TOTAL = Counter(
 )
 
 
+SCHEDULE_TICKS_TOTAL = Counter(
+    "rudix_evaluation_schedule_ticks_total",
+    "Due evaluation schedule ticks, by result",
+    ["result"],
+    registry=registry,
+)
+SCHEDULE_RESULTS = (
+    "started",
+    "previous_run_active",
+    "quota_exceeded",
+    "unavailable",
+    "disabled",
+    "feature_disabled",
+)
+
+
+def record_schedule_tick(result: str) -> None:
+    if is_metrics_enabled():
+        label = result if result in SCHEDULE_RESULTS else _OTHER
+        SCHEDULE_TICKS_TOTAL.labels(result=label).inc()
+
+
 def record_run_final(outcome: str) -> None:
     if is_metrics_enabled():
         RUNS_TOTAL.labels(outcome=outcome if outcome in RUN_OUTCOMES else _OTHER).inc()

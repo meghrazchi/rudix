@@ -234,6 +234,9 @@ RLS_STRICT_TABLES_1_8_0_JUDGE: tuple[str, ...] = (
 # 1.8.0 (R18-07): migration 20261216_0005 created the pinned reference runs.
 RLS_STRICT_TABLES_1_8_0_REFERENCE: tuple[str, ...] = ("evaluation_reference_runs",)
 
+# 1.8.0 (R18-11): migration 20261216_0006 created the evaluation schedules.
+RLS_STRICT_TABLES_1_8_0_SCHEDULE: tuple[str, ...] = ("evaluation_schedules",)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -243,6 +246,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_1_8_0
     + RLS_STRICT_TABLES_1_8_0_JUDGE
     + RLS_STRICT_TABLES_1_8_0_REFERENCE
+    + RLS_STRICT_TABLES_1_8_0_SCHEDULE
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

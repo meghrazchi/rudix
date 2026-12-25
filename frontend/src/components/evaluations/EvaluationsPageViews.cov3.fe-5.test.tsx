@@ -191,6 +191,7 @@ function runDetail(
     evaluation_run_id: "run-1",
     evaluation_set_id: "set-1",
     status: "completed",
+    engine: "v1",
     config: {},
     summary: {},
     failure_reason: null,

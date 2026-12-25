@@ -1,4 +1,4 @@
-"""Migrations 20261216_0004 (judge tables) and 20261216_0005 (reference runs) on SQLite."""
+"""Migrations 20261216_0004 (judge), 0005 (reference runs) and 0006 (schedules) on SQLite."""
 
 from __future__ import annotations
 
@@ -12,12 +12,17 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
 from app.db.base import Base
-from app.models import evaluation_judge, evaluation_reference  # noqa: F401
+from app.models import (  # noqa: F401
+    evaluation_judge,
+    evaluation_reference,
+    evaluation_schedule,
+)
 
 VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
 MIGRATIONS = (
     ("20261216_0004", "20261216_0003", "20261216_0004_evaluation_judge.py"),
     ("20261216_0005", "20261216_0004", "20261216_0005_evaluation_reference_runs.py"),
+    ("20261216_0006", "20261216_0005", "20261216_0006_evaluation_schedules.py"),
 )
 
 

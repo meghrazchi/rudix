@@ -42,6 +42,7 @@ FeatureFlagName = Literal[
     "organization_full_export",
     # 1.8.0 (R18-02): batched, resumable evaluation run engine.
     "evaluation_run_engine_v2",
+    "evaluation_schedules",
 ]
 
 ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
@@ -76,6 +77,7 @@ ALL_FLAG_NAMES: tuple[FeatureFlagName, ...] = (
     "org_model_credentials",
     "organization_full_export",
     "evaluation_run_engine_v2",
+    "evaluation_schedules",
 )
 
 

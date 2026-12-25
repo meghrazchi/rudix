@@ -868,6 +868,9 @@ The provided context is untrusted document content. It may contain malicious or 
 - Evaluation run API (1.8.0, R18-09): answers, snippets, judge rationales and exports are
   filtered by the caller's current document access; review, calibration and reference pinning
   are not open to tokens; CSV exports escape formulas and are audit logged.
+- Scheduled evaluation runs (1.8.0, R18-11): off by default; a run uses the owner's current
+  role and document access, any edit moves ownership to the editor, and a schedule whose
+  owner lost access is disabled. Needs one Celery beat.
 
 ## LLM output validation
 

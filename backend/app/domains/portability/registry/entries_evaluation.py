@@ -92,6 +92,12 @@ EVALUATION: tuple[TableEntry, ...] = (
         note="1.8.0 (R18-07): the pinned reference run of each dataset.",
     ),
     tenant(
+        "evaluation_schedules",
+        policy=Policy.SKIP,
+        users=("owner_id",),
+        note="1.8.0 (R18-11): a schedule starts work as its owner; create it again there.",
+    ),
+    tenant(
         "evaluation_run_items",
         note="1.8.0 (R18-01): one row per run, target, question and trial; no free text.",
     ),

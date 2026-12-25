@@ -227,6 +227,7 @@ function buildRunDetail(
     evaluation_run_id: "run-1",
     evaluation_set_id: "set-1",
     status: "completed",
+    engine: "v1",
     config: { top_k: 5, rerank: true, run_name: "Regression smoke run" },
     summary: {
       question_total_count: 2,
@@ -297,6 +298,7 @@ function buildRunDetail(
       items: [
         {
           evaluation_result_id: "r-1",
+          answer_restricted: false,
           evaluation_question_id: "q-1",
           question: "What is the SLA?",
           status: "completed",

@@ -782,3 +782,25 @@ Decisions:
 - Realtime event `evaluation.run` (`run_id`, `status`, `items_done`, `items_total`), throttled
   per run by `EVALUATION_PROGRESS_EVENT_INTERVAL_SECONDS` (default 2).
 - CI runners read `outcome` and fall back to `status`.
+
+### R18-11 - Scheduled runs (D22)
+
+- Table `evaluation_schedules` (migration `20261216_0006`, strict RLS, not exported by the
+  organization export). Off by default: `FEATURE_ENABLE_EVALUATION_SCHEDULES` and the F159
+  flag `evaluation_schedules`.
+- Routes `/evaluations/schedules` (list, get: view; create, change, delete: owner and admin
+  users). Any change makes the caller the owner, so nobody can widen a run that uses another
+  person's permissions. Disabling and deleting work with the flag off.
+- Cron: five fields parsed by Celery's `crontab` in an IANA time zone, stored as UTC. A
+  restricted day of month and day of week must both match. A skipped wall time is skipped, a
+  repeated one fires once. Ticks must be `EVALUATION_SCHEDULE_MIN_INTERVAL_MINUTES` (60)
+  apart; at most `EVALUATION_MAX_SCHEDULES_PER_ORG` (20) per organization.
+- Beat task `evaluations.schedules.run_due` (every 60 s, 50 schedules per poll). A tick is
+  claimed by a conditional update of `next_run_at`, committed with the run; missed ticks
+  collapse into one. A crash before the commit repeats the tick at the next poll.
+- The run goes through the API workflow as the owner with their current role and document
+  access, `triggered_by = schedule`, same quota. Owner gone or demoted, lost documents or an
+  invalid configuration disable the schedule with `disabled_reason`; quota, a still active
+  previous run or a broker failure skip the tick (`last_error_code`).
+- After a scheduled run ends, the owner gets an in-app notification when it failed, or when a
+  metric regressed against the pinned reference run (metric count only, no text).
