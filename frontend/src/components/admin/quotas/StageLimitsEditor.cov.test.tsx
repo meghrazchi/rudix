@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,13 +20,14 @@ describe("StageLimitsEditor pending state", () => {
     mockApi.updateStageLimits.mockReset();
   });
 
-  it("shows the saving label and disables the controls while saving", async () => {
+  it("shows that it is saving and disables the controls while saving", async () => {
     mockApi.updateStageLimits.mockReturnValue(new Promise(() => {}));
     renderWithProviders(<StageLimitsEditor stageLimits={null} canEdit />);
     await userEvent.click(
       screen.getByRole("button", { name: "Save stage limits" }),
     );
-    const saving = await screen.findByRole("button", { name: "Saving…" });
+    const saving = screen.getByRole("button", { name: "Save stage limits" });
+    await waitFor(() => expect(saving).toHaveAttribute("aria-busy", "true"));
     expect(saving).toBeDisabled();
     expect(mockApi.updateStageLimits).toHaveBeenCalledWith(null);
     for (const box of screen.getAllByRole("checkbox")) {

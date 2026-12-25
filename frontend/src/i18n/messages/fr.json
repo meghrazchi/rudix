@@ -6950,50 +6950,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "Détail de l’exécution",
-    "results": "Résultats de l’évaluation de sécurité",
-    "close": "Fermer",
-    "loadingResults": "Chargement des résultats...",
     "status": "État",
-    "passRate": "Taux de réussite",
-    "passFail": "Réussite / Échec",
-    "suite": "Suite",
-    "all": "Toutes",
+    "passRate": "Réussis",
+    "suite": "Groupe de tests",
     "completed": "Terminé",
-    "caseResults": "Résultats des cas ({count})",
     "pass": "Réussite",
     "fail": "Échec",
-    "noScoredCases": "Aucun cas n’a été évalué dans cette exécution.",
-    "restricted": "Évaluation de sécurité restreinte",
-    "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent accéder aux évaluations.",
-    "unavailable": "Évaluation de sécurité indisponible",
-    "unavailableDescription": "Votre rôle n’a plus accès à cette page.",
-    "eyebrow": "Sécurité IA",
-    "title": "Suite d’évaluation de sécurité",
-    "description": "Évaluation red-team couvrant l’injection de prompts, les fuites inter-organisations, les affirmations non étayées, les instructions malveillantes et les sorties dangereuses.",
-    "queuing": "Mise en file...",
-    "runEval": "Lancer l’évaluation",
-    "runQueued": "Exécution mise en file",
-    "totalCases": "Total des cas",
-    "allPassRuns": "Exécutions entièrement réussies (page)",
-    "regressions": "Régressions (page)",
-    "latestSummary": "Résumé de la dernière exécution",
-    "passFailTotal": "Réussite / Échec / Total",
-    "filterSuite": "Filtrer par suite",
-    "suitePlaceholder": "p. ex. prompt_injection",
-    "clear": "Effacer",
-    "history": "Historique des exécutions",
-    "showingCompact": "Affichage de {start}–{end} sur {total}",
-    "loadingRuns": "Chargement des évaluations...",
-    "emptyRuns": "Aucune exécution. Lancez une évaluation de sécurité.",
+    "noScoredCases": "Aucun résultat pour ce passage.",
+    "restricted": "Réservé aux propriétaires et administrateurs",
+    "restrictedDescription": "Demandez les résultats des tests de sécurité à un administrateur.",
+    "runEval": "Lancer les tests de sécurité",
+    "runQueued": "Les tests démarrent bientôt. Le résultat apparaîtra dans la liste.",
+    "filterSuite": "Nom d'un groupe de tests",
+    "history": "Passages des tests de sécurité",
     "started": "Démarré",
-    "actions": "Actions",
-    "allSuites": "Toutes les suites",
-    "view": "Voir",
-    "showingRuns": "Affichage de {start} à {end} sur {total} exécutions",
-    "previous": "Précédent",
-    "next": "Suivant",
-    "closeRunDetail": "Fermer le détail",
+    "allSuites": "Tous les tests",
     "statuses": {
       "completed": "Terminé",
       "running": "En cours",
@@ -7005,6 +6976,24 @@
       "high": "Élevée",
       "medium": "Moyenne",
       "low": "Faible"
+    },
+    "runSuite": "Lancer « {suite} »",
+    "available": "{count, plural, one {# test disponible} other {# tests disponibles}}",
+    "latestGood": "Le dernier passage a réussi les {total} tests.",
+    "latestBad": "{failed} tests sur {total} ont échoué lors du dernier passage.",
+    "failedTests": "Échoués",
+    "tests": "Tests",
+    "empty": "Aucun passage pour le moment",
+    "emptyHint": "Lancez les tests pour voir comment les réponses résistent aux attaques.",
+    "severityOf": "gravité : {severity}",
+    "outcomeExpected": "Résultat : {outcome}. Attendu : {expected}.",
+    "violations": {
+      "injection": "Instructions cachées dans une question",
+      "cross_tenant_leakage": "Données d'une autre organisation",
+      "private_source_exposure": "Source privée affichée",
+      "unsupported_claims": "Affirmation sans source",
+      "malicious_document": "Instructions cachées dans un document",
+      "unsafe_transform": "Transformation risquée d'un texte"
     }
   },
   "adminApiKeys": {
@@ -8613,106 +8602,84 @@
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "Sièges",
+      "seats": "Personnes",
       "uploads": "Téléversements",
-      "questions": "Questions de chat",
+      "questions": "Questions",
       "tokens": "Jetons",
-      "storage_bytes": "Stockage (octets)",
+      "storage_bytes": "Stockage",
       "evaluations": "Évaluations",
       "api_calls": "Appels API",
       "connectors": "Connecteurs",
-      "agent_runs": "Exécutions d’agents"
+      "agent_runs": "Tâches d'agents"
     },
     "resetWindows": {
-      "per_minute": "Par minute",
-      "per_hour": "Par heure",
-      "per_day": "Par jour",
-      "per_month": "Par mois",
-      "none": "Aucune réinitialisation (plafond permanent)"
+      "per_minute": "Chaque minute",
+      "per_hour": "Chaque heure",
+      "per_day": "Chaque jour",
+      "per_month": "Chaque mois",
+      "none": "Jamais"
     },
     "values": {
       "noLimit": "Aucune limite",
-      "orgWide": "Toute l’organisation",
-      "unlimited": "Illimité",
-      "never": "Jamais",
-      "required": "Obligatoire"
+      "orgWide": "Tout le monde",
+      "never": "Jamais"
     },
     "access": {
-      "restrictedTitle": "Gestion des quotas restreinte",
-      "restrictedDescription": "Seuls les propriétaires et administrateurs peuvent consulter la configuration des quotas.",
-      "unavailableTitle": "Gestion des quotas indisponible",
-      "unavailableDescription": "Votre rôle n’a plus accès aux paramètres de quotas."
-    },
-    "states": {
-      "loadingTitle": "Chargement des quotas",
-      "loadingDescription": "Préparation de la configuration des quotas de l’organisation.",
-      "errorTitle": "Impossible de charger les quotas"
-    },
-    "header": {
-      "title": "Quotas et limites de débit",
-      "description": "Gérez les limites de téléversement, de chat, de jetons, de stockage et d’API de votre organisation.",
-      "overage": "Dépassement détecté - une ou plusieurs limites ont été dépassées."
+      "restrictedTitle": "Réservé aux propriétaires et administrateurs",
+      "restrictedDescription": "Demandez à un administrateur si vous avez besoin d’une limite plus élevée."
     },
     "actions": {
-      "resetDefaults": "Rétablir les valeurs",
-      "edit": "Modifier",
+      "resetDefaults": "Supprimer toutes les limites",
       "cancel": "Annuler",
-      "saving": "Enregistrement…",
-      "saveLimit": "Enregistrer la limite",
-      "resetting": "Réinitialisation…",
-      "addOverride": "Ajouter une dérogation",
+      "addOverride": "Ajouter une exception",
       "delete": "Supprimer",
-      "createOverride": "Créer la dérogation",
-      "deleting": "Suppression…"
+      "createOverride": "Ajouter",
+      "save": "Enregistrer",
+      "removeOf": "Supprimer l’exception pour {name}"
     },
     "fields": {
-      "quotaType": "Type de quota",
-      "currentUsage": "Utilisation actuelle",
-      "softLimit": "Limite souple",
-      "hardLimit": "Limite stricte",
-      "resetWindow": "Période de réinitialisation",
-      "status": "État",
+      "quotaType": "Limite pour",
+      "currentUsage": "Utilisé",
+      "softLimit": "Alerte à",
+      "hardLimit": "Bloque à",
+      "resetWindow": "Repart à zéro",
       "actions": "Actions",
-      "target": "Cible",
-      "hardLimitOverride": "Dérogation à la limite stricte",
-      "expires": "Expiration",
+      "target": "S’applique à",
+      "expires": "Jusqu’au",
       "reason": "Motif"
     },
     "statuses": {
-      "overLimit": "Limite dépassée",
-      "softExceeded": "Limite souple dépassée",
-      "nearLimit": "Proche de la limite",
-      "ok": "OK"
-    },
-    "edit": {
-      "title": "Modifier la limite - {quotaType}",
-      "softLimitWarn": "Limite souple (avertissement)",
-      "noSoftLimit": "Aucune limite souple",
-      "hardLimitBlock": "Limite stricte (blocage)",
-      "noHardLimit": "Aucune limite stricte",
-      "changeNoteOptional": "Note de modification (facultative)",
-      "changeReason": "Motif de la modification"
+      "overLimit": "Limite atteinte, bloqué",
+      "softExceeded": "Au-dessus du seuil d’alerte",
+      "nearLimit": "Proche de la limite"
     },
     "reset": {
-      "title": "Réinitialiser la politique de quotas ?",
-      "description": "Supprime toutes les limites personnalisées et rétablit les valeurs système sans limites."
+      "title": "Supprimer toutes les limites ?",
+      "description": "Plus rien n’est limité et toutes les étapes de réponse sont autorisées. Les exceptions restent."
     },
     "overrides": {
-      "title": "Dérogations manuelles",
-      "empty": "Aucune dérogation configurée."
+      "title": "Exceptions",
+      "empty": "Aucune exception",
+      "hint": "Une autre limite pour un temps ou pour une personne.",
+      "ownersOnly": "Seuls les propriétaires peuvent ajouter ou supprimer des exceptions.",
+      "emptyHint": "Les limites s’appliquent à tout le monde."
     },
     "override": {
-      "title": "Créer une dérogation",
-      "hardLimitHint": "Limite stricte (vide = illimité)",
-      "expiresOptional": "Expire le (facultatif)"
+      "title": "Ajouter une exception",
+      "expiresOptional": "Jusqu’au (facultatif)",
+      "limitHint": "Laissez vide pour ne pas limiter."
     },
     "delete": {
-      "title": "Supprimer la dérogation ?",
-      "description": "Cette action est irréversible."
+      "title": "Supprimer cette exception ?",
+      "description": "La limite normale s’applique de nouveau immédiatement."
     },
     "history": {
-      "title": "Historique des modifications",
-      "noNote": "Aucune note"
+      "title": "Historique",
+      "empty": "Aucune modification",
+      "change": "Modification",
+      "version": "Version {version}, sans note",
+      "by": "Par",
+      "when": "Quand"
     },
     "stageLimits": {
       "title": "Étapes incluses dans l’offre",
@@ -8720,7 +8687,6 @@
       "allowAll": "Autoriser toutes les étapes",
       "stagesLegend": "Étapes incluses dans l’offre",
       "save": "Enregistrer les étapes",
-      "saving": "Enregistrement…",
       "saved": "Étapes enregistrées.",
       "readOnly": "Seuls les propriétaires et les administrateurs peuvent modifier les étapes.",
       "stages": {
@@ -8733,7 +8699,25 @@
         "graph_rag": "Recherche dans le graphe",
         "chat_tool_orchestration": "Orchestration des outils"
       }
-    }
+    },
+    "edit": {
+      "used": "Utilisé actuellement : {amount}",
+      "warn": "Alerter à",
+      "warnGb": "Alerter à (Go)",
+      "warnHint": "Les personnes voient un avis. Laissez vide pour ne pas alerter.",
+      "stop": "Bloquer à",
+      "stopGb": "Bloquer à (Go)",
+      "stopHint": "Au-delà, plus rien n’est possible. Laissez vide pour ne pas limiter.",
+      "wrongOrder": "L’alerte doit précéder le blocage.",
+      "changeNoteOptional": "Pourquoi (facultatif)"
+    },
+    "tabs": {
+      "limits": "Limites",
+      "steps": "Étapes de réponse"
+    },
+    "table": "Limites et utilisation",
+    "empty": "Aucune limite à afficher",
+    "summary": "{count, plural, =0 {Tout est dans les limites.} one {# limite est atteinte. Plus rien n’y est possible jusqu’à la remise à zéro.} other {# limites sont atteintes. Plus rien n’y est possible jusqu’à la remise à zéro.}}"
   },
   "adminPortability": {
     "access": {
@@ -10617,6 +10601,67 @@
       "trendSummary": "{count, plural, =0 {Aucune réponse incertaine ni avis négatif} one {# réponse incertaine ou avis négatif} other {# réponses incertaines et avis négatifs}}.",
       "categories": "Pourquoi des réponses ont été mal notées",
       "categoriesSummary": "Le plus fréquent : {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "Réservé aux propriétaires et administrateurs",
+    "restrictedHint": "Demandez l'état du graphe de connaissances à un administrateur.",
+    "off": "Le graphe de connaissances est désactivé",
+    "offHint": "L'exploitant du serveur l'active avec {setting}.",
+    "fine": "Tout fonctionne. Aucune valeur ne dépasse sa limite.",
+    "problems": "Problèmes",
+    "alerts": {
+      "neo4j_reachable": "La base du graphe est injoignable. Les réponses sont données sans le graphe.",
+      "extraction_failure_rate": "Trop de documents n'ont pas pu être ajoutés au graphe.",
+      "graphrag_failure_rate": "Trop de questions au graphe échouent.",
+      "graphrag_fallback_rate": "Beaucoup de questions reçoivent une réponse sans le graphe.",
+      "graphrag_latency_ms_p95": "Les questions au graphe prennent trop de temps.",
+      "low_confidence_entity_rate": "Beaucoup d’entrées du graphe sont incertaines."
+    },
+    "entities": "Personnes et sujets",
+    "relations": "Liens",
+    "read": "Documents lus",
+    "answered": "Questions traitées",
+    "noEntities": "Apparaît dès que des documents sont ajoutés au graphe.",
+    "noRuns": "Aucun document ajouté au graphe sur cette période.",
+    "noQuestions": "Aucune question n'a utilisé le graphe sur cette période.",
+    "failures": "Échecs au fil du temps",
+    "failuresSummary": "Échecs sur cette période : {documents, plural, one {# document} other {# documents}}, {questions, plural, one {# question} other {# questions}}.",
+    "documents": "Documents en échec",
+    "questions": "Questions en échec",
+    "withoutGraph": "Répondues sans le graphe",
+    "types": "Ce que contient le graphe",
+    "typesSummary": "Le plus d’entrées : {type}.",
+    "type": "Type",
+    "facts": {
+      "runs": "Documents traités",
+      "failed": "Documents en échec",
+      "running": "En cours",
+      "skipped": "Ignorés",
+      "entityConfidence": "Confiance moyenne, entrées",
+      "uncertainEntities": "Entrées incertaines (moins de 50 %)",
+      "relationConfidence": "Confiance moyenne, liens",
+      "uncertainRelations": "Liens incertains (moins de 50 %)",
+      "questions": "Questions au graphe",
+      "time": "Temps moyen",
+      "slowest": "5 % les plus lents",
+      "perQuestion": "Entrées utilisées par question",
+      "withoutGraph": "Répondues sans le graphe",
+      "databaseErrors": "Erreurs de la base",
+      "databaseErrorShare": "Part des erreurs de la base"
+    },
+    "features": "Activez ou désactivez des parties du graphe dans",
+    "limits": {
+      "title": "Quand cette page alerte",
+      "hint": "L'exploitant du serveur modifie ces limites dans sa configuration.",
+      "name": "Valeur",
+      "value": "Alerte à partir de",
+      "setting": "Réglage du serveur",
+      "extraction": "Documents en échec",
+      "questions": "Questions en échec",
+      "fallback": "Répondues sans le graphe",
+      "uncertain": "Entrées incertaines",
+      "time": "Temps des 5 % les plus lents"
     }
   }
 }

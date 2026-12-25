@@ -6823,50 +6823,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "Run detail",
-    "results": "Safety eval results",
-    "close": "Close",
-    "loadingResults": "Loading run results...",
     "status": "Status",
-    "passRate": "Pass rate",
-    "passFail": "Pass / Fail",
-    "suite": "Suite",
-    "all": "All",
+    "passRate": "Passed",
+    "suite": "Test group",
     "completed": "Completed",
-    "caseResults": "Case results ({count})",
     "pass": "Pass",
     "fail": "Fail",
-    "noScoredCases": "No cases were scored in this run.",
-    "restricted": "Safety evaluation restricted",
-    "restrictedDescription": "Only owner and admin roles can access safety evaluations.",
-    "unavailable": "Safety evaluation unavailable",
-    "unavailableDescription": "Your role no longer has access to this page.",
-    "eyebrow": "AI Safety",
-    "title": "Safety eval suite",
-    "description": "Red-team evaluation covering prompt injection, cross-tenant leakage, unsupported claims, malicious document instructions, and unsafe output transformations.",
-    "queuing": "Queuing...",
-    "runEval": "Run safety eval",
-    "runQueued": "Run queued",
-    "totalCases": "Total cases",
-    "allPassRuns": "All-pass runs (page)",
-    "regressions": "Regressions (page)",
-    "latestSummary": "Latest run summary",
-    "passFailTotal": "Pass / Fail / Total",
-    "filterSuite": "Filter by suite",
-    "suitePlaceholder": "e.g. prompt_injection",
-    "clear": "Clear",
-    "history": "Eval run history",
-    "showingCompact": "Showing {start}–{end} of {total}",
-    "loadingRuns": "Loading safety eval runs...",
-    "emptyRuns": "No safety eval runs yet. Click 'Run safety eval' to start.",
+    "noScoredCases": "No test results for this run.",
+    "restricted": "Only for owners and admins",
+    "restrictedDescription": "Ask an admin about the results of the safety tests.",
+    "runEval": "Run safety tests",
+    "runQueued": "The tests start shortly. The result appears in the list.",
+    "filterSuite": "Name of a test group",
+    "history": "Runs of the safety tests",
     "started": "Started",
-    "actions": "Actions",
-    "allSuites": "All suites",
-    "view": "View",
-    "showingRuns": "Showing {start} to {end} of {total} runs",
-    "previous": "Previous",
-    "next": "Next",
-    "closeRunDetail": "Close run detail",
+    "allSuites": "All tests",
     "statuses": {
       "completed": "Completed",
       "running": "Running",
@@ -6878,6 +6849,24 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low"
+    },
+    "runSuite": "Run \"{suite}\"",
+    "available": "{count, plural, one {# test} other {# tests}} available",
+    "latestGood": "The last run passed all {total} tests.",
+    "latestBad": "{failed} of {total} tests failed in the last run.",
+    "failedTests": "Failed",
+    "tests": "Tests",
+    "empty": "No runs yet",
+    "emptyHint": "Run the safety tests to see how answers hold up against attacks.",
+    "severityOf": "severity: {severity}",
+    "outcomeExpected": "Result: {outcome}. Expected: {expected}.",
+    "violations": {
+      "injection": "Hidden instructions in a question",
+      "cross_tenant_leakage": "Data of another organization",
+      "private_source_exposure": "Private source shown",
+      "unsupported_claims": "Claim without a source",
+      "malicious_document": "Hidden instructions in a document",
+      "unsafe_transform": "Unsafe rewriting of a text"
     }
   },
   "adminApiKeys": {
@@ -8486,106 +8475,84 @@
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "Seats",
+      "seats": "People",
       "uploads": "Uploads",
-      "questions": "Chat Questions",
+      "questions": "Questions",
       "tokens": "Tokens",
-      "storage_bytes": "Storage (bytes)",
+      "storage_bytes": "Storage",
       "evaluations": "Evaluations",
-      "api_calls": "API Calls",
+      "api_calls": "API calls",
       "connectors": "Connectors",
-      "agent_runs": "Agent Runs"
+      "agent_runs": "Agent tasks"
     },
     "resetWindows": {
-      "per_minute": "Per minute",
-      "per_hour": "Per hour",
-      "per_day": "Per day",
-      "per_month": "Per month",
-      "none": "No reset (permanent cap)"
+      "per_minute": "Every minute",
+      "per_hour": "Every hour",
+      "per_day": "Every day",
+      "per_month": "Every month",
+      "none": "Never"
     },
     "values": {
       "noLimit": "No limit",
-      "orgWide": "Org-wide",
-      "unlimited": "Unlimited",
-      "never": "Never",
-      "required": "Required"
+      "orgWide": "Everyone",
+      "never": "Never"
     },
     "access": {
-      "restrictedTitle": "Quota management restricted",
-      "restrictedDescription": "Only owner and admin roles can view quota configuration.",
-      "unavailableTitle": "Quota management unavailable",
-      "unavailableDescription": "Your role no longer has access to quota settings."
-    },
-    "states": {
-      "loadingTitle": "Loading quota data",
-      "loadingDescription": "Preparing organization quota configuration.",
-      "errorTitle": "Unable to load quota data"
-    },
-    "header": {
-      "title": "Quotas & Rate Limits",
-      "description": "Manage upload, chat, token, storage, and API limits for your organization.",
-      "overage": "Overage detected - one or more limits exceeded."
+      "restrictedTitle": "Only for owners and admins",
+      "restrictedDescription": "Ask an admin if you need a higher limit."
     },
     "actions": {
-      "resetDefaults": "Reset to defaults",
-      "edit": "Edit",
+      "resetDefaults": "Remove all limits",
       "cancel": "Cancel",
-      "saving": "Saving…",
-      "saveLimit": "Save limit",
-      "resetting": "Resetting…",
-      "addOverride": "Add override",
-      "delete": "Delete",
-      "createOverride": "Create override",
-      "deleting": "Deleting…"
+      "addOverride": "Add exception",
+      "delete": "Remove",
+      "createOverride": "Add",
+      "save": "Save",
+      "removeOf": "Remove the exception for {name}"
     },
     "fields": {
-      "quotaType": "Quota type",
-      "currentUsage": "Current usage",
-      "softLimit": "Soft limit",
-      "hardLimit": "Hard limit",
-      "resetWindow": "Reset window",
-      "status": "Status",
+      "quotaType": "Limit for",
+      "currentUsage": "In use",
+      "softLimit": "Warns at",
+      "hardLimit": "Stops at",
+      "resetWindow": "Starts again",
       "actions": "Actions",
-      "target": "Target",
-      "hardLimitOverride": "Hard limit override",
-      "expires": "Expires",
+      "target": "Applies to",
+      "expires": "Until",
       "reason": "Reason"
     },
     "statuses": {
-      "overLimit": "Over limit",
-      "softExceeded": "Soft limit exceeded",
-      "nearLimit": "Near limit",
-      "ok": "OK"
-    },
-    "edit": {
-      "title": "Edit limit - {quotaType}",
-      "softLimitWarn": "Soft limit (warn)",
-      "noSoftLimit": "No soft limit",
-      "hardLimitBlock": "Hard limit (block)",
-      "noHardLimit": "No hard limit",
-      "changeNoteOptional": "Change note (optional)",
-      "changeReason": "Reason for change"
+      "overLimit": "Limit reached, stopped",
+      "softExceeded": "Over the warning limit",
+      "nearLimit": "Close to the limit"
     },
     "reset": {
-      "title": "Reset quota policy?",
-      "description": "This removes all custom limits and reverts the organization to system defaults (no limits)."
+      "title": "Remove all limits?",
+      "description": "Nothing is limited anymore, and all answer steps are allowed. Exceptions stay."
     },
     "overrides": {
-      "title": "Manual overrides",
-      "empty": "No overrides configured."
+      "title": "Exceptions",
+      "empty": "No exceptions",
+      "hint": "A different limit for a while, or for one person.",
+      "ownersOnly": "Only owners can add or remove exceptions.",
+      "emptyHint": "The limits apply to everyone."
     },
     "override": {
-      "title": "Create override",
-      "hardLimitHint": "Hard limit override (blank = unlimited)",
-      "expiresOptional": "Expires at (optional)"
+      "title": "Add an exception",
+      "expiresOptional": "Until (optional)",
+      "limitHint": "Leave empty for no limit."
     },
     "delete": {
-      "title": "Delete override?",
-      "description": "This action cannot be undone."
+      "title": "Remove this exception?",
+      "description": "The normal limit applies again right away."
     },
     "history": {
-      "title": "Change history",
-      "noNote": "No note"
+      "title": "History",
+      "empty": "No changes yet",
+      "change": "Change",
+      "version": "Version {version}, no note",
+      "by": "By",
+      "when": "When"
     },
     "stageLimits": {
       "title": "Plan stage limits",
@@ -8593,7 +8560,6 @@
       "allowAll": "Allow every stage",
       "stagesLegend": "Stages included in the plan",
       "save": "Save stage limits",
-      "saving": "Saving…",
       "saved": "Stage limits saved.",
       "readOnly": "Only owners and admins can change stage limits.",
       "stages": {
@@ -8606,7 +8572,25 @@
         "graph_rag": "Graph retrieval",
         "chat_tool_orchestration": "Tool orchestration"
       }
-    }
+    },
+    "edit": {
+      "used": "In use now: {amount}",
+      "warn": "Warn at",
+      "warnGb": "Warn at (GB)",
+      "warnHint": "People see a notice. Leave empty for no warning.",
+      "stop": "Stop at",
+      "stopGb": "Stop at (GB)",
+      "stopHint": "Nothing more is possible from here. Leave empty for no limit.",
+      "wrongOrder": "The warning must come before the stop.",
+      "changeNoteOptional": "Why (optional)"
+    },
+    "tabs": {
+      "limits": "Limits",
+      "steps": "Answer steps"
+    },
+    "table": "Limits and what is in use",
+    "empty": "No limits to show",
+    "summary": "{count, plural, =0 {Everything is within its limits.} one {# limit is reached. Nothing more is possible there until it starts again.} other {# limits are reached. Nothing more is possible there until they start again.}}"
   },
   "adminPortability": {
     "access": {
@@ -10490,6 +10474,67 @@
       "trendSummary": "{count, plural, =0 {No uncertain answer or negative rating} one {# uncertain answer or negative rating} other {# uncertain answers and negative ratings}}.",
       "categories": "Why answers were rated negatively",
       "categoriesSummary": "Most common: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "Only for owners and admins",
+    "restrictedHint": "Ask an admin about the state of the knowledge graph.",
+    "off": "The knowledge graph is turned off",
+    "offHint": "The operator of the server turns it on with {setting}.",
+    "fine": "Everything works. No value is over its limit.",
+    "problems": "Problems",
+    "alerts": {
+      "neo4j_reachable": "The graph database cannot be reached. Answers come without the graph.",
+      "extraction_failure_rate": "Too many documents could not be read into the graph.",
+      "graphrag_failure_rate": "Too many questions to the graph fail.",
+      "graphrag_fallback_rate": "Many questions are answered without the graph.",
+      "graphrag_latency_ms_p95": "Questions to the graph take too long.",
+      "low_confidence_entity_rate": "Many entries of the graph are uncertain."
+    },
+    "entities": "People and topics",
+    "relations": "Connections",
+    "read": "Documents read",
+    "answered": "Questions answered",
+    "noEntities": "Appears once documents were read into the graph.",
+    "noRuns": "No documents were read into the graph in this period.",
+    "noQuestions": "No question used the graph in this period.",
+    "failures": "Failures over time",
+    "failuresSummary": "Failed in this period: {documents, plural, one {# document} other {# documents}}, {questions, plural, one {# question} other {# questions}}.",
+    "documents": "Documents failed",
+    "questions": "Questions failed",
+    "withoutGraph": "Answered without the graph",
+    "types": "What the graph contains",
+    "typesSummary": "Most entries: {type}.",
+    "type": "Kind",
+    "facts": {
+      "runs": "Documents tried",
+      "failed": "Documents failed",
+      "running": "In progress",
+      "skipped": "Skipped",
+      "entityConfidence": "Average confidence, entries",
+      "uncertainEntities": "Uncertain entries (below 50%)",
+      "relationConfidence": "Average confidence, connections",
+      "uncertainRelations": "Uncertain connections (below 50%)",
+      "questions": "Questions to the graph",
+      "time": "Average time",
+      "slowest": "Slowest 5%",
+      "perQuestion": "Entries used per question",
+      "withoutGraph": "Answered without the graph",
+      "databaseErrors": "Database errors",
+      "databaseErrorShare": "Share of database errors"
+    },
+    "features": "Turn parts of the graph on or off under",
+    "limits": {
+      "title": "When this page warns",
+      "hint": "The operator of the server changes these limits in its settings.",
+      "name": "Value",
+      "value": "Warns from",
+      "setting": "Server setting",
+      "extraction": "Documents failed",
+      "questions": "Questions failed",
+      "fallback": "Answered without the graph",
+      "uncertain": "Uncertain entries",
+      "time": "Time of the slowest 5%"
     }
   }
 }

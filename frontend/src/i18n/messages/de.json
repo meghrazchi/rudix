@@ -6950,50 +6950,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "Laufdetails",
-    "results": "Ergebnisse der Sicherheitsbewertung",
-    "close": "Schließen",
-    "loadingResults": "Laufergebnisse werden geladen...",
     "status": "Status",
-    "passRate": "Erfolgsquote",
-    "passFail": "Bestanden / Fehlgeschlagen",
-    "suite": "Suite",
-    "all": "Alle",
+    "passRate": "Bestanden",
+    "suite": "Testgruppe",
     "completed": "Abgeschlossen",
-    "caseResults": "Fallergebnisse ({count})",
     "pass": "Bestanden",
     "fail": "Fehlgeschlagen",
-    "noScoredCases": "In diesem Lauf wurden keine Fälle bewertet.",
-    "restricted": "Sicherheitsbewertung eingeschränkt",
-    "restrictedDescription": "Nur Eigentümer und Administratoren können auf Sicherheitsbewertungen zugreifen.",
-    "unavailable": "Sicherheitsbewertung nicht verfügbar",
-    "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf diese Seite.",
-    "eyebrow": "KI-Sicherheit",
-    "title": "Suite für Sicherheitsbewertungen",
-    "description": "Red-Team-Bewertung für Prompt-Injection, mandantenübergreifende Lecks, unbelegte Aussagen, bösartige Dokumentanweisungen und unsichere Ausgaben.",
-    "queuing": "Wird eingereiht...",
-    "runEval": "Sicherheitsbewertung starten",
-    "runQueued": "Lauf eingereiht",
-    "totalCases": "Fälle insgesamt",
-    "allPassRuns": "Vollständig bestandene Läufe (Seite)",
-    "regressions": "Regressionen (Seite)",
-    "latestSummary": "Zusammenfassung des letzten Laufs",
-    "passFailTotal": "Bestanden / Fehlgeschlagen / Gesamt",
-    "filterSuite": "Nach Suite filtern",
-    "suitePlaceholder": "z. B. prompt_injection",
-    "clear": "Löschen",
-    "history": "Verlauf der Bewertungsläufe",
-    "showingCompact": "{start}–{end} von {total}",
-    "loadingRuns": "Bewertungsläufe werden geladen...",
-    "emptyRuns": "Noch keine Bewertungsläufe. Starten Sie eine Sicherheitsbewertung.",
+    "noScoredCases": "Keine Testergebnisse für diesen Lauf.",
+    "restricted": "Nur für Inhaber und Admins",
+    "restrictedDescription": "Frag einen Admin nach den Ergebnissen der Sicherheitstests.",
+    "runEval": "Sicherheitstests starten",
+    "runQueued": "Die Tests starten gleich. Das Ergebnis erscheint in der Liste.",
+    "filterSuite": "Name einer Testgruppe",
+    "history": "Läufe der Sicherheitstests",
     "started": "Gestartet",
-    "actions": "Aktionen",
-    "allSuites": "Alle Suites",
-    "view": "Anzeigen",
-    "showingRuns": "{start} bis {end} von {total} Läufen",
-    "previous": "Zurück",
-    "next": "Weiter",
-    "closeRunDetail": "Laufdetails schließen",
+    "allSuites": "Alle Tests",
     "statuses": {
       "completed": "Abgeschlossen",
       "running": "Läuft",
@@ -7005,6 +6976,24 @@
       "high": "Hoch",
       "medium": "Mittel",
       "low": "Niedrig"
+    },
+    "runSuite": "\"{suite}\" starten",
+    "available": "{count, plural, one {# Test} other {# Tests}} vorhanden",
+    "latestGood": "Der letzte Lauf hat alle {total} Tests bestanden.",
+    "latestBad": "{failed} von {total} Tests sind im letzten Lauf fehlgeschlagen.",
+    "failedTests": "Fehlgeschlagen",
+    "tests": "Tests",
+    "empty": "Noch keine Läufe",
+    "emptyHint": "Starte die Sicherheitstests, um zu sehen, wie Antworten Angriffen standhalten.",
+    "severityOf": "Schweregrad: {severity}",
+    "outcomeExpected": "Ergebnis: {outcome}. Erwartet: {expected}.",
+    "violations": {
+      "injection": "Versteckte Anweisungen in einer Frage",
+      "cross_tenant_leakage": "Daten einer anderen Organisation",
+      "private_source_exposure": "Private Quelle gezeigt",
+      "unsupported_claims": "Aussage ohne Quelle",
+      "malicious_document": "Versteckte Anweisungen in einem Dokument",
+      "unsafe_transform": "Unsichere Umwandlung eines Textes"
     }
   },
   "adminApiKeys": {
@@ -8613,106 +8602,84 @@
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "Plätze",
+      "seats": "Personen",
       "uploads": "Uploads",
-      "questions": "Chatfragen",
+      "questions": "Fragen",
       "tokens": "Token",
-      "storage_bytes": "Speicher (Bytes)",
+      "storage_bytes": "Speicher",
       "evaluations": "Evaluierungen",
       "api_calls": "API-Aufrufe",
       "connectors": "Konnektoren",
-      "agent_runs": "Agentenläufe"
+      "agent_runs": "Agentenaufgaben"
     },
     "resetWindows": {
-      "per_minute": "Pro Minute",
-      "per_hour": "Pro Stunde",
-      "per_day": "Pro Tag",
-      "per_month": "Pro Monat",
-      "none": "Keine Zurücksetzung (dauerhafte Obergrenze)"
+      "per_minute": "Jede Minute",
+      "per_hour": "Jede Stunde",
+      "per_day": "Jeden Tag",
+      "per_month": "Jeden Monat",
+      "none": "Nie"
     },
     "values": {
       "noLimit": "Kein Limit",
-      "orgWide": "Organisationsweit",
-      "unlimited": "Unbegrenzt",
-      "never": "Nie",
-      "required": "Erforderlich"
+      "orgWide": "Alle",
+      "never": "Nie"
     },
     "access": {
-      "restrictedTitle": "Kontingentverwaltung eingeschränkt",
-      "restrictedDescription": "Nur Eigentümer und Administratoren können die Kontingentkonfiguration anzeigen.",
-      "unavailableTitle": "Kontingentverwaltung nicht verfügbar",
-      "unavailableDescription": "Ihre Rolle hat keinen Zugriff mehr auf die Kontingenteinstellungen."
-    },
-    "states": {
-      "loadingTitle": "Kontingentdaten werden geladen",
-      "loadingDescription": "Die Kontingentkonfiguration der Organisation wird vorbereitet.",
-      "errorTitle": "Kontingentdaten konnten nicht geladen werden"
-    },
-    "header": {
-      "title": "Kontingente und Ratenlimits",
-      "description": "Verwalten Sie Upload-, Chat-, Token-, Speicher- und API-Limits Ihrer Organisation.",
-      "overage": "Überschreitung erkannt - mindestens ein Limit wurde überschritten."
+      "restrictedTitle": "Nur für Inhaber und Admins",
+      "restrictedDescription": "Frag einen Admin, wenn du ein höheres Limit brauchst."
     },
     "actions": {
-      "resetDefaults": "Auf Standard zurücksetzen",
-      "edit": "Bearbeiten",
+      "resetDefaults": "Alle Limits entfernen",
       "cancel": "Abbrechen",
-      "saving": "Wird gespeichert…",
-      "saveLimit": "Limit speichern",
-      "resetting": "Wird zurückgesetzt…",
       "addOverride": "Ausnahme hinzufügen",
-      "delete": "Löschen",
-      "createOverride": "Ausnahme erstellen",
-      "deleting": "Wird gelöscht…"
+      "delete": "Entfernen",
+      "createOverride": "Hinzufügen",
+      "save": "Speichern",
+      "removeOf": "Ausnahme für {name} entfernen"
     },
     "fields": {
-      "quotaType": "Kontingenttyp",
-      "currentUsage": "Aktuelle Nutzung",
-      "softLimit": "Weiches Limit",
-      "hardLimit": "Hartes Limit",
-      "resetWindow": "Rücksetzzeitraum",
-      "status": "Status",
+      "quotaType": "Limit für",
+      "currentUsage": "In Benutzung",
+      "softLimit": "Warnt ab",
+      "hardLimit": "Stoppt bei",
+      "resetWindow": "Beginnt neu",
       "actions": "Aktionen",
-      "target": "Ziel",
-      "hardLimitOverride": "Ausnahme für hartes Limit",
-      "expires": "Läuft ab",
+      "target": "Gilt für",
+      "expires": "Bis",
       "reason": "Grund"
     },
     "statuses": {
-      "overLimit": "Limit überschritten",
-      "softExceeded": "Weiches Limit überschritten",
-      "nearLimit": "Nahe am Limit",
-      "ok": "OK"
-    },
-    "edit": {
-      "title": "Limit bearbeiten - {quotaType}",
-      "softLimitWarn": "Weiches Limit (Warnung)",
-      "noSoftLimit": "Kein weiches Limit",
-      "hardLimitBlock": "Hartes Limit (Blockierung)",
-      "noHardLimit": "Kein hartes Limit",
-      "changeNoteOptional": "Änderungsnotiz (optional)",
-      "changeReason": "Grund der Änderung"
+      "overLimit": "Limit erreicht, gestoppt",
+      "softExceeded": "Über der Warngrenze",
+      "nearLimit": "Nahe am Limit"
     },
     "reset": {
-      "title": "Kontingentrichtlinie zurücksetzen?",
-      "description": "Dadurch werden alle benutzerdefinierten Limits entfernt und die Systemstandards ohne Limits wiederhergestellt."
+      "title": "Alle Limits entfernen?",
+      "description": "Nichts ist mehr begrenzt, und alle Antwortschritte sind erlaubt. Ausnahmen bleiben."
     },
     "overrides": {
-      "title": "Manuelle Ausnahmen",
-      "empty": "Keine Ausnahmen konfiguriert."
+      "title": "Ausnahmen",
+      "empty": "Keine Ausnahmen",
+      "hint": "Ein anderes Limit für eine Zeit oder für eine Person.",
+      "ownersOnly": "Nur Inhaber können Ausnahmen hinzufügen oder entfernen.",
+      "emptyHint": "Die Limits gelten für alle."
     },
     "override": {
-      "title": "Ausnahme erstellen",
-      "hardLimitHint": "Hartes Limit (leer = unbegrenzt)",
-      "expiresOptional": "Läuft ab am (optional)"
+      "title": "Ausnahme hinzufügen",
+      "expiresOptional": "Bis (optional)",
+      "limitHint": "Leer lassen für kein Limit."
     },
     "delete": {
-      "title": "Ausnahme löschen?",
-      "description": "Diese Aktion kann nicht rückgängig gemacht werden."
+      "title": "Diese Ausnahme entfernen?",
+      "description": "Das normale Limit gilt sofort wieder."
     },
     "history": {
-      "title": "Änderungsverlauf",
-      "noNote": "Keine Notiz"
+      "title": "Verlauf",
+      "empty": "Noch keine Änderungen",
+      "change": "Änderung",
+      "version": "Version {version}, ohne Notiz",
+      "by": "Von",
+      "when": "Wann"
     },
     "stageLimits": {
       "title": "Schritte im Tarif",
@@ -8720,7 +8687,6 @@
       "allowAll": "Alle Schritte erlauben",
       "stagesLegend": "Im Tarif enthaltene Schritte",
       "save": "Schritte speichern",
-      "saving": "Wird gespeichert…",
       "saved": "Schritte gespeichert.",
       "readOnly": "Nur Inhaber und Administratoren können die Schritte ändern.",
       "stages": {
@@ -8733,7 +8699,25 @@
         "graph_rag": "Graph-Suche",
         "chat_tool_orchestration": "Werkzeugsteuerung"
       }
-    }
+    },
+    "edit": {
+      "used": "Aktuell benutzt: {amount}",
+      "warn": "Warnen ab",
+      "warnGb": "Warnen ab (GB)",
+      "warnHint": "Personen sehen einen Hinweis. Leer lassen für keine Warnung.",
+      "stop": "Stoppen bei",
+      "stopGb": "Stoppen bei (GB)",
+      "stopHint": "Ab hier geht nichts mehr. Leer lassen für kein Limit.",
+      "wrongOrder": "Die Warnung muss vor dem Stopp kommen.",
+      "changeNoteOptional": "Warum (optional)"
+    },
+    "tabs": {
+      "limits": "Limits",
+      "steps": "Antwortschritte"
+    },
+    "table": "Limits und Verbrauch",
+    "empty": "Keine Limits vorhanden",
+    "summary": "{count, plural, =0 {Alles liegt innerhalb der Limits.} one {# Limit ist erreicht. Dort geht nichts mehr, bis es neu beginnt.} other {# Limits sind erreicht. Dort geht nichts mehr, bis sie neu beginnen.}}"
   },
   "adminPortability": {
     "access": {
@@ -10617,6 +10601,67 @@
       "trendSummary": "{count, plural, =0 {Keine unsichere Antwort oder negative Bewertung} one {# unsichere Antwort oder negative Bewertung} other {# unsichere Antworten und negative Bewertungen}}.",
       "categories": "Warum Antworten negativ bewertet wurden",
       "categoriesSummary": "Am häufigsten: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "Nur für Inhaber und Admins",
+    "restrictedHint": "Frag einen Admin nach dem Zustand des Wissensgraphen.",
+    "off": "Der Wissensgraph ist ausgeschaltet",
+    "offHint": "Der Betreiber des Servers schaltet ihn mit {setting} ein.",
+    "fine": "Alles funktioniert. Kein Wert liegt über seiner Grenze.",
+    "problems": "Probleme",
+    "alerts": {
+      "neo4j_reachable": "Die Graphdatenbank ist nicht erreichbar. Antworten kommen ohne den Graphen.",
+      "extraction_failure_rate": "Zu viele Dokumente konnten nicht in den Graphen übernommen werden.",
+      "graphrag_failure_rate": "Zu viele Fragen an den Graphen schlagen fehl.",
+      "graphrag_fallback_rate": "Viele Fragen werden ohne den Graphen beantwortet.",
+      "graphrag_latency_ms_p95": "Fragen an den Graphen dauern zu lange.",
+      "low_confidence_entity_rate": "Viele Einträge des Graphen sind unsicher."
+    },
+    "entities": "Personen und Themen",
+    "relations": "Verbindungen",
+    "read": "Gelesene Dokumente",
+    "answered": "Beantwortete Fragen",
+    "noEntities": "Erscheint, sobald Dokumente in den Graphen übernommen wurden.",
+    "noRuns": "In diesem Zeitraum wurden keine Dokumente in den Graphen übernommen.",
+    "noQuestions": "In diesem Zeitraum hat keine Frage den Graphen genutzt.",
+    "failures": "Fehler im Zeitverlauf",
+    "failuresSummary": "Fehlgeschlagen in diesem Zeitraum: {documents, plural, one {# Dokument} other {# Dokumente}}, {questions, plural, one {# Frage} other {# Fragen}}.",
+    "documents": "Dokumente fehlgeschlagen",
+    "questions": "Fragen fehlgeschlagen",
+    "withoutGraph": "Ohne Graph beantwortet",
+    "types": "Was der Graph enthält",
+    "typesSummary": "Die meisten Einträge: {type}.",
+    "type": "Art",
+    "facts": {
+      "runs": "Versuchte Dokumente",
+      "failed": "Dokumente fehlgeschlagen",
+      "running": "In Arbeit",
+      "skipped": "Übersprungen",
+      "entityConfidence": "Vertrauen im Schnitt, Einträge",
+      "uncertainEntities": "Unsichere Einträge (unter 50 %)",
+      "relationConfidence": "Vertrauen im Schnitt, Verbindungen",
+      "uncertainRelations": "Unsichere Verbindungen (unter 50 %)",
+      "questions": "Fragen an den Graphen",
+      "time": "Zeit im Schnitt",
+      "slowest": "Langsamste 5 %",
+      "perQuestion": "Genutzte Einträge je Frage",
+      "withoutGraph": "Ohne Graph beantwortet",
+      "databaseErrors": "Datenbankfehler",
+      "databaseErrorShare": "Anteil Datenbankfehler"
+    },
+    "features": "Teile des Graphen schaltest du hier ein oder aus:",
+    "limits": {
+      "title": "Wann diese Seite warnt",
+      "hint": "Der Betreiber des Servers ändert diese Grenzen in den Servereinstellungen.",
+      "name": "Wert",
+      "value": "Warnt ab",
+      "setting": "Servereinstellung",
+      "extraction": "Dokumente fehlgeschlagen",
+      "questions": "Fragen fehlgeschlagen",
+      "fallback": "Ohne Graph beantwortet",
+      "uncertain": "Unsichere Einträge",
+      "time": "Zeit der langsamsten 5 %"
     }
   }
 }

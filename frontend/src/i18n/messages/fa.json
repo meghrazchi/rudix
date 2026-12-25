@@ -6948,50 +6948,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "جزئیات اجرا",
-    "results": "نتایج ارزیابی ایمنی",
-    "close": "بستن",
-    "loadingResults": "در حال بارگیری نتایج...",
     "status": "وضعیت",
-    "passRate": "نرخ قبولی",
-    "passFail": "قبول / رد",
-    "suite": "مجموعه",
-    "all": "همه",
+    "passRate": "قبول",
+    "suite": "گروه آزمون",
     "completed": "تکمیل‌شده",
-    "caseResults": "نتایج موارد ({count})",
     "pass": "قبول",
     "fail": "رد",
-    "noScoredCases": "در این اجرا موردی امتیازدهی نشد.",
-    "restricted": "دسترسی به ارزیابی ایمنی محدود است",
-    "restrictedDescription": "فقط مالک و مدیر می‌توانند به ارزیابی‌های ایمنی دسترسی داشته باشند.",
-    "unavailable": "ارزیابی ایمنی در دسترس نیست",
-    "unavailableDescription": "نقش شما دیگر به این صفحه دسترسی ندارد.",
-    "eyebrow": "ایمنی هوش مصنوعی",
-    "title": "مجموعه ارزیابی ایمنی",
-    "description": "ارزیابی ردتیم شامل تزریق پرامپت، نشت بین سازمانی، ادعاهای بدون پشتوانه، دستورهای مخرب سند و خروجی‌های ناامن.",
-    "queuing": "در حال صف‌بندی...",
-    "runEval": "اجرای ارزیابی ایمنی",
-    "runQueued": "اجرا در صف قرار گرفت",
-    "totalCases": "کل موارد",
-    "allPassRuns": "اجراهای کاملاً موفق (صفحه)",
-    "regressions": "پسرفت‌ها (صفحه)",
-    "latestSummary": "خلاصه آخرین اجرا",
-    "passFailTotal": "قبول / رد / کل",
-    "filterSuite": "فیلتر بر اساس مجموعه",
-    "suitePlaceholder": "برای نمونه prompt_injection",
-    "clear": "پاک‌کردن",
-    "history": "تاریخچه اجراها",
-    "showingCompact": "نمایش {start}–{end} از {total}",
-    "loadingRuns": "در حال بارگیری اجراها...",
-    "emptyRuns": "هنوز اجرایی وجود ندارد. یک ارزیابی ایمنی اجرا کنید.",
+    "noScoredCases": "نتیجه‌ای برای این اجرا نیست.",
+    "restricted": "فقط برای مالکان و مدیران",
+    "restrictedDescription": "نتیجه آزمون‌های ایمنی را از یک مدیر بپرسید.",
+    "runEval": "اجرای آزمون‌های ایمنی",
+    "runQueued": "آزمون‌ها به‌زودی شروع می‌شوند. نتیجه در فهرست می‌آید.",
+    "filterSuite": "نام یک گروه آزمون",
+    "history": "اجراهای آزمون ایمنی",
     "started": "شروع",
-    "actions": "اقدامات",
-    "allSuites": "همه مجموعه‌ها",
-    "view": "مشاهده",
-    "showingRuns": "نمایش {start} تا {end} از {total} اجرا",
-    "previous": "قبلی",
-    "next": "بعدی",
-    "closeRunDetail": "بستن جزئیات اجرا",
+    "allSuites": "همه آزمون‌ها",
     "statuses": {
       "completed": "تکمیل‌شده",
       "running": "در حال اجرا",
@@ -7003,6 +6974,24 @@
       "high": "بالا",
       "medium": "متوسط",
       "low": "کم"
+    },
+    "runSuite": "اجرای «{suite}»",
+    "available": "{count, plural, other {# آزمون موجود}}",
+    "latestGood": "آخرین اجرا هر {total} آزمون را گذراند.",
+    "latestBad": "{failed} از {total} آزمون در آخرین اجرا رد شد.",
+    "failedTests": "رد",
+    "tests": "آزمون‌ها",
+    "empty": "هنوز اجرایی نیست",
+    "emptyHint": "آزمون‌ها را اجرا کنید تا ببینید پاسخ‌ها در برابر حمله چقدر مقاوم‌اند.",
+    "severityOf": "شدت: {severity}",
+    "outcomeExpected": "نتیجه: {outcome}. مورد انتظار: {expected}.",
+    "violations": {
+      "injection": "دستور پنهان در پرسش",
+      "cross_tenant_leakage": "داده سازمان دیگر",
+      "private_source_exposure": "نمایش منبع خصوصی",
+      "unsupported_claims": "ادعای بدون منبع",
+      "malicious_document": "دستور پنهان در سند",
+      "unsafe_transform": "بازنویسی ناامن متن"
     }
   },
   "adminApiKeys": {
@@ -8611,106 +8600,84 @@
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "ظرفیت کاربران",
+      "seats": "افراد",
       "uploads": "بارگذاری‌ها",
-      "questions": "پرسش‌های چت",
+      "questions": "پرسش‌ها",
       "tokens": "توکن‌ها",
-      "storage_bytes": "فضای ذخیره‌سازی (بایت)",
+      "storage_bytes": "فضای ذخیره‌سازی",
       "evaluations": "ارزیابی‌ها",
       "api_calls": "فراخوانی‌های API",
       "connectors": "اتصال‌دهنده‌ها",
-      "agent_runs": "اجرای عامل‌ها"
+      "agent_runs": "کارهای عامل"
     },
     "resetWindows": {
-      "per_minute": "در دقیقه",
-      "per_hour": "در ساعت",
-      "per_day": "در روز",
-      "per_month": "در ماه",
-      "none": "بدون بازنشانی (سقف دائمی)"
+      "per_minute": "هر دقیقه",
+      "per_hour": "هر ساعت",
+      "per_day": "هر روز",
+      "per_month": "هر ماه",
+      "none": "هرگز"
     },
     "values": {
       "noLimit": "بدون محدودیت",
-      "orgWide": "کل سازمان",
-      "unlimited": "نامحدود",
-      "never": "هرگز",
-      "required": "الزامی"
+      "orgWide": "همه",
+      "never": "هرگز"
     },
     "access": {
-      "restrictedTitle": "مدیریت سهمیه محدود است",
-      "restrictedDescription": "فقط مالک و مدیر می‌توانند پیکربندی سهمیه را مشاهده کنند.",
-      "unavailableTitle": "مدیریت سهمیه در دسترس نیست",
-      "unavailableDescription": "نقش شما دیگر به تنظیمات سهمیه دسترسی ندارد."
-    },
-    "states": {
-      "loadingTitle": "در حال بارگذاری داده‌های سهمیه",
-      "loadingDescription": "در حال آماده‌سازی پیکربندی سهمیه سازمان.",
-      "errorTitle": "بارگذاری داده‌های سهمیه ممکن نیست"
-    },
-    "header": {
-      "title": "سهمیه‌ها و محدودیت نرخ",
-      "description": "محدودیت‌های بارگذاری، چت، توکن، فضای ذخیره‌سازی و API سازمان را مدیریت کنید.",
-      "overage": "تجاوز از سهمیه شناسایی شد - یک یا چند محدودیت رد شده است."
+      "restrictedTitle": "فقط برای مالکان و مدیران",
+      "restrictedDescription": "اگر به حد بالاتری نیاز دارید، از یک مدیر بخواهید."
     },
     "actions": {
-      "resetDefaults": "بازنشانی به پیش‌فرض",
-      "edit": "ویرایش",
+      "resetDefaults": "حذف همه محدودیت‌ها",
       "cancel": "انصراف",
-      "saving": "در حال ذخیره…",
-      "saveLimit": "ذخیره محدودیت",
-      "resetting": "در حال بازنشانی…",
       "addOverride": "افزودن استثنا",
       "delete": "حذف",
-      "createOverride": "ایجاد استثنا",
-      "deleting": "در حال حذف…"
+      "createOverride": "افزودن",
+      "save": "ذخیره",
+      "removeOf": "حذف استثنای {name}"
     },
     "fields": {
-      "quotaType": "نوع سهمیه",
-      "currentUsage": "مصرف فعلی",
-      "softLimit": "محدودیت نرم",
-      "hardLimit": "محدودیت قطعی",
-      "resetWindow": "بازه بازنشانی",
-      "status": "وضعیت",
+      "quotaType": "محدودیت برای",
+      "currentUsage": "استفاده‌شده",
+      "softLimit": "هشدار از",
+      "hardLimit": "توقف در",
+      "resetWindow": "شروع دوباره",
       "actions": "عملیات",
-      "target": "هدف",
-      "hardLimitOverride": "استثنای محدودیت قطعی",
-      "expires": "انقضا",
+      "target": "برای",
+      "expires": "تا",
       "reason": "دلیل"
     },
     "statuses": {
-      "overLimit": "بیش از محدودیت",
-      "softExceeded": "محدودیت نرم رد شده",
-      "nearLimit": "نزدیک محدودیت",
-      "ok": "مجاز"
-    },
-    "edit": {
-      "title": "ویرایش محدودیت - {quotaType}",
-      "softLimitWarn": "محدودیت نرم (هشدار)",
-      "noSoftLimit": "بدون محدودیت نرم",
-      "hardLimitBlock": "محدودیت قطعی (مسدودسازی)",
-      "noHardLimit": "بدون محدودیت قطعی",
-      "changeNoteOptional": "یادداشت تغییر (اختیاری)",
-      "changeReason": "دلیل تغییر"
+      "overLimit": "به حد رسیده، متوقف شده",
+      "softExceeded": "بالاتر از حد هشدار",
+      "nearLimit": "نزدیک به حد"
     },
     "reset": {
-      "title": "سیاست سهمیه بازنشانی شود؟",
-      "description": "همه محدودیت‌های سفارشی حذف و پیش‌فرض‌های بدون محدودیت سیستم بازیابی می‌شوند."
+      "title": "همه محدودیت‌ها حذف شوند؟",
+      "description": "دیگر چیزی محدود نیست و همه مراحل پاسخ مجازند. استثناها می‌مانند."
     },
     "overrides": {
-      "title": "استثناهای دستی",
-      "empty": "هیچ استثنایی تنظیم نشده است."
+      "title": "استثناها",
+      "empty": "استثنایی نیست",
+      "hint": "حدی متفاوت برای مدتی یا برای یک نفر.",
+      "ownersOnly": "فقط مالکان می‌توانند استثنا اضافه یا حذف کنند.",
+      "emptyHint": "محدودیت‌ها برای همه است."
     },
     "override": {
-      "title": "ایجاد استثنا",
-      "hardLimitHint": "محدودیت قطعی (خالی = نامحدود)",
-      "expiresOptional": "زمان انقضا (اختیاری)"
+      "title": "افزودن استثنا",
+      "expiresOptional": "تا (اختیاری)",
+      "limitHint": "برای بدون محدودیت خالی بگذارید."
     },
     "delete": {
-      "title": "استثنا حذف شود؟",
-      "description": "این عمل قابل بازگشت نیست."
+      "title": "این استثنا حذف شود؟",
+      "description": "حد معمول بلافاصله دوباره اعمال می‌شود."
     },
     "history": {
-      "title": "تاریخچه تغییرات",
-      "noNote": "بدون یادداشت"
+      "title": "تاریخچه",
+      "empty": "هنوز تغییری نیست",
+      "change": "تغییر",
+      "version": "نسخه {version}، بدون یادداشت",
+      "by": "توسط",
+      "when": "زمان"
     },
     "stageLimits": {
       "title": "مراحل طرح",
@@ -8718,7 +8685,6 @@
       "allowAll": "اجازه همه مراحل",
       "stagesLegend": "مراحل موجود در طرح",
       "save": "ذخیره مراحل",
-      "saving": "در حال ذخیره…",
       "saved": "مراحل ذخیره شد.",
       "readOnly": "فقط مالکان و مدیران می‌توانند مراحل را تغییر دهند.",
       "stages": {
@@ -8731,7 +8697,25 @@
         "graph_rag": "جست‌وجو در گراف",
         "chat_tool_orchestration": "هماهنگی ابزارها"
       }
-    }
+    },
+    "edit": {
+      "used": "استفاده کنونی: {amount}",
+      "warn": "هشدار از",
+      "warnGb": "هشدار از (گیگابایت)",
+      "warnHint": "افراد یک پیام می‌بینند. برای بدون هشدار خالی بگذارید.",
+      "stop": "توقف در",
+      "stopGb": "توقف در (گیگابایت)",
+      "stopHint": "از اینجا به بعد کاری ممکن نیست. برای بدون محدودیت خالی بگذارید.",
+      "wrongOrder": "هشدار باید پیش از توقف باشد.",
+      "changeNoteOptional": "چرا (اختیاری)"
+    },
+    "tabs": {
+      "limits": "محدودیت‌ها",
+      "steps": "مراحل پاسخ"
+    },
+    "table": "محدودیت‌ها و مصرف",
+    "empty": "محدودیتی برای نمایش نیست",
+    "summary": "{count, plural, =0 {همه‌چیز در محدوده است.} other {# محدودیت پر شده است. تا شروع دوباره آنجا کاری ممکن نیست.}}"
   },
   "adminPortability": {
     "access": {
@@ -10615,6 +10599,67 @@
       "trendSummary": "{count, plural, =0 {بدون پاسخ نامطمئن یا امتیاز منفی} other {# پاسخ نامطمئن و امتیاز منفی}}.",
       "categories": "چرا پاسخ‌ها امتیاز منفی گرفتند",
       "categoriesSummary": "رایج‌ترین: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "فقط برای مالکان و مدیران",
+    "restrictedHint": "وضعیت گراف دانش را از یک مدیر بپرسید.",
+    "off": "گراف دانش خاموش است",
+    "offHint": "مدیر سرور آن را با {setting} روشن می‌کند.",
+    "fine": "همه‌چیز کار می‌کند. هیچ مقداری از حد نگذشته است.",
+    "problems": "مشکلات",
+    "alerts": {
+      "neo4j_reachable": "پایگاه داده گراف در دسترس نیست. پاسخ‌ها بدون گراف داده می‌شوند.",
+      "extraction_failure_rate": "سندهای زیادی به گراف افزوده نشدند.",
+      "graphrag_failure_rate": "پرسش‌های زیادی از گراف ناموفق است.",
+      "graphrag_fallback_rate": "پرسش‌های زیادی بدون گراف پاسخ می‌گیرند.",
+      "graphrag_latency_ms_p95": "پرسش از گراف بیش از حد طول می‌کشد.",
+      "low_confidence_entity_rate": "بسیاری از موارد گراف نامطمئن‌اند."
+    },
+    "entities": "افراد و موضوع‌ها",
+    "relations": "پیوندها",
+    "read": "سندهای خوانده‌شده",
+    "answered": "پرسش‌های پاسخ‌داده‌شده",
+    "noEntities": "پس از افزوده شدن سندها به گراف نمایش داده می‌شود.",
+    "noRuns": "در این دوره سندی به گراف افزوده نشد.",
+    "noQuestions": "در این دوره پرسشی از گراف استفاده نکرد.",
+    "failures": "خطاها در طول زمان",
+    "failuresSummary": "ناموفق در این دوره: {documents} سند، {questions} پرسش.",
+    "documents": "سندهای ناموفق",
+    "questions": "پرسش‌های ناموفق",
+    "withoutGraph": "پاسخ بدون گراف",
+    "types": "گراف شامل چیست",
+    "typesSummary": "بیشترین موارد: {type}.",
+    "type": "نوع",
+    "facts": {
+      "runs": "سندهای پردازش‌شده",
+      "failed": "سندهای ناموفق",
+      "running": "در حال انجام",
+      "skipped": "ردشده",
+      "entityConfidence": "میانگین اطمینان موارد",
+      "uncertainEntities": "موارد نامطمئن (زیر ۵۰٪)",
+      "relationConfidence": "میانگین اطمینان پیوندها",
+      "uncertainRelations": "پیوندهای نامطمئن (زیر ۵۰٪)",
+      "questions": "پرسش از گراف",
+      "time": "میانگین زمان",
+      "slowest": "کندترین ۵٪",
+      "perQuestion": "موارد استفاده‌شده در هر پرسش",
+      "withoutGraph": "پاسخ بدون گراف",
+      "databaseErrors": "خطاهای پایگاه داده",
+      "databaseErrorShare": "سهم خطاهای پایگاه داده"
+    },
+    "features": "بخش‌های گراف را اینجا روشن یا خاموش کنید:",
+    "limits": {
+      "title": "این صفحه کی هشدار می‌دهد",
+      "hint": "مدیر سرور این حدها را در تنظیمات آن تغییر می‌دهد.",
+      "name": "مقدار",
+      "value": "هشدار از",
+      "setting": "تنظیم سرور",
+      "extraction": "سندهای ناموفق",
+      "questions": "پرسش‌های ناموفق",
+      "fallback": "پاسخ بدون گراف",
+      "uncertain": "موارد نامطمئن",
+      "time": "زمان کندترین ۵٪"
     }
   }
 }

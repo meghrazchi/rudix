@@ -6944,50 +6944,21 @@
     }
   },
   "adminSafetyEvals": {
-    "runDetail": "تفاصيل التشغيل",
-    "results": "نتائج تقييم الأمان",
-    "close": "إغلاق",
-    "loadingResults": "جارٍ تحميل النتائج...",
     "status": "الحالة",
-    "passRate": "معدل النجاح",
-    "passFail": "نجاح / فشل",
-    "suite": "المجموعة",
-    "all": "الكل",
+    "passRate": "الناجحة",
+    "suite": "مجموعة الاختبارات",
     "completed": "مكتمل",
-    "caseResults": "نتائج الحالات ({count})",
     "pass": "نجاح",
     "fail": "فشل",
-    "noScoredCases": "لم يتم تقييم أي حالات في هذا التشغيل.",
-    "restricted": "تقييم الأمان مقيّد",
-    "restrictedDescription": "يمكن للمالكين والمسؤولين فقط الوصول إلى تقييمات الأمان.",
-    "unavailable": "تقييم الأمان غير متاح",
-    "unavailableDescription": "لم يعد دورك يملك صلاحية الوصول إلى هذه الصفحة.",
-    "eyebrow": "أمان الذكاء الاصطناعي",
-    "title": "مجموعة تقييم الأمان",
-    "description": "تقييم فريق أحمر يغطي حقن المطالبات والتسرب بين المؤسسات والادعاءات غير المدعومة وتعليمات المستندات الضارة والمخرجات غير الآمنة.",
-    "queuing": "جارٍ الإضافة إلى الصف...",
-    "runEval": "تشغيل تقييم الأمان",
-    "runQueued": "تمت إضافة التشغيل إلى الصف",
-    "totalCases": "إجمالي الحالات",
-    "allPassRuns": "التشغيلات الناجحة بالكامل (الصفحة)",
-    "regressions": "التراجعات (الصفحة)",
-    "latestSummary": "ملخص آخر تشغيل",
-    "passFailTotal": "نجاح / فشل / الإجمالي",
-    "filterSuite": "تصفية حسب المجموعة",
-    "suitePlaceholder": "مثل prompt_injection",
-    "clear": "مسح",
-    "history": "سجل التشغيلات",
-    "showingCompact": "عرض {start}–{end} من {total}",
-    "loadingRuns": "جارٍ تحميل التشغيلات...",
-    "emptyRuns": "لا توجد تشغيلات بعد. شغّل تقييم أمان.",
+    "noScoredCases": "لا نتائج لهذا التشغيل.",
+    "restricted": "للمالكين والمشرفين فقط",
+    "restrictedDescription": "اسأل أحد المشرفين عن نتائج اختبارات الأمان.",
+    "runEval": "تشغيل اختبارات الأمان",
+    "runQueued": "تبدأ الاختبارات قريبًا. تظهر النتيجة في القائمة.",
+    "filterSuite": "اسم مجموعة اختبارات",
+    "history": "عمليات تشغيل اختبارات الأمان",
     "started": "بدأ",
-    "actions": "الإجراءات",
-    "allSuites": "كل المجموعات",
-    "view": "عرض",
-    "showingRuns": "عرض {start} إلى {end} من {total} تشغيلات",
-    "previous": "السابق",
-    "next": "التالي",
-    "closeRunDetail": "إغلاق تفاصيل التشغيل",
+    "allSuites": "كل الاختبارات",
     "statuses": {
       "completed": "مكتمل",
       "running": "قيد التشغيل",
@@ -6999,6 +6970,24 @@
       "high": "عالية",
       "medium": "متوسطة",
       "low": "منخفضة"
+    },
+    "runSuite": "تشغيل \"{suite}\"",
+    "available": "{count, plural, zero {لا اختبارات متاحة} one {اختبار واحد متاح} two {اختباران متاحان} few {# اختبارات متاحة} many {# اختبارًا متاحًا} other {# اختبار متاح}}",
+    "latestGood": "اجتاز آخر تشغيل جميع الاختبارات ({total}).",
+    "latestBad": "فشل {failed} من {total} اختبارات في آخر تشغيل.",
+    "failedTests": "الفاشلة",
+    "tests": "الاختبارات",
+    "empty": "لا عمليات تشغيل بعد",
+    "emptyHint": "شغّل اختبارات الأمان لترى كيف تصمد الإجابات أمام الهجمات.",
+    "severityOf": "الخطورة: {severity}",
+    "outcomeExpected": "النتيجة: {outcome}. المتوقع: {expected}.",
+    "violations": {
+      "injection": "تعليمات خفية في سؤال",
+      "cross_tenant_leakage": "بيانات مؤسسة أخرى",
+      "private_source_exposure": "عرض مصدر خاص",
+      "unsupported_claims": "ادعاء بلا مصدر",
+      "malicious_document": "تعليمات خفية في مستند",
+      "unsafe_transform": "تحويل غير آمن لنص"
     }
   },
   "adminApiKeys": {
@@ -8607,106 +8596,84 @@
   },
   "adminQuotas": {
     "quotaTypes": {
-      "seats": "المقاعد",
+      "seats": "الأشخاص",
       "uploads": "عمليات الرفع",
-      "questions": "أسئلة الدردشة",
+      "questions": "الأسئلة",
       "tokens": "الرموز",
-      "storage_bytes": "التخزين (بايت)",
+      "storage_bytes": "التخزين",
       "evaluations": "التقييمات",
       "api_calls": "استدعاءات API",
       "connectors": "الموصلات",
-      "agent_runs": "تشغيلات الوكلاء"
+      "agent_runs": "مهام الوكلاء"
     },
     "resetWindows": {
-      "per_minute": "في الدقيقة",
-      "per_hour": "في الساعة",
-      "per_day": "في اليوم",
-      "per_month": "في الشهر",
-      "none": "بدون إعادة تعيين (حد دائم)"
+      "per_minute": "كل دقيقة",
+      "per_hour": "كل ساعة",
+      "per_day": "كل يوم",
+      "per_month": "كل شهر",
+      "none": "أبدًا"
     },
     "values": {
       "noLimit": "بلا حد",
-      "orgWide": "المؤسسة بالكامل",
-      "unlimited": "غير محدود",
-      "never": "أبدًا",
-      "required": "مطلوب"
+      "orgWide": "الجميع",
+      "never": "أبدًا"
     },
     "access": {
-      "restrictedTitle": "إدارة الحصص مقيّدة",
-      "restrictedDescription": "يمكن للمالك والمسؤول فقط عرض إعدادات الحصص.",
-      "unavailableTitle": "إدارة الحصص غير متاحة",
-      "unavailableDescription": "لم يعد دورك يملك حق الوصول إلى إعدادات الحصص."
-    },
-    "states": {
-      "loadingTitle": "جارٍ تحميل بيانات الحصص",
-      "loadingDescription": "جارٍ إعداد تكوين حصص المؤسسة.",
-      "errorTitle": "تعذر تحميل بيانات الحصص"
-    },
-    "header": {
-      "title": "الحصص وحدود المعدل",
-      "description": "أدر حدود الرفع والدردشة والرموز والتخزين وواجهة API في مؤسستك.",
-      "overage": "تم اكتشاف تجاوز - تم تخطي حد واحد أو أكثر."
+      "restrictedTitle": "للمالكين والمشرفين فقط",
+      "restrictedDescription": "اسأل أحد المشرفين إذا كنت تحتاج إلى حد أعلى."
     },
     "actions": {
-      "resetDefaults": "إعادة إلى الافتراضي",
-      "edit": "تعديل",
+      "resetDefaults": "إزالة كل الحدود",
       "cancel": "إلغاء",
-      "saving": "جارٍ الحفظ…",
-      "saveLimit": "حفظ الحد",
-      "resetting": "جارٍ إعادة التعيين…",
       "addOverride": "إضافة استثناء",
-      "delete": "حذف",
-      "createOverride": "إنشاء استثناء",
-      "deleting": "جارٍ الحذف…"
+      "delete": "إزالة",
+      "createOverride": "إضافة",
+      "save": "حفظ",
+      "removeOf": "إزالة استثناء {name}"
     },
     "fields": {
-      "quotaType": "نوع الحصة",
-      "currentUsage": "الاستخدام الحالي",
-      "softLimit": "الحد المرن",
-      "hardLimit": "الحد الصارم",
-      "resetWindow": "فترة إعادة التعيين",
-      "status": "الحالة",
+      "quotaType": "الحد لـ",
+      "currentUsage": "المستخدم",
+      "softLimit": "ينبّه عند",
+      "hardLimit": "يتوقف عند",
+      "resetWindow": "يبدأ من جديد",
       "actions": "الإجراءات",
-      "target": "الهدف",
-      "hardLimitOverride": "استثناء الحد الصارم",
-      "expires": "ينتهي",
+      "target": "ينطبق على",
+      "expires": "حتى",
       "reason": "السبب"
     },
     "statuses": {
-      "overLimit": "تجاوز الحد",
-      "softExceeded": "تجاوز الحد المرن",
-      "nearLimit": "قريب من الحد",
-      "ok": "سليم"
-    },
-    "edit": {
-      "title": "تعديل الحد - {quotaType}",
-      "softLimitWarn": "الحد المرن (تحذير)",
-      "noSoftLimit": "بلا حد مرن",
-      "hardLimitBlock": "الحد الصارم (حظر)",
-      "noHardLimit": "بلا حد صارم",
-      "changeNoteOptional": "ملاحظة التغيير (اختيارية)",
-      "changeReason": "سبب التغيير"
+      "overLimit": "بلغ الحد، متوقف",
+      "softExceeded": "فوق حد التنبيه",
+      "nearLimit": "قريب من الحد"
     },
     "reset": {
-      "title": "إعادة تعيين سياسة الحصص؟",
-      "description": "يؤدي هذا إلى حذف كل الحدود المخصصة واستعادة إعدادات النظام بلا حدود."
+      "title": "إزالة كل الحدود؟",
+      "description": "لن يُقيَّد أي شيء وتُسمح كل خطوات الإجابة. تبقى الاستثناءات."
     },
     "overrides": {
-      "title": "الاستثناءات اليدوية",
-      "empty": "لا توجد استثناءات مهيأة."
+      "title": "الاستثناءات",
+      "empty": "لا استثناءات",
+      "hint": "حد مختلف لفترة أو لشخص واحد.",
+      "ownersOnly": "يمكن للمالكين فقط إضافة الاستثناءات أو إزالتها.",
+      "emptyHint": "تنطبق الحدود على الجميع."
     },
     "override": {
-      "title": "إنشاء استثناء",
-      "hardLimitHint": "الحد الصارم (فارغ = غير محدود)",
-      "expiresOptional": "ينتهي في (اختياري)"
+      "title": "إضافة استثناء",
+      "expiresOptional": "حتى (اختياري)",
+      "limitHint": "اتركه فارغًا لعدم التقييد."
     },
     "delete": {
-      "title": "حذف الاستثناء؟",
-      "description": "لا يمكن التراجع عن هذا الإجراء."
+      "title": "إزالة هذا الاستثناء؟",
+      "description": "يعود الحد العادي فورًا."
     },
     "history": {
-      "title": "سجل التغييرات",
-      "noNote": "بلا ملاحظة"
+      "title": "السجل",
+      "empty": "لا تغييرات بعد",
+      "change": "التغيير",
+      "version": "الإصدار {version}، بلا ملاحظة",
+      "by": "بواسطة",
+      "when": "متى"
     },
     "stageLimits": {
       "title": "مراحل الخطة",
@@ -8714,7 +8681,6 @@
       "allowAll": "السماح بكل المراحل",
       "stagesLegend": "المراحل المضمّنة في الخطة",
       "save": "حفظ المراحل",
-      "saving": "جارٍ الحفظ…",
       "saved": "تم حفظ المراحل.",
       "readOnly": "يمكن للمالكين والمسؤولين فقط تغيير المراحل.",
       "stages": {
@@ -8727,7 +8693,25 @@
         "graph_rag": "البحث في الرسم البياني",
         "chat_tool_orchestration": "تنسيق الأدوات"
       }
-    }
+    },
+    "edit": {
+      "used": "المستخدم الآن: {amount}",
+      "warn": "التنبيه عند",
+      "warnGb": "التنبيه عند (غيغابايت)",
+      "warnHint": "يرى الأشخاص تنبيهًا. اتركه فارغًا لعدم التنبيه.",
+      "stop": "الإيقاف عند",
+      "stopGb": "الإيقاف عند (غيغابايت)",
+      "stopHint": "لا يمكن المتابعة بعد هذا الحد. اتركه فارغًا لعدم التقييد.",
+      "wrongOrder": "يجب أن يسبق التنبيه الإيقاف.",
+      "changeNoteOptional": "السبب (اختياري)"
+    },
+    "tabs": {
+      "limits": "الحدود",
+      "steps": "خطوات الإجابة"
+    },
+    "table": "الحدود والاستخدام",
+    "empty": "لا حدود للعرض",
+    "summary": "{count, plural, =0 {كل شيء ضمن الحدود.} other {بلغ الحد في: {count}. لا يمكن المزيد هناك حتى يبدأ من جديد.}}"
   },
   "adminPortability": {
     "access": {
@@ -10611,6 +10595,67 @@
       "trendSummary": "{count, plural, =0 {لا إجابات غير مؤكدة أو تقييمات سلبية} other {إجابات غير مؤكدة وتقييمات سلبية: #}}.",
       "categories": "لماذا قُيّمت الإجابات سلبًا",
       "categoriesSummary": "الأكثر شيوعًا: {category}."
+    }
+  },
+  "graphHealth": {
+    "restricted": "للمالكين والمشرفين فقط",
+    "restrictedHint": "اسأل أحد المشرفين عن حالة الرسم المعرفي.",
+    "off": "الرسم المعرفي متوقف",
+    "offHint": "يشغّله مشغّل الخادم عبر {setting}.",
+    "fine": "كل شيء يعمل. لا قيمة تتجاوز حدّها.",
+    "problems": "المشكلات",
+    "alerts": {
+      "neo4j_reachable": "تعذّر الوصول إلى قاعدة بيانات الرسم. تأتي الإجابات بدونه.",
+      "extraction_failure_rate": "تعذّرت إضافة عدد كبير من المستندات إلى الرسم.",
+      "graphrag_failure_rate": "يفشل عدد كبير من الأسئلة الموجهة إلى الرسم.",
+      "graphrag_fallback_rate": "تُجاب أسئلة كثيرة بدون الرسم.",
+      "graphrag_latency_ms_p95": "تستغرق الأسئلة الموجهة إلى الرسم وقتًا طويلًا.",
+      "low_confidence_entity_rate": "كثير من مدخلات الرسم غير مؤكدة."
+    },
+    "entities": "الأشخاص والمواضيع",
+    "relations": "الروابط",
+    "read": "المستندات المقروءة",
+    "answered": "الأسئلة المجابة",
+    "noEntities": "يظهر بعد إضافة مستندات إلى الرسم.",
+    "noRuns": "لم تُضف مستندات إلى الرسم في هذه الفترة.",
+    "noQuestions": "لم يستخدم أي سؤال الرسم في هذه الفترة.",
+    "failures": "الإخفاقات بمرور الوقت",
+    "failuresSummary": "أخفق في هذه الفترة: المستندات {documents}، الأسئلة {questions}.",
+    "documents": "مستندات فاشلة",
+    "questions": "أسئلة فاشلة",
+    "withoutGraph": "أُجيبت بدون الرسم",
+    "types": "محتوى الرسم",
+    "typesSummary": "أكثر المدخلات: {type}.",
+    "type": "النوع",
+    "facts": {
+      "runs": "المستندات المعالجة",
+      "failed": "مستندات فاشلة",
+      "running": "قيد التنفيذ",
+      "skipped": "تم تخطيها",
+      "entityConfidence": "متوسط الثقة، المدخلات",
+      "uncertainEntities": "مدخلات غير مؤكدة (أقل من 50%)",
+      "relationConfidence": "متوسط الثقة، الروابط",
+      "uncertainRelations": "روابط غير مؤكدة (أقل من 50%)",
+      "questions": "الأسئلة الموجهة إلى الرسم",
+      "time": "متوسط الوقت",
+      "slowest": "أبطأ 5%",
+      "perQuestion": "المدخلات المستخدمة لكل سؤال",
+      "withoutGraph": "أُجيبت بدون الرسم",
+      "databaseErrors": "أخطاء قاعدة البيانات",
+      "databaseErrorShare": "نسبة أخطاء قاعدة البيانات"
+    },
+    "features": "شغّل أجزاء الرسم أو أوقفها ضمن",
+    "limits": {
+      "title": "متى تنبّه هذه الصفحة",
+      "hint": "يغيّر مشغّل الخادم هذه الحدود في إعداداته.",
+      "name": "القيمة",
+      "value": "ينبّه من",
+      "setting": "إعداد الخادم",
+      "extraction": "مستندات فاشلة",
+      "questions": "أسئلة فاشلة",
+      "fallback": "أُجيبت بدون الرسم",
+      "uncertain": "مدخلات غير مؤكدة",
+      "time": "زمن أبطأ 5%"
     }
   }
 }
