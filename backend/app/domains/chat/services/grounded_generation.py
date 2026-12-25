@@ -259,7 +259,8 @@ class GroundedAnswerGenerator:
             threshold=controls.threshold,
             not_found_answer=request.not_found_answer,
         )
-        result.answer = outcome.answer
+        if verified.applied:
+            result.answer = outcome.answer
         result.verification_failed = outcome.verification_failed
         if outcome.not_found:
             self._refuse(request, result, REASON_VERIFICATION_FAILED, signals)
