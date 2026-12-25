@@ -882,7 +882,10 @@ alone and with `metadata.outcome`, so every completed call is billed exactly onc
 recent window wait for the next summary (they are not in the condense prompt until then;
 R12-11 measures the effect on follow-up accuracy). Outcomes count in
 `rudix_chat_history_summary_total{outcome}` (`updated`, `up_to_date`, `conflict`,
-`session_missing`, `failed`). The summary is deleted with its session; it is not part of the
+`session_missing`, `restricted`, `failed`). A turn whose answer cites a document that is kept from
+the assistant (`restricted_from_ai`, 1.9.0) is not given to the condense or summary call, and
+while such a turn is older than the recent window the stored summary is neither used nor extended
+(`restricted`). The summary is deleted with its session; it is not part of the
 organisation data export.
 
 No accuracy or token figure is recorded until a measured run (R12-11).

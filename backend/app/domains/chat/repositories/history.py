@@ -2,6 +2,10 @@
 
 Every query is scoped by organization (and, on the request path, by the session's owner), so
 a session id from another organization or user reads nothing and writes nothing.
+
+A turn whose answer cites a document that a data scan policy keeps from the assistant
+(``documents.restricted_from_ai``, R19-06) is not handed to a model: it is left out of the recent
+turns, and a summary that may hold it is neither used nor extended while the restriction lasts.
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.chat.repositories.chat import ChatRepository, message_sort_columns
+from app.domains.chat.repositories.restricted_turns import restricted_answer_ids
 from app.domains.chat.services.conversation_history import ConversationHistory, HistoryTurn
 from app.models.chat import ChatMessage, ChatSession
 from app.models.enums import ChatRole
@@ -24,6 +29,8 @@ from app.models.enums import ChatRole
 class MessageText:
     role: str
     content: str
+    # The answer cites a document that is kept from the assistant.
+    restricted: bool = False
 
 
 @dataclass(frozen=True)
@@ -37,18 +44,24 @@ class SummarySource:
     covered_count: int
     end_count: int
     messages: tuple[MessageText, ...]
+    # An older turn cites a document that is kept from the assistant.
+    restricted: bool = False
 
 
 def pair_turns(messages: Sequence[MessageText]) -> tuple[HistoryTurn, ...]:
     """Messages (oldest first) as question/answer turns; an answer without its question
-    (cut off by the window) and system messages are dropped."""
+    (cut off by the window), system messages, and restricted turns are dropped."""
     turns: list[HistoryTurn] = []
+    kept: list[bool] = []
     for message in messages:
         if message.role == ChatRole.user.value:
             turns.append(HistoryTurn(question=message.content))
+            kept.append(True)
         elif message.role == ChatRole.assistant.value and turns and not turns[-1].answer:
             turns[-1] = HistoryTurn(question=turns[-1].question, answer=message.content)
-    return tuple(turns)
+        if message.restricted and kept:
+            kept[-1] = False
+    return tuple(turn for turn, keep in zip(turns, kept, strict=True) if keep)
 
 
 class ChatHistoryRepository:
@@ -83,7 +96,15 @@ class ChatHistoryRepository:
             limit=recent_turns * 2,
             descending=True,
         )
-        messages = [MessageText(m.role, m.content) for m in reversed(newest_first)]
+        restricted = await restricted_answer_ids(
+            session, chat_session_id=chat_session_id, organization_id=organization_id
+        )
+        messages = [
+            MessageText(m.role, m.content, restricted=m.id in restricted)
+            for m in reversed(newest_first)
+        ]
+        # The summary covers only messages older than these.
+        summary_usable = restricted <= {m.id for m in newest_first}
         prior = (
             await session.execute(
                 select(func.count(ChatMessage.id)).where(
@@ -94,7 +115,7 @@ class ChatHistoryRepository:
         ).scalar_one()
         return ConversationHistory(
             turns=pair_turns(messages)[-recent_turns:],
-            summary=row.history_summary,
+            summary=row.history_summary if summary_usable else None,
             prior_turn_count=int(prior),
         )
 
@@ -125,6 +146,14 @@ class ChatHistoryRepository:
         covered = chat_session.history_summary_message_count or 0
         total = await self.count_messages(session, chat_session_id=chat_session_id)
         end = max(0, total - recent_messages)
+        restricted = await restricted_answer_ids(
+            session, chat_session_id=chat_session_id, organization_id=organization_id
+        )
+        if restricted:
+            recent = await self._chat.list_chat_messages(
+                session, chat_session_id=chat_session_id, limit=recent_messages, descending=True
+            )
+            restricted -= {message.id for message in recent}
         rows: Sequence[Any] = ()
         if end > covered:
             rows = (
@@ -142,6 +171,7 @@ class ChatHistoryRepository:
             covered_count=covered,
             end_count=end,
             messages=tuple(MessageText(m.role, m.content) for m in rows),
+            restricted=bool(restricted),
         )
 
     async def store_summary(

@@ -31,6 +31,8 @@ from tests.ai_scan_support import (  # noqa: F401  (fixture)
 )
 from tests.ai_security_support import factory_of, make_document, make_org
 
+pytestmark = pytest.mark.both_dialects
+
 
 @pytest.fixture(autouse=True)
 def _flag(scan_on: None) -> Iterator[None]:  # noqa: F811

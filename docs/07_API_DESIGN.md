@@ -4256,8 +4256,8 @@ Permissions are `ai_security:view` to read and `ai_security:manage` for the rest
 ### Data scans
 
 Policies say what happens to a document in which detectors find something. They apply while the
-flag `data_scan_policies_v2` is on; a document that a policy covers is no longer judged by the
-`DLP_*` settings of the installation.
+flag `data_scan_policies_v2` is on, in addition to the `DLP_*` settings of the installation: the
+stricter action wins, so a policy never weakens them.
 
 | Method and path | Purpose |
 |---|---|
@@ -4272,13 +4272,20 @@ flag `data_scan_policies_v2` is on; a document that a policy covers is no longer
   strongest one wins. With `restrict_from_ai` people who may open the document still find and
   read it, and the assistant and agents never do, also after the flag is turned off.
 - A rescan does not quarantine or reject a document that is in use: it restricts it and records
-  `warn`.
+  `warn`. It covers indexed documents, and passes over one that ended its worker three times
+  (`documents_failed`).
+- A new version of a document is scanned before it is indexed. A restriction that the new text
+  does not need ends when the new text replaces the old one, not before.
+- A document that joins or leaves a collection is scanned again when a policy covers
+  collections. More than 50 documents at once start one rescan of the organization.
+- A document that could not be scanned completely does not count as scanned, and its restriction
+  is not lifted.
 
 ### Checks before content leaves Rudix
 
 With `ai_security_inline_guard` on, a policy with `require_approval` or `block` is asked before
-content leaves: a bot answer, an answer, chat, or trace link, a webhook that carries content, and
-a tool with side effects.
+content leaves: a bot answer, an answer, chat, or trace link, a webhook that carries content, a
+tool with side effects, and every tool of an external MCP server, also one that only reads.
 
 | Exit | Refused | Not checked in time, with a `block` policy |
 |---|---|---|
@@ -4292,6 +4299,9 @@ a tool with side effects.
 - An approval covers exactly the arguments that were checked. Other arguments need another one.
 - `POST /agent/runs/{id}/trace/share` answers `409 run_not_finished` while the guard is on and
   the run still works. A chat link made with the guard on shows the messages that existed then.
+  One from before shows no message from after the organization switched the guard on; when it is
+  on by the installation's default, the first visit sets the limit.
+- Object keys count as content. A number counts as a card number only with a valid check digit.
 
 ## Status codes
 

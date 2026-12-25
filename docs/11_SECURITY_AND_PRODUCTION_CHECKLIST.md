@@ -1997,14 +1997,20 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] An answer that cannot be checked for a blocked topic is withheld. Set
       `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` only if a failing model must not stop answers.
 - [ ] People know the limits of the guard: links made before it was turned on are not checked
-      again, a session can be renamed after it was shared, reading tools of external MCP servers
-      are not checked, answers given earlier stay in the chat history, and answers shown inside
-      Rudix are checked only with `AI_SECURITY_GUARD_CHAT_ANSWERS`.
+      (a chat link shows no message from after that), a session can be renamed after it was
+      shared, answers given earlier stay in the chat history, answers shown inside Rudix are
+      checked only with `AI_SECURITY_GUARD_CHAT_ANSWERS`, and ids and decimal numbers in the
+      arguments of a tool are not searched.
 - [ ] A new way for content to leave Rudix goes through
       `app/application/ai_security/outbound_points.py`;
       `tests/test_ai_outbound_exits_r19_07.py` fails when it does not.
-- [ ] Once `data_scan_policies_v2` is on, somebody owns the policies: a policy replaces the
-      `DLP_*` settings for the documents it covers, also when it is weaker.
+- [ ] Once `data_scan_policies_v2` is on, somebody owns the policies. A policy adds to the
+      `DLP_*` settings and to the scan of synced files, and cannot weaken them: the stricter
+      action wins.
+- [ ] Documents whose last scan did not finish (`GET /data-scan/insights`, coverage) are looked
+      at: one with more than 20,000 stored chunks is never scanned completely and keeps its
+      restriction. Rescans cover indexed documents only, so a document whose reindex failed is
+      scanned when it is processed again, although its old text may still be searchable.
 - [ ] Documents with `restricted_from_ai` stay restricted after the flag is turned off.
       PostgreSQL decides this on every path; the filter in Qdrant only saves work.
 - [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new

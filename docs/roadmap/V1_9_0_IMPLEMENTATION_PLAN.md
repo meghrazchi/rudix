@@ -480,9 +480,22 @@ recommended option unless a point below says otherwise.
 - Decision: a rescan never quarantines or rejects a document in use. It restricts the document and
   records `warn`.
 - A restriction outlives the flag. Only a later scan lifts it.
-- A policy replaces the `DLP_*` settings for the documents it covers. Without a policy, or with
-  the flag off, results and payloads are the ones from before; a regression test holds this.
+- Decision: the stricter action of a policy and the `DLP_*` settings wins, so an organization can
+  add to the installation's rule but not weaken it. The same holds for the fixed rule of the
+  connector bridge, which does not depend on `DLP_ENABLED`. Without a policy, or with the flag
+  off, results and payloads are the ones from before; a regression test holds this.
 - The connector bridge scans patterns and words; topics are left to the ingestion of the document.
+- The scan of a new version can only set a restriction. `finalize` lifts it in the transaction that
+  writes `indexed`, and queues a scan instead when policies, detectors, places, or accepted
+  findings changed since. A block restricts as well, because old chunks may still be served.
+- A rescan stores nothing when the document was indexed again or its policies changed since it
+  was read; it then queues the document again.
+- Not done: `source_provenance._active_chunk_pairs` does not require an indexed document. While a
+  document is reindexed its old chunks are served; requiring `indexed` would hide them, also with
+  the flags off.
+- Migration `20261220_0010` counts the tries of the document a rescan works on.
+- With `CHAT_HISTORY_MODE=condense`, turns that cite a restricted document are left out, and the
+  session summary is neither used nor extended while an older turn cites one.
 
 ### R19-07 - Checks before content leaves Rudix
 
@@ -499,6 +512,10 @@ recommended option unless a point below says otherwise.
 - Decision: redaction is a threshold of `sensitive_output` (`redact_personal_data`), works with
   every action, and only where the text can change: bot answers, and chat answers when those are
   checked.
+- External MCP tools that only read are checked too; one that took sensitive content along is
+  recorded as `send`.
+- Ids and decimal fractions in arguments are not searched, and the guard counts a card number only
+  with a valid check digit. Document scans keep the DLP patterns unchanged.
 - Failure (D28): `block` policies hold deliveries to the outside, everything else goes on with an
   audit row. When not even the policies can be read, deliveries are held.
 - Decision: signing secrets of webhooks are stored under the key ring of 1.1.0 instead of staying
@@ -530,9 +547,10 @@ recommended option unless a point below says otherwise.
 
 - Topic thresholds are starting points. Nothing about their quality was measured.
 - Answers given before a topic was blocked stay in the chat history and can be read there.
-- Links made while the guard was off are not checked later, and the title of a shared session can
-  still be changed.
-- Reading tools of external MCP servers get their arguments unchecked.
+- Links made while the guard was off are not checked later; a chat link then shows no message from
+  after the guard was switched on. The title of a shared session can still be changed.
+- Rescans cover indexed documents. One whose reindex failed keeps its old text searchable and is
+  scanned when it is processed again.
 - A check looks at one run, session, or person, like the detectors, and at most at the newest 500
   waiting outbox rows.
 - An imported detector whose configuration is not valid is switched off.

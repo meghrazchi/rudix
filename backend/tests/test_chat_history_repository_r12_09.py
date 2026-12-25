@@ -52,6 +52,10 @@ def test_pair_turns_drops_orphan_answers_and_system_messages() -> None:
     ]
     turns = pair_turns(messages)
     assert [(t.question, t.answer) for t in turns] == [("Q1", "A1"), ("Q2", "")]
+    hidden = [MessageText("assistant", "orphan", restricted=True), *messages]
+    assert pair_turns(hidden) == turns
+    hidden.append(MessageText("assistant", "A2", restricted=True))
+    assert [t.question for t in pair_turns(hidden)] == ["Q1"]
 
 
 async def test_load_recent_returns_the_last_turns_and_the_summary(
