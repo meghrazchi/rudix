@@ -31,7 +31,11 @@ from app.application.chat.pipeline.deps import (
 )
 from app.application.chat.pipeline.errors import ChatPipelineError
 from app.application.chat.pipeline.events import ChatEvent
-from app.application.chat.pipeline.pipeline import ChatPipeline, _end_read_phase, default_stages
+from app.application.chat.pipeline.pipeline import (
+    ChatPipeline,
+    after_pipeline_stage,
+    default_stages,
+)
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage, StageRunner
 from app.application.chat.pipeline.sessions import ShortSessionScope
@@ -177,7 +181,7 @@ async def open_sse_query(
     ready = asyncio.Event()
 
     async def after_stage(stage: Stage, ctx: ChatContext) -> None:
-        await _end_read_phase(stage, ctx)
+        await after_pipeline_stage(stage, ctx)
         if stage.name == PRE_STREAM_LAST_STAGE:
             ready.set()
 

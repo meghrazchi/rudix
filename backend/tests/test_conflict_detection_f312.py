@@ -54,6 +54,7 @@ from app.interfaces.http.chat import (
 class _FakeResponse:
     content: str
     model: str = "gpt-5.4-mini"
+    stop_reason: str = "end_turn"
 
 
 def _make_service() -> ConflictDetectionService:

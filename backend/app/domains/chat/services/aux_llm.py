@@ -15,11 +15,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.core.config import settings
-from app.core.token_profile import token_int
 from app.domains.ai.pricing import estimate_cost
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
+from app.domains.ai.providers.errors import InvalidProviderResponseError
 from app.domains.ai.providers.factory import default_chat_model_name
 from app.domains.ai.providers.protocols import ChatCompletionResponse
+from app.domains.ai.providers.request_parts import StopReason
 
 
 @dataclass(frozen=True)
@@ -53,9 +54,16 @@ class AuxCallUsage:
         return self.prompt_tokens + self.completion_tokens
 
 
-def aux_max_output_tokens() -> int | None:
-    """Output cap of the helper calls (``CHAT_AUX_MAX_OUTPUT_TOKENS``); ``None`` when off."""
-    return token_int("chat_aux_max_output_tokens") or None
+def output_was_cut(response: ChatCompletionResponse) -> bool:
+    """Whether the provider stopped the output at its token limit."""
+    return response.stop_reason == StopReason.max_tokens.value
+
+
+def complete_output(response: ChatCompletionResponse) -> str:
+    """The output text; a cut one raises, even if what is left of it parses."""
+    if output_was_cut(response):
+        raise InvalidProviderResponseError("helper output was cut at its token limit")
+    return response.content or ""
 
 
 def resolve_aux_route(resolved_profile: ResolvedTaskProfile | None) -> AuxRoute:

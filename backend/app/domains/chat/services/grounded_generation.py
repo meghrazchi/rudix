@@ -253,8 +253,6 @@ class GroundedAnswerGenerator:
         if verified.usage is not None:
             result.aux_usage.append(verified.usage)
         result.verifier_result = verified
-        if not verified.applied:
-            return
         outcome = apply_verifier_result(
             verified,
             mode=mode,
@@ -265,7 +263,7 @@ class GroundedAnswerGenerator:
         result.verification_failed = outcome.verification_failed
         if outcome.not_found:
             self._refuse(request, result, REASON_VERIFICATION_FAILED, signals)
-        elif not outcome.verification_failed:
+        elif verified.applied and not outcome.verification_failed:
             result.confidence = self._confidence.score(
                 chunks=signals,
                 citation_count=len(result.citations),

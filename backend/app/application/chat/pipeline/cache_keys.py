@@ -75,7 +75,6 @@ _ANSWER_SETTINGS: Final = (
     "table_retrieval_boost_multiplier",
     "feature_enable_ocr_quality_downranking",
     "chat_parent_context_dedupe_enabled",
-    "chat_aux_max_output_tokens",
 )
 
 # Whole setting groups that change the answer: every confidence weight, threshold, and

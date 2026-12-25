@@ -21,7 +21,9 @@ degraded stage, or a run whose retrieved context was flagged by the injection sc
 
 After an exact miss, an identical question that is already being answered in this process is
 waited for and its stored answer read (``single_flight.py``); it goes through the same
-citation re-check as any other hit.
+citation re-check as any other hit. The wait takes at most ``MAX_WAIT_SHARE`` of what is left of
+the run's deadline, so it never uses up the time of the optional stages after it. The leading
+run lets the others go as soon as its answer can no longer be stored.
 
 Any cache failure is a miss; nothing here can fail the run.
 """
@@ -44,6 +46,7 @@ from app.application.chat.pipeline.cache_state import (
 )
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.single_flight import lead, wait_for_leader
+from app.application.chat.pipeline.stages.policies import remaining_seconds
 from app.core.cache import OrgScope, cache_available
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -57,6 +60,15 @@ from app.domains.chat.services.answer_cache import (
     store_answer,
 )
 from app.domains.chat.services.query_embedding_cache import embed_query_cached
+
+# The largest part of the remaining run deadline a follower spends waiting.
+MAX_WAIT_SHARE = 0.25
+
+
+def _wait_seconds(ctx: ChatContext) -> float:
+    configured = settings.chat_answer_single_flight_wait_seconds
+    remaining = remaining_seconds(ctx)
+    return configured if remaining is None else min(configured, remaining * MAX_WAIT_SHARE)
 
 
 def _grounded(ctx: ChatContext) -> bool:
@@ -83,6 +95,7 @@ class AnswerCacheStage:
         except Exception as exc:
             # A cache failure (fingerprint, index target, Redis) is a miss, never a failed run.
             ctx.cache.answer_lookup = None
+            ctx.cache.release_flight()
             record_cache_failure(ctx, "answer", exc)
 
     async def _lookup(self, ctx: ChatContext) -> None:
@@ -139,7 +152,7 @@ class AnswerCacheStage:
             organization_id,
             version,
             exact_key,
-            timeout_seconds=settings.chat_answer_single_flight_wait_seconds,
+            timeout_seconds=_wait_seconds(ctx),
         )
         if not ended:
             record_single_flight("timeout")
@@ -216,24 +229,38 @@ def capture_pre_policy_answer(ctx: ChatContext) -> None:
     ctx.cache.pre_policy_citations = list(ctx.generation.citations)
 
 
+def _ruled_out(ctx: ChatContext) -> bool:
+    """Whether the run's answer can no longer be stored, whatever its later stages do."""
+    ver = ctx.verification
+    injection = ctx.context_injection
+    return bool(
+        ctx.terminal
+        or ctx.generation.not_found
+        or ver.verification_failed
+        or ver.citation_validation_failed
+        or ctx.stage_degradations
+        or ctx.degradations
+        or (injection is not None and injection.flagged_count > 0)
+    )
+
+
+def release_uncacheable_flight(ctx: ChatContext, *, answer_final: bool) -> None:
+    """After a stage: let the waiting runs go once this run has nothing to share."""
+    if ctx.cache.flight is not None and (_ruled_out(ctx) or (answer_final and not _cacheable(ctx))):
+        ctx.cache.release_flight()
+
+
 def _cacheable(ctx: ChatContext) -> bool:
     gen = ctx.generation
     ver = ctx.verification
-    injection = ctx.context_injection
     return (
-        not ctx.terminal
+        not _ruled_out(ctx)
         and gen.answer_block_ran
-        and not gen.not_found
         and ctx.cache.pre_policy_answer is not None
         and bool(ctx.cache.pre_policy_citations)
         and ver.confidence_category != "low"
         and ver.confidence_explanation is not None
-        and not ver.verification_failed
-        and not ver.citation_validation_failed
         and not ver.ai_policy_result.blocked
-        and not ctx.stage_degradations
-        and not ctx.degradations
-        and (injection is None or injection.flagged_count == 0)
     )
 
 

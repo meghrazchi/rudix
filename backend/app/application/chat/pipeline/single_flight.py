@@ -3,11 +3,11 @@
 The answer cache only helps once an answer is stored: two users (or a double click) asking
 the same question within the few seconds of a run pay for it twice. After a cache miss the
 run that comes first leads; a run with the same key in the same process waits for it (at
-most ``CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS``) and reads the cache once more. The key is the
+most ``CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS``, less under a run deadline) and reads the cache once more. The key is the
 answer cache key under the organization and its cache version, so only a run that would have
 been served the stored answer a moment later waits: same organization, access, scope,
 settings, and question. A leader whose answer is not cacheable, fails, or takes too long
-costs the follower the wait, nothing else.
+costs the follower the wait, nothing else; the leader ends the wait as soon as it knows.
 
 In-process on purpose: no lock to expire, no state to clean up after a crash. Across
 processes identical questions are still answered once per process.

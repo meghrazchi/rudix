@@ -34,7 +34,7 @@ from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai.providers.protocols import ChatCompletionProvider
 from app.domains.chat.services.aux_llm import (
     AuxCallUsage,
-    aux_max_output_tokens,
+    complete_output,
     resolve_aux_route,
     usage_from_response,
 )
@@ -87,7 +87,8 @@ class _ConflictPairOutput(BaseModel):
 
 
 class _ConflictDetectorOutput(BaseModel):
-    agreement_level: str = Field(default="full", max_length=16)
+    # Required: an output without it compared nothing, which is not "the sources agree".
+    agreement_level: str = Field(max_length=16)
     conflict_pairs: list[_ConflictPairOutput] = Field(default_factory=list)
     conflict_summary: str = Field(default="", max_length=_MAX_SUMMARY_CHARS)
     preferred_doc_labels: list[str] = Field(default_factory=list)
@@ -175,6 +176,8 @@ class ConflictDetectionResult:
     latency_ms: int = 0
     # Token usage of the provider call (``None`` when no call completed) (R05-07).
     usage: AuxCallUsage | None = None
+    # The call failed, or its output was cut or invalid: the sources were not compared.
+    failed: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -262,8 +265,8 @@ class ConflictDetectionService:
     Groups retrieved chunks by document, asks an LLM to detect factual
     contradictions, and returns structured conflict metadata.
 
-    On any error returns a safe fallback (agreement_level=full, no conflicts)
-    so the caller never blocks on detector failure.
+    On any error returns a fallback (agreement_level=full, no conflicts, `failed=True`);
+    the caller records the degraded step.
     """
 
     def __init__(self, *, timeout_seconds: float | None = None) -> None:
@@ -283,12 +286,15 @@ class ConflictDetectionService:
         return _ConflictDetectorOutput.model_validate(json.loads(raw[start : end + 1]))
 
     @staticmethod
-    def _fallback(usage: AuxCallUsage | None = None) -> ConflictDetectionResult:
+    def _fallback(
+        usage: AuxCallUsage | None = None, *, failed: bool = False
+    ) -> ConflictDetectionResult:
         return ConflictDetectionResult(
             conflict_detected=False,
             agreement_level="full",
             applied=False,
             usage=usage,
+            failed=failed,
         )
 
     @staticmethod
@@ -394,16 +400,17 @@ class ConflictDetectionService:
                 system_message=_CONFLICT_SYSTEM_MESSAGE,
                 boundary=boundary,
                 model=route.model_name,
-                max_tokens=aux_max_output_tokens(),
             )
             with llm_task("conflict_detection"):
                 response = await provider.complete(request)
             usage = usage_from_response(route, response)
-            raw_text = response.content or ""
-            parsed = self._parse_output(raw_text)
+            parsed = self._parse_output(complete_output(response))
         except Exception as exc:
-            logger.warning("conflict_detection failed, using safe fallback: %s", exc)
-            return self._fallback(usage)
+            # The class only: a validation error quotes the output.
+            logger.warning(
+                "conflict_detection failed, sources not compared: %s", type(exc).__name__
+            )
+            return self._fallback(usage, failed=True)
 
         latency_ms = int((perf_counter() - started) * 1000)
 
