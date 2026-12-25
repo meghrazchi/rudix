@@ -55,6 +55,8 @@ export function useFigures() {
       number: format({ maximumFractionDigits: 0 }),
       compact: format({ notation: "compact", maximumFractionDigits: 1 }),
       percent: format({ style: "percent", maximumFractionDigits: 0 }),
+      /** Shares where a tenth of a percent matters, such as failures. */
+      finePercent: format({ style: "percent", maximumFractionDigits: 1 }),
       money: format({
         style: "currency",
         currency: "USD",
