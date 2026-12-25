@@ -58,6 +58,18 @@ class ActivityEventPayload(BaseModel):
     # nowhere, so the worker could not find them again.
     restricted_topic_ids: list[UUID] = Field(default_factory=list, max_length=MAX_TOPIC_IDS)
     high_confidence_topic_ids: list[UUID] = Field(default_factory=list, max_length=MAX_TOPIC_IDS)
+    # Findings the outbound guard counted in the outgoing text; ``None``: not checked.
+    output_finding_count: int | None = Field(default=None, ge=0)
+
+    def with_findings_of(self, checked: ActivityEventPayload | None) -> ActivityEventPayload:
+        """This event with what the outbound guard found in the same content."""
+        if checked is None:
+            return self
+        update: dict[str, object] = {"output_finding_count": checked.output_finding_count}
+        for name in ("restricted_topic_ids", "high_confidence_topic_ids"):
+            both = dict.fromkeys([*getattr(self, name), *getattr(checked, name)])
+            update[name] = list(both)[:MAX_TOPIC_IDS]
+        return self.model_copy(update=update)
 
 
 class ActivityBatch(BaseModel):

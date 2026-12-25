@@ -31,7 +31,7 @@ from app.domains.ai_security.detectors.base import (
     Window,
     in_window,
 )
-from app.domains.ai_security.detectors.builtin import is_destructive
+from app.domains.ai_security.detectors.builtin import is_destructive, is_sensitive
 from app.domains.ai_security.repositories.windows import (
     Bound,
     Scope,
@@ -92,6 +92,7 @@ class SubjectWindows:
         triggers: dict[UUID, list[EventFact]],
         closed: dict[UUID, int],
         batch: Sequence[EventFact],
+        unstored: bool = False,
     ) -> None:
         self._organization_id = organization_id
         self._detector = detector
@@ -99,6 +100,8 @@ class SubjectWindows:
         self._subject = subject
         self._triggers = triggers
         self._closed = closed
+        # The batch is not in the database yet, so no read finds it (the outbound guard).
+        self._unstored = unstored
         self._batch: dict[UUID, list[EventFact]] = defaultdict(list)
         attribute = SUBJECT_ATTRIBUTES[subject]
         for event in batch:
@@ -213,6 +216,14 @@ class SubjectWindows:
             return own
         scope = self._scope([subject_id], trigger)
         findings, has_topics = await _reads.sensitive_totals(session, scope)
+        waiting: list[EventFact] = []
+        if self._unstored:
+            earlier = in_window(
+                self._batch[subject_id], trigger, self._minutes, self._closed.get(subject_id, 0)
+            )[:-1]
+            waiting = [event for event in earlier if is_sensitive(event)]
+            findings += sum(event.sensitive_finding_count for event in waiting)
+            has_topics = has_topics or any(event.restricted_topic_ids for event in waiting)
         if not findings and not has_topics:
             return own
         events = await _reads.newest(
@@ -223,7 +234,7 @@ class SubjectWindows:
         )
         return replace(
             own,
-            events=(*events, trigger),
+            events=(*events, *waiting, trigger),
             findings=own.findings + findings,
             has_topics=own.has_topics or has_topics,
         )

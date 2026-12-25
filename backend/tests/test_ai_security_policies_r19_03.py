@@ -49,9 +49,8 @@ async def test_a_new_organization_gets_the_builtin_policies_in_record_mode(
     harvesting = next(i for i in body["items"] if i["detector"] == "data_harvesting")
     assert harvesting["thresholds"]["max_documents"] == 200
     catalogue = {item["key"]: item for item in body["detectors"]}
-    assert catalogue["restricted_topic"]["available"] is True
-    assert catalogue["sensitive_output"]["available"] is False
-    assert catalogue["sensitive_output"]["actions"] == []
+    assert all(item["available"] for item in catalogue.values())
+    assert body["inline_guard_enabled"] is False
     assert catalogue["data_harvesting"]["actions"] == ["record", "alert"]
     assert "max_documents" in catalogue["data_harvesting"]["threshold_schema"]["properties"]
     again = (await cov_client.get(BASE, headers=headers)).json()
@@ -112,7 +111,6 @@ async def test_create_and_update(cov_client: AsyncClient, db_session: AsyncSessi
 @pytest.mark.parametrize(
     ("change", "code"),
     [
-        ({"detector": "sensitive_output"}, "detector_unavailable"),
         ({"action": "block"}, "action_unavailable"),
         ({"action": "require_approval"}, "action_unavailable"),
         ({"applies_to": "listed"}, "agents_not_listable"),
@@ -168,7 +166,8 @@ def test_migration_on_sqlite_seeds_disabled_policies(monkeypatch: pytest.MonkeyP
     assert {
         (d.key.value, d.default_name, d.default_severity.value)
         for d in registry.available()
-        if d.key.value != "restricted_topic"  # seeded by 20261220_0006
+        # seeded by 20261220_0006 and 20261220_0008
+        if d.key.value not in ("restricted_topic", "sensitive_output")
     } == set(migration.BUILTIN)
     engine = sa.create_engine("sqlite://")
     with engine.begin() as connection:

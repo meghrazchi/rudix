@@ -18,6 +18,7 @@ from app.application.ai_security import activity_sources, gate
 from app.application.ai_security.detached import DetachedEmitter
 from app.application.chat.pipeline.stages import persist
 from app.core.config import settings
+from app.domains.bots.schemas.bots import BotAskResponse
 from app.domains.bots.services.adapters import BotAskEvent
 from app.domains.bots.services.delivery import BotDeliveryResult
 from app.interfaces.http import admin_webhooks, bots as bots_http
@@ -249,12 +250,20 @@ async def test_the_synchronous_bot_answer_is_a_send(
     event = BotAskEvent(
         provider="slack", external_workspace_id="T-BOT", external_user_id="U-BOT", question="q"
     )
-    answer: Any = SimpleNamespace(chat_session_id=str(chat.id), message_id=str(message.id))
-    nothing: Any = SimpleNamespace(chat_session_id=None, message_id=None)
-    await bots_http._record_inline_answer(db_session, event=event, response=nothing)
+    answer = BotAskResponse(
+        ok=True,
+        provider="slack",
+        text="A.",
+        chat_session_id=str(chat.id),
+        message_id=str(message.id),
+    )
+    nothing = answer.model_copy(update={"message_id": None})
+    await bots_http._record_inline_answer(db_session, event=event, response=nothing, request_id="r")
     assert await queued_events(db_session, org.id) == []
     for _ in range(2):
-        await bots_http._record_inline_answer(db_session, event=event, response=answer)
+        await bots_http._record_inline_answer(
+            db_session, event=event, response=answer, request_id="r"
+        )
     (sent,) = await queued_events(db_session, org.id)
     assert sent.destination_id == f"{installation.id}:direct"
 
@@ -262,7 +271,7 @@ async def test_the_synchronous_bot_answer_is_a_send(
         return None
 
     monkeypatch.setattr(bots_http._ask_service, "resolve_installation", unknown)
-    await bots_http._record_inline_answer(db_session, event=event, response=answer)
+    await bots_http._record_inline_answer(db_session, event=event, response=answer, request_id="r")
     assert len(await queued_events(db_session, org.id)) == 1
 
     # The question is answered already: a database error here must not become a 500.
@@ -271,7 +280,7 @@ async def test_the_synchronous_bot_answer_is_a_send(
 
     monkeypatch.setattr(bots_http._ask_service, "resolve_installation", broken)
     org_id = org.id
-    await bots_http._record_inline_answer(db_session, event=event, response=answer)
+    await bots_http._record_inline_answer(db_session, event=event, response=answer, request_id="r")
     assert len(await queued_events(db_session, org_id)) == 1
 
 

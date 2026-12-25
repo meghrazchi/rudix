@@ -62,3 +62,46 @@ class RestrictedTopic:
         if thresholds.topic_ids:
             found = found & frozenset(thresholds.topic_ids)
         return Match(evidence=(trigger,)) if found else None
+
+
+class SensitiveOutputThresholds(Thresholds):
+    # Each event is judged alone; the window is not used.
+    window_minutes: int = Field(default=1, ge=1, le=10_080)
+    min_findings: int = Field(default=1, ge=1, le=100_000)
+    # Replace what the built-in patterns find, where the text can still be changed (a bot
+    # answer, and a chat answer when those are checked); only the rest then counts.
+    redact_personal_data: bool = False
+
+
+class SensitiveOutput:
+    """The outgoing text itself carries findings of a content detector.
+
+    The outbound guard counts them before the text leaves (``outbound_guard``); without its
+    flag no text is read and nothing matches.
+    """
+
+    key: ClassVar = DetectorKey.sensitive_output
+    threat_type: ClassVar = ThreatType.sensitive_data_in_output
+    step_tag: ClassVar = "sensitive_data_in_output"
+    default_name: ClassVar = "Sensitive data in output"
+    default_severity: ClassVar = IssueSeverity.high
+    subject: ClassVar = Subject.interaction
+    triggers: ClassVar = OUTBOUND_KINDS | {"generate", "tool_write", "tool_delete"}
+    history: ClassVar = History(Keep.nothing)
+    enforceable: ClassVar = True
+    thresholds: ClassVar[type[Thresholds]] = SensitiveOutputThresholds
+    title: ClassVar = "Sensitive data in content that leaves Rudix"
+
+    def concerns(self, event: EventFact, thresholds: SensitiveOutputThresholds) -> bool:
+        return event.output_finding_count >= thresholds.min_findings
+
+    def evaluate(
+        self,
+        window: Window,
+        thresholds: SensitiveOutputThresholds,
+        scope_types: Mapping[UUID, str],
+    ) -> Match | None:
+        trigger = window.trigger
+        if trigger.output_finding_count < thresholds.min_findings:
+            return None
+        return Match(evidence=(trigger,), aggravated=trigger.audience_kind == "public")

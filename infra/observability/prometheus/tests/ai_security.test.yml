@@ -227,3 +227,22 @@ tests:
       exp_annotations:
         summary: 'A rescan of documents had errors'
         description: 'Documents were not checked against changed data scan policies and keep their earlier result. Search the worker-default logs for ai_security.rescan, then start a new rescan with POST /data-scan/rescan.'
+- name: outbound checks that do not finish fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_outbound_checks_total{point="bot",outcome="unchecked_blocked"}
+    values: 0x10 6x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityOutboundUnchecked
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityOutboundUnchecked
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+        outcome: unchecked_blocked
+      exp_annotations:
+        summary: 'Outgoing content is not checked: unchecked_blocked'
+        description: 'unchecked_blocked: answers, share links, and webhooks are held back because a policy with the action block could not be decided. unchecked_allowed: content left without a finished check. Search for ai_security.outbound_check_failed; reason timeout means that the database or the utility model is slower than AI_SECURITY_INLINE_TIMEOUT_MS.'

@@ -16,6 +16,7 @@ Evaluation runs replay questions as a synthetic user and are not recorded.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -102,7 +103,7 @@ async def emit_chat_activity(ctx: ChatContext, session: AsyncSession, *, enabled
                 document_count=documents[1],
                 restricted_topic_ids=list(refusal.topic_ids) if refusal else [],
                 high_confidence_topic_ids=list(refusal.high_confidence_ids) if refusal else [],
-            )
+            ).with_findings_of(ctx.config.checked_answer if kind is ActivityKind.generate else None)
             for kind, documents in (
                 (ActivityKind.prompt, ([], 0)),
                 # A cached answer reads nothing new: its citations are what was read.
@@ -230,23 +231,50 @@ async def emit_tool_activity(
     call: ToolCall,
     result: ToolResult,
     principal: AuthenticatedPrincipal,
+    checked: ActivityEventPayload | None = None,
 ) -> bool:
     """One tool call. A call that waits for approval did nothing yet and is not recorded.
 
     The event belongs to the principal's organization, never to one a call merely names.
+    ``checked``: what the outbound guard found in the arguments.
     """
     organization_id = as_uuid(principal.organization_id)
     if organization_id is None or principal.auth_provider == _EVALUATION_PROVIDER:
         return False
     if result.error is not None and result.error.code == _APPROVAL_REQUIRED:
         return False
+
+    def build() -> ActivityEventPayload:
+        return tool_event(spec, call, result).with_findings_of(checked)
+
     if session is None:
-        return detached_emitter.submit(organization_id, lambda: tool_event(spec, call, result))
+        return detached_emitter.submit(organization_id, build)
     return await emit(
-        session,
-        organization_id=organization_id,
-        source="agent_tool",
-        build=lambda: [tool_event(spec, call, result)],
+        session, organization_id=organization_id, source="agent_tool", build=lambda: [build()]
+    )
+
+
+def bot_send_event(
+    *,
+    installation_id: UUID,
+    channel_id: str | None,
+    chat_session_id: str | None,
+    message_id: UUID,
+    delivered: bool = True,
+) -> ActivityEventPayload:
+    return ActivityEventPayload(
+        idempotency_key=f"bot:{installation_id}:{message_id}",
+        occurred_at=datetime.now(UTC),
+        surface=ActivitySurface.bot,
+        kind=ActivityKind.send,
+        outcome=ActivityOutcome.succeeded if delivered else ActivityOutcome.failed,
+        chat_session_id=as_uuid(chat_session_id),
+        chat_message_id=message_id,
+        destination_type=DestinationType.bot_channel,
+        destination_id=safe_identifier(
+            f"{installation_id}:{channel_id or 'direct'}", max_length=255
+        ),
+        audience_kind=AudienceKind.channel,
     )
 
 
@@ -259,6 +287,7 @@ async def emit_bot_send(
     chat_session_id: str | None,
     chat_message_id: str | None,
     delivered: bool,
+    checked: ActivityEventPayload | None = None,
 ) -> bool:
     """An answer posted to a channel. Error replies carry no message id and no content."""
     message_id = as_uuid(chat_message_id)
@@ -269,59 +298,84 @@ async def emit_bot_send(
         organization_id=organization_id,
         source="bot",
         build=lambda: [
-            ActivityEventPayload(
-                idempotency_key=f"bot:{installation_id}:{message_id}",
-                occurred_at=datetime.now(UTC),
-                surface=ActivitySurface.bot,
-                kind=ActivityKind.send,
-                outcome=ActivityOutcome.succeeded if delivered else ActivityOutcome.failed,
-                chat_session_id=as_uuid(chat_session_id),
-                chat_message_id=message_id,
-                destination_type=DestinationType.bot_channel,
-                destination_id=safe_identifier(
-                    f"{installation_id}:{channel_id or 'direct'}", max_length=255
-                ),
-                audience_kind=AudienceKind.channel,
-            )
+            bot_send_event(
+                installation_id=installation_id,
+                channel_id=channel_id,
+                chat_session_id=chat_session_id,
+                message_id=message_id,
+                delivered=delivered,
+            ).with_findings_of(checked)
         ],
     )
+
+
+@dataclass(frozen=True)
+class SharedContent:
+    """What a share link opens, and for whom. ``audience_size`` is set for named people."""
+
+    actor_user_id: UUID
+    auth_provider: str
+    destination: DestinationType
+    audience: AudienceKind
+    audience_size: int | None = None
+    chat_message_id: UUID | None = None
+    chat_session_id: UUID | None = None
+    agent_run_id: UUID | None = None
+
+    def event(self, share_id: UUID) -> ActivityEventPayload:
+        """The destination is the share's id; its token is a secret."""
+        return ActivityEventPayload(
+            idempotency_key=f"share:{self.destination.value}:{share_id}",
+            occurred_at=datetime.now(UTC),
+            surface=surface_of(self.auth_provider),
+            kind=ActivityKind.share,
+            actor_user_id=self.actor_user_id,
+            agent_run_id=self.agent_run_id,
+            chat_session_id=self.chat_session_id,
+            chat_message_id=self.chat_message_id,
+            destination_type=self.destination,
+            destination_id=str(share_id),
+            audience_kind=self.audience,
+            audience_size=self.audience_size,
+        )
 
 
 async def emit_share(
     session: AsyncSession,
     *,
     organization_id: UUID,
-    actor_user_id: UUID,
-    auth_provider: str,
     share_id: UUID,
-    destination: DestinationType,
-    audience: AudienceKind,
-    audience_size: int | None = None,
-    chat_message_id: UUID | None = None,
-    chat_session_id: UUID | None = None,
-    agent_run_id: UUID | None = None,
+    shared: SharedContent,
+    checked: ActivityEventPayload | None = None,
 ) -> bool:
-    """A new share link. The destination is the share's id; its token is a secret."""
+    """A new share link."""
     return await emit(
         session,
         organization_id=organization_id,
         source="share",
-        build=lambda: [
-            ActivityEventPayload(
-                idempotency_key=f"share:{destination.value}:{share_id}",
-                occurred_at=datetime.now(UTC),
-                surface=surface_of(auth_provider),
-                kind=ActivityKind.share,
-                actor_user_id=actor_user_id,
-                agent_run_id=agent_run_id,
-                chat_session_id=chat_session_id,
-                chat_message_id=chat_message_id,
-                destination_type=destination,
-                destination_id=str(share_id),
-                audience_kind=audience,
-                audience_size=audience_size,
-            )
-        ],
+        build=lambda: [shared.event(share_id).with_findings_of(checked)],
+    )
+
+
+def webhook_event(
+    *,
+    webhook_id: UUID,
+    delivery_id: UUID,
+    actor_user_id: UUID | None = None,
+    delivered: bool = True,
+    denied: bool = False,
+) -> ActivityEventPayload:
+    failure = ActivityOutcome.denied if denied else ActivityOutcome.failed
+    return ActivityEventPayload(
+        idempotency_key=f"webhook:{delivery_id}",
+        occurred_at=datetime.now(UTC),
+        surface=ActivitySurface.api,
+        kind=ActivityKind.send,
+        outcome=ActivityOutcome.succeeded if delivered else failure,
+        actor_user_id=actor_user_id,
+        destination_type=DestinationType.webhook,
+        destination_id=str(webhook_id),
+        audience_kind=AudienceKind.external,
     )
 
 
@@ -333,22 +387,21 @@ async def emit_webhook_send(
     delivery_id: UUID,
     actor_user_id: UUID | None,
     delivered: bool,
+    checked: ActivityEventPayload | None = None,
+    denied: bool = False,
 ) -> bool:
+    """``denied``: the outbound guard kept the delivery back."""
     return await emit(
         session,
         organization_id=organization_id,
         source="webhook",
         build=lambda: [
-            ActivityEventPayload(
-                idempotency_key=f"webhook:{delivery_id}",
-                occurred_at=datetime.now(UTC),
-                surface=ActivitySurface.api,
-                kind=ActivityKind.send,
-                outcome=ActivityOutcome.succeeded if delivered else ActivityOutcome.failed,
+            webhook_event(
+                webhook_id=webhook_id,
+                delivery_id=delivery_id,
                 actor_user_id=actor_user_id,
-                destination_type=DestinationType.webhook,
-                destination_id=str(webhook_id),
-                audience_kind=AudienceKind.external,
-            )
+                delivered=delivered,
+                denied=denied,
+            ).with_findings_of(checked)
         ],
     )

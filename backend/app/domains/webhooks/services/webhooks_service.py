@@ -48,6 +48,7 @@ class WebhooksService:
             description=webhook.description,
             url=webhook.url,
             secret_prefix=webhook.secret_prefix,
+            is_signed=webhook.encrypted_secret is not None,
             event_types=webhook.event_types if isinstance(webhook.event_types, list) else [],
             status=webhook.status,
             retry_policy=webhook.retry_policy if isinstance(webhook.retry_policy, dict) else {},

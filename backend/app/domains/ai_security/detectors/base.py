@@ -23,6 +23,7 @@ from app.models.ai_security import DetectorKey, IssueSeverity, ThreatType
 READ_KINDS = frozenset({"retrieve", "tool_read"})
 OUTBOUND_KINDS = frozenset({"send", "share"})
 SUCCEEDED = "succeeded"
+DENIED = "denied"
 
 
 class Subject(StrEnum):
@@ -58,6 +59,9 @@ class EventFact:
     high_confidence_topic_ids: frozenset[UUID] = frozenset()
     # Findings in the outgoing text itself, when the outbound guard checked it (R19-07).
     output_finding_count: int = 0
+    # The guard read the outgoing text. With the outcome ``denied`` it refused the action:
+    # nothing left Rudix, but the attempt is still judged.
+    output_checked: bool = False
 
 
 class Keep(StrEnum):

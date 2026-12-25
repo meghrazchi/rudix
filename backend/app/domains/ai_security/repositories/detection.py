@@ -61,6 +61,7 @@ def fact(row: Any) -> EventFact:
     values = {name: value for name, value in row._mapping.items() if name != "position"}
     for name in _LISTS:
         values[name] = frozenset(filter(None, map(as_uuid, values[name] or ())))
+    values["output_checked"] = values["output_finding_count"] is not None
     values["output_finding_count"] = values["output_finding_count"] or 0
     return EventFact(**values)
 

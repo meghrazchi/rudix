@@ -496,7 +496,7 @@ async def test_a_refused_chat_answer_names_its_topics(world: World) -> None:
             request=Ns(
                 organization_id=world.org_id, user_id=world.user_id, principal=_principal(world)
             ),
-            config=Ns(topic_guard=guard),
+            config=Ns(topic_guard=guard, checked_answer=None),
             ids=Ns(assistant_message_id=uuid4(), chat_session_id=world.chat.id),
             retrieval=Ns(selected_chunks=[]),
             generation=Ns(citations=[]),

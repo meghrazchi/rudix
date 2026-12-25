@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -191,6 +192,7 @@ class ChatRepository:
         offset: int = 0,
         keyset: Sequence[CursorValue] | None = None,
         descending: bool = False,
+        until: datetime | None = None,
     ) -> list[ChatMessage]:
         """Messages in conversation order (newest first when ``descending``).
 
@@ -201,6 +203,8 @@ class ChatRepository:
         query = select(ChatMessage).where(ChatMessage.chat_session_id == chat_session_id)
         if keyset is not None:
             query = apply_keyset(query, columns, descending, keyset)
+        if until is not None:
+            query = query.where(ChatMessage.created_at <= until)
         ordering = [column.desc() if descending else column.asc() for column in columns]
         result = await session.execute(query.order_by(*ordering).offset(offset).limit(limit))
         return list(result.scalars().all())
@@ -210,10 +214,14 @@ class ChatRepository:
         session: AsyncSession,
         *,
         chat_session_id: UUID,
+        until: datetime | None = None,
     ) -> int:
-        result = await session.execute(
-            select(func.count(ChatMessage.id)).where(ChatMessage.chat_session_id == chat_session_id)
+        query = select(func.count(ChatMessage.id)).where(
+            ChatMessage.chat_session_id == chat_session_id
         )
+        if until is not None:
+            query = query.where(ChatMessage.created_at <= until)
+        result = await session.execute(query)
         return int(result.scalar_one())
 
     async def count_user_questions(

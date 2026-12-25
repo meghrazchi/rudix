@@ -13,7 +13,9 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.application import outbox
 from app.application.agents import run_stream_http, run_submission
-from app.application.ai_security.activity_sources import emit_share
+from app.application.ai_security.activity_sources import SharedContent, emit_share
+from app.application.ai_security.outbound_points import check_share
+from app.application.ai_security.outbound_texts import leaves
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.clients import redis_client as redis_module
@@ -32,10 +34,11 @@ from app.domains.agents import (
 from app.domains.agents.repositories import AgentRunWorkerRepository
 from app.domains.agents.schemas.run_usage import AgentRunUsage, run_usage_from_ledger
 from app.domains.agents.schemas.trace import AgentTraceResponse
-from app.domains.agents.services.run_stream import build_run_events
-from app.domains.agents.services.trace_service import AgentTraceService
+from app.domains.agents.services.run_stream import TERMINAL_STATUSES, build_run_events
+from app.domains.agents.services.trace_service import AgentTraceService, RetentionPolicySnapshot
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
+from app.interfaces.http.outbound_refusal import refuse_or_continue
 from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import AgentRunStatus, OrganizationRole
 from app.rate_limit import RateLimitScope, enforce_rate_limit
@@ -1317,6 +1320,38 @@ async def share_agent_run_trace(
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
 
+    shared = SharedContent(
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        destination=DestinationType.agent_trace_share,
+        audience=AudienceKind.public,
+        agent_run_id=run_uuid,
+    )
+
+    async def trace_texts() -> list[str]:
+        """What ``get_shared_agent_trace`` shows."""
+        loaded = await _load_run_with_relations(db_session, run_uuid, organization_id)
+        policy = RetentionPolicySnapshot.full_redact_policy()
+        return leaves(agent_trace_service.build_trace(loaded, policy))
+
+    verdict = await check_share(
+        db_session,
+        organization_id=organization_id,
+        shared=shared,
+        texts=trace_texts,
+        request_id=_request_id_from_request(request),
+    )
+    await refuse_or_continue(db_session, verdict)
+    if verdict is not None and run.status not in TERMINAL_STATUSES:
+        # What the run adds later would be public without a check.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "run_not_finished",
+                "message": "The trace can be shared when the run has finished.",
+            },
+        )
+
     share_token, raw_token = await agent_trace_service.create_share_token(
         db_session,
         organization_id=organization_id,
@@ -1340,12 +1375,9 @@ async def share_agent_run_trace(
     await emit_share(
         db_session,
         organization_id=organization_id,
-        actor_user_id=user_id,
-        auth_provider=principal.auth_provider,
         share_id=share_token.id,
-        destination=DestinationType.agent_trace_share,
-        audience=AudienceKind.public,
-        agent_run_id=run_uuid,
+        shared=shared,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
 
@@ -1384,8 +1416,6 @@ async def get_shared_agent_trace(
                 "message": "Trace share link is invalid or expired.",
             },
         )
-
-    from app.domains.agents.services.trace_service import RetentionPolicySnapshot
 
     # The page is unauthenticated: bind the token's organisation before the strict
     # agent_runs, agent_steps, and agent_tool_calls reads (R04-08 known gap, 0.5.0).

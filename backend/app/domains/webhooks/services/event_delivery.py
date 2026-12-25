@@ -4,9 +4,9 @@
 the caller's transaction. ``deliver_event`` posts it through the egress guard, records the
 outcome, and schedules the next attempt as another outbox row with a backoff.
 
-Payloads hold identifiers and fixed words only. They are NOT signed: only a hash of the
-signing secret is stored (F166), so no ``X-Rudix-Signature-256`` can be computed. A receiver
-should treat an event as a hint and read the record through the API.
+Payloads hold identifiers and fixed words only. If one ever carries content, the outbound
+guard reads it before every attempt (R19-07). A delivery is signed when the webhook has a
+stored secret (``signing``); an unsigned event is a hint, to be read through the API.
 
 Delivery is at least once: a worker killed between the POST and the commit sends again, with
 the same ``X-Rudix-Delivery-ID``.
@@ -14,7 +14,6 @@ the same ``X-Rudix-Delivery-ID``.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -29,6 +28,11 @@ from app.core.egress_guard import EgressBlockedError, guarded_post
 from app.core.logging import get_logger
 from app.db.json_lists import json_list_contains
 from app.db.session import SessionLocal
+from app.domains.webhooks.services.signing import (
+    SigningUnavailableError,
+    signed_request,
+    signing_secret,
+)
 from app.models.webhook import WEBHOOK_EVENT_TYPES, Webhook, WebhookDelivery
 
 DELIVER_TASK = "webhooks.deliver_event"
@@ -118,21 +122,15 @@ def _limits(policy: Any) -> tuple[int, int]:
     )
 
 
-async def _post(url: str, delivery_id: UUID, body: dict[str, Any]) -> tuple[int | None, str | None]:
+async def _post(url: str, content: bytes, headers: dict[str, str]) -> tuple[int | None, str | None]:
     """``(HTTP status, safe error)``; the response body is not kept."""
     try:
         response = await guarded_post(
             url,
             target="webhook",
             timeout=_TIMEOUT_SECONDS,
-            content=json.dumps(body, separators=(",", ":")).encode(),
-            headers={
-                "Content-Type": "application/json",
-                "X-Rudix-Timestamp": str(int(datetime.now(UTC).timestamp())),
-                "X-Rudix-Webhook-ID": str(body["webhook_id"]),
-                "X-Rudix-Delivery-ID": str(delivery_id),
-                "X-Rudix-Event": str(body["event"]),
-            },
+            content=content,
+            headers=headers,
         )
         return response.status_code, None
     except EgressBlockedError as exc:
@@ -172,14 +170,35 @@ async def deliver_event(
     session_factory: Callable[[], Any] = SessionLocal,
 ) -> str:
     from app.application.ai_security.activity_sources import emit_webhook_send
+    from app.application.ai_security.outbound_points import check_webhook
+
+    status_code: int | None = None
 
     async with session_factory() as session:
         found = await _load(session, organization_id, delivery_id, attempt, lock=False)
         if found is None:
             return "skipped"
-        url, body = found[1].url, dict(found[0].payload)
+        delivery, webhook = found
+        url, body = webhook.url, dict(delivery.payload)
+        try:
+            secret, error = signing_secret(webhook), None
+        except SigningUnavailableError as exc:
+            secret, error = None, str(exc)
+        checked = await check_webhook(
+            session,
+            organization_id=organization_id,
+            webhook_id=webhook.id,
+            delivery_id=delivery_id,
+            data=body.get("data"),
+        )
+        await session.commit()
+    refused = checked is not None and checked.refused
+    if checked is not None and checked.refused:
+        error = checked.message
     # No connection is held during the outbound call (R04-01).
-    status_code, error = await _post(url, delivery_id, body)
+    if error is None:
+        content, headers = signed_request(body, secret=secret, delivery_id=delivery_id)
+        status_code, error = await _post(url, content, headers)
     delivered = status_code is not None and 200 <= status_code < 300
     async with session_factory() as session, session.begin():
         found = await _load(session, organization_id, delivery_id, attempt, lock=True)
@@ -187,7 +206,9 @@ async def deliver_event(
             return "skipped"
         delivery, webhook = found
         attempts, backoff = _limits(webhook.retry_policy)
-        final = delivered or attempt >= attempts
+        # A refusal stands; a check that could not finish is tried again.
+        kept_back = checked is not None and checked.refused and not checked.unchecked
+        final = delivered or kept_back or attempt >= attempts
         delivery.attempt_count = attempt
         delivery.http_status_code = status_code
         delivery.error_message = error
@@ -201,6 +222,8 @@ async def deliver_event(
                 delivery_id=delivery.id,
                 actor_user_id=None,
                 delivered=delivered,
+                checked=checked.event if checked is not None else None,
+                denied=refused,
             )
         else:
             delay = min(backoff * 2 ** (attempt - 1), MAX_BACKOFF_SECONDS)

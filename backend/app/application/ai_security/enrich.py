@@ -239,6 +239,7 @@ async def enrich_events(
                 "sensitive_finding_count": sum(facts.findings.get(i, 0) for i in document_ids),
                 "restricted_topic_ids": _strings(event.restricted_topic_ids),
                 "high_confidence_topic_ids": _strings(event.high_confidence_topic_ids),
+                "output_finding_count": event.output_finding_count,
             }
         )
     return rows

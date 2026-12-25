@@ -229,16 +229,16 @@ def test_every_detector_has_its_error_series() -> None:
 
 
 def test_only_built_detectors_are_registered(monkeypatch: pytest.MonkeyPatch) -> None:
-    keys = {detector.key for detector in registry.available()}
-    assert keys == set(DetectorKey) - {DetectorKey.sensitive_output}
-    assert registry.get("sensitive_output") is None
+    assert {detector.key for detector in registry.available()} == set(DetectorKey)
     with pytest.raises(ValueError, match="already registered"):
         registry.register(BroadSharing())
 
     class Output(BroadSharing):
         key = DetectorKey.sensitive_output
 
-    monkeypatch.setattr(registry, "_detectors", dict(registry._detectors))
+    others = {k: v for k, v in registry._detectors.items() if k != DetectorKey.sensitive_output}
+    monkeypatch.setattr(registry, "_detectors", others)
+    assert registry.get("sensitive_output") is None
     registry.register(Output())
     assert isinstance(registry.get("sensitive_output"), Output)
 

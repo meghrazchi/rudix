@@ -35,6 +35,7 @@ from app.core.metrics_ai_security import DETECTOR_ERRORS_TOTAL, EVALUATED_EVENTS
 from app.db.session import SessionLocal
 from app.domains.ai_security.detectors import registry
 from app.domains.ai_security.detectors.base import (
+    DENIED,
     SUCCEEDED,
     Detector,
     EventFact,
@@ -46,6 +47,7 @@ from app.domains.ai_security.detectors.base import (
 from app.domains.ai_security.repositories.activity import ActivityRepository
 from app.domains.ai_security.repositories.detection import DetectionRepository
 from app.domains.ai_security.repositories.policies import PolicyRepository
+from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.ai_security.services.policy_service import organization_policies
 from app.models.ai_security import AiSecurityPolicy, PolicyTarget
 
@@ -74,7 +76,7 @@ def subject_of(event: EventFact, subject: Subject) -> SubjectRef | None:
     return (actor or interaction) if subject is Subject.actor else (interaction or actor)
 
 
-def applies(target: str, event: EventFact) -> bool:
+def applies(target: str, event: EventFact | ActivityEventPayload) -> bool:
     if target == PolicyTarget.all:
         return True
     by_agent = (
@@ -86,6 +88,11 @@ def applies(target: str, event: EventFact) -> bool:
         if target == PolicyTarget.agents
         else (target == PolicyTarget.assistant and not by_agent)
     )
+
+
+def counts(event: EventFact) -> bool:
+    """It happened, or the outbound guard refused it: an attempt is worth an issue too."""
+    return event.outcome == SUCCEEDED or (event.outcome == DENIED and event.output_checked)
 
 
 def active_policies(policies: Iterable[AiSecurityPolicy]) -> list[ActivePolicy]:
@@ -137,6 +144,8 @@ async def _detect_subjects(
     subject: str,
     triggers: dict[UUID, list[EventFact]],
     batch: list[EventFact],
+    *,
+    unstored: bool = False,
 ) -> list[Detection]:
     policy, detector, thresholds = active.policy, active.detector, active.thresholds
     closed = await _reads.closed_sequences(
@@ -162,6 +171,7 @@ async def _detect_subjects(
         triggers=triggers,
         closed=last_closed,
         batch=batch,
+        unstored=unstored,
     )
     await windows.load(session)
     totals = detector.history.keep is Keep.totals
@@ -201,7 +211,7 @@ def _groups(
     alone = []
     for event in events:
         if (
-            event.outcome != SUCCEEDED
+            not counts(event)
             or event.kind not in detector.triggers
             or not applies(active.policy.applies_to, event)
             or not detector.concerns(event, active.thresholds)
@@ -225,22 +235,35 @@ async def detect(
     organization_id: UUID,
     events: list[EventFact],
     active: list[ActivePolicy],
+    *,
+    before_storing: EventFact | None = None,
 ) -> list[Detection]:
+    """Evaluate ``events``. ``before_storing`` is for the outbound guard: only that last event
+    is judged, the others are its history, none of them is stored yet, and a failure is
+    raised instead of skipped, because the guard has to know that nothing was decided."""
     found: list[Detection] = []
     for item in active:
         key = item.detector.key.value
-        for subject, triggers, alone in _groups(item, events):
+        for subject, triggers, alone in _groups(
+            item, [before_storing] if before_storing else events
+        ):
             try:
                 async with session.begin_nested():
                     found += (
                         await _detect_subjects(
-                            session, organization_id, item, subject, triggers, events
+                            session,
+                            organization_id,
+                            item,
+                            subject,
+                            triggers,
+                            events,
+                            unstored=before_storing is not None,
                         )
                         if subject
                         else await _detect_alone(session, organization_id, item, alone)
                     )
             except Exception as exc:
-                if is_transient(exc):
+                if before_storing is not None or is_transient(exc):
                     raise
                 count(DETECTOR_ERRORS_TOTAL, detector=key)
                 _logger.error(

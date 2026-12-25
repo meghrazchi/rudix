@@ -6,7 +6,7 @@ user, document, or tool identifiers.
 
 from __future__ import annotations
 
-from prometheus_client import Counter, Gauge
+from prometheus_client import Counter, Gauge, Histogram
 
 from app.core.metrics import is_metrics_enabled, registry
 
@@ -116,6 +116,20 @@ ANSWER_TOPIC_CHECKS_TOTAL = Counter(
     registry=registry,
 )
 
+OUTBOUND_CHECKS_TOTAL = Counter(
+    "rudix_ai_security_outbound_checks_total",
+    "Checks of content before it leaves Rudix, by exit point and outcome",
+    ["point", "outcome"],
+    registry=registry,
+)
+OUTBOUND_CHECK_SECONDS = Histogram(
+    "rudix_ai_security_outbound_check_seconds",
+    "Duration of the checks of content before it leaves Rudix, by exit point",
+    ["point"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0),
+    registry=registry,
+)
+
 DATA_SCAN_DOCUMENTS_TOTAL = Counter(
     "rudix_ai_security_data_scan_documents_total",
     "Documents checked against data scan policies, by source and outcome",
@@ -140,6 +154,11 @@ def count(counter: Counter, amount: int = 1, **labels: str) -> None:
         (counter.labels(**labels) if labels else counter).inc(amount)
 
 
+def observe(histogram: Histogram, seconds: float, **labels: str) -> None:
+    if is_metrics_enabled():
+        histogram.labels(**labels).observe(seconds)
+
+
 def set_lag(seconds: float) -> None:
     if is_metrics_enabled():
         DETECTION_LAG_SECONDS.set(max(seconds, 0.0))
@@ -161,7 +180,7 @@ DETECTORS = (
 )
 
 # A series that starts at 0 lets ``increase()`` see the first failure of a process.
-for _source in ("chat", "agent_tool", "bot", "share", "webhook", "mcp"):
+for _source in ("chat", "agent_tool", "bot", "share", "webhook", "mcp", "guard"):
     ACTIVITY_EMIT_FAILURES_TOTAL.labels(source=_source)
 for _outcome in ("stored", "duplicate", "rejected"):
     ACTIVITY_INGEST_TOTAL.labels(outcome=_outcome)
@@ -189,6 +208,16 @@ for _outcome in ("completed", "failed"):
 for _stage in ("question", "context", "answer"):
     for _outcome in ("passed", "blocked", "unconfirmed", "failed", "timeout"):
         ANSWER_TOPIC_CHECKS_TOTAL.labels(stage=_stage, outcome=_outcome)
+for _point in ("bot", "share", "webhook", "tool", "external_tool", "answer"):
+    for _outcome in (
+        "allowed",
+        "redacted",
+        "needs_approval",
+        "blocked",
+        "unchecked_allowed",
+        "unchecked_blocked",
+    ):
+        OUTBOUND_CHECKS_TOTAL.labels(point=_point, outcome=_outcome)
 for _step in ("ensure_partition", "drop_partition"):
     RETENTION_ERRORS_TOTAL.labels(step=_step)
 for _detector in DETECTORS:

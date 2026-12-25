@@ -52,6 +52,11 @@ class AiContentSettings(BaseModel):
     ai_security_topic_tag_budget_seconds: int = Field(default=60, ge=1, le=600)
     ai_security_topic_tag_retry_minutes: int = Field(default=60, ge=0, le=1440)
 
+    # R19-07: time for the whole check of content before it leaves Rudix.
+    ai_security_inline_timeout_ms: int = Field(default=3000, ge=100, le=30_000)
+    # Check answers shown in Rudix too (redact or block), not only those that leave it.
+    ai_security_guard_chat_answers: bool = False
+
     # R19-06: restricted documents that vector search leaves out up front (the check on the
     # result holds for all of them).
     ai_security_search_exclude_max: int = Field(default=2000, ge=0, le=10_000)

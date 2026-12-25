@@ -78,3 +78,5 @@ class DetectorResponse(BaseModel):
 class PolicyListResponse(BaseModel):
     items: list[PolicyResponse]
     detectors: list[DetectorResponse]
+    # False: ``require_approval`` and ``block`` have no effect and cannot be chosen.
+    inline_guard_enabled: bool = False

@@ -17,17 +17,24 @@ from app.application.ai_security.answer_topics import (
     AnswerTopicGuard,
     load_answer_topics,
 )
+from app.application.ai_security.gate import inline_guard
+from app.application.ai_security.outbound_points import check_chat_answer
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext, no_conflict
 from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._confidence import score_not_found
+from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.ai_response_policy.services.policy_engine import PolicyEvaluationResult
 
 
 async def load_topics(ctx: ChatContext, db_session: AsyncSession) -> None:
-    if not gate_for(ctx).flag("ai_security_inline_guard"):
-        return
     request, cfg = ctx.request, ctx.config
+    enabled = gate_for(ctx).flag("ai_security_inline_guard")
+    # The exit of the answer (a bot) then needs no lookup of its own.
+    inline_guard.remember(request.organization_id, enabled)
+    if not enabled:
+        return
+    cfg.guard_answer = settings.ai_security_guard_chat_answers
     cfg.answer_topics = await load_answer_topics(db_session, request.organization_id)
     if cfg.answer_topics:
         cfg.topic_guard = AnswerTopicGuard(
@@ -65,15 +72,20 @@ async def _blocked(ctx: ChatContext, texts: list[str], stage: str) -> PolicyEval
     return result
 
 
-def _withhold(ctx: ChatContext, result: PolicyEvaluationResult) -> None:
-    """Refuse the turn and drop everything that repeats the withheld text: the claims of the
-    verifier, the refined draft, and the summary of a source conflict."""
-    gen, ver, ret = ctx.generation, ctx.verification, ctx.retrieval
-    ver.ai_policy_result = result
+def _forget_copies(ctx: ChatContext) -> None:
+    """Drop everything that repeats the answer's text: the claims of the verifier, the refined
+    draft, and the summary of a source conflict."""
+    ver = ctx.verification
     ver.grounded_verifier_result = None
     ver.critic_result = None
     ver.refiner_result = None
-    ret.conflict_detection_result = no_conflict()
+    ctx.retrieval.conflict_detection_result = no_conflict()
+
+
+def _withhold(ctx: ChatContext, result: PolicyEvaluationResult) -> None:
+    gen, ver = ctx.generation, ctx.verification
+    ver.ai_policy_result = result
+    _forget_copies(ctx)
     ver.confidence_signals = []
     gen.not_found = True
     gen.answer = result.refusal_message or NOT_FOUND_ANSWER
@@ -117,3 +129,38 @@ async def topic_blocks_answer(ctx: ChatContext) -> None:
     result = await _blocked(ctx, [gen.answer], "answer")
     if result is not None:
         _withhold(ctx, result)
+
+
+async def guard_answer(ctx: ChatContext) -> None:
+    """With ``AI_SECURITY_GUARD_CHAT_ANSWERS``: the outbound guard for the answer shown here."""
+    gen, request = ctx.generation, ctx.request
+    if not ctx.config.guard_answer or gen.not_found or not gen.answer.strip():
+        return
+    await ctx.sessions.end_read()
+    verdict = await check_chat_answer(
+        organization_id=request.organization_id,
+        principal=request.principal,
+        user_id=request.user_id,
+        chat_session_id=ctx.ids.chat_session_id,
+        answer=gen.answer,
+    )
+    if verdict is None:
+        return
+    ctx.config.checked_answer = verdict.event
+    if verdict.redacted is not None:
+        gen.answer = verdict.redacted
+        _forget_copies(ctx)
+    if not verdict.refused:
+        return
+    policy = ctx.config.ai_effective_policy
+    _withhold(
+        ctx,
+        PolicyEvaluationResult(
+            blocked=True,
+            violated_rules=[f"outbound_policy:{item}" for item in verdict.policy_ids],
+            refusal_message=(policy.refusal_message if policy is not None else None)
+            or NOT_FOUND_ANSWER,
+            policy_id=policy.policy_id if policy is not None else None,
+            policy_source=policy.source if policy is not None else "none",
+        ),
+    )

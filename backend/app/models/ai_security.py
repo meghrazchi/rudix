@@ -38,7 +38,6 @@ class DetectorKey(StrEnum):
     mass_destructive_writes = "mass_destructive_writes"
     data_harvesting = "data_harvesting"
     broad_sharing = "broad_sharing"
-    # Registered by R19-05 and R19-07; until then the API reports them as unavailable.
     restricted_topic = "restricted_topic"
     sensitive_output = "sensitive_output"
 

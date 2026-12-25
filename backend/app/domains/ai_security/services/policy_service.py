@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.gate import inline_guard
 from app.core.config import settings
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.ai_security.detectors import registry
@@ -31,9 +32,14 @@ from app.models.ai_security import (
     PolicyTarget,
 )
 
-# R19-07 builds the inline checks. Until then a policy that promises to hold up or refuse an
-# action is not accepted, because nothing would do it.
-SUPPORTED_ACTIONS = (PolicyAction.record, PolicyAction.alert)
+_RECORDING = (PolicyAction.record, PolicyAction.alert)
+# The outbound guard (R19-07) carries these out; without it nothing would, so a policy that
+# promises them is not accepted.
+_HOLDING = (PolicyAction.require_approval, PolicyAction.block)
+
+
+def available_actions(detector: Detector[Any], *, guarded: bool) -> tuple[PolicyAction, ...]:
+    return _RECORDING + _HOLDING if guarded and detector.enforceable else _RECORDING
 
 
 async def organization_policies(
@@ -51,7 +57,7 @@ async def organization_policies(
     return await repository.list_all(session, organization_id=organization_id, limit=limit)
 
 
-def _detector_response(key: DetectorKey) -> DetectorResponse:
+def _detector_response(key: DetectorKey, *, guarded: bool) -> DetectorResponse:
     detector = registry.get(key)
     if detector is None:
         return DetectorResponse(key=key, available=False)
@@ -62,7 +68,7 @@ def _detector_response(key: DetectorKey) -> DetectorResponse:
         default_severity=detector.default_severity,
         default_thresholds=registry.parse_thresholds(detector, {}).model_dump(mode="json"),
         threshold_schema=detector.thresholds.model_json_schema(),
-        actions=list(SUPPORTED_ACTIONS),
+        actions=list(available_actions(detector, guarded=guarded)),
     )
 
 
@@ -91,12 +97,23 @@ def _available(key: str) -> Detector[Any]:
     return detector
 
 
+async def _check_action(
+    session: AsyncSession, organization_id: UUID, detector: Detector[Any], action: PolicyAction
+) -> None:
+    if action in _RECORDING:
+        return
+    guarded = await inline_guard.enabled(session, organization_id)
+    if action not in available_actions(detector, guarded=guarded):
+        reason = (
+            "This detector can only record or alert"
+            if guarded
+            else "Approvals and blocking need the inline guard, which is off for this organization"
+        )
+        raise AiSecurityError("action_unavailable", reason)
+
+
 def _checked_thresholds(detector: Detector[Any], payload: PolicyFields) -> dict[str, Any]:
     """Only the keys the caller set, in canonical form; the rest follow the defaults."""
-    if payload.action not in SUPPORTED_ACTIONS:
-        raise AiSecurityError(
-            "action_unavailable", "Only record and alert are available in this release"
-        )
     if payload.applies_to is PolicyTarget.listed:
         raise AiSecurityError(
             "agents_not_listable", "Policies for listed agents need agents, which do not exist yet"
@@ -124,13 +141,15 @@ class PolicyService:
         self, session: AsyncSession, *, organization_id: UUID
     ) -> PolicyListResponse:
         rows = await organization_policies(session, self._repository, organization_id)
+        guarded = await inline_guard.enabled(session, organization_id)
         return PolicyListResponse(
             items=[
                 policy_response(row, detector)
                 for row in rows
                 if (detector := registry.get(row.detector)) is not None
             ],
-            detectors=[_detector_response(key) for key in DetectorKey],
+            detectors=[_detector_response(key, guarded=guarded) for key in DetectorKey],
+            inline_guard_enabled=guarded,
         )
 
     async def create_policy(
@@ -144,6 +163,7 @@ class PolicyService:
     ) -> PolicyResponse:
         detector = _available(payload.detector)
         thresholds = _checked_thresholds(detector, payload)
+        await _check_action(session, organization_id, detector, payload.action)
         count = await self._repository.count(session, organization_id=organization_id)
         if count >= settings.ai_security_max_policies:
             raise ConflictError("policy_limit", "The policy limit is reached")
@@ -175,6 +195,9 @@ class PolicyService:
             raise NotFoundError("policy_not_found", "Policy not found")
         detector = _available(policy.detector)
         thresholds = _checked_thresholds(detector, payload)
+        # An action that stays as it is may be kept, so the policy can still be switched off.
+        if payload.action != policy.action:
+            await _check_action(session, organization_id, detector, payload.action)
         if payload.version != policy.version:
             raise ConflictError("policy_changed", "The policy was changed; load it again")
         policy.version += 1

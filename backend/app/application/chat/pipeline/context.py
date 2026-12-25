@@ -30,6 +30,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
     PolicyEvaluationResult as AiPolicyEvaluationResult,
 )
 from app.domains.ai_security.content.engine import DetectorSpec
+from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryRequest
 from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.trust_metadata import (
@@ -145,6 +146,10 @@ class ConfigState:
     # 1.9.0 (R19-05): topics that block an answer; empty unless the inline guard is on.
     answer_topics: tuple[DetectorSpec, ...] = ()
     topic_guard: AnswerTopicGuard | None = None
+    # R19-07: answers shown in Rudix are checked like content that leaves it, and what the
+    # check of this one found.
+    guard_answer: bool = False
+    checked_answer: ActivityEventPayload | None = None
 
     @property
     def blocked(self) -> bool:

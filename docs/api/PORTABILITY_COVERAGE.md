@@ -163,7 +163,7 @@ Tables: 151. By scope: ephemeral 8, identity 4, instance 11, tenant 106, tenant_
 | `verified_answer_versions` | tenant_child | export | `verified_answer_id` -> `verified_answers` | remap_user: `changed_by_id` |
 | `verified_answers` | tenant | export | - | remap_user: `approved_by_id`, `created_by_id`, `owner_id` |
 | `webhook_deliveries` | tenant | export | - | `payload`: drop |
-| `webhooks` | tenant | export | - | `secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
+| `webhooks` | tenant | export | - | `encrypted_secret`: drop<br>`encryption_algorithm`: drop<br>`encryption_key_id`: drop<br>`secret_fingerprint`: drop<br>`secret_hash`: reissue<br>`secret_prefix`: redact<br>remap_user: `created_by_id`<br>set after import: `status`='disabled' |
 | `workspace_portability_jobs` | ephemeral | skip | - | `archive_object_key`: drop<br>remap_user: `created_by_user_id` |
 
 Exported tables: 126.

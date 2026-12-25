@@ -1,7 +1,7 @@
 """Which detectors exist in this build (R19-03).
 
-A detector whose package is not built yet (``sensitive_output``: R19-07) is simply not registered: the API lists it as unavailable and refuses a policy for
-it, and nothing pretends to check for it.
+A detector that this build does not have is simply not registered: the API lists it as
+unavailable and refuses a policy for it, and nothing pretends to check for it.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from app.domains.ai_security.detectors.builtin import (
     DataHarvesting,
     MassDestructiveWrites,
 )
-from app.domains.ai_security.detectors.content import RestrictedTopic
+from app.domains.ai_security.detectors.content import RestrictedTopic, SensitiveOutput
 from app.models.ai_security import DetectorKey
 
 _detectors: dict[DetectorKey, Detector[Any]] = {}
@@ -53,5 +53,6 @@ for _detector in (
     DataHarvesting,
     BroadSharing,
     RestrictedTopic,
+    SensitiveOutput,
 ):
     register(_detector())
