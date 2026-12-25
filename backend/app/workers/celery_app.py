@@ -164,6 +164,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     # 1.9.0 (AI Protect)
     "ai_security.activity.dispatch": _route(settings.celery_task_default_queue),
     "ai_security.activity.process": _route(settings.celery_task_default_queue),
+    "ai_security.activity.tag_topics": _route(settings.celery_task_default_queue),
     "webhooks.deliver_event": _route(settings.celery_task_default_queue),
     "ai_security.partitions.ensure": _route(settings.celery_task_default_queue),
     "ai_security.retention.purge": _route(settings.celery_task_default_queue),

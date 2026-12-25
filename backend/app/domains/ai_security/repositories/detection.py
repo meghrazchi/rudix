@@ -26,6 +26,7 @@ COLUMNS = (
     _EVENT.actor_user_id,
     _EVENT.agent_run_id,
     _EVENT.chat_session_id,
+    _EVENT.chat_message_id,
     _EVENT.tool_name,
     _EVENT.destination_type,
     _EVENT.destination_scope_label_id,
@@ -66,13 +67,20 @@ def fact(row: Any) -> EventFact:
 
 class DetectionRepository:
     async def events_after(
-        self, session: AsyncSession, *, organization_id: UUID, sequence: int, limit: int
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        sequence: int,
+        limit: int,
+        up_to: int | None = None,
     ) -> list[EventFact]:
+        """``up_to``: the last sequence that counts, when it is not the newest event."""
+        where = [_EVENT.organization_id == organization_id, _EVENT.sequence > sequence]
+        if up_to is not None:
+            where.append(_EVENT.sequence <= up_to)
         rows = await session.execute(
-            select(*COLUMNS)
-            .where(_EVENT.organization_id == organization_id, _EVENT.sequence > sequence)
-            .order_by(_EVENT.sequence)
-            .limit(limit)
+            select(*COLUMNS).where(*where).order_by(_EVENT.sequence).limit(limit)
         )
         return [fact(row) for row in rows.all()]
 

@@ -16,11 +16,16 @@ from uuid import UUID
 
 from sqlalchemy import Column, Table
 
+from app.core.logging import get_logger
+from app.domains.ai_security.content.configs import checked_config
+from app.domains.ai_security.errors import AiSecurityError
 from app.domains.portability.registry import RuleKind, TableEntry
 from app.domains.portability.services.apply import keys
 from app.domains.portability.services.apply.ids import IdMapper, parse_uuid
 from app.domains.portability.services.apply.reissue import fresh_value
+from app.models.ai_content import ContentDetectorKind
 
+_logger = get_logger("portability")
 IMPORTED_MARK: dict[str, Any] = {"imported": True}
 # Import-time overrides on top of the registry status overrides (same forced-after-insert rule).
 EXTRA_OVERRIDES: dict[str, dict[str, Any]] = {
@@ -101,10 +106,25 @@ def _unavailable_file(row: dict[str, Any], ctx: TransformContext, out: Transform
         out.unavailable_files += 1
 
 
+def _usable_detector(row: dict[str, Any], ctx: TransformContext, out: Transformed) -> None:
+    """A detector whose configuration the API would refuse arrives switched off."""
+    try:
+        row["config"] = checked_config(ContentDetectorKind(row["kind"]), row["config"])
+    except (AiSecurityError, KeyError, TypeError, ValueError) as exc:
+        row["enabled"] = row["blocks_answers"] = False
+        _logger.warning(
+            "portability.import.content_detector_disabled",
+            organization_id=str(ctx.new_org),
+            detector_id=str(row.get("id")),
+            error_type=type(exc).__name__,
+        )
+
+
 RowHook = Callable[[dict[str, Any], TransformContext, Transformed], None]
 HOOKS: dict[str, RowHook] = {
     "organization_members": _member_role,
     "documents": _unavailable_file,
+    "content_detectors": _usable_detector,
 }
 
 

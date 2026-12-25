@@ -509,3 +509,13 @@ async def test_an_unfinished_check_keeps_the_earlier_finding(
     await rescan.rescan_document(org.id, ids[0], session_factory=factory)
     (finding,) = await findings_of(db_session, ids[0])
     assert (finding.status, finding.match_count) == ("open", 3)
+
+
+async def test_without_the_flag_an_ingestion_queues_nothing(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_data_scan_policies_v2", False)
+    org, _ = await make_org(db_session)
+    assert not await rescan.queue_if_policies_changed(
+        db_session, organization_id=org.id, document_id=uuid4(), since=datetime.now(UTC)
+    )

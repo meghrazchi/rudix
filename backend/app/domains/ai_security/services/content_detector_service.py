@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import UUID
 
@@ -94,7 +95,7 @@ class ContentDetectorService:
         converted = payload.converted_from_blocked_topic
         if converted is not None:
             await self._check_blocked_topic(session, organization_id, payload.kind, converted)
-        config = self._checked(payload.kind, payload)
+        config = await self._checked(payload.kind, payload)
         count = await self._repository.count(session, organization_id=organization_id)
         # The built-in row may not exist yet and always keeps its place.
         if count >= settings.ai_security_max_content_detectors - 1:
@@ -126,12 +127,14 @@ class ContentDetectorService:
         payload: DetectorUpdateRequest,
         request_id: str | None,
     ) -> ContentDetectorResponse:
+        # The kind never changes, so the check needs no lock.
+        known = await self.spec(session, organization_id=organization_id, detector_id=detector_id)
+        config = await self._checked(known.kind, payload)
         row = await self._repository.get(
             session, organization_id=organization_id, detector_id=detector_id, lock=True
         )
         if row is None:
             raise _not_found()
-        config = self._checked(ContentDetectorKind(row.kind), payload)
         if payload.version != row.version:
             raise ConflictError("detector_changed", "The detector was changed; load it again")
         row.version += 1
@@ -155,12 +158,12 @@ class ContentDetectorService:
             )
 
     @staticmethod
-    def _checked(kind: ContentDetectorKind, payload: DetectorFields) -> dict[str, Any]:
+    async def _checked(kind: ContentDetectorKind, payload: DetectorFields) -> dict[str, Any]:
         if payload.blocks_answers and kind is not ContentDetectorKind.topic:
             raise AiSecurityError(
                 "blocks_answers_needs_topic", "Only a topic detector can block answers"
             )
-        return checked_config(kind, payload.config)
+        return await asyncio.to_thread(checked_config, kind, payload.config)
 
     async def _write(
         self,

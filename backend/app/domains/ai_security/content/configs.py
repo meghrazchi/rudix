@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from time import monotonic
 from typing import Annotated
 
 from pydantic import (
@@ -81,8 +82,9 @@ def _refuse(code: str, message: str) -> AiSecurityError:
 
 
 def _check_regex(config: RegexConfig) -> None:
-    """Compile the pattern and run it on its samples. The errors name the sample by number;
-    neither the pattern nor a sample is repeated."""
+    """Compile the pattern and run it on its samples, all within one time budget. The errors
+    name the sample by number; neither the pattern nor a sample is repeated."""
+    deadline = monotonic() + settings.ai_security_regex_check_timeout_ms / 1000
     try:
         check_pattern(config.pattern)
         for expected, samples in (
@@ -94,7 +96,10 @@ def _check_regex(config: RegexConfig) -> None:
                     config.pattern,
                     sample,
                     ignore_case=config.ignore_case,
-                    budget_ms=settings.ai_security_regex_timeout_ms,
+                    budget_ms=min(
+                        settings.ai_security_regex_timeout_ms,
+                        int((deadline - monotonic()) * 1000),
+                    ),
                     max_matches=1,
                 )
                 if bool(found) is not expected:
@@ -107,12 +112,16 @@ def _check_regex(config: RegexConfig) -> None:
         raise _refuse("invalid_pattern", str(exc)) from None
     except PatternTimeoutError:
         raise _refuse(
-            "pattern_too_slow", "The pattern exceeds the time limit on an example"
+            "pattern_too_slow", "The pattern exceeds the time limit on its examples"
         ) from None
 
 
 def checked_config(kind: ContentDetectorKind, raw: dict[str, object]) -> dict[str, object]:
-    """``raw`` in canonical form; refuses an invalid one without repeating its values."""
+    """``raw`` in canonical form; refuses an invalid one without repeating its values.
+
+    A pattern runs on its samples for up to ``AI_SECURITY_REGEX_CHECK_TIMEOUT_MS``: call it in a
+    thread, and with no row lock held.
+    """
     try:
         config = CONFIGS[kind].model_validate(raw)
     except ValidationError as exc:

@@ -196,6 +196,7 @@ def _cacheable(ctx: ChatContext) -> bool:
         and not ver.verification_failed
         and not ver.citation_validation_failed
         and not ver.ai_policy_result.blocked
+        and not (ctx.config.topic_guard is not None and ctx.config.topic_guard.unchecked)
         and not ctx.stage_degradations
         and not ctx.degradations
         and (injection is None or injection.flagged_count == 0)

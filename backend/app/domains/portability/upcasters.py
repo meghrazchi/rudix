@@ -93,3 +93,4 @@ def upcast_row(row: EncodedRow, steps: Sequence[RowFn]) -> EncodedRow:
 no_change("20261220_0003", "ai_security_policies", "table created and seeded")
 no_change("20261220_0006", "ai_security_policies", "built-in restricted_topic policy seeded")
 no_change("20261220_0006", "documents", "two columns added, both with a default")
+no_change("20261220_0007", "documents", "one index added")

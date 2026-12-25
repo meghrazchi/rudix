@@ -81,6 +81,11 @@ DETECTOR_TIMEOUTS_TOTAL = Counter(
     "Organization patterns stopped by their time budget",
     registry=registry,
 )
+DETECTOR_FAILURES_TOTAL = Counter(
+    "rudix_ai_security_content_detector_failures_total",
+    "Content detectors that could not run on a text, for example with an invalid configuration",
+    registry=registry,
+)
 TOPIC_CONFIRMATIONS_TOTAL = Counter(
     "rudix_ai_security_topic_confirmations_total",
     "Medium topic matches sent to, or kept from, the utility model, by outcome",
@@ -89,13 +94,24 @@ TOPIC_CONFIRMATIONS_TOTAL = Counter(
 )
 TOPIC_ERRORS_TOTAL = Counter(
     "rudix_ai_security_topic_errors_total",
-    "Topic checks that failed (embedding, database)",
+    "Topic checks that did not finish, by reason",
+    ["reason"],
     registry=registry,
 )
-
+TOPIC_EVENTS_TOTAL = Counter(
+    "rudix_ai_security_topic_events_total",
+    "Stored events that got a restricted topic, or whose check was given up, by outcome",
+    ["outcome"],
+    registry=registry,
+)
+UNTAGGED_EVENTS = Gauge(
+    "rudix_ai_security_untagged_events",
+    "Evaluated events that still wait for their restricted topics",
+    registry=registry,
+)
 ANSWER_TOPIC_CHECKS_TOTAL = Counter(
     "rudix_ai_security_answer_topic_checks_total",
-    "Restricted topic checks in the chat, by stage and outcome",
+    "Restricted topic checks of chat and agent answers, by stage and outcome",
     ["stage", "outcome"],
     registry=registry,
 )
@@ -129,6 +145,11 @@ def set_lag(seconds: float) -> None:
         DETECTION_LAG_SECONDS.set(max(seconds, 0.0))
 
 
+def set_untagged(events: int) -> None:
+    if is_metrics_enabled():
+        UNTAGGED_EVENTS.set(events)
+
+
 # ``app.models.ai_security.DetectorKey``; the core does not import models.
 DETECTORS = (
     "cross_scope_exposure",
@@ -151,15 +172,22 @@ for _outcome in (
     "failed",
     "over_run_limit",
     "over_daily_limit",
+    "over_user_limit",
+    "no_counter",
+    "timeout",
 ):
     TOPIC_CONFIRMATIONS_TOTAL.labels(outcome=_outcome)
+for _outcome in ("tagged", "given_up"):
+    TOPIC_EVENTS_TOTAL.labels(outcome=_outcome)
+for _reason in ("failed", "timeout"):
+    TOPIC_ERRORS_TOTAL.labels(reason=_reason)
 for _source in ("ingestion", "rescan"):
     for _outcome in ("allow", "warn", "restricted", "quarantine", "reject"):
         DATA_SCAN_DOCUMENTS_TOTAL.labels(source=_source, outcome=_outcome)
 for _outcome in ("completed", "failed"):
     RESCAN_RUNS_TOTAL.labels(outcome=_outcome)
 for _stage in ("question", "context", "answer"):
-    for _outcome in ("passed", "blocked", "failed", "timeout"):
+    for _outcome in ("passed", "blocked", "unconfirmed", "failed", "timeout"):
         ANSWER_TOPIC_CHECKS_TOTAL.labels(stage=_stage, outcome=_outcome)
 for _step in ("ensure_partition", "drop_partition"):
     RETENTION_ERRORS_TOTAL.labels(step=_step)

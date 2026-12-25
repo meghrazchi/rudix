@@ -43,6 +43,7 @@ class EventFact:
     actor_user_id: UUID | None = None
     agent_run_id: UUID | None = None
     chat_session_id: UUID | None = None
+    chat_message_id: UUID | None = None
     tool_name: str | None = None
     destination_type: str | None = None
     destination_scope_label_id: UUID | None = None

@@ -9,13 +9,21 @@ this module; ``redact_pii`` returns only the cleaned text.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections import Counter
+from collections import Counter as Hits
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from prometheus_client import Counter
+
 from app.core.config import settings
+from app.core.logging import get_logger
+from app.core.metrics_ai_security import (
+    DETECTOR_FAILURES_TOTAL,
+    DETECTOR_TIMEOUTS_TOTAL,
+    count,
+)
 from app.domains.ai_security.content.keywords import find_keywords
 from app.domains.ai_security.content.safe_regex import (
     PatternTimeoutError,
@@ -25,6 +33,7 @@ from app.domains.ai_security.content.safe_regex import (
 from app.domains.documents.services.dlp_service import iter_pattern_spans
 from app.models.ai_content import ConfidenceBand, ContentDetectorKind
 
+_logger = get_logger("events.ai_security")
 _ORDER = {ConfidenceBand.low: 0, ConfidenceBand.medium: 1, ConfidenceBand.high: 2}
 
 
@@ -86,7 +95,7 @@ def join_segments(segments: Sequence[Segment]) -> tuple[str, list[int]]:
     return "\n".join(segment.text for segment in segments), starts
 
 
-def locate(segments: Sequence[Segment], hits: Counter[int], *, limit: int) -> tuple[Location, ...]:
+def locate(segments: Sequence[Segment], hits: Hits[int], *, limit: int) -> tuple[Location, ...]:
     """Locations of ``hits`` (segment number to count), in text order, bounded."""
     return tuple(
         Location(segments[number].page, segments[number].chunk_index, hits[number])
@@ -97,7 +106,7 @@ def locate(segments: Sequence[Segment], hits: Counter[int], *, limit: int) -> tu
 def _spans(spec: DetectorSpec, text: str) -> tuple[list[tuple[int, int]], tuple[Any, ...]]:
     if spec.kind is ContentDetectorKind.builtin_pii:
         found = list(iter_pattern_spans(text))
-        counts: Counter[str] = Counter(category for category, _, _ in found)
+        counts: Hits[str] = Hits(category for category, _, _ in found)
         return [(start, end) for _, start, end in found], tuple(counts.items())
     if spec.kind is ContentDetectorKind.regex:
         spans = find_matches(
@@ -116,10 +125,19 @@ def _spans(spec: DetectorSpec, text: str) -> tuple[list[tuple[int, int]], tuple[
     return spans, ((spec.kind.value, len(spans)),) if spans else ()
 
 
+def _report(spec: DetectorSpec, event: str, counter: Counter, **values: str) -> None:
+    """The detector by id: its pattern and the text stay out of the log."""
+    count(counter)
+    _logger.error(event, detector_id=str(spec.id), detector_version=spec.version, **values)
+
+
 def run_text_detectors(
     specs: Sequence[DetectorSpec], segments: Sequence[Segment]
 ) -> list[Detection]:
-    """One ``Detection`` per spec that is not a topic. CPU work: call it in a thread."""
+    """One ``Detection`` per spec that is not a topic. CPU work: call it in a thread.
+
+    A detector that fails says so in its own result and never stops the others.
+    """
     text, starts = join_segments(segments)
     limit = settings.ai_security_scan_max_chars
     detections: list[Detection] = []
@@ -132,9 +150,19 @@ def run_text_detectors(
         try:
             spans, categories = _spans(spec, text[:limit] if capped else text)
         except PatternTimeoutError:
+            _report(spec, "ai_security.content_detector_timeout", DETECTOR_TIMEOUTS_TOTAL)
             detections.append(Detection(spec.id, spec.kind, spec.version, error="timeout"))
             continue
-        hits: Counter[int] = Counter(bisect_right(starts, start) - 1 for start, _ in spans)
+        except Exception as exc:  # a stored configuration nobody validated, or a bug
+            _report(
+                spec,
+                "ai_security.content_detector_failed",
+                DETECTOR_FAILURES_TOTAL,
+                error_type=type(exc).__name__,
+            )
+            detections.append(Detection(spec.id, spec.kind, spec.version, error="failed"))
+            continue
+        hits: Hits[int] = Hits(bisect_right(starts, start) - 1 for start, _ in spans)
         detections.append(
             Detection(
                 spec.id,

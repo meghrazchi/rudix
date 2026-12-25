@@ -157,6 +157,7 @@ class AiSecurityEngineState(Base):
     __tablename__ = "ai_security_engine_state"
     __table_args__ = (
         CheckConstraint("processed_sequence <= last_sequence", name="cursor_not_ahead"),
+        CheckConstraint("topics_sequence <= processed_sequence", name="topics_not_ahead"),
     )
 
     organization_id: Mapped[UUID] = mapped_column(
@@ -171,6 +172,14 @@ class AiSecurityEngineState(Base):
         BigInteger, nullable=False, default=0, server_default="0"
     )
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Restricted topics are added by a step of its own, which calls models: the last event it
+    # is done with, and its dispatch lease.
+    topics_sequence: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    topics_dispatched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # When retention last worked on the organization; the longest ago goes first.
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(

@@ -131,9 +131,7 @@ async def test_one_poisonous_row_does_not_stop_the_organization(
     org, _ = await make_org(db_session)
     await _queue(db_session, org.id, "a", "bad", "c")
 
-    async def enrich(
-        session: Any, *, organization_id: UUID, events: Any, topics: Any
-    ) -> list[dict[str, Any]]:
+    async def enrich(session: Any, *, organization_id: UUID, events: Any) -> list[dict[str, Any]]:
         if any(event.idempotency_key.startswith("bad") for event in events):
             raise ValueError("cannot store")
         return await enrich_events(session, organization_id=organization_id, events=events)
@@ -322,6 +320,23 @@ async def test_dispatch_leases_each_waiting_organization_once(
     assert await dispatch.dispatch_waiting(sent.append, now=expired, session_factory=factory) == 2
 
 
+async def test_a_row_is_only_rejected_under_the_state_lock(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Else a second worker could reject a row that the first is about to store."""
+    org, _ = await make_org(db_session)
+    await _queue(db_session, org.id, "a")
+
+    async def busy(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(ingest._repository, "lock_state", busy)
+    with pytest.raises(ingest.OrganizationBusyError):
+        await ingest._reject_oldest(factory_of(db_session), org.id, "ValueError")
+    row = (await db_session.execute(select(OutboxMessage))).scalar_one()
+    assert row.status == "pending"
+
+
 async def test_processing_works_in_bounded_batches_and_releases_the_lease(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -340,19 +355,27 @@ async def test_processing_works_in_bounded_batches_and_releases_the_lease(
 
 
 def test_tasks_run_their_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    tagged: list[dict[str, Any]] = []
     sent: list[dict[str, Any]] = []
     monkeypatch.setattr(tasks, "run_async", lambda value: value)
     monkeypatch.setattr(tasks.process_activity, "delay", lambda **kw: sent.append(kw))
+    monkeypatch.setattr(tasks.tag_activity_topics, "delay", lambda **kw: tagged.append(kw))
     monkeypatch.setattr(tasks, "dispatch_waiting", lambda send: send(org) or 1)
+    monkeypatch.setattr(tasks, "dispatch_untagged", lambda send: send(org) or 1)
     monkeypatch.setattr(tasks, "ensure_partitions", lambda: ["2027-01-01"])
     monkeypatch.setattr(tasks, "purge_expired", lambda: {"events": 0})
     org = uuid4()
-    assert tasks.dispatch_activity.run() == 1
+    assert tasks.dispatch_activity.run() == 2
     monkeypatch.setattr(tasks, "process_organization", lambda _: True)
     assert tasks.process_activity.run(organization_id=str(org)) is True
     monkeypatch.setattr(tasks, "process_organization", lambda _: False)
     assert tasks.process_activity.run(organization_id=str(org)) is False
     assert sent == [{"organization_id": str(org)}] * 2
+    monkeypatch.setattr(tasks, "tag_organization", lambda _: True)
+    assert tasks.tag_activity_topics.run(organization_id=str(org)) is True
+    monkeypatch.setattr(tasks, "tag_organization", lambda _: False)
+    assert tasks.tag_activity_topics.run(organization_id=str(org)) is False
+    assert tagged == [{"organization_id": str(org)}] * 2
     assert tasks.ensure_activity_partitions.run() == ["2027-01-01"]
     assert tasks.purge_activity.run() == {"events": 0}
 
@@ -404,6 +427,7 @@ async def test_retention_uses_each_organizations_window(
         "partitions_dropped": 0,
         "events": 3,
         "issues": 0,
+        "findings": 0,
         "rejected_payloads": 1,
         "complete": True,
     }
@@ -636,7 +660,12 @@ def test_migration_matches_the_models_on_sqlite(monkeypatch: pytest.MonkeyPatch)
         for model in (AiActivityEvent, AiSecurityEngineState, OrgAiSecuritySettings):
             table = model.__table__
             columns = {item["name"]: item for item in inspector.get_columns(table.name)}
-            later = {"high_confidence_topic_ids", "output_finding_count"}  # 20261220_0006
+            later = {  # 20261220_0006
+                "high_confidence_topic_ids",
+                "output_finding_count",
+                "topics_sequence",
+                "topics_dispatched_at",
+            }
             assert set(columns) == set(table.columns.keys()) - later
             assert all(
                 columns[c.name]["nullable"] == c.nullable

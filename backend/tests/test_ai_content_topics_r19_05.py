@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Iterator
+from time import monotonic
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,6 +19,7 @@ from app.application.ai_security.content_check import detect
 from app.application.realtime import publisher
 from app.clients import redis_client as redis_module
 from app.core.config import settings
+from app.core.metrics import registry
 from app.domains.ai_security.content.engine import Detection, Segment
 from app.domains.ai_security.content.topics import parse_confirmation, split_passages, unit
 from app.models.ai_content import ConfidenceBand
@@ -121,6 +124,10 @@ async def test_known_and_new_results_mix(
     # One confirmed passage already decides the text; the second is not paid for.
     both = await _match(db_session, org_id, VAGUE, f"{VAGUE} Again.")
     assert (both.count, len(chat.requests)) == (2, 1)
+    # Neither is a second question of a topic that the first one decided.
+    monkeypatch.setattr(settings, "ai_security_topic_confirm_parallel", 1)
+    pair = await _match(db_session, org_id, f"{VAGUE} One.", f"{VAGUE} Two.")
+    assert (pair.count, pair.confirmed, len(chat.requests)) == (2, True, 2)
     found = await detect(
         org_id,
         [TOPIC, spec("topic")],
@@ -173,6 +180,133 @@ async def test_calls_are_limited_per_text_and_per_day(
         assert found.count == 1 and len(chat.requests) == 3
 
 
+def _confirmed(outcome: str) -> float:
+    name = "rudix_ai_security_topic_confirmations_total"
+    return registry.get_sample_value(name, {"outcome": outcome}) or 0.0
+
+
+async def _answers(session: AsyncSession, org_id: UUID, topics: Any, *texts: str, **kw: Any) -> Any:
+    return await topic_matching.match_topics(
+        org_id,
+        topics,
+        [Segment(text) for text in texts],
+        lane="answers",
+        session_factory=factory_of(session),
+        **kw,
+    )
+
+
+async def test_answers_and_background_checks_have_their_own_calls(
+    db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tagging and scans may use all their calls: the guard of the answers still has its own,
+    and one user cannot use up those of the others."""
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    _, chat = fake_models(monkeypatch, chat=RecordedChat(reply='{"about_topic": false}'))
+    monkeypatch.setattr(settings, "ai_security_topic_confirm_max_per_day", 0)
+    monkeypatch.setattr(settings, "ai_security_topic_answer_confirm_max_per_day", 3)
+    monkeypatch.setattr(settings, "ai_security_topic_answer_confirm_max_per_user", 1)
+    before = [_confirmed(name) for name in ("over_daily_limit", "over_user_limit", "no_counter")]
+    first, second = uuid4(), uuid4()
+    assert not (await _match(db_session, org_id, VAGUE)).confirmed and not chat.requests
+    [found] = await _answers(db_session, org_id, [TOPIC], VAGUE, user_id=first)
+    assert found.count == 0
+    [found] = await _answers(db_session, org_id, [TOPIC], f"{VAGUE} 2", user_id=first)
+    assert (found.count, found.confirmed, len(chat.requests)) == (1, False, 1)
+    [found] = await _answers(db_session, org_id, [TOPIC], f"{VAGUE} 2", user_id=second)
+    assert found.count == 0
+    # Without a user only the organization's own reserve counts.
+    for number, count in ((3, 0), (4, 1)):
+        [found] = await _answers(db_session, org_id, [TOPIC], f"{VAGUE} {number}")
+        assert found.count == count
+    monkeypatch.setattr(redis_module, "redis_client", None)
+    [found] = await _answers(db_session, org_id, [TOPIC], f"{VAGUE} 5")
+    assert not found.confirmed
+    after = [_confirmed(name) for name in ("over_daily_limit", "over_user_limit", "no_counter")]
+    assert [new - old for new, old in zip(after, before, strict=True)] == [2, 1, 1]
+
+
+async def test_every_topic_gets_its_best_passage_confirmed_first(
+    db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two topics and two calls: one call each, spent on the most similar passage."""
+    _, chat = fake_models(monkeypatch, chat=RecordedChat(reply='{"about_topic": false}'))
+    monkeypatch.setattr(settings, "ai_security_topic_confirm_max_per_run", 2)
+    monkeypatch.setattr(settings, "ai_security_topic_confirm_parallel", 1)
+
+    def scores(_vectors: Any, references: Any) -> list[list[float]]:
+        return [[0.46, 0.55, 0.5], [0.47, 0.48, 0.56]]
+
+    monkeypatch.setattr(topic_matching, "best_similarities", scores)
+    topics = [spec("topic", name="One"), spec("topic", name="Two")]
+    found = await _answers(db_session, org_id, topics, "First.", "Second.", "Third.")
+    asked = [
+        next(name for name in ("First.", "Second.", "Third.") if name in request.prompt)
+        for request in chat.requests
+    ]
+    assert asked == ["Third.", "Second."]
+    assert [(item.count, item.confirmed) for item in found] == [(2, False), (2, False)]
+
+
+async def test_confirmations_run_in_parallel_and_are_kept_when_time_runs_out(
+    db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, chat = fake_models(monkeypatch)
+    monkeypatch.setattr(settings, "ai_security_topic_confirm_parallel", 3)
+    running, most = 0, 0
+    slow = True
+
+    async def complete(request: Any) -> Any:
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        try:
+            await asyncio.sleep(30 if slow and "Part 0" in request.prompt else 0.05)
+        finally:
+            running -= 1
+        chat.requests.append(request)
+        reply = '{"about_topic": false}'
+        return SimpleNamespace(content=reply, prompt_tokens=1, completion_tokens=1)
+
+    monkeypatch.setattr(chat, "complete", complete)
+    texts = [f"{VAGUE} Part {number}." for number in range(4)]
+    started = monotonic()
+    [found] = await _answers(db_session, org_id, [TOPIC], *texts, budget_seconds=1.5)
+    assert monotonic() - started < 10 and running == 0
+    assert most == 3 and (found.count, found.confirmed) == (1, False)
+    # The three answers that arrived are not paid for again.
+    slow = False
+    assert len(chat.requests) == 3
+    [found] = await _answers(db_session, org_id, [TOPIC], *texts)
+    assert (found.count, len(chat.requests)) == (0, 4)
+
+
+async def test_a_slow_embedding_ends_with_the_time(
+    db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vectors, _ = fake_models(monkeypatch)
+
+    async def slow(request: Any) -> Any:
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(vectors, "embed", slow)
+    [found] = await _answers(db_session, org_id, [TOPIC], HIGH, budget_seconds=0.05)
+    assert (found.count, found.error) == (0, "timeout")
+
+
+async def test_a_failure_while_confirming_is_not_swallowed(
+    db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_models(monkeypatch)
+
+    async def broken(*_: Any) -> None:
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(topic_matching, "_confirm", broken)
+    [found] = await _answers(db_session, org_id, [TOPIC], VAGUE)
+    assert found.error == "failed"
+
+
 async def test_failures_and_empty_texts(
     db_session: AsyncSession, org_id: UUID, redis: PipelineRedis, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -197,7 +331,7 @@ async def test_failures_and_empty_texts(
         org_id, [TOPIC], segments, session_factory=factory_of(db_session)
     )
     assert (found.count, found.error) == (1, "text_too_long")
-    run = await topic_matching._start(factory_of(db_session), org_id, None)
+    run = await topic_matching._start(factory_of(db_session), org_id, None, "background", None)
     run.embedding_tokens = 5
     await topic_matching._record_usage(broken, run)  # logged, not raised
 
@@ -251,7 +385,7 @@ def test_passages(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def test_cache_client_choice(monkeypatch: pytest.MonkeyPatch, redis: PipelineRedis) -> None:
     org = uuid4()
-    result = {"k": (ConfidenceBand.medium, True)}
+    result = {"k": topic_cache.Judgement(ConfidenceBand.medium, True, 0.5)}
     assert await topic_cache.read(org, []) == []
     await topic_cache.write(org, {})
     monkeypatch.setattr(settings, "cache_enabled", False)
@@ -262,7 +396,10 @@ async def test_cache_client_choice(monkeypatch: pytest.MonkeyPatch, redis: Pipel
     monkeypatch.setattr(settings, "redis_cache_url", "redis://cache:6379/0")
     monkeypatch.setattr(redis_module, "cache_redis_client", values)
     await topic_cache.write(org, result)
-    assert await topic_cache.read(org, ["k", "x"]) == [(ConfidenceBand.medium, True), None]
+    assert await topic_cache.read(org, ["k", "x"]) == [
+        topic_cache.Judgement(ConfidenceBand.medium, True, 0.5),
+        None,
+    ]
     assert str(org) in values.dump() and str(org) not in redis.dump()
     monkeypatch.setattr(redis_module, "cache_redis_client", BrokenRedis())
     await topic_cache.write(org, result)
@@ -294,18 +431,20 @@ def test_the_cache_works_in_a_worker_process(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr("app.clients.factory.create_redis_client", create)
     monkeypatch.setattr(topic_cache, "create_redis_client", create)
     org = uuid4()
-    result = {"k": (ConfidenceBand.high, True)}
+    result = {"k": topic_cache.Judgement(ConfidenceBand.high, True, 0.75)}
     try:
         publisher.use_worker_redis(False)
         assert run_async(topic_cache.read(org, ["k"])) == [None]
-        assert run_async(topic_cache.take_confirmation(org)) is False
+        assert run_async(topic_cache.take_confirmation(org, lane="answers")) == "no_counter"
         worker._initialize_worker()
         for url, client in ((None, state), ("redis://cache:6379/0", values)):
             monkeypatch.setattr(settings, "redis_cache_url", url)
             run_async(topic_cache.write(org, result))
-            assert run_async(topic_cache.read(org, ["k"])) == [(ConfidenceBand.high, True)]
+            assert run_async(topic_cache.read(org, ["k"])) == [
+                topic_cache.Judgement(ConfidenceBand.high, True, 0.75)
+            ]
             assert str(org) in client.dump()
-        assert run_async(topic_cache.take_confirmation(org)) is True
+        assert run_async(topic_cache.take_confirmation(org, lane="answers")) is None
         assert opened == [None, "redis://cache:6379/0"]
         publisher.use_worker_redis(False)
         assert run_async(topic_cache.read(org, ["k"])) == [None]

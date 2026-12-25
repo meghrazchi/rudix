@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.application.ai_security.answer_topics import load_answer_guard, topic_grounding
 from app.application.ai_security.gate import data_scan
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
@@ -29,6 +30,7 @@ from app.domains.ai.profile.service import (
     resolve_task_profile_cached,
     resolve_utility_profile_cached,
 )
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
 from app.domains.chat.services.citation_service import CitationService
 from app.domains.chat.services.confidence_service import (
@@ -488,6 +490,7 @@ class DocumentIntelligenceToolService:
             "confidence": result["confidence"],
             "citations": result["citations"],
             "debug": result["debug"],
+            **({"grounding": result["grounding"]} if "grounding" in result else {}),
         }
 
     async def compare_documents(
@@ -548,6 +551,7 @@ class DocumentIntelligenceToolService:
             "confidence": result["confidence"],
             "citations": result["citations"],
             "debug": result["debug"],
+            **({"grounding": result["grounding"]} if "grounding" in result else {}),
         }
 
     def _organization_uuid(self, principal: AuthenticatedPrincipal) -> UUID:
@@ -717,6 +721,9 @@ class DocumentIntelligenceToolService:
                 if await data_scan.enabled(restriction_session, organization_id)
                 else ()
             )
+            topic_guard = await load_answer_guard(
+                restriction_session, organization_id, user_id=as_uuid(principal.user_id)
+            )
         with excluded_from_search(exclusions):
             retrieval_result = await self._query_retrieval_service.embed_and_retrieve(
                 question=question,
@@ -824,6 +831,7 @@ class DocumentIntelligenceToolService:
                     answer_profile=agentic_profile,
                     repair_profile=await self._repair_profile(organization_id, agentic_profile),
                     require_model_citations=False,
+                    topic_guard=topic_guard,
                     chunks=[
                         GroundedChunk(
                             document_id=str(chunk.document_id),
@@ -842,34 +850,36 @@ class DocumentIntelligenceToolService:
         except (TransientLLMServiceError, PermanentLLMServiceError) as exc:
             raise RuntimeError("LLM answer generation failed") from exc
 
+        # None: a restricted topic refused the question or its context before the model.
         llm_result = generated.llm_result
-        assert llm_result is not None
+        llm_tokens = llm_result.total_tokens if llm_result is not None else 0
+        llm_cost_usd = float(llm_result.approximate_cost_usd) if llm_result is not None else 0.0
         usage = {
             "embedding_prompt_tokens": embedding_tokens,
-            "llm_prompt_tokens": llm_result.prompt_tokens,
-            "llm_completion_tokens": llm_result.completion_tokens,
+            "llm_prompt_tokens": llm_result.prompt_tokens if llm_result is not None else 0,
+            "llm_completion_tokens": llm_result.completion_tokens if llm_result is not None else 0,
             **rerank_totals.as_debug(),
-            "total_tokens": embedding_tokens + llm_result.total_tokens + rerank_totals.total_tokens,
+            "total_tokens": embedding_tokens + llm_tokens + rerank_totals.total_tokens,
             "embedding_cost_usd": embedding_cost_usd,
-            "llm_cost_usd": float(llm_result.approximate_cost_usd),
-            "total_cost_usd": embedding_cost_usd
-            + float(llm_result.approximate_cost_usd)
-            + rerank_totals.cost_usd,
+            "llm_cost_usd": llm_cost_usd,
+            "total_cost_usd": embedding_cost_usd + llm_cost_usd + rerank_totals.cost_usd,
         }
         debug: dict[str, Any] = {
             "retrieval_count": len(retrieved_chunks),
             "selected_count": len(selected_chunks),
             "rerank_applied": rerank,
             "embedding_model": retrieval_result.embedding_model,
-            "llm_model": llm_result.model_name,
-            "provider_key": llm_result.provider_key,
+            "llm_model": llm_result.model_name if llm_result is not None else None,
+            "provider_key": llm_result.provider_key if llm_result is not None else None,
             "provider_type": agentic_profile.provider_type if agentic_profile is not None else None,
         }
         confidence_result = generated.confidence
         if generated.not_found:
+            refusal = generated.topic_refusal
             return {
-                "response": _NOT_FOUND_RESPONSE,
+                "response": generated.answer if refusal is not None else _NOT_FOUND_RESPONSE,
                 "not_found": True,
+                **({"grounding": topic_grounding(refusal)} if refusal is not None else {}),
                 "citations": [],
                 "confidence": {
                     "score": confidence_result.score,

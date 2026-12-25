@@ -55,6 +55,7 @@ class ActivityRepository:
         parked_from: datetime,
         limit: int,
     ) -> list[OutboxMessage]:
+        """The oldest rows, locked. The caller holds the organization's state lock."""
         stmt = (
             select(OutboxMessage)
             .where(
@@ -65,7 +66,8 @@ class ActivityRepository:
             )
             .order_by(OutboxMessage.available_at, OutboxMessage.id)
             .limit(limit)
-            .with_for_update(skip_locked=True)
+            # Without SKIP LOCKED: leaving out a locked row would store later events first.
+            .with_for_update()
         )
         return list((await session.execute(stmt)).scalars().all())
 

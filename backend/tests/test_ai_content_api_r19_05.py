@@ -3,7 +3,11 @@
 
 from tests.cov_http3_support import seed_org, seed_user
 
+from contextlib import nullcontext
 from datetime import UTC, datetime
+from pathlib import Path
+from threading import current_thread, main_thread
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -18,6 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.domains.ai_security.detectors.base import EventFact, Window
 from app.domains.ai_security.detectors.content import RestrictedTopic, RestrictedTopicThresholds
+from app.domains.ai_security.repositories.content_detectors import ContentDetectorRepository
+from app.domains.ai_security.services import content_detector_service as service
 from app.models.ai_content import ContentDetector, ContentFinding, DataScanPolicy, DataScanRun
 from app.models.ai_response_policy import OrgAiResponsePolicy
 from app.models.enums import OrganizationRole
@@ -141,6 +147,47 @@ async def test_the_number_of_detectors_is_limited(
     assert more.json()["detail"]["code"] == "detector_limit"
 
 
+async def test_a_pattern_is_checked_in_a_thread_before_the_row_is_locked(
+    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Finding 11: a slow pattern stops neither the event loop nor other editors."""
+    _, headers = await _owner(db_session)
+    created = (await cov_client.post(BASE, headers=headers, json=REGEX)).json()
+    steps: list[tuple[str, bool]] = []
+    check, read = service.checked_config, ContentDetectorRepository.get
+
+    def checked(*args: Any) -> Any:
+        steps.append(("check", current_thread() is main_thread()))
+        return check(*args)
+
+    async def get(self: Any, *args: Any, lock: bool = False, **values: Any) -> Any:
+        steps.append(("lock" if lock else "read", True))
+        return await read(self, *args, lock=lock, **values)
+
+    monkeypatch.setattr(service, "checked_config", checked)
+    monkeypatch.setattr(ContentDetectorRepository, "get", get)
+    change = {"name": "Cases", "config": REGEX["config"], "enabled": True, "version": 1}
+    changed = await cov_client.put(f"{BASE}/{created['id']}", headers=headers, json=change)
+    assert changed.status_code == 200, changed.text
+    assert steps == [("read", True), ("check", False), ("lock", True)]
+
+
+async def test_a_detector_deleted_during_the_check_is_not_found(
+    cov_client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, headers = await _owner(db_session)
+    created = (await cov_client.post(BASE, headers=headers, json=REGEX)).json()
+    read = ContentDetectorRepository.get
+
+    async def get(self: Any, *args: Any, lock: bool = False, **values: Any) -> Any:
+        return None if lock else await read(self, *args, lock=lock, **values)
+
+    monkeypatch.setattr(ContentDetectorRepository, "get", get)
+    change = {"name": "Cases", "config": REGEX["config"], "enabled": True, "version": 1}
+    gone = await cov_client.put(f"{BASE}/{created['id']}", headers=headers, json=change)
+    assert gone.status_code == 404
+
+
 async def test_the_test_route_returns_counts_only(
     cov_client: AsyncClient,
     db_session: AsyncSession,
@@ -235,6 +282,7 @@ def _sqlite(migration: Any, monkeypatch: pytest.MonkeyPatch, connection: Any) ->
 def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
     tables = load_migration("20261220_0005_content_detectors")
     columns = load_migration("20261220_0006_restricted_topics_and_ai_restriction")
+    index = load_migration("20261220_0007_restricted_documents_index")
     engine = sa.create_engine("sqlite://")
     parents = ("organizations", "users", "documents", "document_versions")
     with engine.begin() as connection:
@@ -242,6 +290,10 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
             connection.execute(sa.text(f"CREATE TABLE {name} (id CHAR(32) PRIMARY KEY)"))
         connection.execute(sa.text("ALTER TABLE documents ADD COLUMN organization_id CHAR(32)"))
         connection.execute(sa.text("CREATE TABLE ai_activity_events (id CHAR(32))"))
+        connection.execute(
+            sa.text("CREATE TABLE ai_security_engine_state (processed_sequence BIGINT)")
+        )
+        connection.execute(sa.text("INSERT INTO ai_security_engine_state VALUES (7)"))
         connection.execute(
             sa.text(
                 "CREATE TABLE ai_security_policies (id, organization_id, name, detector, "
@@ -255,7 +307,7 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
                 "('c', 'Broad sharing', 1), ('c', 'Restricted topic', 0)"
             )
         )
-        for migration in (tables, columns):
+        for migration in (tables, columns, index):
             _sqlite(migration, monkeypatch, connection)
             migration.upgrade()
         inspector = sa.inspect(connection)
@@ -277,13 +329,19 @@ def test_migrations_on_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
         assert {"restricted_from_ai", "data_scanned_at"} <= {
             item["name"] for item in inspector.get_columns("documents")
         }
-        columns.downgrade()
-        tables.downgrade()
+        topics = connection.execute(
+            sa.text("SELECT topics_sequence, topics_dispatched_at FROM ai_security_engine_state")
+        )
+        assert topics.one() == (7, None)
+        assert [item["name"] for item in inspector.get_indexes("documents")] == [index.INDEX]
+        for migration in (index, columns, tables):
+            migration.downgrade()
         left = sa.inspect(connection)
         assert set(left.get_table_names()) == {
             *parents,
             "ai_activity_events",
             "ai_security_policies",
+            "ai_security_engine_state",
         }
         assert {item["name"] for item in left.get_columns("documents")} == {"id", "organization_id"}
 
@@ -297,3 +355,37 @@ def test_migrations_on_postgresql(monkeypatch: pytest.MonkeyPatch) -> None:
     for table in tables.STRICT_TABLES:
         assert f"{table} ENABLE ROW LEVEL SECURITY" in text
     tables.downgrade()
+
+
+@pytest.mark.parametrize(("valid", "dropped"), [(False, True), (True, False), (None, False)])
+def test_an_interrupted_index_build_is_repaired(
+    monkeypatch: pytest.MonkeyPatch, valid: bool | None, dropped: bool
+) -> None:
+    """The columns are in a revision of their own, in one transaction, so a build that was
+    cut off can be run again; the INVALID index it left behind is dropped first."""
+    columns = load_migration("20261220_0006_restricted_topics_and_ai_restriction")
+    migration = load_migration("20261220_0007_restricted_documents_index")
+    source = Path(str(columns.__file__)).read_text()
+    assert "autocommit_block" not in source and "create_index" not in source
+
+    class Recorder(FakePostgresOp):
+        def get_bind(self) -> Any:
+            return SimpleNamespace(
+                dialect=SimpleNamespace(name="postgresql"), scalar=lambda *_: valid
+            )
+
+        def get_context(self) -> Any:
+            return SimpleNamespace(autocommit_block=nullcontext)
+
+        def create_index(self, name: str, *_: Any, **options: Any) -> None:
+            assert options["postgresql_concurrently"] and options["if_not_exists"]
+            self.statements.append(f"CREATE {name}")
+
+    recorder = Recorder()
+    monkeypatch.setattr(migration, "op", recorder)
+    migration.upgrade()
+    assert ("DROP INDEX" in "\n".join(recorder.statements)) is dropped
+    assert f"CREATE {migration.INDEX}" in recorder.statements
+    assert recorder.statements[-1] == "RESET statement_timeout"
+    migration.downgrade()
+    assert "DROP INDEX CONCURRENTLY" in recorder.statements[-2]

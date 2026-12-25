@@ -25,6 +25,7 @@ IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:@/+=-]*$"
 _IDENTIFIER = re.compile(IDENTIFIER_PATTERN)
 MAX_DOCUMENT_IDS = 500
 MAX_EVENTS_PER_BATCH = 8
+MAX_TOPIC_IDS = 100
 
 
 def safe_identifier(value: str, *, max_length: int) -> str:
@@ -53,6 +54,10 @@ class ActivityEventPayload(BaseModel):
     audience_size: int | None = Field(default=None, ge=0)
     document_ids: list[UUID] = Field(default_factory=list, max_length=MAX_DOCUMENT_IDS)
     document_count: int = Field(default=0, ge=0)
+    # Restricted topics the answer guard found (detector ids): the refused text is stored
+    # nowhere, so the worker could not find them again.
+    restricted_topic_ids: list[UUID] = Field(default_factory=list, max_length=MAX_TOPIC_IDS)
+    high_confidence_topic_ids: list[UUID] = Field(default_factory=list, max_length=MAX_TOPIC_IDS)
 
 
 class ActivityBatch(BaseModel):

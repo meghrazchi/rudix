@@ -117,3 +117,113 @@ tests:
       exp_annotations:
         summary: 'AI Protect partition upkeep fails: drop_partition'
         description: 'The row deletes of the day ran, but a monthly partition was not created or dropped. The log line ai_security.partition_step_failed names the reason: a lock that stayed taken, or a database role without the right (set DATABASE_MAINTENANCE_URL).'
+- name: unchecked answers fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_answer_topic_checks_total{stage="answer",outcome="unconfirmed"}
+    values: 0x10 10x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityAnswersUnchecked
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityAnswersUnchecked
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+      exp_annotations:
+        summary: 'Answers cannot be checked for restricted topics'
+        description: 'People get the message that their answer could not be checked, or, with AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow, answers pass unchecked. Search the API logs for ai_security.answer_topic_check_incomplete: outcome timeout or failed points to the utility or embedding model, unconfirmed to used-up confirmation calls.'
+- name: used-up confirmation calls fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_confirmations_total{outcome="over_daily_limit"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicCallsUsedUp
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityTopicCallsUsedUp
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        outcome: over_daily_limit
+      exp_annotations:
+        summary: 'Restricted topic confirmations are refused: over_daily_limit'
+        description: 'over_daily_limit: an organization used its calls of the day (AI_SECURITY_TOPIC_ANSWER_CONFIRM_MAX_PER_DAY for answers, AI_SECURITY_TOPIC_CONFIRM_MAX_PER_DAY for scans and activity). over_user_limit: one user did. no_counter: Redis is not reachable, so no call is made. Answers with a medium match are withheld meanwhile.'
+- name: failing topic checks fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_errors_total{reason="timeout"}
+    values: 0x10 10x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicChecksFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityTopicChecksFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        reason: timeout
+      exp_annotations:
+        summary: 'Restricted topic checks do not finish: timeout'
+        description: 'The embedding or utility model fails or is slow. Detection goes on, but new activity gets no topics. Search for ai_security.topic_check_failed and ai_security.topic_confirm_failed.'
+- name: given up topic checks fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_events_total{outcome="given_up"}
+    values: 0x10 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicsBehind
+    exp_alerts: []
+  - eval_time: 30m
+    alertname: RudixAiSecurityTopicsBehind
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'Restricted topics of recorded activity are missing or late'
+        description: 'Too many events wait for their topics, or their checks failed until AI_SECURITY_TOPIC_TAG_RETRY_MINUTES had passed. The other detectors are not affected. Check ai_security.activity.tag_topics on worker-default and the log line ai_security.topic_tagging_incomplete.'
+- name: a broken content detector fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_content_detector_failures_total
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityContentDetectorFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityContentDetectorFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'A content detector cannot run'
+        description: 'A pattern ran out of time, or a stored configuration is not valid. The other detectors ran. The log lines ai_security.content_detector_failed and ai_security.content_detector_timeout name the detector; open it, test it, and save it again.'
+- name: a failed rescan fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_rescan_runs_total{outcome="failed"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityRescanFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityRescanFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'A rescan of documents had errors'
+        description: 'Documents were not checked against changed data scan policies and keep their earlier result. Search the worker-default logs for ai_security.rescan, then start a new rescan with POST /data-scan/rescan.'

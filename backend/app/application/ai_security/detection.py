@@ -20,6 +20,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_topics import topic_specs
 from app.application.ai_security.detection_windows import (
     SUBJECT_ATTRIBUTES,
     SUBJECTS_PER_QUERY,
@@ -87,7 +88,7 @@ def applies(target: str, event: EventFact) -> bool:
     )
 
 
-def _active(policies: Iterable[AiSecurityPolicy]) -> list[ActivePolicy]:
+def active_policies(policies: Iterable[AiSecurityPolicy]) -> list[ActivePolicy]:
     found = []
     for policy in policies:
         detector = registry.get(policy.detector) if policy.enabled else None
@@ -144,13 +145,22 @@ async def _detect_subjects(
         policy_ids=[policy.id],
         keys={f"{subject}:{item}" for item in triggers},
     )
+    last_closed = {UUID(key.partition(":")[2]): last for (_, key), last in closed.items()}
+    # An event that is evaluated again for its topics may belong to an issue closed by now.
+    triggers = {
+        item: later
+        for item, events in triggers.items()
+        if (later := [event for event in events if event.sequence > last_closed.get(item, 0)])
+    }
+    if not triggers:
+        return []
     windows = SubjectWindows(
         organization_id=organization_id,
         detector=detector,
         window_minutes=thresholds.window_minutes,
         subject=subject,
         triggers=triggers,
-        closed={UUID(key.partition(":")[2]): last for (_, key), last in closed.items()},
+        closed=last_closed,
         batch=batch,
     )
     await windows.load(session)
@@ -258,13 +268,20 @@ async def evaluate_batch(
             sequence=state.processed_sequence,
             limit=settings.ai_security_evaluate_batch_size,
         )
+        # Nothing to add topics to: that step has nothing to do for these events.
+        in_step = state.topics_sequence == state.processed_sequence
+        follow = in_step and not await topic_specs(session, organization_id)
         if not events:
             # Retention may have removed events nobody evaluated.
             state.processed_sequence = state.last_sequence
+            if follow:
+                state.topics_sequence = state.last_sequence
             return 0
-        active = _active(await organization_policies(session, _policies, organization_id))
+        active = active_policies(await organization_policies(session, _policies, organization_id))
         detections = await detect(session, organization_id, events, active) if active else []
         await record_detections(session, organization_id, detections)
         state.processed_sequence = events[-1].sequence
+        if follow:
+            state.topics_sequence = state.processed_sequence
     count(EVALUATED_EVENTS_TOTAL, len(events))
     return len(events)

@@ -8,7 +8,7 @@ already holds.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -16,7 +16,6 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.ai_security.activity_topics import NO_TOPICS, Topics, source_of
 from app.core.config import settings
 from app.domains.ai_security.schemas.activity import ActivityEventPayload, as_uuid
 from app.domains.ai_security.services.scope_resolver import resolve_document_labels
@@ -190,7 +189,6 @@ async def enrich_events(
     *,
     organization_id: UUID,
     events: Sequence[ActivityEventPayload],
-    topics: Mapping[UUID, Topics] | None = None,
 ) -> list[dict[str, Any]]:
     """Column values for ``events``, in order; the caller adds ``sequence``."""
     facts = await _chat_facts(session, organization_id, events)
@@ -216,8 +214,6 @@ async def enrich_events(
         collections: set[UUID] = set().union(
             *(facts.collections.get(i, set()) for i in document_ids)
         )
-        source = source_of(event)
-        matched, high = (topics or {}).get(source, NO_TOPICS) if source else NO_TOPICS
         rows.append(
             {
                 "organization_id": organization_id,
@@ -241,8 +237,8 @@ async def enrich_events(
                 "collection_ids": _strings(collections, limit=limit),
                 "scope_label_ids": _strings(labels, limit=limit),
                 "sensitive_finding_count": sum(facts.findings.get(i, 0) for i in document_ids),
-                "restricted_topic_ids": matched,
-                "high_confidence_topic_ids": high,
+                "restricted_topic_ids": _strings(event.restricted_topic_ids),
+                "high_confidence_topic_ids": _strings(event.high_confidence_topic_ids),
             }
         )
     return rows

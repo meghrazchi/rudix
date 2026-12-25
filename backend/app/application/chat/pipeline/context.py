@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.application.ai_security.answer_topics import AnswerTopicGuard
 from app.application.chat.pipeline.cache_state import CacheState
 from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
@@ -67,6 +68,14 @@ from app.domains.verified_answers.services.shortcut_matcher import VerifiedAnswe
 from app.models.chat import ChatMessage
 
 NOT_FOUND_ANSWER = _NOT_FOUND_ANSWER
+
+
+def no_conflict() -> ConflictDetectionResult:
+    """Nothing was looked for."""
+    return ConflictDetectionResult(
+        conflict_detected=False,
+        agreement_level="full",
+    )
 
 
 @dataclass
@@ -135,6 +144,7 @@ class ConfigState:
     plan_key: str | None = None
     # 1.9.0 (R19-05): topics that block an answer; empty unless the inline guard is on.
     answer_topics: tuple[DetectorSpec, ...] = ()
+    topic_guard: AnswerTopicGuard | None = None
 
     @property
     def blocked(self) -> bool:
@@ -200,12 +210,7 @@ class RetrievalState:
     conflict_detection_enabled: bool = False
     conflict_detection_applied: bool = False
     conflict_detection_latency_ms: int = 0
-    conflict_detection_result: ConflictDetectionResult = field(
-        default_factory=lambda: ConflictDetectionResult(
-            conflict_detected=False,
-            agreement_level="full",
-        )
-    )
+    conflict_detection_result: ConflictDetectionResult = field(default_factory=no_conflict)
 
 
 @dataclass

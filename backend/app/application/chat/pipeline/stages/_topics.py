@@ -2,7 +2,8 @@
 
 Nothing runs, and nothing is read, unless the organization has ``ai_security_inline_guard``
 on (from the flag overrides the stage gate loaded) and a topic detector that blocks answers.
-A blocked turn is refused like an AI response policy block. Logs and stored rules carry the
+A blocked turn is refused like an AI response policy block, and so is one that could not be
+checked (``answer_topics``). Logs and stored rules carry the
 detector id, never text.
 """
 
@@ -11,8 +12,12 @@ from __future__ import annotations
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.ai_security.answer_topics import blocked_topics, load_answer_topics
-from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
+from app.application.ai_security.answer_topics import (
+    UNCHECKED_ANSWER,
+    AnswerTopicGuard,
+    load_answer_topics,
+)
+from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext, no_conflict
 from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._confidence import score_not_found
 from app.core.logging import log_query_event
@@ -20,29 +25,31 @@ from app.domains.ai_response_policy.services.policy_engine import PolicyEvaluati
 
 
 async def load_topics(ctx: ChatContext, db_session: AsyncSession) -> None:
-    if gate_for(ctx).flag("ai_security_inline_guard"):
-        ctx.config.answer_topics = await load_answer_topics(db_session, ctx.request.organization_id)
+    if not gate_for(ctx).flag("ai_security_inline_guard"):
+        return
+    request, cfg = ctx.request, ctx.config
+    cfg.answer_topics = await load_answer_topics(db_session, request.organization_id)
+    if cfg.answer_topics:
+        cfg.topic_guard = AnswerTopicGuard(
+            request.organization_id, cfg.answer_topics, user_id=request.user_id
+        )
 
 
 async def _blocked(ctx: ChatContext, texts: list[str], stage: str) -> PolicyEvaluationResult | None:
     cfg = ctx.config
-    if not cfg.answer_topics or not texts:
+    if cfg.topic_guard is None or not texts:
         return None
-    topics = await blocked_topics(
-        ctx.request.organization_id,
-        cfg.answer_topics,
-        texts,
-        stage=stage,
-        user_id=ctx.request.user_id,
-    )
-    if not topics:
+    # The check calls models: no database connection may wait for it.
+    await ctx.sessions.end_read()
+    refusal = await cfg.topic_guard.check(texts, stage=stage)
+    if refusal is None:
         return None
     policy = cfg.ai_effective_policy
+    message = (policy.refusal_message if policy is not None else None) or NOT_FOUND_ANSWER
     result = PolicyEvaluationResult(
         blocked=True,
-        violated_rules=[f"restricted_topic:{topic.id}" for topic in topics],
-        refusal_message=(policy.refusal_message if policy is not None else None)
-        or NOT_FOUND_ANSWER,
+        violated_rules=list(refusal.rules),
+        refusal_message=message if refusal.matched else UNCHECKED_ANSWER,
         policy_id=policy.policy_id if policy is not None else None,
         policy_source=policy.source if policy is not None else "none",
     )
@@ -56,6 +63,22 @@ async def _blocked(ctx: ChatContext, texts: list[str], stage: str) -> PolicyEval
         source=stage,
     )
     return result
+
+
+def _withhold(ctx: ChatContext, result: PolicyEvaluationResult) -> None:
+    """Refuse the turn and drop everything that repeats the withheld text: the claims of the
+    verifier, the refined draft, and the summary of a source conflict."""
+    gen, ver, ret = ctx.generation, ctx.verification, ctx.retrieval
+    ver.ai_policy_result = result
+    ver.grounded_verifier_result = None
+    ver.critic_result = None
+    ver.refiner_result = None
+    ret.conflict_detection_result = no_conflict()
+    ver.confidence_signals = []
+    gen.not_found = True
+    gen.answer = result.refusal_message or NOT_FOUND_ANSWER
+    gen.citations = []
+    score_not_found(ctx)
 
 
 async def topic_blocks_question(ctx: ChatContext, question: str) -> bool:
@@ -81,13 +104,9 @@ async def topic_blocks_context(ctx: ChatContext) -> bool:
     if result is None:
         return False
     ctx.config.ai_pre_result = result
-    ctx.verification.ai_policy_result = result
-    ctx.generation.not_found = True
-    ctx.generation.answer = result.refusal_message or NOT_FOUND_ANSWER
     ret.selected_chunks = []
     ret.parent_context_map = {}
-    ctx.verification.confidence_signals = []
-    score_not_found(ctx)
+    _withhold(ctx, result)
     return True
 
 
@@ -97,7 +116,4 @@ async def topic_blocks_answer(ctx: ChatContext) -> None:
         return
     result = await _blocked(ctx, [gen.answer], "answer")
     if result is not None:
-        ctx.verification.ai_policy_result = result
-        gen.answer = result.refusal_message or NOT_FOUND_ANSWER
-        gen.not_found = True
-        gen.citations = []
+        _withhold(ctx, result)

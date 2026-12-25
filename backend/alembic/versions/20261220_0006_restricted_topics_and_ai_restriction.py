@@ -7,6 +7,8 @@ Create Date: 2026-12-20 00:00:06.000000
 - ``ai_activity_events``: ``high_confidence_topic_ids`` and ``output_finding_count``, both
   nullable.
 - ``documents``: ``restricted_from_ai`` (false) and ``data_scanned_at`` (NULL).
+- ``ai_security_engine_state``: ``topics_sequence`` and ``topics_dispatched_at``, the cursor and
+  the lease of the step that adds topics. It starts where the evaluation stands.
 - Seeds the built-in ``restricted_topic`` policy, disabled, for every organization that already
   has built-in policies. An organization without them gets all of them on first use.
 
@@ -14,8 +16,9 @@ Data-safety notes:
 - Every column is nullable or has a constant default, so PostgreSQL changes the catalogue only
   and rewrites no row. ``documents`` is locked for that moment, bounded by
   ``lock_timeout = '5s'``.
-- ``idx_documents_ai_restricted`` is partial and empty when it is built, but building it reads
-  ``documents`` once under a SHARE lock; it therefore has its own concurrent step.
+- ``ai_security_engine_state`` has one row per organization; it is updated once.
+- Everything runs in one transaction, so an interrupted upgrade leaves nothing behind. The
+  index on ``documents`` is built concurrently and has its own revision, ``20261220_0007``.
 
 Rollback:
 - ``downgrade`` removes the columns: documents that a policy kept out of assistant and agent
@@ -33,7 +36,8 @@ down_revision: str | None = "20261220_0005"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 
-INDEX = "idx_documents_ai_restricted"
+STATE = "ai_security_engine_state"
+CHECK = "ck_ai_security_engine_state_topics_not_ahead"
 
 
 def _is_postgresql() -> bool:
@@ -70,28 +74,25 @@ def upgrade() -> None:
             "taken.organization_id = known.organization_id AND taken.name = 'Restricted topic')"
         )
     )
-    options = {
-        "postgresql_where": sa.text("restricted_from_ai"),
-        "sqlite_where": sa.text("restricted_from_ai"),
-    }
-    if not _is_postgresql():
-        op.create_index(INDEX, "documents", ["organization_id", "id"], **options)
-        return
-    with op.get_context().autocommit_block():
-        op.create_index(
-            INDEX,
-            "documents",
-            ["organization_id", "id"],
-            postgresql_concurrently=True,
-            if_not_exists=True,
-            **options,
-        )
+    op.add_column(
+        STATE,
+        sa.Column("topics_sequence", sa.BigInteger(), server_default=sa.text("0"), nullable=False),
+    )
+    op.add_column(
+        STATE, sa.Column("topics_dispatched_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.execute(sa.text(f"UPDATE {STATE} SET topics_sequence = processed_sequence"))
+    if _is_postgresql():
+        op.create_check_constraint(op.f(CHECK), STATE, "topics_sequence <= processed_sequence")
 
 
 def downgrade() -> None:
     if _is_postgresql():
         op.execute("SET LOCAL lock_timeout = '5s'")
-    op.drop_index(INDEX, table_name="documents")
+    if _is_postgresql():
+        op.drop_constraint(op.f(CHECK), STATE, type_="check")
+    op.drop_column(STATE, "topics_dispatched_at")
+    op.drop_column(STATE, "topics_sequence")
     op.execute(
         sa.text(
             "DELETE FROM ai_security_policies WHERE is_builtin AND detector = 'restricted_topic'"

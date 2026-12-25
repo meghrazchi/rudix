@@ -3,6 +3,7 @@
 One function per exit or action, called by the code that performs it:
 
 - ``emit_chat_activity``: the chat persist stage (prompt, retrieve, generate);
+- ``emit_agent_answer``: the final answer of an agent run;
 - ``emit_tool_activity``: the agent tool executor (API runs, MCP calls, external MCP tools);
 - ``emit_bot_send``: Slack and Teams answers;
 - ``emit_share``: answer, chat, and agent trace share links;
@@ -27,6 +28,7 @@ from app.application.ai_security.emit import emit
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.domains.ai_security.schemas.activity import (
+    MAX_TOPIC_IDS,
     ActivityEventPayload,
     as_uuid,
     bounded_documents,
@@ -85,6 +87,8 @@ async def emit_chat_activity(ctx: ChatContext, session: AsyncSession, *, enabled
             [citation.document_id for citation in ctx.generation.citations], limit=limit
         )
         now = datetime.now(UTC)
+        guard = ctx.config.topic_guard
+        refusal = guard.refusal if guard is not None else None
         return [
             ActivityEventPayload(
                 idempotency_key=f"chat:{message_id}:{kind.value}",
@@ -96,6 +100,8 @@ async def emit_chat_activity(ctx: ChatContext, session: AsyncSession, *, enabled
                 chat_message_id=message_id,
                 document_ids=documents[0],
                 document_count=documents[1],
+                restricted_topic_ids=list(refusal.topic_ids) if refusal else [],
+                high_confidence_topic_ids=list(refusal.high_confidence_ids) if refusal else [],
             )
             for kind, documents in (
                 (ActivityKind.prompt, ([], 0)),
@@ -138,6 +144,53 @@ def _collect_ids(value: Any, found: list[Any]) -> None:
             stack.extend(item for item in node if isinstance(item, dict | list))
 
 
+def _topics_in(output: Any) -> dict[str, Any]:
+    """Restricted topics that made one of Rudix's own tools, or a run, refuse its answer."""
+    grounding = output.get("grounding") if isinstance(output, dict) else None
+    if not isinstance(grounding, dict):
+        return {}
+    return {
+        name: bounded_documents(grounding.get(name), limit=MAX_TOPIC_IDS)[0]
+        for name in ("restricted_topic_ids", "high_confidence_topic_ids")
+    }
+
+
+async def emit_agent_answer(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    principal: AuthenticatedPrincipal,
+    run_id: UUID,
+    output: Any,
+    citations: Sequence[Any],
+) -> bool:
+    """The final answer of an agent run, in the transaction that completes it."""
+    if principal.auth_provider == _EVALUATION_PROVIDER:
+        return False
+
+    def build() -> Sequence[ActivityEventPayload]:
+        found: list[Any] = []
+        _collect_ids(list(citations), found)
+        documents, total = bounded_documents(
+            found, limit=settings.ai_security_event_max_document_ids
+        )
+        return [
+            ActivityEventPayload(
+                idempotency_key=f"agent:{run_id}:generate",
+                occurred_at=datetime.now(UTC),
+                surface=surface_of(principal.auth_provider),
+                kind=ActivityKind.generate,
+                actor_user_id=as_uuid(principal.user_id),
+                agent_run_id=run_id,
+                document_ids=documents,
+                document_count=total,
+                **_topics_in(output),
+            )
+        ]
+
+    return await emit(session, organization_id=organization_id, source="agent_tool", build=build)
+
+
 def tool_event(spec: ToolSpec, call: ToolCall, result: ToolResult) -> ActivityEventPayload:
     found: list[Any] = []
     _collect_ids(call.arguments, found)
@@ -165,6 +218,8 @@ def tool_event(spec: ToolSpec, call: ToolCall, result: ToolResult) -> ActivityEv
         audience_kind=AudienceKind.external if server else None,
         document_ids=documents,
         document_count=total,
+        # What an external server returns is not trusted to name topics.
+        **({} if external else _topics_in(result.output)),
     )
 
 

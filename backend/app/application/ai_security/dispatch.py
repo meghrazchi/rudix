@@ -52,6 +52,11 @@ async def dispatch_waiting(
     return len(organizations)
 
 
+async def _release(session_factory: SessionFactory, organization_id: UUID) -> None:
+    async with session_factory() as session, session.begin():
+        await _repository.release(session, organization_id=organization_id)
+
+
 async def process_organization(
     organization_id: UUID, *, session_factory: SessionFactory = SessionLocal
 ) -> bool:
@@ -79,12 +84,13 @@ async def process_organization(
                 more = False
                 break
     except OrganizationBusyError:
-        # The worker that holds the lock finishes the backlog and releases the lease.
+        # Another worker holds the lock, maybe only to add topics. Without the lease the
+        # dispatcher comes back soon and finds what that worker left.
         _logger.info("ai_security.organization_busy", organization_id=str(organization_id))
+        await _release(session_factory, organization_id)
         return False
     if failure is not None:
         # The lease stays, so the next try comes after ``AI_SECURITY_DISPATCH_LEASE_SECONDS``.
         raise failure
-    async with session_factory() as session, session.begin():
-        await _repository.release(session, organization_id=organization_id)
+    await _release(session_factory, organization_id)
     return more

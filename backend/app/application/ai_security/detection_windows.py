@@ -222,7 +222,10 @@ class SubjectWindows:
             only=[carries_sensitive_content()],
         )
         return replace(
-            own, events=(*events, trigger), findings=own.findings + findings, has_topics=has_topics
+            own,
+            events=(*events, trigger),
+            findings=own.findings + findings,
+            has_topics=own.has_topics or has_topics,
         )
 
     async def with_evidence(

@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from app.application.ai_security.topic_matching import SessionFactory, match_topics
-from app.core.metrics_ai_security import DETECTOR_TIMEOUTS_TOTAL, count
 from app.db.session import SessionLocal
 from app.domains.ai_security.content.engine import (
     Detection,
@@ -27,7 +26,6 @@ async def detect(
 ) -> list[Detection]:
     """One ``Detection`` per spec, in the order of ``specs``."""
     found = await asyncio.to_thread(run_text_detectors, specs, segments)
-    count(DETECTOR_TIMEOUTS_TOTAL, sum(item.error == "timeout" for item in found))
     found += await match_topics(
         organization_id, specs, segments, user_id=user_id, session_factory=session_factory
     )

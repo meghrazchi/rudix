@@ -1,19 +1,18 @@
-"""Which restricted topics a batch of activity is about (R19-05).
+"""Which restricted topics stored activity is about (R19-05): the texts and the matching.
 
-Runs in the worker before a batch is stored, outside its transaction, because it calls models.
-Nothing runs unless the organization has ``data_scan_policies_v2`` on and a topic detector.
-The text comes from PostgreSQL: the question, the answer, and the cited passages of the event's
-chat message, or the last answers of a shared session. The result is ids only.
-
-A check that fails leaves its events without topics; the failure is counted
-(``rudix_ai_security_topic_errors_total``) and never keeps activity from being stored.
+Used by ``topic_tagging``, outside any transaction, because it calls models. The text comes from
+PostgreSQL: the question, the answer, and the cited passages of the event's chat message; the
+objective, the answer, and the cited passages of an agent run; or the last messages of a
+shared session. The result is ids only.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from time import monotonic
 from uuid import UUID
 
 from sqlalchemy import select
@@ -23,27 +22,57 @@ from sqlalchemy.orm import aliased
 from app.application.ai_security.gate import data_scan
 from app.application.ai_security.topic_matching import SessionFactory, match_topics
 from app.core.config import settings
-from app.domains.ai_security.content.engine import Segment
+from app.domains.ai_security.content.engine import DetectorSpec, Segment
+from app.domains.ai_security.detectors.base import OUTBOUND_KINDS, EventFact
 from app.domains.ai_security.repositories.content_detectors import ContentDetectorRepository
-from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.ai_security.services.content_detector_service import spec_of
+from app.models.agent import AgentRun
 from app.models.ai_content import ConfidenceBand, ContentDetectorKind
 from app.models.chat import ChatMessage, ChatRole, ChatSession
 from app.models.citation import Citation
 
-# (every matched topic, those with high confidence) of one chat message or shared session.
-Topics = tuple[list[str], list[str]]
-NO_TOPICS: Topics = ([], [])
+# Where the text of an event is: ``message``, ``run``, or ``session``, and its id.
+Source = tuple[str, UUID]
+# (every matched topic, those with high confidence).
+Topics = tuple[frozenset[UUID], frozenset[UUID]]
 
 _PARALLEL_CHECKS = 8
 _MAX_CITATION_ROWS = 20_000
 _SESSION_ANSWERS = 50
+_RUN_CITATIONS = 50
+# A check ends by itself when the time is up; this covers its own database reads.
+_GRACE_SECONDS = 5.0
 
 _detectors = ContentDetectorRepository()
 
 
-def source_of(event: ActivityEventPayload) -> UUID | None:
-    return event.chat_message_id or event.chat_session_id
+@dataclass
+class FoundTopics:
+    topics: dict[Source, Topics] = field(default_factory=dict)
+    # Sources whose check failed or ran out of time.
+    open: set[Source] = field(default_factory=set)
+
+
+async def topic_specs(session: AsyncSession, organization_id: UUID) -> tuple[DetectorSpec, ...]:
+    """The enabled topic detectors; empty unless ``data_scan_policies_v2`` is on."""
+    if not await data_scan.enabled(session, organization_id):
+        return ()
+    rows = await _detectors.enabled(
+        session,
+        organization_id=organization_id,
+        limit=settings.ai_security_max_content_detectors,
+        kind=ContentDetectorKind.topic,
+    )
+    return tuple(spec_of(row) for row in rows)
+
+
+def source_of(event: EventFact) -> Source | None:
+    if event.chat_message_id is not None:
+        return "message", event.chat_message_id
+    if event.agent_run_id is not None:
+        answers = event.kind == "generate" or event.kind in OUTBOUND_KINDS
+        return ("run", event.agent_run_id) if answers else None
+    return ("session", event.chat_session_id) if event.chat_session_id is not None else None
 
 
 async def _message_texts(
@@ -95,49 +124,81 @@ async def _session_texts(
     return list(rows.scalars().all())
 
 
-async def topics_of(
+async def _run_texts(
+    session: AsyncSession, organization_id: UUID, run_ids: set[UUID]
+) -> dict[UUID, list[str]]:
+    rows = await session.execute(
+        select(AgentRun.id, AgentRun.objective, AgentRun.outcome_json).where(
+            AgentRun.id.in_(run_ids), AgentRun.organization_id == organization_id
+        )
+    )
+    texts: dict[UUID, list[str]] = {}
+    for run_id, objective, stored in rows.all():
+        outcome = stored if isinstance(stored, dict) else {}
+        cited = outcome.get("citations") or []
+        snippets = [item.get("snippet") for item in cited[:_RUN_CITATIONS]]
+        texts[run_id] = [
+            str(text) for text in (objective, outcome.get("answer"), *snippets) if text
+        ]
+    return texts
+
+
+async def _texts(
+    session: AsyncSession, organization_id: UUID, sources: Iterable[Source]
+) -> dict[Source, list[str]]:
+    by_kind: dict[str, set[UUID]] = defaultdict(set)
+    for kind, identifier in sources:
+        by_kind[kind].add(identifier)
+    texts: dict[Source, list[str]] = {}
+    if by_kind["message"]:
+        messages = await _message_texts(session, organization_id, by_kind["message"])
+        texts |= {("message", key): parts for key, parts in messages.items()}
+    if by_kind["run"]:
+        runs = await _run_texts(session, organization_id, by_kind["run"])
+        texts |= {("run", key): parts for key, parts in runs.items()}
+    for session_id in by_kind["session"]:
+        texts["session", session_id] = await _session_texts(session, organization_id, session_id)
+    return texts
+
+
+async def find_topics(
     organization_id: UUID,
-    events: Sequence[ActivityEventPayload],
+    specs: tuple[DetectorSpec, ...],
+    sources: set[Source],
     *,
     session_factory: SessionFactory,
-) -> dict[UUID, Topics]:
-    """Topics by ``source_of(event)``; a source without a match is left out."""
-    messages = {event.chat_message_id for event in events if event.chat_message_id}
-    shared = {
-        event.chat_session_id
-        for event in events
-        if event.chat_session_id and not event.chat_message_id
-    }
-    if not messages and not shared:
-        return {}
+) -> FoundTopics:
+    """Check every source, several at a time, within ``AI_SECURITY_TOPIC_TAG_BUDGET_SECONDS``."""
+    if not sources:
+        return FoundTopics()
     async with session_factory() as session:
-        if not await data_scan.enabled(session, organization_id):
-            return {}
-        rows = await _detectors.enabled(
-            session,
-            organization_id=organization_id,
-            limit=settings.ai_security_max_content_detectors,
-            kind=ContentDetectorKind.topic,
-        )
-        if not rows:
-            return {}
-        specs = [spec_of(row) for row in rows]
-        texts = await _message_texts(session, organization_id, messages)
-        for session_id in shared:
-            texts[session_id] = await _session_texts(session, organization_id, session_id)
+        texts = await _texts(session, organization_id, sources)
+    found = FoundTopics(open=set(texts))
+    deadline = monotonic() + settings.ai_security_topic_tag_budget_seconds
     slots = asyncio.Semaphore(_PARALLEL_CHECKS)
 
-    async def check(source: UUID, parts: list[str]) -> tuple[UUID, Topics]:
+    async def check(source: Source, parts: list[str]) -> None:
         async with slots:
-            found = await match_topics(
+            results = await match_topics(
                 organization_id,
                 specs,
                 [Segment(text=part) for part in parts],
+                budget_seconds=max(0.0, deadline - monotonic()),
                 session_factory=session_factory,
             )
-        matched = [item for item in found if item.count]
-        high = [str(item.detector_id) for item in matched if item.band is ConfidenceBand.high]
-        return source, ([str(item.detector_id) for item in matched], high)
+        if any(item.error in ("failed", "timeout") for item in results):
+            return
+        found.open.discard(source)
+        matched = [item for item in results if item.count]
+        high = [item.detector_id for item in matched if item.band is ConfidenceBand.high]
+        found.topics[source] = frozenset(item.detector_id for item in matched), frozenset(high)
 
-    results = await asyncio.gather(*(check(source, parts) for source, parts in texts.items()))
-    return {source: topics for source, topics in results if topics[0]}
+    tasks = [asyncio.create_task(check(source, parts)) for source, parts in texts.items()]
+    try:
+        if tasks:
+            await asyncio.wait(tasks, timeout=deadline - monotonic() + _GRACE_SECONDS)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    return found

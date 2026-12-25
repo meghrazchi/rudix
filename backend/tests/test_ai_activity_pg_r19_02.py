@@ -15,9 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.application.ai_security import gate, ingest
 from app.application.ai_security.emit import enqueue_events
+from app.core.config import settings
 from app.db.ai_activity_partitions import drop_event_partition, ensure_event_partition
 from app.models.ai_activity import AiActivityEvent
 from app.models.organization import Organization
+from app.models.outbox import OutboxMessage
 from tests.ai_security_support import activity, make_org, stored_events
 from tests.conftest import RlsProbe
 
@@ -157,6 +159,47 @@ async def test_concurrent_workers_store_every_event_once(
         async with pg_session_factory() as session:
             await session.execute(delete(Organization).where(Organization.id == org_id))
             # No foreign key, so nothing cascades to the events.
+            events = delete(AiActivityEvent).where(AiActivityEvent.organization_id == org_id)
+            await session.execute(events)
+            await session.commit()
+
+
+async def test_a_locked_older_row_is_waited_for_and_not_jumped_over(
+    pg_session_factory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Order is what the windows are built on: the engine must never store a later event
+    before an earlier one because another session holds the earlier row."""
+    monkeypatch.setattr(settings, "ai_security_ingest_batch_size", 2)
+    async with pg_session_factory() as session:
+        org, _ = await make_org(session)
+        org_id = org.id
+        for index in range(4):
+            await enqueue_events(session, org_id, [activity(f"o:{index}")])
+        await session.commit()
+    try:
+        async with pg_session_factory() as other:
+            oldest = (
+                select(OutboxMessage.id)
+                .where(OutboxMessage.organization_id == org_id)
+                .order_by(OutboxMessage.available_at)
+                .limit(1)
+                .with_for_update()
+            )
+            await other.execute(oldest)
+            waiting = asyncio.create_task(
+                ingest.ingest_batch(org_id, session_factory=pg_session_factory)
+            )
+            await asyncio.sleep(0.3)
+            assert not waiting.done()
+            await other.rollback()
+        assert await waiting == 2
+        assert await ingest.ingest_batch(org_id, session_factory=pg_session_factory) == 2
+        async with pg_session_factory() as session:
+            stored = await stored_events(session, org_id)
+        assert [event.idempotency_key for event in stored] == ["o:0", "o:1", "o:2", "o:3"]
+    finally:
+        async with pg_session_factory() as session:
+            await session.execute(delete(Organization).where(Organization.id == org_id))
             events = delete(AiActivityEvent).where(AiActivityEvent.organization_id == org_id)
             await session.execute(events)
             await session.commit()

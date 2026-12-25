@@ -154,7 +154,8 @@ async def _record(
     ]
     await _repository.link(session, issue, fresh[-room:] if room > 0 else [])
     issue.event_count += len(fresh)
-    issue.last_seen_at = event.occurred_at
+    if event.sequence >= issue.last_event_sequence:  # not when topics came later
+        issue.last_seen_at = event.occurred_at
     issue.last_event_sequence = max(issue.last_event_sequence, evidence[-1].sequence)
     count(
         ISSUES_TOTAL,
