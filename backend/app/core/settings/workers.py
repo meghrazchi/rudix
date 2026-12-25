@@ -84,10 +84,13 @@ class WorkersSettings(BaseModel):
     # at INGEST_MEMORY_CEILING_MB per process.
     ingest_cpu_budget: int | None = Field(default=None, ge=1, le=1024)
     # Structured PDF extraction uses page workers from this many pages on, in batches of
-    # INGEST_PDF_BATCH_PAGES; a page that takes longer than the timeout is a failed page.
+    # INGEST_PDF_BATCH_PAGES.
     ingest_pdf_parallel_min_pages: int = Field(default=64, ge=2, le=100_000)
     ingest_pdf_batch_pages: int = Field(default=8, ge=1, le=256)
-    ingest_pdf_page_timeout_seconds: int = Field(default=120, ge=5, le=900)
+    # Seconds one page may take in a page worker process before it is stored as a failed page
+    # without text. 0: no limit per page, only the time limit of the stage's task.
+    ingest_ocr_page_timeout_seconds: int = Field(default=0, ge=0, le=900)
+    ingest_pdf_page_timeout_seconds: int = Field(default=0, ge=0, le=900)
     # Chain mode: a finished stage continues with the next one in the same message when it
     # has the same queue, runs on the Python engine, and (for embed) the document has at most
     # INGEST_FAST_LANE_MAX_CHUNKS embeddable chunks. False publishes every stage.

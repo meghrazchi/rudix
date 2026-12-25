@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import closing
+from collections.abc import Iterator, Mapping
+from contextlib import closing, contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from app.core.config import settings
@@ -32,20 +34,39 @@ from app.domains.documents.services.ocr_service import (
 )
 from app.domains.documents.services.ocr_service import run_ocr as run_ocr_in_process
 from app.domains.documents.services.text_extraction import DocumentSource
+from app.workers.ingestion.errors import DocumentPipelineTransientError
 from app.workers.ingestion.page_workers.codec import (
     decode_ocr_page,
     decode_pdf_page,
     encode_ocr_page,
     encode_pdf_page,
 )
-from app.workers.ingestion.page_workers.pool import PagePool, PageWorkersUnavailable
+from app.workers.ingestion.page_workers.pool import PageLost, PagePool, PagesCancelled
+from app.workers.ingestion.page_workers.process import OPEN_FAILED, PageWorkersUnavailable
 from app.workers.ingestion.page_workers.slots import host_budget, host_slots
+from app.workers.time_limits import longest_hard_limit
 
 logger = get_logger("worker.ingestion")
 
 PARALLEL = "parallel"
 IN_PROCESS = "in_process"
-_LOST_REASONS = {"timed_out": "page timed out", "crashed": "page worker process ended"}
+_TIMED_OUT = "page timed out"
+# Document, organization, and run of the stage, for the log lines of its page workers. Read
+# where the pages are requested: the threads of the pool do not inherit the context.
+_log_ids: ContextVar[Mapping[str, str]] = ContextVar(
+    "page_worker_log_ids", default=MappingProxyType({})
+)
+
+
+@contextmanager
+def page_log_ids(*, document_id: str, organization_id: str, run_id: str) -> Iterator[None]:
+    token = _log_ids.set(
+        {"document_id": document_id, "organization_id": organization_id, "run_id": run_id}
+    )
+    try:
+        yield
+    finally:
+        _log_ids.reset(token)
 
 
 @dataclass(frozen=True)
@@ -64,9 +85,26 @@ def plan(batches: int) -> Plan | None:
     return Plan(workers=workers, budget=budget) if workers >= 2 else None
 
 
-def _unavailable(kind: str, error: PageWorkersUnavailable) -> None:
-    record_page_worker_lost(kind, "unavailable")
-    logger.warning("ingestion.page_workers_unavailable", kind=kind, reason=str(error))
+def _unavailable(kind: str, error: PageWorkersUnavailable, log_ids: Mapping[str, str]) -> None:
+    """The pages run in this process instead. Only processes that do not start are an
+    operator's problem; a file that cannot be opened is reported by the in-process path."""
+    record_page_worker_lost(kind, error.reason)
+    if error.reason == OPEN_FAILED:
+        logger.info(
+            "ingestion.page_workers_open_failed", kind=kind, error_type=str(error), **log_ids
+        )
+        return
+    logger.warning("ingestion.page_workers_unavailable", kind=kind, reason=str(error), **log_ids)
+
+
+def _page_lost(stage: str, error: PageLost) -> DocumentPipelineTransientError:
+    """Never an empty page: the document would be indexed without that page's text."""
+    return DocumentPipelineTransientError(
+        stage=stage,
+        code="PAGE_WORKER_LOST",
+        category="infrastructure",
+        message=f"The process of page {error.page} ended twice ({error.reason})",
+    )
 
 
 def run_ocr(
@@ -79,27 +117,38 @@ def run_ocr(
     max_pages: int = 100,
     cancelled: threading.Event | None = None,
 ) -> OcrDocumentResult:
-    """``ocr_service.run_ocr`` with the pages spread over page worker processes."""
+    """``ocr_service.run_ocr`` with the pages spread over page worker processes.
+
+    ``page_timeout_seconds`` has no effect here, as in ``ocr_service``; the limit of a page
+    process is ``INGEST_OCR_PAGE_TIMEOUT_SECONDS``.
+    """
     started_at = time.monotonic()
     pages = candidate_pages[:max_pages]
     chosen = plan(len(pages)) if isinstance(content, Path) else None
     in_process = partial(
-        run_ocr_in_process, content, languages=languages, dpi=dpi, cancelled=cancelled
+        run_ocr_in_process,
+        content,
+        languages=languages,
+        dpi=dpi,
+        page_timeout_seconds=page_timeout_seconds,
+        cancelled=cancelled,
     )
     if chosen is None:
         record_ingest_pages("ocr", IN_PROCESS, len(pages))
         return in_process(pages, max_pages=max_pages)
     codes = parse_languages(languages)
     results: list[OcrPageResult] = []
-    pool = _ocr_pool(Path(str(content)), pages, codes, dpi, page_timeout_seconds, chosen)
+    pool = _ocr_pool(Path(str(content)), pages, codes, dpi, cancelled, chosen)
     try:
         with closing(iter(pool)) as finished:
             for data in finished:
                 results.append(decode_ocr_page(data))
-                if cancelled is not None and cancelled.is_set():
-                    break
+    except PagesCancelled:
+        record_ingest_pages("ocr", PARALLEL, len(results))
+    except PageLost as exc:
+        raise _page_lost("ocr", exc) from exc
     except PageWorkersUnavailable as exc:
-        _unavailable("ocr", exc)
+        _unavailable("ocr", exc, _log_ids.get())
         record_ingest_pages("ocr", PARALLEL, len(results))
         rest = in_process(pages[len(results) :], max_pages=len(pages))
         record_ingest_pages("ocr", IN_PROCESS, len(pages) - len(results))
@@ -112,12 +161,18 @@ def run_ocr(
 
 
 def _ocr_pool(
-    path: Path, pages: list[int], codes: list[str], dpi: int, timeout: float, chosen: Plan
+    path: Path,
+    pages: list[int],
+    codes: list[str],
+    dpi: int,
+    cancelled: threading.Event | None,
+    chosen: Plan,
 ) -> PagePool:
-    def lost(page: int, reason: str) -> dict[str, Any]:
-        warning = f"OCR failed on page {page}: {_LOST_REASONS[reason]}"
+    def timed_out(page: int) -> dict[str, Any]:
+        warning = f"OCR failed on page {page}: {_TIMED_OUT}"
         return encode_ocr_page(failed_page(page, codes, warning))
 
+    timeout = settings.ingest_ocr_page_timeout_seconds
     job = {"kind": "ocr", "languages": codes, "dpi": dpi, **_job_limits(path, timeout)}
     return PagePool(
         job,
@@ -125,14 +180,18 @@ def _ocr_pool(
         batch=1,
         workers=chosen.workers,
         slots=host_slots(chosen.budget),
-        lost_page=lost,
+        timed_out_page=timed_out if timeout else None,
+        cancelled=cancelled,
+        log_ids=_log_ids.get(),
     )
 
 
-def _job_limits(path: Path, timeout: float) -> dict[str, Any]:
+def _job_limits(path: Path, timeout: int) -> dict[str, Any]:
+    """Without a page time limit the child still ends itself after the longest task limit,
+    where the kernel does not end it together with its task (not on Linux)."""
     return {
         "path": str(path),
-        "page_timeout_seconds": timeout,
+        "page_timeout_seconds": timeout or longest_hard_limit(settings),
         "max_rss_mb": settings.ingest_memory_ceiling_mb,
     }
 
@@ -148,6 +207,12 @@ class ParallelPdfStream(PdfExtractionStream):
         super().__init__(source, **options)
         self._path = source
         self._options = options
+        self._log_ids = _log_ids.get()
+        self._cancelled = threading.Event()
+
+    def cancel(self) -> None:
+        """Make a step in progress end early; called from another thread."""
+        self._cancelled.set()
 
     def _page_results(self, count: int) -> Iterator[PageOutcome]:
         batch = settings.ingest_pdf_batch_pages
@@ -160,8 +225,10 @@ class ParallelPdfStream(PdfExtractionStream):
                     for data in finished:
                         yield decode_pdf_page(data)
                         done += 1
+            except PageLost as exc:
+                raise _page_lost("extract", exc) from exc
             except PageWorkersUnavailable as exc:
-                _unavailable("pdf", exc)
+                _unavailable("pdf", exc, self._log_ids)
             record_ingest_pages("pdf", PARALLEL, done)
         for page_number in range(done + 1, count + 1):
             yield self.extract_page(page_number)
@@ -175,9 +242,13 @@ class ParallelPdfStream(PdfExtractionStream):
             batch=batch,
             workers=chosen.workers,
             slots=host_slots(chosen.budget),
-            lost_page=lambda page, reason: encode_pdf_page(
-                failed_page_outcome(page, _LOST_REASONS[reason])
+            timed_out_page=(
+                (lambda page: encode_pdf_page(failed_page_outcome(page, _TIMED_OUT)))
+                if timeout
+                else None
             ),
+            cancelled=self._cancelled,
+            log_ids=self._log_ids,
         )
 
 

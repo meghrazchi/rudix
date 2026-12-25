@@ -1,10 +1,12 @@
 import logging
+import os
 from time import perf_counter
 from typing import Any
 
 from celery import Celery  # type: ignore[import-untyped]
 from celery.schedules import crontab  # type: ignore[import-untyped]
 from celery.signals import (  # type: ignore[import-untyped]
+    celeryd_after_setup,
     task_failure,
     task_postrun,
     task_prerun,
@@ -318,6 +320,29 @@ def _check_worker_limits(*_: object, **__: object) -> None:
         check_consumer_timeout(settings)
     except ConsumerTimeoutConfigError as exc:
         raise SystemExit(str(exc)) from exc
+
+
+@celeryd_after_setup.connect
+def _publish_pool_size(sender: Any = None, instance: Any = None, **__: object) -> None:
+    """The page worker budget reserves memory for every process of this pool. Set in the
+    environment before the pool starts, because forked and spawned children inherit it."""
+    from app.workers.ingestion.page_workers.slots import POOL_SIZE_ENV
+
+    autoscale_max = getattr(instance, "max_concurrency", None) or 0
+    os.environ[POOL_SIZE_ENV] = str(max(int(instance.concurrency or 1), int(autoscale_max)))
+
+
+@worker_init.connect
+def _remove_stale_copies(*_: object, **__: object) -> None:
+    """Document copies of a killed worker; a failure must not keep the worker from starting."""
+    from app.workers.ingestion.temp_files import remove_stale_copies
+
+    try:
+        remove_stale_copies()
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "worker.stale_copy_cleanup_failed: %s", type(exc).__name__
+        )
 
 
 @worker_process_init.connect

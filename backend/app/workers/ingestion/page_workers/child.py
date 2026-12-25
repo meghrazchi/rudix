@@ -67,11 +67,12 @@ def serve(requests: IO[bytes], replies: IO[bytes]) -> int:
     _reply(replies, {"ready": True})
     timeout, max_rss_mb = float(job["page_timeout_seconds"]), float(job["max_rss_mb"])
     while line := requests.readline():
-        numbers = json.loads(line)["pages"]
-        # The default action of SIGALRM ends the process, also inside native code where a
-        # Python handler would not run; the parent then treats the pages as timed out.
-        signal.setitimer(signal.ITIMER_REAL, timeout * len(numbers))
-        pages = [handler(number) for number in numbers]
+        pages = []
+        for number in json.loads(line)["pages"]:
+            # The default action of SIGALRM ends the process, also inside native code where a
+            # Python handler would not run; the parent then treats the page as timed out.
+            signal.setitimer(signal.ITIMER_REAL, timeout)
+            pages.append(handler(number))
         signal.setitimer(signal.ITIMER_REAL, 0)
         last = peak_rss_mb() > max_rss_mb
         _reply(replies, {"pages": pages, "last": last})

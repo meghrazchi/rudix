@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -17,14 +18,20 @@ from ingestion_chain_support import (
 from ingestion_golden_support import (
     ingestion_env,  # noqa: F401  (fixture)
 )
+from sqlalchemy import select
 from test_ingestion_chain import KILL_POINTS, _arm
 
 from app.core.config import settings
 from app.domains.documents.services.embedding_service import PermanentEmbeddingError
+from app.models.document import DocumentPage
 from app.models.enums import DocumentStatus
 from app.workers import celery_app as celery_module
 from app.workers.ingestion import fast_lane
+from app.workers.ingestion.page_workers import run
+from app.workers.ingestion.page_workers.pool import PageLost
+from app.workers.ingestion.page_workers.process import PageWorkersUnavailable
 from app.workers.ingestion.stage_task import StagePlan, continued_stage
+from app.workers.ingestion.stages import extract as extract_stage
 from app.workers.ingestion.stages.base import StageName
 from app.workers.ingestion.store import COMPLETED, RUNNING
 
@@ -201,3 +208,62 @@ def test_held_by_message() -> None:
     assert held("m", RUNNING)
     assert not held("other", RUNNING) and not held("m", COMPLETED)
     assert not fast_lane.held_by_message({}, "m")
+
+
+def test_a_page_that_ends_its_process_twice_is_retried_and_never_empty(
+    fast_chain: ChainHarness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The stage fails as transient; the retry stores every page. Before, the page was
+    stored without text and the document was indexed."""
+    env = fast_chain.env
+    scan = Path(__file__).parent / "fixtures" / "docproc_corpus" / "files" / "text_en_3p.pdf"
+    env.set_content(scan.read_bytes())
+    seeded = env.seed(filename="three.pdf", file_type="pdf")
+    monkeypatch.setattr(settings, "ingest_page_workers", 2)
+    monkeypatch.setattr(settings, "ingest_cpu_budget", 2)
+    monkeypatch.setattr(settings, "ingest_pdf_parallel_min_pages", 2)
+    monkeypatch.setattr(settings, "ingest_pdf_batch_pages", 1)
+    streams: list[Any] = []
+
+    def _pool(stream: Any, *_: Any) -> Any:
+        streams.append(stream)
+        reason = PageLost(2, "crashed") if len(streams) == 1 else PageWorkersUnavailable("x")
+
+        def _pages() -> Any:
+            raise reason
+            yield
+
+        return _pages()
+
+    cancels: list[Any] = []
+    steps = extract_stage.iterate_cpu
+
+    def _iterate(iterator: Any, *, on_cancel: Any = None) -> Any:
+        cancels.append(on_cancel)
+        return steps(iterator, on_cancel=on_cancel)
+
+    monkeypatch.setattr(run.ParallelPdfStream, "_pool", _pool)
+    monkeypatch.setattr(extract_stage, "iterate_cpu", _iterate)
+    fast_chain.process(seeded, chunking_profile_config=PROFILE)
+
+    final = env.run_async(state(env, seeded))
+    assert len(streams) == 2 and final["status"] == DocumentStatus.indexed.value
+    assert final["failed_jobs"] == [] and final["pipeline_runs"] == 1
+
+    async def _texts() -> list[str]:
+        async with env.factory() as session:
+            rows = await session.execute(
+                select(DocumentPage.text).where(DocumentPage.document_id == seeded.document_id)
+            )
+            return list(rows.scalars())
+
+    texts = env.run_async(_texts())
+    assert len(texts) == 3 and all(text.strip() for text in texts)
+    # The stage names itself for the log lines and can end a step in progress.
+    assert streams[0]._log_ids == {
+        "document_id": str(seeded.document_id),
+        "organization_id": str(seeded.organization_id),
+        "run_id": final["runs"][0],
+    }
+    assert cancels == [stream.cancel for stream in streams]

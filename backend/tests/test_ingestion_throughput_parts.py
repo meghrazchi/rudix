@@ -9,13 +9,17 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
 
 from app.core import metrics_ingest
 from app.core.config import Settings
 from app.domains.ai.providers.errors import ProviderQuotaExceededError, ProviderTimeoutError
 from app.domains.ai.providers.protocols import EmbeddingRequest, EmbeddingResponse
 from app.domains.documents.services.embedding_concurrency import AdaptiveLimit
-from app.domains.documents.services.embedding_service import EmbeddingService
+from app.domains.documents.services.embedding_service import (
+    EmbeddingService,
+    TransientEmbeddingError,
+)
 from app.workers.ingestion.stages import embed_reuse
 from scripts.ingest_e2e.config import BenchConfig, check_database_url
 from scripts.ingest_e2e.report import render_table
@@ -30,7 +34,8 @@ def test_defaults() -> None:
         "ingest_cpu_budget": None,
         "ingest_pdf_parallel_min_pages": 64,
         "ingest_pdf_batch_pages": 8,
-        "ingest_pdf_page_timeout_seconds": 120,
+        "ingest_ocr_page_timeout_seconds": 0,
+        "ingest_pdf_page_timeout_seconds": 0,
         "ingest_fast_lane": True,
         "ingest_fast_lane_max_chunks": 96,
         # Unchanged: the Python engines stay the default.
@@ -110,6 +115,18 @@ async def test_cancelled_waiters_do_not_keep_a_slot() -> None:
     with pytest.raises(asyncio.CancelledError):
         await granted
     await following
+    assert limit._active == 0
+
+
+async def test_a_waiter_cancelled_as_the_holder_ends_is_only_cancelled() -> None:
+    """The holder removes the cancelled waiter before that one runs: no ``ValueError``."""
+    limit = AdaptiveLimit(1)
+    async with limit.slot():
+        waiting = asyncio.create_task(_take(limit))
+        await asyncio.sleep(0)
+        waiting.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await waiting
     assert limit._active == 0
 
 
@@ -195,6 +212,44 @@ async def test_only_a_rate_limit_lowers_the_limit(monkeypatch: pytest.MonkeyPatc
     assert counted == [1] and service.request_limit.limit == 2  # 3 -> 1, one success -> 2
 
 
+async def test_the_last_refusal_also_lowers_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    counted: list[int] = []
+    monkeypatch.setattr(
+        "app.domains.documents.services.embedding_service.record_embedding_rate_limited",
+        lambda: counted.append(1),
+    )
+    service = _service(_Provider([ProviderQuotaExceededError("busy")]), retry_max_attempts=1)
+    with pytest.raises(TransientEmbeddingError):
+        await service.embed_chunks(chunks=_rows("a"))
+    assert counted == [1] and service.request_limit.limit == 1
+
+
+async def test_a_time_limit_is_not_an_embedding_failure() -> None:
+    service = _service(_Provider([SoftTimeLimitExceeded()]))
+    with pytest.raises(SoftTimeLimitExceeded):
+        await service.embed_chunks(chunks=_rows("a"))
+
+
+async def test_a_cancellation_is_never_recorded_as_permanent() -> None:
+    """Also when the provider client turns the cancellation into its own error."""
+    started = asyncio.Event()
+
+    class _Wrapping:
+        async def embed(self, _: EmbeddingRequest) -> EmbeddingResponse:
+            started.set()
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError as exc:
+                raise RuntimeError("connection closed") from exc
+            raise AssertionError
+
+    task = asyncio.create_task(_service(_Wrapping()).embed_chunks(chunks=_rows("a", "b")))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
 # --- Duplicate texts in one batch -------------------------------------------------------
 
 
@@ -245,6 +300,9 @@ def test_metrics_count_and_never_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     metrics_ingest.record_page_worker_lost("ocr", "crashed")
     lost = {"kind": "ocr", "reason": "crashed"}
     assert _value("rudix_ingest_page_worker_lost_total", **lost) >= 1
+    before = _value("rudix_ingest_pages_lost_total", **lost)
+    metrics_ingest.record_page_lost("ocr", "crashed")
+    assert _value("rudix_ingest_pages_lost_total", **lost) == before + 1
 
 
 # --- Benchmark harness (the run itself needs PostgreSQL) ---------------------------------

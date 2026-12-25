@@ -10,6 +10,7 @@ import sys
 import threading
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import fitz  # type: ignore[import-untyped]
@@ -22,8 +23,10 @@ from app.domains.documents.extraction.extraction_service import (
 from app.domains.documents.services import ocr_service
 from app.domains.documents.services.ocr_service import is_unpainted, recognize_page
 from app.domains.documents.services.ocr_service import run_ocr as run_ocr_in_process
+from app.workers.ingestion.errors import DocumentPipelineTransientError
 from app.workers.ingestion.page_workers import child, codec, entry, run
-from app.workers.ingestion.page_workers.pool import PageWorkersUnavailable
+from app.workers.ingestion.page_workers.pool import PageLost, PagesCancelled
+from app.workers.ingestion.page_workers.process import OPEN_FAILED, PageWorkersUnavailable
 
 FILES = Path(__file__).parent / "fixtures" / "docproc_corpus" / "files"
 SCANS = {
@@ -167,12 +170,14 @@ def test_ocr_falls_back_to_this_process(
 def test_parallel_ocr_stops_when_the_stage_is_cancelled(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    first = [codec.encode_ocr_page(_recognized(1))]
+    with monkeypatch.context() as patch:
+        patch.setattr(run, "_ocr_pool", _pool(first, PagesCancelled()))
+        assert len(run.run_ocr(FILES / "scan_en_3p.pdf", [1, 2, 3]).pages) == 1
     cancelled = threading.Event()
     cancelled.set()
-    encoded = [codec.encode_ocr_page(_recognized(n)) for n in (1, 2, 3)]
-    monkeypatch.setattr(run, "_ocr_pool", _pool(encoded))
     result = run.run_ocr(FILES / "scan_en_3p.pdf", [1, 2, 3], cancelled=cancelled)
-    assert len(result.pages) == 1
+    assert result.pages == []
     monkeypatch.setattr(ocr_service, "recognize_page", _fake_recognize)
     result = run_ocr_in_process(FILES / "scan_en_3p.pdf", [1, 2, 3], cancelled=cancelled)
     assert result.pages == []
@@ -191,15 +196,83 @@ def test_extraction_continues_in_this_process_after_the_pool_is_gone(
     assert paths == {("pdf", "parallel"): 1, ("pdf", "in_process"): 2}
 
 
-def test_lost_pages_become_failed_pages() -> None:
+def test_a_cancelled_extraction_ends_its_step() -> None:
+    with run.ParallelPdfStream(FILES / "text_en_3p.pdf") as stream:
+        stream.cancel()
+        with pytest.raises(PagesCancelled):
+            list(stream.pages())
+
+
+def test_a_lost_page_fails_the_stage_as_transient(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The normal retry applies; no result without the page's text is ever returned."""
+    first = [codec.encode_ocr_page(_recognized(1))]
+    monkeypatch.setattr(run, "_ocr_pool", _pool(first, PageLost(2, "crashed")))
+    with pytest.raises(DocumentPipelineTransientError) as ocr:
+        run.run_ocr(FILES / "scan_en_3p.pdf", [1, 2, 3])
+    monkeypatch.setattr(run.ParallelPdfStream, "_pool", _pool([], PageLost(2, "crashed")))
+    with (
+        run.stream_document(FILES / "text_en_3p.pdf", file_type="pdf") as stream,
+        pytest.raises(DocumentPipelineTransientError) as pdf,
+    ):
+        list(stream.pages())
+    details = [error.value.error_details for error in (ocr, pdf)]
+    assert [(d["stage"], d["code"], d["retryable"]) for d in details] == [
+        ("ocr", "PAGE_WORKER_LOST", True),
+        ("extract", "PAGE_WORKER_LOST", True),
+    ]
+    assert str(ocr.value) == "The process of page 2 ended twice (crashed)"
+
+
+@pytest.mark.parametrize(("reason", "level"), [("unavailable", "warning"), (OPEN_FAILED, "info")])
+def test_a_file_that_cannot_be_opened_is_not_reported_as_missing_workers(
+    monkeypatch: pytest.MonkeyPatch, reason: str, level: str
+) -> None:
+    seen: list[Any] = []
+    monkeypatch.setattr(run, "record_page_worker_lost", lambda *labels: seen.append(labels))
+    for name in ("info", "warning"):
+        monkeypatch.setattr(
+            run.logger, name, lambda event, name=name, **f: seen.append((name, f["document_id"]))
+        )
+    with run.page_log_ids(document_id="d", organization_id="o", run_id="r"):
+        run._unavailable("pdf", PageWorkersUnavailable("E", reason), run._log_ids.get())
+    assert seen == [("pdf", reason), (level, "d")] and dict(run._log_ids.get()) == {}
+
+
+def test_pools_get_the_ids_of_the_stage() -> None:
     chosen = run.Plan(workers=2, budget=2)
-    pool = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, 60, chosen)
-    page = codec.decode_ocr_page(pool._lost_page(2, "timed_out"))
+    ids = {"document_id": "d", "organization_id": "o", "run_id": "r"}
+    with run.page_log_ids(**ids):
+        ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+        stream = run.ParallelPdfStream(FILES / "text_en_3p.pdf")
+    # The pages are requested from a thread without the context of the stage.
+    with stream:
+        assert ocr._log_ids == ids and stream._pool(3, 1, chosen)._log_ids == ids
+
+
+def test_pages_have_no_time_limit_by_default() -> None:
+    """The child still ends itself after the longest task, for an orphan outside Linux."""
+    chosen = run.Plan(workers=2, budget=2)
+    ocr = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+    with run.ParallelPdfStream(FILES / "text_en_3p.pdf") as stream:
+        pdf = stream._pool(3, 1, chosen)
+    for pool in (ocr, pdf):
+        assert pool._timed_out_page is None and pool._job["page_timeout_seconds"] == 1620
+
+
+def test_a_configured_time_limit_makes_failed_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "ingest_ocr_page_timeout_seconds", 60)
+    monkeypatch.setattr(settings, "ingest_pdf_page_timeout_seconds", 90)
+    chosen = run.Plan(workers=2, budget=2)
+    pool = run._ocr_pool(FILES / "scan_en_3p.pdf", [1, 2], ["eng"], 300, None, chosen)
+    assert pool._timed_out_page is not None and pool._job["page_timeout_seconds"] == 60
+    page = codec.decode_ocr_page(pool._timed_out_page(2))
     assert page.status == "failed" and page.warning == "OCR failed on page 2: page timed out"
     stream = run.ParallelPdfStream(FILES / "text_en_3p.pdf")
     with stream:
-        outcome = codec.decode_pdf_page(stream._pool(3, 1, chosen)._lost_page(2, "crashed"))
-    assert outcome[1] == "Page 2 extraction failed: page worker process ended"
+        pdf = stream._pool(3, 1, chosen)
+    assert pdf._timed_out_page is not None and pdf._job["page_timeout_seconds"] == 90
+    outcome = codec.decode_pdf_page(pdf._timed_out_page(2))
+    assert outcome[1] == "Page 2 extraction failed: page timed out"
     assert outcome[0].page_number == 2 and outcome[0].text_blocks == []
 
 
@@ -224,6 +297,14 @@ def test_child_answers_batches_until_the_input_ends() -> None:
     pages = [p["page"]["page_number"] for reply in replies[1:] for p in reply["pages"]]
     assert pages == [1, 2, 3] and not any(reply["last"] for reply in replies[1:])
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+
+
+def test_the_time_limit_applies_to_each_page_of_a_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    armed: list[float] = []
+    monkeypatch.setattr(child.signal, "setitimer", lambda _, seconds: armed.append(seconds))
+    _serve(_job("pdf", "text_en_3p.pdf", page_timeout_seconds=7), {"pages": [1, 2, 3]})
+    # Off after the start; then one timer per page; off while waiting for the next batch.
+    assert armed == [0, 7, 7, 7, 0]
 
 
 def test_child_keeps_tables_boxes_and_images() -> None:
@@ -279,10 +360,30 @@ def test_child_main_replies_on_the_original_standard_output(
         return 0
 
     monkeypatch.setattr(child, "serve", fake_serve)
+    monkeypatch.setattr(sys, "argv", ["entry", str(os.getppid())])
+    monkeypatch.setattr(entry.sys, "platform", "darwin")
     assert entry.main() == 0
     assert os.read(reader, 10) == b"hello\n"
     os.close(reader)
     assert (signal.SIGALRM, signal.SIG_DFL) in calls and (2, 1) in calls
+
+
+def test_linux_kills_a_child_with_its_parent(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[int, ...]] = []
+    library = SimpleNamespace(prctl=lambda *args: calls.append(args))
+    monkeypatch.setattr(entry.ctypes, "CDLL", lambda _: library)
+    monkeypatch.setattr(entry.sys, "platform", "linux")
+    assert entry.end_with_parent(os.getppid())
+    assert calls == [(1, signal.SIGKILL, 0, 0, 0)]
+
+
+def test_a_child_whose_parent_is_gone_already_does_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(entry.sys, "platform", "darwin")
+    monkeypatch.setattr(sys, "argv", ["entry", str(os.getpid())])  # not this one's parent
+    monkeypatch.setattr(child, "serve", lambda *_: pytest.fail("served"))
+    assert entry.main() == 0
 
 
 # --- Unpainted pages ------------------------------------------------------------------

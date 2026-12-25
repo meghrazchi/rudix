@@ -8,127 +8,49 @@ cancelled stage) kills the children and joins the threads.
 
 from __future__ import annotations
 
-import json
-import os
-import signal
-import subprocess
-import sys
 import threading
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import AbstractContextManager, nullcontext, suppress
-from pathlib import Path
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from typing import Any
 
-import app as app_package
 from app.core.logging import get_logger
-from app.core.metrics_ingest import record_page_worker_lost
-from app.workers.ingestion.page_workers.slots import HostSlots
+from app.core.metrics_ingest import record_page_lost, record_page_worker_lost
+from app.workers.ingestion.page_workers.process import (
+    TIMED_OUT,
+    Child,
+    ChildLost,
+    PageWorkersUnavailable,
+)
+from app.workers.ingestion.page_workers.slots import SLOT_POLL_SECONDS, HostSlots
 
 logger = get_logger("worker.ingestion")
 
-_MODULE = "app.workers.ingestion.page_workers.entry"
 _WINDOW = 4
-_SLOT_POLL_SECONDS = 0.05
-_EXIT_SECONDS = 5.0
-# One reply line; a longer one is treated as a broken child.
-MAX_REPLY_BYTES = 256 * 1024 * 1024
-# The only variables a child gets: no credentials, because it parses untrusted files.
-_ENV_NAMES = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "TESSDATA_PREFIX", "LD_LIBRARY_PATH")
-
-CRASHED = "crashed"
-TIMED_OUT = "timed_out"
+# An extra process keeps its slot this long before it gives way to a waiting one, so that a
+# process is not started again after every batch.
+SLOT_QUANTUM_SECONDS = 1.0
+_CANCEL_POLL_SECONDS = 0.1
 
 
-class PageWorkersUnavailable(Exception):
-    """No child could be started; the caller runs the remaining pages in its own process."""
+class PageLost(Exception):
+    """A page ended its process twice. Its text is unknown, so the stage must not go on."""
 
-
-class ChildLost(Exception):
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
+    def __init__(self, page: int, reason: str) -> None:
+        super().__init__(f"page {page}: {reason}")
+        self.page = page
         self.reason = reason
 
 
-def child_command() -> list[str]:
-    return [sys.executable, "-P", "-m", _MODULE]
-
-
-def child_env() -> dict[str, str]:
-    env = {name: os.environ[name] for name in _ENV_NAMES if name in os.environ}
-    root = str(Path(str(app_package.__file__)).resolve().parents[1])
-    env["PYTHONPATH"] = root
-    env["OMP_THREAD_LIMIT"] = "1"  # parallelism is per page; the budget counts processes
-    return env
-
-
-class Child:
-    """One page worker process and its pipe."""
-
-    def __init__(self, job: dict[str, Any]) -> None:
-        try:
-            self._process = subprocess.Popen(
-                child_command(),
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                env=child_env(),
-            )
-        except OSError as exc:
-            raise PageWorkersUnavailable(type(exc).__name__) from exc
-        try:
-            ready = self._exchange(job)
-        except ChildLost as exc:
-            self.close()
-            raise PageWorkersUnavailable(exc.reason) from exc
-        if "error" in ready:
-            self.close()
-            raise PageWorkersUnavailable(str(ready["error"]))
-        self.finished = False
-
-    def pages(self, numbers: list[int]) -> list[dict[str, Any]]:
-        reply = self._exchange({"pages": numbers})
-        self.finished = bool(reply["last"])
-        return list(reply["pages"])
-
-    def _exchange(self, request: dict[str, Any]) -> dict[str, Any]:
-        assert self._process.stdin is not None and self._process.stdout is not None
-        try:
-            self._process.stdin.write(json.dumps(request).encode("ascii") + b"\n")
-            self._process.stdin.flush()
-            line = self._process.stdout.readline(MAX_REPLY_BYTES)
-            if line.endswith(b"\n"):
-                return dict(json.loads(line))
-        except (OSError, ValueError) as exc:  # a closed pipe, or a reply that is no JSON
-            raise ChildLost(self._reason()) from exc
-        raise ChildLost(self._reason())
-
-    def _reason(self) -> str:
-        self.kill()
-        code = self._process.wait()
-        return TIMED_OUT if code == -signal.SIGALRM else CRASHED
-
-    def kill(self) -> None:
-        # A child that already exited keeps its exit status; kill() is then a no-op.
-        try:
-            self._process.wait(timeout=0.05)
-        except subprocess.TimeoutExpired:
-            self._process.kill()
-
-    def close(self) -> None:
-        """End the child and reap it: end of input first, then a kill."""
-        assert self._process.stdin is not None and self._process.stdout is not None
-        for pipe in (self._process.stdin, self._process.stdout):
-            with suppress(OSError):
-                pipe.close()
-        try:
-            self._process.wait(timeout=_EXIT_SECONDS)
-        except subprocess.TimeoutExpired:
-            self._process.kill()
-            self._process.wait()
+class PagesCancelled(Exception):
+    """The stage was cancelled; the children are killed when the generator is closed."""
 
 
 class PagePool:
-    """Results of ``pages`` in order, produced by up to ``workers`` child processes."""
+    """Results of ``pages`` in order, produced by up to ``workers`` child processes.
+
+    ``timed_out_page`` builds the result of a page over the page time limit; without it (no
+    limit configured) such a page is lost like one that crashes.
+    """
 
     def __init__(
         self,
@@ -138,13 +60,17 @@ class PagePool:
         batch: int,
         workers: int,
         slots: HostSlots,
-        lost_page: Callable[[int, str], dict[str, Any]],
+        timed_out_page: Callable[[int], dict[str, Any]] | None = None,
+        cancelled: threading.Event | None = None,
+        log_ids: Mapping[str, str] | None = None,
     ) -> None:
         self._job = job
         self._batches = [list(pages[i : i + batch]) for i in range(0, len(pages), batch)]
         self._workers = min(workers, len(self._batches))
         self._slots = slots
-        self._lost_page = lost_page
+        self._timed_out_page = timed_out_page
+        self._cancelled = cancelled or threading.Event()
+        self._log_ids = dict(log_ids or {})
         self._changed = threading.Condition()
         self._results: dict[int, list[dict[str, Any]]] = {}
         self._next = 0
@@ -153,6 +79,7 @@ class PagePool:
         self._stopped = False
         self._error: BaseException | None = None
         self._children: set[Child] = set()
+        self._yielded_at = float("-inf")
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
         threads = [
@@ -171,8 +98,15 @@ class PagePool:
                 thread.join()
 
     def _wait_for(self, index: int) -> list[dict[str, Any]]:
+        def settled() -> bool:
+            return index in self._results or self._running == 0 or self._stopped
+
         with self._changed:
-            self._changed.wait_for(lambda: index in self._results or self._running == 0)
+            while True:
+                if self._cancelled.is_set():
+                    raise PagesCancelled
+                if self._changed.wait_for(settled, timeout=_CANCEL_POLL_SECONDS):
+                    break
             if index not in self._results:
                 raise self._error or PageWorkersUnavailable("stopped")
             self._consumed = index + 1
@@ -190,45 +124,60 @@ class PagePool:
     def _work(self, extra: bool) -> None:
         child: Child | None = None
         index: int | None = None
+        slot = _ThreadSlot(self._slots, required=extra)
         try:
             while self._wait_for_work():
-                with self._slot(extra) as granted:
-                    if not granted:
-                        # Another task took the CPU: free this child's memory and wait.
-                        self._discard(child)
-                        child = None
-                        continue
-                    child = child or self._start()
-                    index = self._claim()
-                    if index is None:
-                        continue
+                if not slot.take():
+                    # Another task took the CPU: free this child's memory and wait.
+                    self._discard(child)
+                    child = None
+                    self._pause(SLOT_POLL_SECONDS)
+                    continue
+                child = child or self._start()
+                index = self._claim()
+                if index is not None:
                     child, pages = self._run(child, self._batches[index])
-                with self._changed:
-                    self._results[index] = pages
+                    self._store(index, pages)
                     index = None
-                    self._changed.notify_all()
+                slot.give_back()
+                if slot.held_for() >= SLOT_QUANTUM_SECONDS and self._may_yield():
+                    slot.reset()
+                    self._pause(2 * SLOT_POLL_SECONDS)  # long enough for a waiter to take it
         except BaseException as exc:
             with self._changed:
-                self._error = self._error or exc
+                # Without a process the caller may run the pages itself; not after a page that
+                # ended two processes, so a lost page wins.
+                if self._error is None or isinstance(exc, PageLost):
+                    self._error = exc
                 # A child that cannot start does not matter while another one works, but a
                 # claimed batch without a result would block the consumer: end the pool.
                 self._stopped = self._stopped or index is not None
                 self._changed.notify_all()
         finally:
+            slot.close()
             self._discard(child)
             with self._changed:
                 self._running -= 1
                 self._changed.notify_all()
 
-    def _slot(self, extra: bool) -> AbstractContextManager[bool]:
-        if not extra:
-            return _granted(self._slots)
-        handle = self._slots.acquire()
-        if handle is None:
-            with self._changed:
-                self._changed.wait_for(lambda: self._stopped, timeout=_SLOT_POLL_SECONDS)
-            return nullcontext(False)
-        return _held(self._slots, handle)
+    def _store(self, index: int, pages: list[dict[str, Any]]) -> None:
+        with self._changed:
+            self._results[index] = pages
+            self._changed.notify_all()
+
+    def _pause(self, seconds: float) -> None:
+        with self._changed:
+            self._changed.wait_for(lambda: self._stopped, timeout=seconds)
+
+    def _may_yield(self) -> bool:
+        """True when another process waits for a slot. This task gives up at most one slot
+        per quantum, so two tasks settle near an equal share instead of swapping all."""
+        with self._changed:
+            now = time.monotonic()
+            if now - self._yielded_at < SLOT_QUANTUM_SECONDS or not self._slots.contended():
+                return False
+            self._yielded_at = now
+            return True
 
     def _wait_for_work(self) -> bool:
         """False when every batch is claimed or the pool stopped; waits for the window."""
@@ -250,12 +199,18 @@ class PagePool:
             return self._next - 1
 
     def _start(self) -> Child:
-        child = Child(self._job)
+        child = Child()
+        # Known to ``_stop`` before the file is opened, which can take long.
         with self._changed:
             self._children.add(child)
             stopped = self._stopped
-        if stopped:
-            child.kill()
+        try:
+            if stopped:
+                child.kill()
+            child.open(self._job)
+        except BaseException:
+            self._discard(child)
+            raise
         return child
 
     def _discard(self, child: Child | None) -> None:
@@ -267,8 +222,8 @@ class PagePool:
     def _run(
         self, child: Child | None, pages: list[int], *, retry: bool = True
     ) -> tuple[Child | None, list[dict[str, Any]]]:
-        """Results of one batch. A lost child's batch runs again page by page in new
-        children; a page that loses its child twice, or times out, becomes a failed page."""
+        """Results of one batch. The pages of a lost child run again one by one; the page
+        that ends its process runs once more alone in a new one, and then the job fails."""
         child = child or self._start()
         try:
             results = child.pages(pages)
@@ -276,19 +231,22 @@ class PagePool:
             self._discard(child)
             if self._stopped:
                 return None, []
-            record_page_worker_lost(str(self._job["kind"]), lost.reason)
-            logger.warning(
-                "ingestion.page_worker_lost",
-                kind=self._job["kind"],
-                reason=lost.reason,
-                pages=len(pages),
-                first_page=pages[0],
-            )
-            if len(pages) == 1 and (lost.reason == TIMED_OUT or not retry):
-                return None, [self._lost_page(pages[0], lost.reason)]
+            self._note_lost_process(lost.reason, pages)
+            if len(pages) == 1:
+                if lost.reason == TIMED_OUT and self._timed_out_page is not None:
+                    self._note_lost_page(pages[0], lost.reason)
+                    return None, [self._timed_out_page(pages[0])]
+                if not retry:
+                    self._note_lost_page(pages[0], lost.reason)
+                    raise PageLost(pages[0], lost.reason) from lost
             child, results = None, []
             for page in pages:
-                child, single = self._run(child, [page], retry=len(pages) > 1)
+                try:
+                    child, single = self._run(child, [page], retry=len(pages) > 1)
+                except PageWorkersUnavailable as exc:
+                    # The caller's own process must not try a page that ended this one.
+                    self._note_lost_page(page, lost.reason)
+                    raise PageLost(page, lost.reason) from exc
                 results += single
             return child, results
         if child.finished:
@@ -296,18 +254,61 @@ class PagePool:
             child = None
         return child, results
 
+    def _note_lost_process(self, reason: str, pages: list[int]) -> None:
+        kind = str(self._job["kind"])
+        record_page_worker_lost(kind, reason)
+        logger.warning(
+            "ingestion.page_worker_lost",
+            kind=kind,
+            reason=reason,
+            pages=len(pages),
+            first_page=pages[0],
+            **self._log_ids,
+        )
 
-class _held(AbstractContextManager[bool]):
-    def __init__(self, slots: HostSlots, handle: int | None) -> None:
-        self._slots, self._handle = slots, handle
+    def _note_lost_page(self, page: int, reason: str) -> None:
+        kind = str(self._job["kind"])
+        record_page_lost(kind, reason)
+        logger.error("ingestion.page_lost", kind=kind, reason=reason, page=page, **self._log_ids)
 
-    def __enter__(self) -> bool:
+
+class _ThreadSlot:
+    """The host slot of one pool thread; the task's first process (not ``required``) runs
+    with or without one."""
+
+    def __init__(self, slots: HostSlots, *, required: bool) -> None:
+        self._slots, self._required = slots, required
+        self._handle: int | None = None
+        self._waiting: int | None = None
+        self._since: float | None = None
+
+    def take(self) -> bool:
+        self._handle = self._slots.acquire()
+        if self._handle is None and self._required:
+            self._since = None
+            if self._waiting is None:
+                self._waiting = self._slots.announce()
+            return False
+        self._stop_waiting()
+        if self._required:
+            self._since = self._since or time.monotonic()
         return True
 
-    def __exit__(self, *_: object) -> None:
+    def held_for(self) -> float:
+        """Seconds this process has had a slot, over all batches (0 for the first process)."""
+        return 0.0 if self._since is None else time.monotonic() - self._since
+
+    def reset(self) -> None:
+        self._since = None
+
+    def give_back(self) -> None:
         self._slots.release(self._handle)
+        self._handle = None
 
+    def _stop_waiting(self) -> None:
+        self._slots.release(self._waiting)
+        self._waiting = None
 
-def _granted(slots: HostSlots) -> _held:
-    """The first process of a task runs with or without a slot."""
-    return _held(slots, slots.acquire())
+    def close(self) -> None:
+        self.give_back()
+        self._stop_waiting()

@@ -144,7 +144,7 @@ def run_ocr(
     Calls Tesseract's C API directly (no subprocess) so it works safely inside
     Celery's forked daemon worker processes on macOS and Linux. ``content`` may be a file
     path (R06-02): each candidate page is then loaded and rendered on its own. The page
-    timeout cannot be enforced in this process (page worker processes do enforce it);
+    timeout cannot be enforced in this process, so it has no effect;
     ``cancelled`` stops the run before the next page.
     """
     started_at = time.monotonic()

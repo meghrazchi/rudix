@@ -27,11 +27,15 @@ def main() -> None:
     job = json.loads(sys.stdin.readline())
     state = Path(job["state"])
     (state / f"pid-{os.getpid()}").touch()
+    if job.get("start") == "only_first" and len(list(state.glob("pid-*"))) > 1:
+        raise SystemExit(3)
     if job.get("start") == "exit":
         raise SystemExit(3)
     if job.get("start") == "error":
         print(json.dumps({"error": "FileDataError"}), flush=True)
         return
+    if job.get("start") == "hang":
+        time.sleep(60)
     print(json.dumps({"ready": True}), flush=True)
     behaviour = job.get("behaviour", {})
     for line in sys.stdin:
@@ -45,6 +49,8 @@ def main() -> None:
             if action == "hang":
                 (state / "hanging").touch()
                 time.sleep(60)
+            if action == "alarm_once" and _first_time(state, page):
+                os.kill(os.getpid(), signal.SIGALRM)
             if action == "slow":
                 time.sleep(0.3)
         last = bool(job.get("one_batch_per_process"))

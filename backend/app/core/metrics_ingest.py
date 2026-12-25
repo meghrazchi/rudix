@@ -20,7 +20,8 @@ INGEST_PAGES_TOTAL = Counter(
     ["kind", "path"],
     registry=registry,
 )
-# reason: crashed, timed_out (a page over its limit), unavailable (no process could start).
+# reason: crashed, timed_out (a page over its limit), unavailable (no process could start),
+# open_failed (the user's file cannot be read).
 INGEST_PAGE_WORKER_LOST_TOTAL = Counter(
     "rudix_ingest_page_worker_lost_total",
     "Page worker processes that ended before answering, by kind and reason",
@@ -28,9 +29,20 @@ INGEST_PAGE_WORKER_LOST_TOTAL = Counter(
     registry=registry,
 )
 for _kind in ("ocr", "pdf"):
-    for _reason in ("crashed", "timed_out", "unavailable"):
+    for _reason in ("crashed", "timed_out", "unavailable", "open_failed"):
         # Exported as 0 from the start, so an alert sees the first event as an increase.
         INGEST_PAGE_WORKER_LOST_TOTAL.labels(kind=_kind, reason=_reason)
+# reason: crashed (the stage failed and is retried), timed_out (stored as a failed page,
+# only with a page time limit).
+INGEST_PAGES_LOST_TOTAL = Counter(
+    "rudix_ingest_pages_lost_total",
+    "Pages whose process ended twice or passed the page time limit, by kind and reason",
+    ["kind", "reason"],
+    registry=registry,
+)
+for _kind in ("ocr", "pdf"):
+    for _reason in ("crashed", "timed_out"):
+        INGEST_PAGES_LOST_TOTAL.labels(kind=_kind, reason=_reason)
 # path: continued (same message) or published (own message).
 INGEST_STAGE_HANDOFFS_TOTAL = Counter(
     "rudix_ingest_stage_handoffs_total",
@@ -61,6 +73,10 @@ def record_ingest_pages(kind: str, path: str, pages: int) -> None:
 
 def record_page_worker_lost(kind: str, reason: str) -> None:
     _inc(INGEST_PAGE_WORKER_LOST_TOTAL, kind=kind, reason=reason)
+
+
+def record_page_lost(kind: str, reason: str) -> None:
+    _inc(INGEST_PAGES_LOST_TOTAL, kind=kind, reason=reason)
 
 
 def record_stage_handoff(stage: str, path: str) -> None:

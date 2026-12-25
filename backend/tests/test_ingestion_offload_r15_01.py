@@ -114,6 +114,28 @@ async def test_iterate_cpu_cancel_waits_for_in_flight_step_before_close() -> Non
     assert events == ["step-done", "closed"]
 
 
+async def test_iterate_cpu_asks_a_cancelled_step_to_end_early() -> None:
+    started, stop = threading.Event(), threading.Event()
+
+    def gen():
+        started.set()
+        assert stop.wait(30), "the step was not asked to stop"
+        yield 1
+
+    async def consume() -> None:
+        async for _ in iterate_cpu(gen(), on_cancel=stop.set):
+            pass
+
+    task = asyncio.ensure_future(consume())
+    while not started.is_set():
+        await asyncio.sleep(0.01)
+    begun = time.monotonic()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert time.monotonic() - begun < 10
+
+
 def test_advance_skips_a_step_cancelled_before_it_started() -> None:
     step: concurrent.futures.Future[int] = concurrent.futures.Future()
     step.cancel()
