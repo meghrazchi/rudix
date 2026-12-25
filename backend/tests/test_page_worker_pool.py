@@ -286,6 +286,11 @@ def test_an_extra_process_ends_when_another_task_takes_its_slot(env: Env) -> Non
             if threading.current_thread() is not first[0]:
                 self.calls += 1
                 return super().acquire() if self.calls == 1 else None
+            # On a busy machine the first process could finish all pages before the other
+            # one asks for its slot again.
+            deadline = time.monotonic() + 30
+            while self.calls < 2 and time.monotonic() < deadline:
+                time.sleep(0.001)
             return super().acquire()
 
     first: list[Any] = [None]
