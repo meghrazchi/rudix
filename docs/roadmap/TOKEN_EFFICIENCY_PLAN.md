@@ -9,10 +9,11 @@ nothing about answer quality: no real model was called, and no accuracy claim is
 1. Every switch that saves tokens defaults to off, waiting for an evaluation run that never
    happened (`V1_2_0_ROLLOUT.md`), and only an operator could turn one on, one by one.
    `.env.example` also wrote the old value of each switch into every copied `.env`.
-2. The LLM listwise reranker (default) paid for calls whose result was always thrown away.
-   Its output cap is `max(64, 8 x batch)` tokens, but it must return scores keyed by chunk UUID.
-   With five or more candidates in a batch the shortest valid answer is longer than the cap, the
-   cut JSON is rejected, and the vector order is used.
+2. The LLM listwise reranker (default) pays for calls whose result a provider that enforces
+   `max_tokens` makes useless. Its output cap is `max(64, 8 x batch)` tokens, but it must return
+   scores keyed by chunk UUID. With five or more candidates in a batch the shortest valid answer
+   is longer than the cap, the cut JSON is rejected, and the vector order is used. A server that
+   ignores the cap returns usable scores.
 3. The cache-friendly prompt layout (R12-04) repeats only about 416 tokens
    from question to question. OpenAI caches prefixes of 1024 tokens or more, so nothing is reused.
 4. Agent runs send every tool result again on each step, with debug blocks and `null` fields,
@@ -33,7 +34,8 @@ nothing about answer quality: no real model was called, and no accuracy claim is
 - Tokenizer `cl100k_base`; another model gives other absolute numbers. Embedding tokens are not
   counted. The context boundary counts at a fixed length, and the verifier's random sample is off.
 - Answers are canned, so output tokens show the format's size only. Outputs are cut at
-  `max_tokens`, as a provider does ("cut" column). The budget test fails on any cut output.
+  `max_tokens`, as a provider does ("cut" column). The budget test
+  fails on any cut output other than the default rerank of item 2 above.
 - "Written" counts the marked input no earlier call marked; "unread" the part of it written by
   the last agent call.
 - "Before" is the same harness on the service code of `902c27cc`.
@@ -45,31 +47,35 @@ Input tokens and model calls (output tokens are in `tests/fixtures/token_account
 | Per question (chat) | Calls | Input |
 |---|---|---|
 | Before, defaults | 2.0 | 6502 |
-| After, `standard` (default) | 1.0 | 4009 |
+| After, `standard` (default) | 2.0 | 6514 |
 | After, `balanced` or `economy` | 1.0 | 3461 |
+| After, `balanced` with `RERANK_COMPACT_PROMPT_ENABLED` | 2.0 | 5781 |
 | Before, rewrite + conflict + verifier on | 5.0 | 10223 |
-| After, same, `standard` | 4.0 | 7733 |
+| After, same, `standard` | 5.0 | 10238 |
 | After, same, `balanced` or `economy` | 2.7 | 4836 |
+
+`standard` saves no chat tokens: it sends what it sent before. The small difference is the
+random boundary, which the "before" run did not count at a fixed length; the same holds for the
+agent and graph defaults below. `balanced` and `economy` send no rerank call.
 
 | Per question, long answer, strict | Calls | Input | Output | Of it, verifier |
 |---|---|---|---|---|
-| After, `standard` (default) | 2.0 | 7008 | 3405 | 2551 |
+| After, `standard` (default) | 3.0 | 9513 | 3469 | 2551 |
 | After, `balanced` or `economy` | 2.0 | 6522 | 3334 | 2551 |
 
 | Per agent run | Calls | Input | Read behind a breakpoint | Written | Unread |
 |---|---|---|---|---|---|
 | Before, defaults | 8.0 | 30246 | 0 | 0 | 0 |
-| After, `standard` (default) | 8.0 | 30304 | 8177 | 5227 | 1229 |
-| After, `balanced` | 8.0 | 23704 | 6191 | 3967 | 1230 |
-| After, `economy` | 8.0 | 20484 | 4074 | 3013 | 163 |
+| After, `standard` (default) | 8.0 | 30304 | 8231 | 5269 | 1247 |
+| After, `balanced` | 8.0 | 23704 | 6119 | 3911 | 1206 |
+| After, `economy` | 8.0 | 20484 | 4056 | 2999 | 161 |
+
+The last three columns move by about 2 percent between runs (random ids in the history).
 
 "Unread" is the cost of the breakpoint on a run's last call. The last call the step budget
 allows is not marked. A run that ends because the model asks for no more tools cannot be
-known in advance, so its last write is paid and never read: 1229 of 5227 written tokens here.
+known in advance, so its last write is paid and never read: 1247 of 5269 written tokens here.
 A provider that charges extra for a cache write charges that extra on them.
-
-The before and after default of the agent send the same content; the difference is the random
-boundary, which the "before" run did not count at a fixed length.
 
 | Per extraction of a 20-chunk document | Calls | Input |
 |---|---|---|
@@ -84,14 +90,15 @@ Each switch alone:
 
 | Switch | Calls | Input | Compared with |
 |---|---|---|---|
-| `CHAT_LEAN_PROMPT_ENABLED` | 1.0 | 3461 | 4009 |
-| `PROMPT_CACHE_LAYOUT_ENABLED` | 1.0 | 4122 | 4009 |
-| `CHAT_NEAR_DUPLICATE_COLLAPSE_ENABLED` | 1.0 | 4009 | 4009 (corpus has no duplicates) |
-| `RERANK_COMPACT_PROMPT_ENABLED` | 2.0 | 6349 | 4009 (reranking then works) |
-| `CHAT_ADAPTIVE_REWRITE_ENABLED` | 3.7 | 7639 | 7733 |
-| `CHAT_ADAPTIVE_VERIFIER_ENABLED` | 3.0 | 5478 | 7733 |
-| `CHAT_ADAPTIVE_CONFLICT_ENABLED` | 4.0 | 7733 | 7733 (sources disagree on numbers) |
-| `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | 1.0 | 2674 | 3171 (parent expansion on) |
+| `CHAT_LEAN_PROMPT_ENABLED` | 2.0 | 5966 | 6514 |
+| `PROMPT_CACHE_LAYOUT_ENABLED` | 2.0 | 6698 | 6514 |
+| `CHAT_NEAR_DUPLICATE_COLLAPSE_ENABLED` | 2.0 | 6514 | 6514 (corpus has no duplicates) |
+| `RERANK_COMPACT_PROMPT_ENABLED` | 2.0 | 6349 | 6514 (reranking then works behind a cap) |
+| `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | 1.0 | 4009 | 6514 (no reranking) |
+| `CHAT_ADAPTIVE_REWRITE_ENABLED` | 4.7 | 10144 | 10238 |
+| `CHAT_ADAPTIVE_VERIFIER_ENABLED` | 4.0 | 7983 | 10238 |
+| `CHAT_ADAPTIVE_CONFLICT_ENABLED` | 5.0 | 10238 | 10238 (sources disagree on numbers) |
+| `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | 2.0 | 3984 | 4481 (parent expansion on) |
 | `AGENT_LEAN_TOOL_RESULTS_ENABLED` | 8.0 | 24571 | 30304 |
 | `AGENT_HISTORY_KEEP_RECENT_RESULTS=2` | 8.0 | 24552 | 30304 |
 | `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | 3.0 | 19502 | 26134 |
@@ -99,23 +106,21 @@ Each switch alone:
 
 The graph figures follow the canned extraction (every second chunk names two entities); a
 real document saves more or less. The single flight and wall-clock latency are not visible in
-this harness. Fewer calls in sequence should
-shorten a question, but no latency was measured.
+this harness. Fewer calls in sequence should shorten a question, but no latency was measured.
 
 ## Decisions
 
-- On by default, same answer: skipping a rerank whose output cannot fit, the single flight, and
-  the agent history breakpoint. The skip equals the old result for providers that honour
-  `max_tokens`; a server that ignores it could return a full answer before, so set
-  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED=false` there.
-- **Owner decision:** reranking by the default LLM adapter has not worked for normal candidate
-  counts. `RERANK_COMPACT_PROMPT_ENABLED=true` makes it work, for about 2300 more input tokens
-  per question than skipping it, and may select other context. A dedicated reranker (R12-03)
-  is the other way. Evaluate one of them, or accept vector order.
+- On by default because the prompts and answers stay the same: the single flight and the agent
+  history breakpoint. They and strict mode without a verdict (below) are the only differences
+  between `standard` and the release before.
+- `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` is off by default. It was on at first and failed
+  the accuracy smoke gate: on a server that ignores the output cap it removes a working rerank.
+  `balanced` and `economy` turn it on, so on such a server they lose reranking.
+- **Owner decision:** what to do about the default reranker; see the next section.
 - One setting, `TOKEN_PROFILE`, over the existing switches, with an organization override.
   `standard` stays the default. An explicit deployment value wins over any profile.
-- Left out of the profiles: the prompt cache layout (113 more tokens, nothing cacheable), the
-  compact rerank prompt (costs tokens), the near-duplicate collapse (runs before selection, so
+- Left out of the profiles: the prompt cache layout (184 more tokens per question, nothing cacheable), the
+  compact rerank prompt (2320 more tokens per question than `balanced` alone), the near-duplicate collapse (runs before selection, so
   freed places are filled by other chunks).
 - The single flight is per process: no lock to expire or clean up. A follower waits at most
   `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (5) and a quarter of its remaining deadline; the
@@ -129,6 +134,31 @@ shorten a question, but no latency was measured.
 - `CHAT_ANSWER_MAX_OUTPUT_TOKENS` in `economy` (2048) can cut a longer answer, which then goes
   to the repair path. The long-answer case stays below it.
 - `RERANK_DEFAULT_CANDIDATE_CHARS` in `economy` only matters when a rerank call is really sent.
+
+## Evidence: the default reranker behind an enforced output cap
+
+`tests/test_accuracy_smoke_capped.py` runs the 24 questions of the accuracy smoke set twice: with
+the gate's fake model, which ignores `max_tokens`, and with the same model behind a provider that
+cuts its output there. Offline and rule-based: it shows what the pipeline does, not how a real
+model answers. Limits: `not_found_rate` at most 0.20; four questions should be refused.
+
+| Setting | Provider | Rerank calls (cut) | `not_found_rate` | Wrong refusals | Gate |
+|---|---|---|---|---|---|
+| default | ignores the cap | 23 (0) | 0.1667 | 0 | pass |
+| default | enforces the cap | 23 (23) | 0.2917 | 3 | fail |
+| `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | either | 0 | 0.2917 | 3 | fail |
+| `RERANK_COMPACT_PROMPT_ENABLED` | either | 23 (0) | 0.1667 | 0 | pass |
+| `balanced` or `economy` | either | 0 | 0.2917 | 3 | fail |
+| `balanced` or `economy`, compact prompt | enforces the cap | 23 (0) | 0.1667 | 0 | pass |
+
+Retrieval hit rate, citation accuracy, and refusal accuracy are 1.0 in every row. In the profile rows the lean prompt is held back:
+the rule-based model cannot read its layout, so the smoke set says nothing about that switch.
+
+- A provider that enforces the cap gives the degraded result today, with the default settings,
+  and is paid for it. The skip gives the same result for about 2500 fewer input tokens.
+- The compact prompt repairs it, and costs less than the default (6349 against 6514 tokens).
+- **Recommendation:** evaluate `RERANK_COMPACT_PROMPT_ENABLED` with a real model first, as the
+  default and in the profiles in place of the skip. A dedicated reranker (R12-03) is the other way.
 
 ## Rejected
 

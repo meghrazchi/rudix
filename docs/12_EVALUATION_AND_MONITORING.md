@@ -654,8 +654,11 @@ Labels are fixed codes; organizations, users, and models are never labels.
   then check the last deployment, a changed token profile or RAG profile (more or larger
   chunks), a newly enabled helper stage, and a falling answer cache hit rate. A rise in
   `not_reusable` or `timeout` of the single flight costs latency, not tokens.
-- `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped because its answer
-  cannot fit its output cap (see docs/03, "Token profiles"); the vector order was used.
+- `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped
+  (`RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED`, off by default, on in `balanced` and `economy`)
+  because its answer cannot fit its output cap; the vector order was used. With the switch off,
+  `rerank.failed` on most reranked questions means the provider cuts the answer at the cap: the
+  call is paid for and gives nothing (docs/03, "Token profiles").
 - CI: `backend/tests/test_token_budget.py` runs the pipelines offline against recorded token
   counts and fails above the recorded value plus 2 percent, or with one more model call.
   `make token-accounting` prints the tables; after a deliberate change run

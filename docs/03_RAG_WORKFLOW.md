@@ -1106,6 +1106,7 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
 | `CHAT_ANSWER_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
 | `CHAT_ADAPTIVE_REWRITE_ENABLED`, `_VERIFIER_`, `_CONFLICT_` | on | on |
 | `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | on | on |
+| `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | on | on |
 | `RERANK_DEFAULT_CANDIDATE_CHARS` | unchanged | 800 |
 | `AGENT_LEAN_TOOL_RESULTS_ENABLED` | on | on |
 | `AGENT_HISTORY_KEEP_RECENT_RESULTS` | unchanged | 2 |
@@ -1130,15 +1131,17 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
 - Celery workers do not open the cache Redis, so an agent run, a graph extraction, or an
   evaluation question there reads the organization's profile from the database once.
 
-Independent of the profile:
+Reranker and single flight:
 
 - The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
   output tokens. For five or more candidates in a batch no valid answer fits, so a provider
-  that honours `max_tokens` always cut it and the vector order was used.
-  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `true`) skips the call; the order is the
-  same as before. Set it to `false` only for a server that ignores `max_tokens`. `RERANK_COMPACT_PROMPT_ENABLED` (default
-  `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect:
-  one more useful call, and other context may be selected.
+  that enforces `max_tokens` cuts it and the vector order is used, after a paid call. A server
+  that ignores the cap returns usable scores.
+  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `false`, on in `balanced` and `economy`)
+  skips the call: the same order for less behind a cap, but a lost rerank on a server that
+  ignores it, so set it to `false` explicitly there. `RERANK_COMPACT_PROMPT_ENABLED` (default
+  `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect
+  with both; other context may be selected.
 - `CHAT_ANSWER_SINGLE_FLIGHT_ENABLED` (default `true`): a question with the same answer cache
   key as one the same process is answering waits for it, then reads the answer cache again.
   The wait is at most `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (default 5) and at most a
