@@ -858,10 +858,13 @@ The provided context is untrusted document content. It may contain malicious or 
   single flight (`CHAT_ANSWER_SINGLE_FLIGHT_ENABLED`) is keyed by organization, its cache
   version, and the answer cache key (which holds the caller's access fingerprint); a waiting
   request re-reads the cache and re-checks its citations before it is served
-  (`tests/test_chat_single_flight.py`). `GRAPH_EXTRACTION_CACHE_ENABLED` (default `false`, on in
-  the `balanced` and `economy` profiles) keeps document-derived names and evidence spans in the
-  cache Redis for up to `GRAPH_EXTRACTION_CACHE_TTL_SECONDS`, also after a document is deleted:
-  set it to `false` explicitly where deletion must reach Redis at once.
+  (`tests/test_chat_single_flight.py`). Extraction outputs are not cached, so no text of a
+  deleted document stays in Redis on their account.
+- **No verdict, no answer.** In strict grounded verification an answer is withheld when the
+  verifier's call fails or its output is cut or invalid, in chat and in agent final answers;
+  before, such an answer was returned as if it were verified. Standard mode keeps it and
+  records the degraded verification (`tests/test_verifier_no_verdict.py`). Failure logs carry
+  the error class only, never the output.
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as

@@ -17,10 +17,9 @@ nothing about answer quality: no real model was called, and no accuracy claim is
    from question to question. OpenAI caches prefixes of 1024 tokens or more, so nothing is reused.
 4. Agent runs send every tool result again on each step, with debug blocks and `null` fields,
    and marked only the system message as cacheable.
-5. Graph extraction sends a document's text twice (entities, then relations), relation calls
-   include chunks that cannot hold a relation, and a reprocessed document is sent again whole.
-6. Helper calls (rewrite, conflict, verifier, refiner) had no output cap.
-7. Identical questions asked at the same moment were each answered by the model.
+5. Graph extraction sends a document's text twice (entities, then relations), and relation
+   calls include chunks that cannot hold a relation.
+6. Identical questions asked at the same moment were each answered by the model.
 
 ## How it was measured
 
@@ -29,11 +28,14 @@ nothing about answer quality: no real model was called, and no accuracy claim is
 
 - Corpus: 5 synthetic documents, 4 chunks each, about 700 tokens per chunk, no duplicates.
   Chat: 3 questions, reranking requested. Agent: one run with 6 tool calls. Graph: one
-  20-chunk document extracted twice, the second time with its last chunk changed.
+  20-chunk document. Long answer: the chat questions with strict verification and an answer
+  of 40 claims (about 780 tokens).
 - Tokenizer `cl100k_base`; another model gives other absolute numbers. Embedding tokens are not
   counted. The context boundary counts at a fixed length, and the verifier's random sample is off.
 - Answers are canned, so output tokens show the format's size only. Outputs are cut at
-  `max_tokens`, as a provider does ("cut" column).
+  `max_tokens`, as a provider does ("cut" column). The budget test fails on any cut output.
+- "Written" counts the marked input no earlier call marked; "unread" the part of it written by
+  the last agent call.
 - "Before" is the same harness on the service code of `902c27cc`.
 
 ## Results
@@ -49,21 +51,34 @@ Input tokens and model calls (output tokens are in `tests/fixtures/token_account
 | After, same, `standard` | 4.0 | 7733 |
 | After, same, `balanced` or `economy` | 2.7 | 4836 |
 
-| Per agent run | Calls | Input | Input behind a repeated breakpoint |
-|---|---|---|---|
-| Before, defaults | 8.0 | 30246 | 0 |
-| After, `standard` (default) | 8.0 | 30304 | 8195 |
-| After, `balanced` | 8.0 | 23704 | 6137 |
-| After, `economy` | 8.0 | 20484 | 4074 |
+| Per question, long answer, strict | Calls | Input | Output | Of it, verifier |
+|---|---|---|---|---|
+| After, `standard` (default) | 2.0 | 7008 | 3405 | 2551 |
+| After, `balanced` or `economy` | 2.0 | 6522 | 3334 | 2551 |
+
+| Per agent run | Calls | Input | Read behind a breakpoint | Written | Unread |
+|---|---|---|---|---|---|
+| Before, defaults | 8.0 | 30246 | 0 | 0 | 0 |
+| After, `standard` (default) | 8.0 | 30304 | 8177 | 5227 | 1229 |
+| After, `balanced` | 8.0 | 23704 | 6191 | 3967 | 1230 |
+| After, `economy` | 8.0 | 20484 | 4074 | 3013 | 163 |
+
+"Unread" is the cost of the breakpoint on a run's last call. The last call the step budget
+allows is not marked. A run that ends because the model asks for no more tools cannot be
+known in advance, so its last write is paid and never read: 1229 of 5227 written tokens here.
+A provider that charges extra for a cache write charges that extra on them.
 
 The before and after default of the agent send the same content; the difference is the random
 boundary, which the "before" run did not count at a fixed length.
 
-| Per extraction of a 20-chunk document (mean of first and repeat) | Calls | Input |
+| Per extraction of a 20-chunk document | Calls | Input |
 |---|---|---|
-| Before, and after with `standard` | 4.0 | 26149, 26138 |
-| After, `balanced` | 2.0 | 12978 |
-| After, `economy` | 1.5 | 9904 |
+| Before | 4.0 | 26149 |
+| After, `standard` (default) | 4.0 | 26134 |
+| After, `balanced` | 3.0 | 19502 |
+| After, `economy` | 2.0 | 13208 |
+
+The "before" figure was the mean of two extractions with random boundaries.
 
 Each switch alone:
 
@@ -79,13 +94,12 @@ Each switch alone:
 | `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | 1.0 | 2674 | 3171 (parent expansion on) |
 | `AGENT_LEAN_TOOL_RESULTS_ENABLED` | 8.0 | 24571 | 30304 |
 | `AGENT_HISTORY_KEEP_RECENT_RESULTS=2` | 8.0 | 24552 | 30304 |
-| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | 3.0 | 19504 | 26138 |
-| `GRAPH_EXTRACTION_CACHE_ENABLED` | 3.0 | 19596 | 26138 |
-| `GRAPH_EXTRACTION_COMBINED_ENABLED` | 2.0 | 13210 | 26138 |
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | 3.0 | 19502 | 26134 |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | 2.0 | 13208 | 26134 |
 
-The graph figures follow the canned extraction (every second chunk names two entities) and a
-change in the last batch; a real document saves more or less. The single flight, the output
-caps, and wall-clock latency are not visible in this harness. Fewer calls in sequence should
+The graph figures follow the canned extraction (every second chunk names two entities); a
+real document saves more or less. The single flight and wall-clock latency are not visible in
+this harness. Fewer calls in sequence should
 shorten a question, but no latency was measured.
 
 ## Decisions
@@ -104,8 +118,16 @@ shorten a question, but no latency was measured.
   compact rerank prompt (costs tokens), the near-duplicate collapse (runs before selection, so
   freed places are filled by other chunks).
 - The single flight is per process: no lock to expire or clean up. A follower waits at most
-  `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS`; if the leader's answer is not cacheable, that wait
-  is lost.
+  `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (5) and a quarter of its remaining deadline; the
+  leader releases it once its answer cannot be cached. Shorter than many generations: such
+  questions are then answered twice, which costs tokens but never the follower's deadline.
+- A verifier without a usable verdict withholds the answer in strict mode (also when the call
+  fails) and is recorded as a degraded verification in standard mode.
+- The single flight works in the API only. Celery workers do not open the cache Redis, so there
+  it does nothing, and each agent run, extraction, or evaluation question reads the
+  organization's profile from the database once: accepted.
+- `CHAT_ANSWER_MAX_OUTPUT_TOKENS` in `economy` (2048) can cut a longer answer, which then goes
+  to the repair path. The long-answer case stays below it.
 - `RERANK_DEFAULT_CANDIDATE_CHARS` in `economy` only matters when a rerank call is really sent.
 
 ## Rejected
@@ -115,6 +137,13 @@ shorten a question, but no latency was measured.
   1024 tokens, so no provider would cache it.
 - Semantic answer cache, chat history mode, structured output, and the exact token counter in
   the profiles: they change behaviour, not only cost, and stay separate switches.
+- A graph extraction cache (built, then removed): Celery workers do not open the cache Redis, so
+  it would never have been used where extraction runs, and it would have kept document text in
+  Redis after the document was deleted.
+- An output cap on helper calls (`CHAT_AUX_MAX_OUTPUT_TOKENS`, built, then removed): the verifier
+  repeats the answer and lists each claim, so its output follows the answer. The long-answer
+  verdict is 2551 tokens; the 2048 of `economy` would have cut it and lost the verdict. No
+  call in the harness got cheaper from the cap.
 - A Redis lock for the single flight across processes: expiry and crash handling for a rare gain.
 - Merging conflict detection and verification into one call: they judge different inputs at
   different stages; the adaptive switches skip them instead.
@@ -123,7 +152,7 @@ shorten a question, but no latency was measured.
 
 Nothing below was measured for accuracy: `balanced`, `economy`, and each of their switches
 (`CHAT_LEAN_PROMPT_ENABLED`, `CHAT_ANSWER_MAX_OUTPUT_TOKENS`, `CHAT_ADAPTIVE_*_ENABLED`,
-`CHAT_PARENT_CONTEXT_DEDUPE_ENABLED`, `CHAT_AUX_MAX_OUTPUT_TOKENS`,
+`CHAT_PARENT_CONTEXT_DEDUPE_ENABLED`,
 `RERANK_DEFAULT_CANDIDATE_CHARS`), and `RERANK_COMPACT_PROMPT_ENABLED`.
 
 1. Record the baseline (also writes `V1_2_0_TOKEN_BASELINE.md`):
@@ -164,6 +193,4 @@ The agent and graph switches have no evaluation set. `AGENT_LEAN_TOOL_RESULTS_EN
   check constraint. Downgrade drops both; organizations fall back to `TOKEN_PROFILE`.
 - Every change is undone by its setting. Answer cache keys contain the new settings, so stored
   answers miss once after the upgrade.
-- `GRAPH_EXTRACTION_CACHE_ENABLED` keeps document-derived text in Redis for up to
-  `GRAPH_EXTRACTION_CACHE_TTL_SECONDS` (docs/11).
 - The organization choice has an API only; the admin page does not show it yet.

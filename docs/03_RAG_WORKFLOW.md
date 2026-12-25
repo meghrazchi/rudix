@@ -797,6 +797,10 @@ uses the original question, the graph branch is dropped (vector only), rerank ke
 retrieval order, conflict detection is skipped, tree search falls back to one generation, the
 standard-mode verifier and the refiner are skipped. In strict grounded verification the
 answer is withheld (not found, `verification_failed`); unverified text is never returned.
+The same holds, with or without a budget, when the verifier gives no verdict: its call failed,
+its output was invalid, or it was cut at a token limit (reason `error`). Standard mode then
+keeps the answer, lists the degradation, and does not cache it. A failed conflict detection is
+listed the same way instead of reading as "sources agree".
 Every degradation is listed in the trust metadata `stage_degradations` (`stage`, `reason`:
 `deadline`, `budget` or `error`, `action`). Rerank batches run concurrently, at most
 `RERANK_MAX_CONCURRENT_BATCHES` (default 4) at a time, merged in batch order.
@@ -1102,11 +1106,10 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
 | `CHAT_ANSWER_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
 | `CHAT_ADAPTIVE_REWRITE_ENABLED`, `_VERIFIER_`, `_CONFLICT_` | on | on |
 | `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | on | on |
-| `CHAT_AUX_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
 | `RERANK_DEFAULT_CANDIDATE_CHARS` | unchanged | 800 |
 | `AGENT_LEAN_TOOL_RESULTS_ENABLED` | on | on |
 | `AGENT_HISTORY_KEEP_RECENT_RESULTS` | unchanged | 2 |
-| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS`, `GRAPH_EXTRACTION_CACHE_ENABLED` | on | on |
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | on | on |
 | `GRAPH_EXTRACTION_COMBINED_ENABLED` | off | on |
 
 - Precedence: an evaluation override, then a value the deployment sets explicitly (environment
@@ -1118,8 +1121,14 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
   a real model; see `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`.
 - The effective values are part of the answer cache key, and evaluation runs record
   `token_profile` and `token_settings` per question.
-- Injection boundary, citation validation, refusal behaviour, and permission checks are the
-  same in every profile.
+- Injection boundary, citation validation, permission checks, and strict-mode verification are
+  the same in every profile. Refusals are not: `balanced` and `economy` skip the standard-mode
+  verifier for confident answers (`CHAT_ADAPTIVE_VERIFIER_ENABLED`), so an unsupported claim it
+  would have removed stays in such an answer. Strict mode always verifies.
+- `CHAT_ANSWER_MAX_OUTPUT_TOKENS` limits the answer call only. The verifier, refiner, and
+  conflict outputs grow with the answer and have no cap of their own.
+- Celery workers do not open the cache Redis, so an agent run, a graph extraction, or an
+  evaluation question there reads the organization's profile from the database once.
 
 Independent of the profile:
 
@@ -1131,9 +1140,11 @@ Independent of the profile:
   `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect:
   one more useful call, and other context may be selected.
 - `CHAT_ANSWER_SINGLE_FLIGHT_ENABLED` (default `true`): a question with the same answer cache
-  key as one the same process is answering waits for it (at most
-  `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS`), then reads the answer cache again. When that
-  answer is not cacheable, the question is answered as usual after the wait.
+  key as one the same process is answering waits for it, then reads the answer cache again.
+  The wait is at most `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (default 5) and at most a
+  quarter of what is left of `CHAT_TOTAL_DEADLINE_MS`. The running question lets the others go
+  as soon as its answer cannot be cached (not found, a degraded stage, flagged context, low
+  confidence). A question that waited for nothing is answered as usual, later by the wait.
 
 ### Lean answer prompt and output (1.2.0, R12-05)
 

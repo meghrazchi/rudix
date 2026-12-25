@@ -1701,8 +1701,10 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
 - `trust_metadata.stage_degradations` (new, default `[]`): one entry per optional stage the
   latency budget cut short, `{"stage", "reason", "action"}` with `reason` one of
   `deadline`, `budget`, `error` and `action` such as `original_question`, `vector_only`,
-  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Empty unless
-  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
+  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Without
+  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` only `verify` and `conflict` can
+  appear, with reason `error`: the helper call failed or its output was cut or invalid. In
+  strict grounded verification that withholds the answer too. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
 - `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one

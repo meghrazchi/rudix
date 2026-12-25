@@ -643,7 +643,6 @@ Labels are fixed codes; organizations, users, and models are never labels.
 | `rudix_chat_question_model_calls` (histogram) | `profile` | Provider calls of one question. |
 | `rudix_chat_model_calls_total` | `stage` | Provider calls by ledger stage. |
 | `rudix_chat_single_flight_total` | `result` (`shared`, `not_reusable`, `timeout`) | Questions that waited for an identical running one. |
-| `rudix_graph_extraction_cache_total` | `result` (`hit`, `miss`) | Graph extraction batches looked up in the extraction cache. |
 
 - Tokens by stage: `sum by (stage) (rate(rudix_chat_tokens_total{kind="prompt"}[1h]))`.
 - Provider-cached share of the input: `sum(rate(rudix_chat_tokens_total{kind="cached"}[1h])) /
@@ -866,7 +865,7 @@ WebSocket runs are buffered in Redis so a dropped socket can resume.
 |---|---|---|
 | `rudix_chat_query_embedding_cache_total` | `result` (`hit`, `miss`) | Query-embedding lookups; a miss calls the embedding provider (also when Redis is down or `CACHE_ENABLED=false`). |
 | `rudix_chat_verified_answer_shortcut_total` | `result` (`hit`, `no_match`, `citation_rejected`, `over_cap`) | Stage 4 evaluations when `CHAT_VERIFIED_ANSWER_SHORTCUT_ENABLED=true` (shadow mode: a hit is not returned yet). |
-| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`. |
+| `rudix_chat_stage_skipped_total` | `stage`, `reason` (`deadline`, `budget`, `error`) | Optional stages cut short by `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS`; `verify` and `conflict` with `error` also when the helper call gave no usable result. In strict mode each such `verify` is a withheld answer: check the provider and its output limit. |
 | `rudix_cache_hits_total`, `rudix_cache_misses_total`, `rudix_cache_errors_total` | `namespace` | Existing R04-05 cache metrics, now also for `ai_policy`, `rag_profile`, `answer_prompt`, `model_profile`, `chat_tool_policy`, `quota_policy`, `verified_answer_candidates`, `query_embedding`. |
 
 - Embedding hit rate: `sum(rate(rudix_chat_query_embedding_cache_total{result="hit"}[1h])) /
