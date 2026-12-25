@@ -265,13 +265,11 @@ test.describe("Billing payments", () => {
   test("members without billing:manage see no billing actions", async ({
     page,
   }) => {
-    // billing:view and billing:manage belong to owner and billing_admin only; an admin
-    // reaches /settings but the Billing tab is restricted, and a member is forbidden.
+    // billing:view and billing:manage belong to owner and billing_admin only; the old
+    // address sends everybody else to their own profile.
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "admin", state);
-    await expect(
-      page.getByRole("heading", { name: "Billing restricted" }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(page.getByRole("button", { name: /Switch to/ })).toHaveCount(
       0,
     );
@@ -284,10 +282,10 @@ test.describe("Billing payments", () => {
     expect(state.calls).toEqual([]);
   });
 
-  test("a member is forbidden from the Billing tab", async ({ page }) => {
+  test("a member never sees the billing page", async ({ page }) => {
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "member", state);
-    await expect(page).toHaveURL(/\/forbidden$/);
+    await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(page.getByTestId("plan-card-team")).toHaveCount(0);
     expect(state.calls).toEqual([]);
   });

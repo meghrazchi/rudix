@@ -1,7 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { dismissOnboardingChecklist } from "./support/onboarding";
-
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 
@@ -173,7 +171,6 @@ test.describe("Chat language selector (F231)", () => {
     await loginAs(page, memberSession);
     await page.goto("/chat");
     // The floating checklist covers the composer's settings button.
-    await dismissOnboardingChecklist(page);
     // The answer-language control lives in the composer's Advanced
     // settings panel.
     await page.getByRole("button", { name: "Advanced settings" }).click();

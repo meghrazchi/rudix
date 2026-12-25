@@ -1,7 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { dismissOnboardingChecklist } from "./support/onboarding";
-
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const SESSION_STORAGE_KEY = "rudix.session.v1";
@@ -118,6 +116,8 @@ const adminPermissions = [
   "admin:access",
   "security_center:view",
   "security_center:configure",
+  "roles:view",
+  "team:view",
   "team:manage",
   "roles:manage",
 ];
@@ -144,12 +144,10 @@ test("admin sees admin nav items in sidebar", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/dashboard");
+  await page.goto("/chat");
 
-  // The Admin Console entry lives in the profile menu, not the primary
-  // sidebar (route is `hideInNav` since 26b8086, F305).
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  const adminLink = page.getByRole("menuitem", { name: "Admin Console" });
+  // The entry to the admin console is at the bottom of the sidebar.
+  const adminLink = page.getByRole("link", { name: "Admin console" });
   await expect(adminLink).toBeVisible({ timeout: 5000 });
   await expect(adminLink).toHaveAttribute("href", "/admin");
 });
@@ -164,25 +162,22 @@ test("member does not see admin section in sidebar", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(memberSession));
-  await page.goto("/dashboard");
+  await page.goto("/chat");
 
   // The authenticated shell must be up before asserting absence.
   const primaryNav = page.getByRole("navigation", {
-    name: "Primary navigation",
+    name: "Main navigation",
   });
-  await expect(primaryNav.getByRole("link", { name: "Dashboard" })).toBeVisible(
-    { timeout: 10_000 },
-  );
+  await expect(
+    primaryNav.getByRole("link", { name: "Chat", exact: true }),
+  ).toBeVisible({ timeout: 10_000 });
   await expect(primaryNav.locator("a[href^='/admin']")).toHaveCount(0);
   // No navigation landmark anywhere on the page links into /admin.
   await expect(page.locator("nav a[href*='/admin']")).toHaveCount(0);
 
-  // The profile menu opens for members but has no Admin Console entry.
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  await expect(page.getByRole("menuitem").first()).toBeVisible();
-  await expect(
-    page.getByRole("menuitem", { name: "Admin Console" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Admin console" })).toHaveCount(
+    0,
+  );
 });
 
 // ── Forbidden page: member cannot access /admin/permissions ───────────────────
@@ -199,7 +194,7 @@ test("member gets forbidden page at /admin/permissions", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(memberSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   // Should show a forbidden/access-denied state (not crash)
   await expect(
@@ -237,7 +232,7 @@ test("admin can navigate to Conflicts tab on permissions page", async ({
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const conflictsTab = page.getByRole("tab", { name: /conflicts/i });
   await expect(conflictsTab).toBeVisible({ timeout: 5000 });
@@ -268,7 +263,7 @@ test("admin can navigate to Access Debugger tab", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const debugTab = page.getByRole("tab", { name: /access debugger/i });
   await expect(debugTab).toBeVisible({ timeout: 5000 });
@@ -325,7 +320,7 @@ test("Access Debugger shows allow decision result", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const debugTab = page.getByRole("tab", { name: /access debugger/i });
   await debugTab.click();
@@ -397,7 +392,7 @@ test("Access Debugger shows deny decision with remediation", async ({
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const debugTab = page.getByRole("tab", { name: /access debugger/i });
   await debugTab.click();
@@ -470,13 +465,12 @@ test("Conflicts tab scan button calls scan API and shows result", async ({
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const conflictsTab = page.getByRole("tab", { name: /conflicts/i });
   await conflictsTab.click();
 
   // The floating getting-started checklist covers the scan button.
-  await dismissOnboardingChecklist(page);
 
   const scanBtn = page.getByRole("button", { name: /scan/i }).first();
   await scanBtn.click();
@@ -506,7 +500,7 @@ test("viewer is redirected away from admin pages", async ({ page }) => {
   });
 
   await page.addInitScript(injectSession(viewerSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   // The admin route allows owner/admin only; the route guard sends other
   // roles to the (locale-prefixed) forbidden page.
@@ -557,7 +551,7 @@ test("explain-decision response does not contain secret tokens", async ({
   });
 
   await page.addInitScript(injectSession(adminSession));
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   const debugTab = page.getByRole("tab", { name: /access debugger/i });
   await debugTab.click();
@@ -591,7 +585,7 @@ test("unauthenticated user is redirected to login", async ({ page }) => {
   });
 
   // Do NOT inject session → unauthenticated
-  await page.goto("/admin/permissions");
+  await page.goto("/admin/people/roles?tab=access");
 
   // Should land on login page or auth redirect
   await expect(

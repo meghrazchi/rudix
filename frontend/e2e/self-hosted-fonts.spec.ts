@@ -12,7 +12,7 @@ const SESSION = {
   refreshToken: "e2e-fonts-refresh",
 };
 
-for (const path of ["/en", "/dashboard"]) {
+for (const path of ["/en", "/insights"]) {
   test(`${path} makes no third-party font request`, async ({ page }) => {
     const thirdParty: string[] = [];
     page.on("request", (request) => {
@@ -21,7 +21,7 @@ for (const path of ["/en", "/dashboard"]) {
         thirdParty.push(request.url());
       }
     });
-    if (path === "/dashboard") {
+    if (path === "/insights") {
       await page.addInitScript(
         `window.localStorage.setItem("rudix.session.v1", JSON.stringify(${JSON.stringify(SESSION)}));`,
       );

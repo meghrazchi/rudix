@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS } from "./support/permissions";
+
 import { mockCorsHeaders } from "./support/mock-cors";
 
 // R09-04, R09-05, R09-06 (v090-C1): bots and email administration entirely through the UI,
@@ -99,7 +101,7 @@ async function installMocks(page: Page, state: MockState) {
       });
     }
     if (path === "/auth/effective-permissions") {
-      return json(route, { permissions: [] });
+      return json(route, { permissions: ADMIN_PERMISSIONS });
     }
     if (path === "/admin/bots/installations" && method === "GET") {
       return json(route, {
@@ -276,7 +278,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
       }),
     );
 
-    await page.goto("/admin/bots");
+    await page.goto("/admin/ai/bots");
     await waitForApp(page);
     await expect(page.getByText("No bots connected yet")).toBeVisible({
       timeout: 15_000,
@@ -290,7 +292,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
 
     // Slack sends the admin back after the callback created the installation.
     state.installations = [slackInstallation()];
-    await page.goto("/admin/bots");
+    await page.goto("/admin/ai/bots");
     await waitForApp(page);
     await expect(page.getByText("Settings for E2E Slack")).toBeVisible({
       timeout: 15_000,
@@ -350,7 +352,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     await installMocks(page, state);
     await seedSession(page, "admin");
 
-    await page.goto("/admin/email");
+    await page.goto("/admin/organization/email");
     await waitForApp(page);
     const status = page.getByRole("region", { name: "Delivery status" });
     await expect(status.getByText("smtp")).toBeVisible({ timeout: 15_000 });
@@ -387,7 +389,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     await seedSession(page, "member");
 
     // The admin route gate answers before the page; either way no admin data loads.
-    for (const path of ["/admin/bots", "/admin/email"]) {
+    for (const path of ["/admin/ai/bots", "/admin/organization/email"]) {
       await page.goto(path);
       await waitForApp(page);
       await expect(
@@ -406,7 +408,7 @@ test.describe("Admin bots and email (R09-04, R09-05, R09-06)", () => {
     await installMocks(page, state);
     await seedSession(page, "admin");
 
-    await page.goto("/connectors");
+    await page.goto("/admin/sources/connectors");
     await waitForApp(page);
     await expect(
       page.getByRole("heading", { name: "Google Drive" }),

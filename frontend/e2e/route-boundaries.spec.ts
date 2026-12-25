@@ -82,12 +82,12 @@ test("a render error in an admin page keeps the shell usable", async ({
   ).toBeVisible();
 
   const primaryNav = page.getByRole("navigation", {
-    name: "Primary navigation",
+    name: "Admin navigation",
   });
   await expect(primaryNav).toBeVisible();
 
-  await primaryNav.getByRole("link", { name: "Dashboard" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole("link", { name: "Back to chat" }).first().click();
+  await expect(page).toHaveURL(/\/chat$/);
   await expect(
     page.getByRole("heading", { name: "Unable to render this page" }),
   ).toHaveCount(0);

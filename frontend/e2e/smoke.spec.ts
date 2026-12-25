@@ -755,13 +755,13 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     }
   });
 
-  test("loads dashboard with mocked APIs while authenticated", async ({
+  test("loads insights with mocked APIs while authenticated", async ({
     page,
   }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
     await expect(
       page.getByRole("heading", { name: "Enterprise RAG Command Center" }),
@@ -797,7 +797,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=organization");
+    await page.goto("/admin/sources/processing?tab=chunking");
     await waitForSessionBootstrap(page);
 
     await expect(
@@ -875,7 +875,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
 
     // Bell badge shows the unread count from the polling query.

@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS, OWNER_PERMISSIONS } from "./support/permissions";
+
 import { mockCorsHeaders } from "./support/mock-cors";
 
 // R11-11: organization model keys through the UI, against a mocked API. The key never leaves
@@ -62,7 +64,7 @@ type State = {
   listRequests: number;
 };
 
-async function installMocks(page: Page, state: State) {
+async function installMocks(page: Page, state: State, role: "owner" | "admin") {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const method = request.method();
@@ -84,7 +86,9 @@ async function installMocks(page: Page, state: State) {
       });
     }
     if (path === "/auth/effective-permissions") {
-      return json(route, { permissions: [] });
+      return json(route, {
+        permissions: role === "owner" ? OWNER_PERMISSIONS : ADMIN_PERMISSIONS,
+      });
     }
     if (path === "/model-credentials" && method === "GET") {
       state.listRequests += 1;
@@ -152,7 +156,7 @@ test.describe("organization model keys", () => {
   }) => {
     const state = freshState();
     await seedSession(page, "owner");
-    await installMocks(page, state);
+    await installMocks(page, state, "owner");
     await page.goto("/admin/model-keys");
 
     await expect(
@@ -175,7 +179,7 @@ test.describe("organization model keys", () => {
       // adminModelKeys.reauth.errors.invalid
       reauth.getByText("That password is not correct.", { exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/model-keys/);
+    await expect(page).toHaveURL(/\/admin\/ai\/models\?tab=keys/);
     await reauth.getByLabel("Password").fill("correct horse");
     await reauth.getByRole("button", { name: "Confirm" }).click();
 
@@ -201,16 +205,16 @@ test.describe("organization model keys", () => {
   test("an admin is refused and no key request is made", async ({ page }) => {
     const state = freshState();
     await seedSession(page, "admin");
-    await installMocks(page, state);
+    await installMocks(page, state, "admin");
     await page.goto("/admin/model-keys");
 
-    await expect(page.getByText("Owners only")).toBeVisible();
+    // The page opens on a tab the admin may use; the Keys tab is not offered.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Models" }),
+    ).toBeVisible();
+    await expect(page.getByRole("tab").first()).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Keys" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Set key/ })).toHaveCount(0);
     expect(state.listRequests).toBe(0);
-
-    await page.goto("/admin");
-    await expect(
-      page.getByRole("link", { name: "Open Organization model keys" }),
-    ).toHaveCount(0);
   });
 });

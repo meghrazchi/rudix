@@ -16,8 +16,6 @@ import {
   type WebSocketRoute,
 } from "@playwright/test";
 
-import { dismissOnboardingChecklist } from "./support/onboarding";
-
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 const SESSION_ID = "session-ws-resume";
@@ -218,7 +216,6 @@ test.describe("Chat WebSocket resume (R05-13)", () => {
       { key: SESSION_STORAGE_KEY, value: memberSession },
     );
     await page.goto("/chat");
-    await dismissOnboardingChecklist(page);
 
     await page
       .getByPlaceholder(/Type a message/i)

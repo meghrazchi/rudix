@@ -41,14 +41,15 @@ const PUBLIC_PAGES = [
 ];
 
 const APP_PAGES = [
-  "/dashboard",
+  "/insights",
   "/documents",
   "/chat",
-  "/settings",
+  "/connectors",
+  "/user/profile",
   "/admin",
   // Added in 0.9.0 (C1).
-  "/admin/bots",
-  "/admin/email",
+  "/admin/ai/bots",
+  "/admin/organization/email",
 ];
 
 const SESSION_STORAGE_KEY = "rudix.session.v1";
