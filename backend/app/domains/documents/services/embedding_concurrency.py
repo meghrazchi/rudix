@@ -10,7 +10,7 @@ import asyncio
 import time
 from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 # A provider asking for a longer pause than this is capped; the retry loop's own backoff
 # and attempt limit still apply afterwards.
@@ -91,7 +91,9 @@ class AdaptiveLimit:
             await waiter
         except asyncio.CancelledError:
             if waiter.cancelled():
-                self._waiters.remove(waiter)
+                # Already gone when a holder ended between the cancellation and this line.
+                with suppress(ValueError):
+                    self._waiters.remove(waiter)
             else:  # granted at the moment of the cancellation: pass the place on
                 self._active -= 1
                 self._wake()

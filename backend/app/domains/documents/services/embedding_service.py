@@ -65,6 +65,18 @@ _TRANSIENT_PROVIDER_ERRORS = (
 )
 
 
+def _reraise_interruption(exc: Exception) -> None:
+    """A task that ran into its time limit or was cancelled says nothing about the provider:
+    it must not be recorded as an embedding failure, least of all as a permanent one."""
+    from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
+
+    if isinstance(exc, SoftTimeLimitExceeded):
+        raise exc
+    task = asyncio.current_task()
+    if task is not None and task.cancelling():
+        raise asyncio.CancelledError from exc
+
+
 class EmbeddingService:
     """Generate chunk embeddings with batching, retries, and usage tracking."""
 
@@ -179,6 +191,12 @@ class EmbeddingService:
             except PermanentEmbeddingError:
                 raise
             except Exception as exc:
+                _reraise_interruption(exc)
+                quota = isinstance(exc, ProviderQuotaExceededError)
+                if quota:
+                    # Also the last refusal: it is a rate limit for every other batch.
+                    self.request_limit.limited()
+                    record_embedding_rate_limited()
                 if not self._is_transient_error(exc):
                     raise PermanentEmbeddingError(
                         f"embedding request failed permanently: {exc}"
@@ -187,11 +205,8 @@ class EmbeddingService:
                     raise TransientEmbeddingError(
                         f"embedding request failed after retries: {exc}"
                     ) from exc
-                if isinstance(exc, ProviderQuotaExceededError):
-                    self.request_limit.limited()
-                    record_embedding_rate_limited()
                 retry_after = getattr(exc, "retry_after_seconds", None)
-                if isinstance(exc, ProviderQuotaExceededError) and retry_after is not None:
+                if quota and retry_after is not None:
                     # Every batch of this service waits; the next attempt starts after it.
                     self.pause_gate.pause(retry_after)
                     continue
